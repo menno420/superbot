@@ -172,6 +172,7 @@ async def _menu(
         build_results_embed,
         find_for,
         private_result,
+        search_builder,
     )
 
     query = str(wanted["what"])
@@ -179,16 +180,11 @@ async def _menu(
     if not results:
         return None
     if any(private_result(entry) for entry in results):
-
-        async def current(
-            interaction: discord.Interaction,
-        ) -> tuple[discord.Embed, discord.ui.View]:
-            fresh = (await find_for(interaction, query))[:_MAX_MENUS]
-            return build_results_embed(query, fresh), FindResultsView(
-                interaction.user, query, fresh
-            )
-
-        return None, PrivateLauncher(message, current, permission=None)
+        return None, PrivateLauncher(
+            message,
+            search_builder(query, message.author.id, limit=_MAX_MENUS),
+            permission=None,
+        )
     embed = build_results_embed(query, results)
     embed.title = "Open a menu"
     return embed, FindResultsView(message.author, query, results)

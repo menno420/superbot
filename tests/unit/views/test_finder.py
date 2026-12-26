@@ -112,18 +112,18 @@ async def test_help_home_and_settings_home_both_offer_the_search():
 
 @pytest.mark.asyncio
 async def test_help_with_plain_words_answers_with_results():
-    """``!help block a word`` said "No command or category found"."""
+    """Public activities still open without an intermediate launcher."""
     ctx = MagicMock(send=AsyncMock(), prefix="!")
     bot = MagicMock(get_command=MagicMock(return_value=None))
     with (
         patch("cogs.help_cog._resolve_projection", new=AsyncMock()),
         patch("cogs.help_cog.GovernanceContext.from_ctx"),
-        patch.object(finder, "find_for", AsyncMock(return_value=[ADMIN_THING])),
+        patch.object(finder, "find_for", AsyncMock(return_value=[MEMBER_THING])),
     ):
-        await HelpCog.help_command.callback(HelpCog(bot), ctx, category="block a word")
+        await HelpCog.help_command.callback(HelpCog(bot), ctx, category="let us play")
     sent = ctx.send.await_args.kwargs
-    assert "Block words" in sent["embed"].description
-    assert _button(sent["view"], "Block words")
+    assert "Play a game" in sent["embed"].description
+    assert _button(sent["view"], "Play a game")
 
 
 # --- choose my roles ---------------------------------------------------------
@@ -341,7 +341,12 @@ async def test_prefix_and_direct_hub_agree(role_search, tier):
             HelpCog(i.client), ctx, category="rename a role"
         )
     direct = RoleHubPanelView.for_actor(i.user)
+    from views.private_panel import PrivateLauncher
+
     offered = ctx.send.await_args.kwargs["view"]
+    if isinstance(offered, PrivateLauncher):
+        assert "embed" not in ctx.send.await_args.kwargs
+        _, offered = await offered.build(i)
     assert any(
         getattr(item, "label", None) == "Rename or delete a role"
         for item in offered.children
@@ -421,3 +426,83 @@ async def test_real_thread_keeps_its_category_and_parent_when_private(
         ("category", 88),
         ("guild", 1),
     ]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "sensitive", [ADMIN_THING, Entry("My data", "member:preferences", "profile")]
+)
+async def test_prefix_mixed_results_stay_with_the_original_requester(
+    monkeypatch, sensitive
+):
+    from tests.unit.views.test_private_panel import click
+    from views.private_panel import PrivateLauncher
+
+    it = click()
+    ctx = SimpleNamespace(prefix="!", guild=it.guild, author=it.user, send=AsyncMock())
+    ctx.bot, ctx.channel = MagicMock(), it.channel
+    search = AsyncMock(side_effect=[[sensitive, MEMBER_THING], [MEMBER_THING]])
+    monkeypatch.setattr(finder, "find_for", search)
+    bot = MagicMock(get_command=MagicMock(return_value=None))
+    with (
+        patch("cogs.help_cog._resolve_projection", new=AsyncMock()),
+        patch("cogs.help_cog.GovernanceContext.from_ctx"),
+    ):
+        await HelpCog.help_command.callback(
+            HelpCog(bot), ctx, category="sensitive words"
+        )
+    launcher = ctx.send.await_args.kwargs["view"]
+    assert isinstance(launcher, PrivateLauncher)
+    assert "embed" not in ctx.send.await_args.kwargs
+    await launcher.open_panel.callback(click(actor=31))
+    await launcher.open_panel.callback(click(guild=8))
+    assert search.await_count == 1
+    await launcher.open_panel.callback(it)
+    assert search.await_count == 2
+    it.response.defer.assert_awaited_once_with(ephemeral=True, thinking=True)
+    embed = it.edit_original_response.await_args.kwargs["embed"]
+    assert (
+        sensitive.title not in embed.description
+        and MEMBER_THING.title in embed.description
+    )
+    ctx.send.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_back_to_results_cannot_echo_a_private_query_on_a_public_panel(
+    monkeypatch,
+):
+    first = _interaction()
+    page = (discord.Embed(title="Games"), discord.ui.View())
+    monkeypatch.setattr(finder, "open_destination", AsyncMock(return_value=page))
+    view = finder.FindResultsView(first.user, "private query", [MEMBER_THING])
+    await _button(view, MEMBER_THING.title).callback(first)
+    back = _button(page[1], "◀ Back to results")
+    search = AsyncMock(return_value=[ADMIN_THING])
+    monkeypatch.setattr(finder, "find_for", search)
+    it = _interaction()
+    it.message.flags.ephemeral = False
+    await back.callback(it)
+    it.followup.edit_message.assert_not_awaited()
+    assert it.followup.send.await_args.kwargs["ephemeral"]
+    assert "private query" in it.followup.send.await_args.kwargs["embed"].title
+
+
+@pytest.mark.asyncio
+async def test_back_on_shared_child_never_reveals_another_actors_search(monkeypatch):
+    first = _interaction()
+    page = (discord.Embed(title="Games"), discord.ui.View())
+    monkeypatch.setattr(finder, "open_destination", AsyncMock(return_value=page))
+    view = finder.FindResultsView(first.user, "private query", [MEMBER_THING])
+    await _button(view, MEMBER_THING.title).callback(first)
+    search = AsyncMock(return_value=[MEMBER_THING])
+    monkeypatch.setattr(finder, "find_for", search)
+    other = _interaction(admin=True)
+    other.user.id = 99
+    other.message.flags.ephemeral = False
+    await _button(page[1], "◀ Back to results").callback(other)
+    search.assert_not_awaited()
+    other.followup.edit_message.assert_not_awaited()
+    assert other.followup.send.await_args.kwargs["ephemeral"]
+    embed = other.followup.send.await_args.kwargs["embed"]
+    assert "private query" not in str(embed.to_dict())

@@ -384,9 +384,20 @@ class HelpCog(commands.Cog):
 
             if route.kind == "unknown":
                 # Not a name we know: treat it as a question in plain words.
-                from views.finder import FindResultsView, build_results_embed, find_for
+                from views.finder import (
+                    FindResultsView,
+                    build_results_embed,
+                    find_for,
+                    private_result,
+                    search_builder,
+                )
 
                 results = await find_for(ctx, category, projection)
+                if ctx.guild and any(private_result(entry) for entry in results):
+                    await launch_private(
+                        ctx, search_builder(category, ctx.author.id), permission=None
+                    )
+                    return
                 find_view = FindResultsView(ctx.author, category, results)
                 find_view.message = await ctx.send(
                     embed=build_results_embed(category, results),
