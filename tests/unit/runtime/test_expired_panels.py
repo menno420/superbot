@@ -128,3 +128,35 @@ async def test_expired_search_names_a_private_way_back():
     press.response.edit_message.assert_awaited_once_with(view=None)
     assert "/help" in press.followup.send.await_args.args[0]
     assert press.followup.send.await_args.kwargs["ephemeral"]
+
+
+async def test_search_modal_restart_recovery_is_private_and_never_replays_input(caplog):
+    from views.finder import FindModal
+
+    modal = FindModal()
+    assert modal.custom_id != FindModal().custom_id
+    client = discord.Client(intents=discord.Intents.none())
+    store = client._connection._view_store
+    store.add_view(modal)
+    press = _press(custom_id=modal.custom_id)
+    press.type = discord.InteractionType.modal_submit
+    press.client = client
+    press.data = {"custom_id": modal.custom_id, "components": [{"value": "private sample"}]}
+    await interaction_router.dispatch(press)
+    press.response.send_message.assert_not_awaited()
+    modal.stop()
+    await interaction_router.dispatch(press)
+    press.response.send_message.assert_awaited_once()
+    sent = press.response.send_message.await_args
+    assert sent.kwargs["ephemeral"] and "/help" in sent.args[0]
+    assert "private sample" not in str(sent) + caplog.text
+    press.response.edit_message.assert_not_awaited()
+
+
+@pytest.mark.parametrize("done,custom_id", [(True,"finder:search:abc"), (False,"unrelated:confirm")])
+async def test_no_modal_takeover_or_duplicate_ack(done, custom_id):
+    press = _press(custom_id=custom_id, done=done)
+    press.type = discord.InteractionType.modal_submit
+    press.client._connection._view_store._modals = {}
+    await interaction_router.dispatch(press)
+    press.response.send_message.assert_not_awaited()

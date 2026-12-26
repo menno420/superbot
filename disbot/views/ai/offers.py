@@ -166,17 +166,32 @@ async def _setting(
 async def _menu(
     message: discord.Message,
     wanted: dict[str, Any],
-) -> tuple[discord.Embed, BaseView] | None:
-    from views.finder import FindResultsView, build_results_embed, find_for
+) -> tuple[discord.Embed | None, BaseView] | None:
+    from views.finder import (
+        FindResultsView,
+        build_results_embed,
+        find_for,
+        private_result,
+    )
 
     query = str(wanted["what"])
     results = (await find_for(message, query))[:_MAX_MENUS]
     if not results:
         return None
-    return (
-        build_results_embed(query, results),
-        FindResultsView(message.author, query, results),
-    )
+    if any(private_result(entry) for entry in results):
+
+        async def current(
+            interaction: discord.Interaction,
+        ) -> tuple[discord.Embed, discord.ui.View]:
+            fresh = (await find_for(interaction, query))[:_MAX_MENUS]
+            return build_results_embed(query, fresh), FindResultsView(
+                interaction.user, query, fresh
+            )
+
+        return None, PrivateLauncher(message, current, permission=None)
+    embed = build_results_embed(query, results)
+    embed.title = "Open a menu"
+    return embed, FindResultsView(message.author, query, results)
 
 
 async def on_offer_requested(
@@ -220,18 +235,22 @@ async def on_offer_requested(
         made = await _menu(message, wanted)
         if made is None:
             await reply.edit(
-                content="That is only for the staff of this server. `!help` shows "
-                "what you can open.",
+                content="I couldn't find an available menu here. Some menus need staff access. "
+                "Try `/help` → **Find something** privately with fewer words.",
             )
             return
         embed, view = made
-        view.message = reply
-        await reply.edit(embed=embed, view=view)
+        if embed is None:
+            view.message = await reply.edit(view=view)
+        else:
+            view.message = await reply.edit(embed=embed, view=view)
     except Exception:
         # The answer said that a button comes: never leave that standing.
         logger.warning("could not show the %s the AI offered", kind, exc_info=True)
         try:
-            await reply.edit(content="I could not open that just now. Try `!help`.")
+            await reply.edit(
+                content="I could not open that just now. Try `/help` → **Find something**."
+            )
         except discord.HTTPException:
             pass
 
