@@ -12,7 +12,6 @@ from __future__ import annotations
 import json
 import logging
 import re
-from collections.abc import Callable
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -172,12 +171,11 @@ def available(reader: Reader) -> list[str]:
     return [MEMBER, STAFF, HANDY] if reader.staff else [MEMBER, HANDY]
 
 
-async def _keep(
-    entries: list[str], reader: Reader, named: Callable[[str], list[str]]
-) -> list[str]:
+async def _keep(entries: list[tuple[str, list[str]]], reader: Reader) -> list[str]:
+    """The entries whose commands *reader* may all use."""
     kept = []
-    for entry in entries:
-        allowed = [await reader.may(usage) for usage in named(entry)]
+    for entry, commands in entries:
+        allowed = [await reader.may(usage) for usage in commands]
         if all(allowed):
             kept.append(entry)
     return kept
@@ -191,19 +189,17 @@ async def pages(which: str, reader: Reader) -> list[Page]:
         return await _handy(reader)
     found = []
     for page in load()["guides"].get(which, {}).get("pages", []):
-        needs = {
-            line["text"]: [line["needs"]]
-            for line in page["lines"]
-            if isinstance(line, dict)
-        }
-        written = [ln["text"] if isinstance(ln, dict) else ln for ln in page["lines"]]
-        lines = await _keep(
-            written,
-            reader,
-            lambda ln, needs=needs: COMMAND.findall(ln) + needs.get(ln, []),
-        )
+        entries = []
+        for line in page["lines"]:
+            extra = []
+            if isinstance(line, dict):
+                line, extra = line["text"], [line["needs"]]
+            entries.append((line, COMMAND.findall(line) + extra))
+        lines = await _keep(entries, reader)
         # A page about commands that are all off here has nothing left to say.
-        if any(map(COMMAND.search, written)) and not any(map(COMMAND.search, lines)):
+        if any(commands for _, commands in entries) and not any(
+            map(COMMAND.search, lines)
+        ):
             continue
         button = page.get("open") or {}
         shown = bool(button) and reader.may_open(button["destination"])
@@ -234,7 +230,9 @@ async def _handy(reader: Reader) -> list[Page]:
             continue
         lines = [
             f"{_typed(f'`{usage}`')}\n{what_it_does(command, usage)}"
-            for usage in await _keep(group["commands"], reader, lambda usage: [usage])
+            for usage in await _keep(
+                [(use, [use]) for use in group["commands"]], reader
+            )
             if (command := find_command(reader.bot, usage)) is not None
         ]
         if lines:
