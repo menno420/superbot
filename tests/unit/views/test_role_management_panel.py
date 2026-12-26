@@ -19,6 +19,7 @@ def _interaction() -> MagicMock:
     interaction.guild = MagicMock()
     interaction.guild.id = 99
     interaction.user.id = 7
+    interaction.guild.get_member.return_value = interaction.user
     interaction.response.send_message = AsyncMock()
     interaction.response.edit_message = AsyncMock()
     interaction.followup.send = AsyncMock()
@@ -158,12 +159,15 @@ async def test_delete_view_advances_to_a_confirmation_step():
     """
     from views.roles.management_panel import _ConfirmDeleteView, _DeleteRolesView
 
-    parent = _parent()
-    roles = [SimpleNamespace(id=1, name="Alpha"), SimpleNamespace(id=2, name="Beta")]
+    from views.roles.management_panel import ManagementPanel
+
+    parent = ManagementPanel(SimpleNamespace(author=SimpleNamespace(id=7)))
+    roles = [SimpleNamespace(id=1, name="Alpha", members=[]), SimpleNamespace(id=2, name="Beta", members=[])]
     view = _DeleteRolesView(parent, roles)
     view.selected_ids = [1, 2]
 
     interaction = _interaction()
+    interaction.guild.get_role.side_effect = lambda rid: roles[rid - 1]
     with patch("views.roles.management_panel.RoleLifecycleService") as svc:
         await _DeleteRolesView.confirm_btn(view, interaction, MagicMock())
 
@@ -171,8 +175,8 @@ async def test_delete_view_advances_to_a_confirmation_step():
     svc.assert_not_called()
     interaction.response.edit_message.assert_awaited_once()
     kwargs = interaction.response.edit_message.await_args.kwargs
-    assert "Alpha" in kwargs["content"]
-    assert "Beta" in kwargs["content"]
+    assert "Alpha · ID 1" in kwargs["embed"].description
+    assert "Beta · ID 2" in kwargs["embed"].description
     assert isinstance(kwargs["view"], _ConfirmDeleteView)
 
 
@@ -185,10 +189,10 @@ async def test_confirm_delete_deletes_every_selected_role():
     from views.roles.management_panel import _ConfirmDeleteView
 
     parent = _parent()
-    view = _ConfirmDeleteView(parent, [1, 2])
+    view = _ConfirmDeleteView(parent, {1: ("Alpha", 0), 2: ("Beta", 0)})
     roles = {
-        1: SimpleNamespace(id=1, name="Alpha"),
-        2: SimpleNamespace(id=2, name="Beta"),
+        1: SimpleNamespace(id=1, name="Alpha", members=[]),
+        2: SimpleNamespace(id=2, name="Beta", members=[]),
     }
 
     interaction = _interaction()
@@ -268,7 +272,7 @@ async def test_confirm_rechecks_current_access_and_target(blocked):
     interaction.guild.me.guild_permissions.manage_roles = blocked != "bot"
     interaction.guild.me.top_role.position = 5
     role = SimpleNamespace(id=42, name="Sample", position=2)
-    view = _ConfirmDeleteView(_parent(), [42])
+    view = _ConfirmDeleteView(_parent(), {42: ("Sample", 0)})
     with (
         patch("views.roles.management_panel.safe_defer", AsyncMock(return_value=True)),
         patch(
@@ -398,3 +402,78 @@ async def test_written_temp_grant_respects_actor_hierarchy():
         await RoleGrantsCog.temprole.callback(None, ctx, MagicMock(), "1h", role=role)
     grant.assert_not_awaited()
     ctx.send.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("change", ["name", "assignments", "revoked", "left"])
+async def test_stale_written_role_review_requires_new_preview(change):
+    from views.roles.management_panel import ManagementPanel, _ConfirmDeleteView
+
+    interaction = _interaction()
+    interaction.user.top_role.position = 5
+    interaction.guild.me.top_role.position = 6
+    interaction.guild.get_member.return_value = interaction.user
+    panel = ManagementPanel(SimpleNamespace(author=interaction.user))
+    panel._rerender = AsyncMock()
+    role = SimpleNamespace(id=42, name="Sample", members=[], position=1)
+    with (
+        patch("views.roles.management_panel.resources.resolve_role", return_value=role),
+        patch("views.roles.management_panel.safe_defer", AsyncMock(return_value=True)),
+        patch("views.roles.management_panel.RoleLifecycleService") as service,
+    ):
+        _, controls = panel.review_delete(interaction, role.id)
+        assert controls is not None
+        if change == "name":
+            role.name = "Promoted"
+        elif change == "assignments":
+            role.members.append(MagicMock())
+        elif change == "revoked":
+            interaction.guild.get_member.return_value = SimpleNamespace(
+                id=7, guild_permissions=SimpleNamespace(manage_roles=False)
+            )
+        else:
+            interaction.guild.get_member.return_value = None
+        await _ConfirmDeleteView.confirm(controls, interaction, MagicMock())
+        service.assert_not_called()
+        outcome = interaction.edit_original_response.await_args.kwargs
+        assert "!roles" in outcome["content"]
+        assert outcome["view"] is None
+
+
+@pytest.mark.asyncio
+async def test_batch_checks_actor_again_after_each_audited_delete():
+    from services.lifecycle import SUCCESS
+    from views.roles.management_panel import _ConfirmDeleteView
+
+    interaction = _interaction()
+    controls = _ConfirmDeleteView(_parent(), {1: ("Same", 0), 2: ("Same", 0)})
+    interaction.guild.get_role.side_effect = lambda rid: SimpleNamespace(
+        id=rid, name="Same", members=[]
+    )
+    interaction.guild.get_member.side_effect = [interaction.user, None, None]
+    with (
+        patch("views.roles.management_panel.safe_defer", AsyncMock(return_value=True)),
+        patch("views.roles.management_panel.RoleLifecycleService") as service,
+    ):
+        service.return_value.apply = AsyncMock(return_value=SimpleNamespace(outcome=SUCCESS))
+        await _ConfirmDeleteView.confirm(controls, interaction, MagicMock())
+        service.return_value.apply.assert_awaited_once()
+        assert service.return_value.apply.await_args.args[1].role_id == 1
+        result = interaction.edit_original_response.await_args.kwargs["content"]
+        assert "Same (1)" in result
+        assert "Stopped" in result
+        controls.parent._rerender.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_oversized_review_never_truncates_a_destructive_target():
+    from views.roles.management_panel import ManagementPanel
+
+    interaction = _interaction()
+    panel = ManagementPanel(SimpleNamespace(author=interaction.user))
+    interaction.guild.get_role.side_effect = lambda rid: SimpleNamespace(
+        id=rid, name="*" * 100, members=[]
+    )
+    preview, controls = panel.review_delete(interaction, list(range(1, 26)))
+    assert controls is None
+    assert "smaller" in preview.description

@@ -91,28 +91,49 @@ class ManagementPanel(BaseView):
         return explain_no_roles(verb, self._last_excluded)
 
     def review_delete(
-        self, interaction: discord.Interaction, role_id: int
+        self, interaction: discord.Interaction, role_id: int | list[int]
     ) -> tuple[discord.Embed, discord.ui.View | None]:
-        role = resources.resolve_role(interaction.guild, role_id=role_id)
-        if role is None:
-            return discord.Embed(description="That role no longer exists."), None
-        verdict = evaluate_role(
-            role, bot_member=interaction.guild.me, actor=interaction.user
-        )
-        if not verdict.ok:
+        """Both written and picker requests bind the exact details shown."""
+        ids = [role_id] if isinstance(role_id, int) else role_id
+        reviewed: dict[int, tuple[str, int]] = {}
+        lines = []
+        if interaction.guild.me is None:
             return discord.Embed(
-                description=f"Cannot delete this role. {verdict.reason}. {remedy_for(verdict.code)}"
+                description="Cannot verify SuperBot’s role. Reopen `!roles`."
+            ), None
+        for rid in dict.fromkeys(ids):
+            role = resources.resolve_role(interaction.guild, role_id=rid)
+            if role is None:
+                return discord.Embed(
+                    description=f"Role {rid} no longer exists. Reopen `!roles` to review the list."
+                ), None
+            verdict = evaluate_role(
+                role, bot_member=interaction.guild.me, actor=interaction.user
+            )
+            if not verdict.ok:
+                return discord.Embed(
+                    description=f"Cannot delete role {rid}. {verdict.reason}. {remedy_for(verdict.code)}"
+                ), None
+            count = len(role.members)
+            reviewed[rid] = (role.name, count)
+            name = discord.utils.escape_markdown(role.name)
+            lines.append(f"{name} · ID {rid} · Members in cache: {count}")
+        lines.append(
+            "Counts may be incomplete. Roles are checked separately. Deleted roles lose all assignments. This cannot be undone."
+        )
+        description = "\n".join(lines)
+        if not reviewed or len(description.encode("utf-16-le")) > 8000:
+            return discord.Embed(
+                description="Choose a smaller group so every role can be shown before deletion."
             ), None
         return (
             discord.Embed(
-                title="Delete this role?",
-                description=(
-                    f"{discord.utils.escape_markdown(role.name)} · ID {role.id}\n"
-                    f"Members in cache: {len(role.members)}. All assignments will be lost. "
-                    "This cannot be undone."
-                ),
+                title="Delete this role?"
+                if len(reviewed) == 1
+                else f"Delete {len(reviewed)} roles?",
+                description=description,
             ),
-            _ConfirmDeleteView(self, [role.id]),
+            _ConfirmDeleteView(self, reviewed),
         )
 
     @discord.ui.button(label="📝 Create", style=discord.ButtonStyle.green, row=0)
@@ -340,34 +361,31 @@ class _DeleteRolesView(BaseView):
     ) -> None:
         if not await require_role_access(interaction):
             return
-        names = [
-            self._roles_by_id[i].name
-            for i in self.selected_ids
-            if i in self._roles_by_id
-        ]
-        if not names:
+        if not self.selected_ids or any(
+            rid not in self._roles_by_id for rid in self.selected_ids
+        ):
             await interaction.response.send_message(
-                "Pick at least one role first.",
-                ephemeral=True,
+                "Pick at least one role from this list first.", ephemeral=True
             )
             return
-        listing = "\n".join(f"• {n}" for n in names)
+        preview, controls = self.parent.review_delete(interaction, self.selected_ids)
+        if controls is None:
+            await interaction.response.send_message(embed=preview, ephemeral=True)
+            return
         await interaction.response.edit_message(
-            content=(
-                f"⚠️ Delete these **{len(names)}** role(s)? This cannot be undone.\n"
-                f"{listing}"
-            ),
-            view=_ConfirmDeleteView(self.parent, list(self.selected_ids)),
+            content=None, embed=preview, view=controls
         )
 
 
 class _ConfirmDeleteView(BaseView):
     """Final confirm/cancel for a batched role delete."""
 
-    def __init__(self, parent: ManagementPanel, role_ids: list[int]) -> None:
+    def __init__(
+        self, parent: ManagementPanel, reviewed: dict[int, tuple[str, int]]
+    ) -> None:
         super().__init__(parent._author, timeout=60)
         self.parent = parent
-        self.role_ids = role_ids
+        self.reviewed = reviewed.copy()
         self._spent = False
 
     @discord.ui.button(
@@ -388,29 +406,36 @@ class _ConfirmDeleteView(BaseView):
             return
         deleted: list[str] = []
         failed: list[str] = []
-        for rid in self.role_ids:
-            if not member_has_perms_or_owner(interaction.user, manage_roles=True):
+        for rid, snapshot in self.reviewed.items():
+            actor = resources.resolve_member(interaction.guild, interaction.user.id)
+            if actor is None or interaction.guild.me is None:
+                failed.append("Stopped. Cannot verify membership. Reopen `!roles`.")
+                break
+            if not member_has_perms_or_owner(
+                interaction.user, manage_roles=True
+            ) or not member_has_perms_or_owner(actor, manage_roles=True):
                 failed.append(
-                    "You need Manage Roles. Reopen !roles after access is restored."
+                    "Stopped. You need Manage Roles. Reopen !roles after access is restored."
                 )
                 break
             role = resources.resolve_role(interaction.guild, role_id=rid)
             if role is None:
                 failed.append(f"Role {rid} no longer exists")
                 continue
-            verdict = evaluate_role(
-                role, bot_member=interaction.guild.me, actor=interaction.user
-            )
+            verdict = evaluate_role(role, bot_member=interaction.guild.me, actor=actor)
             if not verdict.ok:
                 failed.append(
                     f"{role.name} ({verdict.reason}. {remedy_for(verdict.code)})"
                 )
                 continue
-            name = role.name
+            if (role.name, len(role.members)) != snapshot:
+                failed.append(f"Role {rid} changed. Reopen `!roles` for a new preview")
+                continue
+            name = f"{role.name} ({rid})"
             result = await RoleLifecycleService().apply(
                 interaction.guild,
                 RoleLifecycleRequest(operation="delete", role_id=role.id),
-                interaction.user,
+                actor,
                 confirmed=True,
                 actor_type="admin",
             )
@@ -423,20 +448,29 @@ class _ConfirmDeleteView(BaseView):
             parts.append(f"🗑️ Deleted {len(deleted)}: {', '.join(deleted)}.")
         if failed:
             parts.append(f"❌ Failed {len(failed)}: {'; '.join(failed)}.")
+        outcome = " ".join(parts) or "Nothing deleted."
+        if len(outcome.encode("utf-16-le")) > 4000:
+            outcome = outcome[:940] + "… Reopen `!roles` to check the current list."
         # Replace the confirmation (and its buttons) with the outcome, so the
         # spent Confirm/Cancel pair can't be pressed again after success.
         try:
             await interaction.edit_original_response(
-                content=" ".join(parts) or "Nothing deleted.",
+                content=outcome,
+                allowed_mentions=discord.AllowedMentions.none(),
                 embed=None,
                 view=None,
             )
         except discord.HTTPException:
             await interaction.followup.send(
-                " ".join(parts) or "Nothing deleted.",
+                outcome,
+                allowed_mentions=discord.AllowedMentions.none(),
                 ephemeral=True,
             )
-        await self.parent._rerender()
+        current = resources.resolve_member(interaction.guild, interaction.user.id)
+        if current is not None and member_has_perms_or_owner(
+            current, manage_roles=True
+        ):
+            await self.parent._rerender()
         self.stop()
 
     @discord.ui.button(label="Cancel", style=discord.ButtonStyle.secondary, row=0)
