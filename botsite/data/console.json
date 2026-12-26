@@ -1,14 +1,22 @@
 {
   "meta": {
-    "generated_at": "2026-12-26T14:16:38Z",
+    "generated_at": "2026-12-26T14:22:52Z",
     "build": {
-      "commit": "6f44be833",
-      "subject": "Merge pull request #2701 from menno420/claude/server-check",
-      "committed_at": "2026-12-26T14:16:38Z"
+      "commit": "f33fdc7c4",
+      "subject": "Explain a missing permission instead of opening settings that cannot solve it",
+      "committed_at": "2026-12-26T14:22:52Z"
     },
     "schema_version": 1
   },
   "sessions": [
+    {
+      "file": "2026-12-26-whats-new.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — What's new in Discord",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
     {
       "file": "2026-12-26-visual-experience-plan.md",
       "date": "2026-12-26",
@@ -480,14 +488,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-back-to-the-right-menu.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 — Back to the right menu",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "ideas": {
@@ -526,6 +526,12 @@
     ]
   },
   "bot_changelog": [
+    {
+      "date": "2026-12-26",
+      "title": "See what is new in SuperBot",
+      "kind": "feature",
+      "summary": "Type /whatsnew to read what changed. Server admins can also have it posted in a channel, for everyone or for staff only."
+    },
     {
       "date": "2026-12-26",
       "title": "Check your server at a glance",
@@ -882,20 +888,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-19-reconcile",
-      "date": "2026-07-19",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": "check_session_gate telemetry-row (fixed in-PR)",
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-21-reconcile",
       "date": "2026-07-21",
@@ -3674,6 +3666,20 @@
       "model": "opus-5.6",
       "effort": "low",
       "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-whats-new",
+      "date": "2026-12-26",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,

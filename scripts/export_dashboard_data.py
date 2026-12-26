@@ -784,6 +784,36 @@ def parse_bot_changelog(text: str) -> list[dict]:
     return entries
 
 
+#: Read by the bot itself (``utils/whats_new.py``).
+NEWS_OUTPUT = REPO_ROOT / "disbot" / "data" / "json" / "whats_new.json"
+
+
+def parse_bot_news(text: str) -> list[dict]:
+    """The changelog for the bot itself, with who each entry is for.
+
+    ``> For everyone`` directly under a heading marks what every member can use.
+    Without it an entry is for staff, so nothing technical reaches members by
+    accident. Read by ``disbot/utils/whats_new.py``.
+    """
+    everyone: set[tuple[str, str]] = set()
+    lines = text.splitlines()
+    for index, line in enumerate(lines):
+        head = _CHANGELOG_HEAD_RE.match(line)
+        below = next((ln for ln in lines[index + 1 : index + 4] if ln.strip()), "")
+        if head and below.strip().lower() == "> for everyone":
+            title = _CHANGELOG_KIND_RE.sub("", head.group(2)).strip()
+            everyone.add((head.group(1), _strip_md(title)))
+    return [
+        {
+            **entry,
+            "audience": (
+                "everyone" if (entry["date"], entry["title"]) in everyone else "staff"
+            ),
+        }
+        for entry in parse_bot_changelog(text)[:60]
+    ]
+
+
 def _changelog_summary(lines: list[str], start: int) -> str:
     """Return the first body paragraph beneath a changelog heading."""
     paragraph: list[str] = []
@@ -1566,6 +1596,12 @@ def main(argv: list[str] | None = None) -> int:
         console = build_console_subset(data)
         rel = _write_json(Path(args.console_output), console)
         print(f"wrote {rel} — console feed ({len(console['sessions'])} sessions)")
+    if args.targets == "both" and args.output == parser.get_default("output"):
+        # Only on a normal run: tests send every output somewhere else.
+        text = (REPO_ROOT / "docs" / "bot-changelog.md").read_text(encoding="utf-8")
+        news = {"news": parse_bot_news(text)}
+        rel = _write_json(NEWS_OUTPUT, news)
+        print(f"wrote {rel} — news for the bot ({len(news['news'])})")
     return 0
 
 

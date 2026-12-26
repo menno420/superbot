@@ -2888,6 +2888,25 @@
     "value_type": "bool"
    }
   ],
+  "utility": [
+   {
+    "allowed_values": [
+     "off",
+     "staff",
+     "everyone"
+    ],
+    "capability_required": "utility.news.configure",
+    "default": "off",
+    "hint": "Who the news about SuperBot is for: off, staff (also setup and moderation), or everyone (only what members can use). Choose the channel with /whatsnew.",
+    "input_hint": "",
+    "name": "news_for",
+    "provenance": "default",
+    "settings_key": "whats_new_for",
+    "valid": true,
+    "value": "off",
+    "value_type": "str"
+   }
+  ],
   "uwulock": [
    {
     "allowed_values": [],

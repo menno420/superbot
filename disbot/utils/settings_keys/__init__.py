@@ -194,6 +194,7 @@ from utils.settings_keys.welcome import (
     WELCOME_LEAVE_MESSAGE,
     WELCOME_MIN_ACCOUNT_AGE_DAYS,
 )
+from utils.settings_keys.whats_new import WHATS_NEW_FOR
 from utils.settings_keys.xp import (
     XP_ANNOUNCE_CHANNEL,
     XP_COOLDOWN,
@@ -324,6 +325,7 @@ __all__ = [
     "SECURITY_RAID_SLOWMODE_SECONDS",
     "SECURITY_RAID_WINDOW_SECONDS",
     "SERVER_TIME_ZONE",
+    "WHATS_NEW_FOR",
     "REACTION_ROLES_ENABLED",
     "SKIP_ROLES",
     "TIME_ROLES_STACK",
