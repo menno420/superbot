@@ -13,6 +13,8 @@ Check wallet and inventory disclosures across games, expired panels, mobile layo
 > answers (Q-0282) and the [stock-take](audits/stock-take-2026-12-24.md). Source code and merged PRs win.
 > What is true now: [`current-state.md`](current-state.md).
 
+**Owner direction · 26 December.** [SuperBot Awareness](planning/superbot-awareness-2026-12-26.md) starts with command guidance and safe channel links, then setup. Limit optional external setup advice to previewed public structure and selected names. Exclude private areas.
+
 **Direction (owner, 2026-12-24).** The bot is first for his own servers. It is used in about 5 servers now and he
 expects slow growth, "not beyond 10-20. so plan around that for now". So a new server and an ordinary member come
 early, and work for hundreds of servers is not on the list. The work is a careful mix: test what exists, finish
