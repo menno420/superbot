@@ -265,24 +265,14 @@ class RoleCog(commands.Cog):
     @perms_or_owner(manage_roles=True)
     async def deleterole(self, ctx: commands.Context, *, role: discord.Role) -> None:
         """Delete a role by name or mention."""
-        name = role.name
-        result = await RoleLifecycleService().apply(
-            ctx.guild,
-            RoleLifecycleRequest(operation="delete", role_id=role.id),
-            ctx.author,
-            confirmed=True,
-            actor_type="admin",
-        )
-        if result.outcome == SUCCESS:
-            await private_report(
-                ctx, f"🗑️ Deleted role **{name}**.", permission="manage_roles"
-            )
-        else:
-            await private_report(
-                ctx,
-                f"❌ Could not delete **{name}**: {result.first_error}",
-                permission="manage_roles",
-            )
+        from views.roles.management_panel import ManagementPanel
+
+        async def build(
+            interaction: discord.Interaction,
+        ) -> tuple[discord.Embed, discord.ui.View | None]:
+            return ManagementPanel(ctx).review_delete(interaction, role.id)
+
+        await launch_private(ctx, build, permission="manage_roles")
 
     @commands.command(
         name="setrole",

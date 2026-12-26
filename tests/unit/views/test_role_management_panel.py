@@ -76,7 +76,9 @@ async def test_edit_role_modal_edits_the_picked_role_by_id():
 
     interaction = _interaction()
     svc = MagicMock()
-    svc.apply = AsyncMock(return_value=SimpleNamespace(outcome=SUCCESS, first_error=None))
+    svc.apply = AsyncMock(
+        return_value=SimpleNamespace(outcome=SUCCESS, first_error=None)
+    )
     with (
         patch(
             "views.roles.management_panel.resources.resolve_role",
@@ -169,7 +171,8 @@ async def test_delete_view_advances_to_a_confirmation_step():
     svc.assert_not_called()
     interaction.response.edit_message.assert_awaited_once()
     kwargs = interaction.response.edit_message.await_args.kwargs
-    assert "Alpha" in kwargs["content"] and "Beta" in kwargs["content"]
+    assert "Alpha" in kwargs["content"]
+    assert "Beta" in kwargs["content"]
     assert isinstance(kwargs["view"], _ConfirmDeleteView)
 
 
@@ -190,7 +193,9 @@ async def test_confirm_delete_deletes_every_selected_role():
 
     interaction = _interaction()
     svc = MagicMock()
-    svc.apply = AsyncMock(return_value=SimpleNamespace(outcome=SUCCESS, first_error=None))
+    svc.apply = AsyncMock(
+        return_value=SimpleNamespace(outcome=SUCCESS, first_error=None)
+    )
     with (
         patch(
             "views.roles.management_panel.resources.resolve_role",
@@ -214,3 +219,65 @@ async def test_confirm_delete_deletes_every_selected_role():
     # 2026-12-21 re-test: the result replaces the confirmation and its buttons.
     interaction.edit_original_response.assert_awaited_once()
     assert interaction.edit_original_response.await_args.kwargs["view"] is None
+
+
+@pytest.mark.asyncio
+async def test_written_delete_previews_privately_and_cancel_prevents_replay():
+    from cogs.role_cog import RoleCog
+    from views.roles.management_panel import _ConfirmDeleteView
+
+    ctx = MagicMock()
+    ctx.author.id = 7
+    interaction = _interaction()
+    role = SimpleNamespace(id=42, name="Sample", members=[], position=1)
+    interaction.guild.me.top_role.position = 5
+    interaction.user.top_role.position = 4
+    with (
+        patch("cogs.role_cog.launch_private", new_callable=AsyncMock) as launch,
+        patch("views.roles.management_panel.resources.resolve_role", return_value=role),
+        patch("views.roles.management_panel.RoleLifecycleService") as service,
+        patch("cogs.role_cog.RoleLifecycleService") as direct,
+    ):
+        await RoleCog.deleterole.callback(None, ctx, role=role)
+        direct.assert_not_called()
+        assert launch.await_args.kwargs["permission"] == "manage_roles"
+        build = launch.await_args.args[1]
+        interaction.guild.me.guild_permissions.manage_roles = False
+        refusal, controls = await build(interaction)
+        assert controls is None
+        assert "Manage Roles" in refusal.description
+        interaction.guild.me.guild_permissions.manage_roles = True
+        preview, controls = await build(interaction)
+        assert "ID 42" in preview.description
+        assert "cache: 0" in preview.description
+        assert isinstance(controls, _ConfirmDeleteView)
+        await _ConfirmDeleteView.cancel(controls, interaction, MagicMock())
+        await _ConfirmDeleteView.confirm(controls, interaction, MagicMock())
+        service.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("blocked", ["permission", "hierarchy", "missing", "bot"])
+async def test_confirm_rechecks_current_access_and_target(blocked):
+    from views.roles.management_panel import _ConfirmDeleteView
+
+    interaction = _interaction()
+    interaction.user.guild_permissions.manage_roles = blocked != "permission"
+    interaction.user.top_role.position = 1 if blocked == "hierarchy" else 4
+    interaction.guild.me.guild_permissions.manage_roles = blocked != "bot"
+    interaction.guild.me.top_role.position = 5
+    role = SimpleNamespace(id=42, name="Sample", position=2)
+    view = _ConfirmDeleteView(_parent(), [42])
+    with (
+        patch("views.roles.management_panel.safe_defer", AsyncMock(return_value=True)),
+        patch(
+            "views.roles.management_panel.resources.resolve_role",
+            return_value=None if blocked == "missing" else role,
+        ),
+        patch("views.roles.management_panel.RoleLifecycleService") as service,
+    ):
+        await _ConfirmDeleteView.confirm(view, interaction, MagicMock())
+        service.assert_not_called()
+        assert (
+            "Failed" in interaction.edit_original_response.await_args.kwargs["content"]
+        )
