@@ -1,0 +1,1 @@
+- codex/showcase-channel-batches · Custom text channel batches · views/channels/create_panel and tests · 2026-12-26
