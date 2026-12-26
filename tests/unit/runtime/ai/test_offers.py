@@ -243,3 +243,37 @@ async def test_setting_preview_is_private_and_access_is_checked_before_read(monk
     assert isinstance(controls, offers.SettingProposalView)
     assert "20" in preview.fields[0].value and "30" in preview.fields[1].value
     reply.edit.assert_awaited_once()
+
+
+async def test_unmatched_menu_does_not_invent_a_permission_denial(monkeypatch):
+    monkeypatch.setattr("views.finder.find_for", AsyncMock(return_value=[]))
+    reply = AsyncMock(spec=discord.Message)
+    await offers.on_offer_requested(message=MagicMock(), reply=reply, kind="menu", wanted={"what":"not a real menu"})
+    text = reply.edit.await_args.kwargs["content"]
+    assert "/help" in text and "!help" not in text and "only for the staff" not in text
+    assert "not a real menu" not in text
+
+
+@pytest.mark.parametrize("destination", ["panel:inventory","member:preferences","panel:role","settings:welcome"])
+async def test_personal_menu_offer_is_bound_to_actor_and_researched(destination,monkeypatch):
+    from services.task_finder import Entry
+    from tests.unit.views.test_private_panel import click
+    from views.private_panel import PrivateLauncher
+    it = click()
+    message = SimpleNamespace(guild=it.guild,author=it.user)
+    entry = Entry("Personal result",destination,destination.split(":")[1])
+    search = AsyncMock(side_effect=[[entry],[]])
+    monkeypatch.setattr("views.finder.find_for",search)
+    reply = AsyncMock(spec=discord.Message)
+    await offers.on_offer_requested(message=message,reply=reply,kind="menu",wanted={"what":"private query"})
+    assert set(reply.edit.await_args.kwargs)=={"view"}
+    launcher = reply.edit.await_args.kwargs["view"]
+    assert isinstance(launcher,PrivateLauncher)
+    await launcher.open_panel.callback(click(actor=99))
+    await launcher.open_panel.callback(click(guild=40))
+    assert search.await_count == 1
+    await launcher.open_panel.callback(it)
+    assert search.await_count == 2
+    it.response.defer.assert_awaited_once_with(ephemeral=True,thinking=True)
+    assert "Nothing found" in it.edit_original_response.await_args.kwargs["embed"].title
+    reply.edit.assert_awaited_once()

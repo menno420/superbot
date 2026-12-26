@@ -28,7 +28,7 @@ from services.channel_lifecycle_service import (
     ChannelLifecycleService,
 )
 from services.lifecycle import SUCCESS
-from utils.ui_constants import INFO_COLOR, WARNING_COLOR
+from utils.ui_constants import INFO_COLOR
 
 # Re-exports for test backward-compat and any external consumers that
 # imported these names directly from cogs.channel_cog.
@@ -46,6 +46,7 @@ from views.channels import (  # noqa: F401 — backward-compat re-exports
     _SubsystemToggleView,
     _VisibilitySubView,
 )
+from views.channels.info import channel_details
 
 # !list pagination moved to views/channels/list_panel.py (P0-4); re-exported
 # here so callers/tests importing them from cogs.channel_cog keep working.
@@ -122,29 +123,6 @@ class ChannelCog(commands.Cog):
         if isinstance(target, (discord.TextChannel, discord.VoiceChannel)):
             return (target.id,)
         return ()
-
-    def format_overwrites(self, overwrites):
-        formatted = ""
-        for target, perms in overwrites.items():
-            name = (
-                target.name
-                if isinstance(target, discord.Role)
-                else (
-                    target.display_name
-                    if isinstance(target, discord.Member)
-                    else "Unknown"
-                )
-            )
-            allow = ", ".join(
-                [p.replace("_", " ").title() for p, v in iter(perms) if v is True],
-            )
-            deny = ", ".join(
-                [p.replace("_", " ").title() for p, v in iter(perms) if v is False],
-            )
-            formatted += (
-                f"**{name}**\nAllowed: {allow or 'None'}\nDenied: {deny or 'None'}\n\n"
-            )
-        return formatted or "No overwrites."
 
     @staticmethod
     def _channel_result_error(result) -> str:
@@ -536,43 +514,14 @@ class ChannelCog(commands.Cog):
 
     @commands.command(
         name="channelinfo",
-        help="Channel details. Usage: !channelinfo <name|id>",
+        help="Privately inspect category sync, overwrites and SuperBot access. Usage: !channelinfo <name|id>",
     )
     @is_admin_or_owner()
     async def channel_info(self, ctx, channel_name: str):
         async def build(interaction: discord.Interaction) -> tuple[discord.Embed, None]:
             channel = self._resolve_channel(interaction.guild, channel_name)
             if channel:
-                embed = discord.Embed(
-                    title=f"Channel Info — {channel.name}",
-                    color=WARNING_COLOR,
-                )
-                embed.add_field(name="Type", value=str(channel.type), inline=True)
-                embed.add_field(
-                    name="Category",
-                    value=channel.category.name if channel.category else "None",
-                    inline=True,
-                )
-                embed.add_field(
-                    name="Position", value=str(channel.position), inline=True
-                )
-                embed.add_field(
-                    name="Topic",
-                    value=getattr(channel, "topic", None) or "No topic set.",
-                    inline=False,
-                )
-                embed.add_field(
-                    name="Created",
-                    value=channel.created_at.strftime("%Y-%m-%d %H:%M:%S"),
-                    inline=True,
-                )
-                embed.add_field(name="ID", value=str(channel.id), inline=True)
-                embed.add_field(
-                    name="Overwrites",
-                    value=self.format_overwrites(channel.overwrites),
-                    inline=False,
-                )
-                return embed, None
+                return channel_details(channel, interaction.guild.me), None
             return discord.Embed(description="Channel not found."), None
 
         await launch_private(ctx, build)
@@ -682,7 +631,7 @@ class ChannelCog(commands.Cog):
 
     @commands.command(
         name="permissions",
-        help="Modify channel permissions. Usage: !permissions <name|id> <@role> <allow/deny>",
+        help="Allow or deny Send Messages for a role. Usage: !permissions <name|id> <@role> <allow/deny>",
     )
     @is_admin_or_owner()
     async def modify_permissions(

@@ -329,6 +329,9 @@
   "xpmenu": "Shows your level and XP."
  },
  "more": {
+  "channelinfo": "Use `!channelinfo <name or ID>` for a private check of category sync, explicit overrides and SuperBot’s effective permissions. No settings change.",
+  "permissions": "Only sets Send Messages for a role. To inspect an individual override or check category sync, use `!channelinfo <name or ID>` first.",
+  "roles": "With Manage Roles, choose **Manage** to review, edit or delete a role. Both your highest role and SuperBot’s must be above the target. Deletion requires confirmation.",
   "adventure": "Post an invitation, let up to four people pick a hero, and press **Begin**. **My adventures** shows what is still going on and the endings you found.",
   "boathouse": "Coral sometimes comes up when you fish in deep water (`!sail`).",
   "btd6 events event": "Pick the kind first: race, boss, ct or odyssey. `!btd6 events live` shows the events and their ids.",

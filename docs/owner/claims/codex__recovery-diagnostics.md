@@ -1,1 +1,0 @@
-- `codex/recovery-diagnostics` · **Recovery** — expired search, unavailable AI offers and channel diagnosis · `disbot/core/runtime/expired_panels.py` `disbot/cogs/channel_cog.py` `disbot/views/ai/offers.py` · 2026-12-26 · active

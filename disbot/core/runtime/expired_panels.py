@@ -48,6 +48,28 @@ def _has_live_view(interaction: discord.Interaction) -> bool:
 
 async def answer_if_expired(interaction: discord.Interaction, custom_id: str) -> bool:
     """Say so when the pressed button has expired; return whether it had."""
+    if interaction.type is discord.InteractionType.modal_submit:
+        if not custom_id.startswith("finder:search:"):
+            return False
+        # A stopped or pre-restart form has no listener. Never inspect or replay its fields.
+        store = getattr(
+            getattr(interaction.client, "_connection", None), "_view_store", None
+        )
+        modals = getattr(store, "_modals", None)
+        if (
+            not isinstance(modals, dict)
+            or custom_id in modals
+            or interaction.response.is_done()
+        ):
+            return False
+        try:
+            await interaction.response.send_message(
+                "⌛ Search expired. Open `/help` → **Find something** and enter your question again.",
+                ephemeral=True,
+            )
+        except (discord.HTTPException, discord.InteractionResponded):
+            logger.debug("expired_panels: could not answer search", exc_info=True)
+        return True
     if interaction.type is not discord.InteractionType.component:
         return False
     if _listening(interaction, custom_id):
