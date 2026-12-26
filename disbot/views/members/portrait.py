@@ -148,11 +148,13 @@ class PortraitView(BaseView):
         self,
         author: discord.Member | discord.User,
         now: portraits.Portrait | None,
+        *,
+        can_make: bool = True,
     ) -> None:
         super().__init__(author, public=False, timeout=600)
         if now is None:
             self.remove_item(self.delete)
-        elif now.reported:
+        if not can_make or (now is not None and now.reported):
             self.remove_item(self.new)
 
     @discord.ui.button(label="Make one", emoji="🎨", style=discord.ButtonStyle.primary)
@@ -199,7 +201,13 @@ async def open_portrait(interaction: discord.Interaction) -> None:
     )
     if now is not None and now.reported:
         text = f"⚠️ {_WAITS}\n\n{text}"
-    view = PortraitView(interaction.user, now)
+    can_make = await portraits.ai_is_on(guild_id)
+    if not can_make:
+        text = (
+            "⛔ The AI is off in this server, so no portrait can be made now. An admin "
+            f"can turn it on with `!ai`.\n\n{text}"
+        )
+    view = PortraitView(interaction.user, now, can_make=can_make)
     more = {"file": _file(now.image)} if now is not None else {}
     view.message = await safe_followup(
         interaction,

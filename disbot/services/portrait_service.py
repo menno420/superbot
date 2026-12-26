@@ -52,6 +52,17 @@ def is_on(guild_id: int) -> bool:
     return guild_id in TRIAL_SERVERS and portrait_generation_enabled()
 
 
+async def ai_is_on(guild_id: int) -> bool:
+    """Whether the AI may work in this server; without it none can be made."""
+    from utils.db import ai
+
+    try:
+        return bool((await ai.get_guild_policy(guild_id) or {}).get("enabled"))
+    except Exception as exc:  # noqa: BLE001 - making one asks again and says why
+        logger.warning("AI policy not read: %s", type(exc).__name__)
+        return True
+
+
 def clean(description: str) -> str:
     return " ".join(description.split())[:MAX_DESCRIPTION].rstrip(". ")
 
@@ -167,6 +178,7 @@ __all__ = [
     "MAX_DESCRIPTION",
     "TRIAL_SERVERS",
     "Portrait",
+    "ai_is_on",
     "approve",
     "clean",
     "for_card",
