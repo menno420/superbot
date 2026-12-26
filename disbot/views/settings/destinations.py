@@ -148,10 +148,12 @@ async def _open_member(
 
         return await build_role_places(interaction)
     if name == "preferences":
-        from views.profile.editor import ProfileEditorHomeView
+        from views.profile import ProfileHomeView
 
-        view = ProfileEditorHomeView(interaction.user, interaction.guild_id or 0)
-        return view.build_embed(), view
+        if interaction.guild is None:
+            raise DestinationError("This only works inside a server.")
+        view = ProfileHomeView(interaction.user, interaction.guild.id)
+        return await view.render_embed(), view
     feature, _, preference = name.partition(".")
     schema = participation_schema.get_schema(feature)
     for spec in schema.preference_specs if schema is not None else ():
