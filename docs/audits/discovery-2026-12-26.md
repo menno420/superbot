@@ -76,3 +76,51 @@ The owner's `/help name:delete a role` suggested message logs, bans and welcome 
 - #2667 also covers H2. Verify private Help with Send Messages denied to the bot alone, confirm the category picker and search work, restore the original channel permissions and check that shortcuts return. Keep both catches, prior preferences, quiet XP, weekly retries and interrupted activities intact.
 
 Railway worker 55b77e45 (b2f89551) reached SUCCESS after #2667. The live Discord retest of this build remains open. Focused local results were 115 role tests passed and 295 Help, picture and finder tests passed with two expected failures. Both runtime PRs passed GitHub checks before merge.
+
+## Role cleanup, delegation and recovery · 26 December
+
+Times below are CET. These are live observations in Acceptance #general unless explicitly labelled. No account keys, changes to AI policy, new automation defaults or game actions. No changes in community servers.
+
+### Cleanup and access
+
+- 02:07–09 O on 55b77e45. Both exact IDs returned zero members. Moderator 1586164353026101359 position 1 had Timeout Members. Helper 1586180644197765120 position 2 had Manage Roles. Discord was necessary to grant and revoke the helper on SuperBot alone. The bot cannot promote itself. The private preview named the moderator, ID, zero cached members, loss of assignments and irreversibility. Cancel reported no deletion and a new lookup proved it. Another preview expired with disabled controls and no obvious retry instruction.
+- 02:22–24 O and M on 1bb8d10c (#2669). M clicked O’s new public launcher and got “This panel isn't yours” privately. O opened the preview, revoked the grant, verified helper membership zero, then pressed Confirm. The bot refused (1586192439343841282) with Manage Roles and hierarchy instructions. Fresh grant, fresh preview, zero members, then “Deleted 1: QA26 message moderator.” (1586192620491776080) O revoked the grant again. Discord and the bot agreed the helper was empty. Native deletion was necessary because the helper was above the bot. Both IDs returned role not found (requests 1586192847667859581 and 1586193059794649212). Discord listed zero custom roles. Public owner level announcements 1 and 2 occurred during command testing. These were not quiet-mode tests.
+- 02:29–32 separate approved batch. Native setup was necessary with no bot grant. Only M received QA26 delegated roles (1586194193309507698), Manage Roles alone. M’s !roles (1586194601625260106) showed Create, Manage, Reaction Roles, Self-Roles and Temp Roles plus navigation. Manage opened privately and displayed “1 members”. After revocation, stale Edit pointed to the bot’s missing permission first. No picker or mutation. Stale Manage on the hub correctly refused and suggested reopening !roles. Native role list showed zero members before deletion and zero custom roles after. Reopening !roles (1586194885722120325) restored Help and Community alone with role lookup and self-selection instructions.
+
+### Discovery
+
+| Search via /help name | Owner | Ordinary member | Manage Roles alone |
+|---|---|---|---|
+| delete a role | Role task → Manage opened privately | No match | No match |
+| rename a role | Wrong channel rename card on 55b77e45. Correct role task on 3a08d662 (#2670, 1586193648578592770) | No match | No match |
+| manage roles | Role task | No match | No match |
+| rol verwijderen | Role task | No match | No match |
+| rol hernoemen | Role task | No match | No match |
+
+Owner searches at 02:12–13 and 02:27, ordinary member 02:25–27, delegate 02:30–31. No unrelated deletion or destructive alternatives for M. The old Search again modal failed twice across a rollout. A private expiry hint and a fresh /help restored the journey. Source: discord.py returned a standalone command for the first word of a phrase. The shared resolver now requires a subcommand for a multiword command match. Delegated discovery remains different from direct use because the role subsystem is administrator-visible. Preserve scoped restrictions and presentation overrides before exposing a narrower task.
+
+### Help, privacy and AI
+
+- 02:15–18 H2 O on 55b77e45. !channelinfo privately showed @everyone with neither allow nor deny. Discord showed synchronization with Text Channels. The written permissions command accepts roles and allow/deny only, so native controls were required for bot-only Send Messages and restoring inheritance. Under denial, !help had no visible reply, /help showed seven unusable shortcuts and Games promised typed commands still worked. Category navigation and Find something → fishing history worked. Restored synchronization, verified @everyone only and a public !help reply. Rechecked through !channelinfo at 02:35 (1586195841323110511).
+- 02:20 !ai plus a question opened technical status. !ai readiness reported GUILD_NOT_CONFIGURED, no typed row, baseline off and no scoped overrides. 02:34 on 47406977 (#2672, 1586195440628662354) the same question route explained settings, private Find something and channel readiness. This is administration UX, not a provider or tool-routing test.
+- M opened My SuperBot → My adventures and Privacy & Data privately. No active games were listed. Leaderboard visibility, XP alerts and Wallet/challenges/layout were visible. No preference edit, adventure restart or OAK access. Owner did not see those results.
+
+### Member H2 retest
+
+02:39–41, worker 6715ca23 (#2671). Native bot-only denial, same category baseline. M’s private Guided /help removed all five shortcuts, explained that text commands could not get a reply and offered the picker and Find something. Games opened, qualified the shortcut advice and returned to restricted Help. Find something → fishing history → Fishing → Fishdex showed Minnow ×2 and best 0.26 kg privately. No cast. Restored Text Channels synchronization with only @everyone. Public !help 1586197154471481457 and fresh private /help both restored the five shortcuts. Compact was tested automatically, not live. The independent actor and bot permission checks are still needed even where a button is hidden.
+
+### Release and test boundaries
+
+Railway SUCCESS observations for #2669 1bb8d10c (8167a08d), #2670 3a08d662 (cfef4b1e), #2672 47406977 (116b0645), #2671 6715ca23 (5ba29f70). #2668 was documentation only.
+
+Local Windows partial copy. Verified edited sources against GitHub and used full GitHub CI before merging. Local overlapping selections, not additive:
+
+- Role tests 496 passed, 3 skipped after restoring the upstream role-menu simulation file. Resolver regression failed before the fix. Help and Games 282 passed, 2 expected failures. Navigation 44 passed after updating the check for the shared builder. AI panel 11 passed. Role management and hub 27 passed.
+- Additional member, moderation, adventure, XP, RPS, privacy and recovery selection 1,046 passed, 39 skipped after fetching the repository’s existing deferred-recovery exceptions. Local dashboard collection lacked websession and was excluded from that selection. No new exceptions were introduced.
+- Keep open: delegated task projection, stale panel retry copy, real quiet XP and due weekly retries, invitation changes, missing threads, selected-channel command diagnosis, personal inventory and progression, mobile layouts and synthetic-only OAK recovery. Preserve the current two catches. No actual provider routing or production guild setup was attempted.
+
+### Final worker smoke test
+
+#2673 a40e3684 reached Railway SUCCESS (bf5a44d7). At 02:42–43 O opened Manage (1586197586967138346), saw no roles, and Edit pointed to Create. The new revoked-actor check is covered by tests, not another live grant. The list now uses singular “member” for one assignment.
+
+M’s !inventory showed only a public launcher (1586197528204935252). Even O received a private refusal (1586197552951468143). M opened the inventory privately. !balance also used a generic launcher (1586197680248463441) and the wallet appeared privately. !profile posted the expected public card (1586197748871331861) under the current visibility choice. My SuperBot opened privately from it. Image contents were not audited. No account preferences were changed.
