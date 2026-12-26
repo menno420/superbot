@@ -11,6 +11,7 @@ import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from core.runtime import guild_resources
 from services.setup_change_plan import ChangePlanEntry, ChangeValue
 from services.setup_progress import RECOMMENDED
 
@@ -78,7 +79,10 @@ def _place(guild: Any, target: Any, kind: str) -> str:
         number = int(target)
     except (TypeError, ValueError):
         return f"**{target}**"
-    found = guild.get_role(number) if kind == "role" else guild.get_channel(number)
+    if kind == "role":
+        found = guild_resources.resolve_role(guild, role_id=number)
+    else:
+        found = guild_resources.resolve_channel(guild, channel_id=number)
     if found is None:
         return f"a {kind} that is gone"
     return f"**{found.name}**" if kind == "category" else found.mention
