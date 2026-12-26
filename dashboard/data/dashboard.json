@@ -1,16 +1,16 @@
 {
   "meta": {
-    "generated_at": "2026-12-26T13:26:07Z",
+    "generated_at": "2026-12-26T13:33:44Z",
     "build": {
-      "commit": "3ff4caa0d",
-      "subject": "Satisfy the linter in the mock-up chart script",
-      "committed_at": "2026-12-26T13:26:07Z"
+      "commit": "916af86f9",
+      "subject": "Apply exactly the setup changes that were shown, once",
+      "committed_at": "2026-12-26T13:33:44Z"
     },
     "schema_version": 1,
     "counts": {
       "functions": 48,
       "ideas": 258,
-      "bugs": 38,
+      "bugs": 39,
       "reviews": 0,
       "reviews_open": 0,
       "updates": 60,
@@ -22,7 +22,7 @@
       "typed_settings": 123,
       "visible_subsystems": 48,
       "synonyms": 90,
-      "bot_changelog": 57
+      "bot_changelog": 58
     }
   },
   "catalogue": [
@@ -3468,6 +3468,12 @@
   ],
   "bugs": [
     {
+      "id": "BUG-0039",
+      "title": "\"Apply all recommended\" could never finish: its own log channel was in the way — FIXED (root)",
+      "status": "FIXED",
+      "summary": "the plan puts three logs in one new #bot-logs. The first creates it, the next two are refused because the name is taken. The result is \"partially applied\", and trying again never helps."
+    },
+    {
       "id": "BUG-0038",
       "title": "trying a setup draft again repeats what already worked — FIXED (root)",
       "status": "FIXED",
@@ -3720,6 +3726,14 @@
       "title": "2026-12-26 — Community Showcase follow-up",
       "status": "ready",
       "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-setup-applies-exactly.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — setup applies exactly what was checked",
+      "status": "complete",
+      "run_type": "",
       "self_initiated": false
     },
     {
@@ -4169,17 +4183,15 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-usage-meter.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 - Persistent usage meter",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-26",
+      "title": "See what setup will change before it does",
+      "kind": "improvement",
+      "summary": "The advanced setup now shows every change in plain words: how it is now, how it will be and why. Look at them one by one, leave some out, and only then apply."
+    },
     {
       "date": "2026-12-26",
       "title": "Setup applies exactly what you checked",
@@ -4524,20 +4536,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-15-decline-owner-review-scrub",
-      "date": "2026-07-15",
-      "model": "sonnet-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-17-reconcile-band2130",
       "date": "2026-07-17",
@@ -7316,6 +7314,20 @@
       "model": "opus-5.6",
       "effort": "low",
       "task_class": "docs-only",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-setup-applies-exactly",
+      "date": "2026-12-26",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "bug fix",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,
@@ -16235,7 +16247,7 @@
           "constant": "MOD_DM_ON_ACTION",
           "key": "moderation_dm_on_action",
           "type": "bool",
-          "hint": "Master switch for notifying members by DM.  When on, the actions listed in 'dm_actions' DM the affected member a notice (the action + reason) — when off, no moderation DM is ever sent.  Best-effort: silently skipped when the member has DMs closed.",
+          "hint": "I send members a DM with what happened and why when staff warn, time out, kick or ban them. Members who closed their DMs do not get it.",
           "allowed_values": [],
           "default": false
         },
@@ -16258,7 +16270,7 @@
           "constant": "MOD_REQUIRE_REASON",
           "key": "moderation_require_reason",
           "type": "bool",
-          "hint": "Require a non-empty reason for warn / kick / ban.  When on, the action is rejected (at the moderation_service seam) if no reason is given.  Timeout is exempt — its reason carries the duration.",
+          "hint": "Staff can only warn, kick or ban with a reason. A time-out does not need one.",
           "allowed_values": [],
           "default": false
         },

@@ -33,7 +33,7 @@ _SCRIPT = _REPO_ROOT / "scripts" / "check_setup_copy.py"
 # Ratchet ceiling — lower this as the spine rewrite cleans copy; never raise it.
 # PR 3a (2026-06-25) deleted the retired jargon-heavy sections (ai_setup, btd6,
 # diagnostics, identity, purpose), dropping the count 154 → 133.
-_BASELINE_TOTAL = 133
+_BASELINE_TOTAL = 82
 
 # The setup files that carry jargon debt today. A finding in any file NOT in
 # this set is new jargon and fails — new sections must ship plain-language.
@@ -42,8 +42,6 @@ _BASELINE_FILES = frozenset(
         "disbot/views/setup/ai_review/main_panel.py",
         "disbot/views/setup/ai_review/per_recommendation.py",
         "disbot/views/setup/depth_panel.py",
-        "disbot/views/setup/draft_render.py",
-        "disbot/views/setup/final_review.py",
         "disbot/views/setup/hub.py",
         "disbot/views/setup/launcher.py",
         "disbot/views/setup/provisioning/confirm_panel.py",

@@ -216,6 +216,7 @@ MODERATION_SETTINGS: tuple[SettingSpec, ...] = (
         default=DEFAULT_WARN_ESCALATION_ACTION,
         settings_key=MOD_WARN_ESCALATION_ACTION,
         capability_required=_MODERATION_CAPABILITY,
+        label="After too many warnings",
         hint=(
             "What happens when a member reaches warn_threshold warnings: "
             "'timeout' (the default — auto-timeout for warn_timeout_minutes, "
@@ -233,11 +234,11 @@ MODERATION_SETTINGS: tuple[SettingSpec, ...] = (
         default=DEFAULT_DM_ON_ACTION,
         settings_key=MOD_DM_ON_ACTION,
         capability_required=_MODERATION_CAPABILITY,
+        label="Members get a DM with the reason",
         hint=(
-            "Master switch for notifying members by DM.  When on, the actions "
-            "listed in 'dm_actions' DM the affected member a notice (the action "
-            "+ reason) — when off, no moderation DM is ever sent.  Best-effort: "
-            "silently skipped when the member has DMs closed."
+            "I send members a DM with what happened and why when staff warn, "
+            "time out, kick or ban them. Members who closed their DMs do not "
+            "get it."
         ),
         validator=_validate_bool,
     ),
@@ -275,10 +276,10 @@ MODERATION_SETTINGS: tuple[SettingSpec, ...] = (
         default=DEFAULT_REQUIRE_REASON,
         settings_key=MOD_REQUIRE_REASON,
         capability_required=_MODERATION_CAPABILITY,
+        label="Staff must give a reason",
         hint=(
-            "Require a non-empty reason for warn / kick / ban.  When on, the "
-            "action is rejected (at the moderation_service seam) if no reason "
-            "is given.  Timeout is exempt — its reason carries the duration."
+            "Staff can only warn, kick or ban with a reason. A time-out does "
+            "not need one."
         ),
         validator=_validate_bool,
     ),
@@ -389,6 +390,7 @@ MODERATION_SETTINGS: tuple[SettingSpec, ...] = (
         default="",
         settings_key=MODERATOR_TIER_ROLE_ID,
         capability_required=_MODERATION_CAPABILITY,
+        label="Moderator role",
         hint=(
             "Role whose members may use moderation actions (warn, timeout, "
             "kick, ban) without holding Discord moderation permissions.  Leave "

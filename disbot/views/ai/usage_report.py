@@ -167,10 +167,7 @@ def budget_meter(used: int, limit: int) -> str:
     """Pair the shared bar with absolute headroom, including a disabled limit."""
     if not limit:
         return "Disabled · **0** left"
-    bar = progress_bar(used, limit)
-    if 0 < used < limit:
-        bar = bar.replace(" 0%", " <1%").replace(" 100%", " >99%")
-    return f"`{bar}`  **{max(0, limit - used):,}** left"
+    return f"`{progress_bar(used, limit)}`  **{max(0, limit - used):,}** left"
 
 
 def chart_caption(r: Report, detail: str) -> str:

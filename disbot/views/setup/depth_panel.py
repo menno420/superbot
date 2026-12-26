@@ -67,7 +67,7 @@ def build_depth_embed() -> discord.Embed:
         description=(
             "How detailed do you want the wizard to be? You can change "
             "this later from the hub. Your selection only filters which "
-            "sections appear — nothing applies until **Final review**."
+            "sections appear — nothing applies until **Check changes**."
         ),
         color=discord.Color.blurple(),
     )

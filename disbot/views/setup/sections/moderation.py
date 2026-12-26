@@ -38,6 +38,7 @@ from core.runtime import guild_resources as resources
 from services import setup_draft, setup_session
 from services.moderation_config import WARN_ESCALATION_ACTIONS
 from services.setup_operations import SetupOperation
+from services.setup_progress import RECOMMENDED
 from services.setup_sections import REGISTRY, SetupSection
 from views.base import BaseView
 
@@ -89,7 +90,7 @@ def build_moderation_embed(
         title="🛡️ Moderation",
         description=(
             "Configure how warns, timeouts, kicks, and bans behave.  Each "
-            "pick stages a `set_setting` operation — **Final review** applies "
+            "pick stages a `set_setting` operation — **Check changes** applies "
             "them all through the audited settings pipeline.  Everything else "
             "(DM template, ban message-purge, public log, …) lives in "
             "`!settings → Moderation`."
@@ -370,7 +371,7 @@ async def _stage_setting(
         pending = 0
 
     await interaction.response.send_message(
-        f"✅ Staged for Final review: `{label}`.  Pending operations: **{pending}**.",
+        f"✅ Staged for Check changes: `{label}`.  Pending operations: **{pending}**.",
         ephemeral=True,
     )
 
@@ -450,7 +451,7 @@ async def _recommended_moderation_ops(
     """
     del guild
     common = {
-        "source": "setup_ux:recommended",
+        "source": RECOMMENDED,
         "confidence": "high",
         "risk": "low",
     }
@@ -460,14 +461,14 @@ async def _recommended_moderation_ops(
             subsystem=SUBSYSTEM,
             setting_name=SETTING_DM_ON_ACTION,
             value=True,
-            metadata={**common, "reason": "Notify members why they were actioned"},
+            metadata={**common, "reason": "Members know why action was taken."},
         ),
         SetupOperation(
             kind="set_setting",
             subsystem=SUBSYSTEM,
             setting_name=SETTING_REQUIRE_REASON,
             value=True,
-            metadata={**common, "reason": "Require a reason for warn / kick / ban"},
+            metadata={**common, "reason": "Everyone can see later why it happened."},
         ),
     ]
 
@@ -479,7 +480,7 @@ async def run(interaction: discord.Interaction, hub: SetupHubView) -> None:
     detected = (
         "Moderation behaviour (DM-on-action, required reason, warn escalation, "
         "moderator role) stays at its current values until you change it. "
-        "Apply Recommended enables DM-on-action + require-a-reason; Customize "
+        "Use suggestion enables DM-on-action + require-a-reason; Customize "
         "tunes each knob."
     )
     await show(

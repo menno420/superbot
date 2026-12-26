@@ -33,10 +33,11 @@ ECONOMY_BINDINGS: tuple[BindingSpec, ...] = (
         kind=BindingKind.CHANNEL,
         required=False,
         hint=(
-            "Channel where economy mutations (work, daily, shop, transfer) "
-            "are logged.  Leave unbound to suppress logging."
+            "Where I note coins earned, spent and given away. Without a channel "
+            "nothing is noted."
         ),
         capability_required="economy.settings.configure",
+        label="Coins log",
     ),
 )
 

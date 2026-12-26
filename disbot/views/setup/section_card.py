@@ -269,7 +269,7 @@ def build_section_card(
         inline=False,
     )
     recommended_value = (
-        "Click **Apply Recommended** to stage the section's safe defaults."
+        "Click **Use suggestion** to stage the section's safe defaults."
         if has_recommended
         else "_(this section has no recommended defaults — use Customize.)_"
     )
@@ -284,13 +284,13 @@ def build_section_card(
         suffix = "operation" if progress.pending_ops == 1 else "operations"
         embed.add_field(
             name="Pending",
-            value=f"{progress.pending_ops} {suffix} staged for Final review.",
+            value=f"{progress.pending_ops} {suffix} staged for Check changes.",
             inline=False,
         )
     footer_bits = []
     if has_customize:
         footer_bits.append("Customize to open the detailed picker")
-    footer_bits.append("Final Review applies all staged ops")
+    footer_bits.append("Check changes applies all staged ops")
     embed.set_footer(text=" · ".join(footer_bits))
     return embed
 
@@ -323,7 +323,7 @@ class SectionCardView(BaseView):
         self._recommended_ops_builder = recommended_ops_builder
 
         self._apply_button: discord.ui.Button = discord.ui.Button(  # type: ignore[var-annotated]
-            label="Apply Recommended",
+            label="Use suggestion",
             style=discord.ButtonStyle.success,
             custom_id=f"setup_card:{section.slug}:apply_recommended",
             disabled=recommended_ops_builder is None,
@@ -473,7 +473,7 @@ class SectionCardView(BaseView):
         word = "operation" if len(result.inserted_seqs) == 1 else "operations"
         msg = (
             f"Staged **{len(result.inserted_seqs)} recommended {word}** for "
-            f"{self._section.label}. Open Final review to apply."
+            f"{self._section.label}. Open Check changes to apply."
         )
         if result.conflicts:
             # Non-recommended rows already occupy the same slot — the
@@ -484,7 +484,7 @@ class SectionCardView(BaseView):
             msg += (
                 f"\n\n⚠️ Preserved **{len(result.conflicts)} custom / preset "
                 f"{conflict_word}** at the same slot(s) — no overwrite. "
-                "Edit Final review if you want to swap them out."
+                "Edit Check changes if you want to swap them out."
             )
         await interaction.response.send_message(msg, ephemeral=True)
 

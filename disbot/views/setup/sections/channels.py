@@ -38,6 +38,7 @@ from services.guild_snapshot import GuildSnapshot
 from services.resource_health import is_staff_log
 from services.setup_capabilities import Action, assess
 from services.setup_operations import SetupOperation
+from services.setup_progress import RECOMMENDED
 from services.setup_sections import REGISTRY, SetupSection
 from views.base import BaseView
 from views.paginated_select import attach_windowed_select
@@ -169,7 +170,7 @@ def build_channels_embed(snapshot: GuildSnapshot | None) -> discord.Embed:
         description=(
             "Bind a channel for each subsystem's declared channel slot.  "
             "Each pick stages a `bind_channel` operation in the draft — "
-            "nothing applies until Final review."
+            "nothing applies until Check changes."
         ),
         color=discord.Color.blurple(),
     )
@@ -500,7 +501,7 @@ async def _stage_channel_binding(
 
     await interaction.response.send_message(
         (
-            f"✅ Staged for Final review: `{subsystem}.{binding_name}` → {target_name}.  "
+            f"✅ Staged for Check changes: `{subsystem}.{binding_name}` → {target_name}.  "
             f"Pending operations: **{pending}**."
         ),
         ephemeral=True,
@@ -584,6 +585,10 @@ async def _recommended_channel_ops(
                 target_id=pick.channel_id,
                 target_name=pick.channel_name,
                 target_kind="channel",
+                metadata={
+                    "source": RECOMMENDED,
+                    "reason": "The name fits, and I can post there.",
+                },
             ),
         )
     return ops
@@ -600,7 +605,7 @@ async def run(interaction: discord.Interaction, hub: SetupHubView) -> None:
 
     detected = (
         "Channel-binding recommendations are computed live from the "
-        "guild snapshot. Apply Recommended only stages high-confidence "
+        "guild snapshot. Use suggestion only stages high-confidence "
         "picks; use Customize to choose manually."
     )
     # ``recommended_ops_builder`` is read from the registered

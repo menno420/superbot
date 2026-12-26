@@ -184,7 +184,7 @@ def test_view_disables_apply_recommended_when_no_builder():
         on_customize=_noop_run,
         recommended_ops_builder=None,
     )
-    apply_btn = next(c for c in view.children if c.label == "Apply Recommended")
+    apply_btn = next(c for c in view.children if c.label == "Use suggestion")
     assert apply_btn.disabled is True
 
 
