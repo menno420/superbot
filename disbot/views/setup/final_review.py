@@ -333,16 +333,16 @@ class FinalReviewView(_DraftView):
         self.stop()
 
     @discord.ui.button(
-        label="🧠 Ask AI to review",
+        label="🔎 Can this work?",
         style=discord.ButtonStyle.secondary,
         custom_id="setup_final_review:ai_review",
     )
-    async def _ai_review(
+    async def _check_draft(
         self,
         interaction: discord.Interaction,
         button: discord.ui.Button,
     ) -> None:
-        """Optional advice about the server as it is; changes nothing."""
+        """Check each prepared change against the server; changes nothing."""
         del button
         guild = interaction.guild
         if guild is None:
@@ -351,22 +351,25 @@ class FinalReviewView(_DraftView):
             )
             return
         from services.setup_advisor_review import review_draft
+        from views.setup.changes import checked_embed
 
         if not await safe_defer(interaction, ephemeral=True, thinking=True):
             return
-        review = await review_draft(guild)
-        embed = discord.Embed(
-            title="🧠 AI setup review",
-            description=review.summary,
-            color=(
-                discord.Color.blurple() if review.ok else discord.Color.light_grey()
-            ),
+        try:
+            now = await setup_draft.list_rows(guild.id)
+        except Exception:
+            logger.exception("final_review: could not read the draft to check it")
+            await safe_followup(
+                interaction,
+                content="I could not read your prepared changes, so I checked nothing.",
+                ephemeral=True,
+            )
+            return
+        review = await review_draft(guild, [row.op for row in now])
+        same = [(r.id, r.op) for r in now] == [(r.id, r.op) for r in self.rows]
+        await safe_followup(
+            interaction, embed=checked_embed(review, same=same), ephemeral=True
         )
-        if review.lines:
-            value = "\n".join(f"• {line}" for line in review.lines)
-            embed.add_field(name="Suggestions", value=value[:1000], inline=False)
-        embed.set_footer(text="Advice only. Nothing was changed.")
-        await safe_followup(interaction, embed=embed, ephemeral=True)
 
     @discord.ui.button(
         label="Back",

@@ -25,8 +25,11 @@ The advisor produces a recommendation only when every output is
 validated against the live :func:`subsystem_schema.all_schemas`:
 
 * The ``subsystem`` must be a registered schema.
-* The ``binding_name`` must appear in that schema's ``bindings``.
+* The ``binding_name`` must appear in that schema's ``bindings`` (or, for a
+  channel setting such as the welcome channel, in its ``settings``).
 * The :class:`BindingKind` must match the proposed resource kind.
+* The channel must be able to do the job: SuperBot can post there, and a staff
+  log is only readable by staff.
 
 Anything that fails validation is dropped and a one-line reason is
 attached to :attr:`SetupPlanDraft.dropped`.
@@ -38,7 +41,7 @@ import logging
 from dataclasses import dataclass
 from typing import Literal
 
-from services.guild_snapshot import GuildSnapshot
+from services.guild_snapshot import ChannelMeta, GuildSnapshot
 
 logger = logging.getLogger("bot.services.setup_plan")
 
@@ -55,10 +58,6 @@ _CONFIDENCE_ORDER = {"high": 0, "medium": 1, "low": 2}
 RecommendationMode = Literal["bind", "create"]
 
 RECOMMENDATION_MODES: frozenset[str] = frozenset({"bind", "create"})
-
-# Resource kinds the bot can create on the operator's behalf (a ``create``
-# recommendation of any other kind is invalid — we never fabricate members/threads).
-CREATABLE_KINDS: frozenset[str] = frozenset({"channel", "role", "category"})
 
 
 @dataclass(frozen=True)
@@ -80,6 +79,8 @@ class SetupRecommendation:
     target_id: int | None = None  # required for "bind"; None for "create"
     mode: RecommendationMode = "bind"
     source: str = "deterministic"
+    #: ``binding_name`` is a channel setting (the welcome channel), not a binding.
+    setting: bool = False
 
     def __post_init__(self) -> None:
         if self.confidence not in CONFIDENCES:
@@ -131,74 +132,18 @@ class _Rule:
     tokens: tuple[str, ...]
     subsystem: str
     binding_name: str
-    expected_kind: str
+    setting: bool = False
 
 
+#: Every row names something that exists; ``test_setup_name_rules`` checks them all
+#: against the real features. There used to be ten. A rules, main, bot or staff
+#: channel is nothing SuperBot stores, counting has its own ``!counting`` set-up, and
+#: a shop channel is not the economy's staff log.
 _CHANNEL_RULES: tuple[_Rule, ...] = (
-    _Rule(
-        tokens=("rules", "server-rules", "info"),
-        subsystem="logging",
-        binding_name="rules_channel",
-        expected_kind="channel",
-    ),
-    _Rule(
-        tokens=("welcome", "start-here", "lobby"),
-        subsystem="onboarding",
-        binding_name="welcome_channel",
-        expected_kind="channel",
-    ),
-    _Rule(
-        tokens=("general", "chat", "main"),
-        subsystem="general",
-        binding_name="main_channel",
-        expected_kind="channel",
-    ),
-    _Rule(
-        tokens=("bot", "commands", "bot-commands"),
-        subsystem="commands",
-        binding_name="bot_channel",
-        expected_kind="channel",
-    ),
-    _Rule(
-        tokens=("mod-log", "moderation-log"),
-        subsystem="logging",
-        binding_name="mod_channel",
-        expected_kind="channel",
-    ),
-    _Rule(
-        tokens=("cleanup-log",),
-        subsystem="logging",
-        binding_name="cleanup_channel",
-        expected_kind="channel",
-    ),
-    _Rule(
-        tokens=("audit-log",),
-        subsystem="logging",
-        binding_name="audit_channel",
-        expected_kind="channel",
-    ),
-    _Rule(
-        tokens=("counting",),
-        subsystem="counting",
-        binding_name="channel",
-        expected_kind="channel",
-    ),
-    _Rule(
-        tokens=("economy", "coins", "shop"),
-        subsystem="economy",
-        binding_name="announce_channel",
-        expected_kind="channel",
-    ),
-)
-
-
-_CATEGORY_RULES: tuple[_Rule, ...] = (
-    _Rule(
-        tokens=("staff", "mod-chat", "admin"),
-        subsystem="moderation",
-        binding_name="staff_category",
-        expected_kind="category",
-    ),
+    _Rule(("welcome", "start-here", "lobby"), "welcome", "channel", setting=True),
+    _Rule(("mod-log", "moderation-log"), "logging", "mod_channel"),
+    _Rule(("cleanup-log",), "logging", "cleanup_channel"),
+    _Rule(("audit-log",), "logging", "audit_channel"),
 )
 
 
@@ -258,11 +203,12 @@ def _best_match_for_rule(
     return SetupRecommendation(
         subsystem=rule.subsystem,
         binding_name=rule.binding_name,
-        target_kind=rule.expected_kind,
+        target_kind="channel",
         target_id=target_id,
         target_name=name,
         confidence=confidence,
         reason=reason,
+        setting=rule.setting,
     )
 
 
@@ -271,36 +217,53 @@ def _best_match_for_rule(
 # ---------------------------------------------------------------------------
 
 
-def _validate_against_schema(
-    subsystem: str,
-    binding_name: str,
-    expected_kind: str,
-) -> str | None:
-    """Return ``None`` when the (subsystem, binding, kind) exists in
-    ``subsystem_schema.all_schemas``; otherwise return a one-line
-    drop reason.
+def slot_problem(rec: SetupRecommendation) -> str | None:
+    """Why the feature does not have the slot this recommendation fills, or ``None``.
+
+    Shared by the name rules and the AI, so neither can propose what does not exist.
     """
     try:
         from core.runtime.subsystem_schema import all_schemas
     except Exception:
         logger.exception(
-            "setup_plan: subsystem_schema unavailable; dropping every "
-            "deterministic recommendation.",
+            "setup_plan: subsystem_schema unavailable; dropping every recommendation.",
         )
         return "subsystem_schema unavailable"
-    schemas = all_schemas() or {}
-    schema = schemas.get(subsystem)
+    slot = f"{rec.subsystem}.{rec.binding_name}"
+    schema = (all_schemas() or {}).get(rec.subsystem)
     if schema is None:
-        return f"subsystem {subsystem!r} not registered"
+        return f"subsystem {rec.subsystem!r} not registered"
+    if rec.setting:
+        for setting in schema.settings:
+            if setting.name == rec.binding_name:
+                if setting.input_hint == rec.target_kind:
+                    return None
+                return f"setting {slot} does not hold a {rec.target_kind}"
+        return f"setting {slot} not declared"
     for spec in schema.bindings:
-        if spec.name == binding_name:
-            if spec.kind.value != expected_kind:
+        if spec.name == rec.binding_name:
+            if spec.kind.value != rec.target_kind:
                 return (
-                    f"binding {subsystem}.{binding_name} has kind "
-                    f"{spec.kind.value}, advisor proposed {expected_kind}"
+                    f"binding {slot} has kind {spec.kind.value}, "
+                    f"advisor proposed {rec.target_kind}"
                 )
             return None
-    return f"binding {subsystem}.{binding_name} not declared"
+    return f"binding {slot} not declared"
+
+
+def channel_problem(
+    subsystem: str, binding_name: str, channel: ChannelMeta
+) -> str | None:
+    """Why this channel can not do the job, or ``None``. Shared like the above."""
+    from services.resource_health import is_staff_log
+
+    if channel.type != "text":
+        return "is not a text channel"
+    if not (channel.bot_can_view and channel.bot_can_send and channel.bot_can_embed):
+        return "SuperBot can't post there"
+    if is_staff_log(subsystem, binding_name) and not channel.private_log:
+        return "not only staff can read it"
+    return None
 
 
 # ---------------------------------------------------------------------------
@@ -317,15 +280,14 @@ class DeterministicAdvisor:
     async def suggest(self, snapshot: GuildSnapshot) -> SetupPlanDraft:
         """Return one :class:`SetupPlanDraft` per snapshot.
 
-        For each channel + category in the snapshot, walk the rule
-        table for a match. The best confidence per (subsystem,
-        binding_name) wins so we never propose two channels for the
-        same slot.
+        For each channel, walk the rule table for a match. A channel that can not
+        do the job is passed over, so a worse name that works can still win. The
+        best confidence per (subsystem, binding_name) wins so we never propose two
+        channels for the same slot.
         """
         candidates: dict[tuple[str, str], SetupRecommendation] = {}
-        dropped: list[str] = []
+        unusable: dict[tuple[str, str], str] = {}
 
-        # Channels
         for channel in snapshot.channels:
             for rule in _CHANNEL_RULES:
                 rec = _best_match_for_rule(
@@ -334,36 +296,21 @@ class DeterministicAdvisor:
                     target_id=channel.id,
                     target_label="channel name",
                 )
-                if rec is not None:
-                    self._merge(candidates, rec)
-
-        # Categories
-        for cat in snapshot.categories:
-            for rule in _CATEGORY_RULES:
-                rec = _best_match_for_rule(
-                    name=cat.name,
-                    rule=rule,
-                    target_id=cat.id,
-                    target_label="category",
+                if rec is None:
+                    continue
+                problem = slot_problem(rec) or channel_problem(
+                    rec.subsystem, rec.binding_name, channel
                 )
-                if rec is not None:
-                    self._merge(candidates, rec)
+                if problem is not None:
+                    unusable.setdefault(
+                        (rec.subsystem, rec.binding_name),
+                        f"{rec.subsystem}.{rec.binding_name}: #{channel.name}: {problem}",
+                    )
+                    continue
+                self._merge(candidates, rec)
 
-        # Validate every survivor; drop anything not in schema.
-        validated: list[SetupRecommendation] = []
-        for rec in candidates.values():
-            drop = _validate_against_schema(
-                rec.subsystem,
-                rec.binding_name,
-                rec.target_kind,
-            )
-            if drop is not None:
-                dropped.append(
-                    f"{rec.subsystem}.{rec.binding_name}: {drop}",
-                )
-                continue
-            validated.append(rec)
-
+        dropped = [why for slot, why in unusable.items() if slot not in candidates]
+        validated = list(candidates.values())
         validated.sort(
             key=lambda r: (
                 _CONFIDENCE_ORDER[r.confidence],
@@ -401,4 +348,6 @@ __all__ = [
     "DeterministicAdvisor",
     "SetupPlanDraft",
     "SetupRecommendation",
+    "channel_problem",
+    "slot_problem",
 ]
