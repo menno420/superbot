@@ -9,6 +9,7 @@ search itself is :mod:`services.task_finder`; opening a result is
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
+from uuid import uuid4
 
 import discord
 
@@ -95,6 +96,16 @@ def build_results_embed(query: str, results: list[Entry]) -> discord.Embed:
     return embed
 
 
+def private_result(entry: Entry) -> bool:
+    """Apply the same privacy boundary to an offered list and its buttons."""
+    kind, _, target = entry.destination.partition(":")
+    return (
+        needs_admin(entry.destination)
+        or kind == "member"
+        or (kind == "panel" and privileged(target))
+    )
+
+
 class _ResultButton(discord.ui.Button):  # type: ignore[type-arg]
     def __init__(self, entry: Entry, *, first: bool, row: int) -> None:
         super().__init__(
@@ -137,12 +148,7 @@ class _ResultButton(discord.ui.Button):  # type: ignore[type-arg]
             custom_id="finder:back",
             parent_builder=_back,
         )
-        kind, _, target = self.entry.destination.partition(":")
-        if (
-            needs_admin(self.entry.destination)
-            or kind == "member"
-            or (kind == "panel" and privileged(target))
-        ):
+        if private_result(self.entry):
             await private_response(interaction, embed, panel)
             return
         await safe_edit(
@@ -179,6 +185,9 @@ class FindModal(discord.ui.Modal, title="Find something"):  # type: ignore[call-
         placeholder="block a word, see my level, open a ticket…",
         max_length=100,
     )
+
+    def __init__(self) -> None:
+        super().__init__(custom_id=f"finder:search:{uuid4().hex}", timeout=300)
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
         if not await safe_defer(interaction, ephemeral=True, thinking=True):
