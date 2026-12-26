@@ -76,7 +76,9 @@ async def test_resolves_visibility_and_returns_category_view():
     projection = view_cls.call_args.kwargs["projection"]
     assert projection.member_tier == "user"
     assert projection.source == "governance"
-    embed_builder.assert_called_once_with(projection=projection, compact=False)
+    embed_builder.assert_called_once_with(
+        projection=projection, compact=False, show_prefix=True
+    )
     assert embed is fake_embed
     assert view is fake_view
 
