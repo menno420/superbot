@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 from services.setup_operations import SetupOperation
 from services.setup_plan import SetupRecommendation
+from tests.support.draft_store import rows_of
 from views.setup import final_review
 from views.setup.final_review import (
     ApplySummary,
@@ -126,7 +127,7 @@ def test_created_resource_names_handles_both_shapes():
 
 
 def test_final_review_view_has_ai_review_button():
-    view = final_review.FinalReviewView(SimpleNamespace(id=1), ops=[_op()])
+    view = final_review.FinalReviewView(SimpleNamespace(id=1), rows=rows_of(_op()))
     custom_ids = {
         getattr(c, "custom_id", None) for c in view.children if hasattr(c, "custom_id")
     }

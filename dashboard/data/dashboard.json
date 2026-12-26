@@ -1,16 +1,16 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T21:21:46Z",
+    "generated_at": "2026-12-26T13:26:07Z",
     "build": {
-      "commit": "46ac07a2",
-      "subject": "Take in the branch update",
-      "committed_at": "2026-12-25T21:21:46Z"
+      "commit": "3ff4caa0d",
+      "subject": "Satisfy the linter in the mock-up chart script",
+      "committed_at": "2026-12-26T13:26:07Z"
     },
     "schema_version": 1,
     "counts": {
       "functions": 48,
       "ideas": 258,
-      "bugs": 36,
+      "bugs": 38,
       "reviews": 0,
       "reviews_open": 0,
       "updates": 60,
@@ -22,7 +22,7 @@
       "typed_settings": 123,
       "visible_subsystems": 48,
       "synonyms": 90,
-      "bot_changelog": 56
+      "bot_changelog": 57
     }
   },
   "catalogue": [
@@ -3468,6 +3468,18 @@
   ],
   "bugs": [
     {
+      "id": "BUG-0038",
+      "title": "trying a setup draft again repeats what already worked — FIXED (root)",
+      "status": "FIXED",
+      "summary": "after a partly failed apply, Retry runs every operation again. The footer says it re-runs only the failed or skipped ones. Opening Final Review again does the same, since the draft keeps the finished rows."
+    },
+    {
+      "id": "BUG-0037",
+      "title": "a setup change added after opening Final Review disappears without a word — FIXED (root)",
+      "status": "FIXED",
+      "summary": "the owner opens Final Review, a second setup admin or another panel stages one more change, and the owner applies. The new change is not applied, is gone from the draft, and the screen says \"Setup complete\"."
+    },
+    {
       "id": "BUG-0036",
       "title": "one maths message in a counting channel could freeze the whole bot — FIXED (root)",
       "status": "FIXED",
@@ -3687,6 +3699,126 @@
   "reviews": [],
   "updates": [
     {
+      "file": "2026-12-26-visual-experience-plan.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — review of #2690–#2697 and a plan for clearer screens",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-showcase.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — Community Showcase acceptance",
+      "status": "ready",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-showcase-followup.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — Community Showcase follow-up",
+      "status": "ready",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-role-review-identity.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — Check the reviewed role at confirmation",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-role-form-access.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — Authority on role forms",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-role-access-retest.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — Role access and restricted Help retest",
+      "status": "final",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-recovery-diagnostics.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — Private recovery and permission diagnosis",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-private-search-results.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — Search result privacy and cloud handoff",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-private-delivery.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — Private delivery checks",
+      "status": "final",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-help-details.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — Restricted Help details",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-discovery-parity.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — Keep Help and delegated controls in agreement",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-delegated-finder.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — Delegated task discovery",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-community-discovery.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — Finding catches and recovering from lost access",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": true
+    },
+    {
+      "file": "2026-12-26-cloud-round.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — Private channel report identity and release review",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-bot-first-roles.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — Bot-first role cleanup and Help",
+      "status": "final",
+      "run_type": "manual",
+      "self_initiated": true
+    },
+    {
       "file": "2026-12-25-wishes-plan.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — Audit and plan for the owner's wishes",
@@ -3903,6 +4035,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-25-global-acceptance.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — Global acceptance on a clean server",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-25-giveaway-requirements.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — giveaway requirements and chances",
@@ -3927,6 +4067,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-25-fresh-race-menu.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — Fresh QA and Bloons event menus",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-25-farm-worth-playing.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — a chicken farm that is worth playing",
@@ -3941,6 +4089,14 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
+    },
+    {
+      "file": "2026-12-25-community-ux.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — Community experience and discovery",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": true
     },
     {
       "file": "2026-12-25-commands-everywhere.md",
@@ -4021,153 +4177,15 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-usage-display.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 - Readable Discord usage reports",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-usage-charts.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 - Graphical usage reports",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-stock-take-and-one-plan.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — stock-take of the live bot and one ranked plan",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-skill-trees.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — skill trees",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-resetxp-keeps-coins.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — !resetxp leaves the coins alone",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-quiz-review-live-checks.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — quiz review: the live checks",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-quiz-review-hardening.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — quiz review: the code nobody had reviewed",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-quiz-review-fixes.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — quiz and leaderboard review: three known bugs",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-picture-records.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — records of the picture work",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-no-double-payouts.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — the test round, part A: no double payouts",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-monitor-followups.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 - Owner monitoring follow-ups",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-mixed-teams.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — mixed teams",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-mixed-teams-live-test.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — mixed teams tested live",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-library-updates.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — the waiting library updates",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-image-fair-budget.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — fair and visible image budget",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-fight-engine.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — one fight engine",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-fight-engine-live-test.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — fight engine tested live",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-fantasy-fight-pictures.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — pictures of fantasy fights",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": true
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-26",
+      "title": "Setup applies exactly what you checked",
+      "kind": "fix",
+      "summary": "A change someone adds while you are checking your setup is no longer lost, and trying again repeats only what failed."
+    },
     {
       "date": "2026-12-25",
       "title": "Plan your posts with /posts",
@@ -4506,258 +4524,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-13-session-ender-v3-4",
-      "date": "2026-07-13",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-13-websites-data-plane-design",
-      "date": "2026-07-13",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-13-friend-onboarding-prompt",
-      "date": "2026-07-13",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-13-control-plane-live-review",
-      "date": "2026-07-13",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-13-dashboard-conflict-recipe",
-      "date": "2026-07-13",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "tooling",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-13-eap-email3-and-owner-batch",
-      "date": "2026-07-13",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-13-reconcile-band2070",
-      "date": "2026-07-13",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-13-i1b-disposition-relay",
-      "date": "2026-07-13",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-13-owner-live-review-and-cross-repo-merge",
-      "date": "2026-07-13",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-13-fleet-repo-audit-pr-cleanup",
-      "date": "2026-07-13",
-      "model": "sonnet-5",
-      "effort": "high",
-      "task_class": "ci-fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-13-eap-night-order",
-      "date": "2026-07-13",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-13-mining-command-breakage",
-      "date": "2026-07-13",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "runtime bugfix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-14-fm-dispatch-relay",
-      "date": "2026-07-14",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-14-fm-eap-final-dispatch",
-      "date": "2026-07-14",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-14-reconcile-band2100",
-      "date": "2026-07-14",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-14-eap-docs-closeout",
-      "date": "2026-07-14",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-14-fleet-final-sweep",
-      "date": "2026-07-14",
-      "model": "sonnet-5",
-      "effort": "high",
-      "task_class": "review/verify",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-15-order-005-supersede-stubs",
-      "date": "2026-07-15",
-      "model": "fable-5",
-      "effort": "medium",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-15-decline-owner-review-scrub",
       "date": "2026-07-15",
@@ -7298,6 +7064,258 @@
       "model": "opus-5.6",
       "effort": "low",
       "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-fresh-race-menu",
+      "date": "2026-12-25",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-global-acceptance",
+      "date": "2026-12-25",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-community-ux",
+      "date": "2026-12-25",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "planning",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-community-discovery",
+      "date": "2026-12-26",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-private-delivery",
+      "date": "2026-12-26",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-bot-first-roles",
+      "date": "2026-12-26",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-role-access-retest",
+      "date": "2026-12-26",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-help-details",
+      "date": "2026-12-26",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-recovery-diagnostics",
+      "date": "2026-12-26",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-delegated-finder",
+      "date": "2026-12-26",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-role-form-access",
+      "date": "2026-12-26",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-private-search-results",
+      "date": "2026-12-26",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-cloud-round",
+      "date": "2026-12-26",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-role-review-identity",
+      "date": "2026-12-26",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-discovery-parity",
+      "date": "2026-12-26",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-showcase",
+      "date": "2026-12-26",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": true,
+        "checker_findings": null,
+        "merged_pr": 2686,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-showcase-followup",
+      "date": "2026-12-26",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": 2690,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-visual-experience-plan",
+      "date": "2026-12-26",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "docs-only",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,

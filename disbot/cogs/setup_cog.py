@@ -681,7 +681,9 @@ class SetupCog(commands.Cog):
 
         try:
             if assess(Action.EMBED, guild, channel=channel).available:
-                await message.edit(embed=_build_launcher_embed(session), view=view)
+                await message.edit(
+                    content=None, embed=_build_launcher_embed(session), view=view
+                )
             else:
                 await message.edit(
                     content="Press **Start Setup** to review access privately.",

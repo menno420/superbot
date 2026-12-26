@@ -554,7 +554,10 @@ async def _preflight_set_setting(
     op: SetupOperation,
     guild_id: int | None,
 ) -> tuple[ChangeValue, ChangeValue, bool, str | None]:
-    """Read the current setting value to diff against ``op.value``.
+    """Read the setting's effective value to diff against ``op.value``.
+
+    Goes through the settings resolver: the stored key is declared on the
+    spec and is not ``subsystem.name``, and an unset one has a default.
 
     Uses :func:`services.setup_change_plan.values_equivalent` for the
     diff so settings stored as TEXT in the DB compare correctly to the
@@ -574,12 +577,9 @@ async def _preflight_set_setting(
             "missing guild/subsystem/setting_name on op",
         )
     try:
-        from utils import db
+        from services.settings_resolution import resolve_setting
 
-        current_raw = await db.get_setting(
-            guild_id,
-            f"{op.subsystem}.{op.setting_name}",
-        )
+        resolution = await resolve_setting(guild_id, op.subsystem, op.setting_name)
     except Exception as exc:  # noqa: BLE001 — preflight is fail-safe
         return (
             UNKNOWN,
@@ -587,9 +587,16 @@ async def _preflight_set_setting(
             True,
             f"{type(exc).__name__}: {exc}",
         )
-    current = ChangeValue(kind="value", value=current_raw)
+    if resolution is None:
+        return (
+            UNKNOWN,
+            ChangeValue(kind="value", value=op.value),
+            True,
+            "no such setting",
+        )
+    current = ChangeValue(kind="value", value=resolution.value)
     proposed = ChangeValue(kind="value", value=op.value)
-    would_change = not values_equivalent(current_raw, op.value)
+    would_change = not values_equivalent(resolution.value, op.value)
     return current, proposed, would_change, None
 
 

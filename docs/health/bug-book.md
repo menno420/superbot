@@ -23,7 +23,7 @@
 > later empty-fire dispatch run can pick them up instead of them sitting un-promoted (the
 > trap BUG-0018 hit). Advisory by default; `--strict` exits 1 on a non-empty backlog.
 
-## BUG-0038 — trying a setup draft again repeats what already worked
+## BUG-0038 — trying a setup draft again repeats what already worked — FIXED (root)
 
 - **Reported:** 2026-12-26 (code review with a mocked run, not seen live)
 - **Surface:** advanced setup · Final Review · Retry
@@ -32,11 +32,13 @@
 - **Root cause:** `PartialApplyRecoveryView._retry` gets the full list, and nothing records which rows succeeded.
   Settings, bindings and named channels survive a second run. `create_managed_role` and `add_automation_rule` have no
   check for an existing one, so a second role or rule follows from the code.
-- **Fix needed:** drop each row from the draft when it succeeds and retry only the rest
-  ([plan](../planning/visual-experience-plan-2026-12-26.md), row 1).
-- **Status:** OPEN
+- **Fix (root):** a row leaves the draft right after it succeeded, before the next one starts. Retry and a second
+  open review only find what is left.
+- **Stays-fixed guard:** `test_retry_runs_only_what_did_not_work` and
+  `test_a_second_open_review_cannot_apply_the_same_rows_again` (`tests/unit/views/setup/test_apply_exact_rows.py`).
+- **Status:** FIXED (root) 2026-12-26
 
-## BUG-0037 — a setup change added after opening Final Review disappears without a word
+## BUG-0037 — a setup change added after opening Final Review disappears without a word — FIXED (root)
 
 - **Reported:** 2026-12-26 (code review with a mocked run, not seen live)
 - **Surface:** advanced setup · Final Review · Apply
@@ -44,9 +46,11 @@
   owner applies. The new change is not applied, is gone from the draft, and the screen says "Setup complete".
 - **Root cause:** the view applies the list it was opened with, then `setup_draft.clear` and
   `setup_session.mark_complete` delete every row of the server.
-- **Fix needed:** apply and clear by row ID; keep and mention rows that were not on the screen
-  ([plan](../planning/visual-experience-plan-2026-12-26.md), row 1).
-- **Status:** OPEN
+- **Fix (root):** Final Review applies the rows it showed and removes only those, by `id` and `seq` together (staging a
+  slot again keeps the `id`). Newer rows stay and are mentioned. When a shown row was edited or removed, nothing runs
+  and the current draft is shown. `mark_complete` no longer clears the draft.
+- **Stays-fixed guard:** `tests/unit/views/setup/test_apply_exact_rows.py`.
+- **Status:** FIXED (root) 2026-12-26
 
 ## BUG-0036 — one maths message in a counting channel could freeze the whole bot — FIXED (root)
 
