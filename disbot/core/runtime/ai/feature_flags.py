@@ -126,7 +126,7 @@ def adventure_image_generation_enabled() -> bool:
 def portrait_generation_enabled() -> bool:
     """Portraits for member cards: on with image generation, with their own switch.
 
-    They also work in the servers of the trial only (``services.portrait_service``).
+    Each server can switch them off too (``services.portrait_service``).
     """
     return image_generation_enabled() and _bool_env(
         "AI_PORTRAITS_ENABLED",

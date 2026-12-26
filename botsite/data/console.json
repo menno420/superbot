@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-26T16:35:36Z",
+    "generated_at": "2026-12-26T17:08:54Z",
     "build": {
-      "commit": "0eb93674",
-      "subject": "Merge pull request #2707 from menno420/claude/portrait-ai-off",
-      "committed_at": "2026-12-26T16:35:36Z"
+      "commit": "6f9211f9",
+      "subject": "Merge pull request #2709 from menno420/claude/portrait-report-card",
+      "committed_at": "2026-12-26T17:08:54Z"
     },
     "schema_version": 1
   },
@@ -120,6 +120,14 @@
       "status": "final",
       "run_type": "manual",
       "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-portraits-everywhere.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — Portraits everywhere, from level 5",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": true
     },
     {
       "file": "2026-12-26-portrait-trial.md",
@@ -480,14 +488,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-community-ux.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 — Community experience and discovery",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": true
     }
   ],
   "ideas": {
@@ -526,6 +526,12 @@
     ]
   },
   "bot_changelog": [
+    {
+      "date": "2026-12-26",
+      "title": "A portrait for your card, from level 5",
+      "kind": "feature",
+      "summary": "From level 5 the AI can draw a character you made up for your SuperBot card. Press Portrait under your own /profile, describe someone, and only you see it until you use it. No real people and no characters from films or games. It is a trial, works where the server has the AI on, and server admins can switch it off."
+    },
     {
       "date": "2026-12-26",
       "title": "My SuperBot is about you",
@@ -900,20 +906,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-08-05-reconcile",
-      "date": "2026-08-05",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": "check_session_gate telemetry-row (fixed in-PR)",
-        "merged_pr": 2344,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-08-10-reconcile",
       "date": "2026-08-10",
@@ -3692,6 +3684,20 @@
       "model": "opus-5.6",
       "effort": "low",
       "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-portraits-everywhere",
+      "date": "2026-12-26",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,

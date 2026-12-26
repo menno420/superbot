@@ -176,6 +176,17 @@ def _in_words(about: MemberFacts) -> str:
     return "\n".join(lines)
 
 
+async def _offers_portrait(member: discord.Member, viewer: discord.abc.User) -> bool:
+    """The button on your own card: where one can be made, or there is one to remove."""
+    guild_id = member.guild.id
+    if member.id != viewer.id or not await portrait_service.is_on(guild_id):
+        return False
+    return (
+        await portrait_service.ai_is_on(guild_id)
+        or await portrait_service.of(guild_id, member.id) is not None
+    )
+
+
 async def build_card(
     member: discord.Member,
     viewer: discord.Member | discord.User,
@@ -204,7 +215,7 @@ async def build_card(
         member,
         staff=await cards.may_see_more(viewer, member.guild),
         pictures=data is not None,
-        portraits=portrait_service.is_on(member.guild.id),
+        portraits=await _offers_portrait(member, viewer),
         has_portrait=data is not None
         and await portrait_service.for_card(member.guild.id, member.id) is not None,
     )

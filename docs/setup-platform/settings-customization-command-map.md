@@ -1700,13 +1700,14 @@ deliberately absent — no external calls, no PII stored.
 6. **help_menu_discoverable**: Yes.
 7. **dedicated_panel_command**: `none`.
 8. **help_menu_direct_navigation_hook**: `none`.
-9. **existing_SettingSpec_declarations**: `news_for` (`disbot/cogs/utility/schemas.py`).
-10. **existing_settings_keys**: `WHATS_NEW_FOR` (`whats_new_for`: off, staff or everyone).
+9. **existing_SettingSpec_declarations**: `news_for`, `portraits` (`disbot/cogs/utility/schemas.py`).
+10. **existing_settings_keys**: `WHATS_NEW_FOR` (`whats_new_for`: off, staff or everyone),
+    `PORTRAITS_ENABLED` (`portraits_enabled`).
 11. **existing_BindingSpec_entries**: `news_channel` (channel; news about SuperBot).
 12. **existing_ResourceRequirement_entries**: none.
 13. **current_access_policy_behavior**: `visibility_tier=user`; capabilities
     `utility.info.server`, `utility.info.user`, `utility.tool.ping`,
-    `utility.news.configure`.
+    `utility.news.configure`, `utility.portraits.configure`.
 14. **hardcoded_or_env_only_behavior**: reminder limits, poll constraints.
 15. **missing_customization_commands**: reminder-limit / poll-constraint
     editor.

@@ -23,7 +23,8 @@
       "`!rank` shows your level and place. `!rank @member` shows someone else's.",
       "`!profile` shows your member card.",
       "`!leaderboard` shows who is on top. Under it, **Hide me** takes you off.",
-      "Did someone help you? `!thanks @member` gives them a karma point."
+      "Did someone help you? `!thanks @member` gives them a karma point.",
+      "**From level 5**, where the AI is on: press **Portrait** under your own `!profile` and the AI draws a character you made up."
      ],
      "open": {"label": "My level", "destination": "panel:xp"}
     },
@@ -92,6 +93,8 @@
       "`!wordmenu` is the list of blocked words.",
       "`!security` protects against raids and new accounts.",
       "`!imagemod` checks pictures.",
+      "An AI portrait that does not belong here? `!profile @member`, then **Staff view**, removes it.",
+      "No AI portraits at all? In `!settings`, **Utility** switches them off.",
       "`!logging` decides what is written down, and in which channel. Use a channel members cannot read."
      ],
      "open": {"label": "Spam filters", "destination": "settings:automod"}
