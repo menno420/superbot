@@ -202,6 +202,7 @@ def build_categories_overview_embed(
     *,
     projection: HelpProjection | None = None,
     compact: bool = False,
+    show_prefix: bool = True,
 ) -> discord.Embed:
     """Build the top-level Help embed showing mother-hub categories.
 
@@ -237,23 +238,48 @@ def build_categories_overview_embed(
         color=discord.Color(color),
     )
 
+    hint = "Text commands can’t get a reply here. Pick a category or use **Find something**."
     if compact and projection.visible_hubs():
-        embed.description = "\n".join(
-            f"{hub.emoji} **{hub.display_name}** · `{hub.entry_command}`"
-            for hub in projection.visible_hubs()
-        )
+        lines = [] if show_prefix else [hint]
+        for hub in projection.visible_hubs():
+            shortcut = f" · `{hub.entry_command}`" if show_prefix else ""
+            lines.append(f"{hub.emoji} **{hub.display_name}**{shortcut}")
+        embed.description = "\n".join(lines)
         return embed
 
     for hub in projection.visible_hubs():
         embed.add_field(
             name=f"{hub.emoji} {hub.display_name}",
-            value=f"{hub.purpose}\n→ `{hub.entry_command}`",
+            value=f"{hub.purpose}\n→ `{hub.entry_command}`"
+            if show_prefix
+            else hub.purpose,
             inline=False,
         )
 
     if not embed.fields:
         embed.description = "No commands are available in this channel."
+    elif not show_prefix:
+        embed.set_footer(text=hint.replace("**", ""))
     return embed
+
+
+def _can_reply_here(gctx: GovernanceContext) -> bool:
+    """Only suppress shortcuts on an observed channel denial."""
+    guild = getattr(gctx.member, "guild", None)
+    if not guild or not guild.me:
+        return True
+    channel = guild.get_channel_or_thread(gctx.thread_id or gctx.channel_id or 0)
+    if channel is None:
+        return True
+    try:
+        permissions = channel.permissions_for(guild.me)
+    except discord.ClientException:  # Thread parent missing from cache.
+        return True
+    return bool(
+        permissions.send_messages_in_threads
+        if gctx.thread_id
+        else permissions.send_messages
+    )
 
 
 async def build_help_home(
@@ -274,6 +300,7 @@ async def build_help_home(
     embed = build_categories_overview_embed(
         projection=projection,
         compact=look == "compact",
+        show_prefix=_can_reply_here(gctx),
     )
     view = HelpCategoryView(projection=projection)
     if look != "compact":
