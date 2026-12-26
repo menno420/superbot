@@ -11,7 +11,7 @@ import discord
 from discord.ext import commands
 
 from config import is_platform_owner
-from core.runtime import usage
+from core.runtime import guild_resources, usage
 from core.runtime.interaction_helpers import safe_defer
 from core.runtime.permission_checks import member_has_perms_or_owner
 from utils.hub_registry import get_hub
@@ -95,7 +95,7 @@ class PrivateLauncher(BaseView):
         guild = interaction.guild
         if guild is None or guild.id != self.guild_id:
             return False
-        member = guild.get_member(self.actor_id)
+        member = guild_resources.resolve_member(guild, self.actor_id)
         return member is not None and member_has_perms_or_owner(
             member, **{self.permission: True}
         )
