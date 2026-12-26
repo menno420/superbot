@@ -24,6 +24,7 @@ from typing import Any
 
 import discord
 
+import config
 from core.runtime.persistent_views import PersistentView, register
 from services import ai_diagnostics_service
 
@@ -114,9 +115,11 @@ def build_ai_panel_embed() -> discord.Embed:
     embed = discord.Embed(
         title=f"{status_emoji} AI Platform",
         description=(
-            "Is the bot quiet, or talking too much? Press **Turn on or off** "
-            "to see and change what it does in this server.\n\n"
-            "Below is the technical status of the whole bot, not of this server."
+            f"`{config.PREFIX}ai` opens settings. Questions typed after it won’t be answered.\n"
+            "Use **/help → Find something** to search privately, even when AI is off.\n"
+            f"Run `{config.PREFIX}ai readiness` to check whether AI can reply here. "
+            "Use **Turn on or off** to review server settings.\n\n"
+            "The status below covers the whole bot."
         ),
         color=_PANEL_COLOR,
     )
