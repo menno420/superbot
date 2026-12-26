@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-26T15:39:47Z",
+    "generated_at": "2026-12-26T16:23:01Z",
     "build": {
-      "commit": "16c63785",
-      "subject": "Merge remote-tracking branch 'origin/main' into claude/my-superbot",
-      "committed_at": "2026-12-26T15:39:47Z"
+      "commit": "ccc7c6ac",
+      "subject": "Merge pull request #2706 from menno420/claude/portrait-trial",
+      "committed_at": "2026-12-26T16:23:01Z"
     },
     "schema_version": 1
   },
@@ -125,6 +125,14 @@
       "file": "2026-12-26-portrait-trial.md",
       "date": "2026-12-26",
       "title": "2026-12-26 — Portrait trial",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-portrait-ai-off.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — Say beforehand that the AI is off",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -477,14 +485,6 @@
       "file": "2026-12-25-commands-everywhere.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — Staff commands and private answers in every channel",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-channels-page.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 — A Channels page in the control panel",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -900,20 +900,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-31-reconcile",
-      "date": "2026-07-31",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": "check_session_gate telemetry-row (fixed in-PR)",
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-08-03-reconcile",
       "date": "2026-08-03",
@@ -3692,6 +3678,20 @@
       "model": "opus-5.6",
       "effort": "low",
       "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-portrait-ai-off",
+      "date": "2026-12-26",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "bug fix",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,

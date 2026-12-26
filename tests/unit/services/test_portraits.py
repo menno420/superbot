@@ -286,6 +286,19 @@ async def test_no_picture_is_spent_while_a_report_waits(table):
     assert "reported" in said.await_args.args[1]
 
 
+@pytest.mark.parametrize("on", [True, False])
+async def test_it_says_beforehand_when_the_ai_is_off(table, on):
+    with (
+        patch("utils.db.ai.get_guild_policy", AsyncMock(return_value={"enabled": on})),
+        patch.object(page, "safe_followup", AsyncMock()) as said,
+    ):
+        await page.open_portrait(_press())
+    labels = [item.label for item in said.await_args.kwargs["view"].children]
+    assert ("Make one" in labels) is on
+    text = said.await_args.kwargs["embed"].description
+    assert ("The AI is off in this server" in text) is not on
+
+
 async def test_staff_rights_are_read_at_the_press(table):
     table[(HERE, 5)] = {"image": b"x", "reported_by": 9}
     member = MagicMock(id=5)
