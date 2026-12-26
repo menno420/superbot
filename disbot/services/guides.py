@@ -198,7 +198,9 @@ async def pages(which: str, reader: Reader) -> list[Page]:
         }
         written = [ln["text"] if isinstance(ln, dict) else ln for ln in page["lines"]]
         lines = await _keep(
-            written, reader, lambda ln: COMMAND.findall(ln) + needs.get(ln, [])
+            written,
+            reader,
+            lambda ln, needs=needs: COMMAND.findall(ln) + needs.get(ln, []),
         )
         # A page about commands that are all off here has nothing left to say.
         if any(map(COMMAND.search, written)) and not any(map(COMMAND.search, lines)):
