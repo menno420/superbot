@@ -1,6 +1,6 @@
 """Setup-wizard template picker (PR-D).
 
-The wizard launcher's **Choose Preset** button opens
+The wizard launcher's **Automatic post templates** button opens
 :class:`TemplatePickerView`, which lists every operator-facing
 :class:`AutomationTemplate` grouped by category. Picking one opens
 :class:`TemplateConfigView`, which prompts for the template's required
@@ -60,7 +60,7 @@ def _category_label(category: str) -> str:
 def build_picker_embed() -> discord.Embed:
     """Embed listing categories and a hint about the activation policy."""
     embed = discord.Embed(
-        title="📦 Choose a preset",
+        title="📦 Automatic post templates",
         description=(
             "Pick a ready-made automatic post for this server.\n\n"
             "It is saved **switched off**. Posts on a schedule are not running "
