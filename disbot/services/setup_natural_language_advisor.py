@@ -39,9 +39,9 @@ async def suggest_from_approved(
     resolved = advisor if advisor is not None else build_advisor()
     if isinstance(resolved, OpenAISetupAdvisor):
         draft = await resolved.ask(approved)
-        if draft.recommendations or not draft.dropped:
+        if draft.recommendations or draft.source == "deterministic":
             return draft
-        logger.warning("setup advice: nothing usable (%s)", "; ".join(draft.dropped))
+        logger.info("setup advice: no verified suggestions")
     return await DeterministicAdvisor().suggest(approved.snapshot)
 
 

@@ -1,26 +1,14 @@
-"""What an outside AI gets to see of a server, and who said yes to it.
+"""Only explicitly selected public names and registered setup slots may leave.
 
-The one place that turns a server into text for the setup advisor. Three steps, and
-no way around them:
-
-1. :func:`build` keeps what may leave: names of channels that every member can see and
-   that the person picked, how many other public channels there are, SuperBot's own
-   list of slots, and the person's description with references to anything else
-   taken out.
-2. The person sees exactly that (``views.setup.ai_review.preview``).
-3. :func:`approve` builds it again from the server as it is now. Only when nothing
-   changed does it give an :class:`Approved`, the only thing
-   :meth:`services.setup_ai_advisor.OpenAISetupAdvisor.ask` accepts.
-
-Never sent: hidden channels and categories, topics, roles, members, messages, ids,
-saved settings and the name of the server. A channel has a short label instead of its
-id (``c1``), and only :class:`Approved` knows which channel that is.
+The preview belongs to one actor. Rebuild at approval and check again at the
+gateway. Free text is deliberately discarded, never cleaned by guessing secrets.
 """
 
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable
+import time
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -29,54 +17,62 @@ from services.guild_snapshot import ChannelMeta, GuildSnapshot
 #: Three menus of 25.
 MAX_NAMES = 75
 _MAX_NAME = 40
-MAX_DESCRIPTION = 600
-REMOVED = "[removed]"
-
-#: The welcome channel is a setting; the other slots are bindings.
+_SAFE_NAME = re.compile(r"(?!.*\d{15})[\w-]{1,100}")
 WELCOME_SLOT = ("welcome", "channel")
-
-_REFERENCE = re.compile(
-    r"<[@#][!&]?\d+>|<a?:\w+:\d+>|https?://\S+|discord\.gg/\S+|\b\d{15,21}\b",
-    re.IGNORECASE,
-)
 
 
 @dataclass(frozen=True)
 class Preview:
-    """What would be sent. ``payload`` is the whole of it."""
-
     guild_id: int
+    actor_id: int
     payload: dict[str, Any]
     named: tuple[ChannelMeta, ...]
     selected: frozenset[int]
-    #: As typed; ``payload`` has the cleaned text.
-    typed: str = field(repr=False)
-
-    @property
-    def description(self) -> str:
-        return self.payload["description"]
-
-    @property
-    def shortened(self) -> bool:
-        """Something was taken out of the description."""
-        return REMOVED in self.description and REMOVED not in self.typed
+    expires: float
 
 
 @dataclass(frozen=True)
 class Approved:
-    """A payload a person has seen and sent. Only :func:`approve` makes one."""
+    """One-use permission. No callback or local state goes into the AIRequest."""
 
-    guild_id: int
-    actor_id: int
-    payload: dict[str, Any]
-    #: label → channel
-    channels: dict[str, ChannelMeta]
+    preview: Preview
     snapshot: GuildSnapshot = field(repr=False)
+    recheck: Callable[[], bool] = field(repr=False)
+    used: bool = field(default=False, init=False)
+
+    @property
+    def actor_id(self) -> int:
+        return self.preview.actor_id
+
+    @property
+    def guild_id(self) -> int:
+        return self.preview.guild_id
+
+    @property
+    def payload(self) -> dict[str, Any]:
+        return self.preview.payload
+
+    @property
+    def channels(self) -> dict[str, ChannelMeta]:
+        return {f"c{i}": ch for i, ch in enumerate(self.preview.named, 1)}
+
+    def valid(self) -> bool:
+        return not self.used and _matches(self.preview, self.snapshot, self.actor_id)
+
+    def consume(self) -> bool:
+        if not self.valid():
+            return False
+        object.__setattr__(self, "used", True)
+        return self.recheck()
 
 
 def choices(snapshot: GuildSnapshot) -> tuple[ChannelMeta, ...]:
     """The channels a person may name to the AI."""
-    public = [ch for ch in snapshot.channels if ch.public and ch.type == "text"]
+    public = [
+        ch
+        for ch in snapshot.channels
+        if ch.public is True and ch.type == "text" and _SAFE_NAME.fullmatch(ch.name)
+    ]
     return tuple(sorted(public, key=lambda ch: (ch.position, ch.id))[:MAX_NAMES])
 
 
@@ -99,32 +95,14 @@ def slots() -> dict[str, dict[str, Any]]:
     return found
 
 
-def _clean(text: str, snapshot: GuildSnapshot) -> str:
-    """The description without ids, links and names of hidden places.
-
-    A hidden name that is an ordinary word ("staff") only counts with a ``#``:
-    otherwise nobody could say that they have staff.
-    """
-    text = _REFERENCE.sub(REMOVED, " ".join(text.split()))
-    public = {ch.name.lower() for ch in snapshot.channels if ch.public}
-    public |= {cat.name.lower() for cat in snapshot.categories if cat.public}
-    hidden = {ch.name for ch in snapshot.channels if not ch.public}
-    hidden |= {cat.name for cat in snapshot.categories if not cat.public}
-    for name in sorted(hidden, key=len, reverse=True):
-        if not name.strip() or name.lower() in public:
-            continue
-        sign = "#?" if re.search(r"[\s_-]", name.strip()) else "#"
-        text = re.sub(
-            rf"(?<![\w-]){sign}{re.escape(name.strip())}(?![\w-])",
-            REMOVED,
-            text,
-            flags=re.IGNORECASE,
-        )
-    return text[:MAX_DESCRIPTION]
-
-
-def build(snapshot: GuildSnapshot, selected: Iterable[int], typed: str) -> Preview:
-    """What would be sent for these channels and this description."""
+def build(
+    snapshot: GuildSnapshot,
+    selected: Iterable[int],
+    *,
+    actor_id: int,
+    expires: float | None = None,
+) -> Preview:
+    """What would be sent for this selection."""
     picked = frozenset(selected)
     public = choices(snapshot)
     named = tuple(ch for ch in public if ch.id in picked)
@@ -132,7 +110,6 @@ def build(snapshot: GuildSnapshot, selected: Iterable[int], typed: str) -> Previ
     return Preview(
         guild_id=snapshot.guild_id,
         payload={
-            "description": _clean(typed, snapshot),
             "channels": [
                 {
                     "label": f"c{number}",
@@ -148,36 +125,31 @@ def build(snapshot: GuildSnapshot, selected: Iterable[int], typed: str) -> Previ
         },
         named=named,
         selected=picked,
-        typed=typed,
+        actor_id=actor_id,
+        expires=time.monotonic() + 300 if expires is None else expires,
     )
 
 
-def approve(shown: Preview, now: GuildSnapshot, actor_id: int) -> Approved | None:
-    """The preview, if the server still gives the same one. Otherwise ``None``.
+def _matches(shown: Preview, now: GuildSnapshot, actor_id: int) -> bool:
+    fresh = build(now, shown.selected, actor_id=actor_id)
+    return (
+        0 < actor_id == shown.actor_id
+        and now.guild_id == shown.guild_id
+        and time.monotonic() < shown.expires
+        and bool(fresh.named)
+        and shown.selected == {ch.id for ch in fresh.named}
+        and fresh.named == shown.named
+        and fresh.payload == shown.payload
+    )
 
-    A channel that was hidden, renamed or removed since changes the payload.
-    """
-    fresh = build(now, shown.selected, shown.typed)
-    if now.guild_id != shown.guild_id or fresh.payload != shown.payload:
+
+def approve(
+    shown: Preview, now: GuildSnapshot, actor_id: int, *, recheck: Callable[[], bool]
+) -> Approved | None:
+    if not _matches(shown, now, actor_id):
         return None
     return Approved(
-        guild_id=now.guild_id,
-        actor_id=actor_id,
-        payload=fresh.payload,
-        channels={f"c{number}": ch for number, ch in enumerate(fresh.named, 1)},
-        snapshot=now,
+        build(now, shown.selected, actor_id=actor_id, expires=shown.expires),
+        now,
+        recheck,
     )
-
-
-__all__ = [
-    "MAX_DESCRIPTION",
-    "MAX_NAMES",
-    "REMOVED",
-    "WELCOME_SLOT",
-    "Approved",
-    "Preview",
-    "approve",
-    "build",
-    "choices",
-    "slots",
-]

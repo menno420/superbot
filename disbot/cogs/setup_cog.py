@@ -143,10 +143,10 @@ class SetupCog(commands.Cog):
 
     @app_commands.command(
         name="setup-describe",
-        description="Describe your server; the AI proposes a setup plan to review.",
+        description="Review setup suggestions from channel names privately.",
     )
     @app_commands.describe(
-        description="What your server is for and how it's organised.",
+        description="Legacy field. Ignored and never sent to AI.",
     )
     @app_commands.default_permissions(administrator=True)
     @app_admin_or_owner()
@@ -154,9 +154,9 @@ class SetupCog(commands.Cog):
     async def setup_describe_slash(
         self,
         interaction: discord.Interaction,
-        description: str,
+        description: str = "",
     ) -> None:
-        """Ephemeral natural-language setup proposal (admin-gated)."""
+        """Ephemeral setup proposal (admin-gated)."""
         from cogs.setup._describe_entry import open_describe_from_slash
 
         await open_describe_from_slash(interaction, description)

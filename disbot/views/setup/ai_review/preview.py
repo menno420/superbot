@@ -9,6 +9,7 @@ of sending.
 from __future__ import annotations
 
 import logging
+import secrets
 
 import discord
 
@@ -22,6 +23,7 @@ from services.setup_advisor_payload import (
     build,
     choices,
 )
+from services.setup_capabilities import public_channel
 from services.setup_plan import DeterministicAdvisor, SetupPlanDraft
 from views.base import BaseView
 
@@ -34,13 +36,11 @@ NAMES_ONLY = (
     "and nothing was sent to an AI."
 )
 NO_ANSWER = (
-    "The AI gave no suggestion I could use, so these come from the **names** of your "
+    "AI advice is unknown or unavailable. These suggestions use only the names of your "
     "channels."
 )
-NO_IDEAS = "The AI had no suggestions for this server."
-CHANGED = (
-    "Your server changed in the meantime. This is the new version; check it again."
-)
+NO_IDEAS = "Unknown. No AI suggestion could be verified."
+CHANGED = "Nothing sent. The preview expired or changed. Check the selection again."
 
 
 def build_preview_embed(preview: Preview, note: str = "") -> discord.Embed:
@@ -53,12 +53,9 @@ def build_preview_embed(preview: Preview, note: str = "") -> discord.Embed:
         "Nothing has been sent yet. Press **Send** and the AI service SuperBot uses "
         "(OpenAI or Anthropic) gets this, and nothing else about your server:",
         "",
-        "**Your description**",
-        f"```\n{preview.description.replace('`', chr(39))}\n```",
+        "Your description is discarded. Pick at least one public channel or choose **Without AI**.",
         "**Channels by name**",
-        f"```\n{names}\n```"
-        if names
-        else "None. Pick them below if you want better advice.",
+        f"```\n{names}\n```" if names else "None selected. Nothing can be sent.",
     ]
     embed = discord.Embed(
         title="🔎 This is what the AI gets to see",
@@ -82,12 +79,6 @@ def build_preview_embed(preview: Preview, note: str = "") -> discord.Embed:
         ),
         inline=False,
     )
-    if preview.shortened:
-        embed.add_field(
-            name="Taken out of your description",
-            value="Links, mentions, or the name of something not everybody can see.",
-            inline=False,
-        )
     return embed
 
 
@@ -127,13 +118,12 @@ class AskAIPreviewView(BaseView):
         author: discord.Member | discord.User,
         *,
         snapshot: guild_snapshot.GuildSnapshot,
-        typed: str,
         selected: frozenset[int] = frozenset(),
         timeout: int = 300,
     ) -> None:
         super().__init__(author, public=False, timeout=timeout)
         self.snapshot = snapshot
-        self.preview = build(snapshot, selected, typed)
+        self.preview = build(snapshot, selected, actor_id=author.id)
         self._done = False
         self._add_menus()
 
@@ -145,6 +135,8 @@ class AskAIPreviewView(BaseView):
             page = public[start : start + _PER_MENU]
             self.add_item(_NamesMenu(self, page, row))
         self._all.disabled = not public
+        self._send.disabled = not self.preview.named
+        self._send.custom_id = secrets.token_hex(16)
 
     def render(self, note: str = "") -> discord.Embed:
         return build_preview_embed(self.preview, note)
@@ -152,20 +144,54 @@ class AskAIPreviewView(BaseView):
     async def show(
         self, interaction: discord.Interaction, selected: frozenset[int]
     ) -> None:
-        self.preview = build(self.snapshot, selected, self.preview.typed)
+        if self._done or not self._authorized(interaction):
+            await interaction.response.send_message(
+                "Preview unavailable. Nothing was sent.", ephemeral=True
+            )
+            return
+        self.preview = build(self.snapshot, selected, actor_id=self._author.id)
         self._add_menus()
         await interaction.response.edit_message(embed=self.render(), view=self)
 
-    async def _may_go_on(self, interaction: discord.Interaction) -> bool:
-        """Once, and only for somebody who is still an administrator."""
-        permissions = getattr(interaction.user, "guild_permissions", None)
+    def _authorized(self, interaction: discord.Interaction) -> bool:
         guild = interaction.guild
-        if guild is None or not (
-            getattr(permissions, "administrator", False) is True
-            or interaction.user.id == guild.owner_id
+        if (
+            guild is None
+            or guild.id != self.preview.guild_id
+            or interaction.user.id != self.preview.actor_id
         ):
+            return False
+        member = guild.get_member(interaction.user.id)
+        return member is not None and (
+            member.guild_permissions.administrator is True
+            or member.id == guild.owner_id
+        )
+
+    def _current(self, interaction: discord.Interaction, shown: Preview) -> bool:
+        guild = interaction.guild
+        if guild is None or guild.unavailable or not self._authorized(interaction):
+            return False
+        if (
+            self.is_finished()
+            or shown is not self.preview
+            or not interaction.data
+            or interaction.data.get("custom_id") != self._send.custom_id
+        ):
+            return False
+        for row in shown.named:
+            channel = guild.get_channel(row.id)
+            if (
+                not public_channel(guild, channel)
+                or getattr(channel, "name", None) != row.name
+            ):
+                return False
+        return True
+
+    async def _may_go_on(self, interaction: discord.Interaction) -> bool:
+        if not self._authorized(interaction):
             await interaction.response.send_message(
-                "Only administrators can do this. Nothing was sent.", ephemeral=True
+                "Only the original administrator in this server can do this. Nothing was sent.",
+                ephemeral=True,
             )
             return False
         if self._done:
@@ -208,17 +234,46 @@ class AskAIPreviewView(BaseView):
 
         try:
             now = await guild_snapshot.collect(guild)
-            approved: Approved | None = approve(shown, now, interaction.user.id)
+
+            if not self._authorized(interaction):
+                await safe_followup(
+                    interaction,
+                    content="Access changed. Nothing was sent.",
+                    ephemeral=True,
+                )
+                self.stop()
+                return
+
+            def current() -> bool:
+                return self._current(interaction, shown)
+
+            approved: Approved | None = (
+                approve(shown, now, interaction.user.id, recheck=current)
+                if current()
+                else None
+            )
             self.snapshot = now
             if approved is None:
                 self._done = False
-                self.preview = build(now, shown.selected, shown.typed)
+                self.preview = build(
+                    now,
+                    shown.selected.intersection(ch.id for ch in choices(now)),
+                    actor_id=shown.actor_id,
+                )
                 self._add_menus()
                 await safe_edit(interaction, embed=self.render(CHANGED), view=self)
                 return
             draft = await suggest_from_approved(approved)
+            if not current():
+                await safe_followup(
+                    interaction,
+                    content="Access or channels changed. Advice unknown. Reopen setup.",
+                    ephemeral=True,
+                )
+                self.stop()
+                return
         except Exception:
-            logger.exception("setup advice: asking the AI failed")
+            logger.warning("setup advice: asking the AI failed")
             self._done = False
             await safe_followup(
                 interaction,
@@ -227,6 +282,8 @@ class AskAIPreviewView(BaseView):
             )
             return
         note = "" if draft.recommendations else NO_IDEAS
+        if draft.dropped and draft.recommendations:
+            note = "Some suggestions are unknown and were left out."
         await self._open(
             interaction, draft, note if draft.source == "openai" else NO_ANSWER
         )
