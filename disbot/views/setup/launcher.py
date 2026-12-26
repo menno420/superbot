@@ -346,7 +346,7 @@ class SetupLauncherView(discord.ui.View):
             logger.exception("setup launcher: mark_in_progress failed")
 
     @discord.ui.button(
-        label="Choose Preset",
+        label="Automatic post templates",
         style=discord.ButtonStyle.secondary,
         custom_id="setup:preset",
     )

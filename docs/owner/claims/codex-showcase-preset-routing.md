@@ -1,1 +1,0 @@
-- codex/showcase-preset-routing · Separate post templates and server presets, filter suggestion diagnostics · launcher, template picker, preset_select, ai_review and tests · 2026-12-26

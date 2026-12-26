@@ -141,12 +141,12 @@ def build_ai_review_embed(draft: SetupPlanDraft) -> discord.Embed:
         )
 
     if draft.dropped:
-        dropped_value = "\n".join(f"• {d}" for d in draft.dropped[:5])
-        if len(draft.dropped) > 5:
-            dropped_value += f"\n_+{len(draft.dropped) - 5} more not shown_"
         embed.add_field(
-            name="Dropped",
-            value=dropped_value,
+            name="Not included",
+            value=(
+                f"{len(draft.dropped)} suggestions could not be verified and were left out. "
+                "Only the choices above can be added to your draft."
+            ),
             inline=False,
         )
 

@@ -41,7 +41,7 @@ def _author():
 
 def test_build_picker_embed_lists_categories_with_counts():
     embed = build_picker_embed()
-    assert "Choose a preset" in embed.title
+    assert "Automatic post templates" in embed.title
     fields = embed.fields
     cat_field = next((f for f in fields if "categories" in f.name.lower()), None)
     assert cat_field is not None

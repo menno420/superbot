@@ -26,7 +26,7 @@ from typing import TYPE_CHECKING
 
 import discord
 
-from services import setup_draft, setup_session
+from services import setup_access, setup_draft, setup_session
 from services.automation_templates import (
     SERVER_PRESETS,
     get_preset,
@@ -68,11 +68,9 @@ def build_preset_embed() -> discord.Embed:
     embed = discord.Embed(
         title="🎛 Load a preset",
         description=(
-            "Pick a preset to stage every operation it ships with in one "
-            "go.  Nothing applies — Final review confirms before any "
-            "mutation runs.  All preset-staged ops carry "
-            "`metadata.source = 'preset:<slug>'` so the Final review "
-            "embed can group them."
+            "Choose a server preset to preview its changes. Adding it to your "
+            "draft can replace draft choices for the same settings. "
+            "Nothing changes on the server until you confirm in Final Review."
         ),
         color=discord.Color.blurple(),
     )
@@ -120,7 +118,9 @@ def build_preview_embed(preset_slug: str) -> discord.Embed:
             value="\n".join(f"• {w}" for w in preview.warnings),
             inline=False,
         )
-    embed.set_footer(text="Confirm below to stage every op in the draft.")
+    embed.set_footer(
+        text="Add these changes to your draft or cancel. Review before applying."
+    )
     return embed
 
 
@@ -143,7 +143,7 @@ class _ConfirmPresetView(BaseView):
         self.preset_slug = preset_slug
 
     @discord.ui.button(
-        label="Stage every op",
+        label="Add to draft",
         style=discord.ButtonStyle.success,
         emoji="📥",
     )
@@ -153,7 +153,31 @@ class _ConfirmPresetView(BaseView):
         button: discord.ui.Button,
     ) -> None:
         del button
-        await _stage_preset(interaction, self.preset_slug)
+        guild = interaction.guild
+        member = interaction.user
+        if not (
+            guild
+            and isinstance(member, discord.Member)
+            and member.guild.id == guild.id
+            and setup_access.can_apply_setup(
+                member, await setup_session.resume_session(guild.id)
+            )
+        ):
+            await interaction.response.send_message(
+                "Only the owner or a delegated setup admin can change this draft.",
+                ephemeral=True,
+            )
+            return
+        if self.is_finished():
+            await interaction.response.send_message(
+                "Already reviewed. Reopen Load preset to start again.", ephemeral=True
+            )
+            return
+        self.stop()
+        await interaction.response.edit_message(
+            content="Adding to the draft…", view=None
+        )
+        await _stage_preset(interaction, self.preset_slug, acknowledged=True)
 
     @discord.ui.button(
         label="Cancel",
@@ -223,6 +247,8 @@ class PresetSectionView(BaseView):
 async def _stage_preset(
     interaction: discord.Interaction,
     preset_slug: str,
+    *,
+    acknowledged: bool = False,
 ) -> None:
     guild = interaction.guild
     if guild is None:
@@ -265,6 +291,8 @@ async def _stage_preset(
                 guild_id=guild.id,
                 actor_id=interaction.user.id,
                 label=label,
+                staging_kind="preset",
+                section_slug=SLUG,
             )
             staged += 1
         except Exception:
@@ -292,6 +320,11 @@ async def _stage_preset(
     ]
     if failed:
         summary_lines.append(f"⚠️ Failed to stage **{len(failed)}** op(s) — see logs.")
+    if acknowledged:
+        await interaction.edit_original_response(
+            content="\n".join(summary_lines), view=None
+        )
+        return
     await interaction.response.send_message(
         "\n".join(summary_lines),
         ephemeral=True,
@@ -328,6 +361,7 @@ REGISTRY.register(
         label="Load preset",
         style=discord.ButtonStyle.success,
         run=run,
+        customize=run,
         emoji="🎛",
         order=25,
         description_if_skipped=(

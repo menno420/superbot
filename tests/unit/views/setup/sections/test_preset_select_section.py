@@ -45,6 +45,7 @@ def test_preset_section_registered_with_expected_slug():
     assert section is not None
     assert section.slug == "preset_select"
     assert section.order == 25
+    assert section.customize is preset_select.run
     assert section.emoji == "🎛"
 
 
@@ -99,6 +100,42 @@ def test_preview_embed_surfaces_unknown_preset_as_error():
 
 
 @pytest.mark.asyncio
+async def test_stale_preset_cannot_stage_after_revocation():
+    import discord
+
+    i = _interaction()
+    i.user = MagicMock(spec=discord.Member, id=99, guild=i.guild)
+    i.guild.owner_id = 20
+    view = preset_select._ConfirmPresetView(i.user, preset_slug="minimal")
+    with (
+        patch("services.setup_session.resume_session", return_value=None),
+        patch.object(preset_select, "_stage_preset") as stage,
+    ):
+        await view.children[0].callback(i)
+    stage.assert_not_called()
+    assert i.response.send_message.await_args.kwargs["ephemeral"]
+
+
+@pytest.mark.asyncio
+async def test_owner_confirm_removes_controls_before_staging_once():
+    import discord
+
+    i = _interaction()
+    i.user = MagicMock(spec=discord.Member, id=99, guild=i.guild)
+    i.guild.owner_id = 99
+    i.response.edit_message = AsyncMock()
+    view = preset_select._ConfirmPresetView(i.user, preset_slug="minimal")
+    with (
+        patch("services.setup_session.resume_session", return_value=None),
+        patch.object(preset_select, "_stage_preset") as stage,
+    ):
+        await view.children[0].callback(i)
+        await view.children[0].callback(i)
+    assert i.response.edit_message.await_args.kwargs["view"] is None
+    stage.assert_awaited_once_with(i, "minimal", acknowledged=True)
+
+
+@pytest.mark.asyncio
 async def test_stage_preset_appends_every_adapted_op():
     interaction = _interaction()
     minimal_count = len(
@@ -125,6 +162,8 @@ async def test_stage_preset_appends_every_adapted_op():
     # Every staged op carries metadata.source = "preset:minimal".
     for call in append_mock.await_args_list:
         op = call.args[0]
+        assert call.kwargs["staging_kind"] == "preset"
+        assert call.kwargs["section_slug"] == "preset_select"
         assert op.metadata["source"] == "preset:minimal"
 
 
