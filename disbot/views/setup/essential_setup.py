@@ -35,7 +35,7 @@ import discord
 
 from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
 from core.runtime.persistent_views import PersistentView
-from services import setup_access, setup_essentials, setup_review, setup_session
+from services import setup_access, setup_session
 from services.setup_capabilities import Action, assess, can_clean_up_anywhere
 from views.base import BaseView
 
@@ -2998,59 +2998,7 @@ def build_extras_embed() -> discord.Embed:
 # Check my setup — a plain-language health check
 # ---------------------------------------------------------------------------
 #
-# Plan §3: the read-only scan / readiness / diagnostics steps move *out* of the
-# completion path into one optional "Check my setup" button.  It reads the same
-# data the advanced diagnostics use (``services.setup_readiness.collect``) but
-# renders it in outcome language — a "how set up are you" headline plus a
-# ✅ / ➖ list of the essentials — with none of the bindings/settings vocabulary
-# the raw diagnostics embed exposes.
-
-#: Essentials shown in the health check are the shared checklist in
-#: :mod:`services.setup_essentials` (also rendered by Server Management and
-#: ``/setup-status``), so every setup screen reports the same number.
-_CHECK_ESSENTIALS = setup_essentials.ESSENTIALS
-
-
-async def build_check_setup_embed(
-    guild: discord.Guild, viewer: discord.Member | None = None
-) -> discord.Embed:
-    """Render the "Check my setup" health embed (plain language, no jargon)."""
-    status = await setup_essentials.collect(guild.id)
-    lines = [f"{'✅' if item.done else '➖'} {item.label}" for item in status.items]
-    done = status.done
-
-    total = len(_CHECK_ESSENTIALS)
-    if done == total:
-        headline = f"All {total} essentials have settings. Check access below."
-        color = discord.Color.blurple()
-    elif done == 0:
-        headline = "Nothing essential is set up yet — run setup to get started."
-        color = discord.Color.orange()
-    else:
-        headline = f"You've set up **{done} of {total}** essentials so far."
-        color = discord.Color.blurple()
-
-    embed = discord.Embed(
-        title="🔎 How set up are you?",
-        description=headline,
-        color=color,
-    )
-    embed.add_field(name="Essentials", value="\n".join(lines), inline=False)
-    embed.add_field(
-        name="Automod · text channel permissions",
-        value=await setup_review.cleanup_summary(guild, viewer),
-        inline=False,
-    )
-    if done < total:
-        embed.add_field(
-            name="Want to finish the rest?",
-            value=(
-                "Run setup again any time — each step saves the moment you "
-                "press its button, so you only do what's left."
-            ),
-            inline=False,
-        )
-    return embed
+# The screen lives in ``views/setup/server_check.py``; this is one way in.
 
 
 class _ExtrasMenuButton(discord.ui.Button):  # type: ignore[type-arg]
@@ -3084,22 +3032,9 @@ class _CheckSetupButton(discord.ui.Button):  # type: ignore[type-arg]
             return
         if not await safe_defer(interaction, ephemeral=True, thinking=True):
             return
-        member = interaction.user
-        if not (
-            isinstance(member, discord.Member)
-            and member.guild.id == guild.id
-            and setup_access.can_run_readiness(
-                member, await setup_session.resume_session(guild.id)
-            )
-        ):
-            await safe_followup(
-                interaction,
-                "Setup access is required to check this server.",
-                ephemeral=True,
-            )
-            return
-        embed = await build_check_setup_embed(guild, member)
-        await safe_followup(interaction, embed=embed, ephemeral=True)
+        from views.setup.server_check import send_server_check
+
+        await send_server_check(interaction)
 
 
 class _BackToSummaryButton(discord.ui.Button):  # type: ignore[type-arg]

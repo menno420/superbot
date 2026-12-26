@@ -233,14 +233,10 @@ class AccessView(BaseView):
                 await safe_followup(interaction, _DENIED, ephemeral=True)
                 return
             if action == "health":
-                from views.setup.essential_setup import build_check_setup_embed
+                from views.setup.server_check import send_server_check
 
-                if not setup_access.can_run_readiness(member, session):
+                if not await send_server_check(interaction):
                     observation.outcome = "denied"
-                    await safe_followup(interaction, _DENIED, ephemeral=True)
-                    return
-                embed = await build_check_setup_embed(guild, member)
-                await safe_followup(interaction, embed=embed, ephemeral=True)
                 return
             if action in ("close", "cancel"):
                 await interaction.edit_original_response(

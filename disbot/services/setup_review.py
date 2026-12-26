@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from services.setup_capabilities import Action, Capability, Status, assess
+from services.setup_capabilities import Action, Capability, assess
 from services.setup_permission_guide import PERMISSIONS
 
 if TYPE_CHECKING:
@@ -75,65 +75,9 @@ class Review:
         return "\n".join(result)
 
 
-async def cleanup_summary(
-    guild: discord.Guild, viewer: discord.Member | None = None
-) -> str:
-    """Check bot access on cached text channels. Only show examples visible to the caller."""
-    from services.automod_config import load_policy
-
-    try:
-        policy = await load_policy(guild.id)
-        if not policy.enabled:
-            return "Automod is off. Enable it only if you want automatic filtering."
-        if not policy.any_rule_enabled:
-            return "Automod is on with no active rules. Choose a rule in Automod."
-        channels = guild.text_channels
-        if not channels or guild.unavailable:
-            return "Text channels unavailable. Check again."
-        covered = exempt = unknown = 0
-        examples: list[str] = []
-        working: list[str] = []
-        for target in channels:
-            if target.id in policy.exempt_channel_ids:
-                exempt += 1
-                continue
-            result = assess(Action.CLEANUP, guild, channel=target)
-            if result.available:
-                covered += 1
-            elif result.status is Status.UNKNOWN:
-                unknown += 1
-                continue
-            sample_list = working if result.available else examples
-            if (
-                len(sample_list) < 3
-                and viewer is not None
-                and viewer.guild.id == guild.id
-                and target.permissions_for(viewer).view_channel
-            ):
-                sample_list.append(target.mention)
-        total = len(channels) - exempt
-        blocked = total - covered - unknown
-        lines = [
-            "Automod on. "
-            + ("Spam rule on." if policy.spam_enabled else "Spam rule off.")
-        ]
-        if not total:
-            return lines[0] + " All text channels are exempt."
-        lines.append(
-            f"Cleanup access in {covered} of {total} non-exempt text channels. {exempt} exempt."
-        )
-        if working:
-            lines.append("Access confirmed in " + ", ".join(working) + ".")
-        if blocked:
-            sample = " including " + ", ".join(examples) if examples else ""
-            lines.append(
-                f"Missing access in {blocked}{sample}. Check View Channel and Manage Messages on the category or channel only where wanted."
-            )
-        if unknown:
-            lines.append(f"Could not verify {unknown}. Check again.")
-        return " ".join(lines)
-    except Exception:  # noqa: BLE001 - never treat a failed permission or policy read as success
-        return "Could not verify Automod cleanup. Check again."
+async def limitation(key: str, guild: discord.Guild) -> str:
+    """Why a feature that is set up does not work; empty when it does."""
+    return await _configured(key, guild, None, None)
 
 
 async def _configured(key: str, guild: discord.Guild, channel: Any, bot: Any) -> str:

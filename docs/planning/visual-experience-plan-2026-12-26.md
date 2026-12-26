@@ -1,6 +1,6 @@
 # A SuperBot that shows what it does
 
-> **Status:** `plan` — written 2026-12-26 from the owner's direction (Q-0285). Rows 1 and 2 are built, the rest is not.
+> **Status:** `plan` — written 2026-12-26 from the owner's direction (Q-0285). Rows 1 to 4 are built, the rest is not.
 > He chose the [Decisions](#decisions) the same day.
 > Source code and merged PRs win. Order of work: [`NEXT-TASKS.md`](../NEXT-TASKS.md).
 
@@ -223,8 +223,8 @@ Each row is one or two PRs, useful alone. Rows 5 to 8 do not depend on each othe
 |---|---|---|---|
 | 1 ✔ | **Repair applying.** Apply and clear by row ID; retry only what did not succeed; right key in the before-reader; clear old text above the setup card | M | both bug tests fail before and pass after; a late row survives and is named |
 | 2 ✔ | **Readable changes.** Signs, one progress bar, and the short, detailed and Final Review screens for all seven real recommendations | M | none of the banned words on these screens; every change shows now → after or "can't tell"; unchanged ones are left out; ✅ appears only after applying |
-| 3 | **Server check.** Compose the essentials, `assess`, `resource_health` and repairs; every problem has a button to its fix and a way to say "I want it this way" | M | 6 of 6 saved with 1 of 28 permitted reads as "one thing needs you"; optional and off features never look broken |
-| 4 | **Coverage chart** and shared delivery | M | same numbers in text; hidden channel names never reach the renderer; 95% ready within a second on Railway |
+| 3 ✔ | **Server check.** Compose the essentials, `assess`, `resource_health` and repairs; every problem has a button to its fix and a way to say "I want it this way" | M | 6 of 6 saved with 1 of 28 permitted reads as "one thing needs you"; optional and off features never look broken |
+| 4 ✔ | **Coverage chart** and shared delivery | M | same numbers in text; hidden channel names never reach the renderer; 95% ready within a second on Railway |
 | 5 | **What's new** | M | off by default; a restart or second deploy never repeats a post |
 | 6 | **Guides and cheat sheet** | M | same page from Help and from a Dutch or English question; a member sees no staff command |
 | 7 | **My SuperBot and one collection** with the shared bar | S | nothing new is public; hidden features stay hidden |
@@ -264,12 +264,18 @@ a second menu, health or graph system; an image service for charts; converting e
 - "Final Review" is called **Check changes** on screen. Changes can be looked at one by one and left out.
 - Found on the way: BUG-0039, the suggested plan could never finish. Results in the setup channel were edited through
   a route that does not reach ordinary messages; they use `safe_edit` now.
+- **Server check** (Check my setup): `services/server_check.py` puts the existing checks together,
+  `utils/check_card.py` draws it like the character and member card, `views/setup/server_check.py` has the buttons. It
+  uses the background the server chose. Drawing goes through `score_picture_service.draw`, the shared way, so the usage
+  graph kept its own delivery.
+- **Left in the server check:** a way to say "I want it this way" needs storage; today a channel can only be left out
+  in the spam filter's own settings. Server Management still shows its own list.
 - **Left:** the texts inside the single setup sections still use builder words (82 of 133 left, see
   `test_setup_copy_jargon`). About eight game bars keep their own rounding.
 
 ## First session
 
-This was rows 1 and 2. The next session starts at row 3.
+This was rows 1 and 2. Rows 3 and 4 followed the same day; the next session starts at row 5.
 
 > Work on `menno420/superbot`. Read `.claude/CLAUDE.md`, `docs/planning/visual-experience-plan-2026-12-26.md` and
 > BUG-0037 and BUG-0038 in `docs/health/bug-book.md`. Check open PRs and claims. Build row 1 of "Order of work" in one
