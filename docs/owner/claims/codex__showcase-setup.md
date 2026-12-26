@@ -1,0 +1,1 @@
+- `codex/showcase-setup` · **Showcase setup guidance** — first-run access and absent bot role · `disbot/views/setup/access.py` `disbot/services/setup_permission_guide.py` `disbot/services/setup_capabilities.py` `disbot/views/setup/essential_setup.py` · 2026-12-26 · in progress
