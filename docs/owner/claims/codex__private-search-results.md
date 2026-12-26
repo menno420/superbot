@@ -1,0 +1,1 @@
+- `codex/private-search-results` · **Finder privacy** — restrict public search output and return navigation · `disbot/views/finder.py` `disbot/views/navigation.py` `disbot/cogs/help_cog.py` · 2026-12-26 · active
