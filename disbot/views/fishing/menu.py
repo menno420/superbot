@@ -209,8 +209,7 @@ class FishingMenuView(HubView):
         # The cast minigame takes over this panel message; hand off and stop the
         # menu so its timeout can't fight the cast view for the same message.
         await interaction.response.edit_message(embed=embed, view=view)
-        view.message = interaction.message
-        view.start()
+        view.start(interaction)
         self.stop()
 
     @discord.ui.button(
