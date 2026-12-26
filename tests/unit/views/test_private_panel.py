@@ -16,7 +16,7 @@ def click(actor=23, guild=42, allowed=True):
     it.user = SimpleNamespace(
         id=actor, guild_permissions=discord.Permissions(manage_guild=allowed)
     )
-    it.guild = SimpleNamespace(id=guild)
+    it.guild = SimpleNamespace(id=guild, get_member={actor: it.user}.get)
     it.response.is_done.return_value = False
     it.response.defer = AsyncMock()
     it.response.send_message = AsyncMock()
@@ -373,7 +373,24 @@ async def test_permission_lost_after_first_private_page_stops_remaining_pages():
     ])
     await PrivateLauncher(ctx, build, "manage_guild").open_panel.callback(it)
     it.edit_original_response.assert_awaited_once()
-    assert "secret" not in repr(it.followup.send.await_args_list)
+    assert "embed" not in it.followup.send.await_args.kwargs
     it.followup.send.assert_awaited_once()
     assert it.followup.send.await_args.kwargs["ephemeral"]
     ctx.send.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_failed_panel_delivery_resolves_private_defer_without_public_retry():
+    it = click()
+    ctx = SimpleNamespace(guild=it.guild, author=it.user, send=AsyncMock())
+    it.edit_original_response.side_effect = [RuntimeError("delivery"), None]
+    build = AsyncMock(return_value=(discord.Embed(title="secret"), None))
+    with pytest.raises(RuntimeError, match="delivery"):
+        await PrivateLauncher(ctx, build, "manage_guild").open_panel.callback(it)
+    build.assert_awaited_once()
+    assert it.edit_original_response.await_count == 2
+    assert it.edit_original_response.await_args.kwargs == {
+        "content": "Could not open this panel. Please try again."
+    }
+    ctx.send.assert_not_awaited()
+    it.response.edit_message.assert_not_awaited()
