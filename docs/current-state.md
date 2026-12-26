@@ -1,7 +1,7 @@
 # SuperBot — Current State
 
 > **Status:** `living-ledger` — what is true now, on one page. **Not binding: source code and merged PRs win.**
-> **Last updated:** 2026-12-24. Everything older: [`current-state-archive.md`](current-state-archive.md).
+> **Last updated:** 2026-12-26. Everything older: [`current-state-archive.md`](current-state-archive.md).
 >
 > **▶ Next action:** the one ranked list in [`NEXT-TASKS.md`](NEXT-TASKS.md). No other page sets the order.
 >
@@ -24,8 +24,10 @@
 
 ## Stability baseline
 
-The bot runs well. Every December feature was tried in Discord by its session, nearly always as the server owner.
-Not seen live: a brand-new server, a real joiner, a raid, poker and tournaments with a group.
+The [26 December review](audits/platform-2026-12-26.md) checked worker and panel at b5004989. The demo and deployed panel are distinct from signed-in management. OAuth and the panel control token were absent from the production panel's variable names. The scheduled-post clock defaults off and its flag was absent. The worker's separate jobs have their own gates.
+
+[Showcase](audits/showcase-2026-12-26.md) included a fresh server, joiner, private tickets, events, fishing recovery and a solo adventure. Keep that QA server and seven draft actions intact. Real groups of three or more, returning communities, live enforcement and signed-in settings parity still need proof. Do not send unreviewed server structure to external setup advice.
+
 Open bugs: [`health/bug-book.md`](health/bug-book.md).
 
 ## In flight

@@ -1,1 +1,0 @@
-- `codex/strategy-review-26` · **Product review** — planning and evidence only · `docs/NEXT-TASKS.md` `docs/current-state.md` `docs/planning/README.md` `docs/audits/platform-2026-12-26.md` · 2026-12-26 · in progress

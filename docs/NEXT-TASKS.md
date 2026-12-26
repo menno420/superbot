@@ -1,75 +1,22 @@
 # SuperBot — next tasks
 
-**Next workday · owner direction, 25 December.** Follow the [community experience directive](operations/member-experience.md#community-experience-directive). [Test through SuperBot first](operations/member-experience.md#test-through-superbot-first), including setup and cleanup. Record every necessary handoff to Discord settings. Focus on the five existing communities, including older setups and servers with many channels. Give owners, moderators and members equal attention. Split testing and fixes about 50/50. The [26 December retest](audits/discovery-2026-12-26.md) verified the original catch searches, layout shortcut and moderator revocation. The [role cleanup and recovery retest](audits/discovery-2026-12-26.md#role-cleanup-delegation-and-recovery--26-december) removed every temporary role. Next verify #2675 delegated role search and stale result refusal in Acceptance, then compare staff diagnosis and interrupted recovery against the remaining [discovery cases](planning/test-round-plan-2026-12-24.md#community-discovery-round). Keep privacy and recovery work urgent. Apply this direction across the backlog below.
-Read-only owner check · [Compare channel reports and verify private delivery](audits/discovery-2026-12-26.md#cloud-follow-up--report-identity-and-delivery) before considering any overwrite changes.
+> **Status:** `living-ledger` — the one ranked list. Owner discussion, 26 December 2026. [Current state](current-state.md) · [Evidence, plan dispositions, configuration matrix and acceptance](audits/platform-2026-12-26.md) · [previous ranking and completed work](https://github.com/menno420/superbot/blob/c3556da0980ee92e0bab9b11b10de4edd54465e6/docs/NEXT-TASKS.md)
 
+**Owner direction.** Serve the five communities first. Keep Showcase for QA. Aim for equally complete server management in Discord and the dashboard. Prioritize previewed setup and configuration explanations for AI. Keep one new feature moving alongside fixes. This revises the sequence in [Awareness](planning/superbot-awareness-2026-12-26.md) and [wishes](planning/wishes-plan-2026-12-25.md). Preserve their safeguards and finish the open command pilots separately. [Test through SuperBot first](operations/member-experience.md#test-through-superbot-first).
 
-**Proposed next · 26 December.** Make SuperBot show what it does: the [plan with mock-ups](planning/visual-experience-plan-2026-12-26.md) (Q-0285). Its first row repairs BUG-0037 and BUG-0038 in the advanced setup, and bugs go first. The rest follows his choices.
+P0 immediate safety, privacy, data loss or availability. P1 broken outcomes or authority. P2 integration or important usability. P3 polish. P4 experiments. Rank orders work within available lanes. V = community value, C = evidence confidence, R = release risk, T = verification burden. H/M/L = high/medium/low. Estimates in focused sessions include tests, exclude waiting. No live incident established.
 
-Member QA follow-up (legacy paths, notifications, OAK recovery rehearsal) · [My SuperBot, privacy boundaries and cases to retest](operations/member-experience.md).
-Check wallet and inventory disclosures across games, expired panels, mobile layouts and non-RPS invitations.
-
-> **Status:** `living-ledger` — **the one ranked list** for the live bot. Set on **2026-12-24** from the owner's
-> answers (Q-0282) and the [stock-take](audits/stock-take-2026-12-24.md). Source code and merged PRs win.
-> What is true now: [`current-state.md`](current-state.md).
-
-**Owner direction · 26 December.** [SuperBot Awareness](planning/superbot-awareness-2026-12-26.md) starts with command guidance and safe channel links, then setup. Limit optional external setup advice to previewed public structure and selected names. Exclude private areas.
-
-**Direction (owner, 2026-12-24).** The bot is first for his own servers. It is used in about 5 servers now and he
-expects slow growth, "not beyond 10-20. so plan around that for now". So a new server and an ordinary member come
-early, and work for hundreds of servers is not on the list. The work is a careful mix: test what exists, finish
-it, add to it, and fix what turns up. Claude and ChatGPT do much of the testing by taking over his screen.
-
-**Finished on 2026-12-24, so not on the list:**
-
-| What | Pull requests | Still to see live |
-|---|---|---|
-| Pictures: ask in ordinary words, a picture per adventure scene, fantasy fights without gore. 10 per member per day | #2585, #2587, #2588, #2590, #2595, #2600 | the pictures of three endings; the limit per member |
-| AI storyteller in adventures, on where a server has AI on | #2591, #2597, #2599, #2602, #2604 | a group of real players |
-| Owner monitoring: usage, charts, health, a daily report, notices when the bot is down | #2589, #2596, #2598, #2601, #2603, #2605 | a real outage and seven complete UTC days |
-| Library updates, all 13 waiting ones | #2592, #2593, #2594 | nothing |
-
-The last column comes from the pull requests and session cards. Item 2 has them all in one list.
-
-**Usage** records commands and routed buttons since #2589. Compare seven UTC days with existing diagnostics before
-drawing conclusions. See [coverage and follow-up](operations/usage-meter.md#next-coverage-work).
-
-Size: **S** is part of a session, **M** one session, **L** several.
-
-| # | Task | Size | Why it is here |
+| Rank | Work and evidence | Severity · V/C · sessions · R/T | Dependency and observable exit |
 |---|---|---|---|
-| 0 | **The [owner's wishes of 2026-12-25](planning/owner-wishes-2026-12-25.md)**: posts on a schedule, Bloons events by themselves, a profile card that renews itself, server templates, the AI as a helper, fewer settings. The order and the decisions are in the [plan](planning/wishes-plan-2026-12-25.md) | L | He asked for them on 2026-12-25, and the bug fixes, the clock and `/posts` are done; go on at [Where to go on](planning/owner-wishes-2026-12-25.md#where-to-go-on-evening-of-2026-12-25) |
-| 1 | **The start for new members of SuperBot's own server**: a button, choosing a character, the Adventurer role, and channels that open after it ([plan](planning/superbot-server-plan-2026-12-25.md)). Try it in SuperBot Test. The plan's next steps follow it: quests, roles for games, the mining refresh | M | The owner chose it on 2026-12-25 (Q-0284). A server built around the games gives them players |
-| 2 | **Use the bot as an ordinary member, then in a brand-new server**, and fix what is wrong. Everything to try is in the [test round](planning/test-round-plan-2026-12-24.md). Project Moon and the limited-access server were exercised. Verify #2618 private onboarding, existing resources, a configured ticket, access loss and recovery on the isolated server. | M | New servers are coming, and nearly everything was only seen as the owner. The first half found counting open to every member |
-| 3 | **Verify command and button counts** per server and per day, then cover direct views | S | Verify #2612 direct Shop, Inventory, Treasury and preview counts. Continue with Back and deeper screens. Exclude Dec 24 UTC and compare Dec 25-31 once complete |
-| 4 | **More settings through the AI**: picture style, AI in a channel, announcement channels. Opening menus and eight harmless settings are live since 2026-12-25 ([plan](planning/cards-and-ai-controls-plan-2026-12-24.md), part 4). | S | The owner asked for it (Q-0283) |
-| 5 | **Play with three or more people**: a tournament of several rounds, side pots in poker, an adventure with three or four heroes. Two accounts have played all of it. Then adjust the balance. | S | Two accounts cannot show these parts |
-| 6 | **Deepen adventures and characters**: staffs, bows and robes ([plan](planning/characters-and-skills-plan-2026-12-24.md)), then a prepared picture for each character and enemy (scenes have theirs) | M | The last open parts of what was built this week |
-| 7 | **Make the work itself faster and safer**: split the tests over several machines (they already use every core of one), then cut the 1,030-line function every AI message passes through into steps. The 6,052-line Bloons file after that | M, then L | Every merge waits 6 to 7 minutes on the tests. That function changed 16 times in eight days |
-| 8 | **One small new feature**: away messages (AFK), first in the earlier ranking. Birthdays and automatic replies after it | M | New things belong in the mix, after the testing |
-| 9 | **Moderation menu**: it has no buttons for its five parts (Automod, Cleanup, Security, Logging, Giveaways). Cleanup and Logging are in Admin; the others open by command, Find something or Settings | S | Found on 2026-12-25 by the test that checks every back button. The layout is the owner's choice |
+| 1 | Contain external setup data. setup_ai_advisor serializes unfiltered structure | P0 exposure path · H/H · 1–2 · M/H | First block unpreviewed egress at all entry and fallback paths. Capture fake payloads. Zero calls on off, uncertain or unapproved. Public structure and individually selected names only after preview. No expansion of execution. |
+| 2 | Repair command advice #2711 then #2712. Tier mismatch and failing CI | P1 · H/H · 1–2 · H/H | Coordinate branch ownership. Resolve member via shared resource service, repair probe, run full checks. Compare real grants, revocation and target limits. One safe public fishing link or none. No merge without approval. |
+| 3 | Make setup explain real choices. 3/10 rules survived the fixture, empty review can praise failure | P1 · H/H · 2–4 · H/H | Local reads can proceed alongside 1. Compare actual draft revision, registered schema and usable resources. Account for all ten rules, reject invented targets. Preview changes and recover partial retries without overwriting manual rows. |
+| 4 | Show effective settings and incomplete saves. AI policy projection flag lost | P1 · H/H · 2–3 · H/H | Reuse mutation result and existing drift diagnostics. Fail projection after KV commit in tests. Both clients explain stale runtime, reconcile once with fresh authority and no duplicate audit. |
+| 5 | Prove two-way server management. Panel deployed without login/control configuration | P1 activation gap · H/H · 2–4 · H/H | Offline transport first, then 4 and explicit owner hosting window. Welcome → XP legacy slot → place override → AI off. Both directions, revoke, reset, restart and verify behavior. Expand by domain only after proof. |
+| 6 | Protect older servers and member privacy. Rehearse seven journeys in [acceptance](audits/platform-2026-12-26.md#acceptance-and-release-discipline) | P1 verification risk · H/M · 2–4 · H/H | Start after each related fix. Verify private reports, #2675, minimal grants, stale panels, game results and OAK recovery on synthetic data. Authorized read-only comparison before any community rollout. |
+| 7 | Measure AI outcomes in both languages. Existing manual score can be green on misses | P2 · H/H · 1–2 · L/M | Build offline cases with 1 and 3. Run [protocol](audits/platform-2026-12-26.md#ai-evaluation-protocol). No paid run without separate approval. |
+| 8 | Proposed single feature · Adventurer onboarding #2644 | P2 · M/H · 2–4 · H/H | Claude owns it. Off by default. Disposable guild only after approval. Repeated choice, hierarchy failure, rejoin and restart produce one correct role and no premature access. No quest engine yet. |
+| 9 | Reconcile jobs, startup and usage. Ready greeting overlaps news, clock dormant | P2 · M/H · 1–3 · M/H | Inspect due rules before any activation. Prove no duplicate ready messages or sends, no false delivery on timeout, and compare seven complete UTC days to diagnostics. Keep unknown costs distinct. |
+| 10 | Reduce confusing settings and navigation | P3 · M/M · 1–2 per family · M/M | After 5–6, compare actual use and stored overrides before hiding any of seven candidates. Preserve old reads. Test moderation links and Back, no orphaned controls. |
 
-**How to use this list.** Take the highest item nobody has claimed ([`owner/claims/`](owner/claims/README.md)).
-A bug found on the way goes first. A new wish of the owner goes where he says. When an item is done, remove it;
-never let the list grow past ten.
-
-**Texts:** what a command does is written once, in `disbot/data/json/command_texts.json`. `!help`, the `/` menu
-and the website all read it. A new command gets a line there; then run `scripts/export_dashboard_data.py`.
-
-## Waiting on the owner
-
-In the estate's [owner queue](https://github.com/menno420/fleet-manager/blob/main/docs/owner-queue.md):
-
-- `OQ-SUPERBOT-LIVE-PICKS`: small choices about the live bot. Each has a default already in effect.
-- `OQ-SUPERBOT-SUCCESSOR-SCOPE`: is a *successor* for one server or for many? His answer above is about the live
-  bot. Nothing on this list waits for it.
-
-## Not on the list, on purpose
-
-- Moving servers over from other bots, a public listing, server against server: not needed for 10 to 20 servers.
-- Leaderboard step 2 (Bloons numbers): off the list on 2026-12-25 for the Channels page; saved as
-  [an idea](ideas/leaderboard-bloons-step-2-2026-12-25.md).
-- Image moderation: off at the owner's request. More Project Moon: two people used it.
-- The plans under "Parked" in [`planning/README.md`](planning/README.md).
-
-The list of July: [`archive/next-tasks-2026-07-17.md`](archive/next-tasks-2026-07-17.md).
+**Quick wins** — clear the two CI causes, label incomplete reviews as unknown, show scheduler unavailable and distinguish demo from connected. **Shared prerequisites** — fresh authority at action time, effective-value reads and honest per-row results. Keep one writer per service and one claimant per PR. Remove completed rows, cap at ten. P4 and superseded items remain in the [review](audits/platform-2026-12-26.md#plan-reconciliation), never a second queue. Keep [usage](operations/usage-meter.md), [claims](owner/claims/README.md) and the [plan index](planning/README.md) current. Command explanations stay in disbot/data/json/command_texts.json, then run scripts/export_dashboard_data.py.
