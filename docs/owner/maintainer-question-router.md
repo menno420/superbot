@@ -10111,3 +10111,21 @@ know the bot, open menus, and change some settings for somebody who may do that 
 **What it means here.** The plan is `docs/planning/superbot-server-plan-2026-12-25.md`, and the start is item 1 of
 `docs/NEXT-TASKS.md`. Ideas not chosen: `docs/ideas/superbot-server-ideas-2026-12-25.md`. Q-0282 still holds: this is
 one of his own servers, and the bot itself gets no public listing.
+
+### Q-0285 — A bot that shows what it does, What's new, guides and portraits (2026-12-26)
+
+**Status:** Direction given (owner, in chat). Four design choices are open; defaults are in the plan.
+
+- **Visuals:** SuperBot must become much more visual and explain itself, for owners and members: what it does, why, what
+  is only prepared, what works, what is missing and what comes next. Progress indicators have high priority, and he
+  enjoys the new graphs. No big redesign before he has seen the direction.
+- **What's new:** "something like a changelog for the bot that lists changes and improvements [...] posted to a bot info
+  channel that server owners can set either for themselves or for the whole server to see."
+- **Guides:** "a good help guide both for server owners/admins and normal users. both finable in the help command and
+  through natural language", with "a cheatcheet of a few usefull commands that aren't displayed on the help menu",
+  mostly for admins.
+- **Portraits:** "we could experiment with letting users create their avatar with the intergrated image API, tho for
+  that we do need some testing and saveguards."
+- **Order:** "This doesn't all need to happen at once but these are some directions to be working towards as well."
+
+**What it means here.** The plan is `docs/planning/visual-experience-plan-2026-12-26.md`.

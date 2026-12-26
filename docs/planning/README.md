@@ -17,6 +17,7 @@ moved to [`docs/archive/planning/`](../archive/planning/README.md), never delete
 | [owner-wishes-2026-12-25](owner-wishes-2026-12-25.md) | the owner's ten wishes, his rules, and what was found; item 0 of the list |
 | [wishes-plan-2026-12-25](wishes-plan-2026-12-25.md) | the ranked plan for those wishes: what is built, what is cut, his choices, the hosting list; the detailed [designs](wishes-designs-2026-12-25/posts-on-a-schedule.md) sit next to it |
 | [setup-wizard-restructure-plan-2026-06-24](setup-wizard-restructure-plan-2026-06-24.md) | the old advanced route is left; do it after the new-server test |
+| [visual-experience-plan-2026-12-26](visual-experience-plan-2026-12-26.md) | not built: repairs in setup, readable changes, a server check, What's new, guides, a portrait trial. Has mock-ups; the owner's four choices are open |
 | [test-round-plan-2026-12-24](test-round-plan-2026-12-24.md) | what was built on 2026-12-24 and nobody saw live; goes with item 2 of the list |
 
 ## Parked: not finished, and nobody is waiting for it
