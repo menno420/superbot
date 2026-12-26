@@ -38,6 +38,8 @@ def _first(query: str) -> str:
     [
         # What an owner asks
         ("block a word", "config:blocked_words"),
+        ("delete a role", "panel:role"),
+        ("rol verwijderen", "panel:role"),
         ("give a role when someone joins", "settings:welcome"),
         ("where do deleted messages go?", "settings:logging"),
         ("let staff answer tickets", "config:help_desk"),
@@ -144,3 +146,7 @@ def test_other_requests_are_not_rewritten_as_history(query):
 
 def test_fishing_unavailable_does_not_offer_a_cast_or_game():
     assert tf.find("fish I caught", allowed=lambda e: e.subsystem != "fishing") == []
+
+
+def test_unavailable_role_delete_never_suggests_message_purges():
+    assert not tf.find("delete a role", allowed=lambda entry: entry.subsystem != "role")

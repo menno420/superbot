@@ -275,11 +275,8 @@ def _can_reply_here(gctx: GovernanceContext) -> bool:
         permissions = channel.permissions_for(guild.me)
     except discord.ClientException:  # Thread parent missing from cache.
         return True
-    return bool(
-        permissions.send_messages_in_threads
-        if gctx.thread_id
-        else permissions.send_messages
-    )
+    flag = "send_messages_in_threads" if gctx.thread_id else "send_messages"
+    return getattr(permissions, flag, None) is not False
 
 
 async def build_help_home(
