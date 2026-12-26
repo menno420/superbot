@@ -182,7 +182,11 @@ class BootstrapAccessCog(commands.Cog):
                 return True
             mark_answered(ctx)
             try:
-                await ctx.send(refusal, delete_after=10)
+                from services.command_routing import with_fishing_destination
+
+                await ctx.send(
+                    await with_fishing_destination(ctx, refusal), delete_after=10
+                )
             except Exception:
                 logger.debug("BootstrapAccessCog: feature-off notice failed")
             return False
@@ -196,7 +200,12 @@ class BootstrapAccessCog(commands.Cog):
         # purpose and stay silent.
         if decision.feedback is not None:
             try:
-                await ctx.send(decision.feedback, delete_after=10)
+                feedback = decision.feedback
+                if decision.reason is command_access.DecisionReason.CHANNEL_NOT_ALLOWED:
+                    from services.command_routing import with_fishing_destination
+
+                    feedback = await with_fishing_destination(ctx, feedback)
+                await ctx.send(feedback, delete_after=10)
             except Exception:
                 logger.debug(
                     "BootstrapAccessCog: failed to send denial feedback "

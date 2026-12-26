@@ -784,8 +784,10 @@ async def _governance_guard(ctx: commands.Context) -> None:
     if policy.feedback:
         refusals.mark_answered(ctx)
         try:
+            from services.command_routing import with_fishing_destination
+
             await ctx.send(
-                policy.feedback,
+                await with_fishing_destination(ctx, policy.feedback),
                 delete_after=policy.cleanup.delete_after_seconds or 10,
             )
         except Exception:

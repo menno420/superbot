@@ -11,16 +11,6 @@ Layer order (no circular imports):
 
 from __future__ import annotations
 
-import discord
-
-# NOTE: ``from core.runtime import resources`` deliberately omitted at
-# module scope to avoid a circular import.  ``core/runtime/__init__.py``
-# imports Phase 2b's ``bindings`` submodule, which transitively pulls
-# in ``governance.permission_tiers`` via ``core.resources.role_service``;
-# re-entering this ``governance/__init__.py`` mid-load and reaching back
-# into ``core.runtime`` crashes with ``ImportError: cannot import name
-# 'resources'``.  The single consumer (``_find_redirect_channel`` below)
-# imports the alias locally instead.
 from governance.cache import (  # noqa: F401
     GovernanceCacheBackend,
     forget_guild,
@@ -137,14 +127,13 @@ async def resolve_command_policy(
 
     # Blocked — build cleanup + feedback
     cleanup = await resolve_cleanup_policy(ctx)
-    guild = ctx.member.guild if ctx.member else None
-    redirect = _find_redirect_channel(guild, subsystem_meta)
+    # The response owner checks destinations only for an actual, visible refusal.
 
     feedback = None
     if cleanup.send_feedback:
         needed = subsystem_meta.get("visibility_tier", "user")
         if is_tier_sufficient(await _resolve_member_tier(ctx), needed):
-            feedback = _build_feedback(subsystem_meta, redirect)
+            feedback = _build_feedback(subsystem_meta)
         else:
             feedback = f"❌ **{subsystem_meta['display_name']}** is for staff."
 
@@ -152,7 +141,7 @@ async def resolve_command_policy(
         allowed=False,
         cleanup=cleanup,
         feedback=feedback,
-        redirect_channel_mention=redirect,
+        redirect_channel_mention=None,
     )
 
 
@@ -215,26 +204,9 @@ async def resolve_subsystem_state(
 # ---------------------------------------------------------------------------
 
 
-def _find_redirect_channel(
-    guild: discord.Guild | None,
-    subsystem_meta: dict,
-) -> str | None:
-    from core.runtime import guild_resources
-
-    if guild is None:
-        return None
-    for ch_name in subsystem_meta.get("default_channels", []):
-        ch = guild_resources.resolve_channel(guild, name=ch_name)
-        if ch:
-            return ch.mention
-    return None
-
-
-def _build_feedback(subsystem_meta: dict, redirect: str | None) -> str:
+def _build_feedback(subsystem_meta: dict) -> str:
     name = subsystem_meta.get("display_name", "This")
     emoji = subsystem_meta.get("emoji", "❌")
-    if redirect:
-        return f"{emoji} **{name}** commands are disabled here. Use {redirect} instead."
     return f"{emoji} **{name}** commands are disabled in this channel."
 
 

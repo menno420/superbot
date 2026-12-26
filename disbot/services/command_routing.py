@@ -358,33 +358,134 @@ async def feature_refusal(
         return None
     meta = SUBSYSTEMS.get(off.feature) or SUBSYSTEMS[feature]
     label = meta["display_name"]
-    open_in = [
-        place
-        for place in (
-            guild.get_channel(scope_id)
-            for (scope, scope_id) in rules
-            if scope == "channel" and scope_id is not None
-        )
-        if place is not None
-        and place.permissions_for(member).view_channel
-        and switched_off(
-            rules,
-            feature,
-            channel_id=place.id,
-            category_id=getattr(place, "category_id", None),
-            cog=cog,
-        )
-        is None
-    ]
-    nowhere = off.scope == "guild" and not open_in
+    # Generic policy text cannot certify a route or its response audience.
+    nowhere = off.scope == "guild"
     where = "in this server" if nowhere else "in this channel"
     text = f"🔇 **{label}** is turned off {where}."
-    if open_in:
-        text += f" Try {', '.join(place.mention for place in open_in[:3])}."
     perms = getattr(member, "guild_permissions", None)
     if getattr(perms, "administrator", False):
         text += " You can change this with `!setupadvanced` → **Features per channel**."
     return text
+
+
+def _public_text_channel(guild: Any, room: Any) -> bool:
+    """A temporary prefix reply is visible to more than the requester."""
+    if not isinstance(room, discord.TextChannel) or room.guild is not guild:
+        return False
+    if room.type is not discord.ChannelType.text or room.is_nsfw():
+        return False
+    if room.category_id is not None and (
+        not isinstance(room.category, discord.CategoryChannel)
+        or room.category.guild is not guild
+        or room.category.id != room.category_id
+        or room.category.is_nsfw()
+    ):
+        return False
+    public = room.permissions_for(guild.default_role)
+    if not public.view_channel or not public.send_messages:
+        return False
+    # Skip exceptions to audience-wide visibility, even for privileged requesters.
+    return not any(
+        overwrite.view_channel is False for overwrite in room.overwrites.values()
+    )
+
+
+async def fishing_destination(
+    ctx: Any, *, visited: frozenset[int] = frozenset()
+) -> int | None:
+    """One explicit, independently admitted public destination for a refused cast."""
+    from core.runtime.command_access import AccessMode
+    from governance import GovernanceContext, get_visible_subsystems
+    from services import fishing_workflow
+    from services.action_access import resolve_action_access
+    from utils.guild_config_accessors import get_command_access_policy
+
+    guild, origin, member = ctx.guild, ctx.channel, ctx.author
+    if (
+        guild is None
+        or member.guild is not guild
+        or guild.get_member(member.id) is not member
+        or origin.guild is not guild
+        or guild.get_channel(origin.id) is not origin
+        or ctx.bot.get_guild(guild.id) is not guild
+        or ctx.bot.get_command("fish") is not ctx.command
+        or feature_of_command(ctx.command) != "fishing"
+    ):
+        return None
+    rules = await get_rules(guild.id)
+    cog = _cog_of_command(ctx.command)
+    if switched_off(rules, "fishing", channel_id=None, category_id=None, cog=cog):
+        return None
+    policy = await get_command_access_policy(guild.id)
+
+    selected = policy.mode == AccessMode.SELECTED_CHANNELS.value
+    if policy.mode not in (
+        None,
+        AccessMode.ALL_CHANNELS.value,
+        AccessMode.SELECTED_CHANNELS.value,
+    ):
+        return None
+    explicit = {
+        key
+        for (kind, key), choices in rules.items()
+        if kind == "channel"
+        and key
+        and any(choices.get(name) is True for name in ("fishing", "games", cog) if name)
+    }
+    admitted = set(policy.allowed_channels) if selected else set()
+    ids = ((admitted if selected else explicit) - visited) - {origin.id}
+    if not ids:
+        return None
+    server = GovernanceContext(
+        guild_id=guild.id, member=member, role_ids={r.id for r in member.roles}
+    )
+    if "fishing" not in await get_visible_subsystems(server):
+        return None
+    ready = False
+    for channel_id in sorted(ids, key=lambda i: (i not in explicit, i))[:24]:
+        room = guild.get_channel(channel_id)
+        if not _public_text_channel(guild, room) or room.id != channel_id:
+            continue
+        if not ready:
+            ready = await fishing_workflow.can_start_cast(member.id, guild.id)
+            if not ready:
+                return None
+        result = await resolve_action_access(ctx.bot, member, room, "fish")
+        if result.available is not True:
+            continue
+        # Avoid recommending a once-explicit choice after a mid-request edit.
+        if rules != await get_rules(
+            guild.id
+        ) or policy != await get_command_access_policy(guild.id):
+            return None
+        # A channel can disappear or become private while the reads above await.
+        if (
+            guild.get_channel(channel_id) is room
+            and guild.get_member(member.id) is member
+            and ctx.bot.get_command("fish") is ctx.command
+            and ctx.command.enabled
+            and _public_text_channel(guild, room)
+            and (member.id, guild.id) not in fishing_workflow.active_casts
+        ):
+            return channel_id
+    return None
+
+
+async def with_fishing_destination(ctx: Any, feedback: str) -> str:
+    """Enrich an existing denial only. No sending, retrying or invoking commands."""
+    if (
+        not feedback
+        or getattr(getattr(ctx, "command", None), "qualified_name", None) != "fish"
+    ):
+        return feedback
+    try:
+        channel_id = await fishing_destination(ctx)
+    except Exception:
+        logger.debug("Fishing destination unavailable", exc_info=True)
+        return feedback
+    if channel_id is None:
+        return feedback
+    return f"{feedback} Try <#{channel_id}> for `!fish`."
 
 
 async def set_policy(

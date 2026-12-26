@@ -98,6 +98,15 @@ async def main():
     from utils import guild_config_accessors as access
     sl.build_ledger(bot)
     catalog = cd.build_catalog(bot)
+    from core.runtime.settings_registry import build_registry
+    from core.runtime.subsystem_schema import all_schemas
+    from services import task_finder
+    from views.roles.hub_panel import RoleHubPanelView
+    assert build_registry().entries and all_schemas()
+    # If fishing gains a binding, review its precedence before advertising a room.
+    assert not [slot for key, schema in all_schemas().items() if key == "fishing"
+                for slot in schema.bindings if slot.kind.value == "channel"]
+    assert any(e.panel_permission == "manage_roles" for e in task_finder.find("rename a role"))
     native = {e.display_name: e.requires_perms for e in catalog.entries}
     assert native["!ban"] == ("ban_members",)
     assert native["!createrole"] == ("manage_roles",)
@@ -129,6 +138,9 @@ async def main():
         (discord.Permissions.all(), True, True),
     ]:
         actor.guild_permissions = perms
+        controls = {item.custom_id for item in RoleHubPanelView.for_actor(actor).children}
+        assert ("role:manage" in controls) == roles
+        assert ("role:time" in controls) == perms.administrator
         try:
             direct = await bot.get_command("ban").checks[0](ctx)
         except commands.MissingPermissions:
