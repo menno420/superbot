@@ -550,12 +550,13 @@ def test_phase_order_keeps_cleanup_before_cog_routing():
 
 
 @pytest.mark.asyncio
-async def test_final_review_apply_ops_in_order_applies_both_kinds():
+async def test_final_review_applies_both_kinds_in_order():
     """End-to-end: a mixed batch (cleanup + routing) applied via
-    Final Review's _apply_ops_in_order routes through both writers
+    Final Review's _apply_rows_in_order routes through both writers
     in phase order.
     """
-    from views.setup.final_review import _apply_ops_in_order
+    from tests.support.draft_store import rows_of
+    from views.setup.final_review import _apply_rows_in_order
 
     ops = [
         SetupOperation(
@@ -569,6 +570,7 @@ async def test_final_review_apply_ops_in_order_applies_both_kinds():
         ),
     ]
     with (
+        patch("services.setup_draft.discard", new_callable=AsyncMock),
         patch(
             "governance.writes.set_cleanup_policy_for_scope",
             new_callable=AsyncMock,
@@ -582,8 +584,8 @@ async def test_final_review_apply_ops_in_order_applies_both_kinds():
             new_callable=AsyncMock,
         ),
     ):
-        summary = await _apply_ops_in_order(
-            ops, guild=_guild(), actor=_actor(),
+        summary = await _apply_rows_in_order(
+            rows_of(*ops), guild=_guild(), actor=_actor(),
         )
 
     cleanup_writer.assert_awaited_once()

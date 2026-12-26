@@ -1,0 +1,217 @@
+"""Final Review applies the rows it showed, once, and leaves the rest alone.
+
+BUG-0037: a change staged after the review was opened disappeared.
+BUG-0038: Retry repeated the changes that had already worked.
+"""
+
+from __future__ import annotations
+
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import discord
+import pytest
+
+from services.setup_operations import (
+    SetupOperation,
+    SetupOperationBatchResult,
+    SetupOperationResult,
+    _reset_apply_inflight_for_tests,
+)
+from tests.support.draft_store import DraftStore
+from views.setup.final_review import (
+    FinalReviewView,
+    PartialApplyRecoveryView,
+    load_final_review,
+)
+
+ROLE = SetupOperation("create_managed_role", "roles", resource_name="Helper")
+RULE = SetupOperation("add_automation_rule", "automation", automation_rule_name="weekly")
+SETTING = SetupOperation("set_setting", "moderation", setting_name="dm_on_action", value="true")
+LATE = SetupOperation("set_setting", "moderation", setting_name="require_reason", value="true")
+
+
+@pytest.fixture(autouse=True)
+def _no_lock_left():
+    _reset_apply_inflight_for_tests()
+    yield
+    _reset_apply_inflight_for_tests()
+
+
+def _owner():
+    member = MagicMock(spec=discord.Member)
+    member.id = 99
+    member.guild = SimpleNamespace(owner_id=99)
+    return member
+
+
+def _press():
+    interaction = MagicMock()
+    interaction.user = _owner()
+    interaction.guild_id = 1
+    interaction.guild = MagicMock(id=1)
+    interaction.message = MagicMock(id=100)
+    interaction.response.send_message = AsyncMock()
+    interaction.response.edit_message = AsyncMock()
+    interaction.response.defer = AsyncMock()
+    interaction.response.is_done = MagicMock(return_value=False)
+    interaction.followup.edit_message = AsyncMock()
+    interaction.followup.send = AsyncMock()
+    return interaction
+
+
+class Bench:
+    """The draft, what was applied, and which operations fail."""
+
+    def __init__(self, *ops):
+        self.store = DraftStore(*ops)
+        self.ran: list[str] = []
+        self.broken: set[str] = set()
+        self.during = None
+        self.complete = AsyncMock()
+
+    async def apply(self, ops, **_kwargs):
+        op = ops[0]
+        self.ran.append(op.kind)
+        if self.during:
+            self.during()
+            self.during = None
+        ok = op.kind not in self.broken
+        return SetupOperationBatchResult(
+            [
+                SetupOperationResult(
+                    "applied" if ok else "failed", op, op.kind, error=None if ok else "no"
+                )
+            ]
+        )
+
+    def patches(self):
+        return (
+            patch("services.setup_operations.apply_operations", self.apply),
+            patch("services.setup_draft.list_rows", self.store.list_rows),
+            patch("services.setup_draft.discard", self.store.discard),
+            patch("services.setup_session.mark_complete", self.complete),
+            patch("services.setup_session.resume_session", AsyncMock(return_value=None)),
+        )
+
+    async def press(self, view, button="_apply"):
+        interaction = _press()
+        one, two, three, four, five = self.patches()
+        with one, two, three, four, five:
+            await getattr(view, button).callback(interaction)
+        return interaction
+
+    def left(self):
+        return [row.op for row in self.store.rows]
+
+
+def _shown(interaction):
+    edit = interaction.followup.edit_message
+    kwargs = (edit if edit.await_args else interaction.response.edit_message).await_args.kwargs
+    embed = kwargs["embed"]
+    text = " ".join(
+        [embed.title or "", embed.description or "", *(f"{f.name} {f.value}" for f in embed.fields)]
+    )
+    return text.replace("**", ""), kwargs["view"]
+
+
+@pytest.mark.asyncio
+async def test_a_change_staged_after_opening_stays_and_is_mentioned():
+    bench = Bench(SETTING)
+    view = FinalReviewView(_owner(), rows=bench.store.rows)
+    bench.store.stage(LATE)
+    text, _ = _shown(await bench.press(view))
+    assert bench.ran == ["set_setting"]
+    assert bench.left() == [LATE]
+    assert "1 newer change" in text
+    assert "setup complete" not in text.lower()
+    bench.complete.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_a_change_staged_while_applying_stays_too():
+    bench = Bench(SETTING)
+    view = FinalReviewView(_owner(), rows=bench.store.rows)
+    bench.during = lambda: bench.store.stage(LATE)
+    text, _ = _shown(await bench.press(view))
+    assert bench.left() == [LATE]
+    assert "1 newer change" in text
+
+
+@pytest.mark.asyncio
+async def test_an_edited_change_is_shown_again_instead_of_applied():
+    bench = Bench(SETTING, RULE)
+    view = FinalReviewView(_owner(), rows=bench.store.rows)
+    bench.store.edit(1, LATE)
+    text, fresh = _shown(await bench.press(view))
+    assert bench.ran == []
+    assert "changed since you opened" in text
+    assert isinstance(fresh, FinalReviewView)
+    assert fresh.ops == [LATE, RULE]
+
+
+@pytest.mark.asyncio
+async def test_an_edit_while_applying_is_kept():
+    bench = Bench(SETTING)
+    view = FinalReviewView(_owner(), rows=bench.store.rows)
+    bench.during = lambda: bench.store.edit(1, LATE)
+    await bench.press(view)
+    assert bench.left() == [LATE]
+
+
+@pytest.mark.asyncio
+async def test_a_second_open_review_cannot_apply_the_same_rows_again():
+    bench = Bench(ROLE)
+    first = FinalReviewView(_owner(), rows=bench.store.rows)
+    second = FinalReviewView(_owner(), rows=bench.store.rows)
+    await bench.press(first)
+    await bench.press(second)
+    assert bench.ran == ["create_managed_role"]
+
+
+@pytest.mark.asyncio
+async def test_retry_runs_only_what_did_not_work():
+    bench = Bench(ROLE, RULE, SETTING)
+    bench.broken = {"set_setting"}
+    text, recovery = _shown(
+        await bench.press(FinalReviewView(_owner(), rows=bench.store.rows))
+    )
+    assert isinstance(recovery, PartialApplyRecoveryView)
+    assert bench.left() == [SETTING]
+    bench.ran.clear()
+    bench.broken = set()
+    await bench.press(recovery, "_retry")
+    assert bench.ran == ["set_setting"]
+    assert bench.left() == []
+    bench.complete.assert_awaited_once_with(1)
+
+
+@pytest.mark.asyncio
+async def test_finish_anyway_drops_only_the_failed_ones():
+    bench = Bench(SETTING)
+    bench.broken = {"set_setting"}
+    _, recovery = _shown(await bench.press(FinalReviewView(_owner(), rows=bench.store.rows)))
+    bench.store.stage(LATE)
+    text, _ = _shown(await bench.press(recovery, "_finish_anyway"))
+    assert bench.left() == [LATE]
+    assert "1 newer change" in text
+    bench.complete.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_nothing_runs_when_the_draft_cannot_be_read():
+    bench = Bench(SETTING)
+    view = FinalReviewView(_owner(), rows=bench.store.rows)
+    bench.store.list_rows = AsyncMock(side_effect=RuntimeError("down"))
+    interaction = await bench.press(view)
+    assert bench.ran == []
+    assert "Nothing was applied" in interaction.followup.send.await_args.args[0]
+
+
+@pytest.mark.asyncio
+async def test_opening_without_the_draft_says_so_instead_of_empty():
+    with patch("services.setup_draft.list_rows", AsyncMock(side_effect=RuntimeError("down"))):
+        embed, view = await load_final_review(_owner(), 1)
+    assert "could not read" in (embed.description or "").lower()
+    apply = next(c for c in view.children if c.custom_id == "setup_final_review:apply")
+    assert apply.disabled

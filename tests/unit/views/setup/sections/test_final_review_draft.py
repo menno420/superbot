@@ -2,16 +2,15 @@
 
 Pins:
 
-* The final_review section reads ``services.setup_draft.list_ops``
-  and constructs the view with ``ops=`` instead of ``accepted=``.
+* The final_review section reads ``services.setup_draft.list_rows``
+  and constructs the view with ``rows=`` instead of ``accepted=``.
 * ``_sort_ops_for_apply`` partitions ops by canonical phase order
   (resources → bindings → settings → cleanup → cog_routing →
    automation_add → automation_toggle → other).
-* ``_apply_ops_in_order`` applies each op as its own single-op batch,
+* ``_apply_rows_in_order`` applies each op as its own single-op batch,
   ordered by phase, and the resulting ApplySummary aggregates the
   per-op results.
-* Phase 0 safety: on **full success** the FinalReviewView clears the
-  draft and marks the session complete; on any failed / skipped
+* Phase 0 safety: on **full success** the FinalReviewView marks the session complete; on any failed / skipped
   result it preserves the draft, does NOT mark complete, and mounts
   :class:`PartialApplyRecoveryView` so the operator can retry or
   cancel.
@@ -37,14 +36,26 @@ from services.setup_operations import (
     SetupOperationResult,
 )
 from services.setup_plan import SetupRecommendation
+from tests.support.draft_store import DraftStore, rows_of
 from views.setup.final_review import (
     FinalReviewView,
     PartialApplyRecoveryView,
-    _apply_ops_in_order,
+    _apply_rows_in_order,
     _sort_ops_for_apply,
     build_final_review_embed,
 )
 from views.setup.sections import final_review as final_review_section
+
+
+@pytest.fixture(autouse=True)
+def _draft():
+    """The one row these views are opened with; still there when they apply."""
+    store = DraftStore(_op("bind_channel"))
+    with (
+        patch("services.setup_draft.list_rows", store.list_rows),
+        patch("services.setup_draft.discard", store.discard),
+    ):
+        yield store
 
 
 @pytest.fixture(autouse=True)
@@ -116,12 +127,12 @@ def test_sort_preserves_intra_phase_order():
 
 
 # ---------------------------------------------------------------------------
-# _apply_ops_in_order
+# _apply_rows_in_order
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
-async def test_apply_ops_in_order_dispatches_each_op_in_phase_order():
+async def test_apply_rows_in_order_dispatches_each_op_in_phase_order():
     ops = [_op("bind_channel"), _op("create_channel"), _op("set_setting")]
 
     def _result(op):
@@ -139,7 +150,7 @@ async def test_apply_ops_in_order_dispatches_each_op_in_phase_order():
         "services.setup_operations.apply_operations",
         new=fake_apply,
     ):
-        summary = await _apply_ops_in_order(ops, guild=MagicMock(), actor=MagicMock())
+        summary = await _apply_rows_in_order(rows_of(*ops), guild=MagicMock(), actor=MagicMock())
 
     # All three applied.
     assert len(summary.applied) == 3
@@ -149,7 +160,7 @@ async def test_apply_ops_in_order_dispatches_each_op_in_phase_order():
 
 
 @pytest.mark.asyncio
-async def test_apply_ops_in_order_partitions_failures_and_skipped():
+async def test_apply_rows_in_order_partitions_failures_and_skipped():
     ops = [
         _op("bind_channel", binding_name="a"),
         _op("create_channel"),
@@ -192,7 +203,7 @@ async def test_apply_ops_in_order_partitions_failures_and_skipped():
         )
 
     with patch("services.setup_operations.apply_operations", new=fake_apply):
-        summary = await _apply_ops_in_order(ops, guild=MagicMock(), actor=MagicMock())
+        summary = await _apply_rows_in_order(rows_of(*ops), guild=MagicMock(), actor=MagicMock())
 
     assert len(summary.applied) == 1
     assert len(summary.failed) == 1
@@ -232,13 +243,13 @@ def _interaction_with_guild():
 
 
 def test_view_with_ops_disables_apply_when_ops_list_empty():
-    view = FinalReviewView(_owner_member(), ops=[])
+    view = FinalReviewView(_owner_member(), rows=rows_of())
     apply_btn = next(c for c in view.children if isinstance(c, discord.ui.Button) and c.label == "Apply staged setup")
     assert apply_btn.disabled is True
 
 
 def test_view_with_ops_enables_apply_when_ops_non_empty():
-    view = FinalReviewView(_owner_member(), ops=[_op("bind_channel")])
+    view = FinalReviewView(_owner_member(), rows=rows_of(_op("bind_channel")))
     apply_btn = next(c for c in view.children if isinstance(c, discord.ui.Button) and c.label == "Apply staged setup")
     assert apply_btn.disabled is False
 
@@ -246,14 +257,14 @@ def test_view_with_ops_enables_apply_when_ops_non_empty():
 @pytest.mark.asyncio
 async def test_view_apply_runs_ops_path_when_ops_set():
     """When constructed with ``ops=`` the apply button goes through
-    ``_apply_ops_in_order`` rather than ``_apply_accepted``.
+    ``_apply_rows_in_order`` rather than ``_apply_accepted``.
     """
-    view = FinalReviewView(_owner_member(), ops=[_op("bind_channel")])
+    view = FinalReviewView(_owner_member(), rows=rows_of(_op("bind_channel")))
     interaction = _interaction_with_guild()
 
     with (
         patch(
-            "views.setup.final_review._apply_ops_in_order",
+            "views.setup.final_review._apply_rows_in_order",
             new_callable=AsyncMock,
         ) as ops_path,
         patch(
@@ -280,18 +291,18 @@ async def test_view_apply_runs_ops_path_when_ops_set():
 
     ops_path.assert_awaited_once()
     recs_path.assert_not_called()
-    clear_mock.assert_awaited_once_with(1)
+    clear_mock.assert_not_called()
 
 
 @pytest.mark.asyncio
 async def test_view_apply_preserves_draft_on_failed_result():
     """Phase 0: any failed op preserves the draft and does NOT mark complete."""
-    view = FinalReviewView(_owner_member(), ops=[_op("bind_channel")])
+    view = FinalReviewView(_owner_member(), rows=rows_of(_op("bind_channel")))
     interaction = _interaction_with_guild()
 
     with (
         patch(
-            "views.setup.final_review._apply_ops_in_order",
+            "views.setup.final_review._apply_rows_in_order",
             new_callable=AsyncMock,
         ) as ops_path,
         patch(
@@ -329,12 +340,12 @@ async def test_view_apply_preserves_draft_on_failed_result():
 @pytest.mark.asyncio
 async def test_view_apply_preserves_draft_on_skipped_result():
     """Skipped results (including NYI-folded ones) block completion."""
-    view = FinalReviewView(_owner_member(), ops=[_op("bind_channel")])
+    view = FinalReviewView(_owner_member(), rows=rows_of(_op("bind_channel")))
     interaction = _interaction_with_guild()
 
     with (
         patch(
-            "views.setup.final_review._apply_ops_in_order",
+            "views.setup.final_review._apply_rows_in_order",
             new_callable=AsyncMock,
         ) as ops_path,
         patch(
@@ -372,12 +383,12 @@ async def test_view_apply_full_success_clears_and_marks_complete():
     """
     from views.setup.final_review import SetupCompleteView
 
-    view = FinalReviewView(_owner_member(), ops=[_op("bind_channel")])
+    view = FinalReviewView(_owner_member(), rows=rows_of(_op("bind_channel")))
     interaction = _interaction_with_guild()
 
     with (
         patch(
-            "views.setup.final_review._apply_ops_in_order",
+            "views.setup.final_review._apply_rows_in_order",
             new_callable=AsyncMock,
         ) as ops_path,
         patch(
@@ -398,7 +409,7 @@ async def test_view_apply_full_success_clears_and_marks_complete():
         ops_path.return_value = ApplySummary(applied=["one"])
         await view._apply.callback(interaction)
 
-    clear_mock.assert_awaited_once_with(1)
+    clear_mock.assert_not_called()
     complete_mock.assert_awaited_once_with(1)
     # Phase 8: on full success the SetupCompleteView is mounted with
     # the Delete / Keep cleanup buttons.  Partial-recovery NEVER gets
@@ -418,14 +429,14 @@ async def test_view_apply_single_flight_rejects_concurrent_press():
     )
 
     _reset_apply_inflight_for_tests()
-    view = FinalReviewView(_owner_member(), ops=[_op("bind_channel")])
+    view = FinalReviewView(_owner_member(), rows=rows_of(_op("bind_channel")))
     interaction = _interaction_with_guild()
 
     # Manually mark guild 1 inflight so the apply path raises immediately.
     async with acquire_setup_apply_lock(1):
         with (
             patch(
-                "views.setup.final_review._apply_ops_in_order",
+                "views.setup.final_review._apply_rows_in_order",
                 new_callable=AsyncMock,
             ) as ops_path,
             patch(
@@ -464,7 +475,7 @@ async def test_view_apply_runs_accepted_path_when_only_accepted_set():
 
     with (
         patch(
-            "views.setup.final_review._apply_ops_in_order",
+            "views.setup.final_review._apply_rows_in_order",
             new_callable=AsyncMock,
         ) as ops_path,
         patch(
@@ -500,41 +511,12 @@ async def test_view_apply_runs_accepted_path_when_only_accepted_set():
 
 
 @pytest.mark.asyncio
-async def test_section_loads_draft_and_constructs_view_with_ops():
-    """The section reads setup_draft.list_ops and passes the result
-    to FinalReviewView's ``ops=`` parameter.
-    """
-    fake_ops = [_op("bind_channel", binding_name="mod_channel")]
+async def test_section_loads_the_draft_rows_into_the_view():
     interaction = _interaction_with_guild()
-    with patch(
-        "services.setup_draft.list_ops",
-        new_callable=AsyncMock,
-        return_value=fake_ops,
-    ) as list_mock:
-        await final_review_section.run(interaction, MagicMock())
-    list_mock.assert_awaited_once_with(1)
-    interaction.response.send_message.assert_awaited_once()
+    await final_review_section.run(interaction, MagicMock())
     view = interaction.response.send_message.await_args.kwargs["view"]
     assert isinstance(view, FinalReviewView)
-    assert view.ops == fake_ops
-
-
-@pytest.mark.asyncio
-async def test_section_tolerates_list_ops_failure():
-    """A draft-store outage must not crash the section — Final
-    review opens with an empty ops list so the operator at least
-    sees the empty-state embed.
-    """
-    interaction = _interaction_with_guild()
-    with patch(
-        "services.setup_draft.list_ops",
-        new_callable=AsyncMock,
-        side_effect=RuntimeError("DB down"),
-    ):
-        await final_review_section.run(interaction, MagicMock())
-    interaction.response.send_message.assert_awaited_once()
-    view = interaction.response.send_message.await_args.kwargs["view"]
-    assert view.ops == []
+    assert view.rows == rows_of(_op("bind_channel"))
 
 
 # ---------------------------------------------------------------------------
@@ -600,7 +582,7 @@ async def test_recovery_view_retry_reruns_apply_path():
     initial_summary = ApplySummary(applied=["a"], failed=["b: boom"])
     recovery = PartialApplyRecoveryView(
         _owner_member(),
-        ops=[_op("bind_channel")],
+        rows=rows_of(_op("bind_channel")),
         accepted=[],
         summary=initial_summary,
     )
@@ -608,7 +590,7 @@ async def test_recovery_view_retry_reruns_apply_path():
 
     with (
         patch(
-            "views.setup.final_review._apply_ops_in_order",
+            "views.setup.final_review._apply_rows_in_order",
             new_callable=AsyncMock,
         ) as ops_path,
         patch(
@@ -628,7 +610,7 @@ async def test_recovery_view_retry_reruns_apply_path():
         await recovery._retry.callback(interaction)
 
     ops_path.assert_awaited_once()
-    clear_mock.assert_awaited_once_with(1)
+    clear_mock.assert_not_called()
     complete_mock.assert_awaited_once_with(1)
 
 
@@ -639,7 +621,7 @@ async def test_recovery_view_retry_preserves_draft_on_second_failure():
 
     recovery = PartialApplyRecoveryView(
         _owner_member(),
-        ops=[_op("bind_channel")],
+        rows=rows_of(_op("bind_channel")),
         accepted=[],
         summary=ApplySummary(applied=[], failed=["x: boom"]),
     )
@@ -647,7 +629,7 @@ async def test_recovery_view_retry_preserves_draft_on_second_failure():
 
     with (
         patch(
-            "views.setup.final_review._apply_ops_in_order",
+            "views.setup.final_review._apply_rows_in_order",
             new_callable=AsyncMock,
         ) as ops_path,
         patch(
@@ -677,7 +659,7 @@ async def test_recovery_view_cancel_preserves_draft():
 
     recovery = PartialApplyRecoveryView(
         _owner_member(),
-        ops=[_op("bind_channel")],
+        rows=rows_of(_op("bind_channel")),
         accepted=[],
         summary=ApplySummary(failed=["b: boom"]),
     )
@@ -695,7 +677,7 @@ async def test_recovery_view_cancel_preserves_draft():
 
 
 @pytest.mark.asyncio
-async def test_recovery_view_finish_anyway_clears_draft_and_marks_complete():
+async def test_recovery_view_finish_anyway_drops_the_rest_and_marks_complete(_draft):
     """Finish anyway drops the remaining draft and marks setup complete —
     the escape hatch from the partial-apply stickiness trap so a single
     un-appliable op can't keep the wizard stuck forever.
@@ -704,7 +686,7 @@ async def test_recovery_view_finish_anyway_clears_draft_and_marks_complete():
 
     recovery = PartialApplyRecoveryView(
         _owner_member(),
-        ops=[_op("bind_channel")],
+        rows=rows_of(_op("bind_channel")),
         accepted=[],
         summary=ApplySummary(applied=["a"], failed=["b: boom"], skipped=["c"]),
     )
@@ -723,9 +705,10 @@ async def test_recovery_view_finish_anyway_clears_draft_and_marks_complete():
     ):
         await recovery._finish_anyway.callback(interaction)
 
-    clear_mock.assert_awaited_once_with(1)
+    clear_mock.assert_not_called()
     complete_mock.assert_awaited_once_with(1)
     interaction.response.edit_message.assert_awaited_once()
+    assert _draft.rows == []
     embed = interaction.response.edit_message.await_args.kwargs["embed"]
     assert "with skips" in (embed.title or "").lower()
 
@@ -742,7 +725,7 @@ async def test_recovery_view_retry_rejects_concurrent_press():
     _reset_apply_inflight_for_tests()
     recovery = PartialApplyRecoveryView(
         _owner_member(),
-        ops=[_op("bind_channel")],
+        rows=rows_of(_op("bind_channel")),
         accepted=[],
         summary=ApplySummary(failed=["b: boom"]),
     )
@@ -751,7 +734,7 @@ async def test_recovery_view_retry_rejects_concurrent_press():
     async with acquire_setup_apply_lock(1):
         with (
             patch(
-                "views.setup.final_review._apply_ops_in_order",
+                "views.setup.final_review._apply_rows_in_order",
                 new_callable=AsyncMock,
             ) as ops_path,
             patch(
@@ -780,7 +763,7 @@ async def test_retry_after_binding_failed_does_not_duplicate_resource():
     * The op surfaces as ``failed``; the draft and session are NOT
       cleared / marked complete; the recovery view mounts.
     * The operator presses Retry.  The retry must run the same op
-      through ``_apply_ops_in_order`` exactly once — no duplicate
+      through ``_apply_rows_in_order`` exactly once — no duplicate
       pipeline call from the original Final Review flow leaks
       through.  Resource pipeline idempotency (create_with_reuse,
       bind_channel already-bound short-circuit) is the production
@@ -791,7 +774,7 @@ async def test_retry_after_binding_failed_does_not_duplicate_resource():
     from views.setup.final_review import ApplySummary
 
     op = _op("create_channel", binding_name="mod_channel", resource_name="mod-log")
-    view = FinalReviewView(_owner_member(), ops=[op])
+    view = FinalReviewView(_owner_member(), rows=rows_of(op))
     interaction = _interaction_with_guild()
 
     ops_path_mock = AsyncMock()
@@ -799,13 +782,16 @@ async def test_retry_after_binding_failed_does_not_duplicate_resource():
     # (Retry) succeeds.  If the retry button accidentally called the
     # path more than once, the test's await count would jump.
     ops_path_mock.side_effect = [
-        ApplySummary(failed=["create_channel: resource provisioning outcome='binding_failed'"]),
+        ApplySummary(
+            failed=["create_channel: resource provisioning outcome='binding_failed'"],
+            unfinished=view.rows,
+        ),
         ApplySummary(applied=["create_channel"]),
     ]
 
     with (
         patch(
-            "views.setup.final_review._apply_ops_in_order",
+            "views.setup.final_review._apply_rows_in_order",
             new=ops_path_mock,
         ),
         patch(
@@ -835,7 +821,7 @@ async def test_retry_after_binding_failed_does_not_duplicate_resource():
         # Exactly two calls total — one initial, one retry.  No
         # accidental double-dispatch on either path.
         assert ops_path_mock.await_count == 2
-        clear_mock.assert_awaited_once_with(1)
+        clear_mock.assert_not_called()
         complete_mock.assert_awaited_once_with(1)
 
 
@@ -896,7 +882,7 @@ def test_partial_success_embed_says_partially_applied():
 
 def test_final_review_view_has_apply_edit_back_cancel_buttons():
     """Phase 7 button row: Apply staged setup / Edit setup / Back / Cancel."""
-    view = FinalReviewView(_owner_member(), ops=[_op("bind_channel")])
+    view = FinalReviewView(_owner_member(), rows=rows_of(_op("bind_channel")))
     labels = {c.label for c in view.children if isinstance(c, discord.ui.Button)}
     assert "Apply staged setup" in labels
     assert "Edit setup" in labels
@@ -909,7 +895,7 @@ def test_apply_button_has_stable_custom_id():
     label — Phase 7 renamed the label but the custom_id stays so
     test patches and persistent-view bindings (if any) keep working.
     """
-    view = FinalReviewView(_owner_member(), ops=[_op("bind_channel")])
+    view = FinalReviewView(_owner_member(), rows=rows_of(_op("bind_channel")))
     apply_btn = next(
         c
         for c in view.children
@@ -921,7 +907,7 @@ def test_apply_button_has_stable_custom_id():
 
 @pytest.mark.asyncio
 async def test_edit_button_closes_with_keep_editing_message():
-    view = FinalReviewView(_owner_member(), ops=[_op("bind_channel")])
+    view = FinalReviewView(_owner_member(), rows=rows_of(_op("bind_channel")))
     interaction = _interaction_with_guild()
 
     edit_btn = next(
@@ -939,7 +925,7 @@ async def test_edit_button_closes_with_keep_editing_message():
 
 @pytest.mark.asyncio
 async def test_back_button_closes_with_back_message():
-    view = FinalReviewView(_owner_member(), ops=[_op("bind_channel")])
+    view = FinalReviewView(_owner_member(), rows=rows_of(_op("bind_channel")))
     interaction = _interaction_with_guild()
 
     back_btn = next(
@@ -1160,7 +1146,7 @@ async def test_partial_recovery_view_does_not_offer_cleanup_buttons():
     summary = ApplySummary(applied=["one"], failed=["two: boom"])
     recovery = PartialApplyRecoveryView(
         _owner_member(),
-        ops=[_op("bind_channel")],
+        rows=rows_of(_op("bind_channel")),
         accepted=[],
         summary=summary,
     )

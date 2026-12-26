@@ -1,7 +1,7 @@
 # A SuperBot that shows what it does
 
-> **Status:** `plan` — written 2026-12-26 from the owner's direction (Q-0285). Nothing here is built.
-> The four choices under [Decisions](#decisions) are the agent's defaults until he answers.
+> **Status:** `plan` — written 2026-12-26 from the owner's direction (Q-0285). Row 1 is built, the rest is not.
+> He chose the [Decisions](#decisions) the same day.
 > Source code and merged PRs win. Order of work: [`NEXT-TASKS.md`](../NEXT-TASKS.md).
 
 **See it first:** [the mock-ups](assets/visual-experience-2026-12-26/index.html) (download and open in a browser). They
@@ -112,7 +112,11 @@ The owner's example used eight coloured circles. Different shapes with a word wo
 Order: state, what it means, detail, one main button, other buttons, Back. A screen that prepares something is blue
 with 📝, never green. Buttons say what happens: "Check changes", "Apply 6 changes". No *operation*, *stage*, *binding*,
 *slug*, *pipeline*, *section(s)* or "see logs" for members and owners; error IDs may stay for staff.
-Three levels: short by default, "Details" on request, and a chart only when it shows a pattern.
+Three levels: short by default, "Details" on request, and a **drawn card on main screens** (his choice, below).
+**Cards.** Same recipe as the character and member card: a scene behind it, a dark panel, rounded bars, `CardCanvas`,
+860 px wide with no text under 28 px. One card per screen, the finding in words above it, a "Text only" button beside
+it, and the same numbers as text when the picture fails. Forms, confirmations and errors stay text.
+
 Stay with embeds. Discord's newer layout cannot be mixed with embeds and needs its own view base, so try it on one
 screen before deciding.
 
@@ -234,10 +238,10 @@ not changed after one look. Use the Showcase server; leave its seven draft actio
 
 ## Decisions
 
-| # | Question | Default used | Other answers |
+| # | Question | His choice | Other answers |
 |---|---|---|---|
 | 1 | How much at first | **A** short, details on request | B everything; C Discord's newer layout |
-| 2 | When a chart | **A** when it shows a pattern, or on request | B on every main screen |
+| 2 | When a chart | **B** a drawn card on main screens: "If we can get it like this, and sort of like how we already display character stats [...] that would really help to feel the bot more modern" | A only when it shows a pattern |
 | 3 | Signs | **A** shapes with a word | B coloured dots with a word |
 | 4 | What first | **A** repair and readable changes | B server check; C members |
 

@@ -340,9 +340,9 @@ async def test_stage_final_stages_accepted_into_draft_and_opens_final_review():
             new_callable=AsyncMock,
         ) as replace_mock,
         patch(
-            "services.setup_draft.list_ops",
+            "services.setup_draft.list_rows",
             new_callable=AsyncMock,
-            return_value=[MagicMock()],
+            return_value=[],
         ),
     ):
         await view._stage_final.callback(interaction)

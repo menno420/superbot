@@ -397,21 +397,10 @@ class AIReviewPanelView(BaseView):
             )
             return
 
-        from views.setup.final_review import (
-            FinalReviewView,
-            build_final_review_embed,
-        )
+        from views.setup.final_review import load_final_review
 
-        try:
-            draft_ops = await setup_draft.list_ops(guild_id)
-        except Exception:
-            logger.exception("AIReviewPanelView._stage_final: list_ops failed")
-            draft_ops = ops
-        final = FinalReviewView(member, ops=draft_ops)
-        await interaction.response.edit_message(
-            embed=build_final_review_embed(final.ops),
-            view=final,
-        )
+        embed, final = await load_final_review(member, guild_id)
+        await interaction.response.edit_message(embed=embed, view=final)
 
 
 __all__ = [

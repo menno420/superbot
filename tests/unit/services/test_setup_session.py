@@ -244,14 +244,11 @@ async def test_dismiss_clears_step(_mock_db):
 
 
 @pytest.mark.asyncio
-async def test_mark_complete_clears_draft(_mock_db):
-    """mark_complete must also drop any pending draft operations."""
-    with patch(
-        "services.setup_draft.clear",
-        new_callable=AsyncMock,
-    ) as draft_clear:
+async def test_mark_complete_leaves_the_draft_alone(_mock_db):
+    """A change staged while Final Review applied must survive (BUG-0037)."""
+    with patch("services.setup_draft.clear", new_callable=AsyncMock) as draft_clear:
         await svc.mark_complete(42)
-    draft_clear.assert_awaited_once_with(42)
+    draft_clear.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -266,16 +263,15 @@ async def test_dismiss_clears_draft(_mock_db):
 
 
 @pytest.mark.asyncio
-async def test_mark_complete_tolerates_draft_clear_failure(_mock_db):
+async def test_dismiss_tolerates_draft_clear_failure(_mock_db):
     """A draft-clear failure must not prevent the session status flip."""
     with patch(
         "services.setup_draft.clear",
         new_callable=AsyncMock,
         side_effect=RuntimeError("DB exploded"),
     ):
-        # Should not raise.
-        await svc.mark_complete(42)
-    _mock_db["set_status"].assert_awaited_once_with(42, "complete")
+        await svc.dismiss(42)
+    _mock_db["set_status"].assert_awaited_once_with(42, "dismissed")
 
 
 @pytest.mark.asyncio
