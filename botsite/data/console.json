@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-26T13:33:44Z",
+    "generated_at": "2026-12-26T13:44:35Z",
     "build": {
-      "commit": "916af86f9",
-      "subject": "Apply exactly the setup changes that were shown, once",
-      "committed_at": "2026-12-26T13:33:44Z"
+      "commit": "ffa9ac548",
+      "subject": "Show what each setup change does, now and after, in plain words",
+      "committed_at": "2026-12-26T13:44:35Z"
     },
     "schema_version": 1
   },
@@ -42,6 +42,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-26-server-check-card.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — the server check as a card",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-26-role-review-identity.md",
       "date": "2026-12-26",
       "title": "2026-12-26 — Check the reviewed role at confirmation",
@@ -71,6 +79,14 @@
       "title": "2026-12-26 — Private recovery and permission diagnosis",
       "status": "complete",
       "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-readable-changes.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — setup changes in plain words",
+      "status": "complete",
+      "run_type": "",
       "self_initiated": false
     },
     {
@@ -472,22 +488,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-ai-knows-the-bot.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 — the AI knows its own bot",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-adaptive-setup.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 - Permission-adaptive setup",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "ideas": {
@@ -526,6 +526,12 @@
     ]
   },
   "bot_changelog": [
+    {
+      "date": "2026-12-26",
+      "title": "Check your server at a glance",
+      "kind": "feature",
+      "summary": "Check my setup is now a card: what you set up, what really works, and in which channels SuperBot can remove spam. It names the first thing to fix and has a button that takes you there."
+    },
     {
       "date": "2026-12-26",
       "title": "See what setup will change before it does",
@@ -876,34 +882,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-17-reconcile-band2130",
-      "date": "2026-07-17",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": "check_session_gate telemetry-row (fixed in-PR)",
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-18-eap-dewall-evidence",
-      "date": "2026-07-18",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": "check_docs badge/reachable + check_session_gate telemetry-row (fixed in-PR)",
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-18-triggers-ender-eap",
       "date": "2026-07-18",
@@ -3668,6 +3646,34 @@
       "model": "opus-5.6",
       "effort": "low",
       "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-readable-changes",
+      "date": "2026-12-26",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-server-check-card",
+      "date": "2026-12-26",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,
