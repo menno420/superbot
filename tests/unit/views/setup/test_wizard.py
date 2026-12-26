@@ -1565,3 +1565,13 @@ async def test_resume_picks_session_current_step():
     finally:
         REGISTRY.unregister("zz_one")
         REGISTRY.unregister("zz_two")
+
+
+def test_final_step_points_to_review_instead_of_disabled_customize():
+    embed = build_wizard_step_embed(
+        session=_session(), section=_section("final_review", op_kinds=frozenset(), builder=None),
+        step_index=9, total_steps=10, draft_rows=[],
+    )
+    fields = {f.name: f.value for f in embed.fields}
+    assert "Final Review" in fields["Recommended action"]
+    assert "Customize" not in fields["Recommended action"]

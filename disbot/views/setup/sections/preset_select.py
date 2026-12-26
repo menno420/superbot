@@ -13,8 +13,8 @@ Flow:
 3. A select lists each preset's slug + display name.
 4. On pick, the section shows a preview embed listing the staged ops
    from the preset (read-only — nothing in the draft yet).
-5. On confirm, every adapted ``SetupOperation`` lands in the draft
-   with ``metadata.source = f"preset:{slug}"``.
+5. Templates missing channel IDs use the registered manual picker.
+   Only concrete bundles can be staged together.
 6. Final Review applies the staged ops in the canonical order
    (PR 11).
 """
@@ -84,6 +84,17 @@ def build_preset_embed() -> discord.Embed:
     return embed
 
 
+def _needs_channels(slug: str) -> bool:
+    preset = get_preset(slug)
+    return bool(
+        preset
+        and any(
+            op.kind == "bind_channel" and not op.payload.get("target_id")
+            for op in preset.operations
+        )
+    )
+
+
 def build_preview_embed(preset_slug: str) -> discord.Embed:
     preset = get_preset(preset_slug)
     if preset is None:
@@ -96,8 +107,14 @@ def build_preview_embed(preset_slug: str) -> discord.Embed:
     embed = discord.Embed(
         title=f"🎛 {preset.display_name} · preview",
         description=(
-            f"**{preview.operation_count}** operation(s) would be staged.  "
-            "Confirm to add them to the draft; nothing applies yet."
+            f"**{preview.operation_count}** suggestions. "
+            + (
+                "Choose channels individually. Only supported destinations can be staged."
+                if _needs_channels(preset_slug)
+                else "Review before adding to the draft."
+                if preview.operations
+                else "Custom starts empty. Choose individual sections in the wizard."
+            )
         ),
         color=discord.Color.blurple(),
     )
@@ -118,9 +135,7 @@ def build_preview_embed(preset_slug: str) -> discord.Embed:
             value="\n".join(f"• {w}" for w in preview.warnings),
             inline=False,
         )
-    embed.set_footer(
-        text="Add these changes to your draft or cancel. Review before applying."
-    )
+    embed.set_footer(text="Nothing applies until you confirm in Final Review.")
     return embed
 
 
@@ -141,6 +156,8 @@ class _ConfirmPresetView(BaseView):
     ) -> None:
         super().__init__(author, public=False, timeout=timeout)
         self.preset_slug = preset_slug
+        if _needs_channels(preset_slug):
+            self._confirm.label = "Choose channels"
 
     @discord.ui.button(
         label="Add to draft",
@@ -174,6 +191,30 @@ class _ConfirmPresetView(BaseView):
             )
             return
         self.stop()
+        preset = get_preset(self.preset_slug)
+        if preset and _needs_channels(self.preset_slug):
+            from views.setup.sections.channels import preset_channel_picker
+
+            slots = {
+                (str(op.payload.get("subsystem")), str(op.payload.get("binding_name")))
+                for op in preset.operations
+                if op.kind == "bind_channel"
+            }
+            picker, count = preset_channel_picker(member, slots)
+            guidance = (
+                "Pick a destination, then a channel. Each choice replaces that slot in the draft. "
+                "Return here for another destination. Use a private staff channel for logs."
+                if count
+                else "Use individual setup sections to configure these features."
+            )
+            await interaction.response.edit_message(
+                content=f"**{preset.display_name}** · {count} available destinations. "
+                f"{len(preset.operations) - count} unsupported suggestions excluded. "
+                f"Nothing staged yet. {guidance} Review before applying.",
+                embed=None,
+                view=picker,
+            )
+            return
         await interaction.response.edit_message(
             content="Adding to the draft…", view=None
         )
@@ -218,6 +259,10 @@ class _PresetPickSelect(discord.ui.Select):
             )
             return
         embed = build_preview_embed(slug)
+        preset = get_preset(slug)
+        if not preset or not preset.operations:
+            await interaction.response.send_message(embed=embed, ephemeral=True)
+            return
         view = _ConfirmPresetView(interaction.user, preset_slug=slug)
         await interaction.response.send_message(
             embed=embed,

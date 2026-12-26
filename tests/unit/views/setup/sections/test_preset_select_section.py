@@ -117,7 +117,7 @@ async def test_stale_preset_cannot_stage_after_revocation():
 
 
 @pytest.mark.asyncio
-async def test_owner_confirm_removes_controls_before_staging_once():
+async def test_owner_opens_filtered_picker_once_without_staging_placeholders():
     import discord
 
     i = _interaction()
@@ -131,8 +131,18 @@ async def test_owner_confirm_removes_controls_before_staging_once():
     ):
         await view.children[0].callback(i)
         await view.children[0].callback(i)
-    assert i.response.edit_message.await_args.kwargs["view"] is None
-    stage.assert_awaited_once_with(i, "minimal", acknowledged=True)
+    i.response.edit_message.assert_awaited_once()
+    stage.assert_not_called()
+    assert "Nothing staged yet" in i.response.edit_message.await_args.kwargs["content"]
+
+
+@pytest.mark.asyncio
+async def test_custom_preview_has_no_empty_stage_button():
+    i = _interaction()
+    await preset_select._PresetPickSelect.callback(SimpleNamespace(values=["custom"]), i)
+    kwargs = i.response.send_message.await_args.kwargs
+    assert kwargs["ephemeral"] and "view" not in kwargs
+    assert "empty" in kwargs["embed"].description
 
 
 @pytest.mark.asyncio
