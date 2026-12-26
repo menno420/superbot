@@ -38,7 +38,7 @@ Use one failed projection fixture across setup and web receipts.
 | Metric | Value |
 |---|---|
 | PRs merged this session | 0 |
-| CI-red rounds | 1 (opening session gate) |
-| Repo-rule trips | 0 |
+| CI-red rounds | 2 (opening gate, corrected audit badge) |
+| Repo-rule trips | 1 |
 | New ideas contributed | 1 |
 | Ideas groomed | 10 |
