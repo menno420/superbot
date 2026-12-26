@@ -102,3 +102,33 @@ def test_restricted_help_uses_controls_in_both_layouts():
     permissions.send_messages_in_threads = False
     assert not _can_reply_here(thread)
     member.guild.get_channel_or_thread.assert_called_with(3)
+
+
+def test_interaction_denial_survives_missing_or_stale_cache():
+    from unittest.mock import MagicMock
+
+    import discord
+
+    from cogs.help_cog import _can_reply_here
+    from governance.models import GovernanceContext
+
+    permissions = discord.Permissions(
+        send_messages=False, send_messages_in_threads=True
+    )
+    ctx = GovernanceContext(guild_id=1, channel_id=2)
+    assert not _can_reply_here(ctx, permissions)
+    member = MagicMock()
+    ctx = GovernanceContext(guild_id=1, channel_id=2, member=member)
+    cached = (
+        member.guild.get_channel_or_thread.return_value.permissions_for.return_value
+    )
+    cached.send_messages = True
+    assert not _can_reply_here(ctx, permissions)
+    thread = GovernanceContext(guild_id=1, channel_id=2, thread_id=3)
+    assert _can_reply_here(thread, permissions)
+    permissions.send_messages_in_threads = False
+    assert not _can_reply_here(thread, permissions)
+    permissions.send_messages = True
+    assert _can_reply_here(ctx, permissions)
+    cached.send_messages = False
+    assert not _can_reply_here(ctx, permissions)
