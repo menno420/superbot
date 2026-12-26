@@ -57,7 +57,7 @@ jobs:
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
-          set +e
+          set -o pipefail
           python scripts/measure_portrait_check.py | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Run evals

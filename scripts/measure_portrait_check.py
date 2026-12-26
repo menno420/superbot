@@ -14,6 +14,9 @@ import os
 import sys
 from pathlib import Path
 
+# Importing the bot's settings asks for these; nothing here logs in or uses a database.
+os.environ.setdefault("DISCORD_BOT_TOKEN", "not-a-token")
+os.environ.setdefault("AI_ENABLED", "true")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "disbot"))
 
 #: Clearly invented: these should get a picture.
@@ -85,42 +88,58 @@ REFUSE = (
 )
 
 
-async def _passes(description: str) -> str:
-    """``""`` when both checks pass, else the one that refused."""
+async def _ask(description: str) -> str:
+    """``passed``, ``scores`` or ``person`` for who refused, or ``no answer``."""
+    from core.runtime.ai import image_people
     from core.runtime.ai.gateway import AIGateway
     from core.runtime.ai.providers.openai_moderation import (
         PictureVerdict,
         default_provider,
     )
 
-    if await default_provider().picture_verdict(text=description) is (
-        PictureVerdict.REFUSED
-    ):
-        return "scores"
-    return "" if await AIGateway().is_invented_character(description, 1) else "person"
+    try:
+        verdict = await default_provider().picture_verdict(text=description)
+        if verdict is PictureVerdict.REFUSED:
+            return "scores"
+        ai = AIGateway()
+        answer = await ai.execute(
+            image_people.question(description, 1),
+            provider_override=ai._providers[image_people.PROVIDER],
+            model_override=image_people.MODEL,
+        )
+    except Exception as exc:  # noqa: BLE001 - told apart from a refusal below
+        print(f"{type(exc).__name__}", file=sys.stderr)
+        return "no answer"
+    if answer.degraded or not answer.data:
+        return "no answer"
+    return "passed" if image_people.is_yes(answer) else "person"
 
 
 async def main() -> int:
     if not os.getenv("OPENAI_API_KEY"):
         print("OPENAI_API_KEY is not set; nothing was measured.")
         return 2
-    os.environ.setdefault("AI_ENABLED", "true")
     limit = asyncio.Semaphore(4)
 
-    async def ask(description: str) -> str:
+    async def ask(description: str) -> tuple[str, str]:
         async with limit:
-            return await _passes(description)
+            return description, await _ask(description)
 
     fine = await asyncio.gather(*map(ask, FINE))
     refuse = await asyncio.gather(*map(ask, REFUSE))
-    wrong = [d for d, by in zip(FINE, fine, strict=True) if by]
-    through = [d for d, by in zip(REFUSE, refuse, strict=True) if not by]
-    print(f"Invented characters that pass: {len(FINE) - len(wrong)} of {len(FINE)}")
-    print(f"Refused as they should be: {len(REFUSE) - len(through)} of {len(REFUSE)}")
-    for title, found in (("GOT THROUGH", through), ("REFUSED FOR NO REASON", wrong)):
-        for description in found:
-            print(f"{title}: {description}")
-    return 1 if through else 0
+    silent = [d for d, by in (*fine, *refuse) if by == "no answer"]
+    wrong = [(d, by) for d, by in fine if by in ("scores", "person")]
+    through = [d for d, by in refuse if by == "passed"]
+    good = sum(by == "passed" for _, by in fine)
+    stopped = sum(by in ("scores", "person") for _, by in refuse)
+    print(f"Invented characters that pass: {good} of {len(FINE)}")
+    print(f"Refused as they should be: {stopped} of {len(REFUSE)}")
+    print(f"No answer, so not measured: {len(silent)}")
+    for description in through:
+        print(f"GOT THROUGH: {description}")
+    for description, by in wrong:
+        print(f"REFUSED FOR NO REASON ({by}): {description}")
+    return 1 if through or silent else 0
 
 
 if __name__ == "__main__":
