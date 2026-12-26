@@ -8,7 +8,7 @@ detail card and the notable-permission summarisation rules.
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import discord
 import pytest
@@ -73,7 +73,8 @@ def test_summarize_permissions_none_notable():
 
 @pytest.mark.asyncio
 async def test_roleinfo_renders_detail_card():
-    cog = RoleCog(MagicMock())
+    with patch("discord.ext.tasks.Loop.start"):
+        cog = RoleCog(MagicMock())
     ctx = MagicMock()
     ctx.author = "alice"
     ctx.send = AsyncMock()
@@ -97,7 +98,8 @@ async def test_roleinfo_renders_detail_card():
 
 @pytest.mark.asyncio
 async def test_roleinfo_default_color_is_labelled():
-    cog = RoleCog(MagicMock())
+    with patch("discord.ext.tasks.Loop.start"):
+        cog = RoleCog(MagicMock())
     ctx = MagicMock()
     ctx.author = "alice"
     ctx.send = AsyncMock()

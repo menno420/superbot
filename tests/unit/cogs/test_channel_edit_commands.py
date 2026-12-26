@@ -207,11 +207,12 @@ async def test_private_channel_info_reports_actual_access_without_mutating(synce
     channel.overwrites_for.return_value = discord.PermissionOverwrite(send_messages=False)
     channel.overwrites = {discord.Object(id=i+1):discord.PermissionOverwrite(embed_links=True) for i in range(80)}
     cog = ChannelCog(MagicMock())
-    with patch.object(cog, "_resolve_channel", return_value=channel):
-        await cog.channel_info.callback(cog,ctx,"general")
-        launcher = ctx.send.await_args.kwargs["view"]
-        assert "embed" not in ctx.send.await_args.kwargs
-        embed,_ = await launcher.build(ctx)
+    ctx.guild.channels = [channel]
+    ctx.guild.get_channel.return_value = channel
+    await cog.channel_info.callback(cog,ctx,"general")
+    launcher = ctx.send.await_args.kwargs["view"]
+    assert "embed" not in ctx.send.await_args.kwargs
+    embed,_ = await launcher.build(ctx)
     fields = {f.name:f.value for f in embed.fields}
     assert label in fields["Category permissions"]
     assert "Send Messages" in fields["SuperBot access"]
@@ -221,3 +222,50 @@ async def test_private_channel_info_reports_actual_access_without_mutating(synce
     assert "more" in fields["Overwrites"]
     channel.set_permissions.assert_not_called()
     channel.edit.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_channel_info_ambiguous_names_offer_private_exact_ids():
+    ctx = _ctx()
+    channels = [MagicMock(id=i) for i in range(100, 140)]
+    for channel in channels:
+        channel.name = "general"
+    ctx.guild.channels = channels
+    cog = ChannelCog(MagicMock())
+    await cog.channel_info.callback(cog, ctx, "general")
+    assert "embed" not in ctx.send.await_args.kwargs
+    with patch("cogs.channel_cog.channel_details") as render:
+        embed, _ = await ctx.send.await_args.kwargs["view"].build(ctx)
+        render.assert_not_called()
+    assert "40" in embed.description
+    assert "!channelinfo 100" in embed.description
+    assert "!channelinfo 101" in embed.description
+    assert len(embed.description) <= 4096
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("query", ["general", "100", "<#100>"])
+async def test_channel_info_never_switches_target_after_launch(query):
+    ctx = _ctx()
+    original = MagicMock(id=100)
+    original.name = "general"
+    ctx.guild.channels = [original]
+    ctx.guild.get_channel.return_value = original
+    cog = ChannelCog(MagicMock())
+    await cog.channel_info.callback(cog, ctx, query)
+    launcher = ctx.send.await_args.kwargs["view"]
+    replacement = MagicMock(id=200)
+    replacement.name = "general" if query == "general" else "100"
+    ctx.guild.channels = [replacement]
+    ctx.guild.get_channel.return_value = None
+    with patch("cogs.channel_cog.channel_details") as render:
+        embed, _ = await launcher.build(ctx)
+        render.assert_not_called()
+        assert "100" in embed.description
+        assert "!channelinfo" in embed.description
+
+        renamed = MagicMock(id=100)
+        renamed.name = "lobby"
+        ctx.guild.get_channel.return_value = renamed
+        await launcher.build(ctx)
+        render.assert_called_once_with(renamed, ctx.guild.me)
