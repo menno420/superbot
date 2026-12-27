@@ -1,6 +1,6 @@
 # OpenAI mini retirement
 
-> **Status:** reference for the migration candidate, reviewed 27 December 2026.
+> **Status:** `reference` for the migration candidate, reviewed 27 December 2026.
 > Deployment, production settings, account access and classifier parity still need verification.
 
 ## Change and scope

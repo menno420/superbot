@@ -1,6 +1,6 @@
 # AI answer levels and text funding
 
-> **Status:** reference for a draft. No rollout occurred.
+> **Status:** `reference` for a draft. No rollout occurred.
 
 ## Enablement order
 
