@@ -85,6 +85,9 @@
 
   /* A trial works, but something about it is not proven yet. */
   const trialBadge = (f) => (f.stage === "trial" ? ' <span class="sb-badge sb-badge-warn">Trial</span>' : "");
+  const trialPanel = (f) => (f.stage === "trial" ? `<div class="sb-panel"><h2>This is a trial</h2><p>It works, but it is not proven yet. ${esc(f.why_trial || "")}</p></div>` : "");
+  /* The filters have a page of their own in the control panel. */
+  const demoOf = (f) => (["automod", "image_moderation"].includes(f.key) ? "/demo/filters" : "/demo");
   /* The areas before the sections of December 2026; old links still work. */
   const OLD_AREAS = { moderation: "server", admin: "server", management: "server", economy: "members", community: "members", progression: "members", utility: "members" };
 
@@ -104,7 +107,7 @@
   const playCard = (href, color, key, name, text, command, go) => `
     <a class="sb-card sb-card-hover sb-feat v2-feature-card" href="${href}" style="--c:${color}">
       <span class="corner" aria-hidden="true"></span>
-      <div class="sb-feat-top">${emojiTile(key)}</div>
+      <div class="sb-feat-top">${emojiTile(key)}${trialBadge(byFeature(key) || {})}</div>
       <h3>${esc(name)}</h3>
       <p>${esc(text)}</p>
       <div class="meta"><code class="sb-mono" style="color:var(--sb-brand-ink)">!${esc(command)}</code><span class="go">${go} →</span></div>
@@ -345,13 +348,13 @@
         <div class="row"><span class="sb-tile sb-tile-lg"><span class="emoji" style="font-size:26px" aria-hidden="true">${esc(f.emoji || "✨")}</span></span><h1>${esc(f.name)}</h1>${trialBadge(f)}</div>
         <p class="tagline">${esc(f.description)}</p>
       </div>
-      ${f.stage === "trial" ? `<div class="sb-panel"><h2>This is a trial</h2><p>It works, but it is not proven yet. ${esc(f.why_trial || "")}</p></div>` : ""}
+      ${trialPanel(f)}
       ${(f.parts || []).length ? `<div class="sb-panel"><h2>Still a trial</h2><ul class="sb-bullets">${f.parts.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
       ${game ? `<div class="sb-panel"><h2>How to play</h2><ol class="sb-bullets">${game.howTo.map((x) => `<li>${esc(x)}</li>`).join("")}</ol></div>` : ""}
       ${helper ? `<div class="sb-panel"><h2>How it works</h2><ol class="sb-bullets">${helper.how_to.map((x) => `<li>${esc(x)}</li>`).join("")}</ol></div>` : ""}
       ${news.length ? `<div class="sb-panel"><h2>Latest news</h2><ul class="sb-bullets">${news.map((n) => `<li>${esc(n.date)}: ${esc(n.title)}</li>`).join("")}</ul><p><a href="#/changelog">All news →</a></p></div>` : ""}
       ${list.length ? `<div class="sb-panel"><h2>Commands</h2><div class="sb-cmdlist">${list.map(cmdRow).join("")}</div></div>` : ""}
-      ${MANAGE_URL ? `<p><a class="sb-btn sb-btn-ghost sb-btn-sm" href="${esc(MANAGE_URL)}/demo">See its settings in the demo server</a></p>` : ""}
+      ${MANAGE_URL ? `<p><a class="sb-btn sb-btn-ghost sb-btn-sm" href="${esc(MANAGE_URL)}${demoOf(f)}">See its settings in the demo server</a></p>` : ""}
       ${suggestCta("feature:" + f.key)}
     </div></section>${footer}</div>`;
   }
@@ -524,9 +527,10 @@
       ${crumb([{ label: "Home", href: "#/" }, { label: "Games", href: "#/games" }, { label: g.name }])}
       <div class="sb-card sb-detail-head" style="--c:${g.color}">
         <div class="sb-glow glow" aria-hidden="true"></div>
-        <div class="row"><span class="sb-tile sb-tile-lg">${f && f.emoji ? `<span class="emoji" style="font-size:26px" aria-hidden="true">${esc(f.emoji)}</span>` : icon(g.icon)}</span><h1>${esc(g.name)}</h1></div>
+        <div class="row"><span class="sb-tile sb-tile-lg">${f && f.emoji ? `<span class="emoji" style="font-size:26px" aria-hidden="true">${esc(f.emoji)}</span>` : icon(g.icon)}</span><h1>${esc(g.name)}</h1>${trialBadge(f || {})}</div>
         <p class="tagline">${esc(g.description)}</p>
       </div>
+      ${trialPanel(f || {})}
       <div class="sb-panel"><h2>How to play</h2><ol class="sb-bullets">${g.howTo.map((s2) => `<li>${esc(s2)}</li>`).join("")}</ol></div>
       <div class="sb-panel"><h2>Command</h2><div class="sb-cmdlist">${cmdRow(c)}</div></div>
       ${suggestCta("game:" + g.id)}

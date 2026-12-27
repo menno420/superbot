@@ -50,6 +50,8 @@ _FILTER_PAGE: dict[str, frozenset[str] | None] = {
     "image_moderation": None,
     "cleanup": frozenset({"words_enabled", "words_action"}),
 }
+#: What the filters page has too, under the name people look for.
+_ALSO = {"automod": "blocked words, bad words"}
 
 _LONG_TEXT = ("_message", "_template", "instruction_profile")
 
@@ -105,10 +107,22 @@ def _picks(
     """The options somebody can choose from, with the chosen ones marked."""
     value = str(item.get("value") if item.get("value") is not None else "")
     if kind == "choice":
+        # Nobody chose, and then the bot does not use the default of the setting but
+        # its own choice: say that, not the name of a value that is not used.
+        unset = "" in names and (not value or item.get("provenance") == "default")
         picks = [
-            {"value": v, "label": names.get(str(v), v), "chosen": str(v) == value}
+            {
+                "value": v,
+                "label": names.get(str(v), v),
+                "chosen": not unset and str(v) == value,
+            }
             for v in item["allowed_values"]
         ]
+        if unset:
+            return [
+                {"value": "", "label": names[""], "chosen": True, "unset": True},
+                *picks,
+            ]
         if value and not any(p["chosen"] for p in picks):
             # A background a server had made: a value, but not one of the list.
             picks.append({"value": value, "label": "This server's own", "chosen": True})
@@ -264,7 +278,7 @@ def attention(
         say(
             "security",
             "alert_channel",
-            "Raid protection is on, but staff is not warned: choose a channel.",
+            "Raid protection is on, but staff are not warned: choose a channel.",
         )
     if value.get(("moderation", "public_log_actions")) not in (None, "", "none") and (
         not value.get(("moderation", "public_log_channel"))
@@ -326,7 +340,12 @@ def attention(
     shows = value.get(("moderation", "public_log_actions")) not in (None, "", "none")
     for key, name, used, what in (
         ("welcome", "channel", greets, "nobody is greeted"),
-        ("security", "alert_channel", on("security", "enabled"), "staff is not warned"),
+        (
+            "security",
+            "alert_channel",
+            on("security", "enabled"),
+            "staff are not warned",
+        ),
         ("moderation", "public_log_channel", shows, "punishments are not shown"),
     ):
         channel = closed.get(str(value.get((key, name)) or ""))
@@ -373,6 +392,7 @@ _SETUP: tuple[dict[str, Any], ...] = (
             "moderation-moderator_role",
             "moderation-dm_on_action",
             "moderation-warn_threshold",
+            "moderation-warn_escalation_action",
         ),
         "needs": ("moderation-moderator_role",),
         "missing": "Choose a role first, or skip this step.",
@@ -515,10 +535,12 @@ def features(
         elif key == "cleanup" and by is not None:
             note = "Words on the blocked list are still removed."
         moved = _FILTER_PAGE.get(key, frozenset())
+        finds = ""
         words = f"{group.get('words', '')} {CARDS.get(key, {}).get('words', '')}"
         if key in _FILTER_PAGE:
             # Not in this list any more, but still found by searching for it.
-            words += " " + " ".join(r["label"] for r in rows)
+            moved_rows = [r for r in rows if moved is None or r["name"] in moved]
+            finds = " ".join([*(r["label"] for r in moved_rows), _ALSO.get(key, "")])
             rows = [r for r in rows if moved is not None and r["name"] not in moved]
         found.append(
             {
@@ -530,6 +552,7 @@ def features(
                 or "",
                 "section": CARDS.get(key, {}).get("section") or "server",
                 "words": words,
+                "finds": finds,
                 "trial": on_trial(key),
                 "is_menu": key in menus,
                 # Nothing to switch here: it always works, or has no commands of its own.

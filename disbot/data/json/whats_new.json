@@ -2,6 +2,30 @@
   "news": [
     {
       "date": "2026-12-27",
+      "title": "A clearer website and control panel",
+      "kind": "improvement",
+      "audience": "staff",
+      "where": [
+        "website"
+      ],
+      "features": [
+        "settings",
+        "automod",
+        "ai",
+        "moderation",
+        "help"
+      ],
+      "summary": "A walk through the whole site as a visitor showed what was unclear, and that is fixed.",
+      "points": [
+        "Searching the control panel for \"blocked word\" now finds the filters.",
+        "The setup step about your staff also lets you choose what happens after too many warnings.",
+        "The AI setting says \"The bot's usual choice\" when nobody chose, and names the others in plain words.",
+        "Games that are still a trial say so on the Games page too.",
+        "Old addresses, such as /commands, lead to the pages of today."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Filter or allow, instead of on or off",
       "kind": "improvement",
       "audience": "staff",
@@ -873,20 +897,6 @@
         "ai"
       ],
       "summary": "!ai → Turn on or off has a new choice: the bot answers in every channel, but only when someone mentions it.",
-      "points": []
-    },
-    {
-      "date": "2026-12-22",
-      "title": "Old buttons tell you they expired",
-      "kind": "fix",
-      "audience": "everyone",
-      "where": [
-        "bot"
-      ],
-      "features": [
-        "help"
-      ],
-      "summary": "Private pages stop working after a few minutes but kept their buttons, and pressing one only gave \"interaction failed\". The bot now says the page has expired and removes the dead buttons. Game hubs, the starboard page and duels also answer a press sooner.",
       "points": []
     }
   ]

@@ -10,9 +10,9 @@
     </div>
   </details>
 {% elif s.kind == 'choice' or (s.kind in ('channel', 'role') and s.picks) %}
-  <select name="value" aria-label="{{ s.label }}" class="{{ field }} min-w-0 flex-1">
+  <select name="value" {{ 'required' if s.picks and s.picks[0].unset }} aria-label="{{ s.label }}" class="{{ field }} min-w-0 flex-1">
     {% if s.kind != 'choice' %}<option value="">None</option>{% endif %}
-    {% for p in s.picks %}<option value="{{ p.value }}" {{ 'selected' if p.chosen }}>{{ p.label }}</option>{% endfor %}
+    {% for p in s.picks %}<option value="{{ p.value }}" {{ 'selected' if p.chosen }} {{ 'disabled' if p.unset }}>{{ p.label }}</option>{% endfor %}
   </select>
 {% elif s.kind == 'long' %}
   <textarea name="value" rows="3" aria-label="{{ s.label }}" class="{{ field }}">{{ s.value if s.value is not none else '' }}</textarea>

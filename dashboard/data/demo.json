@@ -714,7 +714,7 @@
     "visibility_tier": "administrator"
    },
    {
-    "description": "Removes spam, invite links, shouting in capitals and mass pings.",
+    "description": "Removes spam, invite links, blocked words, capitals and mass pings. You choose where.",
     "display_name": "Automatic filters",
     "emoji": "🛡️",
     "key": "automod",

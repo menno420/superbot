@@ -66,30 +66,3 @@ def build_meta(data: dict[str, Any]) -> dict[str, Any]:
     meta = data.get("meta", {})
     build = meta.get("build", {})
     return build if isinstance(build, dict) else {}
-
-
-def commands_by_category(data: dict[str, Any]) -> list[tuple[str, list[dict]]]:
-    """Group the public command reference by category, sorted (for the reference page).
-
-    A read-only projection used by the wired ``/commands`` route; the template (a
-    later unit) renders the groups. Pure, so it is unit-testable here.
-    """
-    grouped: dict[str, list[dict]] = {}
-    for cmd in data.get("commands", []):
-        grouped.setdefault(cmd.get("category") or "other", []).append(cmd)
-    for cmds in grouped.values():
-        cmds.sort(key=lambda c: c.get("name") or "")
-    return sorted(grouped.items())
-
-
-def features_by_category(data: dict[str, Any]) -> list[tuple[str, list[dict]]]:
-    """Group the catalogue (features showcase) by category, sorted.
-
-    Backs the wired ``/features`` route; the template lands in a later unit.
-    """
-    grouped: dict[str, list[dict]] = {}
-    for entry in data.get("catalogue", []):
-        grouped.setdefault(entry.get("category") or "other", []).append(entry)
-    for entries in grouped.values():
-        entries.sort(key=lambda e: e.get("display_name") or e.get("key") or "")
-    return sorted(grouped.items())
