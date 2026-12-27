@@ -64,6 +64,8 @@ async def main():
     for ext in config.INITIAL_EXTENSIONS:
         await bot.load_extension(ext)
 
+    from core.runtime import ui_permissions
+    ui_permissions.can_execute_ctx = AsyncMock(return_value=False)
     data = guides.load()
     texts = [line for g in data["guides"].values() for p in g["pages"] for line in p["lines"]]
     texts = [ln["text"] + f"`{ln['needs']}`" if isinstance(ln, dict) else ln for ln in texts]
@@ -87,6 +89,104 @@ async def main():
                     for p in await guides.pages(which, reader)]
             for which in ("member", "staff", "handy")
         }
+    # Same loaded objects used by the guard, Help ledger and both AI readers.
+    from core.runtime import command_descriptions as cd, command_surface_ledger as sl
+    from core.runtime import lifecycle, ui_permissions
+    from services import ai_tools, bot_knowledge_service as knowledge, help_overlay
+    from services.action_access import resolve_action_access
+    import governance
+    from utils import guild_config_accessors as access
+    sl.build_ledger(bot)
+    catalog = cd.build_catalog(bot)
+    native = {e.display_name: e.requires_perms for e in catalog.entries}
+    assert native["!ban"] == ("ban_members",)
+    assert native["!createrole"] == ("manage_roles",)
+    assert native["!fish"] == ()
+    guild = SimpleNamespace(id=2, owner_id=9, owner=None)
+    guild.me = SimpleNamespace(top_role=8, guild_permissions=discord.Permissions.all())
+    actor = SimpleNamespace(id=1, guild=guild, roles=[], top_role=5)
+    target = SimpleNamespace(id=3, guild=guild, top_role=4)
+    room = SimpleNamespace(id=7, guild=guild, category_id=None,
+                           permissions_for=lambda _: discord.Permissions.all())
+    guild.get_member = {1: actor, 3: target}.get
+    guild.get_channel = {7: room}.get
+    bot.get_guild = {2: guild}.get
+    bot.is_owner = AsyncMock(return_value=False)
+    lifecycle.can_accept_commands = lambda: True
+    access.get_command_access_policy = AsyncMock(return_value=access.CommandAccessPolicySnapshot(None, frozenset()))
+    command_routing.get_rules = AsyncMock(return_value={})
+    help_overlay.get_guild_help_overlay = AsyncMock(return_value=SimpleNamespace(get=lambda *_: None))
+    governance.action_in_scope = AsyncMock(return_value=True)
+    governance.resolve_command_policy = AsyncMock(return_value=SimpleNamespace(allowed=True))
+    ui_permissions.can_execute_ctx = AsyncMock(return_value=False)
+    ctx = SimpleNamespace(guild=guild, author=actor, channel=room)
+    lookup = ai_tools._make_find_bot_command(actor, bot, room)
+    for perms, ban, roles in [
+        (discord.Permissions.none(), False, False),
+        (discord.Permissions(manage_guild=True), False, False),
+        (discord.Permissions(ban_members=True), True, False),
+        (discord.Permissions(manage_roles=True), False, True),
+        (discord.Permissions.all(), True, True),
+    ]:
+        actor.guild_permissions = perms
+        try:
+            direct = await bot.get_command("ban").checks[0](ctx)
+        except commands.MissingPermissions:
+            direct = False
+        assert direct == ban
+        for word, expected in (("ban", ban), ("roles", roles), ("fish", True)):
+            if expected:
+                actual = await resolve_action_access(bot, actor, room, word)
+                assert actual.discoverable, (word, actual)
+            result = await lookup({"what": word})
+            assert ("!" + word in [x["command"] for x in result["commands"]]) == expected, (word, result)
+            blocks = await knowledge.gather(guild_id=2, channel_id=7, user_id=1,
+                user_text="how do I use the !" + word + " command?",
+                user_tier=knowledge.resolve_user_tier(actor), accessible_channel_ids=frozenset({7}),
+                bot=bot, channel=room, member=actor)
+            text = " ".join(b.text for b in blocks)
+            import re
+            assert bool(re.search("!" + word + r"\b", text)) == expected, (word, text)
+    # An administrator keeps every command; a member hears that it is for staff.
+    from services import bot_guide
+    of_roles = {e.display_name for e in catalog.entries if e.subsystem == "role"
+                and bot_guide._in_reach(e, "administrator")}
+    assert {"!createrole", "!rolemenu"} <= of_roles
+    actor.guild_permissions = discord.Permissions.all()
+    assert of_roles <= set(await bot_guide.action_guidance(bot, actor, room))
+    assert "!createrole" in [c["command"] for c in (await lookup({"what": "createrole"}))["commands"]]
+    actor.guild_permissions = discord.Permissions.none()
+    assert not of_roles & set(await bot_guide.action_guidance(bot, actor, room))
+    told = await lookup({"what": "createrole"})
+    assert told["commands"] == [] and "only for staff" in told["note"], told
+    actor.guild_permissions = discord.Permissions.all()
+    guild.owner_id = actor.id
+    assert knowledge.resolve_user_tier(actor) == "server_owner"
+    assert "operator" not in knowledge._user_standing_block("server_owner").text
+    assert knowledge._bot_owner_block(actor.id) is None
+    guild.owner_id = 9
+    knowledge.is_platform_owner = lambda uid: uid == actor.id
+    assert knowledge._bot_owner_block(actor.id) is not None
+    assert knowledge.resolve_user_tier(actor) == "administrator"
+    async def decision():
+        return await resolve_action_access(bot, actor, room, "ban", target=target)
+    assert (await decision()).available
+    target.top_role = 6
+    assert (await decision()).reason == "hierarchy"
+    target.top_role = 4
+    actor.guild_permissions = discord.Permissions.none()
+    ui_permissions.can_execute_ctx.return_value = True
+    assert (await decision()).available
+    guild.me.guild_permissions.ban_members = False
+    assert (await decision()).reason == "bot_moderation"
+    ui_permissions.can_execute_ctx.return_value = False
+    assert not (await decision()).eligible
+    actor.guild_permissions.ban_members = True
+    governance.resolve_command_policy.return_value = SimpleNamespace(allowed=False)
+    blocked = await decision()
+    assert blocked.discoverable and blocked.available is False and blocked.explanation
+    bot.get_command("ban").checks.append(lambda ctx: True)
+    assert not (await decision()).discoverable
     print("RESULT" + json.dumps({"wrong": wrong, "count": len(uses), "seen": seen}))
 
 
@@ -142,8 +242,11 @@ def test_a_member_sees_the_whole_member_guide_and_no_staff_command(probe):
 def test_a_moderator_sees_what_a_moderator_can_do(probe):
     seen = probe["seen"]["moderator"]
     text = _all(seen)
-    assert "!warn" in text
-    assert "!modlogs" in text
+    # Both require Manage Roles or a configured capability, absent here.
+    assert "!warn" not in text
+    assert "!modlogs" not in text
+    assert "!unban" in text
+    assert "!warn" in _all(probe["seen"]["administrator"])
     assert "!settings`" not in text
     assert "!lock" not in text
     assert "post news" not in text

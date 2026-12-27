@@ -49,6 +49,12 @@ After a change run `scripts/export_dashboard_data.py`.
 
 ---
 
+## 2026-12-27 — The AI only sends you to commands you can use (improvement)
+
+> For everyone · bot · ai, moderation, role
+
+Ask the AI how to do something, and for moderation, roles and fishing it now checks your own permissions and the channel first. Somebody who may ban but is not an administrator hears about the ban command. Somebody who may not hears that it is for staff.
+
 ## 2026-12-27 — A start for new members (feature)
 
 > For staff · bot · welcome

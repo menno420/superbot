@@ -255,6 +255,11 @@ _FEEDBACK_CHANNEL_NOT_ALLOWED = (
 )
 
 
+async def preview_command_access(ctx: CommandAccessContext) -> CommandAccessDecision:
+    """Same admission, without counting guidance as an attempted invocation."""
+    return await _decide(ctx)
+
+
 async def resolve_command_access(
     ctx: CommandAccessContext,
 ) -> CommandAccessDecision:

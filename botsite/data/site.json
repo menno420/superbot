@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T03:54:40Z",
+    "generated_at": "2026-12-27T04:11:06Z",
     "build": {
-      "commit": "209493eb7",
-      "subject": "Regenerate the site and news data",
-      "committed_at": "2026-12-27T03:54:40Z"
+      "commit": "39ddd80c",
+      "subject": "Administrators keep every command the AI could name; use the shared member lookup",
+      "committed_at": "2026-12-27T04:11:06Z"
     }
   },
   "counts": {
@@ -17833,6 +17833,22 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-27",
+      "title": "The AI only sends you to commands you can use",
+      "kind": "improvement",
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "ai",
+        "moderation",
+        "role"
+      ],
+      "summary": "Ask the AI how to do something, and for moderation, roles and fishing it now checks your own permissions and the channel first. Somebody who may ban but is not an administrator hears about the ban command. Somebody who may not hears that it is for staff.",
+      "points": []
+    },
     {
       "date": "2026-12-27",
       "title": "A start for new members",

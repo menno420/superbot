@@ -9,7 +9,7 @@ signature, and display_name. PR1 verifies:
   excluded and counted.
 * ``find()`` distinguishes prefix and slash forms that share a name.
 * Deterministic ordering across builds.
-* ``requires_perms`` is empty in PR1 (pinned for deferral).
+* ``requires_perms`` is empty for commands without declared native checks.
 * Diagnostics summary is compact (counts only — never the full list).
 """
 
@@ -208,8 +208,8 @@ def test_catalog_keeps_building_on_per_command_error() -> None:
     assert catalog.error_skipped == 1
 
 
-def test_catalog_requires_perms_is_empty_in_pr1() -> None:
-    """PR1 defers ``requires_perms`` extraction — every entry ships
+def test_catalog_empty_permissions_without_checks() -> None:
+    """Without recognized checks every entry ships
     with the empty tuple."""
     cmd = _make_prefix_cmd("daily", help_text="hi")
     bot = _make_bot(prefix_cmds=(cmd,))

@@ -30,7 +30,7 @@ import time
 import uuid
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import discord
 
@@ -787,6 +787,7 @@ class AINaturalLanguageStage:
 
             bot_knowledge_blocks = await _gather_bot_knowledge_blocks(
                 message,
+                bot=ctx.bot,
                 user_text=user_text,
                 task=routed.task,
                 guild_id=guild_id,
@@ -1387,6 +1388,7 @@ class AINaturalLanguageStage:
 async def _gather_bot_knowledge_blocks(
     message: discord.Message,
     *,
+    bot: Any = None,
     user_text: str,
     task: AITask,
     guild_id: int,
@@ -1417,6 +1419,9 @@ async def _gather_bot_knowledge_blocks(
         blocks: tuple[
             ai_instruction_service.BotKnowledgeBlock, ...
         ] = await bot_knowledge_service.gather(
+            bot=bot,
+            member=message.author,
+            channel=message.channel,
             guild_id=guild_id,
             channel_id=channel_id,
             user_id=user_id,

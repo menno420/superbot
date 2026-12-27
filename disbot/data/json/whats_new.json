@@ -2,6 +2,22 @@
   "news": [
     {
       "date": "2026-12-27",
+      "title": "The AI only sends you to commands you can use",
+      "kind": "improvement",
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "ai",
+        "moderation",
+        "role"
+      ],
+      "summary": "Ask the AI how to do something, and for moderation, roles and fishing it now checks your own permissions and the channel first. Somebody who may ban but is not an administrator hears about the ban command. Somebody who may not hears that it is for staff.",
+      "points": []
+    },
+    {
+      "date": "2026-12-27",
       "title": "A start for new members",
       "kind": "feature",
       "audience": "staff",
@@ -858,20 +874,6 @@
         "role"
       ],
       "summary": "Back on the self-roles page of the Role Hub always failed. It now returns to the Role Hub, like the other role pages. Settings also say \"AI\", \"XP\" and \"DM\" properly, and \"This feature is now on\" instead of \"Enabled is now on\".",
-      "points": []
-    },
-    {
-      "date": "2026-12-22",
-      "title": "Start a giveaway from !giveaway",
-      "kind": "improvement",
-      "audience": "everyone",
-      "where": [
-        "bot"
-      ],
-      "features": [
-        "proof_channel"
-      ],
-      "summary": "The list of running giveaways now has a Start a giveaway button. If giveaways are still off in your server, admins can turn them on right there.",
       "points": []
     }
   ]
