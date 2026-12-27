@@ -78,7 +78,7 @@
   {% for section in sections %}
   <h3 class="section-title mb-2 mt-5 font-semibold text-slate-300">{{ section.emoji }} {{ section.name }}</h3>
   {% for f in section.features %}
-    <div class="feature relative mb-2 scroll-mt-24 rounded-xl border border-slate-800 bg-slate-900/70" data-key="{{ f.key }}" data-find="{{ (f.name ~ ' feature ' ~ f.key|replace('_', ' '))|lower }}" data-words="{{ (f.name ~ ' ' ~ f.words)|lower }}">
+    <div class="feature relative mb-2 scroll-mt-24 rounded-xl border border-slate-800 bg-slate-900/70" data-key="{{ f.key }}" data-find="{{ (f.name ~ ' feature ' ~ f.key|replace('_', ' ') ~ ' ' ~ f.finds)|lower }}" data-words="{{ (f.name ~ ' ' ~ f.words)|lower }}">
       {% macro head() %}
         <span class="min-w-0 flex-1"><span class="font-medium">{{ f.emoji }} {{ f.name }}</span>{% if f.trial %} <span class="rounded-full border border-amber-900/60 px-2 py-0.5 text-xs text-amber-300" title="It works, but it is not proven yet">Trial</span>{% endif %}
           {% if f.is_menu %}<span class="block text-xs text-slate-400">and everything under it</span>{% endif %}
@@ -191,7 +191,7 @@
       <select name="entity" required class="{{ field }} mt-1 text-slate-100">
         {% set parts = current.help_catalogue or {} %}
         {% for title, kind, entries in [('Menus', 'hub', parts.get('hubs') or []), ('Features', 'subsystem', parts.get('subsystems') or [])] if entries %}
-          <optgroup label="{{ title }}">{% for e in entries %}<option value="{{ kind }}:{{ e.key }}">{{ e.display_name }}</option>{% endfor %}</optgroup>
+          <optgroup label="{{ title }}">{% for e in entries if e.key != 'ux_lab' %}<option value="{{ kind }}:{{ e.key }}">{{ e.display_name }}{{ ' (the whole menu)' if kind == 'hub' }}</option>{% endfor %}</optgroup>
         {% endfor %}
       </select></label>
     <label class="text-sm text-slate-300">Visible

@@ -113,7 +113,7 @@ def test_site_data_json_is_truthful_for_the_react_app(client, app_module):
     for key in ("addUrl", "build", "counts", "areas", "commands", "games", "changelog"):
         assert key in payload, f"missing {key}"
     # The real install link (not a dead #/) — the BUG the migration fixes.
-    assert payload["addUrl"] == app_module.chrome.ADD_TO_DISCORD_URL
+    assert payload["addUrl"] == app_module.site_data.ADD_TO_DISCORD_URL
     assert "discord.com/oauth2/authorize" in payload["addUrl"]
     # Real data: a known command name from site.json appears.
     names = {c["name"] for c in payload["commands"]}
@@ -129,7 +129,7 @@ def test_submit_page_shares_chrome_with_working_install_cta(client, app_module):
     # processor, so the public feedback page shipped a dead install button.)
     resp = client.get("/submit")
     assert resp.status_code == 200
-    assert app_module.chrome.ADD_TO_DISCORD_URL in resp.text
+    assert app_module.site_data.ADD_TO_DISCORD_URL in resp.text
 
 
 # The Jinja fallback pages (/commands, /features, /changelog, /status) keep their
@@ -166,6 +166,15 @@ def test_every_route_is_wired(app_module):
         "/healthz",
     ):
         assert expected in paths, f"route {expected} not wired"
+
+
+@pytest.mark.parametrize("page", ["commands", "features", "changelog", "status"])
+def test_an_old_page_leads_to_the_same_page_of_today(client, page):
+    """Old links and search results showed a second, older site with builder's words."""
+    answer = client.get(f"/{page}", follow_redirects=False)
+    assert answer.status_code == 301
+    assert answer.headers["location"] == f"/#/{page}"
+    assert client.get("/nonsense").status_code == 404
 
 
 def test_submit_router_is_mounted(app_module):

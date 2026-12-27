@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T15:03:53Z",
+    "generated_at": "2026-12-27T15:17:07Z",
     "build": {
-      "commit": "38665bb40",
-      "subject": "Close the session card with what the owner's try showed",
-      "committed_at": "2026-12-27T15:03:53Z"
+      "commit": "405457bc3",
+      "subject": "Merge pull request #2732 from menno420/claude/filters-fine-tune",
+      "committed_at": "2026-12-27T15:17:07Z"
     },
     "schema_version": 1
   },
@@ -15,6 +15,14 @@
       "title": "2026-12-27 — Protect renewed temporary roles",
       "status": "complete",
       "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-27-site-clear-words.md",
+      "date": "2026-12-27",
+      "title": "2026-12-27 — The website and the control panel, read as a visitor",
+      "status": "complete",
+      "run_type": "",
       "self_initiated": false
     },
     {
@@ -480,14 +488,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-posts-screens.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 — Posts on a schedule: the screens in Discord",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "ideas": {
@@ -526,6 +526,12 @@
     ]
   },
   "bot_changelog": [
+    {
+      "date": "2026-12-27",
+      "kind": "improvement",
+      "summary": "A walk through the whole site as a visitor showed what was unclear, and that is fixed.",
+      "title": "A clearer website and control panel"
+    },
     {
       "date": "2026-12-27",
       "kind": "improvement",
@@ -972,20 +978,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-21-tickets-imagemod-activation",
-      "date": "2026-12-21",
-      "model": "opus-5",
-      "effort": "high",
-      "task_class": "runtime bugfix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-21-retest-b1-roles",
       "date": "2026-12-21",
@@ -3767,6 +3759,20 @@
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-27-site-clear-words",
+      "date": "2026-12-27",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
         "checker_findings": null,
         "merged_pr": null,
         "reverted_within_window": null

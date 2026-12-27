@@ -181,3 +181,18 @@ def test_the_page_decides_what_the_bot_decides(demo):  # noqa: F811
                 assert (on, source) == (False, "main")
             else:
                 assert (on, source) == (bot_says.on, bot_says.source), (f.key, case)
+
+
+def test_a_search_in_the_panel_finds_the_filters(client):  # noqa: F811
+    """ "Blocked word" found five other features, and not the page where the words are."""
+    page = client.get("/demo").text
+    find = page.split('data-key="automod" data-find="')[1].split('"')[0]
+    for words in ("blocked words", "stop spam", "stop invite links"):
+        assert words in find
+    assert "UX Lab" not in page and "deterministic</option>" not in page
+
+
+def test_the_setup_shows_the_choice_it_talks_about(client):  # noqa: F811
+    page = client.get("/demo/setup").text
+    said, chosen = "does what you choose below", "What happens after too many warnings"
+    assert 0 < page.index(said) < page.index(chosen)
