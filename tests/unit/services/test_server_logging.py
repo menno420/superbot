@@ -9,6 +9,7 @@ import discord
 import pytest
 
 from services import server_logging
+from services import change_words
 from services.server_logging import (
     _channel_kind_for_action,
     _on_moderation_action_public,
@@ -132,142 +133,71 @@ def test_root_action_strips_composite_suffix():
 # ---------------------------------------------------------------------------
 
 
-def test_format_log_embed_warn_uses_gold():
-    embed = format_log_embed(
-        action="warn",
-        guild_id=99,
-        target_id=42,
-        actor_id=7,
-        reason="spam",
-    )
-    assert embed.color == discord.Color.gold()
-    assert "warn" in (embed.title or "")
-    field_names = [f.name for f in embed.fields]
-    assert "Target" in field_names
-    assert "Actor" in field_names
-    assert "Reason" in field_names
+def _card(action, **over):
+    given = {"guild_id": 99, "target_id": 42, "actor_id": 7, "reason": "because"}
+    return format_log_embed(action=action, **{**given, **over})
 
 
-def test_format_log_embed_auto_delete_uses_dark_grey():
-    embed = format_log_embed(
-        action="auto_delete:cleanup.prohibited_words",
-        guild_id=99,
-        target_id=42,
+@pytest.mark.parametrize(
+    ("action", "title", "category"),
+    [
+        ("warn", "⚠️ Warned", change_words.PUNISHED),
+        ("ban", "🚫 Banned", change_words.PUNISHED),
+        ("clearwarnings", "⬛ Warnings cleared", change_words.LIFTED),
+        ("auto_delete:automod.caps", "🗑️ Message removed (caps)", change_words.REMOVED),
+        ("flag:automod.spam", "🚩 Reported to staff (spam)", change_words.LOOK),
+        ("future_unknown_action", "• Future unknown action", change_words.OTHER),
+    ],
+)
+def test_a_card_says_what_happened_in_words_and_color(action, title, category):
+    embed = _card(action)
+    assert embed.title == title
+    assert (embed.color.value, embed.footer.text) == (category.color, category.name)
+
+
+def test_every_category_has_a_color_of_its_own():
+    assert len({c.color for c in change_words.CATEGORIES}) == len(change_words.CATEGORIES)
+
+
+def test_a_card_has_nothing_that_is_only_for_builders():
+    embed = _card(
+        "auto_delete:automod.invite_link",
         actor_id=None,
-        reason="bad word",
+        extras={"channel": "<#5>", "mutation_id": "34694c72-2363"},
     )
-    assert embed.color == discord.Color.dark_grey()
-    # Action title preserves the composite form so dashboards can
-    # tell which rule triggered.
-    assert "auto_delete:cleanup.prohibited_words" in (embed.title or "")
+    assert embed.description.splitlines() == [
+        "**Member:** <@42>",
+        "**By:** SuperBot",
+        "**Why:** because",
+        "**Where:** <#5>",
+    ]
+    assert not embed.fields
 
 
-def test_format_log_embed_clearwarnings_uses_blurple():
-    # Regression guard: moderation_service emits the one-word "clearwarnings"
-    # token (server-management PR1), so the style map must recognise it rather
-    # than fall through to the generic dark-grey style.
-    embed = format_log_embed(
-        action="clearwarnings",
-        guild_id=99,
-        target_id=42,
-        actor_id=7,
-        reason="reset",
-    )
-    assert embed.color == discord.Color.blurple()
-    assert "🧹" in (embed.title or "")
+def test_a_ban_keeps_the_number_that_unban_asks_for():
+    assert "(`42`)" in _card("ban").description
+    assert "(`42`)" not in _card("warn").description
 
 
-def test_format_log_embed_unknown_action_uses_generic_style():
-    embed = format_log_embed(
-        action="future_unknown_action",
-        guild_id=99,
-        target_id=42,
-        actor_id=7,
-        reason="reason",
-    )
-    assert embed.color == discord.Color.dark_grey()
+def test_a_cleanup_was_in_a_channel_not_of_a_member():
+    embed = _card("cleanup_history:all", extras={"deleted": 12, "scanned": 90})
+    assert embed.description.splitlines()[0] == "**Where:** <#42>"
+    assert "**Messages removed:** 12" in embed.description and "90" not in embed.description
 
 
-def test_format_log_embed_system_actor_displayed_when_actor_none():
-    embed = format_log_embed(
-        action="auto_delete:cleanup.x",
-        guild_id=1,
-        target_id=2,
-        actor_id=None,
-        reason="r",
-    )
-    actor_field = next(f for f in embed.fields if f.name == "Actor")
-    assert actor_field.value == "system"
+def test_the_end_of_a_timeout_is_a_time_somebody_can_read():
+    embed = _card("timeout", extras={"until": "2026-12-31T00:00:00+00:00"})
+    assert "**Until:** <t:" in embed.description
 
 
-def test_format_log_embed_extras_rendered_as_fields():
-    embed = format_log_embed(
-        action="timeout",
-        guild_id=1,
-        target_id=2,
-        actor_id=3,
-        reason="r",
-        extras={"until": "2026-12-31T00:00:00+00:00"},
-    )
-    field_names = [f.name for f in embed.fields]
-    assert "until" in field_names
-
-
-def test_format_log_embed_reason_truncated_at_1000_chars():
-    embed = format_log_embed(
-        action="warn",
-        guild_id=1,
-        target_id=2,
-        actor_id=3,
-        reason="x" * 5000,
-    )
-    reason_field = next(f for f in embed.fields if f.name == "Reason")
-    assert len(reason_field.value) <= 1000
-
-
-def test_format_log_embed_caps_extras_at_max_fields():
-    """A malformed event payload must not push the embed past Discord's
-    25-field cap; extras beyond _MAX_EXTRA_FIELDS are replaced with a
-    single '... truncated' summary field."""
-    big_extras = {f"k{i}": f"v{i}" for i in range(20)}
-    embed = format_log_embed(
-        action="warn",
-        guild_id=1,
-        target_id=2,
-        actor_id=3,
-        reason="r",
-        extras=big_extras,
-    )
-    truncated_fields = [f for f in embed.fields if f.name == "… truncated"]
-    assert len(truncated_fields) == 1
-    # 4 base fields (Target/Actor/Guild/Reason) + 6 capped extras + 1 truncation note.
-    assert len(embed.fields) == 11
-    assert "14" in truncated_fields[0].value  # 20 - 6 = 14 dropped
-
-
-def test_format_log_embed_no_truncation_field_when_under_cap():
-    embed = format_log_embed(
-        action="warn",
-        guild_id=1,
-        target_id=2,
-        actor_id=3,
-        reason="r",
-        extras={"until": "2026-12-31T00:00:00+00:00"},
-    )
-    assert all(f.name != "… truncated" for f in embed.fields)
-
-
-def test_format_log_embed_extra_value_truncated_at_cap():
-    embed = format_log_embed(
-        action="warn",
-        guild_id=1,
-        target_id=2,
-        actor_id=3,
-        reason="r",
-        extras={"context": "z" * 5000},
-    )
-    ctx_field = next(f for f in embed.fields if f.name == "context")
-    assert len(ctx_field.value) <= 500
+def test_a_strange_event_does_not_fill_the_channel():
+    text = _card(
+        "warn", reason="x" * 5000, extras={f"k{i}": "z" * 5000 for i in range(20)}
+    ).description
+    assert len(text) <= 4096 and text.count("**K") <= 6
+    assert "**Left out:** 14 more" in _card(
+        "warn", extras={f"k{i}": "v" for i in range(20)}
+    ).description
 
 
 # ---------------------------------------------------------------------------
@@ -898,8 +828,7 @@ async def test_log_event_renders_unknown_action_safely():
         )
     assert sent is True
     channel.send.assert_awaited_once()
-    embed = channel.send.await_args.kwargs["embed"]
-    assert embed.color == discord.Color.dark_grey()
+    assert channel.send.await_args.kwargs["embed"].title == "• Some future action"
 
 
 # ---------------------------------------------------------------------------
@@ -1122,18 +1051,13 @@ def test_module_source_has_no_top_level_cycle_imports():
 def test_public_embed_redacts_the_moderator():
     """The public embed shows the member + reason but never the acting mod."""
     embed = format_public_log_embed(action="ban", target_id=42, reason="raiding")
-    field_names = [f.name for f in embed.fields]
-    assert "Member" in field_names
-    assert "Reason" in field_names
-    # The acting moderator must NOT appear anywhere on the public surface.
-    assert "Actor" not in field_names
-    assert all("<@" not in f.value or "42" in f.value for f in embed.fields)
-    assert "🔨" in embed.title and "ban" in embed.title
+    assert embed.title == "🚫 Banned"
+    assert embed.description == "**Member:** <@42>\n**Why:** raiding"
 
 
 def test_public_embed_omits_reason_when_empty():
     embed = format_public_log_embed(action="kick", target_id=7, reason="")
-    assert [f.name for f in embed.fields] == ["Member"]
+    assert embed.description == "**Member:** <@7>"
 
 
 def _public_policy(actions: str, channel_id: int):

@@ -146,6 +146,20 @@ class AutomodPolicy:
         )
 
 
+#: The number settings and what they can be, for a screen that asks for one.
+LIMITS: dict[str, tuple[int, int]] = {
+    "spam_count": (MIN_SPAM_COUNT, MAX_SPAM_COUNT),
+    "spam_window_seconds": (MIN_SPAM_WINDOW_SECONDS, MAX_SPAM_WINDOW_SECONDS),
+    "duplicate_count": (MIN_DUPLICATE_COUNT, MAX_DUPLICATE_COUNT),
+    "cross_channel_spam_count": (
+        MIN_CROSS_CHANNEL_SPAM_COUNT,
+        MAX_CROSS_CHANNEL_SPAM_COUNT,
+    ),
+    "mentions_count": (MIN_MENTIONS_COUNT, MAX_MENTIONS_COUNT),
+    "caps_percent": (MIN_CAPS_PERCENT, MAX_CAPS_PERCENT),
+}
+
+
 def parse_id_csv(raw: str) -> frozenset[int]:
     """Parse a comma-separated id string into a frozenset of ints.
 

@@ -665,6 +665,35 @@ async def set_place(
     return PlaceMutationResult(mutation_id, before, after)
 
 
+async def forget_places(guild_id: int, scope_ids: Sequence[int]) -> int:
+    """Drop the choices of channels and categories that were deleted in Discord."""
+    dropped = await db.delete_places(guild_id, list(scope_ids))
+    if dropped:
+        _forget(guild_id)
+        logger.info(
+            "command_routing: dropped %d choice(s) of deleted channels in guild %s",
+            dropped,
+            guild_id,
+        )
+    return dropped
+
+
+async def forget_deleted_places(bot: Any) -> int:
+    """:func:`forget_places` for what was deleted while the bot was away.
+
+    A server the bot can not see right now is left alone: "not there" has to mean that
+    the channel is gone, not that Discord has not told us yet.
+    """
+    gone: dict[int, list[int]] = {}
+    for row in await db.list_places():
+        guild = bot.get_guild(row["guild_id"])
+        if guild is None or guild.unavailable or not guild.channels:
+            continue
+        if guild.get_channel(row["scope_id"]) is None:
+            gone.setdefault(guild.id, []).append(row["scope_id"])
+    return sum([await forget_places(guild, ids) for guild, ids in gone.items()])
+
+
 async def list_for_guild(guild_id: int) -> list[dict[str, Any]]:
     """Return every routing row about a feature for ``guild_id``, ordered by scope."""
     return [row for row in await db.list_for_guild(guild_id) if not _is_filter(row)]
@@ -712,6 +741,8 @@ __all__ = [
     "command_refusal",
     "feature_refusal",
     "feature_of_command",
+    "forget_deleted_places",
+    "forget_places",
     "get_filter_rules",
     "get_rules",
     "is_cog_enabled",

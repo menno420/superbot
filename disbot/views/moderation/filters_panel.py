@@ -13,6 +13,7 @@ import discord
 
 from core.runtime.interaction_helpers import safe_defer, safe_edit
 from services import automod_config, command_routing, message_filters
+from services.change_words import setting_name
 from services.message_filters import BY_KEY, FILTERS, Decision, Filter
 from utils.ui_constants import MOD_COLOR
 from views.base import HubView, interaction_is_admin
@@ -256,9 +257,16 @@ class FiltersPanel(HubView):
         if self.place is not None:
             self.add_item(_ServerButton())
         else:
+            if f is not None and not f.within and f.key != "pictures":
+                self.add_item(_ActionSelect(f, self._filter(f.key)["action"]))
+            if f is not None and f.numbers:
+                self.add_item(_NumbersButton(f))
             self.add_item(_MainButton(self.state["main"]))
             self.add_item(_WordsButton())
-            self.add_item(OpenSettingsPageButton("automod", row=3))
+            self.add_item(_StaffButton(self.state["skip_staff"] is True))
+            more = OpenSettingsPageButton("automod", row=4)
+            more.label, more.style = "⚙️ More settings", discord.ButtonStyle.secondary
+            self.add_item(more)
         self._drawn = [item for item in self.children if item not in others]
 
     async def refresh(self, interaction: discord.Interaction) -> None:
@@ -278,14 +286,39 @@ class FiltersPanel(HubView):
         return False
 
     async def set_server(
-        self, interaction: discord.Interaction, feature: str, name: str, on: bool
+        self, interaction: discord.Interaction, feature: str, name: str, value: Any
     ) -> None:
         from services.settings_mutation import SettingsMutationPipeline, save_warning
 
         result = await SettingsMutationPipeline().set_value(
-            self.guild, feature, name, on, interaction.user
+            self.guild, feature, name, value, interaction.user
         )
         self.note = save_warning(result) or "✅ Saved. It works right away."
+
+    async def set_numbers(
+        self, interaction: discord.Interaction, f: Filter, typed: dict[str, str]
+    ) -> None:
+        """Save the numbers of *f* that are different, and say which one can not be."""
+        from services.settings_mutation import (
+            SettingsCoercionError,
+            SettingsValidationError,
+        )
+
+        refused = []
+        self.note = "Nothing changed."
+        for name, text in typed.items():
+            if text.strip() == str(getattr(self.policy, name)):
+                continue
+            try:
+                await self.set_server(interaction, f.feature, name, text.strip())
+            except (SettingsCoercionError, SettingsValidationError):
+                low, high = automod_config.LIMITS[name]
+                refused.append(
+                    f"⚠️ **{setting_name(f.feature, name)}** was not saved: "
+                    f"it has to be a number from {low} to {high}."
+                )
+        if refused:
+            self.note = "\n".join(refused)
 
     async def choose(self, interaction: discord.Interaction, on: bool | None) -> None:
         f = BY_KEY[self.picked or ""]
@@ -351,7 +384,7 @@ class _ChooseButton(discord.ui.Button):  # type: ignore[type-arg]
     def __init__(
         self, label: str, value: bool | None, style: discord.ButtonStyle, *, off: bool
     ) -> None:
-        super().__init__(label=label, style=style, disabled=off, row=2)
+        super().__init__(label=label, style=style, disabled=off, row=3)
         self.value = value
 
     async def callback(self, interaction: discord.Interaction) -> None:
@@ -363,10 +396,98 @@ class _ChooseButton(discord.ui.Button):  # type: ignore[type-arg]
         await panel.refresh(interaction)
 
 
+class _ActionSelect(discord.ui.Select):  # type: ignore[type-arg]
+    """What a filter does with a message, for the whole server."""
+
+    def __init__(self, f: Filter, now: str) -> None:
+        super().__init__(
+            placeholder="What happens…",
+            options=[
+                discord.SelectOption(
+                    label=f"{f.name}: {does}"[:100], value=value, default=value == now
+                )
+                for value, does in _DOES.items()
+            ],
+            row=2,
+        )
+        self.filter = f
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        panel: FiltersPanel = self.view  # type: ignore[assignment]
+        if not await panel.may_change(interaction):
+            return
+        await safe_defer(interaction)
+        await panel.set_server(
+            interaction, self.filter.feature, self.filter.action, self.values[0]
+        )
+        await panel.refresh(interaction)
+
+
+class _NumbersButton(discord.ui.Button):  # type: ignore[type-arg]
+    def __init__(self, f: Filter) -> None:
+        super().__init__(
+            label="Change the numbers", style=discord.ButtonStyle.secondary, row=3
+        )
+        self.filter = f
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        panel: FiltersPanel = self.view  # type: ignore[assignment]
+        if await panel.may_change(interaction):
+            await interaction.response.send_modal(_NumbersModal(panel, self.filter))
+
+
+class _NumbersModal(discord.ui.Modal):
+    def __init__(self, panel: FiltersPanel, f: Filter) -> None:
+        super().__init__(title=f"{f.name}: the numbers"[:45])
+        self.panel = panel
+        self.filter = f
+        self.boxes: dict[str, discord.ui.TextInput[Any]] = {}
+        for name in f.numbers:
+            low, high = automod_config.LIMITS[name]
+            box: discord.ui.TextInput[Any] = discord.ui.TextInput(
+                label=setting_name(f.feature, name)[:45],
+                default=str(getattr(panel.policy, name)),
+                placeholder=f"From {low} to {high}",
+                max_length=4,
+            )
+            self.boxes[name] = box
+            self.add_item(box)
+
+    async def on_submit(self, interaction: discord.Interaction) -> None:
+        # The rights are asked again: they can be gone since the window opened.
+        if not await self.panel.may_change(interaction):
+            return
+        await safe_defer(interaction)
+        typed = {name: str(box.value) for name, box in self.boxes.items()}
+        await self.panel.set_numbers(interaction, self.filter, typed)
+        await self.panel.refresh(interaction)
+
+
+class _StaffButton(discord.ui.Button):  # type: ignore[type-arg]
+    def __init__(self, left_alone: bool) -> None:
+        super().__init__(
+            label="Filter staff too" if left_alone else "Leave staff alone",
+            emoji="🛡️",
+            style=discord.ButtonStyle.secondary,
+            row=4,
+        )
+        self.left_alone = left_alone
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        panel: FiltersPanel = self.view  # type: ignore[assignment]
+        if not await panel.may_change(interaction):
+            return
+        await safe_defer(interaction)
+        await panel.set_server(
+            interaction, "automod", "skip_staff", not self.left_alone
+        )
+        await panel.refresh(interaction)
+
+
 class _ServerButton(discord.ui.Button):  # type: ignore[type-arg]
     def __init__(self) -> None:
         super().__init__(
-            label="Whole server", emoji="🏠", style=discord.ButtonStyle.secondary, row=3
+            label="Whole server", emoji="🏠", style=discord.ButtonStyle.secondary, row=4
         )
 
     async def callback(self, interaction: discord.Interaction) -> None:
@@ -383,7 +504,7 @@ class _MainButton(discord.ui.Button):  # type: ignore[type-arg]
             style=(
                 discord.ButtonStyle.secondary if on else discord.ButtonStyle.success
             ),
-            row=3,
+            row=4,
         )
         self.on = on
 
@@ -402,7 +523,7 @@ class _WordsButton(discord.ui.Button):  # type: ignore[type-arg]
             label="Blocked words",
             emoji="🚫",
             style=discord.ButtonStyle.secondary,
-            row=3,
+            row=4,
         )
 
     async def callback(self, interaction: discord.Interaction) -> None:

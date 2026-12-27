@@ -150,4 +150,40 @@ async def list_for_guild(guild_id: int) -> list[dict[str, Any]]:
     return [dict(r) for r in rows]
 
 
-__all__ = ["get_one", "list_for_guild", "replace_in_scope", "set_one"]
+async def list_places() -> list[dict[str, Any]]:
+    """Every channel and category with a choice of its own, in all servers."""
+    rows = await pool.get().fetch(
+        """
+        SELECT DISTINCT guild_id, scope_id
+          FROM command_routing_policy
+         WHERE scope_type IN ('channel', 'category')
+           AND scope_id IS NOT NULL
+        """,
+    )
+    return [dict(r) for r in rows]
+
+
+async def delete_places(guild_id: int, scope_ids: list[int]) -> int:
+    """Drop every choice for these channels and categories. How many there were."""
+    rows = await pool.get().fetch(
+        """
+        DELETE FROM command_routing_policy
+         WHERE guild_id = $1
+           AND scope_type IN ('channel', 'category')
+           AND scope_id = ANY($2::bigint[])
+        RETURNING cog_name
+        """,
+        guild_id,
+        scope_ids,
+    )
+    return len(rows)
+
+
+__all__ = [
+    "delete_places",
+    "get_one",
+    "list_for_guild",
+    "list_places",
+    "replace_in_scope",
+    "set_one",
+]
