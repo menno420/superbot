@@ -10146,3 +10146,14 @@ one of his own servers, and the bot itself gets no public listing.
 
 **What it means here.** The plan is `docs/planning/website-stages-ai-help-plan-2026-12-26.md`. He asked for the plan as a
 document only: building starts after his yes. Limits, model and cost of the AI on the website are defaults in the plan.
+
+### Q-0287 — Filters per channel first, then reply packs (2026-12-27)
+
+**Status:** Answered (owner, in chat).
+
+- **First:** automatic moderation that is easy to set, with choices per channel that override the server: "it's not that easy to
+  select which types of moderation you want enabled per channel".
+- **Then:** the reply packs, one system for the swear jar, 420 and a server's own words. He said "Yes" to the five points.
+- **One switch:** when something is switched on and misses a channel, switch it on, say what is missing and offer Fix it. "Yes".
+
+**What it means here.** The plan is `docs/planning/filters-per-channel-and-reply-packs-2026-12-27.md`.

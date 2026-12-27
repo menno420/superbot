@@ -1,0 +1,48 @@
+# Filters per channel, then reply packs
+
+> **Status:** `plan` · 27 December 2026 · Direction from the owner (Q-0287). Part 1 comes first and is not designed yet;
+> part 2 is agreed and waits for part 1. Source code and merged PRs win.
+
+## Part 1: automatic moderation that is easy to set, per channel
+
+**His words.** "The current settings for the automod are not very intuitive, for example it's not that easy to select which
+types of moderation you want enabled per channel, ie. Different overrides over server policy." The next session works on it
+"and test it untill it's perfect". Earlier the same day: "People should not have to look in multiple places to enable or
+change something."
+
+**What it is today** (read in the code at `640df1c2`)
+
+| Found | Where |
+|---|---|
+| One policy for the whole server: six filters, six numbers | `services/automod_config.py` |
+| A channel is filtered completely or skipped completely. No choice per filter, none for a category | `exempt_channel_ids`, `_is_exempt` in `services/automod_service.py` |
+| A thread in a skipped channel is still filtered: the check compares the id of the thread | the same `_is_exempt`; the picture filter does the same |
+| Staff are filtered and warned like everybody, unless their role is on the skip list | the same |
+| An edited message is not looked at again by these filters; the word filter does do that | `cogs/automod/listener.py`, `cogs/cleanup_cog.py` |
+| Every hit does the same: delete and warn, and warnings lead to a timeout | `_act` in `cogs/automod/listener.py` |
+| Blocked words live in another feature (Cleanup), pictures in a third, each with its own way to skip a channel or none | `cogs/cleanup/word_filter.py`, `services/image_moderation_config.py` |
+| The Channels page leaves protection out and says that it is always on in every channel | `PROTECTION` in `services/command_routing.py`, `dashboard/templates/channels.html` |
+
+**A rule that needs a careful reading.** On 25 December he set: "Protection stays on everywhere, and nobody can switch it off
+for one channel by accident." An override on purpose fits that; a silent one does not. So a choice for one channel says what
+it switches off, stays visible in the overview of the server, and never comes along with a channel type.
+
+**Not decided yet.** Whether words and pictures join the same page; what a filter may do besides delete and warn; whether the
+two filters that look across channels count messages from a channel where they are off; whether staff are skipped from the
+start. Existing choices of live servers stay exactly as they are.
+
+## Part 2: reply packs (agreed, after part 1)
+
+**His words.** "The swear jar and the 420 cog have too much in common. I think we should follow our rule, if more than one
+thing uses something we turn it into a system." And: "people can have multiple presets enabled as to what the bot can reply to
+and with what kind of reply. And the severity. Like some words may even trigger an AI response etc. And the emount of image
+moderation and reviewability etc."
+
+He said yes to this shape:
+
+1. One system. A pack is a set of words, what the bot does, how often, and in which channels. Several can be on at once:
+   Swear jar, 420, My own words. Counts and choices that exist stay.
+2. Per pack: an emoji, a short line, an AI reply with a daily limit, or counting with a fine.
+3. Removing messages stays with Automatic filters, so nobody switches protection off with a fun pack.
+4. The picture filter gets levels: off, only tell staff, hide until staff decide, remove at once.
+5. Setup gets an optional step, "Games, fun and quirks": choose packs, then where.
