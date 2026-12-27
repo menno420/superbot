@@ -49,6 +49,18 @@ After a change run `scripts/export_dashboard_data.py`.
 
 ---
 
+## 2026-12-27 — Automatic filters, with your own choice per channel (feature)
+
+> For staff · bot, website · automod, image_moderation, cleanup
+
+All automatic filters are on one page now: spam, invite links, repeated messages, mass pings, capitals, blocked words and pictures. Choose for the whole server, and switch one filter on or off for one channel or category. The nearest choice counts, and a thread follows its channel. In Discord, `!automod` shows and changes the same.
+
+- Choose what each filter does: remove and warn, remove only, or only tell staff.
+- An edited message is looked at again, so a link can not be edited in.
+- A member sees for a few seconds why a message was removed.
+- Staff can be left alone. That is on for servers that start using the filters now; it changed nothing for others.
+- A thread in a channel the filters skip is skipped too.
+
 ## 2026-12-27 — One switch for every feature (improvement)
 
 > For staff · website · settings

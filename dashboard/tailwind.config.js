@@ -1,7 +1,7 @@
 // SuperBot's own colours under Tailwind's names: slate is the navy ground, sky the
 // brand green. Used only by scripts/build_dashboard_css.py, never by the running site.
 module.exports = {
-  content: ["./dashboard/templates/**/*.html"],
+  content: ["./dashboard/templates/**/*.html", "./dashboard/assets/*.js"],
   theme: {
     extend: {
       fontFamily: {

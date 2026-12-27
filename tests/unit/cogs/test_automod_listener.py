@@ -7,6 +7,8 @@ from unittest.mock import AsyncMock, MagicMock
 import discord
 import pytest
 
+from services import moderation_service
+
 from cogs.automod import listener
 from services.automod_config import AutomodPolicy
 from services.automod_service import AutomodVerdict
@@ -57,7 +59,7 @@ async def test_no_verdict_does_not_act(monkeypatch):
         listener.automod_service, "evaluate", MagicMock(return_value=None)
     )
     auto_delete = AsyncMock()
-    monkeypatch.setattr(listener.moderation_service, "auto_delete", auto_delete)
+    monkeypatch.setattr(moderation_service, "auto_delete", auto_delete)
 
     result = await listener.process_message(MagicMock(), _message())
     assert result.deleted is False
@@ -77,8 +79,8 @@ async def test_verdict_deletes_warns_and_emits(monkeypatch):
     )
     auto_delete = AsyncMock()
     warn = AsyncMock()
-    monkeypatch.setattr(listener.moderation_service, "auto_delete", auto_delete)
-    monkeypatch.setattr(listener.moderation_service, "warn", warn)
+    monkeypatch.setattr(moderation_service, "auto_delete", auto_delete)
+    monkeypatch.setattr(moderation_service, "warn", warn)
 
     import core.events
 

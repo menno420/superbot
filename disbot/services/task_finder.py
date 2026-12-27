@@ -123,7 +123,7 @@ TASKS: tuple[Entry, ...] = (
     ),
     _task(
         "Stop spam, invite links and mass pings",
-        "settings:automod",
+        "panel:automod",
         "automod",
         "block stop spam flood invite links caps shouting pings mentions advertising automod",
         "Choose what is removed automatically.",

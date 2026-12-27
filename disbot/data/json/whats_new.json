@@ -2,6 +2,29 @@
   "news": [
     {
       "date": "2026-12-27",
+      "title": "Automatic filters, with your own choice per channel",
+      "kind": "feature",
+      "audience": "staff",
+      "where": [
+        "bot",
+        "website"
+      ],
+      "features": [
+        "automod",
+        "image_moderation",
+        "cleanup"
+      ],
+      "summary": "All automatic filters are on one page now: spam, invite links, repeated messages, mass pings, capitals, blocked words and pictures. Choose for the whole server, and switch one filter on or off for one channel or category. The nearest choice counts, and a thread follows its channel. In Discord, !automod shows and changes the same.",
+      "points": [
+        "Choose what each filter does: remove and warn, remove only, or only tell staff.",
+        "An edited message is looked at again, so a link can not be edited in.",
+        "A member sees for a few seconds why a message was removed.",
+        "Staff can be left alone. That is on for servers that start using the filters now; it changed nothing for others.",
+        "A thread in a channel the filters skip is skipped too."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "One switch for every feature",
       "kind": "improvement",
       "audience": "staff",
@@ -860,20 +883,6 @@
         "role"
       ],
       "summary": "The last page of /setup could say \"Give your helpers the <@&None> role\". It now shows the Staff role that was made for you.",
-      "points": []
-    },
-    {
-      "date": "2026-12-22",
-      "title": "A speech lock always shows",
-      "kind": "fix",
-      "audience": "everyone",
-      "where": [
-        "bot"
-      ],
-      "features": [
-        "uwulock"
-      ],
-      "summary": "Under a Pirate, Gangster or UwU lock many ordinary messages came out exactly as typed. At normal strength they now get a fitting opening or closing line when there is no word to change.",
       "points": []
     }
   ]

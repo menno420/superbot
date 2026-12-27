@@ -7,6 +7,8 @@ from unittest.mock import AsyncMock, MagicMock
 import discord
 import pytest
 
+from services import moderation_service
+
 from cogs.image_moderation import listener
 from core.runtime.ai.providers.base import ProviderUnavailableError
 from services.image_moderation_config import ImageModerationPolicy
@@ -127,7 +129,7 @@ async def test_clean_image_is_not_acted_on(monkeypatch):
         AsyncMock(return_value=_enabled_policy()),
     )
     auto_delete = AsyncMock()
-    monkeypatch.setattr(listener.moderation_service, "auto_delete", auto_delete)
+    monkeypatch.setattr(moderation_service, "auto_delete", auto_delete)
     classifier = AsyncMock(return_value={"sexual": 0.10})
     result = await listener.process_message(
         MagicMock(), _message(), classifier=classifier
@@ -145,8 +147,8 @@ async def test_flagged_image_deletes_warns_and_emits(monkeypatch):
     )
     auto_delete = AsyncMock()
     warn = AsyncMock()
-    monkeypatch.setattr(listener.moderation_service, "auto_delete", auto_delete)
-    monkeypatch.setattr(listener.moderation_service, "warn", warn)
+    monkeypatch.setattr(moderation_service, "auto_delete", auto_delete)
+    monkeypatch.setattr(moderation_service, "warn", warn)
 
     import core.events
 

@@ -428,6 +428,13 @@ class SettingsMutationPipeline:
                         mutation_id,
                     )
 
+        if (subsystem, name, coerced) == ("automod", "enabled", True) and (
+            not is_global and not old_value_raw
+        ):
+            from services import message_filters
+
+            await message_filters.start_without_staff(guild, actor, actor_type)
+
         # Phase 9c.2: companion ``audit.action_recorded`` event emitted
         # via the shared publisher. Best-effort; failure is logged
         # inside the helper, not propagated.

@@ -92,6 +92,11 @@ DEFAULT_EXEMPT_CHANNELS = ""
 # for every server that already uses the filters.
 DEFAULT_SKIP_STAFF = False
 
+# What a filter does with a message: "warn" (remove it and warn), "remove" or "staff"
+# (leave it and tell staff). See services.filter_actions.
+DEFAULT_ACTION = "warn"
+ACTIONS = ("warn", "remove", "staff")
+
 
 @dataclass(frozen=True)
 class AutomodPolicy:
@@ -115,6 +120,12 @@ class AutomodPolicy:
     mentions_count: int = DEFAULT_MENTIONS_COUNT
     cross_channel_spam_count: int = DEFAULT_CROSS_CHANNEL_SPAM_COUNT
     duplicate_count: int = DEFAULT_DUPLICATE_COUNT
+    spam_action: str = DEFAULT_ACTION
+    invites_action: str = DEFAULT_ACTION
+    caps_action: str = DEFAULT_ACTION
+    mentions_action: str = DEFAULT_ACTION
+    cross_channel_spam_action: str = DEFAULT_ACTION
+    duplicate_action: str = DEFAULT_ACTION
     exempt_role_ids: frozenset[int] = frozenset()
     exempt_channel_ids: frozenset[int] = frozenset()
 
@@ -245,7 +256,20 @@ async def load_policy(guild_id: int) -> AutomodPolicy:
         DEFAULT_EXEMPT_CHANNELS,
     )
 
+    actions = {
+        name: await resolve_value(guild_id, SUBSYSTEM, name, DEFAULT_ACTION)
+        for name in (
+            "spam_action",
+            "invites_action",
+            "caps_action",
+            "mentions_action",
+            "cross_channel_spam_action",
+            "duplicate_action",
+        )
+    }
+
     return AutomodPolicy(
+        **actions,
         enabled=enabled,
         spam_enabled=spam_enabled,
         invites_enabled=invites_enabled,

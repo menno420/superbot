@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T11:27:04Z",
+    "generated_at": "2026-12-27T11:28:56Z",
     "build": {
-      "commit": "25e72452c",
-      "subject": "List the two new filter settings in the settings map",
-      "committed_at": "2026-12-27T11:27:04Z"
+      "commit": "d2e0e964a",
+      "subject": "Refresh the generated lists of the bot",
+      "committed_at": "2026-12-27T11:28:56Z"
     },
     "schema_version": 1
   },
@@ -45,7 +45,7 @@
       "file": "2026-12-27-filters-per-channel.md",
       "date": "2026-12-27",
       "title": "2026-12-27 — Automatic filters per channel",
-      "status": "in-progress",
+      "status": "complete",
       "run_type": "",
       "self_initiated": false
     },
@@ -528,6 +528,12 @@
   "bot_changelog": [
     {
       "date": "2026-12-27",
+      "kind": "feature",
+      "summary": "All automatic filters are on one page now: spam, invite links, repeated messages, mass pings, capitals, blocked words and pictures. Choose for the whole server, and switch one filter on or off for one channel or category. The nearest choice counts, and a thread follows its channel. In Discord, !automod shows and changes the same.",
+      "title": "Automatic filters, with your own choice per channel"
+    },
+    {
+      "date": "2026-12-27",
       "kind": "improvement",
       "summary": "On the control panel every feature is now in one list, with one switch and its settings underneath. Before, some had two switches that could disagree, and one of them only hid the commands. When something is on but still misses a channel, it says so and Fix it takes you there. Nothing was switched on or off by this.",
       "title": "One switch for every feature"
@@ -948,20 +954,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-20-test-report-b4-setup-consistency",
-      "date": "2026-12-20",
-      "model": "opus-5",
-      "effort": "high",
-      "task_class": "runtime bugfix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-20-test-report-b2-ai-behaviour",
       "date": "2026-12-20",
@@ -3745,6 +3737,20 @@
         "ci_green_first_push": null,
         "checker_findings": null,
         "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-27-filters-per-channel",
+      "date": "2026-12-27",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": 2728,
         "reverted_within_window": null
       }
     }

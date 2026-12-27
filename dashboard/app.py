@@ -39,6 +39,7 @@ DATA_FILE = BASE_DIR / "data" / "dashboard.json"
 DEMO_FILE = BASE_DIR / "data" / "demo.json"
 CSS_FILE = BASE_DIR / "assets" / "app.css"
 CHANNELS_JS = BASE_DIR / "assets" / "channels.js"
+FILTERS_JS = BASE_DIR / "assets" / "filters.js"
 
 # The dashboard runs both as a package (`dashboard.app`, local) and as a top-level
 # module (`app:app`, Railway Root Directory = dashboard) — and the test loads
@@ -1190,6 +1191,154 @@ async def post_channel(request: Request, guild_id: str):
             "message": "Saved. It works right away.",
             "before": body.get("before"),
             "places": await _fetch_places(int(guild_id), user_id),
+        },
+    )
+
+
+@app.get("/assets/filters.js")
+def filters_script() -> FileResponse:
+    """The script of the page with the automatic filters."""
+    return FileResponse(
+        FILTERS_JS,
+        media_type="text/javascript",
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
+
+
+def _filters_page(
+    request: Request,
+    *,
+    guild: dict[str, Any],
+    authority: dict[str, Any] | None,
+    filters: dict[str, Any] | None,
+    **extra: Any,
+) -> Response:
+    """The automatic filters, the same for a real server and for the demo one."""
+    return templates.TemplateResponse(
+        request,
+        "filters.html",
+        {
+            "data": load_data(),
+            "page": "admin",
+            "guild": guild,
+            "authority": authority,
+            "filters": filters,
+            "script_version": int(FILTERS_JS.stat().st_mtime),
+            **extra,
+        },
+    )
+
+
+@app.get("/demo/filters", response_class=HTMLResponse)
+def demo_filters(request: Request):
+    """The filters of the made-up server; the page keeps changes to itself."""
+    demo = json.loads(DEMO_FILE.read_text(encoding="utf-8"))
+    return _filters_page(
+        request,
+        guild=demo["guild"],
+        authority={"guild_found": True, "member_found": True, "is_admin": True},
+        filters=demo["filters"],
+        control_configured=True,
+        csrf_token="",
+        demo=True,
+        page="demo",
+    )
+
+
+async def _fetch_filters(guild_id: int, user_id: int) -> dict[str, Any] | None:
+    """The filters and their choices as the bot has them now, or ``None``."""
+    status, body = await control_client.get(
+        "/control/filters",
+        {"guild_id": guild_id, "user_id": user_id},
+    )
+    return body if status == 200 and body.get("ok") else None
+
+
+@app.get("/admin/{guild_id}/filters", response_class=HTMLResponse)
+async def admin_filters(request: Request, guild_id: str):
+    """Which automatic filters work where in one server."""
+    session = websession.read(request)
+    user = session.get("user")
+    guild = _find_admin_guild(session, guild_id) if user else None
+    if user is None or guild is None:
+        return RedirectResponse("/admin", status_code=302)
+    authority = filters = None
+    if control_client.is_configured():
+        authority = await control_client.get_authority(int(guild_id), int(user["id"]))
+        if authority and authority.get("is_admin"):
+            filters = await _fetch_filters(int(guild_id), int(user["id"]))
+    resp = _filters_page(
+        request,
+        guild=guild,
+        authority=authority,
+        filters=filters,
+        control_configured=control_client.is_configured(),
+        csrf_token=_ensure_csrf(session),
+    )
+    websession.write(resp, session)
+    return resp
+
+
+#: What the filters page may change as a plain setting, by feature.
+_FILTER_SETTINGS = frozenset({"automod", "cleanup", "image_moderation"})
+
+
+@app.post("/admin/{guild_id}/filters")
+async def post_filters(request: Request, guild_id: str):
+    """One change on the filters page: a place, a setting or a word.
+
+    Always answers with JSON: this page needs its script. ``before`` puts a choice
+    back, and ``filters`` is how the bot sees the server after it.
+    """
+    session = websession.read(request)
+    user_id = _actor_id(request)
+    if user_id is None or _find_admin_guild(session, guild_id) is None:
+        return JSONResponse(
+            {"ok": False, "message": "You are signed out. Sign in again."},
+            status_code=403,
+        )
+    form = await _form(request)
+    refused = _edit_refused(request, session, form.get("csrf_token"))
+    if refused is not None:
+        return JSONResponse({"ok": False, "message": refused["message"]})
+    payload: dict[str, Any] = {"guild_id": int(guild_id), "user_id": user_id}
+    help_text = ""
+    if "place" in form:
+        path = "/control/filters/place"
+        scope_type, _, scope_id = form["place"].partition(":")
+        payload.update(scope_type=scope_type, scope_id=scope_id)
+        try:
+            payload["choices"] = json.loads(form.get("choices", ""))
+        except ValueError:
+            return JSONResponse(
+                {"ok": False, "message": "Not saved: reload the page and try again."},
+            )
+    elif form.get("subsystem") in _FILTER_SETTINGS:
+        path = "/control/settings"
+        payload.update({k: form.get(k, "") for k in ("subsystem", "name", "value")})
+        help_text = plain.limit(payload["subsystem"], payload["name"])
+    else:
+        path = "/control/filters/words"
+        if "strict" in form:
+            payload["strict"] = form["strict"] == "true"
+        elif "remove" in form:
+            payload["remove"] = form["remove"]
+        else:
+            payload["add"] = form.get("add", "")
+    status, body = await control_client.post(path, payload)
+    ok = status == 200 and bool(body.get("ok"))
+    if ok:
+        message = str(body.get("warning") or "") or "Saved. It works right away."
+    elif status >= 500:
+        message = "Save not confirmed. Reload and check before retrying."
+    else:
+        message = _plain_error(status, str(body.get("error") or ""), help_text)
+    return JSONResponse(
+        {
+            "ok": ok,
+            "message": message,
+            "before": body.get("before"),
+            "filters": await _fetch_filters(int(guild_id), user_id),
         },
     )
 

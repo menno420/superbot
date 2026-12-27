@@ -2,9 +2,8 @@
 
 Kept out of the cog (the F-3 thin-cog convention) so the orchestration is
 unit-testable without spinning up the full cog: :func:`process_message` takes a
-message + the bot and returns a :class:`StageResult`, calling
-:mod:`services.moderation_service` for the actual action so escalation and audit
-stay one authority.
+message + the bot and returns a :class:`StageResult`. What happens to a caught
+message is up to :mod:`services.filter_actions`, for every filter alike.
 
 Fail-open discipline (family-plan §3 rule 4): any fault in the config read or
 the detector lets the message through — automod never blocks legitimate
@@ -21,9 +20,8 @@ from core.runtime.message_pipeline import StageResult
 from services import (
     automod_config,
     automod_service,
-    filter_notice,
+    filter_actions,
     message_filters,
-    moderation_service,
 )
 
 logger = logging.getLogger("bot.cogs.automod.listener")
@@ -65,7 +63,10 @@ async def process_message(
             policy = message_filters.without_counting(policy)
         if not policy.any_rule_enabled:
             return StageResult()
-        verdict = automod_service.evaluate(message, policy)
+        # A filter that only tells staff must not keep one that removes from working.
+        verdict = None
+        for some in message_filters.removing_first(policy):
+            verdict = verdict or automod_service.evaluate(message, some)
     except Exception:  # noqa: BLE001 — fail open on a detector fault
         logger.exception("automod: evaluate failed for message=%s", message.id)
         return StageResult()
@@ -73,47 +74,14 @@ async def process_message(
     if verdict is None or await message_filters.skips_staff(guild.id, message.author):
         return StageResult()
 
-    await _act(message, verdict)
-    return StageResult(deleted=True, short_circuit=True)
-
-
-async def _act(
-    message: discord.Message,
-    verdict: automod_service.AutomodVerdict,
-) -> None:
-    """Delete the message + warn the member, then emit the domain event.
-
-    Deletion and discipline both route through ``moderation_service`` (no
-    parallel audit path); the warn carries moderation's own warn→timeout
-    escalation ladder, so automod adds no second ladder.
-    """
-    member = getattr(message, "author", None)
-
-    try:
-        if await moderation_service.auto_delete(
-            message,
-            reason=verdict.reason,
-            rule=verdict.rule,
-        ):
-            await filter_notice.tell(message, verdict.rule)
-    except discord.HTTPException as exc:
-        logger.warning("automod: auto_delete failed (%s): %s", verdict.rule, exc)
-
-    if isinstance(member, discord.Member):
-        try:
-            await moderation_service.warn(
-                member,
-                reason=f"Automod: {verdict.reason}",
-                actor_id=None,
-            )
-        except discord.Forbidden:
-            # Missing perms / hierarchy — the deletion already happened; the
-            # escalation is reported on the WarnOutcome, never raised.
-            pass
-        except Exception:  # noqa: BLE001 — a warn fault must not crash the stage
-            logger.exception("automod: warn failed for member=%s", member.id)
-
+    action = message_filters.action_of(policy, verdict.rule)
+    await filter_actions.act(
+        message, rule=verdict.rule, reason=verdict.reason, action=action
+    )
     await _emit(message, verdict)
+    if action == filter_actions.STAFF:
+        return StageResult()
+    return StageResult(deleted=True, short_circuit=True)
 
 
 async def _emit(

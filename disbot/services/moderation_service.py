@@ -693,6 +693,27 @@ async def clear_warnings(
     )
 
 
+async def flag(message: discord.Message, *, reason: str, rule: str) -> None:
+    """Tell staff about a message a filter caught, and leave it where it is.
+
+    Kept in the moderation history like a removal. The log card links to the message.
+    """
+    if message.guild is None:
+        return
+    await _record_action(
+        guild_id=message.guild.id,
+        action=f"flag:{rule}",
+        target_id=message.author.id,
+        actor_id=None,
+        reason=reason,
+        actor_type="system",
+        event_extra={
+            "channel": f"<#{message.channel.id}>",
+            "message": message.jump_url,
+        },
+    )
+
+
 async def auto_delete(
     message: discord.Message,
     *,

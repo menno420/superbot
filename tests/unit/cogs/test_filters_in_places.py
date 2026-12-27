@@ -16,7 +16,7 @@ import pytest
 from cogs.automod import listener
 from cogs.automod_cog import AutomodStage
 from core.runtime import message_pipeline
-from services import command_routing, message_filters
+from services import command_routing, message_filters, moderation_service
 from services.automod_config import AutomodPolicy
 
 INVITE = "come here discord.gg/abcdef"
@@ -46,6 +46,7 @@ def _message(content: str, channel: MagicMock, message_id: int = 555) -> MagicMo
     message.id = message_id
     message.content = content
     message.guild = MagicMock(id=1)
+    channel.send = AsyncMock()
     message.channel = channel
     message.author = MagicMock(spec=discord.Member)
     message.author.id = 200
@@ -77,8 +78,8 @@ def acted(monkeypatch):
         removed.append(message.id)
         return True
 
-    monkeypatch.setattr(listener.moderation_service, "auto_delete", auto_delete)
-    monkeypatch.setattr(listener.moderation_service, "warn", AsyncMock())
+    monkeypatch.setattr(moderation_service, "auto_delete", auto_delete)
+    monkeypatch.setattr(moderation_service, "warn", AsyncMock())
     monkeypatch.setattr(listener, "_emit", AsyncMock())
     return removed
 
@@ -249,30 +250,3 @@ def test_every_filter_that_counts_is_left_out_for_an_edit():
     assert not (
         left.spam_enabled or left.duplicate_enabled or left.cross_channel_spam_enabled
     )
-
-
-@pytest.mark.asyncio
-async def test_the_member_hears_why_and_a_burst_gets_one_line(monkeypatch, acted):
-    from services import filter_notice
-
-    filter_notice._told.clear()
-    _policy(monkeypatch, invites_enabled=True)
-    channel = _channel(100)
-    channel.send = AsyncMock()
-    for number in range(1, 4):
-        await listener.process_message(MagicMock(), _message(INVITE, channel, number))
-    assert acted == [1, 2, 3]
-    channel.send.assert_awaited_once()
-    assert "links to other Discord servers" in channel.send.await_args.args[0]
-    assert channel.send.await_args.kwargs["delete_after"] == 10
-    filter_notice._told.clear()
-
-
-def test_every_rule_has_its_reason():
-    import inspect
-    import re
-
-    from services import automod_service, filter_notice
-
-    rules = set(re.findall(r'rule="([^"]+)"', inspect.getsource(automod_service)))
-    assert rules and rules <= filter_notice.WHY.keys()

@@ -37,6 +37,12 @@
    "posts": true
   },
   {
+   "id": "110",
+   "kind": "text",
+   "name": "partners",
+   "posts": true
+  },
+  {
    "id": "106",
    "kind": "text",
    "name": "the-mine",
@@ -61,6 +67,254 @@
    "posts": true
   }
  ],
+ "filters": {
+  "choices": [
+   {
+    "filters": {
+     "invites": false
+    },
+    "id": "110",
+    "scope": "channel"
+   },
+   {
+    "filters": {
+     "caps": false
+    },
+    "id": "103",
+    "scope": "channel"
+   }
+  ],
+  "filters": [
+   {
+    "about": "Links to other Discord servers.",
+    "action": "warn",
+    "action_setting": "invites_action",
+    "emoji": "🔗",
+    "feature": "automod",
+    "key": "invites",
+    "name": "Invite links",
+    "numbers": {},
+    "on": true,
+    "setting": "invites_enabled"
+   },
+   {
+    "about": "{spam_count} or more messages in {spam_window_seconds} seconds.",
+    "action": "warn",
+    "action_setting": "spam_action",
+    "emoji": "💬",
+    "feature": "automod",
+    "key": "spam",
+    "name": "Spam",
+    "numbers": {
+     "spam_count": 5,
+     "spam_window_seconds": 7
+    },
+    "on": true,
+    "setting": "spam_enabled"
+   },
+   {
+    "about": "The same message {duplicate_count} times in {spam_window_seconds} seconds.",
+    "action": "warn",
+    "action_setting": "duplicate_action",
+    "emoji": "🔁",
+    "feature": "automod",
+    "key": "duplicate",
+    "name": "Repeated messages",
+    "numbers": {
+     "duplicate_count": 3
+    },
+    "on": true,
+    "setting": "duplicate_enabled"
+   },
+   {
+    "about": "{cross_channel_spam_count} or more messages in different channels in {spam_window_seconds} seconds.",
+    "action": "warn",
+    "action_setting": "cross_channel_spam_action",
+    "emoji": "🌐",
+    "feature": "automod",
+    "key": "cross_channel",
+    "name": "Spam across channels",
+    "numbers": {
+     "cross_channel_spam_count": 4
+    },
+    "on": false,
+    "setting": "cross_channel_spam_enabled"
+   },
+   {
+    "about": "{mentions_count} or more mentions in one message.",
+    "action": "warn",
+    "action_setting": "mentions_action",
+    "emoji": "📣",
+    "feature": "automod",
+    "key": "mentions",
+    "name": "Mass pings",
+    "numbers": {
+     "mentions_count": 4
+    },
+    "on": true,
+    "setting": "mentions_enabled"
+   },
+   {
+    "about": "{caps_percent}% or more of a message in CAPITALS.",
+    "action": "warn",
+    "action_setting": "caps_action",
+    "emoji": "🔠",
+    "feature": "automod",
+    "key": "caps",
+    "name": "Caps",
+    "numbers": {
+     "caps_percent": 70
+    },
+    "on": true,
+    "setting": "caps_enabled"
+   },
+   {
+    "about": "Messages with a word from your list.",
+    "action": "remove",
+    "action_setting": "words_action",
+    "emoji": "🚫",
+    "feature": "cleanup",
+    "key": "words",
+    "name": "Blocked words",
+    "numbers": {},
+    "on": true,
+    "setting": "words_enabled"
+   },
+   {
+    "about": "Pictures are sent to OpenAI to be checked.",
+    "action": "warn",
+    "action_setting": null,
+    "emoji": "🖼️",
+    "feature": "image_moderation",
+    "key": "pictures",
+    "name": "Pictures",
+    "numbers": {},
+    "on": false,
+    "setting": "enabled"
+   }
+  ],
+  "main": true,
+  "picture_kinds": {
+   "harassment_enabled": false,
+   "hate_enabled": true,
+   "sexual_enabled": true,
+   "threshold_percent": 80,
+   "violence_enabled": true
+  },
+  "places": [
+   {
+    "channels": [
+     {
+      "id": "100",
+      "kind": "text",
+      "name": "rules",
+      "removes": true
+     },
+     {
+      "id": "101",
+      "kind": "text",
+      "name": "general",
+      "removes": true
+     },
+     {
+      "id": "102",
+      "kind": "text",
+      "name": "welcome",
+      "removes": true
+     },
+     {
+      "id": "103",
+      "kind": "text",
+      "name": "memes",
+      "removes": true
+     },
+     {
+      "id": "104",
+      "kind": "text",
+      "name": "staff-room",
+      "removes": true
+     },
+     {
+      "id": "105",
+      "kind": "voice",
+      "name": "Member count",
+      "removes": true
+     },
+     {
+      "id": "110",
+      "kind": "text",
+      "name": "partners",
+      "removes": true
+     }
+    ],
+    "id": null,
+    "name": null
+   },
+   {
+    "channels": [
+     {
+      "id": "106",
+      "kind": "text",
+      "name": "the-mine",
+      "removes": true
+     },
+     {
+      "id": "107",
+      "kind": "text",
+      "name": "the-wilds",
+      "removes": true
+     },
+     {
+      "id": "108",
+      "kind": "text",
+      "name": "the-arena",
+      "removes": true
+     },
+     {
+      "id": "109",
+      "kind": "text",
+      "name": "bloons",
+      "removes": true
+     }
+    ],
+    "id": "300",
+    "name": "Games"
+   }
+  ],
+  "roles": [
+   {
+    "id": "203",
+    "name": "Admin"
+   },
+   {
+    "id": "202",
+    "name": "Moderator"
+   },
+   {
+    "id": "201",
+    "name": "Regular"
+   },
+   {
+    "id": "200",
+    "name": "Member"
+   }
+  ],
+  "skip_roles": {
+   "automod": [],
+   "image_moderation": []
+  },
+  "skip_staff": true,
+  "skipped": {
+   "automod": [],
+   "image_moderation": []
+  },
+  "staff_log": false,
+  "strict": false,
+  "words": [
+   "badword",
+   "scam*"
+  ]
+ },
  "guild": {
   "id": "demo",
   "name": "Treehouse",
@@ -1054,6 +1308,12 @@
       "kind": "voice",
       "name": "Member count",
       "quiet": null
+     },
+     {
+      "id": "110",
+      "kind": "text",
+      "name": "partners",
+      "quiet": null
      }
     ],
     "id": null,
@@ -1579,10 +1839,10 @@
     "hint": "Delete + warn on messages that are mostly uppercase (shouting).",
     "input_hint": "",
     "name": "caps_enabled",
-    "provenance": "default",
+    "provenance": "legacy_kv",
     "settings_key": "automod_caps_enabled",
     "valid": true,
-    "value": false,
+    "value": true,
     "value_type": "bool"
    },
    {
@@ -1592,10 +1852,10 @@
     "hint": "Delete + warn on messages with too many @mentions (mass-ping).",
     "input_hint": "",
     "name": "mentions_enabled",
-    "provenance": "default",
+    "provenance": "legacy_kv",
     "settings_key": "automod_mentions_enabled",
     "valid": true,
-    "value": false,
+    "value": true,
     "value_type": "bool"
    },
    {
@@ -1618,10 +1878,10 @@
     "hint": "Delete + warn when the same message (any channel) repeats too many times — distinct from the spam rule, which is rate-only and doesn't look at what was actually said.",
     "input_hint": "",
     "name": "duplicate_enabled",
-    "provenance": "default",
+    "provenance": "legacy_kv",
     "settings_key": "automod_duplicate_enabled",
     "valid": true,
-    "value": false,
+    "value": true,
     "value_type": "bool"
    },
    {
@@ -1703,16 +1963,118 @@
     "value_type": "int"
    },
    {
+    "allowed_values": [
+     "warn",
+     "remove",
+     "staff"
+    ],
+    "capability_required": "moderation.settings.configure",
+    "default": "warn",
+    "hint": "What the spam filter does: remove and warn, only remove, or only tell staff.",
+    "input_hint": "",
+    "name": "spam_action",
+    "provenance": "default",
+    "settings_key": "automod_spam_action",
+    "valid": true,
+    "value": "warn",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [
+     "warn",
+     "remove",
+     "staff"
+    ],
+    "capability_required": "moderation.settings.configure",
+    "default": "warn",
+    "hint": "What the invite link filter does: remove and warn, only remove, or only tell staff.",
+    "input_hint": "",
+    "name": "invites_action",
+    "provenance": "default",
+    "settings_key": "automod_invites_action",
+    "valid": true,
+    "value": "warn",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [
+     "warn",
+     "remove",
+     "staff"
+    ],
+    "capability_required": "moderation.settings.configure",
+    "default": "warn",
+    "hint": "What the capitals filter does: remove and warn, only remove, or only tell staff.",
+    "input_hint": "",
+    "name": "caps_action",
+    "provenance": "default",
+    "settings_key": "automod_caps_action",
+    "valid": true,
+    "value": "warn",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [
+     "warn",
+     "remove",
+     "staff"
+    ],
+    "capability_required": "moderation.settings.configure",
+    "default": "warn",
+    "hint": "What the mass ping filter does: remove and warn, only remove, or only tell staff.",
+    "input_hint": "",
+    "name": "mentions_action",
+    "provenance": "default",
+    "settings_key": "automod_mentions_action",
+    "valid": true,
+    "value": "warn",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [
+     "warn",
+     "remove",
+     "staff"
+    ],
+    "capability_required": "moderation.settings.configure",
+    "default": "warn",
+    "hint": "What the filter for spam across channels does: remove and warn, only remove, or only tell staff.",
+    "input_hint": "",
+    "name": "cross_channel_spam_action",
+    "provenance": "default",
+    "settings_key": "automod_cross_channel_spam_action",
+    "valid": true,
+    "value": "warn",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [
+     "warn",
+     "remove",
+     "staff"
+    ],
+    "capability_required": "moderation.settings.configure",
+    "default": "warn",
+    "hint": "What the filter for repeated messages does: remove and warn, only remove, or only tell staff.",
+    "input_hint": "",
+    "name": "duplicate_action",
+    "provenance": "default",
+    "settings_key": "automod_duplicate_action",
+    "valid": true,
+    "value": "warn",
+    "value_type": "str"
+   },
+   {
     "allowed_values": [],
     "capability_required": "moderation.settings.configure",
     "default": false,
     "hint": "Leave staff alone: no automatic filter, blocked words and pictures included, removes what a moderator or administrator writes.",
     "input_hint": "",
     "name": "skip_staff",
-    "provenance": "default",
+    "provenance": "legacy_kv",
     "settings_key": "automod_skip_staff",
     "valid": true,
-    "value": false,
+    "value": true,
     "value_type": "bool"
    },
    {
@@ -1732,7 +2094,7 @@
     "allowed_values": [],
     "capability_required": "moderation.settings.configure",
     "default": "",
-    "hint": "Comma-separated channel ids automod never touches (announcements, memes, …).  Leave empty for none.",
+    "hint": "Comma-separated channel ids automod never touches (announcements, memes, …).  Leave empty for none.  To leave out one filter instead of all, use !automod.",
     "input_hint": "",
     "name": "exempt_channels",
     "provenance": "default",
@@ -1770,6 +2132,23 @@
     "valid": true,
     "value": true,
     "value_type": "bool"
+   },
+   {
+    "allowed_values": [
+     "warn",
+     "remove",
+     "staff"
+    ],
+    "capability_required": "cleanup.policy.configure",
+    "default": "remove",
+    "hint": "What happens to a blocked word: remove and warn, only remove, or only tell staff.",
+    "input_hint": "",
+    "name": "words_action",
+    "provenance": "default",
+    "settings_key": "cleanup_words_action",
+    "valid": true,
+    "value": "remove",
+    "value_type": "str"
    },
    {
     "allowed_values": [],

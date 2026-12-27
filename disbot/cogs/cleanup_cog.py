@@ -131,6 +131,8 @@ class Cleanup(commands.Cog):
         self._word_cache: dict[int, list[str]] = {}
         self._pattern_cache: dict[int, list] = {}
         self._strict_cache: dict[int, bool] = {}
+        # Which state of the list the caches hold: the website changes it too.
+        self._word_version: dict[int, int] = {}
 
         self.command_prefixes = ["?", "!"]
         self.command_pattern = re.compile(
@@ -151,13 +153,17 @@ class Cleanup(commands.Cog):
         message_pipeline.unregister(CLEANUP_STAGE_NAME)
 
     async def _load_guild(self, guild_id: int) -> None:
+        self._word_version[guild_id] = prohibited_words_service.version(guild_id)
         words = await db.get_prohibited_words(guild_id)
         self._word_cache[guild_id] = words
         self._pattern_cache[guild_id] = [compile_word_pattern(w) for w in words]
         self._strict_cache[guild_id] = await db.get_wordfilter_strict(guild_id)
 
     async def _get_patterns(self, guild_id: int) -> list:
-        if guild_id not in self._pattern_cache:
+        if guild_id not in self._pattern_cache or (
+            self._word_version.get(guild_id, 0)
+            != prohibited_words_service.version(guild_id)
+        ):
             await self._load_guild(guild_id)
         return self._pattern_cache[guild_id]
 
@@ -291,7 +297,7 @@ class Cleanup(commands.Cog):
                 return False
             if await message_filters.skips_staff(guild_id, message.author):
                 return False
-            return await word_filter.delete_prohibited(message)
+            return await word_filter.act(message)
         return False
 
     @commands.Cog.listener()
@@ -546,8 +552,7 @@ class Cleanup(commands.Cog):
         """Prohibited-words panel for Settings (``domain_openers`` via get_cog)."""
         from core.runtime.interaction_helpers import help_ctx_shim
 
-        if interaction.guild_id not in self._word_cache:
-            await self._load_guild(interaction.guild_id)
+        await self._load_guild(interaction.guild_id)
         view = _WordMenuView(help_ctx_shim(interaction), self)  # type: ignore[arg-type]
         return view.build_embed(), view
 

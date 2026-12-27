@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T11:27:04Z",
+    "generated_at": "2026-12-27T11:28:56Z",
     "build": {
-      "commit": "25e72452c",
-      "subject": "List the two new filter settings in the settings map",
-      "committed_at": "2026-12-27T11:27:04Z"
+      "commit": "d2e0e964a",
+      "subject": "Refresh the generated lists of the bot",
+      "committed_at": "2026-12-27T11:28:56Z"
     },
     "schema_version": 1,
     "counts": {
@@ -17,12 +17,12 @@
       "env_vars": 49,
       "cogs": 60,
       "commands": 552,
-      "setting_keys": 149,
+      "setting_keys": 156,
       "setting_domains": 26,
-      "typed_settings": 127,
+      "typed_settings": 134,
       "visible_subsystems": 48,
       "synonyms": 90,
-      "bot_changelog": 70
+      "bot_changelog": 71
     }
   },
   "catalogue": [
@@ -4012,7 +4012,7 @@
       "file": "2026-12-27-filters-per-channel.md",
       "date": "2026-12-27",
       "title": "2026-12-27 — Automatic filters per channel",
-      "status": "in-progress",
+      "status": "complete",
       "run_type": "",
       "self_initiated": false
     },
@@ -4458,6 +4458,29 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-27",
+      "title": "Automatic filters, with your own choice per channel",
+      "kind": "feature",
+      "audience": "staff",
+      "where": [
+        "bot",
+        "website"
+      ],
+      "features": [
+        "automod",
+        "image_moderation",
+        "cleanup"
+      ],
+      "summary": "All automatic filters are on one page now: spam, invite links, repeated messages, mass pings, capitals, blocked words and pictures. Choose for the whole server, and switch one filter on or off for one channel or category. The nearest choice counts, and a thread follows its channel. In Discord, !automod shows and changes the same.",
+      "points": [
+        "Choose what each filter does: remove and warn, remove only, or only tell staff.",
+        "An edited message is looked at again, so a link can not be edited in.",
+        "A member sees for a few seconds why a message was removed.",
+        "Staff can be left alone. That is on for servers that start using the filters now; it changed nothing for others.",
+        "A thread in a channel the filters skip is skipped too."
+      ]
+    },
     {
       "date": "2026-12-27",
       "title": "One switch for every feature",
@@ -5464,20 +5487,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-20-test-report-b4-setup-consistency",
-      "date": "2026-12-20",
-      "model": "opus-5",
-      "effort": "high",
-      "task_class": "runtime bugfix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-20-test-report-b2-ai-behaviour",
       "date": "2026-12-20",
@@ -8263,6 +8272,20 @@
         "merged_pr": null,
         "reverted_within_window": null
       }
+    },
+    {
+      "session": "2026-12-27-filters-per-channel",
+      "date": "2026-12-27",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": 2728,
+        "reverted_within_window": null
+      }
     }
   ],
   "env_usage": [
@@ -8852,7 +8875,7 @@
       "usages": [
         {
           "file": "disbot/control_api.py",
-          "line": 115,
+          "line": 119,
           "layer": "control_api",
           "has_default": true
         }
@@ -10802,7 +10825,7 @@
           "parent": null,
           "access": "manage_guild",
           "aliases": [],
-          "brief": "Show the current automod policy for this server.",
+          "brief": "See and choose which automatic filters work in each channel.",
           "classification": "primary_entrypoint",
           "has_panel": false,
           "button_backed": false
@@ -16820,7 +16843,7 @@
           "constant": "AUTOMOD_EXEMPT_CHANNELS",
           "key": "automod_exempt_channels",
           "type": "str",
-          "hint": "Comma-separated channel ids automod never touches (announcements, memes, …).  Leave empty for none.",
+          "hint": "Comma-separated channel ids automod never touches (announcements, memes, …).  Leave empty for none.  To leave out one filter instead of all, use !automod.",
           "allowed_values": [],
           "default": ""
         },
@@ -16831,6 +16854,54 @@
           "hint": "Leave staff alone: no automatic filter, blocked words and pictures included, removes what a moderator or administrator writes.",
           "allowed_values": [],
           "default": false
+        },
+        {
+          "constant": "AUTOMOD_SPAM_ACTION",
+          "key": "automod_spam_action",
+          "type": "str",
+          "hint": "What the spam filter does: remove and warn, only remove, or only tell staff.",
+          "allowed_values": [],
+          "default": "warn"
+        },
+        {
+          "constant": "AUTOMOD_INVITES_ACTION",
+          "key": "automod_invites_action",
+          "type": "str",
+          "hint": "What the invite link filter does: remove and warn, only remove, or only tell staff.",
+          "allowed_values": [],
+          "default": "warn"
+        },
+        {
+          "constant": "AUTOMOD_CAPS_ACTION",
+          "key": "automod_caps_action",
+          "type": "str",
+          "hint": "What the capitals filter does: remove and warn, only remove, or only tell staff.",
+          "allowed_values": [],
+          "default": "warn"
+        },
+        {
+          "constant": "AUTOMOD_MENTIONS_ACTION",
+          "key": "automod_mentions_action",
+          "type": "str",
+          "hint": "What the mass ping filter does: remove and warn, only remove, or only tell staff.",
+          "allowed_values": [],
+          "default": "warn"
+        },
+        {
+          "constant": "AUTOMOD_CROSS_CHANNEL_SPAM_ACTION",
+          "key": "automod_cross_channel_spam_action",
+          "type": "str",
+          "hint": "What the filter for spam across channels does: remove and warn, only remove, or only tell staff.",
+          "allowed_values": [],
+          "default": "warn"
+        },
+        {
+          "constant": "AUTOMOD_DUPLICATE_ACTION",
+          "key": "automod_duplicate_action",
+          "type": "str",
+          "hint": "What the filter for repeated messages does: remove and warn, only remove, or only tell staff.",
+          "allowed_values": [],
+          "default": "warn"
         }
       ]
     },
@@ -16889,6 +16960,14 @@
           "hint": "Remove messages with a word from the blocked list.",
           "allowed_values": [],
           "default": true
+        },
+        {
+          "constant": "CLEANUP_WORDS_ACTION",
+          "key": "cleanup_words_action",
+          "type": "str",
+          "hint": "What happens to a blocked word: remove and warn, only remove, or only tell staff.",
+          "allowed_values": [],
+          "default": "remove"
         }
       ]
     },

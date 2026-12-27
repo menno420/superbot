@@ -44,22 +44,108 @@ class Filter:
     key: str
     feature: str
     setting: str
+    emoji: str
+    name: str
+    #: What it catches; the names in braces are settings of the same feature.
+    about: str
+    #: The rule in the moderation history.
+    rule: str
+    numbers: tuple[str, ...] = ()
     #: Looks at more than one message, so an edit does not count for it.
     counts: bool = False
 
+    @property
+    def action(self) -> str:
+        """The setting that says what it does."""
+        return self.setting.replace("_enabled", "_action")
+
 
 FILTERS: tuple[Filter, ...] = (
-    Filter("invites", "automod", "invites_enabled"),
-    Filter("spam", "automod", "spam_enabled", counts=True),
-    Filter("duplicate", "automod", "duplicate_enabled", counts=True),
-    Filter("cross_channel", "automod", "cross_channel_spam_enabled", counts=True),
-    Filter("mentions", "automod", "mentions_enabled"),
-    Filter("caps", "automod", "caps_enabled"),
-    Filter("words", "cleanup", "words_enabled"),
-    Filter("pictures", "image_moderation", "enabled"),
+    Filter(
+        "invites",
+        "automod",
+        "invites_enabled",
+        "🔗",
+        "Invite links",
+        "Links to other Discord servers.",
+        "automod.invite_link",
+    ),
+    Filter(
+        "spam",
+        "automod",
+        "spam_enabled",
+        "💬",
+        "Spam",
+        "{spam_count} or more messages in {spam_window_seconds} seconds.",
+        "automod.spam",
+        ("spam_count", "spam_window_seconds"),
+        counts=True,
+    ),
+    Filter(
+        "duplicate",
+        "automod",
+        "duplicate_enabled",
+        "🔁",
+        "Repeated messages",
+        "The same message {duplicate_count} times in {spam_window_seconds} seconds.",
+        "automod.duplicate",
+        ("duplicate_count",),
+        counts=True,
+    ),
+    Filter(
+        "cross_channel",
+        "automod",
+        "cross_channel_spam_enabled",
+        "🌐",
+        "Spam across channels",
+        "{cross_channel_spam_count} or more messages in different channels in "
+        "{spam_window_seconds} seconds.",
+        "automod.cross_channel_spam",
+        ("cross_channel_spam_count",),
+        counts=True,
+    ),
+    Filter(
+        "mentions",
+        "automod",
+        "mentions_enabled",
+        "📣",
+        "Mass pings",
+        "{mentions_count} or more mentions in one message.",
+        "automod.mass_mentions",
+        ("mentions_count",),
+    ),
+    Filter(
+        "caps",
+        "automod",
+        "caps_enabled",
+        "🔠",
+        "Caps",
+        "{caps_percent}% or more of a message in CAPITALS.",
+        "automod.caps",
+        ("caps_percent",),
+    ),
+    Filter(
+        "words",
+        "cleanup",
+        "words_enabled",
+        "🚫",
+        "Blocked words",
+        "Messages with a word from your list.",
+        "cleanup.prohibited_words",
+    ),
+    Filter(
+        "pictures",
+        "image_moderation",
+        "enabled",
+        "🖼️",
+        "Pictures",
+        "Pictures are sent to OpenAI to be checked.",
+        "image_moderation",
+    ),
 )
 BY_KEY: Mapping[str, Filter] = {f.key: f for f in FILTERS}
 _AUTOMOD = tuple(f for f in FILTERS if f.feature == "automod")
+_ACTION_OF_RULE = {f.rule: f.action for f in _AUTOMOD}
 
 
 @dataclass(frozen=True)
@@ -68,6 +154,11 @@ class Decision:
 
     on: bool
     source: Source
+
+
+def about(f: Filter, numbers: Any) -> str:
+    """What *f* catches, in one sentence, with the numbers of a server's policy."""
+    return f.about.format_map(vars(numbers))
 
 
 def decide(
@@ -137,6 +228,30 @@ async def automod_in(
     )
 
 
+def action_of(policy: AutomodPolicy, rule: str) -> str:
+    """What the filter behind *rule* does in this server."""
+    return str(getattr(policy, _ACTION_OF_RULE.get(rule, ""), "warn"))
+
+
+def removing_first(policy: AutomodPolicy) -> tuple[AutomodPolicy, ...]:
+    """*policy* in two: the filters that remove, then those that only tell staff.
+
+    No filter is in both, so nothing is counted twice.
+    """
+    told = {
+        f.setting
+        for f in _AUTOMOD
+        if getattr(policy, f.action) == "staff" and getattr(policy, f.setting)
+    }
+    if not told:
+        return (policy,)
+    removes = dataclasses.replace(policy, **dict.fromkeys(told, False))
+    tells = dataclasses.replace(
+        policy, **{f.setting: False for f in _AUTOMOD if f.setting not in told}
+    )
+    return (removes, tells)
+
+
 def without_counting(policy: AutomodPolicy) -> AutomodPolicy:
     """*policy* for an edited message: it was already counted when it was sent."""
     return dataclasses.replace(
@@ -193,6 +308,114 @@ async def skips_staff(guild_id: int, member: Any) -> bool:
     except Exception:  # noqa: BLE001 — unreadable: staff are filtered like everybody
         logger.warning("filters: staff choice of guild %s unreadable", guild_id)
         return False
+
+
+async def start_without_staff(guild: Any, actor: Any, actor_type: str) -> None:
+    """A server that starts with the filters now does not have its staff filtered.
+
+    Called when the message filters are switched on for the first time ever. A server
+    that already used blocked words or pictures keeps what it had. Never raises.
+    """
+    from services.settings_mutation import SettingsMutationPipeline
+    from services.settings_resolution import resolve_setting
+    from utils import db
+
+    try:
+        known = await resolve_setting(guild.id, "automod", "skip_staff")
+        if known is None or known.provenance != "default":
+            return
+        if await db.get_prohibited_words(guild.id):
+            return
+        pictures = await resolve_setting(guild.id, "image_moderation", "enabled")
+        if pictures is not None and pictures.provenance != "default":
+            return
+        await SettingsMutationPipeline().set_value(
+            guild, "automod", "skip_staff", True, actor, actor_type=actor_type
+        )
+    except Exception:  # noqa: BLE001 — the switch itself is saved already
+        logger.exception("filters: staff default not saved for guild %s", guild.id)
+
+
+async def idle_channels(guild: Any, policy: AutomodPolicy) -> frozenset[int]:
+    """The text channels where no message filter works."""
+    found = set()
+    for channel in guild.text_channels:
+        if not (await automod_in(guild.id, channel, policy)).any_rule_enabled:
+            found.add(channel.id)
+    return frozenset(found)
+
+
+async def server_state(guild: Any) -> dict[str, Any]:
+    """Everything the website and the panel in Discord show about the filters.
+
+    Ids are text: a browser rounds numbers this large.
+    """
+    from services import automod_config, image_moderation_config, server_logging
+    from services.settings_resolution import resolve_value
+    from utils import db
+
+    policy = await automod_config.load_policy(guild.id)
+    pictures = await image_moderation_config.load_policy(guild.id)
+    rules = await command_routing.get_filter_rules(guild.id)
+    words_on = await resolve_value(guild.id, "cleanup", "words_enabled", True)
+    words_do = await resolve_value(guild.id, "cleanup", "words_action", "remove")
+    on = {"words": words_on, "pictures": pictures.enabled}
+    does = {"words": words_do, "pictures": "warn"}
+    staff_log = await server_logging.is_enabled(guild.id) and (
+        await server_logging.resolve_log_channel(guild, "mod") is not None
+    )
+    return {
+        "main": policy.enabled,
+        "filters": [
+            {
+                "key": f.key,
+                "feature": f.feature,
+                "setting": f.setting,
+                "emoji": f.emoji,
+                "name": f.name,
+                "about": f.about,
+                "on": bool(on.get(f.key, getattr(policy, f.setting, False))),
+                "action": does.get(f.key) or getattr(policy, f.action),
+                "action_setting": None if f.key == "pictures" else f.action,
+                "numbers": {name: getattr(policy, name) for name in f.numbers},
+            }
+            for f in FILTERS
+        ],
+        "choices": [
+            {
+                "scope": scope,
+                "id": str(place),
+                "filters": {
+                    name.removeprefix(FILTER_PREFIX): on_here
+                    for name, on_here in chosen.items()
+                    if name.removeprefix(FILTER_PREFIX) in BY_KEY
+                },
+            }
+            for (scope, place), chosen in rules.items()
+        ],
+        "skipped": {
+            "automod": sorted(str(i) for i in policy.exempt_channel_ids),
+            "image_moderation": sorted(str(i) for i in pictures.exempt_channel_ids),
+        },
+        "skip_roles": {
+            "automod": sorted(str(i) for i in policy.exempt_role_ids),
+            "image_moderation": sorted(str(i) for i in pictures.exempt_role_ids),
+        },
+        "skip_staff": await resolve_value(guild.id, "automod", "skip_staff", False),
+        "words": sorted(await db.get_prohibited_words(guild.id)),
+        "strict": await db.get_wordfilter_strict(guild.id),
+        "picture_kinds": {
+            name: getattr(pictures, name)
+            for name in (
+                "sexual_enabled",
+                "violence_enabled",
+                "hate_enabled",
+                "harassment_enabled",
+                "threshold_percent",
+            )
+        },
+        "staff_log": staff_log,
+    }
 
 
 async def choose(
@@ -262,11 +485,17 @@ __all__ = [
     "FILTERS",
     "Decision",
     "Filter",
+    "about",
+    "action_of",
     "automod_in",
     "choose",
     "decide",
+    "idle_channels",
     "pictures_work_in",
+    "removing_first",
+    "server_state",
     "skips_staff",
+    "start_without_staff",
     "without_counting",
     "words_work_in",
 ]

@@ -247,6 +247,8 @@ def _action_words(action: str) -> str:
     root, _, rule = action.partition(":")
     if root == "auto_delete":
         return f"🗑️ Message removed ({_RULE_WORDS.get(rule, 'automatic rule')})"
+    if root == "flag":
+        return f"🚩 Reported to staff ({_RULE_WORDS.get(rule, 'automatic rule')})"
     return _ACTION_WORDS.get(root, root.replace("_", " ").capitalize())
 
 

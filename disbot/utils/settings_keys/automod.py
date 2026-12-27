@@ -41,3 +41,11 @@ AUTOMOD_EXEMPT_CHANNELS = "automod_exempt_channels"
 
 # Whether all automatic filters, blocked words and pictures too, leave staff alone.
 AUTOMOD_SKIP_STAFF = "automod_skip_staff"
+
+# What each filter does: "warn" (remove and warn), "remove" or "staff" (only tell staff).
+AUTOMOD_SPAM_ACTION = "automod_spam_action"
+AUTOMOD_INVITES_ACTION = "automod_invites_action"
+AUTOMOD_CAPS_ACTION = "automod_caps_action"
+AUTOMOD_MENTIONS_ACTION = "automod_mentions_action"
+AUTOMOD_CROSS_CHANNEL_SPAM_ACTION = "automod_cross_channel_spam_action"
+AUTOMOD_DUPLICATE_ACTION = "automod_duplicate_action"

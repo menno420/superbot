@@ -36,6 +36,9 @@ Endpoints:
 * ``POST /control/help/reset``           — front ``help_overlay_mutation.reset_guild_overlay``.
 * ``GET  /control/routing/places``       — every channel with its choices, and the ready-made types.
 * ``POST /control/routing/place``        — front ``command_routing.set_place`` (admin-gated here).
+* ``GET  /control/filters``              — the automatic filters: the server, every channel, the words.
+* ``POST /control/filters/place``        — front ``message_filters.choose`` (admin-gated here).
+* ``POST /control/filters/words``        — front ``prohibited_words_service`` (admin-gated here).
 * ``POST /control/ai/place``             — front ``ai_policy_mutation.set_channel_policy`` / ``set_category_policy``.
 * ``POST /control/routing``              — front ``command_routing.set_policy`` (admin-gated here,
   since that seam does not self-authorize — its in-bot caller does).
@@ -54,6 +57,7 @@ import json
 import logging
 import os
 import time
+from types import SimpleNamespace
 from typing import Any
 
 from aiohttp import web
@@ -713,6 +717,117 @@ async def _routing_place_handler(request: web.Request) -> web.Response:
     )
 
 
+async def _filters_state(guild: Any) -> dict[str, Any]:
+    """What the filters page shows: the filters, the channels, and the roles."""
+    from core.runtime.command_access import AccessMode
+    from core.runtime.guild_resources import resolve_channel
+    from services import message_filters
+
+    # Whether commands are allowed somewhere says nothing about a filter.
+    everywhere = SimpleNamespace(mode=AccessMode.ALL_CHANNELS.value)
+    places = _guild_places(guild, everywhere)
+    for group in places:
+        for channel in group["channels"]:
+            found = resolve_channel(guild, channel_id=int(channel["id"]), kind="any")
+            may = found.permissions_for(guild.me) if found is not None else None
+            channel.pop("quiet")
+            channel["removes"] = bool(may and may.view_channel and may.manage_messages)
+    return {
+        **await message_filters.server_state(guild),
+        "places": places,
+        "roles": _guild_choices(guild)["roles"],
+    }
+
+
+async def _filters_get_handler(request: web.Request) -> web.Response:
+    """``GET /control/filters?guild_id=&user_id=`` → the filters page."""
+    try:
+        guild, member = await _authed_read_context(request)
+        if not _is_admin(member):
+            raise _ControlError(403, "reading the filters requires administrator")
+    except _ControlError as err:
+        return _json_response({"error": err.message}, status=err.status)
+    try:
+        return _json_response({"ok": True, **await _filters_state(guild)})
+    except Exception as exc:  # noqa: BLE001
+        return _seam_error_or_500(exc, "filters_read")
+
+
+async def _filters_place_handler(request: web.Request) -> web.Response:
+    """``POST /control/filters/place`` → ``message_filters.choose``.
+
+    Body: ``{guild_id, user_id, scope_type, scope_id, choices}`` with ``choices`` as
+    ``{filter: true | false | null}``. ``before`` in the answer puts it back.
+    """
+    from services import message_filters
+
+    try:
+        guild, member, body = await _authed_write_context(request)
+        if not _is_admin(member):
+            raise _ControlError(403, "choosing filters requires administrator")
+        scope_type, scope_id = _place_of_body(guild, body)
+        choices = body.get("choices")
+        if not isinstance(choices, dict) or not choices:
+            raise _ControlError(400, "choices is required")
+        for key, on in choices.items():
+            if key not in message_filters.BY_KEY:
+                raise _ControlError(400, "there is no such filter")
+            if on is not None and not isinstance(on, bool):
+                raise _ControlError(400, "a choice is true, false or null")
+    except _ControlError as err:
+        return _json_response({"error": err.message}, status=err.status)
+    try:
+        before, warning = await message_filters.choose(
+            guild, member, scope_type=scope_type, scope_id=scope_id, choices=choices
+        )
+    except Exception as exc:  # noqa: BLE001 - mapped by _seam_error_or_500
+        return _seam_error_or_500(exc, "filters_place")
+    return _json_response({"ok": True, "before": before, "warning": warning})
+
+
+async def _filters_words_handler(request: web.Request) -> web.Response:
+    """``POST /control/filters/words`` → ``prohibited_words_service``.
+
+    Body: ``{guild_id, user_id}`` with one of ``add``, ``remove`` or ``strict``.
+    """
+    from services import prohibited_words_service as words
+
+    try:
+        guild, member, body = await _authed_write_context(request)
+        if not _is_admin(member):
+            raise _ControlError(403, "changing the word list requires administrator")
+        change = next((k for k in ("add", "remove", "strict") if k in body), None)
+        value = body.get(change or "")
+        if change == "strict":
+            if not isinstance(value, bool):
+                raise _ControlError(400, "strict must be a boolean")
+        elif not isinstance(value, str) or not value.strip():
+            raise _ControlError(400, "type a word first")
+        elif len(value.strip()) > 100:
+            raise _ControlError(400, "a word has at most 100 letters")
+    except _ControlError as err:
+        return _json_response({"error": err.message}, status=err.status)
+    try:
+        if change == "strict":
+            await words.set_wordfilter_strict(guild.id, value, actor_id=member.id)
+            return _json_response({"ok": True})
+        word = str(value).strip().lower()
+        save = (
+            words.add_prohibited_word
+            if change == "add"
+            else words.remove_prohibited_word
+        )
+        done = await save(guild.id, word, actor_id=member.id)
+    except words.WordTooBroadError as exc:
+        return _json_response({"error": str(exc)}, status=400)
+    except Exception as exc:  # noqa: BLE001 - mapped by _seam_error_or_500
+        return _seam_error_or_500(exc, "filters_words")
+    if not done:
+        there = "already on" if change == "add" else "not on"
+        return _json_response({"error": f"that word is {there} the list"}, status=400)
+    return _json_response({"ok": True})
+
+
 async def _ai_place_handler(request: web.Request) -> web.Response:
     """``POST /control/ai/place`` → where the AI answers, for one place.
 
@@ -1240,6 +1355,7 @@ def register_control_routes(app: web.Application, bot: Any) -> bool:
     app.router.add_get("/control/help/catalogue", _help_catalogue_handler)
     app.router.add_get("/control/routing", _routing_get_handler)
     app.router.add_get("/control/routing/places", _routing_places_handler)
+    app.router.add_get("/control/filters", _filters_get_handler)
     # Manifest spine PR3 — the typed command/panel manifests (global, token-only).
     app.router.add_get("/control/manifest", _manifest_handler)
     app.router.add_post("/control/settings", _settings_set_handler)
@@ -1250,6 +1366,8 @@ def register_control_routes(app: web.Application, bot: Any) -> bool:
     app.router.add_post("/control/routing", _routing_set_handler)
     app.router.add_post("/control/feature", _feature_switch_handler)
     app.router.add_post("/control/routing/place", _routing_place_handler)
+    app.router.add_post("/control/filters/place", _filters_place_handler)
+    app.router.add_post("/control/filters/words", _filters_words_handler)
     app.router.add_post("/control/ai/place", _ai_place_handler)
     logger.info(
         "control_api: enabled — ping, authority, manifest + reads "

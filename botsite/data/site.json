@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T11:27:04Z",
+    "generated_at": "2026-12-27T11:28:56Z",
     "build": {
-      "commit": "25e72452c",
-      "subject": "List the two new filter settings in the settings map",
-      "committed_at": "2026-12-27T11:27:04Z"
+      "commit": "d2e0e964a",
+      "subject": "Refresh the generated lists of the bot",
+      "committed_at": "2026-12-27T11:28:56Z"
     }
   },
   "counts": {
@@ -14243,9 +14243,9 @@
       "category": "moderation",
       "cooldown": null,
       "permissions": "manage_guild",
-      "text": "Shows how the spam filters are set, with a button to change them.",
-      "usage": "Show the current automod policy for this server.",
-      "description": "Render the effective automod policy (admin/manage-guild only).",
+      "text": "Shows which automatic filters work in each channel, and lets you change them.",
+      "usage": "See and choose which automatic filters work in each channel.",
+      "description": "Open the panel with the automatic filters (manage-guild only).",
       "use_cases": null,
       "examples": [],
       "status": "in-progress",
@@ -17833,6 +17833,29 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-27",
+      "title": "Automatic filters, with your own choice per channel",
+      "kind": "feature",
+      "audience": "staff",
+      "where": [
+        "bot",
+        "website"
+      ],
+      "features": [
+        "automod",
+        "image_moderation",
+        "cleanup"
+      ],
+      "summary": "All automatic filters are on one page now: spam, invite links, repeated messages, mass pings, capitals, blocked words and pictures. Choose for the whole server, and switch one filter on or off for one channel or category. The nearest choice counts, and a thread follows its channel. In Discord, !automod shows and changes the same.",
+      "points": [
+        "Choose what each filter does: remove and warn, remove only, or only tell staff.",
+        "An edited message is looked at again, so a link can not be edited in.",
+        "A member sees for a few seconds why a message was removed.",
+        "Staff can be left alone. That is on for servers that start using the filters now; it changed nothing for others.",
+        "A thread in a channel the filters skip is skipped too."
+      ]
+    },
     {
       "date": "2026-12-27",
       "title": "One switch for every feature",

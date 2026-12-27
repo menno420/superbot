@@ -15,7 +15,7 @@
   "ai why-no-response": "Shows why the AI did not answer lately.",
   "ascend": "Climbs one level up in the mine.",
   "assignroles": "Gives everyone the roles they have earned by time in the server, right now.",
-  "automod": "Shows how the spam filters are set, with a button to change them.",
+  "automod": "Shows which automatic filters work in each channel, and lets you change them.",
   "avatar": "Shows someone's profile picture.",
   "bait": "Buy bait and put it on your hook. Bait attracts bigger fish.",
   "balance": "Shows how many coins you or another member has.",

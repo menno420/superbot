@@ -1,0 +1,317 @@
+// The page with the automatic filters. The bot decides what works where; `decide` works
+// out the same answer here, so the page can say why and the demo runs without a server.
+// tests/unit/dashboard/test_filters_page.py compares the two.
+"use strict";
+
+/** Every choice as { "channel:1": { caps: false }, "category:2": {…} }. */
+const choicesOf = (data) => Object.fromEntries(data.choices.map((c) => [`${c.scope}:${c.id}`, { ...c.filters }]));
+
+/**
+ * Whether filter `f` works in a place, and whose choice that is.
+ * `path` goes from the place up: ["channel:1", "category:2"], or [] for the server.
+ * The main switch of the message filters stands above all of it.
+ */
+const decide = (data, choices, path, f) => {
+  const answer = (on, source) => (f.feature === "automod" && !data.main ? { on: false, source: "main", chosen: on } : { on, source, chosen: on });
+  for (const at of path) {
+    const [scope, id] = at.split(":");
+    const own = (choices[at] || {})[f.key];
+    if (own !== undefined) return answer(own, scope);
+    if (scope === "channel" && (data.skipped[f.feature] || []).includes(id)) return answer(false, "skipped");
+  }
+  return answer(f.on, "server");
+};
+
+if (typeof module !== "undefined") module.exports = { choicesOf, decide };
+
+if (typeof document !== "undefined") (() => {
+  const root = document.getElementById("filters");
+  const $ = (id) => document.getElementById(id);
+  const buttons = [...root.querySelectorAll(".place")];
+  const demo = "demo" in root.dataset;
+  let data = JSON.parse($("filters-data").textContent);
+  let choices = choicesOf(data);
+  let open = null;
+  let busy = false;
+  let undo = null; // { place, before } of the last change
+
+  const card = "rounded-xl border border-slate-800 bg-slate-900/70";
+  const quiet = "rounded-lg border border-slate-700 px-4 py-2.5 text-sm font-medium hover:border-sky-600";
+  const field = "rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm";
+  const h = (tag, props = {}, ...inner) => {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (v === null || v === undefined || v === false) continue;
+      if (k.startsWith("on") && typeof v === "function") el.addEventListener(k.slice(2), v);
+      else if (k === "class") el.className = v;
+      else el.setAttribute(k, v === true ? "" : v);
+    }
+    el.append(...inner.flat().filter((x) => x !== null && x !== undefined && x !== false));
+    return el;
+  };
+
+  const pathOf = (b) => (b.dataset.place === "server" ? [] : [b.dataset.place, ...(b.dataset.category ? [`category:${b.dataset.category}`] : [])]);
+  const title = (b) => (b.dataset.place.startsWith("channel:") ? `#${b.dataset.name}` : b.dataset.name);
+  const isServer = () => open.dataset.place === "server";
+  const isCategory = () => open.dataset.place.startsWith("category:");
+  const filter = (key) => data.filters.find((f) => f.key === key);
+  const lower = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+  /** What a place does differently: { off: [filters], on: [filters], skipped } */
+  const differs = (b) => {
+    const at = b.dataset.place;
+    const own = choices[at] || {};
+    const skipped = at.startsWith("channel:") ? data.filters.filter((f) => own[f.key] === undefined && (data.skipped[f.feature] || []).includes(at.split(":")[1])) : [];
+    const has = (on) => data.filters.filter((f) => own[f.key] === on);
+    return { off: [...has(false), ...skipped], on: has(true), skipped };
+  };
+  const names = (list) => list.map((f) => f.name).join(", ");
+  const inWords = (d) => [d.off.length && `Off: ${names(d.off)}`, d.on.length && `On: ${names(d.on)}`].filter(Boolean).join(" · ");
+  const inShort = (d) => {
+    const parts = [...d.off.map((f) => `${f.name} off`), ...d.on.map((f) => `${f.name} on`)];
+    return parts.length > 2 ? `${parts[0]} and ${parts.length - 1} more` : parts.join(", ");
+  };
+  const say = (ok, text) => {
+    $("said").textContent = text;
+    $("said").parentElement.classList.toggle("speaks", Boolean(text));
+    $("said").className = `text-sm ${ok ? "text-sky-300" : "text-rose-300"}`;
+  };
+
+  /* ── saving ──────────────────────────────────────────────── */
+  const send = async (fields) => {
+    if (busy) return null;
+    busy = true;
+    root.setAttribute("aria-busy", "true");
+    say(true, "Saving…");
+    let answer;
+    try {
+      const body = new URLSearchParams({ csrf_token: root.dataset.csrf, ...fields });
+      const r = await fetch(`/admin/${root.dataset.server}/filters`, { method: "POST", body, headers: { Accept: "application/json" } });
+      answer = await r.json();
+    } catch { answer = { ok: false, message: "That did not arrive. Check your connection and try again." }; }
+    busy = false;
+    root.removeAttribute("aria-busy");
+    return answer;
+  };
+  /** Do `change` to what the page knows: the demo, or an answer without a fresh state. */
+  const save = async (fields, change, back = null) => {
+    const answer = demo ? { ok: true, message: "Changed. This is the demo, so it is not saved." } : await send(fields);
+    if (!answer) return;
+    if (answer.filters) { data = answer.filters; choices = choicesOf(data); }
+    else if (answer.ok) change();
+    if (answer.ok) undo = back && (typeof back === "function" ? back(answer) : back);
+    draw();
+    say(answer.ok, answer.message);
+  };
+  const choose = (place, change) => {
+    const own = choices[place] || {};
+    const at = place.split(":")[1];
+    const was = Object.fromEntries(Object.keys(change).map((k) => [k, own[k] ?? ((data.skipped[filter(k).feature] || []).includes(at) ? false : null)]));
+    return save(
+      { place, choices: JSON.stringify(change) },
+      () => {
+        // The bot does the same: a skipped channel gets the choices the list stood for.
+        const next = { ...own };
+        for (const f of data.filters) if ((data.skipped[f.feature] || []).includes(at) && next[f.key] === undefined && Object.keys(change).some((k) => filter(k).feature === f.feature)) next[f.key] = false;
+        for (const feature of new Set(Object.keys(change).map((k) => filter(k).feature))) if (data.skipped[feature]) data.skipped[feature] = data.skipped[feature].filter((id) => id !== at);
+        for (const [k, on] of Object.entries(change)) on === null ? delete next[k] : (next[k] = on);
+        choices[place] = next;
+      },
+      (answer) => ({ place, before: answer.before || was }),
+    );
+  };
+  const set = (feature, name, value, change) => save({ subsystem: feature, name, value: String(value) }, change);
+
+  /* ── pieces ──────────────────────────────────────────────── */
+  const toggle = (on, label, press) => h("button", { type: "button", role: "switch", class: "switch", "aria-checked": String(Boolean(on)), "aria-label": label, onclick: () => press(!on) }, h("span", { class: "knob", "aria-hidden": "true" }), h("span", { class: "on", "aria-hidden": "true" }, "On"), h("span", { class: "off", "aria-hidden": "true" }, "Off"));
+  const row = (...inner) => h("div", { class: "flex flex-wrap items-center gap-x-4 gap-y-2 py-3" }, ...inner);
+  const text = (name, under, warn) => h("div", { class: "min-w-0 flex-1 basis-48" }, h("div", { class: "text-sm font-medium" }, name), under && h("div", { class: `text-xs ${warn ? "text-amber-300" : "text-slate-400"}` }, under));
+  const box = (...rows) => h("div", { class: `mb-5 divide-y divide-slate-800 ${card} px-4` }, ...rows);
+  const heading = (name, extra) => h("div", { class: "mb-2 flex items-center gap-4" }, h("h3", { class: "flex-1 text-lg font-semibold" }, name), extra);
+  const notice = (...inner) => h("div", { class: "mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-amber-900/60 bg-amber-950/30 px-4 py-3 text-sm text-amber-200" }, ...inner);
+  const label = (f) => `${f.emoji} ${f.name}`;
+
+  const DOES = { warn: "Remove and warn", remove: "Remove only", staff: "Only tell staff" };
+  const NUMBERS = {
+    spam_count: ["How many messages", 2, 50], spam_window_seconds: ["Within how many seconds", 1, 120],
+    duplicate_count: ["How many times the same", 2, 50], cross_channel_spam_count: ["How many messages", 2, 50],
+    mentions_count: ["How many mentions", 2, 50], caps_percent: ["Percent in capitals", 1, 100],
+  };
+  const KINDS = { sexual_enabled: "Sexual", violence_enabled: "Violent", hate_enabled: "Hateful", harassment_enabled: "Bullying" };
+  const opened = new Set(); // which "Change" parts stay open while drawing again
+
+  const number = (feature, name, value, [words, min, max], change) => {
+    const input = h("input", { type: "number", inputmode: "numeric", min, max, value, class: `${field} w-24`, "aria-label": words });
+    return h("form", { class: "flex flex-wrap items-center gap-2 text-sm", novalidate: true, onsubmit: (e) => { e.preventDefault(); set(feature, name, input.value, () => change(Number(input.value))); } }, h("span", { class: "min-w-0 flex-1 basis-40" }, words, h("span", { class: "block text-xs text-slate-400" }, `From ${min} to ${max}.`)), input, h("button", { type: "submit", class: quiet }, "Save"));
+  };
+  /** On a phone the switch stands next to the name, on a wide screen last. */
+  const side = (el) => { el.classList.add("md:order-1"); return el; };
+  const more = (key, words, ...inner) => {
+    const part = h("details", { class: "basis-full md:order-2", open: opened.has(key) }, h("summary", { class: "cursor-pointer py-1 text-xs text-sky-300 underline" }, words), h("div", { class: "space-y-3 py-2" }, ...inner));
+    part.addEventListener("toggle", () => (part.open ? opened.add(key) : opened.delete(key)));
+    return part;
+  };
+  const does = (f) => {
+    const pick = h("select", { class: field, "aria-label": `What happens: ${f.name}`, onchange: () => set(f.feature, f.action_setting, pick.value, () => (f.action = pick.value)) }, ...Object.entries(DOES).map(([v, words]) => h("option", { value: v, selected: f.action === v }, words)));
+    return pick;
+  };
+  /** What it catches, with the numbers as they are now: "{spam_count} or more…". */
+  const about = (f) => {
+    const all = Object.assign({}, ...data.filters.map((x) => x.numbers));
+    return f.about.replace(/\{(\w+)\}/g, (_, name) => all[name]);
+  };
+
+  const untold = (list) => !data.staff_log && list.some((f) => f.on && f.action === "staff");
+  const staffNotice = () => notice(h("span", { class: "min-w-0 flex-1 basis-56" }, h("strong", {}, "Staff are not told yet. "), "“Only tell staff” needs a log channel for staff."), h("a", { href: demo ? "/demo#logging-mod_channel" : `/admin/${root.dataset.server}#logging-mod_channel`, class: "rounded-lg border border-amber-700 px-4 py-2 font-medium text-amber-200 hover:bg-amber-950" }, "Fix it"));
+
+  /* ── the whole server ────────────────────────────────────── */
+  const drawServer = () => {
+    const out = [];
+    const different = buttons.filter((b) => b.dataset.place !== "server").map((b) => [b, differs(b)]).filter(([, d]) => d.off.length || d.on.length);
+    out.push(heading("Where it is different"));
+    out.push(different.length
+      ? box(...different.map(([b, d]) => row(
+          h("button", { type: "button", class: "min-w-0 flex-1 basis-48 text-left", onclick: () => go(b) }, h("span", { class: "block text-sm font-medium underline decoration-slate-600" }, b.dataset.place.startsWith("category:") ? `📁 ${title(b)}` : title(b)), h("span", { class: "block text-xs text-amber-300" }, inWords(d))),
+          h("button", { type: "button", class: quiet, "aria-label": `${title(b)}: same as the server`, onclick: () => choose(b.dataset.place, Object.fromEntries([...d.off, ...d.on].map((f) => [f.key, null]))) }, "Same as the server"))))
+      : h("p", { class: "mb-5 text-sm text-slate-300" }, "Nowhere. Every channel follows what you choose here. Pick a channel to make an exception."));
+
+    const messages = data.filters.filter((f) => f.feature === "automod");
+    out.push(heading("Message filters", toggle(data.main, "Message filters", (on) => set("automod", "enabled", on, () => (data.main = on)))));
+    if (!data.main) out.push(notice(h("span", {}, h("strong", {}, "None of these work now. "), "Switch message filters on to start them. Your choices stay.")));
+    if (untold(data.filters)) out.push(staffNotice());
+    const list = box(...messages.map((f) => row(
+      text(label(f), about(f)),
+      side(toggle(f.on, f.name, (on) => set(f.feature, f.setting, on, () => (f.on = on)))),
+      f.on && does(f),
+      Object.keys(f.numbers).length > 0 && more(f.key, "Change the numbers", ...Object.entries(f.numbers).map(([name, value]) => number(f.feature, name, value, NUMBERS[name], (v) => (f.numbers[name] = v)))),
+    )));
+    if (!data.main) list.classList.add("rests");
+    out.push(list);
+
+    const words = filter("words");
+    out.push(heading("Blocked words", toggle(words.on, "Blocked words", (on) => set(words.feature, words.setting, on, () => (words.on = on)))));
+    const word = h("input", { type: "text", maxlength: "100", class: `${field} min-w-0 flex-1`, placeholder: "A word to block", "aria-label": "A word to block" });
+    out.push(box(
+      row(text(data.words.length ? `🚫 Your list: ${data.words.length} ${data.words.length === 1 ? "word" : "words"}` : "🚫 Your list is empty", data.words.length ? null : words.on ? "On, but not finished. Add a word to start." : null, true), words.on && does(words)),
+      h("div", { class: "py-3" },
+        h("form", { class: "flex gap-2", onsubmit: (e) => { e.preventDefault(); const w = word.value.trim().toLowerCase(); save({ add: w }, () => { if (w && !data.words.includes(w)) data.words = [...data.words, w].sort(); }); } }, word, h("button", { type: "submit", class: quiet }, "Add")),
+        h("p", { class: "mt-2 text-xs text-slate-400" }, "A star at the end catches longer words too: spam* also catches spammer."),
+        data.words.length > 0 && more("list", "See the list", h("ul", { class: "flex flex-wrap gap-2" }, ...data.words.map((w) => h("li", {}, h("button", { type: "button", class: "rounded-full border border-slate-700 px-3 py-1.5 text-sm hover:border-rose-300", "aria-label": `Take ${w} off the list`, onclick: () => save({ remove: w }, () => (data.words = data.words.filter((x) => x !== w))) }, `${w} ✕`)))))),
+      row(text("Catch hidden spellings too", "Such as b4dword or b a d w o r d."), toggle(data.strict, "Catch hidden spellings too", (on) => save({ strict: on ? "true" : "" }, () => (data.strict = on)))),
+    ));
+
+    const pictures = filter("pictures");
+    out.push(heading("Pictures", toggle(pictures.on, "Picture filter", (on) => set(pictures.feature, pictures.setting, on, () => (pictures.on = on)))));
+    out.push(box(row(text(label(pictures), `${pictures.about} What it catches is removed, and the member is warned.`), more("pictures", "What it looks for",
+      ...Object.entries(KINDS).map(([name, words]) => h("div", { class: "flex items-center gap-4 text-sm" }, h("span", { class: "flex-1" }, words), toggle(data.picture_kinds[name], words, (on) => set("image_moderation", name, on, () => (data.picture_kinds[name] = on))))),
+      number("image_moderation", "threshold_percent", data.picture_kinds.threshold_percent, ["How sure it must be, in percent", 50, 100], (v) => (data.picture_kinds.threshold_percent = v))))));
+
+    out.push(heading("Who is left alone"));
+    const roles = (feature, words) => {
+      const chosen = data.skip_roles[feature];
+      const known = data.roles.map((r) => r.id);
+      const all = [...data.roles, ...chosen.filter((id) => !known.includes(id)).map((id) => ({ id, name: `No longer there (${id})` }))];
+      const ticks = all.map((r) => h("label", { class: "flex items-center gap-2 py-1 text-sm" }, h("input", { type: "checkbox", value: r.id, checked: chosen.includes(r.id) }), r.name));
+      return row(text(words, chosen.length ? all.filter((r) => chosen.includes(r.id)).map((r) => r.name).join(", ") : "Nobody else."), more(`roles-${feature}`, "Choose roles", ...ticks, h("button", { type: "button", class: quiet, onclick: () => { const ids = ticks.map((t) => t.firstChild).filter((i) => i.checked).map((i) => i.value); set(feature, "exempt_roles", ids.join(","), () => (data.skip_roles[feature] = ids)); } }, "Save")));
+    };
+    out.push(box(
+      row(text("🛡️ Staff", "No filter touches what your moderators and administrators write."), toggle(data.skip_staff, "Leave staff alone", (on) => set("automod", "skip_staff", on, () => (data.skip_staff = on)))),
+      roles("automod", "Roles the message filters skip"),
+      roles("image_moderation", "Roles the picture filter skips"),
+    ));
+    return out;
+  };
+
+  /* ── one channel or category ─────────────────────────────── */
+  const above = () => (open.dataset.category ? "category" : "server");
+  const why = (state, mine) => {
+    const word = state.on ? "On" : "Off";
+    if (state.source === "main") return `Off, because message filters are off for the whole server.${mine && state.chosen ? " Your choice waits." : ""}`;
+    if (state.source === "server") return `${word}, like the server`;
+    if (state.source === "skipped") return "Off: all message filters skip this channel";
+    if (state.source === "category") return isCategory() ? `${word}: chosen for this category` : `${word}, from the category ${open.dataset.categoryName}`;
+    return `${word}: chosen for this channel`;
+  };
+  const drawPlace = () => {
+    const place = open.dataset.place;
+    const own = choices[place] || {};
+    const path = pathOf(open);
+    const d = differs(open);
+    const out = [];
+    if (isCategory()) out.push(h("p", { class: "mb-3 text-sm text-slate-300" }, `This counts for its ${open.dataset.count} channels, unless one has its own choice.`));
+    if ("stuck" in open.dataset) out.push(notice(h("span", {}, h("strong", {}, "The bot can not remove messages here. "), "Give it Manage Messages in this channel, in Discord.")));
+    if (d.off.length) out.push(notice(h("span", { class: "min-w-0 flex-1 basis-56" }, h("strong", {}, `Off here: ${d.off.map((f, n) => (n ? lower(f.name) : f.name)).join(", ")}. `), `These messages stay in ${isCategory() ? "this category" : "this channel"}. Everything else follows ${d.on.length ? "your choices below" : `the ${above()}`}.`)));
+    const pictures = filter("pictures");
+    const section = (name, list) => {
+      out.push(heading(name));
+      out.push(box(...list.map((f) => {
+        const state = decide(data, choices, path, f);
+        const chosen = own[f.key] === undefined ? (state.source === "skipped" ? "off" : "same") : own[f.key] ? "on" : "off";
+        const b = (value, words) => h("button", { type: "button", "data-choose": value, "aria-pressed": String(chosen === value), onclick: () => chosen !== value && choose(place, { [f.key]: { on: true, off: false, same: null }[value] }) }, words);
+        const waits = f.key === "words" && state.on && !data.words.length ? " The list of words is still empty." : "";
+        const mine = own[f.key] !== undefined || ["skipped", "main"].includes(state.source);
+        return row(text(label(f), `${why(state, own[f.key] !== undefined).replace(/\.$/, "")}. ${about(f)}${waits}`, mine), h("div", { class: "choice", role: "group", "aria-label": f.name }, b("on", "On"), b("off", "Off"), b("same", `Same as ${above()}`)));
+      })));
+    };
+    section("Message filters", data.filters.filter((f) => f.feature === "automod"));
+    if (!data.main) out.splice(out.length - 1, 0, notice(h("span", { class: "min-w-0 flex-1 basis-56" }, "Message filters are off for the whole server, so these wait."), h("button", { type: "button", class: "rounded-lg border border-amber-700 px-4 py-2 font-medium text-amber-200 hover:bg-amber-950", onclick: () => go(buttons[0]) }, "Go to Whole server")));
+    section("Blocked words", [filter("words")]);
+    section("Pictures", [pictures]);
+    return out;
+  };
+
+  /* ── showing ─────────────────────────────────────────────── */
+  const drawList = () => {
+    for (const b of buttons) {
+      const d = b.dataset.place === "server" ? null : differs(b);
+      b.querySelector(".own").textContent = d ? inShort(d) : "";
+      b === open ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current");
+    }
+  };
+  const draw = () => {
+    drawList();
+    if (!open) return;
+    $("place-name").textContent = isServer() ? "Whole server" : isCategory() ? `📁 ${title(open)}` : title(open);
+    $("undo").hidden = !undo;
+    if (undo) $("undo").textContent = undo.place === open.dataset.place ? "Undo" : `Undo for ${title(buttons.find((b) => b.dataset.place === undo.place))}`;
+    const at = document.activeElement && $("body").contains(document.activeElement) ? document.activeElement.getAttribute("aria-label") : null;
+    const group = document.activeElement?.closest?.(".choice")?.getAttribute("aria-label");
+    const pressed = document.activeElement?.dataset?.choose;
+    $("body").replaceChildren(...(isServer() ? drawServer() : drawPlace()));
+    // Keep the keyboard where it was: everything was drawn again.
+    const same = group ? $("body").querySelector(`.choice[aria-label="${group}"] [data-choose="${pressed}"]`) : at && [...$("body").querySelectorAll("[aria-label]")].find((el) => el.getAttribute("aria-label") === at);
+    if (same) same.focus({ preventScroll: true });
+  };
+  const show = (button, focus) => {
+    open = button;
+    undo = null;
+    say(true, "");
+    root.classList.add("open");
+    $("place").hidden = false;
+    draw();
+    if (focus) {
+      $("place-name").focus({ preventScroll: true });
+      if (root.getBoundingClientRect().top < 0 || innerWidth < 768) root.scrollIntoView();
+    }
+  };
+  const go = (button) => {
+    if (busy) return;
+    history.replaceState(null, "", `#${button.dataset.place}`);
+    show(button, true);
+  };
+  for (const b of buttons) b.addEventListener("click", () => go(b));
+  $("undo").addEventListener("click", () => undo && choose(undo.place, undo.before));
+  $("back").addEventListener("click", () => {
+    root.classList.remove("open");
+    $("place").hidden = true;
+    const last = open;
+    open = null;
+    history.replaceState(null, "", location.pathname);
+    drawList();
+    last.focus();
+  });
+
+  const asked = () => buttons.find((b) => b.dataset.place === decodeURIComponent(location.hash.slice(1)));
+  addEventListener("hashchange", () => asked() && show(asked(), true));
+  const first = asked() || (innerWidth >= 768 && buttons[0]);
+  first ? show(first, false) : drawList();
+})();

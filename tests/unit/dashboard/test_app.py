@@ -610,7 +610,7 @@ def test_demo_server_needs_no_login_and_says_it_is_made_up(client, demo):
     assert "made-up server" in resp.text
     assert "data-demo" in resp.text
     assert "Needs your attention" in resp.text
-    for name in ("Welcome channel", "Stop invite links", "Warnings before the bot acts"):
+    for name in ("Welcome channel", "Automatic filters", "Warnings before the bot acts"):
         assert name in resp.text
 
 

@@ -51,6 +51,7 @@ from typing import Any
 # (lazy caches → None, empty maps → empty, lifecycle → STARTING), so calling it
 # per test never destroys legitimate import-time data.
 GLOBAL_RESET_HOOKS: tuple[tuple[str, str], ...] = (
+    ("services.filter_actions", "reset_for_tests"),
     ("core.runtime.lifecycle", "reset_for_tests"),
     ("core.runtime.startup_outcome", "reset_for_tests"),
     ("core.runtime.command_descriptions", "_reset_for_tests"),

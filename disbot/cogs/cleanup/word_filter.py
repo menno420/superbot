@@ -13,7 +13,7 @@ from collections.abc import Sequence
 from typing import Any
 
 from core.runtime.permission_checks import member_has_perms_or_owner
-from services import filter_notice, moderation_service
+from services import filter_actions
 from utils.text_obfuscation import find_obfuscated_match
 
 
@@ -68,20 +68,24 @@ def is_prohibited(
     return strict and find_obfuscated_match(content, words) is not None
 
 
-async def delete_prohibited(message: Any) -> bool:
-    """Remove a prohibited-word match (audited), post a brief notice; whether it went.
+async def act(message: Any) -> bool:
+    """Do what the server chose for a blocked word; whether the message went.
 
-    Routes through ``moderation_service.auto_delete`` (``mod_logs`` +
-    ``EVT_MOD_ACTION``) for both passes and for edits.
+    Still there, because the bot may not remove it or staff are only told: the later
+    checks, such as spam, look at the message too.
     """
-    deleted = await moderation_service.auto_delete(
+    from services.settings_resolution import resolve_value
+
+    try:
+        action = await resolve_value(
+            message.guild.id, "cleanup", "words_action", filter_actions.REMOVE
+        )
+    except Exception:  # noqa: BLE001 — an unreadable choice: as it always was
+        action = filter_actions.REMOVE
+    return await filter_actions.act(
         message,
-        reason="Prohibited word match",
         rule="cleanup.prohibited_words",
+        reason="Prohibited word match",
+        action=action,
+        prefix="Blocked words",
     )
-    if not deleted:
-        # Still there (missing permission): say nothing untrue, and let the later
-        # checks, such as automod, look at the message too.
-        return False
-    await filter_notice.tell(message, "cleanup.prohibited_words")
-    return True

@@ -75,7 +75,7 @@
       <h4 class="mb-1 text-sm font-semibold text-slate-300">Also chosen here, in Discord</h4>
       <div class="mb-4 divide-y divide-slate-800 {{ card }} px-4">{% for f in server.features if not f.choose %}{{ feature(f, true) }}{% endfor %}</div>
     </div>
-    <p class="mb-6 text-sm text-slate-400">Always on, in every channel: Help, Settings, Administration, and protection such as filters, moderation and raid protection.</p>
+    <p class="mb-6 text-sm text-slate-400">Always on, in every channel: Help, Settings, Administration, moderation and raid protection. <a id="filters-here" class="text-sky-300 underline" href="{{ '/demo' if demo else '/admin/' ~ guild.id }}/filters">Automatic filters have their own page.</a></p>
 
     <h3 class="mb-1 text-lg font-semibold">🤖 AI answers</h3>
     <p class="mb-3 text-sm text-slate-300">The AI has a choice of its own. A type or a switch above does not change it.</p>

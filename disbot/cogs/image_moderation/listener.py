@@ -31,11 +31,10 @@ from core.runtime import usage
 from core.runtime.ai.providers.base import ProviderUnavailableError
 from core.runtime.message_pipeline import StageResult
 from services import (
-    filter_notice,
+    filter_actions,
     image_moderation_config,
     image_moderation_service,
     message_filters,
-    moderation_service,
 )
 
 logger = logging.getLogger("bot.cogs.image_moderation.listener")
@@ -197,39 +196,13 @@ async def _act(
     parallel audit path); the warn carries moderation's own warn→timeout
     escalation ladder, so image moderation adds no second ladder.
     """
-    member = getattr(message, "author", None)
-
-    try:
-        if await moderation_service.auto_delete(
-            message,
-            reason=verdict.reason,
-            rule=verdict.rule,
-        ):
-            await filter_notice.tell(message, verdict.rule)
-    except discord.HTTPException as exc:
-        logger.warning(
-            "image_moderation: auto_delete failed (%s): %s",
-            verdict.rule,
-            exc,
-        )
-
-    if isinstance(member, discord.Member):
-        try:
-            await moderation_service.warn(
-                member,
-                reason=f"Image moderation: {verdict.reason}",
-                actor_id=None,
-            )
-        except discord.Forbidden:
-            # Missing perms / hierarchy — the deletion already happened; the
-            # escalation is reported on the WarnOutcome, never raised.
-            pass
-        except Exception:  # noqa: BLE001 — a warn fault must not crash the stage
-            logger.exception(
-                "image_moderation: warn failed for member=%s",
-                member.id,
-            )
-
+    await filter_actions.act(
+        message,
+        rule=verdict.rule,
+        reason=verdict.reason,
+        action=filter_actions.WARN,
+        prefix="Picture filter",
+    )
     await _emit(message, verdict)
 
 

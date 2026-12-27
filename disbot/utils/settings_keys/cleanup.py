@@ -22,3 +22,4 @@ CLEANUP_SPAM_WINDOW_SECONDS = "cleanup_spam_window_seconds"
 # The switch of the blocked words for the whole server. On unless somebody switches it
 # off: the words themselves always were enough to make it work.
 CLEANUP_WORDS_ENABLED = "cleanup_words_enabled"
+CLEANUP_WORDS_ACTION = "cleanup_words_action"
