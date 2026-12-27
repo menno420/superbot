@@ -110,6 +110,15 @@ issue) and watch. They can both touch `main`; the docs routine UNION-resolves as
 
 ## Routine: superbot docs reconciliation
 
+> **December use.** The saved prompt below records the earlier execution environment.
+> Use its review steps for an owner-directed catch-up. Check the [current CI route](ci-what-runs-where.md#december-check-before-opening-a-pr)
+> and [latest scope and evidence](../../.sessions/2026-12-28-reconcile.md) first.
+> Use a clean task branch and preserve concurrent work. Never reset a shared checkout
+> to follow the historical sync example. An issue or past author cannot establish
+> that a console routine still runs. Verify merge dates for late and indirect merges,
+> use the actual latest merged PR for the marker and floor only the band label.
+> Keep an incomplete pass tracked. The current queue lives in [NEXT-TASKS](../NEXT-TASKS.md).
+
 - **Trigger:** GitHub → **Issue opened**, filtered to **label is one of `reconcile`**.
   (The `reconcile` issue is opened by the Action above on the 30-PR boundary, or by hand when
   an agent spots drift.)

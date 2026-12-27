@@ -1,6 +1,6 @@
 # Idea — a stdlib actuator for the Recently-shipped trim-to-archive step
 
-> **Status:** `historical` ✅ **SHIPPED 2026-06-20** as `scripts/trim_recently_shipped.py` +
+> **Status:** `historical` — ✅ **SHIPPED 2026-06-20** as `scripts/trim_recently_shipped.py` +
 > `tests/unit/scripts/test_trim_recently_shipped.py`, wired into the reconciliation routine's STEP 2
 > (`docs/operations/autonomous-routines.md`). Pure-text `trim()` core (dry-run `--check` default /
 > `--apply`), recomputes the "Older merges (#HIGH … #LOW)" floor pointer from the true archive span,

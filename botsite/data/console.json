@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T00:26:54Z",
+    "generated_at": "2026-12-28T00:27:00Z",
     "build": {
-      "commit": "2cc5a56ce",
-      "subject": "Merge remote-tracking branch 'origin/main' into claude/speechlock",
-      "committed_at": "2026-12-28T00:26:54Z"
+      "commit": "f85c1a12e",
+      "subject": "Refresh generated data after merging main",
+      "committed_at": "2026-12-28T00:27:00Z"
     },
     "schema_version": 1
   },
@@ -493,8 +493,8 @@
   "ideas": {
     "total": 258,
     "by_status": {
-      "historical": 27,
-      "ideas": 228,
+      "historical": 32,
+      "ideas": 223,
       "reference": 3
     }
   },
@@ -515,17 +515,17 @@
       },
       {
         "id": "BUG-0042",
-        "title": "strict matching misses an embedded disguised word",
+        "title": "Automod misses an embedded disguised word in strict mode",
         "status": "open"
       },
       {
         "id": "BUG-0041",
-        "title": "normalized wildcard lost before exact matching",
+        "title": "Automod and Cleanup lose normalized wildcard stems",
         "status": "open"
       },
       {
         "id": "BUG-0040",
-        "title": "invisible messages interrupt swear counting",
+        "title": "Swearjar fails on invisible-only messages",
         "status": "open"
       },
       {

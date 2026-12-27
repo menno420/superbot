@@ -1,12 +1,12 @@
-# S4 — Documentation system (the content) · live state
+# S4 — Documentation system (the content) · historical snapshot
 
 > **⚠ 2026-12-24: history.** What is next is only in [`NEXT-TASKS.md`](../NEXT-TASKS.md); what is true now is in
 > [`current-state.md`](../current-state.md). The "Next" lines below are from July and August.
 
-> **Status:** `living-ledger` — per-sector live snapshot (Q-0195).
+> **Status:** `historical` — per-sector snapshot (Q-0195).
 
 > Per-sector snapshot (Q-0195). Hub: [`../current-state.md`](../current-state.md) ·
-> Forward queue: [`../roadmap.md`](../roadmap.md) § S4.
+> June sector inventory: [`../roadmap.md`](../roadmap.md) § S4.
 >
 > *The memory/folios/contracts/ledger the engine produces. Its trigger/checker **machinery** is
 > S3; the docs it produces are S4.*

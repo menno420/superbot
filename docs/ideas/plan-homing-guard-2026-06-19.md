@@ -1,6 +1,6 @@
 # A `check_plan_homing.py` guard — no active plan goes unrouted
 
-> **Status:** `historical` ✅ **SHIPPED 2026-06-20 (PR #1174)** as `scripts/check_plan_homing.py`
+> **Status:** `historical` — ✅ **SHIPPED 2026-06-20 (PR #1174)** as `scripts/check_plan_homing.py`
 > + `tests/unit/scripts/test_check_plan_homing.py`, wired into the reconciliation routine's STEP 2
 > (`--strict` after replanning) and the `## See also` tooling list. First run: all 36 live `plan`
 > docs already homed (the plan-index cleanup did its job) — so the guard is now the preventive

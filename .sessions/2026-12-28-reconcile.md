@@ -63,23 +63,42 @@ without gh or a token. Do not infer current credential or external executor heal
 Test the source-to-dashboard status round trip. Five historical badges render as ideas.
 [Evidence and proposed fixture](../docs/ideas/README.md#tooling-and-rebuild-captures).
 
-## Remaining reconciliation work
+## Follow-up verification after #2754
 
-1. On a complete checkout fetch main and compare merge dates again, including lower numbers
-   merged late and both documentation batches. Run band status, ledger, stale claims, plan drift,
-   sector freshness and loop health with history. Verify outstanding PR conflicts and routine operation.
-2. Check the five export discrepancies. Run the drift report and authoritative dashboard export
-   after the final card, telemetry and any badge corrections. Verify mirrors and review service
-   watch paths before merging changes to generated panel or site files. This selective copy lacks
-   the complete generator inputs. No partial export was committed.
-3. Recheck strict docs, plan homing, supersession, context, session and full quality results on
-   the integrated head. Reset the marker only after substantive work lands, using the then latest
-   verified merged number and its floored band. Close #2404 only after the record lands.
+- #2752 and #2754 merged. [Full CI](https://github.com/menno420/superbot/actions/runs/52187126904)
+  at `a41d0c59` had 18,836 passes, 240 skips, two expected failures, 49 warnings and
+  72 passing PostgreSQL checks. CodeQL passed. The #2754 merge tree matches the tested head.
+- The connector supplied the revision trees and 1,300 commit records through the prior marker.
+  First-parent subject matching alone misses #2681 and #2742. Verified both merge SHAs in history
+  and their base and merged dates on GitHub. Ran the band classifier with connector data,
+  compared the ledger range parser's exact 320-number set with the merge list and confirmed
+  zero missing or extra numbers. The 40-issue fallback gave an August author pass and no
+  scheduled-executor evidence. There is no claim of a working external executor today.
+- Verified all 919 Markdown blobs under docs and 1,162 Python blobs under disbot against
+  GitHub before final edits. The docs checker excludes the folder front page from its census.
+  Strict docs, plan homing, sector map, sector freshness, context validator and strict supersession
+  passed. The plan drift scan flagged 22 possible overlaps. Nine strong matches still have distinct
+  open scope: filter reply packs, named lists, original wishes and their delivery plan, parked
+  Project Moon parity, remaining pointer families, returning setup, outstanding QA and web stages.
+  Keep them indexed by disposition. A code reference alone cannot establish completion.
+- The complete generator inputs were available after the second merge. Verified the recent card
+  window against the GitHub tree (75 newest files for a 60-item feed), all 258 ideas and the
+  signed merge commit for build metadata. Ran the authoritative exporter and drift check.
+  Corrected five historical badges and four missing bug summaries. The first dry comparison
+  associated “counting” in a swear jar title with the separate Counting game. Naming the actual
+  affected subsystems removed that false signal. Public changes are limited to generated metadata,
+  status and idea links. No bot JSON or command changes. Panel and site paths can trigger builds.
+- Claude's [#2753](https://github.com/menno420/superbot/pull/2753) opened during review.
+  Its plan reports a live expiry, protected links and code, blocked words and cleanup checks.
+  The speechlock rename and image errors belong to that branch. At `dad6b106` GitHub reported
+  a conflict after #2754. Keep both `2026-12-28-reconcile` and
+  `2026-12-28-speechlock-and-picture-errors` exactly once, then regenerate on that branch
+  with [the existing recipe](../docs/operations/generated-data-merge-recipe.md). No edit to Claude's branch.
 
 ## 📤 Run report
 
-- **Did:** documented current routes, findings and planning. **Outcome:** partial reconciliation.
-- **Shipped:** #2752 navigation. Check the planning PR for its final merge and verification.
+- **Did:** documented current routes, findings and planning. **Outcome:** follow-up verification recorded above.
+- **Shipped:** #2752 navigation and #2754 planning. The current-state marker records closure after integration.
 - **⚑ Owner decisions needed:** sharing and paid AI scope, later list work and any enforcement changes.
 - **⚑ Owner manual steps:** none for these documentation changes.
 - **⚑ Self-initiated:** none.
