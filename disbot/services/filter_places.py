@@ -30,20 +30,28 @@ Value = str | int
 PlaceValues = dict[tuple[str, int], dict[str, Value]]
 
 
+class FilterValueError(ValueError):
+    """A value that can not be saved; ``words`` are for the person choosing."""
+
+    def __init__(self, words: str) -> None:
+        super().__init__(words)
+        self.words = words
+
+
 def checked(name: str, value: Any) -> Value:
-    """*value* as the setting stores it; ``ValueError`` says in words what is wrong."""
+    """*value* as the setting stores it; ``FilterValueError`` says in words what is wrong."""
     if name.endswith("_action"):
         if value not in ACTIONS:
-            raise ValueError("choose one of the actions")
+            raise FilterValueError("choose one of the actions")
         return str(value)
     if name not in LIMITS:
-        raise ValueError("there is no such setting for one place")
+        raise FilterValueError("there is no such setting for one place")
     low, high = LIMITS[name]
     text = str(value).strip()
     if isinstance(value, bool) or not (text.isascii() and text.isdigit()):
-        raise ValueError(f"it has to be a number from {low} to {high}")
+        raise FilterValueError(f"it has to be a number from {low} to {high}")
     if not low <= int(text) <= high:
-        raise ValueError(f"it has to be a number from {low} to {high}")
+        raise FilterValueError(f"it has to be a number from {low} to {high}")
     return int(text)
 
 
@@ -109,10 +117,10 @@ async def write(
     """Save own values for one place; ``None`` is "same as above". What puts it back.
 
     The caller has checked that the actor is an administrator, and which names the place
-    may have. Raises ``ValueError`` before anything is written.
+    may have. Raises :class:`FilterValueError` before anything is written.
     """
     if scope_type not in ("channel", "category"):
-        raise ValueError("a place is a channel or a category")
+        raise FilterValueError("a place is a channel or a category")
     new = {
         name: None if value is None else checked(name, value)
         for name, value in values.items()
@@ -167,6 +175,7 @@ async def places() -> list[dict[str, Any]]:
 
 
 __all__ = [
+    "FilterValueError",
     "PlaceValues",
     "Value",
     "checked",

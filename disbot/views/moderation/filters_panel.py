@@ -414,8 +414,8 @@ class FiltersPanel(HubView):
                 scope_id=self.place.id,
                 values=values,
             )
-        except ValueError as wrong:
-            self.note = f"⚠️ Not saved: {wrong}."
+        except filter_places.FilterValueError as wrong:
+            self.note = f"⚠️ Not saved: {wrong.words}."
             return
         self.note = "✅ Saved. It works right away."
 

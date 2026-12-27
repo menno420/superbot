@@ -877,6 +877,7 @@ async def _filters_place_handler(request: web.Request) -> web.Response:
     answer put it back.
     """
     from services import message_filters
+    from services.filter_places import FilterValueError
 
     try:
         guild, member, body = await _authed_write_context(request)
@@ -909,8 +910,8 @@ async def _filters_place_handler(request: web.Request) -> web.Response:
             before, warning = await message_filters.choose(
                 guild, member, **place, choices=choices
             )
-    except ValueError as wrong:
-        return _json_response({"error": str(wrong)}, status=400)
+    except FilterValueError as wrong:
+        return _json_response({"error": wrong.words}, status=400)
     except Exception as exc:  # noqa: BLE001 - mapped by _seam_error_or_500
         return _seam_error_or_500(exc, "filters_place")
     return _json_response(
