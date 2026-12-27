@@ -54,8 +54,8 @@ def _clean_state():
 # ---------------------------------------------------------------- registry
 
 
-def test_styles_are_uwu_pirate_gangster_with_uwu_default():
-    assert STYLE_KEYS == ("uwu", "pirate", "gangster")
+def test_the_styles_with_uwu_default():
+    assert STYLE_KEYS == ("uwu", "pirate", "gangster", "piglatin")
     assert DEFAULT_STYLE == "uwu"
 
 
@@ -77,7 +77,7 @@ def test_rewrite_scored_dispatches_by_style():
 # ---------------------------------------------------------------- rewriters
 
 
-@pytest.mark.parametrize("style", ["uwu", "pirate", "gangster"])
+@pytest.mark.parametrize("style", STYLE_KEYS)
 def test_every_style_keeps_protected_spans_verbatim(style):
     out, _ = rewrite_scored(style, f"you are my friend {PROTECTED} hello")
     for part in PROTECTED.split(" "):
@@ -96,7 +96,7 @@ def test_every_style_leaves_over_long_rewrites_alone(style, word):
     assert (out, score) == (text, 0)
 
 
-@pytest.mark.parametrize("style", ["uwu", "pirate", "gangster"])
+@pytest.mark.parametrize("style", STYLE_KEYS)
 def test_every_style_is_deterministic_and_scores_zero_when_unchanged(style):
     text = "Hello my friend, you are cool"
     assert rewrite_scored(style, text) == rewrite_scored(style, text)
@@ -112,7 +112,7 @@ def test_default_style_setting_is_an_enum_defaulting_to_uwu():
     assert spec.allowed_values == STYLE_KEYS
     assert spec.settings_key == "uwulock_default_style"
     spec.validator("pirate")
-    with pytest.raises(ValueError, match="must be one of uwu, pirate, gangster"):
+    with pytest.raises(ValueError, match="must be one of uwu, pirate, gangster, piglatin"):
         spec.validator("klingon")
 
 

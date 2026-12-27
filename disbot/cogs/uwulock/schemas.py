@@ -90,7 +90,7 @@ UWULOCK_SETTINGS: tuple[SettingSpec, ...] = (
         settings_key=UWULOCK_ENABLED,
         capability_required=_UWULOCK_CAPABILITY,
         hint=(
-            "Lets staff lock a member into a speech style (uwu, pirate or gangster) "
+            "Lets staff lock a member into a speech style (uwu, pirate, gangster or Pig Latin) "
             "with /uwulock add: for a set time the bot deletes that member's "
             "messages and reposts them in the style, under their name. Off by default; turning it off ends every running "
             "lock. The bot needs Manage Messages and Manage Webhooks in the "

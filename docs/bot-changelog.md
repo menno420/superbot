@@ -49,6 +49,15 @@ After a change run `scripts/export_dashboard_data.py`.
 
 ---
 
+## 2026-12-27 — A new speaking style: Pig Latin (feature)
+
+> For everyone · bot, website · uwulock
+
+Staff can now lock someone into Pig Latin: "Hello everyone" becomes "Ellohay everyoneway". Try it for yourself with the private
+preview in `!uwulock`.
+
+- Links, names, numbers and words like "not" and "don't" stay as they are, so people still understand each other.
+
 ## 2026-12-27 — Clearing old messages finds disguised words too (improvement)
 
 > For staff · bot · cleanup

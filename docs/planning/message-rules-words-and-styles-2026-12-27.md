@@ -2,7 +2,7 @@
 
 > **Status:** `plan` · 27 December 2026 · Direction from the owner (Q-0290). Investigated the same evening: the map and
 > the recommendation are below. He said yes to the picture and to steps 1 and 2
-> on 27 December. Step 1 is built. Source code and merged PRs win.
+> on 27 December. Both are built. Source code and merged PRs win.
 
 ## His words
 
