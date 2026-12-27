@@ -169,3 +169,23 @@ async def test_setup_failure_never_retries_or_records_text(monkeypatch, error, c
     fallback.execute.assert_not_awaited()
     assert not draft.recommendations
     assert "ORCHID" not in repr(collector.mock_calls) + repr(draft) + caplog.text
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("latest", [{"enabled": False}, None, RuntimeError("offline")])
+async def test_setup_stops_if_routing_cannot_confirm_ai(monkeypatch, latest):
+    """The switch can be revoked while the gateway awaits the routing read."""
+    from utils.db import ai as ai_db
+
+    policy = AsyncMock(side_effect=[{"enabled": True}, latest])
+    monkeypatch.setattr(ai_db, "get_guild_policy", policy)
+    client = MagicMock()
+    client.with_options.return_value = client
+    client.chat.completions.create = AsyncMock()
+    advisor = OpenAISetupAdvisor(client=client, api_key="sk-test")
+
+    draft = await advisor.ask(_approval())
+
+    assert policy.await_count == 2
+    client.chat.completions.create.assert_not_awaited()
+    assert draft.source == "deterministic"

@@ -145,7 +145,7 @@ async def _overlay_guild_policy(
     target: RoutingTarget,
     guild_id: int,
     task: AITask,
-) -> RoutingTarget:
+) -> RoutingTarget | None:
     """Apply per-guild provider/model overrides from ``ai_guild_policy``.
 
     Resolution precedence:
@@ -156,13 +156,19 @@ async def _overlay_guild_policy(
     3. Hardcoded :data:`routing._DEFAULT_MODELS` (already baked into
        ``target.model`` by the resolver).
 
-    Missing typed row or DB read failure: keep ``target`` unchanged.
+    Setup requires the routing read to confirm the switch is still on.
+    Return None to deny setup on revocation, missing row or read failure.
+    For other tasks a missing row or failed read keeps the original target.
     Failure must never raise — the gateway contract requires that
     ``execute`` cannot raise to callers.
     """
+    setup = task in (AITask.SETUP_SUGGEST, AITask.SETUP_EXPLAIN)
     try:
         policy = await ai_db.get_guild_policy(guild_id)
-    except Exception:  # noqa: BLE001 — DB failure is non-fatal here
+    except Exception:  # noqa: BLE001 — gateway must not raise
+        if setup:
+            logger.warning("ai gateway: setup routing policy unavailable")
+            return None
         logger.warning(
             "ai gateway: ai_guild_policy read failed for guild_id=%s; "
             "keeping env / default routing",
@@ -170,6 +176,8 @@ async def _overlay_guild_policy(
             exc_info=True,
         )
         return target
+    if setup and (policy or {}).get("enabled") is not True:
+        return None
     if not policy:
         return target
 
@@ -316,11 +324,19 @@ class AIGateway:
                         provider_name=target.provider,
                         reason=GUILD_AI_OFF,
                     )
-                target = await _overlay_guild_policy(
+                routed = await _overlay_guild_policy(
                     target,
                     request.context.guild_id,
                     request.context.task,
                 )
+                if routed is None:
+                    observed.outcome = "denied"
+                    return _degraded_response(
+                        request,
+                        provider_name=target.provider,
+                        reason=GUILD_AI_OFF,
+                    )
+                target = routed
             # No setup route, including an override, may bypass the preview.
             # Consume only after all asynchronous routing/policy reads.
             if setup:
