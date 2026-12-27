@@ -20,7 +20,7 @@ change something."
 | Staff are filtered and warned like everybody, unless their role is on the skip list | the same |
 | An edited message is not looked at again by these filters; the word filter does do that | `cogs/automod/listener.py`, `cogs/cleanup_cog.py` |
 | Every hit does the same: delete and warn, and warnings lead to a timeout | `_act` in `cogs/automod/listener.py` |
-| Blocked words live in another feature (Cleanup), pictures in a third, each with its own way to skip a channel or none | `cogs/cleanup/word_filter.py`, `services/image_moderation_config.py` |
+| Blocked words live in another feature (Cleanup), pictures in a third, each with its own way to skip a channel or none. Blocked words can't be set on the website | `cogs/cleanup/word_filter.py`, `services/image_moderation_config.py` |
 | The Channels page leaves protection out and says that it is always on in every channel | `PROTECTION` in `services/command_routing.py`, `dashboard/templates/channels.html` |
 
 **A rule that needs a careful reading.** On 25 December he set: "Protection stays on everywhere, and nobody can switch it off
