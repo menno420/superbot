@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T04:02:55Z",
+    "generated_at": "2026-12-27T04:11:06Z",
     "build": {
-      "commit": "1d90bdc0",
-      "subject": "Merge remote-tracking branch 'origin/main' into codex/action-guidance-26",
-      "committed_at": "2026-12-27T04:02:55Z"
+      "commit": "39ddd80c",
+      "subject": "Administrators keep every command the AI could name; use the shared member lookup",
+      "committed_at": "2026-12-27T04:11:06Z"
     },
     "schema_version": 1
   },
@@ -535,6 +535,12 @@
     {
       "date": "2026-12-27",
       "kind": "feature",
+      "summary": "You can welcome newcomers with one button, Begin your adventure. They choose a character, which only they can see, and get a role that opens the channels you picked. Set it up with !startsetup, or from !welcome: a preview shows every change first, and one button puts everything back. It is off until you confirm.",
+      "title": "A start for new members"
+    },
+    {
+      "date": "2026-12-27",
+      "kind": "feature",
       "summary": "You can now log in to the control panel with Discord and change your own server's settings on the website. It shows the servers where you are an administrator. A change on the website shows in Discord right away, and the other way round. SuperBot checks your rights itself with every change, so somebody who is no longer an administrator can't change anything.",
       "title": "The control panel is open"
     },
@@ -936,20 +942,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-19-friendlier-ai-persona",
-      "date": "2026-12-19",
-      "model": "opus-5",
-      "effort": "medium",
-      "task_class": "feature build",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-20-counting-modes-and-names",
       "date": "2026-12-20",
@@ -3056,6 +3048,20 @@
       "model": "opus-5.6",
       "effort": "low",
       "task_class": "docs-only",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-adventurer-start",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,

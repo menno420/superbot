@@ -13,6 +13,9 @@ autorole (role_cog) and event-logging (logging_cog) listeners — discord.py
 dispatches each event to every registered listener independently.
 
 Config: ``!settings`` → Welcome.  ``!welcome`` shows the current policy.
+
+``!startsetup`` is the start for new members: one button, a character, and a role
+that opens the server (:mod:`services.adventurer_start`).
 """
 
 from __future__ import annotations
@@ -24,8 +27,13 @@ from discord.ext import commands
 
 from core.runtime import resources
 from core.runtime.permission_checks import perms_or_owner
-from services import welcome_config
+from services import adventurer_start, welcome_config
 from utils.ui_constants import GENERAL_COLOR
+from views.adventurer_start import (
+    AdventurerStartView,
+    OpenStartSetupButton,
+    open_start_setup,
+)
 from views.private_panel import launch_private
 from views.settings.open_settings import settings_entry_view, settings_footer
 
@@ -42,6 +50,7 @@ class WelcomeCog(commands.Cog):
         from cogs.welcome.schemas import register_schemas
 
         register_schemas()  # declares the Welcome settings group.
+        self.bot.add_view(AdventurerStartView())  # its button outlives a restart
 
     # -- member events --------------------------------------------------------
 
@@ -52,7 +61,21 @@ class WelcomeCog(commands.Cog):
             return
         from services import welcome_service
 
-        await welcome_service.handle_member_join(member)
+        await welcome_service.handle_member_join(
+            member,
+            view=await self._start_button(member.guild.id),
+        )
+        await adventurer_start.handle_member_join(member)
+
+    @staticmethod
+    async def _start_button(guild_id: int) -> AdventurerStartView | None:
+        """The start's button for under the greeting, when the start is on."""
+        try:
+            is_on = (await adventurer_start.load(guild_id)).is_on
+        except Exception:  # noqa: BLE001 - the greeting goes out without it
+            logger.exception("welcome: could not read the start of %s", guild_id)
+            return None
+        return AdventurerStartView() if is_on else None
 
     @commands.Cog.listener()
     async def on_member_remove(self, member: discord.Member) -> None:
@@ -165,6 +188,22 @@ class WelcomeCog(commands.Cog):
         """Render the effective welcome policy (admin/manage-guild only)."""
         await launch_private(ctx, self.build_help_menu_view, permission="manage_guild")
 
+    @commands.command(
+        name="startsetup",
+        help="Set up the start for new members: a button, a character and a role.",
+    )
+    @commands.guild_only()
+    @perms_or_owner(administrator=True)
+    async def start_setup(self, ctx: commands.Context) -> None:
+        """Open the start's setup page (administrators only)."""
+
+        async def build(
+            interaction: discord.Interaction,
+        ) -> tuple[discord.Embed, discord.ui.View]:
+            return await open_start_setup(interaction.user, ctx.guild)
+
+        await launch_private(ctx, build)
+
     async def build_help_menu_view(
         self,
         interaction: discord.Interaction,
@@ -181,10 +220,9 @@ class WelcomeCog(commands.Cog):
                 discord.ui.View(),
             )
         policy = await welcome_config.load_policy(interaction.guild.id)
-        return self._policy_embed(interaction.guild, policy), settings_entry_view(
-            interaction.user,
-            "welcome",
-        )
+        view = settings_entry_view(interaction.user, "welcome")
+        view.add_item(OpenStartSetupButton())
+        return self._policy_embed(interaction.guild, policy), view
 
 
 async def setup(bot: commands.Bot) -> None:

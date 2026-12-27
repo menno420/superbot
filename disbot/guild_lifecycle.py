@@ -224,6 +224,7 @@ async def teardown(guild_id: int) -> None:
     await _teardown_game_runs(guild_id)
 
     # 40. Adventures — with (by cascade) their players and journal.
+    await _teardown_adventurer_start(guild_id)
     await _teardown_adventures(guild_id)
 
     logger.info("guild_lifecycle.teardown: complete for guild=%d", guild_id)
@@ -1019,6 +1020,20 @@ async def _teardown_game_runs(guild_id: int) -> None:
     except Exception as exc:
         logger.warning(
             "guild_lifecycle: game runs teardown failed for guild=%d: %s",
+            guild_id,
+            exc,
+        )
+
+
+async def _teardown_adventurer_start(guild_id: int) -> None:
+    """Delete the departed guild's start for new members."""
+    try:
+        from utils.db.adventurer_start import delete_for_guild as _start_delete
+
+        await _start_delete(guild_id)
+    except Exception as exc:
+        logger.warning(
+            "guild_lifecycle: adventurer start teardown failed for guild=%d: %s",
             guild_id,
             exc,
         )

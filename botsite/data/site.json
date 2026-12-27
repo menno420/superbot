@@ -1,14 +1,14 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T04:02:55Z",
+    "generated_at": "2026-12-27T04:11:06Z",
     "build": {
-      "commit": "1d90bdc0",
-      "subject": "Merge remote-tracking branch 'origin/main' into codex/action-guidance-26",
-      "committed_at": "2026-12-27T04:02:55Z"
+      "commit": "39ddd80c",
+      "subject": "Administrators keep every command the AI could name; use the shared member lookup",
+      "committed_at": "2026-12-27T04:11:06Z"
     }
   },
   "counts": {
-    "commands": 551,
+    "commands": 552,
     "features": 48,
     "games": 12
   },
@@ -3935,6 +3935,33 @@
       "examples": [],
       "status": "finished",
       "linked_ideas": [],
+      "notes": null
+    },
+    {
+      "name": "startsetup",
+      "parent": "",
+      "type": "prefix",
+      "feature": "welcome",
+      "aliases": [],
+      "category": "community",
+      "cooldown": null,
+      "permissions": "administrator",
+      "text": "Sets up the start for new members: a button, a character and a role that opens the server.",
+      "usage": "Set up the start for new members: a button, a character and a role.",
+      "description": "Open the start's setup page (administrators only).",
+      "use_cases": null,
+      "examples": [],
+      "status": "in-progress",
+      "linked_ideas": [
+        {
+          "title": "Safety & Community — one operator landing",
+          "status": "ideas"
+        },
+        {
+          "title": "Community platform features — welcome, feeds, events, counters (2026-06-12)",
+          "status": "ideas"
+        }
+      ],
       "notes": null
     },
     {
@@ -17820,6 +17847,20 @@
         "role"
       ],
       "summary": "Ask the AI how to do something, and for moderation, roles and fishing it now checks your own permissions and the channel first. Somebody who may ban but is not an administrator hears about the ban command. Somebody who may not hears that it is for staff.",
+      "points": []
+    },
+    {
+      "date": "2026-12-27",
+      "title": "A start for new members",
+      "kind": "feature",
+      "audience": "staff",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "welcome"
+      ],
+      "summary": "You can welcome newcomers with one button, Begin your adventure. They choose a character, which only they can see, and get a role that opens the channels you picked. Set it up with !startsetup, or from !welcome: a preview shows every change first, and one button puts everything back. It is off until you confirm.",
       "points": []
     },
     {

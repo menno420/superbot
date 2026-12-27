@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T04:02:55Z",
+    "generated_at": "2026-12-27T04:11:06Z",
     "build": {
-      "commit": "1d90bdc0",
-      "subject": "Merge remote-tracking branch 'origin/main' into codex/action-guidance-26",
-      "committed_at": "2026-12-27T04:02:55Z"
+      "commit": "39ddd80c",
+      "subject": "Administrators keep every command the AI could name; use the shared member lookup",
+      "committed_at": "2026-12-27T04:11:06Z"
     },
     "schema_version": 1,
     "counts": {
@@ -16,13 +16,13 @@
       "updates": 60,
       "env_vars": 49,
       "cogs": 60,
-      "commands": 551,
+      "commands": 552,
       "setting_keys": 147,
       "setting_domains": 26,
       "typed_settings": 125,
       "visible_subsystems": 48,
       "synonyms": 90,
-      "bot_changelog": 68
+      "bot_changelog": 69
     }
   },
   "catalogue": [
@@ -4476,6 +4476,20 @@
     },
     {
       "date": "2026-12-27",
+      "title": "A start for new members",
+      "kind": "feature",
+      "audience": "staff",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "welcome"
+      ],
+      "summary": "You can welcome newcomers with one button, Begin your adventure. They choose a character, which only they can see, and get a role that opens the channels you picked. Set it up with !startsetup, or from !welcome: a preview shows every change first, and one button puts everything back. It is off until you confirm.",
+      "points": []
+    },
+    {
+      "date": "2026-12-27",
       "title": "The control panel is open",
       "kind": "feature",
       "audience": "staff",
@@ -5436,20 +5450,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-19-friendlier-ai-persona",
-      "date": "2026-12-19",
-      "model": "opus-5",
-      "effort": "medium",
-      "task_class": "feature build",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-20-counting-modes-and-names",
       "date": "2026-12-20",
@@ -7556,6 +7556,20 @@
       "model": "opus-5.6",
       "effort": "low",
       "task_class": "docs-only",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-adventurer-start",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,
@@ -16444,6 +16458,18 @@
       "subsystem": "welcome",
       "is_cog": true,
       "commands": [
+        {
+          "name": "startsetup",
+          "type": "prefix",
+          "is_group": false,
+          "parent": null,
+          "access": "administrator",
+          "aliases": [],
+          "brief": "Set up the start for new members: a button, a character and a role.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
         {
           "name": "welcome",
           "type": "prefix",

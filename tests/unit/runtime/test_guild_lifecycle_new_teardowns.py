@@ -28,6 +28,7 @@ _STEPS = [
     ("_teardown_uwulock_locks", "utils.db.uwulock.delete_for_guild"),
     ("_teardown_swear_jar", "utils.db.swearjar.delete_for_guild"),
     ("_teardown_giveaways", "utils.db.giveaways.delete_for_guild"),
+    ("_teardown_adventurer_start", "utils.db.adventurer_start.delete_for_guild"),
     ("_teardown_event_signups", "utils.db.event_signups.delete_for_guild"),
     ("_teardown_game_runs", "utils.db.game_runs.delete_for_guild"),
     ("_teardown_quiz", "utils.db.quiz.delete_for_guild"),

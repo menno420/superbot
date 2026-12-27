@@ -55,6 +55,12 @@ After a change run `scripts/export_dashboard_data.py`.
 
 Ask the AI how to do something, and for moderation, roles and fishing it now checks your own permissions and the channel first. Somebody who may ban but is not an administrator hears about the ban command. Somebody who may not hears that it is for staff.
 
+## 2026-12-27 — A start for new members (feature)
+
+> For staff · bot · welcome
+
+You can welcome newcomers with one button, **Begin your adventure**. They choose a character, which only they can see, and get a role that opens the channels you picked. Set it up with `!startsetup`, or from `!welcome`: a preview shows every change first, and one button puts everything back. It is off until you confirm.
+
 ## 2026-12-27 — The control panel is open (feature)
 
 > For staff · website · settings

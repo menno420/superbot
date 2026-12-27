@@ -8,7 +8,7 @@ a "1 of N random variants" note instead of dumping the raw separator-laden value
 
 from __future__ import annotations
 
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 import discord
 
@@ -106,3 +106,26 @@ def test_policy_embed_shows_auto_delete_when_set():
     # …and is absent when off.
     off = WelcomeCog._policy_embed(_guild(), WelcomePolicy(enabled=True))
     assert "Auto-delete greeting after" not in off.description
+
+
+async def test_joining_gets_the_start_button_only_when_the_start_is_on(monkeypatch):
+    from services import adventurer_start, welcome_service
+    from services.adventurer_start_plan import Start
+
+    greeted, back = AsyncMock(), AsyncMock()
+    monkeypatch.setattr(welcome_service, "handle_member_join", greeted)
+    monkeypatch.setattr(adventurer_start, "handle_member_join", back)
+    load = AsyncMock(return_value=Start(1))
+    monkeypatch.setattr(adventurer_start, "load", load)
+    cog = WelcomeCog(MagicMock())
+    member = MagicMock(bot=False)
+
+    await cog.on_member_join(member)
+    assert greeted.await_args.kwargs["view"] is None
+    load.return_value = Start(1, is_on=True)
+    await cog.on_member_join(member)
+    assert greeted.await_args.kwargs["view"].is_persistent()
+    load.side_effect = RuntimeError  # the greeting goes out all the same
+    await cog.on_member_join(member)
+    assert greeted.await_args.kwargs["view"] is None
+    assert back.await_count == 3

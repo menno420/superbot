@@ -264,6 +264,7 @@
   "starboard panel": "Opens the settings for the starboard.",
   "starboard selfstar": "Sets whether a star on your own message counts. Type on or off after it.",
   "starboard unignore": "Lets messages from a channel onto the starboard again.",
+  "startsetup": "Sets up the start for new members: a button, a character and a role that opens the server.",
   "start_match": "Starts a counting game in a new channel. Pick how to count, such as normal, reverse, skip or prime.",
   "stash": "Puts something away in your vault. For example: !stash diamond 5.",
   "swearjar": "Shows how often members have sworn. Add a member to see their count.",

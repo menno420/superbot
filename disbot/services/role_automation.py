@@ -708,6 +708,30 @@ async def apply(
     )
 
 
+def plan_role(member: Any, role: Any, reason: str) -> Assignment:
+    """The assignment that gives one member one role and takes nothing."""
+    return Assignment(
+        member_id=member.id,
+        member_display=member.display_name,
+        add_role_id=role.id,
+        add_role_name=role.name,
+        remove_role_ids=(),
+        remove_role_names=(),
+        reason=reason,
+        days_in_guild=0,
+    )
+
+
+async def give_role(member: Any, role: Any, reason: str) -> ApplyResult:
+    """Give one member one role, through :func:`apply`'s checks and audit."""
+    return await apply(
+        member.guild,
+        (plan_role(member, role, reason),),
+        actor_id=None,
+        actor_type="system",
+    )
+
+
 async def _apply_single(
     guild: Any,
     member: Any,
@@ -995,6 +1019,8 @@ __all__ = [
     "clear_xp_threshold",
     "compute_assignments",
     "explain_assignment_for",
+    "give_role",
+    "plan_role",
     "set_time_threshold",
     "set_xp_threshold",
     "summarize_failures",
