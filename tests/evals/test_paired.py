@@ -138,3 +138,20 @@ async def test_real_btd6_replay_isolated(monkeypatch):
                         AIGateway(providers=dict.fromkeys(("openai","anthropic","deterministic"),Fixture())))
     result = await replay("does glue gunner slow a DDT down?")
     assert not result.degraded
+
+
+
+def test_comparison_and_coverage():
+    from tests.evals.lab import compare, forecast, workloads
+    rows = [Reading("channel.nl",i,"a",passed=i==1,actual=2*i,total_ms=i) for i in (1,2)]
+    groups = workloads(rows,MATRIX)
+    low,high = groups["guidance"]["a"]["pass_interval_95"]
+    assert low < 0.5 < high
+    assert forecast(groups,"a",{"guidance":100}) == 300
+    assert forecast(groups,"a",{"unmeasured":100}) is None
+    previous = {"config":{"seed":2},"rows":[vars(rows[0])]}
+    current = {"config":{"seed":2},"rows":[vars(r) for r in rows]}
+    assert compare(current,previous)["matched"] == 1
+    current["config"]["seed"] = 3
+    with pytest.raises(ValueError):
+        compare(current,previous)

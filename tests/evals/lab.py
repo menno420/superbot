@@ -9,6 +9,7 @@ from dataclasses import asdict, replace
 from datetime import datetime, timezone
 from pathlib import Path
 from statistics import pstdev
+from math import sqrt
 
 from tests.evals.cases import GOLDEN_SET_VERSION
 from tests.evals.paired import Arm, Gate, Reading, blind, preflight, run_live, summarize
@@ -114,6 +115,60 @@ class Journal:
         self.active.unlink()
 
 
+def interval(passes, n):
+    """Descriptive Wilson interval. Repeats of one fixture are not independent."""
+    if not n:
+        return None
+    z = 1.96
+    proportion = passes/n
+    midpoint = proportion + z*z/(2*n)
+    radius = z*sqrt(proportion*(1-proportion)/n + z*z/(4*n*n))
+    return [max(0,(midpoint-radius)/(1+z*z/n)), min(1,(midpoint+radius)/(1+z*z/n))]
+
+
+def workloads(rows, cases):
+    result = {}
+    groups = {c.id:c.category for c in cases}
+    for row in rows:
+        result.setdefault(groups.get(row.case,"other"),{}).setdefault(row.model,[]).append(row)
+    for models in result.values():
+        for label,sample in models.items():
+            summary = summarize(sample)
+            summary["pass_interval_95"] = interval(summary["successes"],len(sample))
+            summary["distinct_probes"] = len({r.case for r in sample})
+            summary["mean_micro"] = (sum(r.actual for r in sample)/len(sample)
+                                       if all(r.actual is not None for r in sample) else None)
+            models[label] = summary
+    return result
+
+
+def forecast(groups, model, monthly):
+    """Task counts, never provider hop counts. Missing coverage remains unknown."""
+    total = 0
+    for category,count in monthly.items():
+        rate = groups.get(category,{}).get(model,{}).get("mean_micro")
+        if type(count) is not int or count < 0 or rate is None:
+            return None
+        total += rate * count
+    return total
+
+
+def compare(current, previous):
+    """Matched cells only. Reject incompatible historical measurements."""
+    for field in ("version","pricing","prompt_version","golden","profile","seed","cases"):
+        if current["config"].get(field) != previous["config"].get(field):
+            raise ValueError(f"unmatched {field}")
+    old = {(r["case"],r["trial"],r["model"]):r for r in previous["rows"]}
+    deltas = []
+    for row in current["rows"]:
+        key = (row["case"],row["trial"],row["model"])
+        if key in old:
+            other = old[key]
+            deltas.append({"cell":key,"success_change":int(row["passed"])-int(other["passed"]),
+                           "ms_change":row["total_ms"]-other["total_ms"]})
+    return {"matched":len(deltas),"previous":len(old),"current":len(current["rows"]),"cells":deltas}
+
+
 def report(path):
     data = json.loads((path/"results.json").read_text(encoding="utf-8"))
     rows = [Reading(**{k:v for k,v in r.items() if k != "utc"}) for r in data["rows"]]
@@ -132,6 +187,7 @@ def report(path):
             sample = [r for r in rows if r.model == label and r.case == case]
             comparison[case][label] = summarize(sample)
     write(path/"by-case.json",comparison)
+    write(path/"workloads.json",workloads(rows,SUITES.get(config.get("profile"),())))
     for model in dict.fromkeys(r.model for r in rows):
         subset = [r for r in rows if r.model == model]
         stats = summarize(subset)
@@ -162,6 +218,7 @@ def main(argv):
     parser.add_argument("--matrix",default="haiku")
     parser.add_argument("--directory",type=Path)
     parser.add_argument("--report",action="store_true")
+    parser.add_argument("--previous",type=Path)
     parser.add_argument("--live",action="store_true")
     parser.add_argument("--approve",default="")
     for name,value in [("repeat",1),("seed",42),("output",256),("timeout",20),
@@ -169,7 +226,11 @@ def main(argv):
         parser.add_argument("--"+name,type=int,default=value)
     args = parser.parse_args(argv)
     if args.report:
-        return 0 if report(args.directory) else 1
+        complete = report(args.directory)
+        if args.previous:
+            raw = lambda folder: json.loads((folder/"results.json").read_text(encoding="utf-8"))
+            write(args.directory/"comparison.json",compare(raw(args.directory),raw(args.previous)))
+        return 0 if complete else 1
     arms = matrix(args.matrix,args.output,args.timeout)
     cases = SUITES[args.profile]
     if ARMS["astra"].model in {a.model for a in arms}:

@@ -149,3 +149,10 @@ python3.10 scripts/run_evals.py --lab --matrix control,sol,sol-medium --profile 
   per-hop billing. Do not run image creation, video or web tools in this profile.
   Future private dashboard projections must recheck platform-owner access on
   every interaction and expose aggregates separately from the answer key.
+
+For a matched historical comparison, add --previous with the previous campaign
+directory to --report. Review matched counts in comparison.json. workloads.json
+includes descriptive Wilson intervals and distinct probe counts. Repeated trials
+of one question are correlated. Never use those intervals alone as release evidence.
+Use lab.forecast with monthly completed task demand per category to project
+micro-USD. Unknown categories return no forecast. Do not mix in provider-hop counts.
