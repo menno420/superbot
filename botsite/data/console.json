@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T17:29:19Z",
+    "generated_at": "2026-12-27T17:41:51Z",
     "build": {
-      "commit": "5a15e3a24",
-      "subject": "Tests: forget remembered invite links between tests",
-      "committed_at": "2026-12-27T17:29:19Z"
+      "commit": "0fb6bea98",
+      "subject": "Merge remote-tracking branch 'origin/main' into claude/bot-owner-servers",
+      "committed_at": "2026-12-27T17:41:51Z"
     },
     "schema_version": 1
   },
