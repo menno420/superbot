@@ -268,10 +268,11 @@ def mention_count(message: Any) -> int:
 
 
 def _is_exempt(message: Any, policy: Any) -> bool:
-    """True when the message's channel or author role is on the exempt list."""
-    channel_id = getattr(getattr(message, "channel", None), "id", None)
-    if channel_id is not None and channel_id in policy.exempt_channel_ids:
-        return True
+    """True when the author's role is on the exempt list.
+
+    Which filters work in the channel is already in ``policy``
+    (:func:`services.message_filters.automod_in`).
+    """
     author = getattr(message, "author", None)
     for role in getattr(author, "roles", None) or []:
         role_id = getattr(role, "id", None)
@@ -291,7 +292,7 @@ def evaluate(
     """Return the first tripped rule for ``message`` under ``policy``, or None.
 
     The caller is responsible only for having confirmed ``policy.enabled``.
-    Exempt channels/roles short-circuit to None.  Every window-based rule
+    Exempt roles short-circuit to None.  Every window-based rule
     (spam, cross-channel spam, duplicate content) is always *recorded* first
     (when that rule is on) so a later message still sees the accumulated
     window, even when an earlier message in the burst tripped a different rule.

@@ -145,15 +145,17 @@ def coverage(
 async def _spam(
     guild: discord.Guild, label: str, viewer: discord.Member | None
 ) -> tuple[Item, Coverage | None]:
+    from services import message_filters
     from services.automod_config import load_policy
 
     policy = await load_policy(guild.id)
     if not policy.enabled:
         return Item(SPAM, label, State.OFF), None
-    if not policy.any_rule_enabled:
+    idle = await message_filters.idle_channels(guild, policy)
+    if not policy.any_rule_enabled and len(idle) == len(guild.text_channels):
         note = "It is on, but no rule is chosen, so it removes nothing."
         return Item(SPAM, label, State.NEEDS_YOU, note), None
-    found = coverage(guild, policy.exempt_channel_ids, viewer)
+    found = coverage(guild, idle, viewer)
     if not found.total:
         if found.unknown:
             return Item(SPAM, label, State.UNKNOWN, "I could not check it now."), found

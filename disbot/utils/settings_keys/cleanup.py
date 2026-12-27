@@ -18,3 +18,8 @@ shared with the ``CLEANUP_CONFIG_SCHEMA`` spec).
 # sweep — two near-identical messages from the same author within this window
 # count as a duplicate.  Default 15 (the historical constant); operator-tunable.
 CLEANUP_SPAM_WINDOW_SECONDS = "cleanup_spam_window_seconds"
+
+# The switch of the blocked words for the whole server. On unless somebody switches it
+# off: the words themselves always were enough to make it work.
+CLEANUP_WORDS_ENABLED = "cleanup_words_enabled"
+CLEANUP_WORDS_ACTION = "cleanup_words_action"

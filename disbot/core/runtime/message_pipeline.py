@@ -123,6 +123,7 @@ Public surface
     stages_snapshot()       — defensive copy of current stages
     setup(bot)              — install the platform listener (idempotent)
     dispatch(bot, message)  — orchestrator (exposed for unit tests)
+    dispatch_edit(bot, payload) — the stages that look at an edited message again
 """
 
 from __future__ import annotations
@@ -130,6 +131,7 @@ from __future__ import annotations
 import logging
 import time
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Any, Protocol, runtime_checkable
 
 import discord
@@ -361,6 +363,57 @@ async def dispatch(bot: commands.Bot, message: discord.Message) -> None:
             return
 
 
+#: How long after an edit its event still counts as that edit, when the bot no longer
+#: remembers the message as it was. Discord sends the same event for a link preview or a
+#: pin, also for a message that somebody edited long ago.
+_EDIT_IS_NEW_SECONDS = 120
+
+
+def changed_text(payload: discord.RawMessageUpdateEvent) -> bool:
+    """Whether somebody changed the words of a message in a server."""
+    after = payload.message
+    if payload.guild_id is None or after.author.bot:
+        return False
+    before = payload.cached_message
+    if before is not None:
+        return before.content != after.content
+    edited = after.edited_at
+    if edited is None:
+        return False
+    if not isinstance(edited, datetime):
+        return True
+    return (discord.utils.utcnow() - edited).total_seconds() <= _EDIT_IS_NEW_SECONDS
+
+
+async def dispatch_edit(
+    bot: commands.Bot, payload: discord.RawMessageUpdateEvent
+) -> None:
+    """Let the protection stages look at an edited message, in their usual order.
+
+    Only stages with a ``process_edit`` take part: nothing is counted, answered or
+    rewarded twice. The first one that removes the message ends it, so that one edit
+    is never punished by two filters.
+    """
+    if lifecycle.is_shutting_down() or not changed_text(payload):
+        return
+    ctx = MessagePipelineContext(bot=bot, message=payload.message)
+    for stage in _STAGES:
+        process_edit = getattr(stage, "process_edit", None)
+        if process_edit is None:
+            continue
+        try:
+            result = await process_edit(ctx)
+        except Exception:
+            logger.exception(
+                "message pipeline stage %r raised on edited message %s",
+                stage.name,
+                payload.message_id,
+            )
+            continue
+        if result.short_circuit:
+            return
+
+
 async def _stages_turned_off(message: discord.Message) -> frozenset[str]:
     """Stages whose feature is turned off in this channel."""
     from services import command_routing
@@ -441,5 +494,9 @@ def setup(bot: commands.Bot) -> None:
     @bot.listen("on_message")
     async def _platform_on_message(message: discord.Message) -> None:
         await dispatch(bot, message)
+
+    @bot.listen("on_raw_message_edit")
+    async def _platform_on_edit(payload: discord.RawMessageUpdateEvent) -> None:
+        await dispatch_edit(bot, payload)
 
     logger.info("message_pipeline platform listener installed.")

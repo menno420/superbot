@@ -193,7 +193,7 @@ def test_groups_include_declared_domain_config_subsystem():
     groups = {g.subsystem: g for g in actionable_settings_groups()}
     assert "cleanup" in groups
     assert groups["cleanup"].has_domain_panel is True
-    assert groups["cleanup"].editable_setting_count == 1
+    assert groups["cleanup"].editable_setting_count == 3
     assert groups["cleanup"].surfaces == ("settings", "panel")
 
 
@@ -447,8 +447,8 @@ def test_hub_inventory_reflects_registered_settings_and_groups():
     settings_registry.build_registry()
     embed = SettingsHubView.build_embed()
     inventory = next(f.value for f in embed.fields if f.name == "What's here")
-    # xp's 2 scalars + cleanup's 1 scalar (spam-window, punch #4) = 3.
-    assert "**3** settings" in inventory
+    # xp's 2 scalars + cleanup's 3 (blocked words on and what they do, spam window) = 5.
+    assert "**5** settings" in inventory
     # xp (scalar) + cleanup (scalar + declared domain group) are the actionable groups.
     assert "**2** features you can configure" in inventory
 

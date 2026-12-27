@@ -9,7 +9,7 @@ import discord
 import pytest
 from discord.ext import commands
 
-from cogs.cleanup_cog import Cleanup, _AddWordModal
+from cogs.cleanup_cog import Cleanup, CleanupStage, _AddWordModal
 from services import prohibited_words_service
 from utils.text_obfuscation import compile_word_pattern
 
@@ -135,7 +135,7 @@ async def test_an_edit_into_a_command_with_a_banned_word_is_removed():
     with patch(
         "cogs.cleanup_cog.moderation_service.auto_delete", AsyncMock(return_value=True)
     ) as delete:
-        await _cog().on_raw_message_edit(payload)
+        await CleanupStage(_cog()).process_edit(SimpleNamespace(message=payload.message))
     delete.assert_awaited_once()
 
 

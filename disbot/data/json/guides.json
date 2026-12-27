@@ -89,7 +89,7 @@
     {
      "title": "Keep the server safe", "emoji": "🛡️",
      "lines": [
-      "`!automod` shows the spam filters.",
+      "`!automod` shows the spam filters, for every channel.",
       "`!wordmenu` is the list of blocked words.",
       "`!security` protects against raids and new accounts.",
       "`!imagemod` checks pictures.",
@@ -97,7 +97,7 @@
       "No AI portraits at all? In `!settings`, **Utility** switches them off.",
       "`!logging` decides what is written down, and in which channel. Use a channel members cannot read."
      ],
-     "open": {"label": "Spam filters", "destination": "settings:automod"}
+     "open": {"label": "Spam filters", "destination": "panel:automod"}
     },
     {
      "title": "Warn, time out or ban", "emoji": "🔨",

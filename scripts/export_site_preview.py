@@ -348,6 +348,10 @@ _DEMO_VALUES: dict[tuple[str, str], str] = {
     ("automod", "enabled"): "true",
     ("automod", "spam_enabled"): "true",
     ("automod", "invites_enabled"): "true",
+    ("automod", "duplicate_enabled"): "true",
+    ("automod", "mentions_enabled"): "true",
+    ("automod", "caps_enabled"): "true",
+    ("automod", "skip_staff"): "true",
     ("security", "enabled"): "true",
     ("security", "raid_enabled"): "true",
     ("moderation", "warn_threshold"): "4",
@@ -366,6 +370,7 @@ _DEMO_PLACES: tuple[tuple[str | None, tuple[tuple[int, str, str], ...]], ...] = 
             (103, "memes", "text"),
             (104, "staff-room", "text"),
             (105, "Member count", "voice"),
+            (110, "partners", "text"),
         ),
     ),
     (
@@ -422,13 +427,17 @@ async def build_demo() -> dict[str, Any]:
             ("guild", None, _DEMO_OFF, False),
             ("category", _DEMO_CATEGORY_ID, "utility", False),
             *(("channel", 106, feature, on) for feature, on in mine.items()),
+            ("channel", 110, "filter:invites", False),
+            ("channel", 103, "filter:caps", False),
         )
     ]
     owner = SimpleNamespace(
         id=YOU,
         guild_permissions=SimpleNamespace(administrator=True),
     )
-    allowed = SimpleNamespace(view_channel=True, send_messages=True)
+    allowed = SimpleNamespace(
+        view_channel=True, send_messages=True, manage_messages=True
+    )
     by_category = [
         (
             name and SimpleNamespace(id=_DEMO_CATEGORY_ID, name=name),
@@ -453,12 +462,15 @@ async def build_demo() -> dict[str, Any]:
         name=SERVER,
         owner_id=YOU,
         by_category=lambda: by_category,
+        get_channel=lambda wanted: next(
+            c for _category, channels in by_category for c in channels if c.id == wanted
+        ),
         roles=roles,
         # Demo channels explicitly grant the synthetic bot permission to post.
         me=SimpleNamespace(id=900, guild_permissions=allowed),
     )
     from core.runtime import guild_config
-    from services import ai_natural_language_policy
+    from services import ai_natural_language_policy, server_logging
     from utils import db as db_package
     from utils.db import ai as ai_db
     from utils.db import command_access
@@ -488,6 +500,15 @@ async def build_demo() -> dict[str, Any]:
         patch.object(ai_db, "list_category_policies", AsyncMock(return_value=[])),
         patch.object(ai_db, "list_role_policies", AsyncMock(return_value=[])),
         patch.object(command_access, "get_policy", AsyncMock(return_value=None)),
+        patch.object(
+            db_package,
+            "get_prohibited_words",
+            AsyncMock(return_value=["badword", "scam*"]),
+        ),
+        patch.object(
+            db_package, "get_wordfilter_strict", AsyncMock(return_value=False)
+        ),
+        patch.object(server_logging, "is_enabled", AsyncMock(return_value=False)),
         patch.object(control_api, "_authed_read_context", context),
         patch.object(control_api, "is_authorized", lambda *_a: True),
     ):
@@ -499,16 +520,19 @@ async def build_demo() -> dict[str, Any]:
         settings = await answer(control_api._settings_current_handler)
         routing = await answer(control_api._routing_get_handler)
         places = await answer(control_api._routing_places_handler)
+        filters = await answer(control_api._filters_get_handler)
         catalogue = await answer(control_api._help_catalogue_handler)
     guild_config._reset_for_tests()
     ai_natural_language_policy.invalidate(GUILD_ID)
     places.pop("ok")
+    filters.pop("ok")
     return {
         "guild": {"id": "demo", "name": SERVER, "owner": True},
         "settings": settings["subsystems"],
         "channels": settings["channels"],
         "roles": settings["roles"],
         "places": places,
+        "filters": filters,
         "routing": {
             k: routing[k]
             for k in (

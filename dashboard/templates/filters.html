@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Automatic filters of {{ guild.name }} — SuperBot control panel{% endblock %}
+{% set card = "rounded-xl border border-slate-800 bg-slate-900/70" %}
+{% set marks = {'voice': '🔊', 'forum': '💬'} %}
+{% block content %}
+{% if demo %}
+  <div class="mb-6 rounded-2xl border border-sky-700 bg-sky-950 px-4 py-3 text-sm"><strong>This is a made-up server.</strong> Try anything you like: nothing is saved, and no real server changes.</div>
+{% endif %}
+<a href="{{ '/demo' if demo else '/admin/' ~ guild.id }}" class="inline-block py-1 text-sm text-slate-300 hover:text-sky-300">← {{ guild.name }}</a>
+<h1 class="mb-1 mt-1 text-3xl font-bold">Automatic filters</h1>
+<p class="mb-5 text-sm text-slate-300">The bot catches these messages by itself. Choose for the whole server, and make an exception where you want one. A thread follows its channel.</p>
+{% set readable = filters is not none %}
+{% include "_server_state.html" %}
+{% if filters %}
+<noscript><p class="mb-4 text-sm text-amber-200">This page needs JavaScript.</p></noscript>
+<div id="filters" class="items-start gap-6 md:grid md:grid-cols-[16rem_minmax(0,1fr)]" data-server="{{ guild.id }}" data-csrf="{{ csrf_token }}" {% if demo %}data-demo{% endif %}>
+  <nav aria-label="Where" class="list {{ card }} p-2 md:sticky md:top-20 md:max-h-[calc(100vh-6rem)] md:overflow-y-auto">
+    <button type="button" class="place" data-place="server" data-name="Whole server"><span class="name font-semibold">🏠 Whole server<span class="own"></span></span></button>
+    {% for group in filters.places %}
+      {% if group.id %}
+        <button type="button" class="place mt-2" data-place="category:{{ group.id }}" data-name="{{ group.name }}" data-count="{{ group.channels|length }}"><span class="name font-semibold">📁 {{ group.name }}<span class="own"></span></span></button>
+      {% endif %}
+      {% for c in group.channels %}
+        <button type="button" class="place {{ 'inner' if group.id }}" data-place="channel:{{ c.id }}" data-name="{{ c.name }}" {% if group.id %}data-category="{{ group.id }}" data-category-name="{{ group.name }}"{% endif %} {% if not c.removes %}data-stuck{% endif %}><span class="name">{{ marks.get(c.kind, '#') }} {{ c.name }}<span class="own"></span></span></button>
+      {% endfor %}
+    {% endfor %}
+  </nav>
+  <section id="place" aria-labelledby="place-name" hidden>
+    <button type="button" id="back" class="mb-3 py-2 text-sm text-sky-300 md:hidden">← All channels</button>
+    <h2 id="place-name" tabindex="-1" class="text-2xl font-semibold"></h2>
+    <div class="said-line flex min-h-6 flex-wrap items-center gap-3">
+      <p id="said" role="status" class="text-sm"></p>
+      <button type="button" id="undo" class="py-1 text-sm font-medium text-sky-300 underline" hidden>Undo</button>
+    </div>
+    <div id="body"></div>
+  </section>
+</div>
+<script id="filters-data" type="application/json">{{ filters|tojson }}</script>
+<script src="/assets/filters.js?v={{ script_version }}"></script>
+{% endif %}
+{% endblock %}

@@ -508,6 +508,7 @@ _ACTION_ICON: dict[str, str] = {
     "clearwarnings": "🧹",
     "clear_warnings": "🧹",
     "auto_delete": "🗑️",
+    "flag": "🚩",
     "post_action_cleanup": "🧽",
 }
 

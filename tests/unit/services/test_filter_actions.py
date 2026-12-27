@@ -1,0 +1,127 @@
+"""What a filter does: remove and warn, only remove, or only tell staff."""
+
+from __future__ import annotations
+
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock
+
+import discord
+import pytest
+
+from services import automod_service, filter_actions, message_filters, moderation_service
+from services.automod_config import AutomodPolicy
+
+
+@pytest.fixture(autouse=True)
+def _fresh():
+    filter_actions.reset_for_tests()
+    yield
+    filter_actions.reset_for_tests()
+
+
+@pytest.fixture
+def did(monkeypatch):
+    calls = SimpleNamespace(
+        auto_delete=AsyncMock(return_value=True), warn=AsyncMock(), flag=AsyncMock()
+    )
+    for name, mock in vars(calls).items():
+        monkeypatch.setattr(moderation_service, name, mock)
+    return calls
+
+
+def _message():
+    message = MagicMock()
+    message.author = MagicMock(spec=discord.Member, id=7, mention="<@7>")
+    message.channel.id = 3
+    message.channel.send = AsyncMock()
+    return message
+
+
+@pytest.mark.parametrize(
+    ("action", "gone", "removed", "warned", "told"),
+    [("warn", True, 1, 1, 0), ("remove", True, 1, 0, 0), ("staff", False, 0, 0, 1)],
+)
+async def test_the_server_decides_what_happens(did, action, gone, removed, warned, told):
+    message = _message()
+    for _ in range(2):  # a burst: every message goes, but one line and one note is enough
+        assert (
+            await filter_actions.act(
+                message, rule="automod.caps", reason="loud", action=action
+            )
+            is gone
+        )
+    assert did.auto_delete.await_count == removed * 2
+    assert did.warn.await_count == warned * 2
+    assert did.flag.await_count == told
+    assert message.channel.send.await_count == removed
+
+
+async def test_nothing_is_said_when_the_message_is_still_there(did):
+    did.auto_delete.return_value = False
+    message = _message()
+    assert not await filter_actions.act(
+        message, rule="automod.caps", reason="loud", action="remove"
+    )
+    message.channel.send.assert_not_awaited()
+
+
+def test_a_filter_that_only_tells_staff_does_not_hide_one_that_removes():
+    policy = AutomodPolicy(
+        enabled=True,
+        invites_enabled=True,
+        caps_enabled=True,
+        invites_action="staff",
+        caps_action="remove",
+    )
+    message = SimpleNamespace(
+        content="COME AND JOIN MY SERVER RIGHT NOW PLEASE discord.gg/abc",
+        guild=SimpleNamespace(id=1),
+        author=SimpleNamespace(id=2, roles=[]),
+        channel=SimpleNamespace(id=3),
+    )
+    found = [
+        automod_service.evaluate(message, part)
+        for part in message_filters.removing_first(policy)
+    ]
+    assert [v.rule for v in found] == ["automod.caps", "automod.invite_link"]
+    assert [message_filters.action_of(policy, v.rule) for v in found] == [
+        "remove",
+        "staff",
+    ]
+
+
+def test_every_rule_has_words_and_an_action():
+    import inspect
+    import re
+
+    rules = set(re.findall(r'rule="([^"]+)"', inspect.getsource(automod_service)))
+    assert rules and rules <= filter_actions.WHY.keys()
+    assert rules == {f.rule for f in message_filters.FILTERS if f.feature == "automod"}
+    for f in message_filters.FILTERS:
+        if f.feature == "automod":
+            assert hasattr(AutomodPolicy(), f.action)
+
+
+@pytest.mark.parametrize(
+    ("known", "words", "pictures", "saved"),
+    [
+        ("default", [], "default", True),
+        ("legacy_kv", [], "default", False),
+        ("default", ["x"], "default", False),
+        ("default", [], "legacy_kv", False),
+    ],
+)
+async def test_only_a_server_that_starts_now_leaves_staff_alone(
+    monkeypatch, known, words, pictures, saved
+):
+    async def resolve(_guild, feature, _name):
+        return SimpleNamespace(provenance=known if feature == "automod" else pictures)
+
+    set_value = AsyncMock()
+    monkeypatch.setattr("services.settings_resolution.resolve_setting", resolve)
+    monkeypatch.setattr("utils.db.get_prohibited_words", AsyncMock(return_value=words))
+    monkeypatch.setattr(
+        "services.settings_mutation.SettingsMutationPipeline.set_value", set_value
+    )
+    await message_filters.start_without_staff(MagicMock(id=1), MagicMock(), "user")
+    assert set_value.await_count == int(saved)

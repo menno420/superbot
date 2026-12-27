@@ -307,6 +307,9 @@ async def test_master_switch_alone_scans_images(monkeypatch):
     )
     acted = AsyncMock()
     monkeypatch.setattr(listener, "_act", acted)
+    monkeypatch.setattr(
+        "services.command_routing.get_filter_rules", AsyncMock(return_value={})
+    )
     message = MagicMock()
     message.guild.id = 1
     message.author.roles = []

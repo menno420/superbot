@@ -20,6 +20,18 @@ from services.audit_events import emit_audit_action
 from utils import db
 from utils.text_obfuscation import STEM_MARKER
 
+# Goes up with every change, so that a cache of the list knows it is old.
+_versions: dict[int, int] = {}
+
+
+def version(guild_id: int) -> int:
+    """Which state of the list a server has; another number means it changed."""
+    return _versions.get(guild_id, 0)
+
+
+def _changed(guild_id: int) -> None:
+    _versions[guild_id] = version(guild_id) + 1
+
 
 class WordTooBroadError(ValueError):
     """The entry would match (nearly) every message, so it is refused."""
@@ -53,6 +65,7 @@ async def add_prohibited_word(
         raise WordTooBroadError
     added = await db.add_prohibited_word(guild_id, word)
     if added:
+        _changed(guild_id)
         await emit_audit_action(
             mutation_id=str(uuid.uuid4()),
             subsystem="cleanup",
@@ -83,6 +96,7 @@ async def remove_prohibited_word(
     """
     removed = await db.remove_prohibited_word(guild_id, word)
     if removed:
+        _changed(guild_id)
         await emit_audit_action(
             mutation_id=str(uuid.uuid4()),
             subsystem="cleanup",
@@ -108,6 +122,7 @@ async def set_wordfilter_strict(
 ) -> None:
     """Set the guild's obfuscation-resistant (strict) matching flag; audit it."""
     await db.set_wordfilter_strict(guild_id, strict)
+    _changed(guild_id)
     await emit_audit_action(
         mutation_id=str(uuid.uuid4()),
         subsystem="cleanup",

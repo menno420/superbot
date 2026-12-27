@@ -13,7 +13,7 @@ Check wallet and inventory disclosures across games, expired panels, mobile layo
 > answers (Q-0282) and the [stock-take](audits/stock-take-2026-12-24.md). Source code and merged PRs win.
 > What is true now: [`current-state.md`](current-state.md).
 
-**First · owner, 27 December.** Automatic moderation that is easy to set, with choices per channel over the server's policy, tested until it is right. Then the reply packs. See the [plan](planning/filters-per-channel-and-reply-packs-2026-12-27.md) (Q-0287).
+**First · owner, 27 December.** The reply packs. Automatic moderation per channel, which came before them, is built. See the [plan](planning/filters-per-channel-and-reply-packs-2026-12-27.md) (Q-0287).
 
 **Owner direction · 26 December.** [SuperBot Awareness](planning/superbot-awareness-2026-12-26.md) starts with command guidance and safe channel links, then setup. Limit optional external setup advice to previewed public structure and selected names. Exclude private areas.
 

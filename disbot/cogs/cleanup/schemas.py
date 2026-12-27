@@ -30,7 +30,12 @@ from core.runtime.subsystem_schema import (
     SettingSpec,
     SubsystemSchema,
 )
-from utils.settings_keys import CLEANUP_SPAM_WINDOW_SECONDS
+from services.automod_config import ACTIONS
+from utils.settings_keys import (
+    CLEANUP_SPAM_WINDOW_SECONDS,
+    CLEANUP_WORDS_ACTION,
+    CLEANUP_WORDS_ENABLED,
+)
 
 # Spam-duplicate detection window (seconds) for the ``!cleanuphistory`` spam
 # sweep.  Default is the historical hardcoded constant so every existing guild
@@ -56,7 +61,37 @@ def _validate_spam_window(value: object) -> None:
         )
 
 
+def _validate_bool(value: object) -> None:
+    if not isinstance(value, bool):
+        raise ValueError(f"expected bool, got {value!r}")
+
+
+def _validate_action(value: object) -> None:
+    if value not in ACTIONS:
+        raise ValueError(f"must be one of {', '.join(ACTIONS)}")
+
+
 CLEANUP_SETTINGS: tuple[SettingSpec, ...] = (
+    SettingSpec(
+        name="words_enabled",
+        value_type=bool,
+        default=True,
+        settings_key=CLEANUP_WORDS_ENABLED,
+        capability_required=_CLEANUP_CAPABILITY,
+        hint="Remove messages with a word from the blocked list.",
+        validator=_validate_bool,
+    ),
+    SettingSpec(
+        name="words_action",
+        value_type=str,
+        default="remove",
+        settings_key=CLEANUP_WORDS_ACTION,
+        capability_required=_CLEANUP_CAPABILITY,
+        hint="What happens to a blocked word: remove and warn, only remove, or only "
+        "tell staff.",
+        allowed_values=ACTIONS,
+        validator=_validate_action,
+    ),
     SettingSpec(
         name="spam_window_seconds",
         value_type=int,

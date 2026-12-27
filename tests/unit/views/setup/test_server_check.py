@@ -67,6 +67,7 @@ async def _collect(guild, *, done=ALL, policy=SPAM_ON, limits=None):
     with (
         patch("services.setup_essentials.collect", AsyncMock(return_value=status)),
         patch("services.automod_config.load_policy", AsyncMock(return_value=policy)),
+        patch("services.command_routing.get_filter_rules", AsyncMock(return_value={})),
         patch(
             "services.setup_review.limitation",
             AsyncMock(side_effect=lambda key, _guild: limits.get(key, "")),

@@ -61,7 +61,11 @@ def test_spam_window_spec_shape():
     from utils.settings_keys import CLEANUP_SPAM_WINDOW_SECONDS
 
     by_name = {s.name: s for s in CLEANUP_SETTINGS}
-    assert set(by_name) == {"spam_window_seconds"}
+    assert set(by_name) == {
+        "words_enabled",
+        "words_action",
+        "spam_window_seconds",
+    }
     spec = by_name["spam_window_seconds"]
     # Default equals the canonical constant (the cog fallback shares it).
     assert spec.default == DEFAULT_SPAM_WINDOW_SECONDS
