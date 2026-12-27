@@ -213,6 +213,61 @@ async def test_a_change_since_is_said_first_and_only_that_one_is_agreed_to(guild
     place.assert_awaited_once()
 
 
+async def test_an_emptied_text_is_not_changed_since(guild, table, now, monkeypatch):
+    save = AsyncMock(return_value="")
+    monkeypatch.setattr(history, "_setting_back", save)
+    table.get.return_value = _row("set_value", "setting:automod.caps_text", "No shouting", "", "automod")
+    now.return_value = None  # how an empty value reads back
+    await history.undo(guild, MEMBER, 3)
+    save.assert_awaited_once()
+    table.get.return_value = _row("set_value", "setting:automod.caps_text", "", "No shouting", "automod")
+    with pytest.raises(history.UndoError, match="like that already"):
+        await history.undo(guild, MEMBER, 3)
+
+
+async def test_who_changed_it_since_is_asked_for_the_same_choice(guild, table, now):
+    table.get.return_value = _row(
+        "set_place_filters", "channel:55",
+        {"filter:caps": None, "filter:spam": None}, {"filter:caps": False, "filter:spam": False},
+    )
+    now.return_value = {"filter:caps": True, "filter:spam": False}
+    with pytest.raises(history.ChangedSinceError):
+        await history.undo(guild, MEMBER, 3)
+    assert table.last_for.await_args.kwargs == {"kinds": ["set_place_filters"], "keys": ["filter:caps"]}
+    table.get.return_value = _row("upsert_binding", "binding:logging.mod_channel", "55", "77", "logging")
+    now.return_value = None
+    with pytest.raises(history.ChangedSinceError):
+        await history.undo(guild, MEMBER, 3)
+    assert table.last_for.await_args.kwargs == {"kinds": ["clear_binding", "upsert_binding"], "keys": None}
+
+
+@pytest.mark.parametrize(
+    "row",
+    [
+        _row("set_place_features", "channel:55", {"moderation": False}, {"moderation": None}),
+        _row("set_cog_routing", "channel:55:ModerationCog", False, True),
+    ],
+)
+async def test_an_undo_does_not_switch_protection_off_for_a_channel(guild, table, now, place, row):
+    table.get.return_value = row
+    now.return_value = row["after"]
+    with pytest.raises(history.UndoError, match="can not be switched off"):
+        await history.undo(guild, MEMBER, 3)
+    place.assert_not_awaited()
+
+
+async def test_a_switch_saved_under_the_name_of_a_cog_is_found(guild, monkeypatch):
+    from services import command_routing
+
+    key = command_routing.feature_key("ModerationCog")
+    assert key != "ModerationCog"
+    monkeypatch.setattr(
+        command_routing, "get_rules", AsyncMock(return_value={("guild", None): {key: False}})
+    )
+    row = _row("set_cog_routing", "guild:guild:ModerationCog", None, False)
+    assert await history._now(guild, row) is False
+
+
 async def test_nothing_to_do_is_not_a_change(guild, table, now, place):
     table.get.return_value = FILTER
     now.return_value = {"filter:caps": None}
@@ -284,6 +339,13 @@ async def test_a_channel_only_the_bots_owner_chooses_is_not_offered(guild, table
     table.get.return_value = row
     with pytest.raises(history.UndoError, match="in Discord"):
         await history.undo(guild, MEMBER, 3)
+
+
+async def test_one_odd_row_does_not_take_the_page_away(guild, table):
+    odd = _row("set_place_filters", "channel:55", 5, {"filter:caps": False})
+    table.page.return_value = [odd, FILTER]
+    found = await history.entries(guild)
+    assert [e["title"] for e in found["entries"]] == ["Automatic filters in #memes"]
 
 
 async def test_a_page_says_when_there_is_more(guild, table):

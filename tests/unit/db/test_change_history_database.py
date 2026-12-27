@@ -1,6 +1,7 @@
 """The history on a real database: what was there before, a page, and an undo."""
 
 import os
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -58,6 +59,103 @@ async def test_a_change_is_kept_put_back_and_put_back_again(monkeypatch):
         assert len(await table.page(GUILD, topic="filters", actor_id=8, older_than=None, limit=9)) == 3
         assert await table.page(GUILD, topic="ai", actor_id=None, older_than=None, limit=9) == []
         assert await table.people(GUILD) == [8]
+    finally:
+        await _clear()
+        await db.close()
+
+
+async def _run_migration(name):
+    file = Path(__file__).parents[3] / "disbot" / "migrations" / name
+    async with pool.get().acquire() as conn, conn.transaction():
+        await conn.execute(file.read_text(encoding="utf-8"))
+
+
+async def test_what_was_there_before_can_be_read():
+    """The copy of 139: text, a number, nothing and an id. The page failed on these."""
+    guild = SimpleNamespace(
+        id=GUILD, me=None, get_channel=lambda _i: None,
+        get_member=lambda _i: None, get_role=lambda _i: None,
+    )
+    audit = """INSERT INTO settings_mutation_audit
+        (mutation_id, guild_id, subsystem, name, settings_key, prev_value_raw,
+         new_value_raw, actor_id, actor_type, mutation_type)
+        VALUES (gen_random_uuid(), $1, 'automod', $2, 'k', $3, $4, 8, 'user', 'set_value')"""
+    await db.init()
+    try:
+        await _clear()
+        await pool.execute("DELETE FROM change_history")  # 139 only fills an empty table
+        for name, was, now in (
+            ("caps_action", None, "staff"), ("caps_percent", "70", "80"),
+            ("caps_percent", "80", "80"), ("caps_text", "Hush", ""),
+        ):
+            await pool.execute(audit, (GUILD, name, was, now))
+        await pool.execute(
+            """INSERT INTO binding_audit_log (mutation_id, guild_id, subsystem,
+               binding_name, actor_id, action, old_target_id, new_target_id)
+               VALUES (gen_random_uuid(), $1, 'logging', 'mod_channel', 8, 'set', NULL, $2)""",
+            (GUILD, CHANNEL),
+        )
+        await _run_migration("139_change_history.sql")
+        rows = await table.page(GUILD, topic=None, actor_id=None, older_than=None, limit=9)
+        assert {(r["target"], r["before"], r["after"], r["topic"]) for r in rows} == {
+            ("setting:automod.caps_action", None, "staff", "filters"),
+            ("setting:automod.caps_percent", "70", "80", "filters"),
+            ("setting:automod.caps_text", "Hush", "", "filters"),
+            ("binding:logging.mod_channel", None, str(CHANNEL), "settings"),
+        }
+        assert len((await change_history.entries(guild))["entries"]) == 4
+    finally:
+        await _clear()
+        await pool.execute("DELETE FROM binding_audit_log WHERE guild_id = $1", (GUILD,))
+        await db.close()
+
+
+async def test_values_with_an_extra_layer_are_made_plain_once():
+    await db.init()
+    try:
+        await _clear()
+        given = {
+            "guild_id": GUILD, "actor_id": 8, "topic": "filters", "subsystem": "automod",
+            "undo_of": None, "source": "website", "kind": "set_value",
+        }
+        # As the first version wrote them: already JSON, in a text.
+        await table.add(**given, target="a", before='"warn"', after="null")
+        await table.add(**given, target="b", before='{"x": null}', after='{"x": 7}')
+        await _run_migration("140_change_history_values.sql")
+        await table.add(**given, target="c", before=None, after="80")
+        rows = await table.page(GUILD, topic=None, actor_id=None, older_than=None, limit=9)
+        assert [(r["before"], r["after"]) for r in rows] == [
+            (None, "80"), ({"x": None}, {"x": 7}), ("warn", None),
+        ]
+    finally:
+        await _clear()
+        await db.close()
+
+
+async def test_who_changed_it_since_is_about_the_same_choice():
+    await db.init()
+    try:
+        await _clear()
+        at = f"channel:{CHANNEL}"
+        for actor, kind, key in (
+            (1, "set_place_filters", "filter:caps"),
+            (2, "set_place_filters", "filter:caps"),
+            (3, "set_place_filters", "filter:spam"),
+            (4, "set_place_features", "games"),
+        ):
+            await table.add(
+                guild_id=GUILD, actor_id=actor, source="discord", topic="filters",
+                subsystem="cog_routing", kind=kind, target=at,
+                before={key: None}, after={key: False}, undo_of=None,
+            )
+        rows = await table.page(GUILD, topic=None, actor_id=1, older_than=None, limit=9)
+        first = rows[0]["id"]
+        kinds = ["set_place_filters"]
+        found = await table.last_for(GUILD, at, first, kinds=kinds, keys=["filter:caps"])
+        assert found["actor_id"] == 2
+        found = await table.last_for(GUILD, at, first, kinds=kinds, keys=None)
+        assert found["actor_id"] == 3
+        assert await table.last_for(GUILD, at, first, kinds=["set_ai_place"], keys=None) is None
     finally:
         await _clear()
         await db.close()

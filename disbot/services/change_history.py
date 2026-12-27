@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 import logging
 import re
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Any
@@ -286,7 +286,9 @@ async def _now(guild: Any, row: dict[str, Any]) -> Any:
     if kind == "set_cog_routing":
         scope, place, feature = target.split(":", 2)
         at = (scope, int(place) if place.isdigit() else None)
-        return (await command_routing.get_rules(guild.id)).get(at, {}).get(feature)
+        rules = await command_routing.get_rules(guild.id)
+        # Some callers name a cog; the rules are kept by feature.
+        return rules.get(at, {}).get(command_routing.feature_key(feature))
     scope, place_id = _place(target)
     if kind == "set_ai_place":
         from services.ai_policy_mutation import place_mode
@@ -344,6 +346,8 @@ async def _put_back(guild: Any, member: Any, row: dict[str, Any]) -> str:
     if kind == "set_cog_routing":
         scope, place, feature = target.split(":", 2)
         if scope != "guild":
+            feature = command_routing.feature_key(feature)
+            _keeps_protection({feature: before})
             _still_there(guild, int(place))
             await command_routing.set_place(
                 guild_id=guild.id,
@@ -384,6 +388,8 @@ async def _put_back(guild: Any, member: Any, row: dict[str, Any]) -> str:
         except filter_places.FilterValueError as wrong:
             raise UndoError(wrong.words) from wrong
     else:
+        if kind == "set_place_features":
+            _keeps_protection(before)
         await command_routing.set_place(
             guild_id=guild.id,
             scope_type=scope,
@@ -393,6 +399,16 @@ async def _put_back(guild: Any, member: Any, row: dict[str, Any]) -> str:
             what=kind.removeprefix("set_place_"),
         )
     return ""
+
+
+def _keeps_protection(choices: Mapping[str, bool | None]) -> None:
+    """The website never switches protection off for one place, so an undo neither."""
+    from services.command_routing import is_protection
+
+    for feature, on in choices.items():
+        if on is False and is_protection(feature):
+            name = change_words.part_name(feature)
+            raise UndoError(f"{name} can not be switched off for one place here")
 
 
 def _still_there(guild: Any, place_id: int) -> None:
@@ -451,9 +467,7 @@ async def undo(
         )
         if row["kind"].startswith("prohibited_word"):
             words = "on the list" if now else "not on the list"
-        raise ChangedSinceError(
-            words, key, await db.last_for(guild.id, row["target"], row["id"])
-        )
+        raise ChangedSinceError(words, key, await _changed_by(guild.id, row, now))
     said = say({**row, "before": now, "after": row["before"]}, guild)
     token = _undoing.set(row["id"])
     try:
@@ -463,7 +477,29 @@ async def undo(
     return said, warning
 
 
+def _subject(kind: str) -> str:
+    """Kinds that change the same thing: adding and removing, choosing and clearing."""
+    if kind.endswith("_binding"):
+        return "binding"
+    return "word" if kind.startswith("prohibited_word") else kind
+
+
+async def _changed_by(
+    guild_id: int, row: dict[str, Any], now: Any
+) -> dict[str, Any] | None:
+    """The change that made the thing of *row* what it is now, if the history has it."""
+    after = row["after"]
+    keys = None
+    if isinstance(after, dict):
+        keys = [key for key, value in after.items() if now.get(key) != value]
+    kinds = sorted(k for k in KINDS if _subject(k) == _subject(row["kind"]))
+    return await db.last_for(guild_id, row["target"], row["id"], kinds=kinds, keys=keys)
+
+
 def _same(row: dict[str, Any], one: Any, other: Any) -> bool:
+    if row["kind"] == "set_value":
+        # An emptied text or list is stored as "" and reads as "nobody had chosen".
+        return bool((one or None) == (other or None))
     if row["kind"] == "set_cog_routing" and row["target"].startswith("guild:"):
         return (one is not False) == (other is not False)
     if row["kind"] == "set_ai_place":
@@ -488,7 +524,13 @@ async def entries(
     )
     shown = []
     for row in rows[:PAGE]:
-        said = say(row, guild)
+        try:
+            said = say(row, guild)
+        except Exception:  # noqa: BLE001 — one odd row must not take the page away
+            logger.warning(
+                "change_history: change %s can not be shown", row["id"], exc_info=True
+            )
+            continue
         shown.append(
             {
                 "id": str(row["id"]),

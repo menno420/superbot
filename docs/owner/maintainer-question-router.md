@@ -10184,3 +10184,17 @@ does not show.
   asked.
 
 **What it means here.** "The order he chose on 27 December" in `docs/planning/website-stages-ai-help-plan-2026-12-26.md`.
+
+### Q-0290 — Message rules, word lists by AI, translation and styles (2026-12-27)
+
+**Status:** Direction given (owner, in chat). The next session investigates first.
+
+- He asked for the next session to work on "the customization of the automod, cleanup, message deletion/editing, possibly live
+  transation" and to find out "what is possible, what we already have, how it's divided in the code and how much of it we can
+  further centralize and re-use".
+- **Wishes:** ready-made sets, a word list made by AI from a short prompt, removing for fun without a warning, translation by
+  reposting like uwulock, more styles such as pig latin.
+- Read as: this comes before the page for roles and channels, and the reply packs are looked at together with it. He did not say
+  that in so many words.
+
+**What it means here.** `docs/planning/message-rules-words-and-styles-2026-12-27.md`.
