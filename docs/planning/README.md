@@ -16,6 +16,7 @@ moved to [`docs/archive/planning/`](../archive/planning/README.md), never delete
 
 | Plan | State |
 |---|---|
+| [AI routing, model retirement and spending reserve](ai-routing-and-budget-2026-12-27.md) | Cloud implementation plan. Verify provider compatibility, reserve costs before paid calls and pilot only with approval. |
 | [adventure-engine-plan-2026-12-24](adventure-engine-plan-2026-12-24.md) | phases 1 and 2 built, except 2c (it directs); later phases wait for his yes |
 | [characters-and-skills-plan-2026-12-24](characters-and-skills-plan-2026-12-24.md) | built except staffs, bows and robes |
 | [cards-and-ai-controls-plan-2026-12-24](cards-and-ai-controls-plan-2026-12-24.md) | not built; member cards, own backgrounds, an AI that knows the bot |
