@@ -139,3 +139,62 @@ async def test_provider_raises_on_empty_choices():
 
     with pytest.raises(RuntimeError, match="empty response"):
         await provider.execute(_make_request(), model="gpt-4o-mini")
+
+
+def test_retirement_exact_day_and_aliases():
+    from datetime import date
+    from core.runtime.ai.routing import retired
+
+    for name in ("gpt-4o-mini", "gpt-4o-mini-2024-07-18"):
+        assert not retired("openai", name, date(2027, 1, 13))
+        assert retired("openai", name, date(2027, 1, 14))
+    assert not retired("openai", "gpt-6-luna", date(2027, 1, 14))
+
+
+@pytest.mark.asyncio
+async def test_responses_round_trip_without_hosted_state():
+    from dataclasses import replace
+    from types import SimpleNamespace as NS
+    from core.runtime.ai.contracts import AIImage, AIToolSpec
+
+    client = MagicMock()
+    client.with_options.return_value = client
+    call = NS(type="function_call", call_id="abc", name="lookup", arguments='{"n":1}')
+    msg = NS(type="message", content=[NS(type="output_text", text='{"ok":true}')])
+    client.responses.create = AsyncMock(side_effect=[
+        NS(status="completed", output=[call]),
+        NS(status="completed", output=[msg]),
+    ])
+    schema = {"name": "reply", "schema": {"type": "object"}, "strict": True}
+    req = replace(
+        _make_request(response_schema=schema),
+        tools=(AIToolSpec(name="lookup", description="read", parameters={"type":"object"}),),
+        images=(AIImage(data=b"fake", label="map"),),
+        max_output_tokens=150,
+    )
+    dispatch = AsyncMock(return_value="found")
+    result = await OpenAIProvider(client=client).execute(
+        req, model="gpt-6.1-terra", dispatch=dispatch,
+    )
+    assert result == '{"ok":true}'
+    dispatch.assert_awaited_once_with("lookup", {"n": 1})
+    args = client.responses.create.await_args.kwargs
+    assert args["store"] is False
+    assert args["text"]["format"]["strict"]
+    assert args["input"][1]["content"][1]["type"] == "input_image"
+    assert args["input"][-1]["call_id"] == "abc"
+    assert args["input"][-1]["type"] == "function_call_output"
+    assert args["max_output_tokens"] == 150
+    assert args["reasoning"] == {"effort":"low"}
+
+
+@pytest.mark.parametrize("arguments", ["bad", "{}", '{"n":1}'])
+def test_invalid_or_duplicate_batch_rejected(arguments):
+    from types import SimpleNamespace as NS
+    from core.runtime.ai.routing import ModelPolicyError
+    from core.runtime.ai.providers.openai_provider import _validate_turn
+
+    call = NS(id="same", function=NS(name="read", arguments=arguments))
+    tools = [{"function":{"name":"read","parameters":{"required":["n"]}}}]
+    with pytest.raises(ModelPolicyError):
+        _validate_turn(NS(), [call, call], tools, set())
