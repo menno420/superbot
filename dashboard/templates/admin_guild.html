@@ -68,20 +68,30 @@
   {% endif %}
 </div>
 
-<section id="settings" class="mb-8 scroll-mt-20">
-  <h2 class="mb-1 text-xl font-semibold">All settings</h2>
-  <p class="mb-3 text-sm text-slate-300">A change works at once. A switch saves itself.</p>
-  {% for g in groups %}
-    <details class="group setting-group mb-2 rounded-xl border border-slate-800 bg-slate-900/70" data-words="{{ (g.title ~ ' ' ~ g.words)|lower }}">
-      <summary class="flex cursor-pointer select-none items-center gap-3 px-4 py-3.5 font-medium">{{ g.title }}{% if g.trial %} <span class="rounded-full border border-amber-900/60 px-2 py-0.5 text-xs text-amber-300" title="It works, but it is not proven yet">Trial</span>{% endif %}
-        {% if g.on is not none %}<span class="group-state ml-auto text-xs {{ 'text-sky-300' if g.on else 'text-slate-400' }}">{{ 'On' if g.on else 'Off' }}</span>{% endif %}
-        <span class="{{ 'ml-auto' if g.on is none }} text-slate-400 transition-transform group-open:rotate-90" aria-hidden="true">›</span></summary>
-      <div class="divide-y divide-slate-800 border-t border-slate-800 px-4">
-        {% for s in g.rows %}
+<section id="features" class="mb-8 scroll-mt-20">
+  <h2 class="mb-1 text-xl font-semibold">Features and settings</h2>
+  <p class="mb-3 text-sm text-slate-300">A switch works at once, for the whole server. Open a feature for its settings.</p>
+  {% for section in sections %}
+  <h3 class="section-title mb-2 mt-5 font-semibold text-slate-300">{{ section.emoji }} {{ section.name }}</h3>
+  {% for f in section.features %}
+    <div class="feature relative mb-2 scroll-mt-24 rounded-xl border border-slate-800 bg-slate-900/70" data-key="{{ f.key }}" data-find="{{ (f.name ~ ' feature ' ~ f.key|replace('_', ' '))|lower }}" data-words="{{ (f.name ~ ' ' ~ f.words)|lower }}">
+      {% macro head() %}
+        <span class="min-w-0 flex-1"><span class="font-medium">{{ f.emoji }} {{ f.name }}</span>{% if f.trial %} <span class="rounded-full border border-amber-900/60 px-2 py-0.5 text-xs text-amber-300" title="It works, but it is not proven yet">Trial</span>{% endif %}
+          {% if f.is_menu %}<span class="block text-xs text-slate-400">and everything under it</span>{% endif %}
+          <span class="state block text-sm">
+            {%- if f.fix %}<span class="text-amber-300"><strong class="font-semibold">On, but not finished.</strong> {{ f.fix.text }}</span>
+            {%- elif f.note %}<span class="text-slate-300">{{ f.note }}</span>{% endif -%}
+          </span></span>
+      {% endmacro %}
+      {% if f.rows %}
+      <details class="group">
+        <summary class="flex min-h-14 cursor-pointer select-none items-center gap-3 py-3 pl-4 {{ 'pr-24' if f.switch else 'pr-4' }}"><span class="text-slate-400 transition-transform group-open:rotate-90" aria-hidden="true">›</span>{{ head() }}</summary>
+        <div class="divide-y divide-slate-800 border-t border-slate-800 px-4">
+        {% for s in f.rows %}
           <form method="post" action="/admin/{{ guild.id }}/settings" id="{{ s.id }}" data-find="{{ (s.label ~ ' ' ~ s.help ~ ' ' ~ s.name|replace('_', ' '))|lower }}"
-            class="setting scroll-mt-24 py-4 {{ 'flex items-center gap-4' if s.kind == 'switch' else 'grid items-start gap-3 sm:grid-cols-[1fr_18rem]' }}" {% if s.name in ('enabled', 'ai_enabled') %}data-main{% endif %}>
+            class="setting scroll-mt-24 py-4 {{ 'flex items-center gap-4' if s.kind == 'switch' else 'grid items-start gap-3 sm:grid-cols-[1fr_18rem]' }}">
             {{ csrf() }}
-            <input type="hidden" name="subsystem" value="{{ g.key }}" />
+            <input type="hidden" name="subsystem" value="{{ f.key }}" />
             <input type="hidden" name="name" value="{{ s.name }}" />
             {% if s.slot %}<input type="hidden" name="slot" value="1" />{% endif %}
             <div class="min-w-0 flex-1">
@@ -102,30 +112,27 @@
             {% endif %}
           </form>
         {% endfor %}
-      </div>
-    </details>
-  {% endfor %}
-</section>
-
-<section id="features" class="mb-8 scroll-mt-20">
-  <h2 class="mb-1 text-xl font-semibold">Features on and off</h2>
-  <p class="mb-3 text-sm text-slate-300">What you switch off here stops working in the whole server, and leaves the Help menu.</p>
-  <div class="grid gap-x-8 rounded-xl border border-slate-800 bg-slate-900/70 px-4 sm:grid-cols-2">
-    {% for f in features %}
-      <form method="post" action="/admin/{{ guild.id }}/routing" class="feature flex min-h-14 items-center gap-3 border-b border-slate-800 py-2" data-find="{{ (f.name ~ ' feature ' ~ f.key|replace('_', ' '))|lower }}">
-        {{ csrf() }}
-        <input type="hidden" name="cog_name" value="{{ f.key }}" />
-        <div class="min-w-0 flex-1">
-          <div class="text-sm font-medium">{{ f.emoji }} {{ f.name }}{% if f.trial %} <span class="rounded-full border border-amber-900/60 px-2 py-0.5 text-xs text-amber-300" title="It works, but it is not proven yet">Trial</span>{% endif %}</div>
-          {% if f.is_group %}<div class="text-xs text-slate-400">and everything under it</div>
-          {% elif f.off_through %}<div class="text-xs text-amber-300">off because {{ f.off_through }} is off</div>{% endif %}
-          <div class="said text-xs" role="status"></div>
         </div>
-        {% if f.locked %}<span class="text-xs text-slate-400">off</span>
+      </details>
+      {% else %}
+      <div class="flex min-h-14 items-center gap-3 py-3 pl-9 pr-24">{{ head() }}</div>
+      {% endif %}
+      {% if f.switch %}
+      <form method="post" action="/admin/{{ guild.id }}/feature" id="{{ f.switch_id }}" class="feature-switch absolute right-3 top-2.5">
+        {{ csrf() }}
+        <input type="hidden" name="feature" value="{{ f.key }}" />
+        {% if f.locked %}<span class="inline-block px-3 py-2 text-xs text-slate-400">Off</span>
         {% else %}{{ switch('enabled', f.on, 'enabled', 'disabled', f.name) }}{% endif %}
       </form>
-    {% endfor %}
-  </div>
+      {% endif %}
+      <div class="foot flex flex-wrap items-center gap-x-3 pl-9 pr-4 text-sm">
+        {% if f.fix and f.fix.id %}<a href="#{{ f.fix.id }}" class="mb-3 rounded-lg border border-amber-700 px-4 py-2 font-medium text-amber-200 hover:bg-amber-950">Fix it</a>
+        {% elif f.fix %}<button type="submit" form="{{ f.switch_id }}" name="enabled" value="enabled" class="mb-3 rounded-lg border border-amber-700 px-4 py-2 font-medium text-amber-200 hover:bg-amber-950">Fix it</button>{% endif %}
+      </div>
+      <p class="said-switch pl-9 pr-4 text-sm" role="status"></p>
+    </div>
+  {% endfor %}
+  {% endfor %}
   {% for part in current.routing.get('parts_off') or [] %}
     <form method="post" action="/admin/{{ guild.id }}/routing" class="mt-3 flex items-center gap-3 rounded-xl border border-amber-900/60 bg-amber-950/30 px-4 py-2 text-sm">
       {{ csrf() }}
@@ -208,10 +215,13 @@
 
   /* ── saving, without leaving the page ───────────────────── */
   const say = (form, ok, text) => {
-    const out = form.querySelector(".said");
+    const box = form.classList.contains("feature-switch") && form.closest(".feature");
+    const out = box ? box.querySelector(".said-switch") : form.querySelector(".said");
     if (!out) return;
     out.textContent = text;
-    out.className = `said text-sm ${ok ? "text-sky-300" : "text-rose-300"}`;
+    out.classList.toggle("pb-3", Boolean(box));
+    out.classList.toggle("text-sky-300", ok);
+    out.classList.toggle("text-rose-300", !ok);
   };
   const flip = (sw) => {
     const on = sw.getAttribute("aria-checked") !== "true";
@@ -236,16 +246,15 @@
         const mine = document.getElementById(id), next = fresh.getElementById(id);
         if (mine && next && mine.innerHTML !== next.innerHTML) mine.replaceWith(next);
       }
-      const key = (f) => f.elements.cog_name.value;
-      const state = (f) => {
-        const sw = f.querySelector("[role=switch]"), why = f.querySelector(".text-amber-300");
-        return [sw && sw.getAttribute("aria-checked"), why && why.textContent].join();
-      };
-      const now = new Map($$(".feature", fresh).map((f) => [key(f), f]));
-      for (const f of $$(".feature")) {
-        const next = now.get(key(f));
-        // Leave alone what is right already, so focus and messages stay.
-        if (next && !f.querySelector("[aria-busy=true]") && state(f) !== state(next)) f.replaceChildren(...next.childNodes);
+      const next = new Map($$(".feature", fresh).map((box) => [box.dataset.key, box]));
+      for (const box of $$(".feature")) {
+        const now = next.get(box.dataset.key);
+        if (!now || box.querySelector(".feature-switch [aria-busy=true]")) continue;
+        // Only what differs, so focus and messages stay.
+        for (const part of [".state", ".foot", ".feature-switch"]) {
+          const mine = box.querySelector(part), theirs = now.querySelector(part);
+          if (mine && theirs && mine.innerHTML !== theirs.innerHTML) mine.replaceChildren(...theirs.childNodes);
+        }
       }
     } catch { /* the change itself is saved; the next one asks again */ }
   };
@@ -270,18 +279,18 @@
     button.removeAttribute("aria-busy");
     say(form, answer.ok, answer.message);
     if (!answer.ok) return;
-    if (isSwitch) {
-      const on = flip(button);
-      if ("main" in form.dataset) {
-        const state = form.closest(".setting-group").querySelector(".group-state");
-        state.textContent = on ? "On" : "Off";
-      }
-    }
+    if (isSwitch) flip(button);
     if (!demo) return refresh();
     // The demo has no server to ask: something was chosen where it was missing.
     const chosen = body.get("value") || "";
     const about = $$("#attention [data-about]").find((li) => li.dataset.about === form.id);
     if (about && chosen && chosen !== "false") about.remove();
+    const box = form.closest(".feature");
+    const fix = box && box.querySelector(".foot a, .foot button");
+    if (fix && (form.classList.contains("feature-switch") || (chosen && fix.hash === `#${form.id}`))) {
+      box.querySelector(".state").replaceChildren();
+      fix.remove();
+    }
     document.getElementById("all-good").hidden = $$("#attention li").length > 0;
   });
   panel.addEventListener("change", (event) => {
@@ -293,9 +302,10 @@
   /* ── "#welcome-channel" opens its group and shows the row ── */
   const show = () => {
     const row = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
-    const group = row && row.closest(".setting-group");
-    if (!group) return;
-    group.open = true;
+    const box = row && row.closest(".feature");
+    if (!box) return;
+    const group = row.closest("details.group");
+    if (group) group.open = true;
     row.scrollIntoView({ block: "center" });
     row.classList.add("here");
     setTimeout(() => row.classList.remove("here"), 2500);
@@ -311,10 +321,8 @@
   const stem = (w) => w.replace(/(ing|ers|er|ed|es|s)$/, (end) => (w.length - end.length >= 3 ? "" : end));
   const wordsOf = (text) => text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(stem);
   const has = (list, w) => list.some((x) => x === w || (w.length > 2 && x.startsWith(w)));
-  const rows = $$(".setting, .feature").map((el) => {
-    const group = el.closest(".setting-group");
-    return { el, group, own: wordsOf(el.dataset.find), around: group ? wordsOf(group.dataset.words) : [] };
-  });
+  const boxes = $$(".feature").map((el) => ({ el, own: wordsOf(el.dataset.find), around: wordsOf(el.dataset.words) }));
+  const rows = boxes.flatMap((box) => $$(".setting", box.el).map((el) => ({ el, box, own: wordsOf(el.dataset.find), around: box.around })));
   const find = document.getElementById("find-setting");
   const found = document.getElementById("found");
   const idle = $$(".when-idle");
@@ -322,23 +330,28 @@
     const typed = find.value.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
     const asked = typed.filter((w) => !STOP.has(w)).map(stem);
     const busy = asked.length > 0;
-    for (const r of rows) r.score = asked.reduce((n, w) => n + (has(r.own, w) ? 2 : has(r.around, w) ? 1 : 0), 0);
-    const best = Math.max(0, ...rows.map((r) => r.score));
+    const all = [...boxes, ...rows];
+    for (const r of all) r.score = asked.reduce((n, w) => n + (has(r.own, w) ? 2 : has(r.around, w) ? 1 : 0), 0);
+    const best = Math.max(0, ...all.map((r) => r.score));
     // Good enough: most of what was asked, and close to the best answer.
     const enough = Math.max(1, best * 0.7);
     const hit = (r) => !busy || (best >= asked.length / 2 && r.score >= enough);
-    for (const r of rows) r.el.classList.toggle("!hidden", !hit(r));
-    for (const g of $$(".setting-group")) {
-      const any = rows.some((r) => r.group === g && hit(r));
-      g.classList.toggle("!hidden", !any);
-      g.open = busy && any;
+    let n = 0;
+    for (const box of boxes) {
+      const mine = rows.filter((r) => r.box === box);
+      const fits = mine.filter(hit);
+      const shown = hit(box) || fits.length > 0;
+      if (shown) n += Math.max(1, fits.length);
+      box.el.classList.toggle("!hidden", !shown);
+      const group = box.el.querySelector("details.group");
+      if (group) group.open = busy && fits.length > 0;
+      // The feature itself was asked for: show all of its settings.
+      for (const r of mine) r.el.classList.toggle("!hidden", busy && !(fits.length ? hit(r) : true));
     }
-    const n = rows.filter(hit).length;
+    for (const title of $$(".section-title")) title.hidden = busy;
     for (const part of idle) part.hidden = busy;
-    document.getElementById("features").hidden = busy && !rows.some((r) => !r.group && hit(r));
-    document.getElementById("settings").hidden = busy && !rows.some((r) => r.group && hit(r));
     found.hidden = !busy;
-    found.textContent = n ? `${n} ${n === 1 ? "setting fits" : "settings fit"}` : "Nothing found. Try another word, or look through the list without searching.";
+    found.textContent = n ? `${n} ${n === 1 ? "result" : "results"}` : "Nothing found. Try another word, or look through the list without searching.";
   };
   find.addEventListener("input", search);
   find.addEventListener("keydown", (e) => { if (e.key === "Escape") { find.value = ""; search(); } });
