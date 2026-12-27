@@ -792,9 +792,7 @@ async def _apply_in_turn(
     if added or removed:
         from services import role_grants_service
 
-        await role_grants_service.supersede_grants(
-            guild_id, user_id, added + removed
-        )
+        await role_grants_service.supersede_grants(guild_id, user_id, added + removed)
         await _record_pickups(guild_id, added, removed)
 
     note = ""
