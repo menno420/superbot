@@ -8,25 +8,27 @@ import pytest
 import pytest_asyncio
 
 from services import adventurer_start as service
+from utils import db as database
 from utils.db import adventurer_start as db
 from utils.db import pool
+
+pytestmark = pytest.mark.skipif(
+    not os.environ.get("REQUIRE_POSTGRES"),
+    reason="REQUIRE_POSTGRES unset — real-Postgres test",
+)
 
 GUILD = 987_654_321_012_345_678
 
 
 @pytest_asyncio.fixture
 async def postgres():
-    if not os.environ.get("DATABASE_URL"):
-        pytest.skip("DATABASE_URL unset — real-Postgres test skipped (CI)")
-    try:
-        await pool.init()
-    except OSError:
-        pytest.skip("Postgres unreachable")
+    await database.init()
     await db.delete_for_guild(GUILD)
     try:
         yield
     finally:
         await db.delete_for_guild(GUILD)
+        await database.close()
         await pool.close()
 
 

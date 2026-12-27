@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T03:53:45Z",
+    "generated_at": "2026-12-27T03:54:40Z",
     "build": {
-      "commit": "767e17778",
-      "subject": "Merge the branch's main updates into the rescued start for new members",
-      "committed_at": "2026-12-27T03:53:45Z"
+      "commit": "209493eb7",
+      "subject": "Regenerate the site and news data",
+      "committed_at": "2026-12-27T03:54:40Z"
     },
     "schema_version": 1,
     "counts": {

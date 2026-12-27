@@ -1,1 +1,0 @@
-- `claude/adventurer-start` · **start for new members** — start button, Adventurer role, channels opening, preview and undo · `disbot/services/adventurer_start` `disbot/views/adventurer_start` `disbot/cogs/welcome_cog.py` `disbot/views/mining/character_choice.py` · 2026-12-25 · PR open

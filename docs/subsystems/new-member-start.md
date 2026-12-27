@@ -3,10 +3,12 @@
 > **Status:** `living-ledger` (area index). Source wins. Built on 2026-12-25, live since 2026-12-27 (Q-0284).
 > Why it is as it is: [the plan](../planning/superbot-server-plan-2026-12-25.md#the-start-in-detail).
 
+## What & where
+
 A public button, **Begin your adventure**, opens the character choice privately. Choosing gives a role, and that role
 opens the channels staff picked. Off in every server until an administrator confirms a preview.
 
-## Setting it up
+### Setting it up
 
 `!startsetup`, or **Start for new members** on `!welcome`. Administrators only.
 
@@ -18,7 +20,7 @@ opens the channels staff picked. Off in every server until an administrator conf
 
 A channel made later is open to newcomers until staff add it. The preview lists every channel a newcomer sees.
 
-## Where it is
+### Where it is
 
 | Part | File |
 |---|---|
@@ -29,7 +31,7 @@ A channel made later is open to newcomers until staff add it. The preview lists 
 | The choice itself, with `starting=True` | `disbot/views/mining/character_choice.py` |
 | Command, joining, the button under the greeting | `disbot/cogs/welcome_cog.py` |
 
-## Rules
+## Rules & approved structures
 
 - Only *View Channel* changes, for @everyone, the role and the bot. Categories never change.
 - Nothing is written that the preview did not show: it is worked out again first.
@@ -38,8 +40,28 @@ A channel made later is open to newcomers until staff add it. The preview lists 
 - A later reward (coins, a starter pickaxe) goes on the `adventurers` row, once per member and server. The row says when
   they chose; a paid reward needs its own column.
 
-## If something is wrong
+### If something is wrong
 
 - **The button says the start isn't open:** it is off in that server, or was undone.
 - **A member chose and sees nothing new:** the role could not be given. The preview says why; then they press again.
 - **"Not finished" on the setup page:** the bot stopped halfway. Preview goes on with the rest; undo puts all back.
+
+## Current state
+
+Built and off by default. The next step in the plan is quests, so that a newcomer has something to do after the button.
+
+## Plans / pending approval
+
+[The plan for SuperBot's own server](../planning/superbot-server-plan-2026-12-25.md): quests, roles for games, the mining refresh.
+
+## Ideas
+
+A setup step in the panel, so that staff can do this on the website too.
+
+## Next candidates
+
+Quests, item 1 of [the task list](../NEXT-TASKS.md).
+
+## Related docs
+
+[Ownership](../ownership.md) · [the plan](../planning/superbot-server-plan-2026-12-25.md)
