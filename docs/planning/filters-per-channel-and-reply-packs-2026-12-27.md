@@ -38,6 +38,27 @@ The bot asks Discord where a link leads (`disbot/services/own_invites.py`); in d
 
 How it works: `disbot/services/message_filters.py` and "The filters page" in [`dashboard/README.md`](../../dashboard/README.md).
 
+## What is left of part 1
+
+The owner tried the page on 27 December. Built from it: Filter, Allow and Same as server (#2732), clearer sentences and search
+(#2732, #2736), links to the server itself (#2737). Not done yet:
+
+1. **The staff log shows builder's words**, such as "auto_delete:automod.invite_link" and a mutation id. The member's history has
+   plain words already (`moderation_helpers.py`).
+2. **One filter has three names:** "Caps" on the page, "Stop shouting" in the website's setup, "ALL-CAPS shouting" in Discord's setup
+   (`essential_setup.py`, which PR #2729 of another session changes too).
+3. **`!automod` changes only where a filter works.** What it does, the numbers and staff are behind "Change settings". The text on the
+   `!cleanup` screen is from before the filters page.
+4. **A choice for a deleted channel stays in the database**, unseen. The test server has one: invite links allowed for channel
+   1586722515324112978.
+5. **Two questions for him**, one at a time. Should actions or numbers differ per channel? Advice: not yet, ask what he misses first.
+   May a server change or switch off the line that tells a member why? Advice: wait until somebody asks.
+
+**Only tested, not seen live:** links to the server itself in a real channel; nobody warned for a message that the bot could not remove;
+the new words in `!automod`; the line in a server's log when the bot's owner changes something (#2738); the picture filter (only
+after his yes, it sends pictures to OpenAI); "Channels the filters skip" turning into choices; a forum and a voice channel; the
+staff default on a server that starts now; the channel in the staff log's card; the page on a phone while signed in.
+
 ## Part 2: reply packs (agreed, after part 1)
 
 **His words.** "The swear jar and the 420 cog have too much in common. I think we should follow our rule, if more than one

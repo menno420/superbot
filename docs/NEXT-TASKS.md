@@ -15,7 +15,7 @@ Check wallet and inventory disclosures across games, expired panels, mobile layo
 
 **Cloud handoff · 27 December.** [AI routing, model retirement and spending reserve](planning/ai-routing-and-budget-2026-12-27.md) covers the 14 January model deadline, protected grant reserve and staged verification. Keep the supervised acceptance order below. No automatic provider switch or rollout.
 
-**First · owner, 27 December.** The reply packs. Automatic moderation per channel, which came before them, is built. See the [plan](planning/filters-per-channel-and-reply-packs-2026-12-27.md) (Q-0287).
+**First · owner, 27 December (Q-0289).** The [rest of the filters](planning/filters-per-channel-and-reply-packs-2026-12-27.md#what-is-left-of-part-1), then the website in [his order](planning/website-stages-ai-help-plan-2026-12-26.md#the-order-he-chose-on-27-december): history with undo, roles and channels, posts on a schedule, copying settings. The reply packs (Q-0287) move behind history with undo.
 
 **Owner direction · 26 December.** [SuperBot Awareness](planning/superbot-awareness-2026-12-26.md) starts with command guidance and safe channel links, then setup. Limit optional external setup advice to previewed public structure and selected names. Exclude private areas.
 

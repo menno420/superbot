@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T17:41:51Z",
+    "generated_at": "2026-12-27T17:48:10Z",
     "build": {
-      "commit": "0fb6bea98",
-      "subject": "Merge remote-tracking branch 'origin/main' into claude/bot-owner-servers",
-      "committed_at": "2026-12-27T17:41:51Z"
+      "commit": "36e7ad41c",
+      "subject": "Docs: refresh the list of environment names",
+      "committed_at": "2026-12-27T17:48:10Z"
     }
   },
   "counts": {
