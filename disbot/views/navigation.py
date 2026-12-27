@@ -263,11 +263,11 @@ def attach_back_button(
             if not await safe_defer(interaction):
                 observed.outcome = "error"
                 return
-            from views.private_panel import private_response, privileged
+            from views.private_panel import private_destination, private_response
 
-            private_hub = custom_id.startswith(NAV_HUB_ID_PREFIX) and privileged(
-                custom_id.removeprefix(NAV_HUB_ID_PREFIX)
-            )
+            private_hub = custom_id.startswith(
+                NAV_HUB_ID_PREFIX
+            ) and private_destination(custom_id.removeprefix(NAV_HUB_ID_PREFIX))
             try:
                 embed, parent_view = await parent_builder(interaction)
             except Exception as exc:  # noqa: BLE001 — navigation must not crash

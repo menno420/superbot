@@ -22,9 +22,9 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import discord
 import pytest
-from tests.support.acks import one_answer
 
 from governance.models import VisibilityResult
+from tests.support.acks import one_answer
 from utils.subsystem_registry import SUBSYSTEMS
 from views.games.hub import GamesHubView, _GameHubButton, attach_back_to_games_button
 from views.mining.main_panel import MiningHubView
@@ -108,10 +108,9 @@ async def test_games_hub_button_attaches_back_to_games_on_child(monkeypatch):
     ):
         await button.callback(interaction)
 
-    interaction.response.edit_message.assert_not_called()
-    interaction.followup.send.assert_awaited_once()
-    assert interaction.followup.send.await_args.kwargs["ephemeral"]
-    kwargs = interaction.followup.send.await_args.kwargs
+    interaction.followup.send.assert_not_awaited()
+    interaction.response.edit_message.assert_awaited_once()
+    kwargs = interaction.response.edit_message.await_args.kwargs
     swapped = kwargs["view"]
     assert swapped is mining_view
     assert _has_back_to_games(swapped), (

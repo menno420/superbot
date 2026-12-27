@@ -26,9 +26,9 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import discord
 import pytest
-from tests.support.acks import one_answer
 
 from governance.models import VisibilityResult
+from tests.support.acks import one_answer
 from utils.hub_registry import get_hub
 from utils.subsystem_registry import SUBSYSTEMS
 from views.community.hub import (
@@ -279,7 +279,7 @@ def test_button_labels_come_from_registry_metadata():
 
 
 @pytest.mark.asyncio
-async def test_button_opens_xp_panel_privately():
+async def test_button_opens_xp_panel_in_place():
     """Clicking a Community child button must open the host cog's
     panel AND attach Back-to-Community so the user can return.
 
@@ -307,10 +307,9 @@ async def test_button_opens_xp_panel_privately():
         await button.callback(interaction)
 
     fake_cog.build_help_menu_view.assert_awaited_once_with(interaction)
-    interaction.response.edit_message.assert_not_called()
-    interaction.followup.send.assert_awaited_once()
-    assert interaction.followup.send.await_args.kwargs["ephemeral"]
-    _args, kwargs = interaction.followup.send.call_args
+    interaction.followup.send.assert_not_awaited()
+    interaction.response.edit_message.assert_awaited_once()
+    kwargs = interaction.response.edit_message.await_args.kwargs
     assert kwargs["embed"] is fake_embed
     assert kwargs["view"] is fake_view
     # Back-to-Community must have been attached to the child view.

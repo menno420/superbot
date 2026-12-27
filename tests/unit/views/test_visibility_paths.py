@@ -1,14 +1,15 @@
 """Hidden state must be read again on an old interaction."""
+
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
 from cogs.xp_cog import XpCog
 from services import member_menu, score_service
-from views.xp.rank_view import _RankView
 from services.my_superbot import Home
-from views.profile.home import MyHomeView
 from views.private_panel import privileged
+from views.profile.home import MyHomeView
+from views.xp.rank_view import _RankView
 
 
 @pytest.mark.asyncio
@@ -49,35 +50,48 @@ async def test_adventure_access_is_read_at_the_press(monkeypatch):
     assert press.response.send_message.await_args.kwargs["ephemeral"]
 
 
-def test_private_help_destinations():
+def test_game_visibility_gates_are_independent_of_delivery():
+    from views.private_panel import private_destination
+
+    assert private_destination("admin")
     for key in ("inventory", "treasury", "xp", "mining", "farm", "fishing"):
         assert privileged(key)
+        assert not private_destination(key)
 
 
 @pytest.mark.asyncio
-async def test_direct_progression_uses_lazy_private_launchers():
-    from cogs.mining_cog import MiningCog
+async def test_direct_progression_uses_public_game_delivery(monkeypatch):
+    send = AsyncMock()
+    for module in ("cogs.mining_cog", "cogs.fishing_cog", "views.private_panel"):
+        monkeypatch.setattr(module + ".send_game_panel", send)
     from cogs.economy_cog import EconomyCog
     from cogs.fishing_cog import FishingCog
+    from cogs.mining_cog import MiningCog
 
     ctx = MagicMock(author=MagicMock(id=42), guild=MagicMock(id=8), send=AsyncMock())
     for cog, names in [
-        (MiningCog, "gear market_cmd titles_cmd vault_cmd forge_cmd home_cmd skills_cmd workshop_cmd characters mine repair"),
-        (FishingCog, "fishlog rod bait rodrecipes dock tidepool fishery boathouse curios"),
+        (
+            MiningCog,
+            "gear market_cmd titles_cmd vault_cmd forge_cmd home_cmd skills_cmd workshop_cmd characters mine repair",
+        ),
+        (
+            FishingCog,
+            "fishlog rod bait rodrecipes dock tidepool fishery boathouse curios",
+        ),
         (EconomyCog, "work joblist"),
     ]:
         for name in names.split():
-            ctx.send.reset_mock()
+            send.reset_mock()
             await getattr(cog, name).callback(MagicMock(), ctx)
-            ctx.send.assert_awaited_once()
-            assert set(ctx.send.await_args.kwargs) == {"view"}
-            assert ctx.send.await_args.kwargs["view"].permission == "member"
+            send.assert_awaited_once()
+            assert send.await_args.args[0] is ctx
+            assert callable(send.await_args.args[1])
 
 
 @pytest.mark.asyncio
-async def test_old_mining_anchor_and_public_cast_cannot_expose_panels(monkeypatch):
-    from views.mining.main_panel import MiningHubView
+async def test_live_mining_owner_and_public_fishing_back(monkeypatch):
     from views.fishing import menu
+    from views.mining.main_panel import MiningHubView
 
     press = MagicMock(user=MagicMock(id=42), guild_id=9)
     press.message.flags.ephemeral = False
@@ -87,16 +101,22 @@ async def test_old_mining_anchor_and_public_cast_cannot_expose_panels(monkeypatc
     assert not await MiningHubView().interaction_check(press)
     assert press.response.send_message.await_args.kwargs["ephemeral"]
     monkeypatch.setattr(menu.fishing_workflow, "get_energy", AsyncMock(return_value=4))
-    monkeypatch.setattr(menu.fishing_workflow, "get_venue", AsyncMock(return_value=None))
+    monkeypatch.setattr(
+        menu.fishing_workflow, "get_venue", AsyncMock(return_value=None)
+    )
+    assert not await MiningHubView(owner_id=77).interaction_check(press)
+    assert await MiningHubView(owner_id=42).interaction_check(press)
+    press.response.edit_message = AsyncMock()
     await menu.open_fishing_menu(press, press.user, 9)
     assert press.response.send_message.await_count == 2
     assert press.response.send_message.await_args.kwargs["ephemeral"]
-    press.response.edit_message.assert_not_called()
+    press.response.edit_message.assert_awaited_once()
 
 
 @pytest.mark.asyncio
 async def test_battle_record_rechecks_on_reopen(monkeypatch):
     from cogs import creature_battle_cog as battles
+
     cog = battles.CreatureBattleCog(MagicMock())
     ctx = MagicMock(author=MagicMock(id=42), guild=MagicMock(id=8), send=AsyncMock())
     hidden = AsyncMock(side_effect=[set(), {11}])
@@ -134,7 +154,11 @@ async def test_creature_invites_rechecked_across_command_and_rematch(monkeypatch
     assert press.followup.send.await_args.kwargs["allowed_mentions"].users == [other]
     assert lookup.await_count == 4
     for call in lookup.await_args_list:
-        assert call.args == (2, 99, member_menu.preference_key("help", "creature_invites"))
+        assert call.args == (
+            2,
+            99,
+            member_menu.preference_key("help", "creature_invites"),
+        )
 
 
 def test_recovery_keeps_parent_lobby_and_thread_distinct():
@@ -166,4 +190,32 @@ async def test_cached_level_notice_checks_quiet_choice_and_failure(monkeypatch):
     assert await level_up_feed.recent(9) == []
     assert await level_up_feed.recent(9) == []
     assert await level_up_feed.recent(9) == ["Level up"]
-    assert read.await_args.args == (2, 9, member_menu.preference_key("xp", "level_posts"))
+    assert read.await_args.args == (
+        2,
+        9,
+        member_menu.preference_key("xp", "level_posts"),
+    )
+
+
+@pytest.mark.asyncio
+async def test_prefix_xp_only_shares_the_player_panel(monkeypatch):
+    from cogs import xp_cog
+
+    private = AsyncMock()
+    public = AsyncMock()
+    monkeypatch.setattr(xp_cog, "launch_private", private)
+    monkeypatch.setattr(xp_cog, "send_game_panel", public)
+    ctx = MagicMock(send=AsyncMock())
+    cog = xp_cog.XpCog(MagicMock())
+    await cog.xp_menu.callback(cog, ctx)
+    public.assert_awaited_once_with(ctx, cog.build_help_menu_view)
+    for command in (cog.xpconfig, cog.xpimport):
+        private.reset_mock()
+        await command.callback(cog, ctx)
+        private.assert_awaited_once()
+        assert (
+            private.await_args.kwargs.get("permission", "administrator")
+            == "administrator"
+        )
+    public.assert_awaited_once()
+    ctx.send.assert_not_awaited()

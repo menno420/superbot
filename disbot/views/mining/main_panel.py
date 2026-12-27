@@ -21,7 +21,7 @@ buttons — **⛏️ Mine · 🌲 Harvest · 🗺️ Explore · 🧍 Character �
   seed-deterministic world with six movement buttons + Mine here. It replaced the
   interim linear Descend/Ascend ``MineView``.
 
-The Mine button opens a fresh ephemeral ``MineGridView`` from
+The Mine button opens an in-place ``MineGridView`` from
 ``views.mining.grid_mine_view``.
 
 Navigation rule (PR #1 menu-lifecycle fix): the hub does not ship a
@@ -126,17 +126,31 @@ async def _edit_in_place(
 
 @register
 class MiningHubView(PersistentView):
-    """Persistent, stateless mining hub panel — the six Option A top actions."""
+    """Player-bound mining hub panel — the six Option A top actions."""
 
     SUBSYSTEM = "mining"
 
+    def __init__(self, *, owner_id: int | None = None) -> None:
+        super().__init__()
+        self.owner_id = owner_id
+
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
-        # Legacy anchors survive a worker restart. Never upgrade one to a personal card.
-        if not interaction.message or not interaction.message.flags.ephemeral:
+        # A registered fallback after restart has no verified live player.
+        # Never let a passer-by redirect an old public panel to their account.
+        if self.owner_id is not None and interaction.user.id != self.owner_id:
             await interaction.response.send_message(
-                "Open a fresh private mining panel with `!minemenu`.", ephemeral=True
+                "This panel isn't yours.", ephemeral=True
             )
             return False
+        if not interaction.message or (
+            self.owner_id is None and not interaction.message.flags.ephemeral
+        ):
+            await interaction.response.send_message(
+                "Open a fresh mining panel with `!minemenu`.", ephemeral=True
+            )
+            return False
+        if self.owner_id is not None:
+            return True
         return await super().interaction_check(interaction)
 
     def build_embed(self) -> discord.Embed:
@@ -247,7 +261,7 @@ class MiningHubView(PersistentView):
                 inter.guild_id,  # type: ignore[arg-type]
                 name=getattr(inter.user, "display_name", None),
             )
-            return back_embed, MiningHubView()
+            return back_embed, MiningHubView(owner_id=inter.user.id)
 
         attach_back_button(
             view,

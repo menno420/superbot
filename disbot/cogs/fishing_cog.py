@@ -56,7 +56,7 @@ from views.fishing import (
     prepare_cast,
 )
 from views.games.menu_picture import put_above
-from views.private_panel import Panel, launch_private
+from views.private_panel import Panel, send_game_panel
 
 logger = logging.getLogger("bot.cogs.fishing")
 
@@ -96,7 +96,7 @@ class FishingCog(commands.Cog):
             await put_above(view, embed, "fishing", interaction)
             return embed, view
 
-        await launch_private(ctx, open_game, permission="member")
+        await send_game_panel(ctx, open_game)
 
     @commands.command(name="forecast", aliases=["fishforecast", "fishingweather"])
     async def forecast(self, ctx):
@@ -148,7 +148,7 @@ class FishingCog(commands.Cog):
             view = FishingMenuView(interaction.user, ctx.guild.id)
             return embed, view
 
-        await launch_private(ctx, build, permission="member")
+        await send_game_panel(ctx, build)
 
     @commands.command(
         name="fishtop",
@@ -226,7 +226,7 @@ class FishingCog(commands.Cog):
             view = RodShopView(interaction.user, ctx.guild.id, at_max=nxt is None)
             return embed, view
 
-        await launch_private(ctx, build, permission="member")
+        await send_game_panel(ctx, build)
 
     @commands.command(name="bait", aliases=["baitshop", "buybait"])
     async def bait(self, ctx):
@@ -248,7 +248,7 @@ class FishingCog(commands.Cog):
             view = BaitShopView(interaction.user, ctx.guild.id)
             return embed, view
 
-        await launch_private(ctx, build, permission="member")
+        await send_game_panel(ctx, build)
 
     @commands.command(name="craftbait", aliases=["baitcraft"])
     async def craftbait(self, ctx, *, bait: str = ""):
@@ -319,7 +319,7 @@ class FishingCog(commands.Cog):
             embed, view = await build_recipe_panel(interaction.user, ctx.guild.id)
             return embed, view
 
-        await launch_private(ctx, build, permission="member")
+        await send_game_panel(ctx, build)
 
     @commands.command(name="craftpearl", aliases=["pearlcraft"])
     async def craftpearl(self, ctx, *, bait: str = ""):
@@ -388,7 +388,7 @@ class FishingCog(commands.Cog):
             embed.set_footer(text="Carve with !craftcurio <name>")
             return embed, None
 
-        await launch_private(ctx, build, permission="member")
+        await send_game_panel(ctx, build)
 
     @commands.command(name="tidepool", aliases=["reef", "tidepools"])
     async def tidepool(self, ctx):
@@ -404,7 +404,7 @@ class FishingCog(commands.Cog):
             view = TidePoolView(interaction.user, ctx.guild.id)
             return embed, view
 
-        await launch_private(ctx, build, permission="member")
+        await send_game_panel(ctx, build)
 
     @commands.command(name="dock", aliases=["pier", "fishingdock"])
     async def dock(self, ctx):
@@ -420,7 +420,7 @@ class FishingCog(commands.Cog):
             view = DockView(interaction.user, ctx.guild.id)
             return embed, view
 
-        await launch_private(ctx, build, permission="member")
+        await send_game_panel(ctx, build)
 
     @commands.command(name="boathouse", aliases=["moorings", "boat"])
     async def boathouse(self, ctx):
@@ -436,7 +436,7 @@ class FishingCog(commands.Cog):
             view = BoathouseView(interaction.user, ctx.guild.id)
             return embed, view
 
-        await launch_private(ctx, build, permission="member")
+        await send_game_panel(ctx, build)
 
     @commands.command(name="fishery", aliases=["hatchery", "fishfarm"])
     async def fishery(self, ctx):
@@ -453,7 +453,7 @@ class FishingCog(commands.Cog):
             view = FisheryView(interaction.user, ctx.guild.id)
             return embed, view
 
-        await launch_private(ctx, build, permission="member")
+        await send_game_panel(ctx, build)
 
     @commands.command(name="craftcurio", aliases=["carve", "curiocraft"])
     async def craftcurio(self, ctx, *, curio: str = ""):

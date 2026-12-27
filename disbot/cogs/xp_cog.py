@@ -20,7 +20,7 @@ from utils import embeds as em
 from utils import xp_migration as xpm
 from utils.rank_render import render_rank_card
 from utils.ui_constants import ECONOMY_COLOR, UTILITY_COLOR
-from views.private_panel import launch_private
+from views.private_panel import launch_private, send_game_panel
 from views.xp.config_panel import XpConfigView
 from views.xp.import_panel import XpImportView
 from views.xp.main_panel import _XpHubView
@@ -91,7 +91,7 @@ class XpCog(commands.Cog):
     @commands.command(name="xpmenu")
     async def xp_menu(self, ctx: commands.Context):
         """Open the XP panel showing your rank and quick admin actions."""
-        await launch_private(ctx, self.build_help_menu_view, permission="member")
+        await send_game_panel(ctx, self.build_help_menu_view)
 
     async def build_help_menu_view(
         self,

@@ -23,7 +23,7 @@
 
 ## Stability baseline
 
-Railway reported success for worker, panel and site at `413a41ba` (#2744) on
+Railway reported success for worker, panel and site at `8a87af21` (#2746) on
 27 December. Recheck each service before acting. A deployment alone says nothing
 about guild activation or acceptance. [Review evidence](../.sessions/2026-12-27-session-review.md)
 separates live journeys from pending checks. Keep using the existing queue.
@@ -37,7 +37,7 @@ on this repo, so check [`owner/claims/`](owner/claims/README.md) too.
 ## Recently shipped
 
 27 December: setup consent and recovery, role renewal, fishing guidance, channel
-filter rules, staff logs, private panel navigation and administrator History with undo.
+filter rules, staff logs, private and public game panel navigation and administrator History with undo.
 The [AI operator guide](operations/ai-operator-handoff.md) distinguishes experiments
 from the deployed routes. Check migration numbers before integrating new work.
 

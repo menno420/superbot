@@ -139,7 +139,7 @@ class MiningTitlesView(HubView):
             self.guild_id,
             name=getattr(self._author, "display_name", None),
         )
-        view = MiningHubView()
+        view = MiningHubView(owner_id=interaction.user.id)
         await interaction.response.edit_message(embed=embed, view=view)
         self.stop()
 

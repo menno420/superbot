@@ -29,6 +29,14 @@ did not change any server or call a model provider for tests.
 
 ## Follow-up during review
 
+#2746 subsequently merged at 8a87af21. Railway reported success on worker,
+panel and site. The revised public journey still needs separate live evidence.
+The shared telemetry append conflicted as predicted. Kept both rows.
+
+The owner confirmed the project UI separates local source folders from cloud
+instructions, memory and sources. Recheck the execution host independently.
+Use the primary repository for local discovery and route explicitly when absent.
+
 Claude opened #2747 after this snapshot. The PR reports that History double-decoded
 older JSONB values and proposes repair migration 140. Check an older server before
 acceptance. Treat 140 as occupied while that PR is active. Check current heads

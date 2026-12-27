@@ -83,8 +83,7 @@ def test_cog_owns_no_game_subcommands():
         command_names.add(cmd.name)
         command_names.update(cmd.aliases)
     assert command_names.isdisjoint(reserved), (
-        f"GamesCog registered reserved game commands: "
-        f"{command_names & reserved}"
+        f"GamesCog registered reserved game commands: {command_names & reserved}"
     )
 
 
@@ -117,6 +116,7 @@ async def test_world_command_opens_explore_hub():
 
     cog = _cog()
     ctx = MagicMock(spec=commands.Context)
+    ctx.bot = cog.bot
     ctx.author = _author()
     ctx.guild = MagicMock()
     ctx.guild.id = 42
@@ -127,9 +127,8 @@ async def test_world_command_opens_explore_hub():
 
     ctx.send.assert_awaited_once()
     _args, kwargs = ctx.send.call_args
-    assert "embed" not in kwargs
-    assert kwargs["view"].permission == "member"
-    embed, view = await kwargs["view"].build(MagicMock(user=ctx.author, guild_id=42, guild=None))
+    embed, view = kwargs["embed"], kwargs["view"]
+    assert view.message is ctx.send.return_value
     assert isinstance(view, ExploreWorldHubView)
     assert isinstance(embed, discord.Embed)
 

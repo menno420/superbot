@@ -67,6 +67,9 @@ below for detail. Generated context packs are indexes. Check age and source.
 
 - Codex instruction discovery depends on the opening directory. Read this route
   explicitly when operating through a connector or from a parent of clones.
+  [Local projects](https://learn.chatgpt.com/docs/projects) use the primary
+  folder for new chats and Git discovery. Check the project menu under Edit
+  project. Do not rely on cloud memory to supply local instructions.
 - Claude Code can load project instructions and trusted hooks. Check the actual
   startup output and interpreter. The Bash startup script can continue after a
   failed setup or index build. A configured Stop hook cannot attest to deployment.
