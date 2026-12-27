@@ -42,6 +42,7 @@ async def _write_role_value(
     from services.settings_mutation import (
         SettingsMutationError,
         SettingsMutationPipeline,
+        save_warning,
     )
 
     guild = interaction.guild
@@ -77,7 +78,9 @@ async def _write_role_value(
         )
         return
 
-    if new_value:
+    if warning := save_warning(result):
+        await interaction.response.send_message(warning, ephemeral=True)
+    elif new_value:
         await interaction.response.send_message(
             f"✅ **{setting_label(setting_name)}** → <@&{new_value}> "
             f"(was `{result.old_value!r}`).",

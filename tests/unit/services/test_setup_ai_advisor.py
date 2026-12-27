@@ -24,17 +24,11 @@ Pins:
 
 from __future__ import annotations
 
-import json
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from core.runtime.subsystem_schema import (
-    BindingKind,
-    BindingSpec,
-    SubsystemSchema,
-)
-from services.guild_snapshot import GuildSnapshot
+from services.guild_snapshot import ChannelMeta, GuildSnapshot
 from services.setup_advisor_payload import Approved, approve, build
 from services.setup_ai_advisor import (
     ANTHROPIC,
@@ -51,10 +45,22 @@ from services.setup_plan import (
 )
 
 
+@pytest.fixture(autouse=True)
+def enabled_setup(monkeypatch):
+    from utils.db import ai as ai_db
+
+    monkeypatch.setenv("AI_ENABLED", "1")
+    monkeypatch.setattr(
+        ai_db, "get_guild_policy", AsyncMock(return_value={"enabled": True})
+    )
+
+
 def _approved() -> Approved:
-    """What a person approved, for a server without channels."""
-    snap = _snap()
-    return approve(build(snap, (), "a gaming server"), snap, actor_id=9)
+    channel = ChannelMeta(
+        10, "welcome", "text", None, None, 1, True, True, True, public=True
+    )
+    snap = GuildSnapshot(guild_id=1, guild_name="X", owner_id=9, channels=(channel,))
+    return approve(build(snap, (10,), actor_id=9), snap, 9, recheck=lambda: True)
 
 
 def _snap() -> GuildSnapshot:
@@ -102,8 +108,7 @@ def test_build_advisor_openai_without_api_key_falls_back(_no_openai_env, caplog)
         advisor = build_advisor(provider="openai")
     assert isinstance(advisor, DeterministicAdvisor)
     assert any(
-        "OPENAI_API_KEY not set" in record.getMessage()
-        for record in caplog.records
+        "OPENAI_API_KEY not set" in record.getMessage() for record in caplog.records
     )
 
 
@@ -126,7 +131,7 @@ def test_build_advisor_openai_with_key_returns_openai_adapter(_no_openai_env):
 def test_known_providers_set():
     from services.setup_ai_advisor import KNOWN_PROVIDERS
 
-    assert KNOWN_PROVIDERS == frozenset({DETERMINISTIC, OPENAI, ANTHROPIC})
+    assert frozenset({DETERMINISTIC, OPENAI, ANTHROPIC}) == KNOWN_PROVIDERS
 
 
 # ---------------------------------------------------------------------------
@@ -144,6 +149,7 @@ async def test_openai_advisor_handles_invalid_json():
     response.choices = [choice]
 
     fake_client = MagicMock()
+    fake_client.with_options.return_value = fake_client
     fake_client.chat = MagicMock()
     fake_client.chat.completions = MagicMock()
     fake_client.chat.completions.create = AsyncMock(return_value=response)
@@ -158,6 +164,7 @@ async def test_openai_advisor_handles_invalid_json():
 @pytest.mark.asyncio
 async def test_openai_advisor_swallows_network_failure():
     fake_client = MagicMock()
+    fake_client.with_options.return_value = fake_client
     fake_client.chat = MagicMock()
     fake_client.chat.completions = MagicMock()
     fake_client.chat.completions.create = AsyncMock(
@@ -168,7 +175,7 @@ async def test_openai_advisor_swallows_network_failure():
     draft = await advisor.ask(_approved())
 
     assert draft.recommendations == ()
-    assert any("rate limited" in r for r in draft.dropped)
+    assert any("setup provider unavailable" in r for r in draft.dropped)
 
 
 @pytest.mark.asyncio
@@ -176,6 +183,7 @@ async def test_openai_advisor_handles_empty_response():
     response = MagicMock()
     response.choices = []
     fake_client = MagicMock()
+    fake_client.with_options.return_value = fake_client
     fake_client.chat = MagicMock()
     fake_client.chat.completions = MagicMock()
     fake_client.chat.completions.create = AsyncMock(return_value=response)
@@ -184,7 +192,7 @@ async def test_openai_advisor_handles_empty_response():
     draft = await advisor.ask(_approved())
 
     assert draft.recommendations == ()
-    assert any("empty response" in r for r in draft.dropped)
+    assert any("setup provider unavailable" in r for r in draft.dropped)
 
 
 # ---------------------------------------------------------------------------
@@ -235,7 +243,8 @@ def test_setup_advisor_protocol_accepts_deterministic_and_openai():
 
 def test_protocol_is_runtime_checkable():
     """``isinstance`` check works for arbitrary objects implementing
-    ``async def suggest(snapshot) -> SetupPlanDraft``."""
+    ``async def suggest(snapshot) -> SetupPlanDraft``.
+    """
 
     class _Custom:
         async def suggest(self, snapshot):
@@ -247,7 +256,8 @@ def test_protocol_is_runtime_checkable():
 def test_recommendation_source_field_marks_origin():
     """Sanity: the deterministic baseline marks ``source="deterministic"``,
     OpenAI marks ``source="openai"``. Tests above already exercise the
-    OpenAI side; this one pins the deterministic default."""
+    OpenAI side; this one pins the deterministic default.
+    """
     rec = SetupRecommendation(
         subsystem="logging",
         binding_name="mod_channel",

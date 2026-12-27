@@ -60,6 +60,7 @@ class NumberSettingModal(discord.ui.Modal):
             SettingsMutationError,
             SettingsMutationPipeline,
             SettingsValidationError,
+            save_warning,
         )
 
         guild = interaction.guild
@@ -101,11 +102,14 @@ class NumberSettingModal(discord.ui.Modal):
             )
             return
 
-        await interaction.response.send_message(
-            f"✅ Updated `{self.subsystem}.{self.setting_name}` "
-            f"= `{result.new_value!r}` (was `{result.old_value!r}`).",
-            ephemeral=True,
-        )
+        if warning := save_warning(result):
+            await interaction.response.send_message(warning, ephemeral=True)
+        else:
+            await interaction.response.send_message(
+                f"✅ Updated `{self.subsystem}.{self.setting_name}` "
+                f"= `{result.new_value!r}` (was `{result.old_value!r}`).",
+                ephemeral=True,
+            )
         await refresh_parent(interaction, self.subsystem, self.parent_message)
 
 

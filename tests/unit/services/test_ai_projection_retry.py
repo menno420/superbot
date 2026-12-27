@@ -64,6 +64,36 @@ def _common_patches(monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_policy_read_failure_reports_drift_without_leaking_payload(monkeypatch, caplog):
+    from core import events
+    from utils.db import ai as ai_db
+
+    _common_patches(monkeypatch)
+    secret = "PRIVATE-SETTING-IN-DATABASE-EXCEPTION"
+    monkeypatch.setattr(ai_db, "get_guild_policy", AsyncMock(side_effect=RuntimeError(secret)))
+    write = AsyncMock()
+    emit = AsyncMock()
+    monkeypatch.setattr(ai_policy_mutation, "set_guild_policy", write)
+    monkeypatch.setattr(events.bus, "emit", emit)
+
+    result = await ai_policy_mutation.project_from_legacy_settings(
+        42, SimpleNamespace(id=7), mutation_id="mid"
+    )
+
+    assert result is None
+    write.assert_not_awaited()
+    emit.assert_awaited_once_with(
+        "ai.policy.projection_failed",
+        guild_id=42,
+        settings_key=None,
+        mutation_id="mid",
+        exc_type="RuntimeError",
+    )
+    assert any(getattr(r, "mutation_id", None) == "mid" for r in caplog.records)
+    assert all(secret not in repr(vars(r)) for r in caplog.records)
+
+
+@pytest.mark.asyncio
 async def test_projection_retries_transient_failure(monkeypatch):
     _common_patches(monkeypatch)
     calls = {"n": 0}

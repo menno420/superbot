@@ -260,6 +260,30 @@ async def test_apply_clear_binding_routes_through_binding_pipeline():
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(("projection", "event"), [(False, True), (True, False), (False, False)])
+async def test_committed_setting_is_not_failed_or_effective(projection, event):
+    result = SimpleNamespace(
+        mutation_id="saved-once",
+        projection_committed=projection,
+        event_emitted=event,
+    )
+    op = SetupOperation(
+        kind="set_setting", subsystem="ai", setting_name="ai_enabled", value=False
+    )
+    with patch("services.settings_mutation.SettingsMutationPipeline") as pipeline:
+        write = AsyncMock(return_value=result)
+        pipeline.return_value.set_value = write
+        batch = await apply_operations([op], guild=_guild(), actor=_actor())
+
+    write.assert_awaited_once()
+    assert not batch.applied and not batch.failed
+    (saved,) = batch.saved_with_warning
+    assert saved.mutation_id == "saved-once"
+    assert ("AI replies" in saved.warning) == (not projection)
+    assert ("notification failed" in saved.warning) == (not event)
+
+
+@pytest.mark.asyncio
 async def test_apply_setting_operation_routes_through_settings_pipeline():
     mock_result = MagicMock(mutation_id="m-set")
     mock_pipeline = MagicMock()

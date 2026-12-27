@@ -70,6 +70,7 @@ def build_enum_select_view(
         from services.settings_mutation import (
             SettingsMutationError,
             SettingsMutationPipeline,
+            save_warning,
         )
 
         guild = interaction.guild
@@ -105,10 +106,13 @@ def build_enum_select_view(
             )
             return
 
-        await interaction.response.send_message(
-            f"✅ **{setting_label(setting_name)}** → **{plain_value(result.new_value)}**.",
-            ephemeral=True,
-        )
+        if warning := save_warning(result):
+            await interaction.response.send_message(warning, ephemeral=True)
+        else:
+            await interaction.response.send_message(
+                f"✅ **{setting_label(setting_name)}** → **{plain_value(result.new_value)}**.",
+                ephemeral=True,
+            )
         await refresh_parent(interaction, subsystem, parent_message)
 
     return PaginatedSelectView(

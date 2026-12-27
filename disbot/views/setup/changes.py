@@ -221,10 +221,19 @@ def result_embed(
     failed: Sequence[str],
     *,
     waiting: int = 0,
+    warnings: Sequence[str] = (),
 ) -> discord.Embed:
     """What is live, what is not, and what was not looked at."""
     total = len(applied) + len(failed)
-    if not failed:
+    if warnings:
+        state = State.PARTLY
+        embed = discord.Embed(
+            title=state.says("Check before continuing"),
+            description="Review these results before making more changes.",
+            color=state.color,
+        )
+        embed.add_field(name="Needs checking", value=clip(warnings), inline=False)
+    elif not failed:
         state = State.WORKING
         verb = "is" if total == 1 else "are"
         what = f"{plural(total)} {verb} live" if total else "All set"

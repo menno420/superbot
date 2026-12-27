@@ -10,6 +10,7 @@ Pins:
 
 from __future__ import annotations
 
+from dataclasses import replace
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -17,6 +18,7 @@ import discord
 import pytest
 
 from core.runtime.subsystem_schema import BindingKind
+from services.welcome_config import WelcomePolicy
 from views.setup import essential_setup as es
 
 
@@ -333,35 +335,187 @@ async def test_greet_requires_channel_before_applying(pipeline):
     assert flow.index == 1  # did not advance
 
 
-@pytest.mark.asyncio
-async def test_greet_applies_welcome_settings_and_advances(pipeline):
-    flow = es.EssentialFlow(_member(), _guild())
+@pytest.fixture
+def greetings(pipeline, monkeypatch):
+    guild = _guild()
+    member = _member()
+    guild.get_member = {member.id: member}.get
+    member.guild = guild
+    flow = es.EssentialFlow(member, guild)
     flow.index = 1
-    step = es.GreetMembersStep(flow)
-    step.channel_id = 555
-    step.entry_role_id = 777
     interaction = _interaction()
+    interaction.guild = guild
+    interaction.user = member
+    channel = guild.get_channel(555)
+    channel.name = "new"
+    channel.id = 777
+    old = guild.get_channel(654)
+    old.name = "legacy"
+    old.id = 601
+    guild.get_channel = {601: old, 777: channel}.get
+    case = SimpleNamespace(
+        policy=WelcomePolicy(enabled=False, join_enabled=False, channel_id=601),
+        step=es.GreetMembersStep(flow), interaction=interaction,
+        channel=channel, guild=guild, fail=None, writes=[], after=None,
+    )
 
-    await step.apply(interaction)
+    async def read(gid):
+        assert gid == guild.id
+        return case.policy
 
-    # enabled + join_enabled + channel + entry_role = 4 immediate writes
-    assert pipeline.set_value.await_count == 4
-    subsystems = {c.args[1] for c in pipeline.set_value.await_args_list}
-    names = {c.args[2] for c in pipeline.set_value.await_args_list}
-    assert subsystems == {"welcome"}
-    assert {"enabled", "join_enabled", "channel", "entry_role"} == names
-    assert flow.index == 2  # advanced
-    assert flow.applied and "555" in flow.applied[0]
+    async def write(target, subsystem, name, value, actor, **kwargs):
+        assert target is guild and subsystem == "welcome" and actor is member
+        case.writes.append(name)
+        if name == case.fail:
+            raise RuntimeError("interrupted")
+        if name in ("channel", "entry_role"):
+            name += "_id"
+            value = int(value) if value else None
+        case.policy = replace(case.policy, **{name: value})
+        if case.after:
+            case.after()
+        return SimpleNamespace(event_emitted=True)
+
+    monkeypatch.setattr("services.welcome_config.load_policy", read)
+    monkeypatch.setattr(es.setup_session, "resume_session", AsyncMock(return_value=None))
+    pipeline.set_value.side_effect = write
+    return case
+
+
+async def _pick(case, role=False):
+    await case.step.load_saved()
+    case.step.channel_id = 777
+    case.step.channel_name = "new"
+    if role:
+        case.step.entry_role_id = 321
+        case.step.role_name = "Team"
 
 
 @pytest.mark.asyncio
-async def test_greet_without_role_writes_three_settings(pipeline):
-    flow = es.EssentialFlow(_member(), _guild())
-    flow.index = 1
-    step = es.GreetMembersStep(flow)
-    step.channel_id = 555
-    await step.apply(_interaction())
-    assert pipeline.set_value.await_count == 3
+async def test_greet_applies_welcome_settings_and_advances(greetings):
+    case = greetings
+    await _pick(case, role=True)
+    await case.step.apply(case.interaction)
+    assert case.writes == ["channel", "entry_role", "join_enabled", "enabled"]
+    assert case.step.flow.index == 2
+    assert "777" in case.step.flow.applied[0]
+    assert case.policy.greet_on_join and case.policy.channel_id == 777
+    assert case.policy.assigns_entry_role and case.policy.entry_role_id == 321
+
+
+@pytest.mark.asyncio
+async def test_greet_without_role_writes_three_settings(greetings):
+    case = greetings
+    await _pick(case)
+    await case.step.apply(case.interaction)
+    assert case.writes == ["channel", "join_enabled", "enabled"]
+
+
+@pytest.mark.parametrize("fail", ["channel", "entry_role", "join_enabled", "enabled"])
+async def test_greet_never_reactivates_old_destination_and_resumes(greetings, fail):
+    case = greetings
+    await _pick(case, role=True)
+    case.fail = fail
+    await case.step.apply(case.interaction)
+    assert not case.policy.greet_on_join and not case.policy.assigns_entry_role
+    assert case.policy.channel_id == (601 if fail == "channel" else 777)
+    assert not case.policy.enabled
+    assert case.step.flow.index == 1
+    case.interaction.followup.send.assert_awaited_once()
+    case.fail = None
+    case.step = es.GreetMembersStep(case.step.flow)
+    await _pick(case, role=True)
+    await case.step.apply(case.interaction)
+    writes = ["channel", "entry_role", "join_enabled", "enabled"]
+    writes.insert(writes.index(fail), fail)
+    assert case.writes == writes
+    assert case.policy.greet_on_join and case.policy.channel_id == 777
+
+
+@pytest.mark.parametrize("problem", [
+    "view_channel", "send_messages", "embed_links", "attach_files",
+    "renamed", "deleted", "unknown", "hierarchy", "revoked",
+    "wrong_user", "wrong_server", "dm", "stale",
+])
+async def test_greet_checks_current_access_before_any_writes(greetings, problem):
+    case = greetings
+    case.policy = replace(case.policy, card_enabled=True, dm_enabled=problem == "dm")
+    await _pick(case, role=True)
+    if problem == "renamed":
+        case.channel.name = "changed"
+    elif problem == "deleted":
+        case.guild.get_channel = {}.get
+    elif problem == "unknown":
+        case.guild.me = None
+    elif problem == "hierarchy":
+        case.guild.get_role(321).position = 50
+    elif problem == "revoked":
+        case.guild.owner_id = 100
+    elif problem == "wrong_user":
+        case.interaction.user = SimpleNamespace(id=500)
+    elif problem == "wrong_server":
+        case.interaction.guild = _guild(2)
+    elif problem == "stale":
+        case.policy = replace(case.policy, leave_enabled=True)
+    elif problem != "dm":
+        perms = discord.Permissions.all()
+        perms.administrator = False
+        setattr(perms, problem, False)
+        case.guild.me.guild_permissions = perms
+        case.channel.permissions_for.side_effect = lambda _: perms
+    await case.step.apply(case.interaction)
+    assert not case.writes and case.step.flow.index == 1
+    case.interaction.followup.send.assert_awaited_once()
+
+
+@pytest.mark.parametrize("old_channel", [None, 601])
+async def test_greet_only_moves_destination_and_preserves_choices(greetings, old_channel):
+    case = greetings
+    case.policy = WelcomePolicy(channel_id=old_channel, leave_enabled=True)
+    await _pick(case)
+    assert "goodbye" in case.step.render().description
+    await case.step.press(case.interaction, case.step.apply)
+    await case.step.press(case.interaction, case.step.apply)
+    assert case.writes == ["channel"]
+    assert case.policy.greet_on_join and case.policy.greet_on_leave
+    assert case.step.flow.index == 2
+
+
+async def test_greet_join_during_failure_and_after_recovery(greetings, monkeypatch):
+    from services import welcome_service
+
+    case = greetings
+    case.guild.member_count = 2
+    new_member = SimpleNamespace(id=42, mention="<@42>", guild=case.guild)
+    before = case.guild.get_channel(601)
+    before.send = AsyncMock()
+    case.channel.send = AsyncMock()
+    emitted = AsyncMock()
+    monkeypatch.setattr(welcome_service, "_emit_greeted", emitted)
+    await _pick(case)
+    case.fail = "channel"
+    await case.step.apply(case.interaction)
+    await welcome_service.handle_member_join(new_member)
+    before.send.assert_not_awaited()
+    case.channel.send.assert_not_awaited()
+    emitted.assert_not_awaited()
+
+    case.fail = None
+    await case.step.apply(case.interaction)
+    await welcome_service.handle_member_join(new_member)
+    before.send.assert_not_awaited()
+    case.channel.send.assert_awaited_once()
+    assert "<@42>" in case.channel.send.await_args.kwargs["embed"].description
+    emitted.assert_awaited_once_with(new_member)
+
+
+async def test_greet_interleaved_change_stops_before_activation(greetings):
+    case = greetings
+    await _pick(case)
+    case.after = lambda: setattr(case, "policy", replace(case.policy, channel_id=601))
+    await case.step.apply(case.interaction)
+    assert case.writes == ["channel"] and not case.policy.greet_on_join
+    case.interaction.followup.send.assert_awaited_once()
 
 
 # ---------------------------------------------------------------------------

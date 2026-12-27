@@ -96,14 +96,30 @@ def _ready(step_cls):
 async def test_saving_a_step_answers_discord_before_it_writes(step_cls, fails):
     interaction = _interaction()
     answered: list[bool] = []
+    from services.welcome_config import WelcomePolicy
+
+    policy = WelcomePolicy()
 
     async def write(*_a, **_k):
+        nonlocal policy
         answered.append(interaction.response.is_done())
         if fails:
             raise RuntimeError("database away")
+        policy = WelcomePolicy(channel_id=5)
+        return SimpleNamespace(event_emitted=True)
 
     step = _ready(step_cls)
+    if isinstance(step, es.GreetMembersStep):
+        guild = interaction.guild = step.flow.guild
+        actor = interaction.user = step.flow.author
+        actor.guild = guild
+        guild.owner_id = actor.id
+        guild.get_member = {actor.id: actor}.get
+        step.preview = policy
+        step.channel_name = guild.get_channel(5).name
     with (
+        patch("services.welcome_config.load_policy", new=AsyncMock(side_effect=lambda _: policy)),
+        patch.object(es.setup_session, "resume_session", new=AsyncMock(return_value=None)),
         patch("services.settings_mutation.SettingsMutationPipeline") as pipeline,
         patch("services.ticket_mutation.update_config", new=write),
         patch("services.command_access_service.set_policy", new=write),
