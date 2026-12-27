@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T13:45:30Z",
+    "generated_at": "2026-12-27T14:35:13Z",
     "build": {
-      "commit": "b3b3683cb",
-      "subject": "Merge pull request #2731 from menno420/claude/filters-live-test",
-      "committed_at": "2026-12-27T13:45:30Z"
+      "commit": "b92303869",
+      "subject": "Filters: no warning for a message that stays, and exact sentences",
+      "committed_at": "2026-12-27T14:35:13Z"
     }
   },
   "counts": {
