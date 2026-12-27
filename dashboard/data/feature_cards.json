@@ -1,5 +1,23 @@
 {
   "_about": "Made by scripts/export_dashboard_data.py from feature_cards.json.",
+  "sections": {
+    "server": {
+      "name": "Running the server",
+      "emoji": "🧭"
+    },
+    "members": {
+      "name": "Members",
+      "emoji": "🌱"
+    },
+    "games": {
+      "name": "Games",
+      "emoji": "🎮"
+    },
+    "ai": {
+      "name": "AI",
+      "emoji": "🤖"
+    }
+  },
   "cards": {
     "welcome": {
       "name": "Welcome",

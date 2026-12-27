@@ -308,7 +308,7 @@ def test_admin_guild_see_then_change_renders_current_values(client, monkeypatch)
     switches = resp.text.split('id="features"')[1].split('id="help"')[0]
     assert 'aria-checked="false" aria-label="Mining"' in " ".join(switches.split())
     assert 'aria-label="Settings"' not in switches
-    assert "off because Games is off" in switches
+    assert "Off because Games is off." in switches
     # One part switched off on its own has its own way back.
     assert 'value="BTD6OpsCog"' in switches
     assert "warn_threshold" in resp.text  # the live setting is rendered
@@ -394,7 +394,7 @@ def test_admin_setting_post_when_logged_in_dormant_control(client):
         follow_redirects=False,
     )
     assert resp.status_code == 303
-    assert resp.headers["location"] == "/admin/111#settings"
+    assert resp.headers["location"] == "/admin/111#features"
 
 
 # ---------------------------------------------------------------------------
@@ -944,3 +944,81 @@ def test_an_unfinished_sign_in_and_an_unlisted_server_say_so(client):
     client.cookies.clear()
     away = client.get("/admin/999", cookies=_login_cookie())
     assert "not in your list" in away.text
+
+
+# ---------------------------------------------------------------------------
+# One switch per feature
+# ---------------------------------------------------------------------------
+
+
+def _features(app_module, demo, *, off=(), **values):
+    """The list for the demo server, with other choices."""
+    current = json.loads(json.dumps(demo))
+    current["routing"]["off"] = dict(off)
+    for key, value in values.items():
+        name = current["routing"]["switches"][key]
+        for row in current["settings"][key]:
+            if row["name"] == name:
+                row.update(value=value, provenance="legacy_kv")
+    groups = app_module.plain.setting_groups(current)
+    sections = app_module.plain.features(app_module.load_data()["catalogue"], current, groups)
+    return [f for s in sections for f in s["features"]]
+
+
+def test_every_feature_is_there_once_with_one_switch(app_module, demo):
+    found = _features(app_module, demo)
+    keys = [f["key"] for f in found]
+    assert len(keys) == len(set(keys))
+    assert set(demo["settings"]) <= set(keys)
+    for feature in found:
+        own = demo["routing"]["switches"].get(feature["key"])
+        assert own not in {r["name"] for r in feature["rows"]}, feature["key"]
+
+
+@pytest.mark.parametrize(
+    ("key", "value", "off", "on", "says"),
+    [
+        ("swearjar", True, {}, True, ""),
+        ("swearjar", False, {}, False, ""),
+        # Its commands are off, and it only works on messages when they are on.
+        ("swearjar", True, {"swearjar": "swearjar"}, False, ""),
+        # Protection goes on without its commands. Saying "Off" would not be true.
+        ("automod", True, {"automod": "automod"}, True, "its commands are off"),
+        ("automod", False, {"automod": "automod"}, False, ""),
+        ("logging", True, {}, True, "no channel for staff"),
+        ("counters", True, {}, True, "No channel is chosen"),
+    ],
+)
+def test_the_switch_says_what_really_happens(app_module, demo, key, value, off, on, says):
+    (feature,) = [
+        f for f in _features(app_module, demo, off=off, **{key: value}) if f["key"] == key
+    ]
+    assert feature["on"] is on
+    assert says in (feature["fix"] or {"text": ""})["text"]
+    assert bool(feature["fix"]) is bool(says)
+
+
+def test_an_untouched_feature_without_a_channel_is_not_finished(app_module, demo):
+    (counters,) = [f for f in _features(app_module, demo) if f["key"] == "counters"]
+    assert counters["on"] and counters["fix"]["id"] == "counters-total_channel"
+
+
+def test_the_switch_goes_to_one_place_in_the_bot(client, monkeypatch, demo):
+    posted = []
+    _live(monkeypatch, demo, posted)
+    token, cookies = _csrf_of(client)
+    resp = client.post(
+        "/admin/111/feature",
+        data={"csrf_token": token, "feature": "swearjar", "enabled": "enabled"},
+        headers={"Accept": "application/json"},
+        cookies=cookies,
+    )
+    assert resp.json()["ok"] is True
+    ((path, payload),) = posted
+    assert path == "/control/feature"
+    assert payload == {
+        "guild_id": 111,
+        "user_id": 42,
+        "feature": "swearjar",
+        "enabled": True,
+    }

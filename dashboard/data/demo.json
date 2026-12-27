@@ -1343,7 +1343,29 @@
   "off": {
    "farm": "farm"
   },
-  "parts_off": []
+  "parts_off": [],
+  "runs_without_commands": [
+   "automod",
+   "cleanup",
+   "counters",
+   "image_moderation",
+   "logging",
+   "security",
+   "welcome"
+  ],
+  "switches": {
+   "ai": "ai_enabled",
+   "automod": "enabled",
+   "counters": "enabled",
+   "image_moderation": "enabled",
+   "karma": "enabled",
+   "logging": "enabled",
+   "proof_channel": "giveaways_enabled",
+   "security": "enabled",
+   "swearjar": "enabled",
+   "uwulock": "enabled",
+   "welcome": "enabled"
+  }
  },
  "settings": {
   "adventure": [
