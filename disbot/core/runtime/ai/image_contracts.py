@@ -69,4 +69,5 @@ class ImageResult:
     image: GeneratedImage | None = None
     latency_ms: int | None = None
     #: Why a request was ``blocked``: ``description``, ``fight``, ``person`` or ``picture``.
+    #: ``maker`` with ``unavailable``: the picture maker did not take the description.
     refused: str | None = None

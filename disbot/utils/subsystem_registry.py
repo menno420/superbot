@@ -414,6 +414,7 @@ SUBSYSTEMS: dict[str, dict] = {
         "visibility_mode": "normal",
         "category": "utility",
         "tags": [
+            "speechlock",
             "uwulock",
             "speech",
             "pirate",
@@ -423,7 +424,7 @@ SUBSYSTEMS: dict[str, dict] = {
             "fun",
             "lock",
         ],
-        "entry_points": ["uwulock"],
+        "entry_points": ["speechlock"],
         "default_channels": ["general"],
         "related_subsystems": ["moderation"],
         "dependencies": [],

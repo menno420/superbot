@@ -166,7 +166,7 @@ def build_speech_embed(
             "Staff lock someone for a set time. Until it ends, their messages are "
             "posted again in that style, under their own name. It ends by itself; "
             "they can't end it themselves.\n"
-            "-# Staff: `/uwulock add`, or right-click someone, Apps, Uwulock."
+            "-# Staff: `/speechlock add`, or right-click someone, Apps, Speechlock."
         ),
         inline=False,
     )

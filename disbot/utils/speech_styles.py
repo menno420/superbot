@@ -32,14 +32,14 @@ class SpeechStyle:
     label: str  # "UwU", "Pirate" — option and settings labels
     emoji: str
     speak: str  # "uwu speak" — "reposts them in <speak>"
-    locked: str  # "uwulocked" — "<member> was <locked> for 10 minutes"
+    locked: str  # "pirate-locked" — "<member> was <locked> for 10 minutes"
     rewrite: Callable[..., tuple[str, int]]
 
 
 DEFAULT_STYLE = "uwu"
 
 STYLES: dict[str, SpeechStyle] = {
-    "uwu": SpeechStyle("uwu", "UwU", "🥺", "uwu speak", "uwulocked", uwuify_scored),
+    "uwu": SpeechStyle("uwu", "UwU", "🥺", "uwu speak", "UwU-locked", uwuify_scored),
     "pirate": SpeechStyle(
         "pirate",
         "Pirate",

@@ -1,6 +1,35 @@
 {
   "news": [
     {
+      "date": "2026-12-28",
+      "title": "Uwulock is now called speechlock",
+      "kind": "improvement",
+      "audience": "everyone",
+      "where": [
+        "bot",
+        "website"
+      ],
+      "features": [
+        "uwulock"
+      ],
+      "summary": "It has four ways of talking now, so the old name no longer fitted. Staff use /speechlock add or right-click someone, Apps, Speechlock. !uwulock keeps working, and settings and locks stay as they were.",
+      "points": []
+    },
+    {
+      "date": "2026-12-28",
+      "title": "A picture that fails says more",
+      "kind": "improvement",
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "ai"
+      ],
+      "summary": "Sometimes the picture maker does not take a description, even a harmless one. The bot now says so and asks for other words, instead of saying that pictures are unavailable.",
+      "points": []
+    },
+    {
       "date": "2026-12-27",
       "title": "A new speaking style: Pig Latin",
       "kind": "feature",
@@ -898,34 +927,6 @@
         "help"
       ],
       "summary": "!help now says in plain words what a command does, the same as this website. !help with the name of a command also shows its options and an example where that helps. The menu you get when you type / uses the same texts, and tells what to fill in. !help ban and 47 other commands used to answer that the command does not exist; that is fixed.",
-      "points": []
-    },
-    {
-      "date": "2026-12-23",
-      "title": "Many more Bloons answers",
-      "kind": "feature",
-      "audience": "everyone",
-      "where": [
-        "bot"
-      ],
-      "features": [
-        "btd6"
-      ],
-      "summary": "Ask what a Banana Farm earns, how much money you get from one round to another, which rounds have a certain Bloon, what a paragon costs, or how many pops and how much cash a degree takes. The bot now answers these straight from the game data. It used to refuse some of them, and got a few wrong.",
-      "points": []
-    },
-    {
-      "date": "2026-12-23",
-      "title": "The bot knows what you reply to",
-      "kind": "fix",
-      "audience": "everyone",
-      "where": [
-        "bot"
-      ],
-      "features": [
-        "ai"
-      ],
-      "summary": "Press Reply on an answer and ask further, like \"and for the ninja?\". The bot now sees which message you mean, and remembers its own ready-made answers too.",
       "points": []
     }
   ]

@@ -2981,7 +2981,7 @@ _EXTRAS: tuple[_Extra, ...] = (
         "🏴‍☠️",
         "Speech styles",
         "make a member talk like a pirate for a while, just for fun",
-        "/uwulock",
+        "/speechlock",
         "settings:uwulock",
     ),
 )

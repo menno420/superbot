@@ -277,8 +277,8 @@
    "section": "members",
    "stage": "unsigned",
    "text": "Talk like a pirate, a gangster, in uwu or in Pig Latin.",
-   "start": "!uwulock",
-   "words": "pirate gangster uwu pig latin piglatin funny talk piraat praten"
+   "start": "!speechlock",
+   "words": "pirate gangster uwu uwulock speechlock pig latin piglatin funny talk piraat praten"
   },
   "swearjar": {
    "name": "Swear jar",

@@ -15,13 +15,13 @@ SUBSYSTEM = "uwulock"
 # Off until a server turns it on: rewriting members' messages is opt-in.
 DEFAULT_ENABLED = False
 
-# Lock length when `/uwulock add` (or the member menu) names no duration.
+# Lock length when `/speechlock add` (or the member menu) names no duration.
 DEFAULT_MINUTES = 10
 MIN_MINUTES = 1
 MAX_MINUTES = 1440  # one day
 
 # The speech style a lock uses when none is picked (the member menu, or
-# `/uwulock add` without `style`). Keys come from utils/speech_styles.py.
+# `/speechlock add` without `style`). Keys come from utils/speech_styles.py.
 DEFAULT_STYLE = "uwu"
 
 # How far a style goes: light, standard or strong (utils/speech_engine.py).
