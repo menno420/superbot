@@ -11,6 +11,9 @@
 > Known-bad setting: do **not** enable Railway's *wait-for-CI* deploy gating on this repo — tried
 > before, kept failing under the fast auto-merge cadence (Q-0213 item 5).
 
+Historical token arrangements do not establish access in this session. Check the
+available connector, target, scope and current owner limits before acting.
+
 ## Where production runs
 
 - **Platform:** [Railway](https://railway.com) — project `superbot-production`, environment
@@ -31,21 +34,25 @@
 
 ## How code reaches production
 
-> **Merge = deploy.** Merging a PR to `main` triggers an **immediate Railway auto-deploy** of
-> `worker` — the change is **live within minutes, on its own, with no manual deploy or restart**.
-> The deploy *is* the restart (a fresh container). **Never tell the maintainer to "restart" or
-> "deploy" a merged change to make it take effect** — that just happened automatically. What
-> genuinely stays the maintainer's is **live verification, rollback, and eval walks**, plus any
-> per-PR *data* step a change explicitly names (e.g. `!btd6ops seed-data`, or clicking an
-> operator button to clear stale rows).
+**Check each service separately.** A push to main that matches a service's watch
+paths can trigger an automatic build. A successful worker replacement restarts
+the bot. Plan for interruption before merging runtime changes. A skipped build
+leaves the previous release in place. Never restart merely to align SHAs.
 
-- The Railway GitHub integration **auto-builds and deploys `worker` on every push to
-  `main`** — each merge commit shows up as a deployment ("Merge pull request #NNN …
-  via GitHub" in the dashboard).
-- **Consequence for merge autonomy (Q-0084):** an agent merging a green session PR
-  *is* shipping to production — true for the maintainer's merges too. It does **not**
-  mean a separate manual deploy/restart is needed; it means **prod verification,
-  rollback, and live eval walks** (not the deploy) stay the maintainer's.
+1. Check the source, production environment and service in Railway. Compare
+   changed paths with the current build settings. On 27 December 2026 the
+   worker watched the five paths below, the panel watched `/dashboard/**`
+   and the public site watched `/botsite/**`.
+2. Match the GitHub commit to the deployment record. Check pending and failed
+   attempts as well as the serving revision. Worker #2743 (`80218f59`) succeeded,
+   #2745 (`5fd0c5f6`, documentation and telemetry) was skipped and #2744
+   (`413a41ba`) subsequently succeeded on all three services.
+3. Check startup and readiness, then the effective server setting and an
+   authorized interaction. Record each result separately. A database seed,
+   feature opt-in or manual verification can remain outstanding after success.
+   If a needed change is unwatched, review how to deploy that revision with
+   the owner. Rebuilding an older deployment can reuse older code.
+
 - **Builder:** [railpack](https://railpack.com) (v0.27.x at write time). It detects
   Python + pip, creates `/app/.venv`, runs `pip install -r requirements.txt`, and
   starts the `worker` command from the **`Procfile`**: `python disbot/bot1.py`.
@@ -82,7 +89,8 @@
      ```
      (`<TAG>` from [latest-release.json](https://raw.githubusercontent.com/astral-sh/python-build-standalone/latest-release/latest-release.json);
      expect `200`.)
-  2. Change `.python-version`, merge, and watch the Railway build log: the Packages
+  2. A `.python-version` change alone falls outside the verified watch paths. Plan an approved
+     build of the new revision and inspect its Railway build log. The Packages
      table must read `python │ <VER> │ .python-version` (not `railpack default`).
 - **Known drift (open question Q-0085):** CI and local tooling run **Python 3.10**
   (pinned in the workflows and every `python3.10 -m` rule); production runs
@@ -92,25 +100,25 @@
 
 ## Deploy configuration (Railway service settings)
 
-Verified from the dashboard 2026-06-14 (the `worker` service, `production`
-environment). These are the settings worth knowing; everything else is Railway's
-default.
+Baseline from 2026-06-14. Rechecked the production worker start command and watch
+paths on 2026-12-27. Recheck other settings before relying on them.
 
 | Setting | Value | Note |
 |---|---|---|
 | Custom Start Command | `python disbot/bot1.py` | Set in the service UI; matches the `Procfile`. |
 | Custom Build Command | (none) | railpack autodetects Python + pip. |
-| Watch Paths | (none) | Every push to `main` builds; no path filter. |
-| Healthcheck Path | (none) | No HTTP healthcheck — the bot is a gateway worker, not a web service. |
+| Watch Paths | `disbot/**`, `requirements.txt`, `requirements-dev.txt`, `pyproject.toml`, `Procfile` | Recheck `build.watchPatterns` when diagnosing a skip. |
+| Healthcheck Path | (none) | No Railway path reported. Application probes exist separately. |
 | Cron Schedule | (none) | Long-running process, not a scheduled job. |
 | Teardown | off | The old deployment is not force-stopped the instant a new one starts. |
 | Serverless | off | The bot must stay resident (persistent Discord gateway); never scale-to-zero. |
-| Skipped Builds | off | Always rebuild (this flag is GitHub-only). |
+| Skipped Builds | off | Historical setting. Watch filters can still skip a build. |
 | Railway config file | (none) | Config lives in the dashboard + repo `Procfile` / `.python-version`. |
 
-**Do not enable Serverless or a Healthcheck Path** without rethinking the bot's
-lifecycle: a Discord gateway bot has no inbound HTTP to health-check and must not
-sleep, so either would break it.
+Keep the gateway resident. Review lifecycle effects before changing Railway health
+checks. [The private HTTP server](../../disbot/healthserver.py) distinguishes
+`/health` (event loop) from `/ready` (Discord login and command admission).
+Do not expose it publicly for a test.
 
 ## Which Railway token? (account vs project)
 
@@ -151,9 +159,9 @@ python3.10 scripts/hermes/railway_logs.py --json     # raw JSON for tooling
 
 **One-time maintainer setup:**
 
-1. Create a **read-only token** at <https://railway.com/account/tokens>. A **project
-   token** scoped to the `reliable-grace` production project is least-privilege and
-   preferred; an account/workspace token also works (broader scope).
+1. Use an existing authorized read path if available. If a token is needed,
+   obtain owner approval first. Confirm the project, environment and actual
+   permissions. A project boundary alone does not establish read-only access.
 2. Find the ids in the dashboard URL
    `railway.com/project/<PROJECT_ID>/service/<SERVICE_ID>` (the `worker` service).
    The production environment id is optional.
