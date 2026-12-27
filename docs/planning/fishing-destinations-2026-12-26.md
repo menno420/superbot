@@ -4,7 +4,7 @@
 
 ## Fishing refusal pilot · 26 December
 
-[Command guidance #2711](https://github.com/menno420/superbot/pull/2711) supplies the read-only prefix decision. [Fishing #2712](https://github.com/menno420/superbot/pull/2712) now targets main after #2711 merged. The pilot remains under owner review.
+[Command guidance #2711](https://github.com/menno420/superbot/pull/2711) supplies the read-only prefix decision. [Fishing #2712](https://github.com/menno420/superbot/pull/2712) merged after #2711. The [checks](../../tests/unit/services/test_fishing_destinations.py) cover revocation and route changes. Live evidence remains separate.
 
 ### Where a link can appear
 

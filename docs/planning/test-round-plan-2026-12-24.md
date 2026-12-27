@@ -2,7 +2,12 @@
 
 > **Status:** `plan` — one list of what was built on 2026-12-24 and nobody saw live, plus the older gaps. Written
 > from the close-outs of four Claude sessions and a review of ChatGPT's monitoring work. The order of work is in
-> [`NEXT-TASKS.md`](../NEXT-TASKS.md). Note a result behind each line; remove this page when all lines have one.
+> [`NEXT-TASKS.md`](../NEXT-TASKS.md). Record the result beside each case. Archive after review.
+
+**28 December update.** Compare against the [later review](../../.sessions/2026-12-27-session-review.md)
+and [Showcase follow-up](../audits/showcase-followup-2026-12-26.md). Use currently authorized
+test fixtures. Recheck audience and message reuse independently for public prefix gameplay (#2746)
+and private slash menus (#2743), including a second member, expired Back and sensitive settings.
 
 **How.** The test server, #qa-proof. Three points of view: the owner, staff who are not the owner, and an ordinary
 member (MennoTest420 in Chrome, logged out on 2026-12-24; only the owner can log it in). A bug found goes first, and

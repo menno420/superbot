@@ -233,7 +233,15 @@ Compare Help, Guides, Finder, AI, Settings, persistent launchers, direct invocat
 
 **Open decisions.** Keep current delivery rules until the owner chooses how often accidental violations should be explained. Decide separately whether to add GIF/media restrictions, which extra typed action builders to permit, and whether confirmed purposes without an existing binding should persist. No expansion is implicit in this plan.
 
+**28 December progress.** #2711 and #2712 implemented exact action checks and the
+[fishing pilot](fishing-destinations-2026-12-26.md). Compare real prefix, slash and panel
+outcomes after revocation before adding another destination. #2715, #2717 and #2723 changed
+setup advice, consent and save outcomes. Use the [payload tests](../../tests/unit/services/test_setup_advisor_payload.py)
+to check changed visibility and stale selections. Keep the local path usable when external advice is off.
+
 ## First implementation prompt
+
+Historical assignment. Check the progress above before using any part of it.
 
 ```text
 Continue menno420/superbot. Implement the first small command-guidance slice from docs/planning/superbot-awareness-2026-12-26.md. Begin with Fleet Manager boot, router and SuperBot entry. Read current SuperBot instructions, live state, NEXT-TASKS, claims, open PRs, recent cards, access_projection, command_reach, command_routing, help_projection and the owner decisions in the plan. Check #2644 and newer work. Use an isolated current checkout and the repository claim, session card and PR workflow. Never alter another session's checkout.

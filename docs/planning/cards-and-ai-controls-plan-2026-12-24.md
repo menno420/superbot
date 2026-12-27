@@ -1,6 +1,6 @@
 # Member cards, own backgrounds, and an AI that knows the bot
 
-> **Status:** `plan` — written 2026-12-24 from the owner's wishes in chat (Q-0283). Nothing here is built.
+> **Status:** `plan` — written 2026-12-24 from the owner's wishes in chat (Q-0283). Cards, backgrounds and limited AI offers are built.
 > The order of work is in [`NEXT-TASKS.md`](../NEXT-TASKS.md). Source code and merged PRs win.
 
 ## What he asked
@@ -15,7 +15,9 @@
   should also be able to change some of the bots settings or summon certain menus if an admin or someone with the
   right permissions for that command/menu".
 
-The shapes below are the agent's proposal; he saw a drawing of part 1 and has not chosen yet.
+The original designs follow each dated result. Check the [allowed proposals](../../disbot/services/ai_setting_proposals.py)
+and [confirmation view](../../disbot/views/ai/offers.py) before expanding coverage. For exact actions
+and safe destinations use [Awareness](superbot-awareness-2026-12-26.md).
 
 ## 1. Cards
 

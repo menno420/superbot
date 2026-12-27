@@ -2,7 +2,19 @@
 
 > **Status:** `plan` — written 2026-12-25 from the code at main `629b44f5`. The wishes are in [`owner-wishes-2026-12-25.md`](owner-wishes-2026-12-25.md), the order of work in [`NEXT-TASKS.md`](../NEXT-TASKS.md). Source code and merged PRs win.
 
-The owner fixed the order. Each row is finished, live and tried on his own test server before the next one starts.
+The table records the 25 December order and acceptance targets. Use the later
+[website sequence](website-stages-ai-help-plan-2026-12-26.md#the-order-he-chose-on-27-december) for 2c.
+
+**28 December review.** #2653 and #2654 delivered the [clock](../../disbot/services/automation_scheduler.py)
+and [Discord post service](../../disbot/services/scheduled_posts.py). A saved draft or scheduled row
+does not establish that the hosting switch is on. Verify one disposable delivery, a retry of a queued
+run and a crash after sending begins. An ambiguous run becomes `unknown` and must not be sent again.
+The panel should reuse validation, permissions, time handling and mention restrictions. Verify edits in
+both directions. Keep profile renewal behind its edit trial and reuse the clock as described in §4.
+
+For §6, start with [Server check](../../disbot/services/server_check.py) and
+[Awareness](superbot-awareness-2026-12-26.md). Avoid a parallel diagnostic service.
+For §7, refresh usage and stored overrides before removing a choice.
 File names are under `disbot/` unless they start with `dashboard/`. Sizes: S part of a session, M one session, L several.
 
 | # | Part | What the owner sees | Size | Depends on | Done when |

@@ -271,6 +271,13 @@ decision with architectural weight → called out as open question Q-A below.
   now-dead service code left behind by PR 3a (e.g. `channels` no longer needs its snapshot lookup, so the
   `server_scan` cache seam can go). Done last so the new spine is proven first.
 
+**28 December review of 3b.** Treat the June list above as questions to verify. Final Review now
+shows **Check changes**. See the [visual plan](visual-experience-plan-2026-12-26.md) and
+[bug book](../health/bug-book.md) for fixes to BUG-0037–39. Inspect
+[setup operations](../../disbot/services/setup_operations.py) after #2723. On a returning server,
+stage a change after the preview, fail one write and retry. The later row must remain and completed
+operations must not repeat. Do not remove old paths on the strength of the June inventory.
+
 ## 8. Arch & contracts checklist (binding)
 
 - Spine steps write through each domain's **audited service** (`welcome_config`, `moderation`/governance,

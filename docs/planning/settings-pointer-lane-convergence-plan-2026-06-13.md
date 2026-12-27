@@ -15,7 +15,9 @@
 > their bindings are the sole write surface, and the retired accessors read
 > binding-first via `pointer_retired=True` (decoupled from the global
 > `bindings.primary` canary flag — see the refinement note in §3). The
-> delegated-apply authority route (arc PR 3) and families 3–5 remain.
+> delegated-apply route also shipped (§4). Check families 3–5 separately. Family 3 still appears in
+> `DEFERRED_KEYS` in [binding backfill](../../disbot/services/binding_backfill.py) at `63179d87`.
+> Q-0119 selected the reserved governance schema. Require legacy-read parity and rollback evidence.
 
 ---
 
@@ -197,8 +199,7 @@ bypass keeps the authority decision compositional (the map's simplification #5).
 ## 5. The open design decision → router Q-0119
 
 **Where do the governance role-pointer bindings live?** Three candidate homes,
-each with a cost — this is the genuine architectural fork the convergence of
-family 3 is blocked on (routed to the owner as **Q-0119**, DISCUSS lane):
+each with a cost. The owner selected (a) below. These are the original alternatives.
 
 - **(a) A tolerated reserved-schema path** — let `SubsystemSchema` register a
   reserved-namespace schema (`governance`) that the identity-contract validator

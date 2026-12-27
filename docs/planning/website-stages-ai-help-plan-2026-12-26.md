@@ -1,6 +1,6 @@
 # Website, changelog, feature stages and trustworthy AI help
 
-> **Status:** `plan` · Talked through with the owner on 26 December 2026 (Q-0286). Steps 1 and 3 to 7 are built.
+> **Status:** `plan` · Talked through with the owner on 26 December 2026 (Q-0286). Steps 1–7 have implementations. Acceptance varies by outcome.
 > What comes next is in "The order he chose on 27 December" (Q-0289).
 
 Extends [SuperBot Awareness](superbot-awareness-2026-12-26.md). That plan decides what a person may do in a place; this
@@ -158,7 +158,7 @@ Each step can go live alone. S is part of a session, M one session, L several.
 | # | Step | What the owner sees | Size | Needs | Done when |
 |---|---|---|---|---|---|
 | 1 ✅ | **Setup is honest and private** (#2715, checked live) | "Looks good" only after a real check; otherwise it says what could not be checked | M | – | A fake outside AI receives nothing without a preview, and only allowed fields after it. A draft with a known mistake is never praised. All ten name rules work or are gone |
-| 2 | **Command advice** | The bot names only commands you may use here | M | review of #2711, then #2712 | Both land after his review, with their checks green |
+| 2 ✅ | **Command advice** | The bot names only commands you may use here | M | #2711 and #2712 merged | Compare an allowed and revoked action and the [fishing pilot](fishing-destinations-2026-12-26.md) across entry points |
 | 3 ✅ | **Feature cards, first version** (#2718) | The same 14 names, sections and stages on the site, in Help and in the panel | M | – | One file feeds all three, and the two tests above exist |
 | 4 ✅ | **Changelog** (#2719) | Filter for bot and website, staff mark, whole text, link to the feature | S | 3 | December entries have labels; older ones still show |
 | 5 ✅ | **Open the control panel** (#2720, checked live) | You log in with Discord and see your server | S | an owner step of about 15 minutes, see below | On the test server a change made on the site shows in Discord and the other way round, and somebody without rights is refused |
@@ -200,8 +200,14 @@ changes something by itself (Q-0201). Work for hundreds of servers.
 
 ## Working beside others
 
-- #2711, #2712 and #2713 are Codex's and wait for the owner's review; #2644 is claimed by Claude. This plan merges none
-  of them.
-- #2713 proposes a new order for `NEXT-TASKS.md` and puts private setup data and setup that explains real choices near the
-  top. That is step 1 here: whoever claims it first builds it, once.
-- Claim a step before starting. Only `NEXT-TASKS.md` sets the order between plans.
+- #2711, #2712 and #2644 merged. #2713 closed without merging. Check current claims and open branches.
+- [History](../../disbot/services/change_history.py) landed in #2744. #2747 repaired older values in
+  [migration 140](../../disbot/migrations/140_change_history_values.sql). Exercise an old row, a new change
+  and an uncoached undo after checking access. Confirm stale values prompt again and the log names the
+  right actor. The [repair review](../../.sessions/2026-12-27-history-review.md) records a remaining
+  race between checking a value and saving. Test competing writes before widening undo coverage.
+- Q-0288 requires a preview of the roles and channels design first. Reuse existing mutation owners.
+  Recheck membership, hierarchy and bot permissions at execution. Confirm destructive actions separately.
+- Q-0289 places reply packs after History. Their position relative to roles remains open. See
+  [message rules](message-rules-words-and-styles-2026-12-27.md) for the approved steps.
+- Only [NEXT-TASKS](../NEXT-TASKS.md) sets the order between plans.

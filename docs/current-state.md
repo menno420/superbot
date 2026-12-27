@@ -1,12 +1,12 @@
 # SuperBot — Current State
 
 > **Status:** `living-ledger` — what is true now, on one page. **Not binding: source code and merged PRs win.**
-> **Last updated:** 2026-12-27. Everything older: [`current-state-archive.md`](current-state-archive.md).
+> **Last updated:** 2026-12-28. Everything older: [`current-state-archive.md`](current-state-archive.md).
 >
 > **▶ Next action:** the one ranked list in [`NEXT-TASKS.md`](NEXT-TASKS.md). No other page sets the order.
 >
 > **Last reconciliation pass:** PR #2393 (2026-08-10, band-#2370 — record in
-> [`.sessions/2026-08-10-reconcile.md`](../.sessions/2026-08-10-reconcile.md)). The routine has not run since.
+> [`.sessions/2026-08-10-reconcile.md`](../.sessions/2026-08-10-reconcile.md)). The [catch-up record](../.sessions/2026-12-28-reconcile.md) lists remaining checks. #2404 stays open.
 
 - **The bot is live and actively improved.** Work resumed on 2026-12-16 after a stop since July. See [service watch paths](operations/production-deployment.md). Nothing in this repo is frozen.
 - **It is free for everyone** (Q-0190). A new feature is on by default when it stays silent until staff start it,
@@ -15,10 +15,10 @@
   [stock-take of 2026-12-24](audits/stock-take-2026-12-24.md). In 30 days 47 people wrote in its servers;
   18 people ever played a game. Command history begins with #2589.
 - **Usage** records commands, routed controls, named jobs and provider attempts for 30 UTC days.
-  Owners can use `/ai usage` or **Usage** in `!ai`. Members can check `/imagine usage`.
+  The platform owner can use `/ai usage` or **Usage** in `!ai`. Members can check `/imagine usage`.
   See [coverage and gaps](operations/usage-meter.md) before comparing periods.
 - **The website is online** since 2026-12-22, built from `botsite/` and `dashboard/`.
-- **The rebuild (`superbot-next`) is parked.** A successor waits on `OQ-SUPERBOT-SUCCESSOR-SCOPE` in the
+- **The rebuild (`superbot-next`) is parked.** Improve this repository incrementally. The separate scope question is `OQ-SUPERBOT-SUCCESSOR-SCOPE` in the
   [owner queue](https://github.com/menno420/fleet-manager/blob/main/docs/owner-queue.md).
 
 ## Stability baseline
@@ -37,6 +37,10 @@ on this repo, so check [claims](owner/claims/README.md) and relevant branch card
 An empty directory does not prove a task is free.
 
 ## Recently shipped
+
+Through #2751 on main. [Platform review](audits/platform-2026-12-28.md) covers verification gaps.
+#2750 shared word matching and reposts, #2751 Pig Latin. [Known matcher regressions](health/bug-book.md)
+remain. Deployment and guild activation were not checked in this review.
 
 27 December: setup consent and recovery, role renewal, fishing guidance, channel
 filter rules, staff logs, private and public game panel navigation and administrator History with undo.
@@ -65,7 +69,7 @@ In each feature's page under [`subsystems/`](subsystems/README.md).
 
 ## Off-limits
 
-- No Redis or other outside store (ADR-001). Games other than quiz and adventures may be lost at a restart (ADR-002).
+- No Redis or other outside store (ADR-001). Transient games may be lost (ADR-002). Interrupted quizzes cancel. Stored adventures can resume. See [recovery](subsystems/games.md#december-recovery-check).
 - No paywalls, premium tiers or pay-to-win, ever (Q-0190).
 - Do not reopen the rejected ideas in
   [`planning/superbot-ideas-lab-2026-06-05.md`](planning/superbot-ideas-lab-2026-06-05.md) §6.
