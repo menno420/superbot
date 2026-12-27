@@ -144,6 +144,27 @@
       "skip_staff": {
         "label": "Leave staff alone"
       },
+      "tell_member": {
+        "label": "Tell the member why"
+      },
+      "spam_text": {
+        "label": "Spam: what the member reads"
+      },
+      "invites_text": {
+        "label": "Invite links: what the member reads"
+      },
+      "caps_text": {
+        "label": "Caps: what the member reads"
+      },
+      "mentions_text": {
+        "label": "Mass pings: what the member reads"
+      },
+      "cross_channel_spam_text": {
+        "label": "Spam across channels: what the member reads"
+      },
+      "duplicate_text": {
+        "label": "Repeated messages: what the member reads"
+      },
       "exempt_channels": {
         "label": "Channels the filters skip"
       }
@@ -164,6 +185,9 @@
           "remove": "Remove only",
           "staff": "Only tell staff"
         }
+      },
+      "words_text": {
+        "label": "Blocked words: what the member reads"
       },
       "spam_window_seconds": {
         "label": "Seconds between two equal messages"
@@ -220,6 +244,9 @@
       },
       "threshold_percent": {
         "label": "How sure the check must be, in percent"
+      },
+      "member_text": {
+        "label": "Pictures: what the member reads"
       },
       "exempt_roles": {
         "label": "Roles that are not checked"

@@ -1375,7 +1375,12 @@ async def _choose_filter(monkeypatch, **body):
 @pytest.mark.asyncio
 async def test_a_filter_choice_reaches_the_one_owner(monkeypatch):
     resp, save, member = await _choose_filter(monkeypatch, choices={"caps": False})
-    assert json.loads(resp.text) == {"ok": True, "before": {"caps": None}, "warning": ""}
+    assert json.loads(resp.text) == {
+        "ok": True,
+        "before": {"caps": None},
+        "before_values": {},
+        "warning": "",
+    }
     assert save.await_args.args[1] is member
     assert save.await_args.kwargs == {
         "scope_type": "channel",
@@ -1385,10 +1390,32 @@ async def test_a_filter_choice_reaches_the_one_owner(monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_own_values_of_a_place_reach_the_one_owner(monkeypatch):
+    from services import message_filters
+
+    write = AsyncMock(return_value={"spam_count": None})
+    monkeypatch.setattr(message_filters, "set_values", write)
+    resp, save, _ = await _choose_filter(
+        monkeypatch, choices={}, values={"spam_count": 10}
+    )
+    assert json.loads(resp.text)["before_values"] == {"spam_count": None}
+    assert write.await_args.kwargs["values"] == {"spam_count": 10}
+    save.assert_not_awaited()
+
+    write.side_effect = ValueError("it has to be a number from 2 to 50")
+    resp, save, _ = await _choose_filter(
+        monkeypatch, choices={"caps": False}, values={"spam_count": 900}
+    )
+    assert resp.status == 400 and "from 2 to 50" in json.loads(resp.text)["error"]
+    save.assert_not_awaited()  # nothing is saved by halves
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("status", "body"),
     [
         (403, {"administrator": False, "choices": {"caps": False}}),
+        (403, {"administrator": False, "choices": {}, "values": {"spam_count": 5}}),
         (400, {"choices": {"xp": False}}),
         (400, {"choices": {"caps": "no"}}),
         (400, {"choices": {}}),

@@ -96,14 +96,40 @@ async def act(
     return True
 
 
+def our_text(rule: str) -> str:
+    """What the member reads when the server has no words of its own, or ""."""
+    why = WHY.get(rule) or WHY.get(rule.partition(".")[0])
+    return f"your message was removed: {why}" if why else ""
+
+
+async def _text_for(guild_id: int, rule: str) -> str:
+    """The line for the member in this server; "" when it does not want one."""
+    from services.message_filters import FILTERS
+    from services.settings_resolution import resolve_value
+
+    ours = our_text(rule)
+    try:
+        if await resolve_value(guild_id, "automod", "tell_member", True) is not True:
+            return ""
+        for f in FILTERS:
+            if not f.within and f.rule in (rule, rule.partition(".")[0]):
+                own = await resolve_value(guild_id, f.feature, f.text, "")
+                return " ".join(str(own or "").split()) or ours
+    except Exception:  # noqa: BLE001 — unreadable: the member still hears why
+        logger.warning("filters: text for members of guild %s unreadable", guild_id)
+    return ours
+
+
 async def _tell_member(message: Any, rule: str) -> None:
     """Say in the channel why a message went. Short, and gone after a few seconds."""
-    why = WHY.get(rule) or WHY.get(rule.partition(".")[0])
-    if why is None or not _told_member(message, rule):
+    if not our_text(rule) or not _told_member(message, rule):
+        return
+    text = await _text_for(message.guild.id, rule)
+    if not text:
         return
     try:
         await message.channel.send(
-            f"{message.author.mention}, your message was removed: {why}",
+            f"{message.author.mention}, {text}",
             delete_after=SHOWN_SECONDS,
             allowed_mentions=discord.AllowedMentions(
                 everyone=False, roles=False, users=[message.author]
@@ -113,4 +139,13 @@ async def _tell_member(message: Any, rule: str) -> None:
         logger.info("filter notice not sent in %s: %s", message.channel.id, exc)
 
 
-__all__ = ["ACTIONS", "REMOVE", "SHOWN_SECONDS", "STAFF", "WARN", "WHY", "act"]
+__all__ = [
+    "ACTIONS",
+    "REMOVE",
+    "SHOWN_SECONDS",
+    "STAFF",
+    "WARN",
+    "WHY",
+    "act",
+    "our_text",
+]

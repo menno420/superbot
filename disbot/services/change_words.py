@@ -89,6 +89,7 @@ _TITLES = {
     "prohibited_word_remove": "Blocked word taken off the list",
     "wordfilter_strict": "Hidden spellings of blocked words",
     "set_place_filters": "Automatic filters changed",
+    "set_place_filter_values": "Automatic filters changed",
     "set_place_features": "Features of a place changed",
     "set_cog_routing": "Feature switched",
     "set_visibility": "Feature switched",
@@ -204,19 +205,49 @@ def _place_choices(what: str, text: str | None, above: str) -> dict[str, str]:
     return found
 
 
+def _above(target: str, guild: Any) -> str:
+    """What a channel or category follows when it has no choice of its own."""
+    from core.runtime.guild_resources import resolve_channel
+
+    scope, _, place = target.partition(":")
+    if scope != "channel" or not place.isdigit() or not guild:
+        return "Same as server"
+    channel = resolve_channel(guild, channel_id=int(place), kind="any")
+    has_category = getattr(channel, "category_id", None)
+    return "Same as category" if has_category else "Same as server"
+
+
+def _own_value_lines(
+    target: str, before: str | None, now: str | None, guild: Any
+) -> tuple[tuple[str, str], ...]:
+    """The action and numbers of a filter in one place; stored as JSON."""
+    was, is_now = json.loads(before or "{}"), json.loads(now or "{}")
+    above = _above(target, guild)
+
+    def said(name: str, value: Any) -> str:
+        if value is None:
+            return above
+        feature = "cleanup" if name.startswith("words_") else "automod"
+        return setting_value(feature, name, str(value))
+
+    return (
+        ("Where", f"<#{target.partition(':')[2]}>"),
+        *(
+            (
+                setting_name(
+                    "cleanup" if name.startswith("words_") else "automod", name
+                ),
+                f"{said(name, was.get(name))} → {said(name, value)}",
+            )
+            for name, value in is_now.items()
+        ),
+    )
+
+
 def _place_lines(
     what: str, target: str, before: str | None, now: str | None, guild: Any
 ) -> tuple[tuple[str, str], ...]:
-    scope, _, place = target.partition(":")
-    above = "Same as server"
-    if scope == "channel" and place.isdigit():
-        from core.runtime.guild_resources import resolve_channel
-
-        channel = (
-            resolve_channel(guild, channel_id=int(place), kind="any") if guild else None
-        )
-        if getattr(channel, "category_id", None):
-            above = "Same as category"
+    place, above = target.partition(":")[2], _above(target, guild)
     was, is_now = _place_choices(what, before, above), _place_choices(what, now, above)
     return (
         ("Where", f"<#{place}>"),
@@ -280,6 +311,13 @@ def change_card(
                 ("Before", setting_value(feature, name, prev_value)),
                 ("Now", setting_value(feature, name, new_value)),
             ),
+        )
+    if mutation_type == "set_place_filter_values":
+        return Card(
+            SETTINGS,
+            "🛡️",
+            _TITLES[mutation_type],
+            _own_value_lines(target, prev_value, new_value, guild),
         )
     if mutation_type.startswith("set_place_"):
         what = mutation_type.removeprefix("set_place_")

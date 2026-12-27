@@ -23,3 +23,6 @@ CLEANUP_SPAM_WINDOW_SECONDS = "cleanup_spam_window_seconds"
 # off: the words themselves always were enough to make it work.
 CLEANUP_WORDS_ENABLED = "cleanup_words_enabled"
 CLEANUP_WORDS_ACTION = "cleanup_words_action"
+
+# A server's own words for a member whose message had a blocked word.
+CLEANUP_WORDS_TEXT = "cleanup_words_text"

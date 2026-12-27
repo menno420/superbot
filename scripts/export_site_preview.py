@@ -474,6 +474,7 @@ async def build_demo() -> dict[str, Any]:
     from utils import db as db_package
     from utils.db import ai as ai_db
     from utils.db import command_access
+    from utils.db import filter_places as filter_places_db
 
     # Nothing a test left behind may answer for the demo server, or the other way round.
     guild_config._reset_for_tests()
@@ -491,6 +492,16 @@ async def build_demo() -> dict[str, Any]:
         patch.object(db_package, "get_setting", get_setting),
         patch.object(channel_slots, "_chosen", AsyncMock(return_value="")),
         patch.object(command_routing.db, "list_for_guild", command_routing_rules),
+        patch.object(
+            filter_places_db,
+            "list_for_guild",
+            AsyncMock(
+                return_value=[
+                    {"scope_type": "channel", "scope_id": 103, "name": n, "value": v}
+                    for n, v in (("spam_action", "remove"), ("spam_count", "10"))
+                ]
+            ),
+        ),
         patch.object(ai_db, "get_guild_policy", AsyncMock(return_value=ai_policy)),
         patch.object(
             ai_db,

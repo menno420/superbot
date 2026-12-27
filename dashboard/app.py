@@ -1339,7 +1339,9 @@ async def post_filters(request: Request, guild_id: str):
         scope_type, _, scope_id = form["place"].partition(":")
         payload.update(scope_type=scope_type, scope_id=scope_id)
         try:
-            payload["choices"] = json.loads(form.get("choices", ""))
+            for part in ("choices", "values"):
+                if part in form:
+                    payload[part] = json.loads(form[part])
         except ValueError:
             return JSONResponse(
                 {"ok": False, "message": "Not saved: reload the page and try again."},
@@ -1369,6 +1371,7 @@ async def post_filters(request: Request, guild_id: str):
             "ok": ok,
             "message": message,
             "before": body.get("before"),
+            "before_values": body.get("before_values"),
             "filters": await _fetch_filters(int(guild_id), user_id),
         },
     )

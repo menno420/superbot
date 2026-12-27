@@ -48,7 +48,7 @@ _POPULAR = (
 _FILTER_PAGE: dict[str, frozenset[str] | None] = {
     "automod": None,
     "image_moderation": None,
-    "cleanup": frozenset({"words_enabled", "words_action"}),
+    "cleanup": frozenset({"words_enabled", "words_action", "words_text"}),
 }
 #: What the filters page has too, under the name people look for.
 _ALSO = {"automod": "blocked words, bad words"}

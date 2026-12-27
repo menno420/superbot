@@ -13,7 +13,7 @@ from collections.abc import Sequence
 from typing import Any
 
 from core.runtime.permission_checks import member_has_perms_or_owner
-from services import filter_actions
+from services import filter_actions, message_filters
 from utils.text_obfuscation import find_obfuscated_match
 
 
@@ -82,6 +82,9 @@ async def act(message: Any) -> bool:
         )
     except Exception:  # noqa: BLE001 — an unreadable choice: as it always was
         action = filter_actions.REMOVE
+    action = await message_filters.words_action_in(
+        message.guild.id, message.channel, action
+    )
     return await filter_actions.act(
         message,
         rule="cleanup.prohibited_words",

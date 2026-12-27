@@ -284,7 +284,7 @@ through `moderation_service` (no parallel audit path).
    `cross_channel_spam_enabled`, `duplicate_enabled`, `spam_count`,
    `spam_window_seconds`, `caps_percent`, `mentions_count`,
    `cross_channel_spam_count`, `duplicate_count`, `exempt_roles`,
-   `exempt_channels`, `skip_staff`, `spam_action`, `invites_action`, `caps_action`, `mentions_action`, `cross_channel_spam_action`, `duplicate_action` (`disbot/cogs/automod/schemas.py`). All flags default OFF,
+   `exempt_channels`, `skip_staff`, `spam_action`, `invites_action`, `caps_action`, `mentions_action`, `cross_channel_spam_action`, `duplicate_action`, `tell_member`, `spam_text`, `invites_text`, `caps_text`, `mentions_text`, `cross_channel_spam_text`, `duplicate_text` (`disbot/cogs/automod/schemas.py`). All flags default OFF,
    except `own_invites_enabled`, which only says whether `invites_enabled` counts links to the server itself;
    defaults + bounds are the single source of truth in
    `disbot/services/automod_config.py`. The cross-channel-spam and

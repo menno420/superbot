@@ -74,14 +74,19 @@
      "invites": false
     },
     "id": "110",
-    "scope": "channel"
+    "scope": "channel",
+    "values": {}
    },
    {
     "filters": {
      "caps": false
     },
     "id": "103",
-    "scope": "channel"
+    "scope": "channel",
+    "values": {
+     "spam_action": "remove",
+     "spam_count": 10
+    }
    }
   ],
   "filters": [
@@ -95,7 +100,13 @@
     "name": "Invite links",
     "numbers": {},
     "on": true,
+    "our_text": "your message was removed: Discord invite links are not allowed here.",
+    "place_settings": [
+     "invites_action"
+    ],
     "setting": "invites_enabled",
+    "text": "",
+    "text_setting": "invites_text",
     "within": null
    },
    {
@@ -108,7 +119,11 @@
     "name": "Links to this server",
     "numbers": {},
     "on": true,
+    "our_text": "your message was removed: Discord invite links are not allowed here.",
+    "place_settings": [],
     "setting": "own_invites_enabled",
+    "text": "",
+    "text_setting": null,
     "within": "invites"
    },
    {
@@ -124,7 +139,15 @@
      "spam_window_seconds": 7
     },
     "on": true,
+    "our_text": "your message was removed: you sent too many messages in a short time.",
+    "place_settings": [
+     "spam_action",
+     "spam_count",
+     "spam_window_seconds"
+    ],
     "setting": "spam_enabled",
+    "text": "",
+    "text_setting": "spam_text",
     "within": null
    },
    {
@@ -139,7 +162,13 @@
      "duplicate_count": 3
     },
     "on": true,
+    "our_text": "your message was removed: you sent the same message too many times.",
+    "place_settings": [
+     "duplicate_action"
+    ],
     "setting": "duplicate_enabled",
+    "text": "",
+    "text_setting": "duplicate_text",
     "within": null
    },
    {
@@ -154,7 +183,13 @@
      "cross_channel_spam_count": 4
     },
     "on": false,
+    "our_text": "your message was removed: you wrote in too many channels at once.",
+    "place_settings": [
+     "cross_channel_spam_action"
+    ],
     "setting": "cross_channel_spam_enabled",
+    "text": "",
+    "text_setting": "cross_channel_spam_text",
     "within": null
    },
    {
@@ -169,7 +204,14 @@
      "mentions_count": 4
     },
     "on": true,
+    "our_text": "your message was removed: it mentions too many people.",
+    "place_settings": [
+     "mentions_action",
+     "mentions_count"
+    ],
     "setting": "mentions_enabled",
+    "text": "",
+    "text_setting": "mentions_text",
     "within": null
    },
    {
@@ -184,7 +226,14 @@
      "caps_percent": 70
     },
     "on": true,
+    "our_text": "your message was removed: it is mostly in CAPITALS.",
+    "place_settings": [
+     "caps_action",
+     "caps_percent"
+    ],
     "setting": "caps_enabled",
+    "text": "",
+    "text_setting": "caps_text",
     "within": null
    },
    {
@@ -197,7 +246,13 @@
     "name": "Blocked words",
     "numbers": {},
     "on": true,
+    "our_text": "your message was removed: it has a word that is blocked here.",
+    "place_settings": [
+     "words_action"
+    ],
     "setting": "words_enabled",
+    "text": "",
+    "text_setting": "words_text",
     "within": null
    },
    {
@@ -210,7 +265,11 @@
     "name": "Pictures",
     "numbers": {},
     "on": false,
+    "our_text": "your message was removed: the picture is not allowed here.",
+    "place_settings": [],
     "setting": "enabled",
+    "text": "",
+    "text_setting": "member_text",
     "within": null
    }
   ],
@@ -331,6 +390,7 @@
   },
   "staff_log": false,
   "strict": false,
+  "tell_member": true,
   "words": [
    "badword",
    "scam*"
@@ -2114,6 +2174,97 @@
    {
     "allowed_values": [],
     "capability_required": "moderation.settings.configure",
+    "default": true,
+    "hint": "Tell a member in the channel why a message was removed, for ten seconds. Counts for blocked words and pictures too.",
+    "input_hint": "",
+    "name": "tell_member",
+    "provenance": "default",
+    "settings_key": "automod_tell_member",
+    "valid": true,
+    "value": true,
+    "value_type": "bool"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "moderation.settings.configure",
+    "default": "",
+    "hint": "Your own words after the member's name for the spam filter. Empty: the bot's.",
+    "input_hint": "",
+    "name": "spam_text",
+    "provenance": "default",
+    "settings_key": "automod_spam_text",
+    "valid": true,
+    "value": "",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "moderation.settings.configure",
+    "default": "",
+    "hint": "Your own words after the member's name for the invite link filter. Empty: the bot's.",
+    "input_hint": "",
+    "name": "invites_text",
+    "provenance": "default",
+    "settings_key": "automod_invites_text",
+    "valid": true,
+    "value": "",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "moderation.settings.configure",
+    "default": "",
+    "hint": "Your own words after the member's name for the caps filter. Empty: the bot's.",
+    "input_hint": "",
+    "name": "caps_text",
+    "provenance": "default",
+    "settings_key": "automod_caps_text",
+    "valid": true,
+    "value": "",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "moderation.settings.configure",
+    "default": "",
+    "hint": "Your own words after the member's name for the mass ping filter. Empty: the bot's.",
+    "input_hint": "",
+    "name": "mentions_text",
+    "provenance": "default",
+    "settings_key": "automod_mentions_text",
+    "valid": true,
+    "value": "",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "moderation.settings.configure",
+    "default": "",
+    "hint": "Your own words after the member's name for the filter for spam across channels. Empty: the bot's.",
+    "input_hint": "",
+    "name": "cross_channel_spam_text",
+    "provenance": "default",
+    "settings_key": "automod_cross_channel_spam_text",
+    "valid": true,
+    "value": "",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "moderation.settings.configure",
+    "default": "",
+    "hint": "Your own words after the member's name for the filter for repeated messages. Empty: the bot's.",
+    "input_hint": "",
+    "name": "duplicate_text",
+    "provenance": "default",
+    "settings_key": "automod_duplicate_text",
+    "valid": true,
+    "value": "",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "moderation.settings.configure",
     "default": "",
     "hint": "Comma-separated role ids whose members are never acted on (staff, bots-with-a-role, …).  Leave empty for none.",
     "input_hint": "",
@@ -2182,6 +2333,19 @@
     "settings_key": "cleanup_words_action",
     "valid": true,
     "value": "remove",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "cleanup.policy.configure",
+    "default": "",
+    "hint": "Your own words after the member's name for blocked words. Empty: the bot's.",
+    "input_hint": "",
+    "name": "words_text",
+    "provenance": "default",
+    "settings_key": "cleanup_words_text",
+    "valid": true,
+    "value": "",
     "value_type": "str"
    },
    {
@@ -2399,6 +2563,19 @@
     "valid": true,
     "value": 80,
     "value_type": "int"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "moderation.settings.configure",
+    "default": "",
+    "hint": "Your own words after the member's name for pictures. Empty: the bot's.",
+    "input_hint": "",
+    "name": "member_text",
+    "provenance": "default",
+    "settings_key": "image_moderation_member_text",
+    "valid": true,
+    "value": "",
+    "value_type": "str"
    },
    {
     "allowed_values": [],

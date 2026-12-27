@@ -99,6 +99,8 @@ website for this; the server page has the switch and a link (`plain._FILTER_PAGE
   feature choices, under `filter:`; a channel type can not touch them.
 - "Channels the filters skip" is older and keeps working. The first choice for such a channel writes down what the list did
   there and takes the channel off it.
+- A place can also have its own action and numbers (`services/filter_places.py`, `values` in the answer). The nearest one
+  wins too. `Filter.place_settings` says which; a filter that looks across channels has only its action there.
 - "Links to this server" is a part of Invite links (`Filter.within`): it only works where that filter does, and does the same.
 - `assets/filters.js` works out the same answer for the page and the demo.
   `tests/unit/dashboard/test_filters_page.py` compares the two; change them together.

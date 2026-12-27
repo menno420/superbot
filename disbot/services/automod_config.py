@@ -120,6 +120,8 @@ class AutomodPolicy:
     duplicate_enabled: bool = DEFAULT_DUPLICATE_ENABLED
     spam_count: int = DEFAULT_SPAM_COUNT
     spam_window_seconds: int = DEFAULT_SPAM_WINDOW_SECONDS
+    #: The seconds of the spam filter in a channel with its own; 0 is the shared one.
+    spam_window_here: int = 0
     caps_percent: int = DEFAULT_CAPS_PERCENT
     mentions_count: int = DEFAULT_MENTIONS_COUNT
     cross_channel_spam_count: int = DEFAULT_CROSS_CHANNEL_SPAM_COUNT
@@ -158,6 +160,16 @@ LIMITS: dict[str, tuple[int, int]] = {
     "mentions_count": (MIN_MENTIONS_COUNT, MAX_MENTIONS_COUNT),
     "caps_percent": (MIN_CAPS_PERCENT, MAX_CAPS_PERCENT),
 }
+
+
+#: A server's own words for a member whose message was removed are at most this long.
+MAX_TEXT_LENGTH = 200
+
+
+def check_member_text(value: object) -> None:
+    """A server's own words for a member: one short line, or empty for the bot's."""
+    if not isinstance(value, str) or len(value) > MAX_TEXT_LENGTH:
+        raise ValueError(f"at most {MAX_TEXT_LENGTH} letters")
 
 
 def parse_id_csv(raw: str) -> frozenset[int]:

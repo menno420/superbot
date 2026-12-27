@@ -23,7 +23,7 @@ from core.runtime.subsystem_schema import (
     SettingSpec,
     SubsystemSchema,
 )
-from services.automod_config import parse_id_csv
+from services.automod_config import check_member_text, parse_id_csv
 from services.image_moderation_config import (
     DEFAULT_ENABLED,
     DEFAULT_EXEMPT_CHANNELS,
@@ -42,6 +42,7 @@ from utils.settings_keys import (
     IMAGE_MODERATION_EXEMPT_ROLES,
     IMAGE_MODERATION_HARASSMENT_ENABLED,
     IMAGE_MODERATION_HATE_ENABLED,
+    IMAGE_MODERATION_MEMBER_TEXT,
     IMAGE_MODERATION_SEXUAL_ENABLED,
     IMAGE_MODERATION_THRESHOLD_PERCENT,
     IMAGE_MODERATION_VIOLENCE_ENABLED,
@@ -155,6 +156,15 @@ IMAGE_MODERATION_SETTINGS: tuple[SettingSpec, ...] = (
         validator=_validate_threshold,
         input_hint="numeric_presets",
         presets=(70, 80, 90),
+    ),
+    SettingSpec(
+        name="member_text",
+        value_type=str,
+        default="",
+        settings_key=IMAGE_MODERATION_MEMBER_TEXT,
+        capability_required=_IMAGE_MOD_CAPABILITY,
+        hint="Your own words after the member's name for pictures. Empty: the bot's.",
+        validator=check_member_text,
     ),
     SettingSpec(
         name="exempt_roles",

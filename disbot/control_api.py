@@ -864,7 +864,9 @@ async def _filters_place_handler(request: web.Request) -> web.Response:
     """``POST /control/filters/place`` → ``message_filters.choose``.
 
     Body: ``{guild_id, user_id, scope_type, scope_id, choices}`` with ``choices`` as
-    ``{filter: true | false | null}``. ``before`` in the answer puts it back.
+    ``{filter: true | false | null}``, or ``values`` as ``{setting: value | null}`` for the
+    place's own action and numbers, or both. ``before`` and ``before_values`` in the
+    answer put it back.
     """
     from services import message_filters
 
@@ -873,9 +875,11 @@ async def _filters_place_handler(request: web.Request) -> web.Response:
         if not _is_admin(member):
             raise _ControlError(403, "choosing filters requires administrator")
         scope_type, scope_id = _place_of_body(guild, body)
-        choices = body.get("choices")
-        if not isinstance(choices, dict) or not choices:
-            raise _ControlError(400, "choices is required")
+        choices, values = body.get("choices") or {}, body.get("values") or {}
+        if not isinstance(choices, dict) or not isinstance(values, dict):
+            raise _ControlError(400, "choices and values are objects")
+        if not choices and not values:
+            raise _ControlError(400, "choices or values is required")
         for key, on in choices.items():
             if key not in message_filters.BY_KEY:
                 raise _ControlError(400, "there is no such filter")
@@ -883,13 +887,32 @@ async def _filters_place_handler(request: web.Request) -> web.Response:
                 raise _ControlError(400, "a choice is true, false or null")
     except _ControlError as err:
         return _json_response({"error": err.message}, status=err.status)
+    place = {"scope_type": scope_type, "scope_id": scope_id}
+    before: dict[str, bool | None] = {}
+    before_values: dict[str, Any] = {}
+    warning = ""
     try:
-        before, warning = await message_filters.choose(
-            guild, member, scope_type=scope_type, scope_id=scope_id, choices=choices
-        )
+        if values:
+            # First: a number that can not be is refused before anything is saved.
+            before_values = await message_filters.set_values(
+                guild, member, **place, values=values
+            )
+        if choices:
+            before, warning = await message_filters.choose(
+                guild, member, **place, choices=choices
+            )
+    except ValueError as wrong:
+        return _json_response({"error": str(wrong)}, status=400)
     except Exception as exc:  # noqa: BLE001 - mapped by _seam_error_or_500
         return _seam_error_or_500(exc, "filters_place")
-    return _json_response({"ok": True, "before": before, "warning": warning})
+    return _json_response(
+        {
+            "ok": True,
+            "before": before,
+            "before_values": before_values,
+            "warning": warning,
+        }
+    )
 
 
 async def _filters_words_handler(request: web.Request) -> web.Response:

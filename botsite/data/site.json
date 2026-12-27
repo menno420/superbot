@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T18:11:56Z",
+    "generated_at": "2026-12-27T19:29:37Z",
     "build": {
-      "commit": "232a4ebe8",
-      "subject": "Merge pull request #2739 from menno420/claude/website-order",
-      "committed_at": "2026-12-27T18:11:56Z"
+      "commit": "6ab1b8f59",
+      "subject": "Staff log in plain words, more in !automod, one name for the caps filter",
+      "committed_at": "2026-12-27T19:29:37Z"
     }
   },
   "counts": {
@@ -17833,6 +17833,26 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-27",
+      "title": "Every channel its own filter rules",
+      "kind": "feature",
+      "audience": "staff",
+      "where": [
+        "bot",
+        "website"
+      ],
+      "features": [
+        "automod",
+        "cleanup"
+      ],
+      "summary": "A filter used to do the same in the whole server. Now a channel or a category can have its own action and its own numbers: ten quick messages are fine in a chat about memes, while three are too many somewhere else.",
+      "points": [
+        "On the filters page choose a channel, and under a filter Change what happens here. In !automod choose a channel and a filter.",
+        "Until you choose something, a channel stays the same as the server.",
+        "Write your own line for a member whose message was removed, for each filter, or switch that line off."
+      ]
+    },
     {
       "date": "2026-12-27",
       "title": "A staff log you can read",
