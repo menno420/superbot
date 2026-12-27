@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T19:45:05Z",
+    "generated_at": "2026-12-27T20:04:15Z",
     "build": {
-      "commit": "42ac08755",
+      "commit": "8bc4674af",
       "subject": "Merge branch 'claude/filters-own-values' into claude/history-undo",
-      "committed_at": "2026-12-27T19:45:05Z"
+      "committed_at": "2026-12-27T20:04:15Z"
     },
     "schema_version": 1
   },

@@ -1033,8 +1033,6 @@ async def _history_undo_handler(request: web.Request) -> web.Response:
             },
             status=409,
         )
-    except ValueError as wrong:
-        return _json_response({"error": str(wrong)}, status=400)
     except Exception as exc:  # noqa: BLE001 - mapped by _seam_error_or_500
         return _seam_error_or_500(exc, "history_undo")
     body["about"] = said.title
