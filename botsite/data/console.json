@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T19:38:20Z",
+    "generated_at": "2026-12-27T19:43:58Z",
     "build": {
-      "commit": "dbe883bc5",
-      "subject": "A filter's own action and numbers per channel, and a server's own line for the member",
-      "committed_at": "2026-12-27T19:38:20Z"
+      "commit": "c8f856ccb",
+      "subject": "Merge remote-tracking branch 'origin/main' into claude/filters-own-values",
+      "committed_at": "2026-12-27T19:43:58Z"
     },
     "schema_version": 1
   },
