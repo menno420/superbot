@@ -46,6 +46,54 @@ read **`docs/helper-policy.md`** first.
 
 ---
 
+## Shared session start and finish
+
+Use this summary with the [collaboration model](collaboration-model.md) and
+[session cards](../.sessions/README.md). It adds no new approval or CI gate.
+
+**Before editing.** Briefly route through Fleet Manager. Report the purpose,
+execution host evidence, allowed tools and limits, folder, Git root, branch,
+dirty state and remote base. A Windows shell proves access to Windows. It
+cannot distinguish direct execution from a cloud task connected to that host.
+For screen-free work, avoid GUI input, screenshots, visible apps and browser
+control. For strict cloud isolation, select the cloud environment and disable
+local access before launch. If uncertain, report the gap without probing the PC.
+
+Read current state, [next tasks](NEXT-TASKS.md), claims, open PRs and relevant
+recent cards. Confirm who owns the files, migration numbers, test server and
+shared screen. Check the latest service revision for release work. State the
+deliverable, approvals and verification plan in a few lines. Use the task routes
+below for detail. Generated context packs are indexes. Check age and source.
+
+- Codex instruction discovery depends on the opening directory. Read this route
+  explicitly when operating through a connector or from a parent of clones.
+- Claude Code can load project instructions and trusted hooks. Check the actual
+  startup output and interpreter. The Bash startup script can continue after a
+  failed setup or index build. A configured Stop hook cannot attest to deployment.
+  If hooks did not run, use the same underlying checks manually where available.
+- On Windows respect the laptop Hub's checkout claims separately from repository
+  scope claims. Use one task branch per writable checkout. Keep private fixtures,
+  logs and credentials out of tracked files. Check remote ancestry before pushing.
+
+**Proportionate review.** For a small fix record the original failure, regression
+check and relevant smoke result. For larger changes agree on one user outcome,
+inspect existing paths, review architecture and migration order, then implement
+and test. Have another reviewer inspect the resulting diff and failure paths.
+After authorized merge, [verify deployment](operations/production-deployment.md)
+and activation separately. Test through SuperBot first. Include discovery, member
+and delegated access, revocation, message audience and reuse, dashboard agreement,
+older settings, restart recovery, costs and usage where relevant. For settings and onboarding, let the owner try one task without coaching.
+Capture owner feedback and retest fixes. Carry an unfinished check on the existing feature row
+or linked plan in NEXT-TASKS with actor, action, expected result and evidence gap.
+
+**At close.** Recheck main, PR heads, active work and service revisions. Use
+[the existing close procedure](../.claude/skills/session-close/SKILL.md).
+Report changed paths, branches, checks and failures, review, merges, deployment,
+live observations and omissions separately. Record decisions, remaining approvals,
+rollback, restoration of permissions and fixtures, released claims, telemetry and
+the next owner/action. A complete card closes the recorded scope only.
+The PR session gate checks cards when present. It cannot prove a user journey.
+
 ## Reading order by task
 
 > **Working in one area?** Start at its folio — `docs/subsystems/<area>.md`
