@@ -55,6 +55,7 @@ class FiltersPanel(HubView):
         self.place: Any = None
         self.picked: str | None = None
         self.note = ""
+        self._drawn: list[discord.ui.Item[Any]] = []
         self._draw()
 
     @classmethod
@@ -200,7 +201,10 @@ class FiltersPanel(HubView):
         return text if len(text) <= 1024 else f"{text[:1000]}\n…"
 
     def _draw(self) -> None:
-        self.clear_items()
+        # Only what is drawn here: Help puts its own way back on this panel.
+        for item in self._drawn:
+            self.remove_item(item)
+        others = list(self.children)
         self.add_item(_PlaceSelect(self))
         self.add_item(_FilterSelect(self))
         f = BY_KEY.get(self.picked or "")
@@ -233,6 +237,7 @@ class FiltersPanel(HubView):
             self.add_item(_MainButton(self.state["main"]))
             self.add_item(_WordsButton())
             self.add_item(OpenSettingsPageButton("automod", row=3))
+        self._drawn = [item for item in self.children if item not in others]
 
     async def refresh(self, interaction: discord.Interaction) -> None:
         self.state = await message_filters.server_state(self.guild)

@@ -151,3 +151,13 @@ async def test_a_deleted_channel_is_said_not_saved(panel, saves):
     await _button(panel, ": off").callback(_click())
     saves.assert_not_awaited()
     assert "no longer there" in panel.build_embed().description
+
+
+async def test_the_way_back_to_help_stays_after_a_press(panel, saves):
+    back = discord.ui.Button(label="Back to Help", row=4)
+    panel.add_item(back)
+    panel.place, panel.picked = panel.guild.get_channel(5), "invites"
+    for _ in range(3):
+        await panel.refresh(_click())
+        assert back in panel.children
+        assert len(panel.children) == 7  # two lists, three choices, whole server, back
