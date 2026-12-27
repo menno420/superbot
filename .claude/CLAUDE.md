@@ -69,16 +69,9 @@ The short version that governs how you work:
   owner only genuine **product/intent** ambiguity; irreversible / production / external work is
   **decided-and-flagged-for-veto, not blocked** — the sole stop-and-wait is *executing* something
   irreversible before the gate. Full model: `docs/owner/agent-decision-authority.md`.
-  **Rebuild-program autonomy (owner directive Q-0241, 2026-07-07; corrected 2026-07-17):** for the
-  **rebuild program** (building `superbot-next` + porting the bot) the coordinator builds **in logical
-  order** and **live-tests each piece in a real server**. Honest rule: reversible work proceeds and is flagged; irreversible,
-  production, and external work is flagged and waits for the owner's explicit action. The G1/G2/👤 gates in the canonical
-  rebuild plan are no longer blockers; the owner's control is *reacting to what he sees in the server*.
-  Retained (flagged, vetoable, *not a gate*): the destructive tier (prod data import, CUT-3 token swap,
-  deleting old-bot data) executes via the reversible path the plan specifies (shadow-first, N=7d rollback,
-  reverse-import valve) so a reaction window stays open — zero pause. Merge=deploy still requires **CI
-  green**. Scope = the rebuild; the **live production bot** keeps its Q-0213 `*Delete`/`*Restore` brake
-  until the owner generalizes this. Full model: `docs/owner/agent-decision-authority.md` § Q-0241.
+  **Historical rebuild authority (Q-0241).** The successor is deferred.
+  See `docs/owner/agent-decision-authority.md` for the original scope. Never
+  transfer its permissions to live SuperBot. Q-0213 safeguards still apply.
 - **Understand-and-reflect (owner directive Q-0254, 2026-07-07).** The maintainer builds ideas
   **iteratively and in fragments by design** — a rough draft now, more of the shape later — and
   relies on the agent to reason a partial idea forward to its fuller form. So before starting
@@ -161,18 +154,10 @@ configuration; state it family-level — it also feeds the session card's `📊 
 headless wake · subagent; remote container vs local); **(3) what that venue can and cannot
 do** (the ability envelope: merge authority, permission prompts, cross-session limits,
 push/infra walls — consult the repo's documented walls before probing). Then direct the
-work accordingly: **merging is normal agent work in every venue** — open your PR **ready** and
-**merge your own green PR directly** (MCP/REST), or let the repo's `auto-merge-enabler` workflow
-land it on green; either path is fine, and you never route a mergeable green PR to the owner. The
-only merge gate is **CI green** (plus the `do-not-automerge` carve-out). The **real** walls are
-elsewhere and stay real: ref/branch **deletion** (403 everywhere), **tag-push / release** (403 →
-`workflow_dispatch`), raw `api.github.com` (blocked → use MCP / git-CLI), repo
-**Settings / rulesets / required-checks / branch-protection / Actions secrets & env** (owner
-console), and a direct push to **protected `main`** (open a PR). Consult those documented walls
-before probing them. If a *specific* permission refusal ever occurs on a call, treat it as
-**attempt-once, specific to that one call / venue / permission-mode** — read the refusal, report
-it verbatim, and **never write it into the docs as a new standing wall**. When an ability is
-genuinely uncertain, try it once and read the refusal rather than assuming a wall.
+work accordingly. Follow the [shared start and finish](../docs/AGENT_ORIENTATION.md#shared-session-start-and-finish).
+Use available authorized tools. Check the actual operation and report limitations
+for this session only. A CLI, connector and desktop can have different permissions.
+Respect protected branches, release holds and owner-only settings.
 
 At the **start** of every session, read in this order: **this file**
 (`.claude/CLAUDE.md`, including the Working agreement above) →
@@ -274,41 +259,15 @@ is **per-file**. Full convention: `docs/owner/ai-project-workflow.md` §9.
   merge (next bullet) when the work is good, or **close** it with a one-line reason if it should
   not land. Never leave your session PR open at session end. The Stop-hook session-log
   advisory and `scripts/check_session_log.py` remind you; the `/session-close` skill drives it.
-- **Merging your session PR is normal agent work — do it yourself, or let auto-merge land it
-  (owner decision Q-0123, 2026-06-13, superseding the Q-0084 manual-merge envelope).** Two paths,
-  both fine: (a) **merge your own green PR directly** (MCP `merge_pull_request` / REST) the moment
-  it's mergeable, or (b) let the `auto-merge-enabler` workflow (on `main` since #779) arm native
-  auto-merge and land it — it arms on every non-draft `claude/*` PR at open, and GitHub merges the
-  instant the required **Code Quality** check is green (server-side, so it can't "forget" the #778
-  deferred-merge failure). You just **open the PR ready**; the Q-0103 terminal state is reached
-  either by your direct merge or automatically on green (or **close** the PR if it shouldn't land).
-  **If you open the PR via the GitHub MCP (`create_pull_request`), the enabler workflow does NOT
-  fire** — an app/integration token doesn't trigger workflows — so on that path either **merge it
-  yourself on green** or arm auto-merge (`enable_pr_auto_merge`); a branch-pushed PR gets the
-  enabler automatically. **Merging, ready-flipping, and arming auto-merge are all normal agent
-  actions — never route a mergeable green PR to the owner.** The one
-  carve-out stays: a PR labelled `do-not-automerge` (Q-0114) is never auto-armed and waits for a deliberate merge.
-  **The `needs-hermes-review` carve-out (and its Hermes review-merge gate) is RETIRED (owner directive
-  Q-0197, 2026-06-22):** the label was unused and only got in the way of clean merges, so it no longer
-  exists — never apply it; every PR auto-merges on green CI. **Owner-directed work is NEVER held for
-  review — always merge immediately (owner directive Q-0191, 2026-06-21).** When the owner *personally*
-  directs a task (a session prompt, an in-chat instruction, "build PR N / continue the plan"), owner
-  direction **is** the review: open the PR **ready**, do **not** label it `do-not-automerge`, and
-  land it the instant CI is green — merge it yourself or let auto-merge fire, whichever is handy.
-  "Merge immediately" means *merge the moment it's mergeable* (still requires CI green), not bypass CI.
-  **Merging IS deploying (owner directive Q-0193, 2026-06-21):** Railway auto-redeploys `worker` on every
-  merge to `main`, so a merged change is **live on its own within minutes** — you neither perform nor wait
-  for a manual deploy, and the deploy *is* the restart. **Never tell the maintainer to "restart" or "deploy"
-  a merge to apply it** (the misinformation this Q corrects). What stays his is **live verification /
-  rollback** + any per-PR *data* step a change names (e.g. `!btd6ops seed-data`, or an operator button to
-  clear stale rows) — not the deploy. Canonical: `docs/operations/production-deployment.md`. *Agent-side
-  manual merges are a normal, first-class path:* if auto-merge is slow or unavailable, **merge the green PR
-  yourself** (MCP/REST). Only a *specific* permission refusal on a *specific* call is a reason to stop — read
-  it, report it verbatim, and do not generalize it into a standing "agents can't merge" wall.
-- **Session card gate (owner directive Q-0133, 2026-06-14 — RETIRING 2026-07-17: autonomy
-  scaffolding slated for teardown when the Projects are recreated; the CI check stays live until
-  then, so honor it but don't extend it).** Historically: the gate fires the instant **Code Quality** is green, so a
-  session that pushes code first and its close-out docs (ledger entry, `.sessions/` log) second
+- **Merge approved work on green (Q-0123, Q-0191).** Finish the authorized PR yourself.
+  Use an eligible auto-merge or a direct merge after checking the final revision,
+  required checks and review. Respect explicit holds and `do-not-automerge` (Q-0114).
+  The former Hermes review label was retired in Q-0197. See
+  [current CI behavior](../docs/operations/ci-what-runs-where.md#december-check-before-opening-a-pr).
+- **Deployment (Q-0193, clarified by #2748).** A matching merge can trigger a service
+  build. Check [watch paths and serving revisions](../docs/operations/production-deployment.md)
+  before reporting a restart. Separate live verification, rollback and data steps.
+- **Session card gate (Q-0133).** A session that pushes code first and its close-out docs second
   can merge a *partial* PR before those docs land — the #843 race. The fix is one per-session
   file that is **both** the start-declaration (*what is about to happen* — visible to parallel /
   next sessions on the open PR) **and** the end-record (*what has happened*): your
@@ -317,9 +276,8 @@ is **per-file**. Full convention: `docs/owner/ai-project-workflow.md` §9.
   **born red** (the `check_session_gate` step in `code-quality` holds the merge), so auto-merge
   arms but **cannot fire on an incomplete PR**. Do the work; write the close-out docs + the
   Q-0089/Q-0102 enders into that same log; then, as the **deliberate final step**, flip the badge
-  to `\`complete\`` and push → Code Quality goes green → it merges. The gate engages **only** when
-  a PR *adds* a session card (workflow-authored / non-adopting routine PRs are never deadlocked),
-  so creating the card is mandatory *by this rule* + the Stop-hook reminder, not by hard CI. This
+  to `\`complete\`` and push. Verify checks and merge on the final head. The gate checks added and modified cards, except recognized path-only repairs.
+  A newly added card also needs telemetry. CI cannot detect a missing card from an untouched path. This
   supersedes the "open the PR ready" phrasing above for `claude/*` sessions: **open it born-red,
   flip it ready last.** (`scripts/check_session_gate.py`; ready tokens:
   `complete/done/ready/final/merged/shipped`.)
