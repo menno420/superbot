@@ -509,7 +509,17 @@ async def build_demo() -> dict[str, Any]:
         "channels": settings["channels"],
         "roles": settings["roles"],
         "places": places,
-        "routing": {k: routing[k] for k in ("off", "parts_off", "always_on", "groups")},
+        "routing": {
+            k: routing[k]
+            for k in (
+                "off",
+                "parts_off",
+                "always_on",
+                "groups",
+                "switches",
+                "runs_without_commands",
+            )
+        },
         "help_catalogue": {k: catalogue[k] for k in ("hubs", "subsystems")},
     }
 

@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T04:11:06Z",
+    "generated_at": "2026-12-27T04:22:30Z",
     "build": {
-      "commit": "39ddd80c",
-      "subject": "Administrators keep every command the AI could name; use the shared member lookup",
-      "committed_at": "2026-12-27T04:11:06Z"
+      "commit": "b962ce61",
+      "subject": "Claim step 6: one switch per feature",
+      "committed_at": "2026-12-27T04:22:30Z"
     }
   },
   "counts": {
@@ -17833,6 +17833,20 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-27",
+      "title": "One switch for every feature",
+      "kind": "improvement",
+      "audience": "staff",
+      "where": [
+        "website"
+      ],
+      "features": [
+        "settings"
+      ],
+      "summary": "On the control panel every feature is now in one list, with one switch and its settings underneath. Before, some had two switches that could disagree, and one of them only hid the commands. When something is on but still misses a channel, it says so and Fix it takes you there. Nothing was switched on or off by this.",
+      "points": []
+    },
     {
       "date": "2026-12-27",
       "title": "The AI only sends you to commands you can use",

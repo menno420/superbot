@@ -603,6 +603,53 @@ async def _routing_set_handler(request: web.Request) -> web.Response:
     )
 
 
+async def _feature_switch_handler(request: web.Request) -> web.Response:
+    """``POST /control/feature`` → :func:`services.feature_switch.switch`.
+
+    Body: ``{guild_id, user_id, feature, enabled}``. The one switch of a feature for
+    the whole server, whichever of the bot's two places keeps it.
+    """
+    try:
+        guild, member, body = await _authed_write_context(request)
+    except _ControlError as err:
+        return _json_response({"error": err.message}, status=err.status)
+    if not _is_admin(member):
+        return _json_response(
+            {"error": "switching a feature requires administrator"},
+            status=403,
+        )
+    from services import feature_switch
+    from services.command_routing import stays_on
+    from utils.feature_cards import feature_name
+    from utils.subsystem_registry import SUBSYSTEMS
+
+    feature, enabled = body.get("feature"), body.get("enabled")
+    if not isinstance(feature, str) or feature not in SUBSYSTEMS:
+        return _json_response({"error": "there is no such feature"}, status=400)
+    if not isinstance(enabled, bool):
+        return _json_response({"error": "enabled must be a boolean"}, status=400)
+    if feature not in feature_switch.OWN_SWITCH and stays_on(feature):
+        return _json_response(
+            {"error": f"{feature_name(feature)} always stays on"},
+            status=400,
+        )
+    try:
+        warning = await feature_switch.switch(guild, member, feature, enabled)
+        if warning:
+            return _json_response({"ok": True, "feature": feature, "warning": warning})
+    except feature_switch.NeedsAnotherFeatureError as needs:
+        return _json_response(
+            {
+                "error": f"it needs {feature_name(needs.feature)}, and that is off. "
+                "Switch that on first",
+            },
+            status=400,
+        )
+    except Exception as exc:  # noqa: BLE001 - mapped to a status by _seam_error_or_500
+        return _seam_error_or_500(exc, "feature")
+    return _json_response({"ok": True, "feature": feature, "enabled": enabled})
+
+
 def _place_of_body(guild: Any, body: dict[str, Any]) -> tuple[str, int]:
     """The channel or category a request is about; it must be in this server."""
     scope_type = body.get("scope_type")
@@ -1007,6 +1054,7 @@ async def _routing_get_handler(request: web.Request) -> web.Response:
         off_for_server,
         parts_off_for_server,
     )
+    from services.feature_switch import OWN_SWITCH, RUNS_WITHOUT_COMMANDS
 
     try:
         raw = await list_for_guild(guild.id)
@@ -1037,6 +1085,9 @@ async def _routing_get_handler(request: web.Request) -> web.Response:
             "parts_off": parts_off,
             "always_on": sorted(ALWAYS_ON),
             "groups": sorted(GROUPS),
+            # The setting that is a feature's switch, and what works without commands.
+            "switches": OWN_SWITCH,
+            "runs_without_commands": sorted(RUNS_WITHOUT_COMMANDS),
         },
     )
 
@@ -1197,12 +1248,14 @@ def register_control_routes(app: web.Application, bot: Any) -> bool:
     app.router.add_post("/control/help/home", _help_home_handler)
     app.router.add_post("/control/help/reset", _help_reset_handler)
     app.router.add_post("/control/routing", _routing_set_handler)
+    app.router.add_post("/control/feature", _feature_switch_handler)
     app.router.add_post("/control/routing/place", _routing_place_handler)
     app.router.add_post("/control/ai/place", _ai_place_handler)
     logger.info(
         "control_api: enabled — ping, authority, manifest + reads "
         "(settings/current, help/overlay, help/catalogue, routing, places) + writes "
-        "(settings, channel, help/overlay, help/home, help/reset, routing, places; "
+        "(settings, channel, help/overlay, help/home, help/reset, routing, feature, "
+        "places; "
         "auth + per-request authority)",
     )
     return True

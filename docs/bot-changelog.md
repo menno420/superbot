@@ -49,6 +49,12 @@ After a change run `scripts/export_dashboard_data.py`.
 
 ---
 
+## 2026-12-27 — One switch for every feature (improvement)
+
+> For staff · website · settings
+
+On the control panel every feature is now in one list, with one switch and its settings underneath. Before, some had two switches that could disagree, and one of them only hid the commands. When something is on but still misses a channel, it says so and **Fix it** takes you there. Nothing was switched on or off by this.
+
 ## 2026-12-27 — The AI only sends you to commands you can use (improvement)
 
 > For everyone · bot · ai, moderation, role
