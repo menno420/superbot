@@ -1,7 +1,10 @@
 # AI subsystem — folio
 
 > **Status:** `living-ledger` (area index). Source + `docs/current-state.md` win.
-> **Last updated:** 2026-06-20 (noted the self-introduction capability overview layer).
+> **Last updated:** 2026-12-27 (added the operator handoff).
+
+For access, routing, provider privacy, billing and release checks, start with the
+[AI operator handoff](../operations/ai-operator-handoff.md).
 
 ## What & where
 
