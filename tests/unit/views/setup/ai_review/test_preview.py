@@ -184,9 +184,16 @@ async def test_a_failure_says_so_and_can_be_tried_again():
     interaction.data = {"custom_id": screen._send.custom_id}
     with (
         patch(_COLLECT, AsyncMock(return_value=snapshot())),
-        patch(_ASK, AsyncMock(side_effect=RuntimeError)),
+        patch(_ASK, AsyncMock(side_effect=RuntimeError)) as ask,
     ):
         await screen._send.callback(interaction)
+        assert screen._send.custom_id != interaction.data["custom_id"]
+        assert not screen.preview.named and screen._send.disabled
+        await screen.show(press(screen._author), frozenset({1}))
+        replay = press(screen._author)
+        replay.data = interaction.data.copy()
+        await screen._send.callback(replay)
+        ask.assert_awaited_once()
     interaction.followup.send.assert_awaited_once()
     assert screen._done is False
 

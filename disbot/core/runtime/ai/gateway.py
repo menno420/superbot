@@ -145,6 +145,8 @@ async def _overlay_guild_policy(
     target: RoutingTarget,
     guild_id: int,
     task: AITask,
+    *,
+    require_enabled: bool = False,
 ) -> RoutingTarget | None:
     """Apply per-guild provider/model overrides from ``ai_guild_policy``.
 
@@ -162,11 +164,10 @@ async def _overlay_guild_policy(
     Failure must never raise — the gateway contract requires that
     ``execute`` cannot raise to callers.
     """
-    setup = task in (AITask.SETUP_SUGGEST, AITask.SETUP_EXPLAIN)
     try:
         policy = await ai_db.get_guild_policy(guild_id)
     except Exception:  # noqa: BLE001 — gateway must not raise
-        if setup:
+        if require_enabled:
             logger.warning("ai gateway: setup routing policy unavailable")
             return None
         logger.warning(
@@ -176,7 +177,7 @@ async def _overlay_guild_policy(
             exc_info=True,
         )
         return target
-    if setup and (policy or {}).get("enabled") is not True:
+    if require_enabled and (policy or {}).get("enabled") is not True:
         return None
     if not policy:
         return target
@@ -328,6 +329,7 @@ class AIGateway:
                     target,
                     request.context.guild_id,
                     request.context.task,
+                    require_enabled=setup,
                 )
                 if routed is None:
                     observed.outcome = "denied"

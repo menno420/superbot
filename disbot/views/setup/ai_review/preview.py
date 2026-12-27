@@ -51,7 +51,8 @@ def build_preview_embed(preview: Preview, note: str = "") -> discord.Embed:
     )
     lines = [note, ""] if note else []
     lines += [
-        "Nothing has been sent yet. Press **Send** and the AI service SuperBot uses "
+        "Nothing has been sent yet for this preview. Press **Send** and the AI service "
+        "SuperBot uses "
         "(OpenAI or Anthropic) gets this, and nothing else about your server:",
         "",
         "Your description is discarded. Pick at least one public channel or choose **Without AI**.",
@@ -275,10 +276,26 @@ class AskAIPreviewView(BaseView):
                 return
         except Exception:
             logger.warning("setup advice: asking the AI failed")
+            # A request may have left the bot before an unexpected error.
+            # Retire this button even if the message refresh itself fails.
+            if not self._authorized(interaction):
+                self.stop()
+                await safe_followup(
+                    interaction,
+                    content="Access changed. Advice unavailable. No settings changed.",
+                    ephemeral=True,
+                )
+                return
+            self.preview = build(self.snapshot, (), actor_id=self._author.id)
+            self._add_menus()
             self._done = False
+            await safe_edit(interaction, embed=self.render(), view=self)
             await safe_followup(
                 interaction,
-                content="That didn't work. Nothing in your server was changed.",
+                content=(
+                    "Advice unavailable. The previous request may have reached the AI. "
+                    "No settings changed. Review the preview again before retrying."
+                ),
                 ephemeral=True,
             )
             return
