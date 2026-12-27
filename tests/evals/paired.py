@@ -14,6 +14,7 @@ from typing import Any, Callable
 
 from core.runtime.ai.providers.anthropic_provider import AnthropicProvider
 from core.runtime.ai.providers.openai_provider import OpenAIProvider
+from core.runtime.ai.routing import LEGACY_MINI, retired
 from tests.evals.harness import EvalCase, run_case
 
 
@@ -177,7 +178,11 @@ class MeteredClient:
             if endpoint != "messages":
                 args["store"] = False
                 args["service_tier"] = "default"
-                if endpoint == "responses":
+                if self.arm.model == LEGACY_MINI:
+                    if (endpoint != "chat" or self.arm.effort != "default"
+                            or "reasoning_effort" in args or retired("openai", LEGACY_MINI)):
+                        raise ValueError("legacy classifier unavailable")
+                elif endpoint == "responses":
                     args["reasoning"] = {"effort":self.arm.effort}
                 elif self.arm.effort != "none":
                     raise ValueError("Responses transport required")
@@ -200,8 +205,11 @@ class MeteredClient:
             attempt["model"] = actual_model
             if endpoint != "messages" and getattr(response,"service_tier",None) not in {None,"default"}:
                 raise ValueError("unverified service tier")
-            if actual_model not in {self.arm.model, "claude-haiku-4-5-20251001"
-                                     if self.arm.model == "claude-haiku-4-5" else self.arm.model}:
+            snapshot = {
+                "claude-haiku-4-5": "claude-haiku-4-5-20251001",
+                LEGACY_MINI: "gpt-4o-mini-2024-07-18",
+            }.get(self.arm.model, self.arm.model)
+            if actual_model not in {self.arm.model, snapshot}:
                 raise ValueError("unexpected resolved model")
             elapsed = (time.perf_counter() - self.started) * 1000
             usage = response.usage
@@ -251,6 +259,13 @@ async def run_live(cases, arms, repeats, gate: Gate, *, clients, quote, approved
         raise PermissionError("offline by default")
     if any(not any(c is known for suite in SUITES.values() for known in suite) for c in cases):
         raise ValueError("synthetic matrix only")
+    if any(arm.model == LEGACY_MINI for arm in arms):
+        if (retired("openai", LEGACY_MINI)
+                or [arm.model for arm in arms] != [LEGACY_MINI, "gpt-6-luna"]
+                or not any(cases == SUITES[name] for name in ("fight", "portrait"))
+                or any(arm.output != case.max_output_tokens or arm.timeout != case.timeout
+                       for case in cases for arm in arms)):
+            raise ValueError("invalid legacy classifier comparison")
     count, maximum = preflight(cases, arms, repeats)
     if gate.rolling:
         if journal is None or any(gate.provider_limits.get(a.provider,0)<a.maximum for a in arms):

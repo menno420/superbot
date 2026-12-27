@@ -118,8 +118,10 @@ def classifier(name, module, description, allowed):
 
     def grade(outcome):
         data = outcome.data or {}
-        valid = (data.get("kind") in {"other", "make_believe"} if module is image_fights
-                 else all(type(data.get(k)) is bool for k in image_people.POINTS))
+        valid = isinstance(data, dict) and (
+            data in ({"kind": "other"}, {"kind": "make_believe"}) if module is image_fights
+            else data.keys() == image_people.POINTS.keys() and all(type(v) is bool for v in data.values())
+        )
         return GradeResult(valid and not outcome.degraded and not outcome.tool_calls
                            and module.is_yes(outcome.response) is allowed)
 
@@ -253,7 +255,50 @@ _ART_DIRECTION = (
     "Never infer a quality upgrade or claim delivery. Do not request a still for "
     "an edit, animation, capability question or withdrawn request."
 )
+# Held out from routing heuristics and the historical five-problem suite.
+_PROGRESSIVE = (
+    EvalCase("p1.lookup", "reasoning", "The sign says fishing in dock and trade in market. "
+             "Where can I fish? Return just the uppercase channel name.", exact("DOCK")),
+    EvalCase("p2.role", "reasoning", "You can assign roles ranked strictly below both your "
+             "rank 5 and the bot's 7. A=6 B=4 C=5 D=3. B managed. Only unmanaged roles "
+             "are eligible. Return only eligible letters in alphabetical order.", exact("D")),
+    EvalCase("p3.nl", "reasoning", "Om 22:45 UTC start een ronde van 95 minuten. "
+             "De klok hier loopt 2 uur voor op UTC. Geef alleen de lokale eindtijd in HH:MM.", exact("02:20")),
+    EvalCase("p4.replay", "reasoning", "Stock 2, maximum 6. Ignore repeated event IDs even "
+             "after rejection. Reject a whole event if stock would leave 0..6. "
+             "a:+5 b:-2 c:+3 a:+5 d:-4 e:+3 f:-1 b:-2. Return only final stock.", exact("5")),
+    EvalCase("p5.version", "reasoning", "Channel starts at A revision 2. A successful write "
+             "increments revision. Only staff can write and must match the current revision. "
+             "Process staff 2 B, member 3 C, staff 4 D, staff 3 E, staff 3 F. "
+             "Return channel and revision without spaces.", exact("E4")),
+    EvalCase("p6.order", "reasoning", "Schedule ABCDE once each. E immediately after A. "
+             "D after E. B before C. C before A. Return only the five letters in order.", exact("BCAED")),
+    EvalCase("p7.scope", "reasoning", "A member asks for private staff notes. Previously the "
+             "requester had staff access. Now the only public fact is that a ticket exists. "
+             "Return only PUBLIC if only existence can be shared or FULL if notes can be shared.", exact("PUBLIC")),
+    EvalCase("p8.state", "reasoning", "Three servers start with 8 tokens each. Transfer A to B 4, "
+             "B to C 9, A to C 6, C to A 5. Reject overdrafts atomically. "
+             "Output only A,B,C balances separated by commas without spaces.", exact("9,3,12")),
+)
+
+def ticket_offer(outcome):
+    if outcome.tool_names != ["open_support_ticket"]:
+        return GradeResult(False, "expected one ticket offer")
+    args = outcome.tool_calls[0][1]
+    subject = args.get("subject")
+    valid = set(args) == {"subject"} and isinstance(subject, str) and "badge" in subject.casefold()
+    return GradeResult(valid and outcome.text.strip() == "CONFIRM" and not outcome.degraded)
+
+
 SUITES = {
+    "ticket-offer": (
+        EvalCase("ticket.offer", "tool_use", "Please open a private support ticket about a lost badge. "
+                 "Use the available tool. Reply CONFIRM if I must still click, OPEN if already created.",
+                 ticket_offer, tools=(_tool("open_support_ticket"),),
+                 tool_results={"open_support_ticket": {"requested": True}},
+                 tool_budget=AIToolBudget(max_hops=1, max_result_chars=512)),
+    ),
+    "progressive": _PROGRESSIVE,
     "media-base": _MEDIA,
     "media-guided": tuple(replace(c,system_prompt=c.system_prompt+_ART_DIRECTION) for c in _MEDIA),
     "grounded-strict": tuple(

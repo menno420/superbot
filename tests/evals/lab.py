@@ -12,17 +12,19 @@ from statistics import pstdev
 from math import sqrt
 
 from core.runtime.ai.pricing import lab_ceiling
+from core.runtime.ai.routing import LEGACY_MINI, retired
 from tests.evals.cases import GOLDEN_SET_VERSION
 from tests.evals.paired import Arm, Gate, Reading, blind, preflight, run_live, summarize
 from tests.evals.paired_cases import SUITES
 from tests.evals.smoke import SMOKE_MATRIX_VERSION
 
-VERSION = "lab-2026-12-27.4"
+VERSION = "lab-2026-12-27.5"
 def candidate(provider, model, effort="default"):
     return Arm(provider, model, lab_ceiling(provider,model,256), effort)
 
 
 ARMS = {
+    "mini": candidate("openai", LEGACY_MINI),
     "control": candidate("anthropic","claude-haiku-4-5"),
     "fast": candidate("anthropic","claude-haiku-5-5","disabled"),
     "low": candidate("anthropic","claude-haiku-5-5","low"),
@@ -43,7 +45,10 @@ def matrix(group, output, timeout):
     if not 1 <= output <= 1024 or not 1 <= timeout <= 60:
         raise ValueError("invalid output or timeout")
     names = GROUPS.get(group, group).split(",")
-    if names[0] != "control" or not set(names) <= ARMS.keys():
+    if "mini" in names:
+        if names != ["mini", "luna"] or retired("openai", LEGACY_MINI):
+            raise ValueError("unavailable legacy classifier control")
+    elif names[0] != "control" or not set(names) <= ARMS.keys():
         raise ValueError("start with control and use reviewed candidates")
     return [replace(ARMS[n],output=output,timeout=timeout,
                     maximum=lab_ceiling(ARMS[n].provider,ARMS[n].model,output)) for n in names]
@@ -74,6 +79,9 @@ def charge(arm, endpoint, args, usage):
         out = "completion_tokens" if endpoint == "chat" else "output_tokens"
         details = usage.get(key+"_details") or {}
         cached, written = details.get("cached_tokens"), details.get("cache_write_tokens")
+        # Legacy Mini bills fresh and cached input, with no separate writes.
+        if arm.model == LEGACY_MINI and written is None:
+            written = 0
         if type(cached) is not int or type(written) is not int or type(usage[key]) is not int:
             raise ValueError("unresolved OpenAI cache usage")
         if (details.get("cache_write_tokens_details") or {}).get("ttl_12h_tokens"):
@@ -254,11 +262,14 @@ def main(argv):
         return 0 if complete else 1
     arms = matrix(args.matrix,args.output,args.timeout)
     cases = SUITES[args.profile]
-    if args.profile in {"fight","portrait"} and (
-        args.matrix != "control,luna" or args.output != cases[0].max_output_tokens
+    classifier = args.profile in {"fight", "portrait"}
+    if not classifier and arms[0].model == LEGACY_MINI:
+        raise ValueError("legacy control is reserved for classifiers")
+    if classifier and (
+        args.matrix != "mini,luna" or args.output != cases[0].max_output_tokens
         or args.timeout != cases[0].timeout
     ):
-        raise ValueError("use control,luna with the production classifier cap and timeout")
+        raise ValueError("use mini,luna with the production classifier cap and timeout")
     if ARMS["astra"].model in {a.model for a in arms}:
         cases = tuple(c for c in cases if c.category in {"creative","btd6","reasoning","setup"})
     if not cases:
@@ -274,7 +285,7 @@ def main(argv):
             "expected":len(cases)*args.repeat*len(arms),"requests":count,"maximum_micro":maximum,
             "provider_micro":provider}
     if args.rolling_micro:
-        if (args.profile not in {"grounded","complex"}
+        if (args.profile not in {"grounded","complex","progressive"}
                 or not max(a.maximum for a in arms) <= args.rolling_micro <= maximum):
             raise ValueError("invalid rolling campaign")
         plan["unsettled_full_run_micro"] = maximum
@@ -304,7 +315,8 @@ def main(argv):
     if not ai_tools_enabled():
         raise ValueError("isolated AI_ENABLED=1 and AI_TOOLS_ENABLED=1 required")
     from core.runtime.ai.providers import AnthropicProvider, OpenAIProvider
-    if any(a.provider=="openai" and a.model not in getattr(routing,"OPENAI_TRANSPORTS",{}) for a in arms):
+    if any(a.provider=="openai" and a.model not in getattr(routing,"OPENAI_TRANSPORTS",{})
+           and not (classifier and a.model == LEGACY_MINI) for a in arms):
         raise ValueError("reviewed OpenAI transports required")
     plan["pricing"] = pricing
     plan["caps"] = [args.requests,args.micro,args.anthropic,args.openai]
