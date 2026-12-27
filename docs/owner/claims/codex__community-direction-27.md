@@ -1,0 +1,1 @@
+- `codex/community-direction-27` · **Community direction** — owner decisions, options and review handoff · `docs/planning/community-direction-2026-12-27.md` `docs/planning/README.md` · 2026-12-27 · in progress
