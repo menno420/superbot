@@ -1,4 +1,11 @@
-"""Move privileged panels off shared messages before reading any settings."""
+"""One private message per menu journey.
+
+Use private_response for a private destination, including when a hub is
+reachable from both slash and prefix commands. For slow builders first
+call defer_private_panel. Use safe_edit for same-audience redraws, and
+attach_back_button / carry_back for navigation. Keep public invitations,
+exports, independent prompts and error notices separate from the menu.
+"""
 
 from __future__ import annotations
 
@@ -12,7 +19,7 @@ from discord.ext import commands
 
 from config import is_platform_owner
 from core.runtime import guild_resources, usage
-from core.runtime.interaction_helpers import safe_defer
+from core.runtime.interaction_helpers import is_private, safe_defer, safe_edit
 from core.runtime.permission_checks import member_has_perms_or_owner
 from utils.hub_registry import get_hub
 from utils.subsystem_registry import SUBSYSTEMS
@@ -227,10 +234,41 @@ async def private_report(
     await launch_private(ctx, build, permission=permission)
 
 
+def _private_source(interaction: discord.Interaction) -> bool:
+    return getattr(interaction, "type", None) in (
+        discord.InteractionType.component,
+        discord.InteractionType.modal_submit,
+    ) and is_private(getattr(interaction, "message", None))
+
+
+async def defer_private_panel(interaction: discord.Interaction) -> bool:
+    """Reserve a new private reply only when there is no private panel to update."""
+    return await safe_defer(
+        interaction, ephemeral=True, thinking=not _private_source(interaction)
+    )
+
+
 async def private_response(
     interaction: discord.Interaction, embed: discord.Embed, view: discord.ui.View
 ) -> None:
-    """Never bind a private panel's timeout or rerender to its public source."""
+    """Navigate in place on private menus. Never edit shared launchers.
+
+    A thinking defer already reserved a separate reply. Only an unanswered
+    press or a deferred update can safely replace the current screen.
+    """
+    if _private_source(interaction) and (
+        not interaction.response.is_done()
+        or interaction.response.type
+        is discord.InteractionResponseType.deferred_message_update
+    ):
+        await safe_edit(
+            interaction,
+            embed=embed,
+            view=view,
+            attachments=help_nav_attachments(view),
+            replace_panel=True,
+        )
+        return
     message: discord.Message
     kwargs = help_nav_send_kwargs(view)
     if interaction.response.is_done():

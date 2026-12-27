@@ -361,6 +361,8 @@ async def test_change_settings_button_opens_the_page_for_admins():
     from views.settings.open_settings import OpenSettingsPageButton
 
     interaction = _guild_interaction()
+    interaction.response.is_done.return_value = False
+    interaction.original_response = AsyncMock()
     page = (discord.Embed(title="page"), discord.ui.View())
     with patch(
         "views.settings.open_settings.interaction_is_admin",
