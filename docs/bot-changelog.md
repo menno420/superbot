@@ -49,6 +49,12 @@ After a change run `scripts/export_dashboard_data.py`.
 
 ---
 
+## 2026-12-27 — Filter or allow, instead of on or off (improvement)
+
+> For staff · bot, website · automod, image_moderation, cleanup
+
+For one channel or category, the filter buttons now say what happens to the messages: **Filter**, **Allow** or **Same as server**. "On" was easy to read as "links are allowed", while it meant that the filter was on. `!automod` uses the same words. Only the words changed; every choice you made stays.
+
 ## 2026-12-27 — No warning for a message that is still there (fix)
 
 > For staff · bot, website · automod, image_moderation

@@ -105,13 +105,14 @@ class FiltersPanel(HubView):
         return f.feature == "automod" and not self.state["main"]
 
     def _why(self, f: Filter, decision: Decision) -> str:
-        word = "On" if decision.on else "Off"
+        # About the messages, not the filter: "On" was read as "links are allowed".
+        word = "Filtered" if decision.on else "Allowed"
         if self._waits(f):
-            return "Off, because message filters are off for the whole server"
+            return "Allowed, because message filters are off for the whole server"
         if decision.source == "server":
             return f"{word}, like the server"
         if decision.source == "skipped":
-            return "Off: all message filters skip this channel"
+            return "Allowed: all message filters skip this channel"
         if decision.source == "category" and not self._is_category:
             return f"{word}, from its category"
         return f"{word}: chosen here"
@@ -187,7 +188,7 @@ class FiltersPanel(HubView):
         for channel in self.guild.channels:
             parts = [
                 f"{word}: {', '.join(f.name for f in FILTERS if f.key in found[channel.id])}"
-                for word, found in (("off", off), ("on", on))
+                for word, found in (("allowed", off), ("filtered", on))
                 if found.get(channel.id)
             ]
             if parts:
@@ -224,7 +225,8 @@ class FiltersPanel(HubView):
                 if decision.source in (mine, "skipped"):
                     own = decision.on
         above = "category" if getattr(self.place, "category_id", None) else "server"
-        for value, label in ((True, "On"), (False, "Off"), (None, f"Same as {above}")):
+        yes, no = ("On", "Off") if self.place is None else ("Filter", "Allow")
+        for value, label in ((True, yes), (False, no), (None, f"Same as {above}")):
             if value is None and self.place is None:
                 continue
             chosen = f is not None and own is value

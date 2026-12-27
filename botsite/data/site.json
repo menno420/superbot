@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T14:35:13Z",
+    "generated_at": "2026-12-27T15:03:53Z",
     "build": {
-      "commit": "b92303869",
-      "subject": "Filters: no warning for a message that stays, and exact sentences",
-      "committed_at": "2026-12-27T14:35:13Z"
+      "commit": "38665bb40",
+      "subject": "Close the session card with what the owner's try showed",
+      "committed_at": "2026-12-27T15:03:53Z"
     }
   },
   "counts": {
@@ -17833,6 +17833,23 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-27",
+      "title": "Filter or allow, instead of on or off",
+      "kind": "improvement",
+      "audience": "staff",
+      "where": [
+        "bot",
+        "website"
+      ],
+      "features": [
+        "automod",
+        "image_moderation",
+        "cleanup"
+      ],
+      "summary": "For one channel or category, the filter buttons now say what happens to the messages: Filter, Allow or Same as server. \"On\" was easy to read as \"links are allowed\", while it meant that the filter was on. !automod uses the same words. Only the words changed; every choice you made stays.",
+      "points": []
+    },
     {
       "date": "2026-12-27",
       "title": "No warning for a message that is still there",

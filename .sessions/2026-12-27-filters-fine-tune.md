@@ -23,7 +23,8 @@ other servers, while every invite link goes. Improvement: read every sentence ne
 
 He was asked, without help, to let invite links through in one channel. He pressed **On** for that channel: "I clicked On
 because I thought it allowed links". The filter kept removing them there. On and Off speak about the filter, while a person
-thinks about the links. Clearer words are proposed to him first; they are not in this change.
+thinks about the links. After a picture he said yes to **Filter**, **Allow** and **Same as server** for one channel or category,
+on the page and in `!automod`. The switches for the whole server keep On and Off.
 
 ## Context delta
 
@@ -33,7 +34,8 @@ thinks about the links. Clearer words are proposed to him first; they are not in
 
 ## 🛠 Friction → guard
 
-`test_nobody_is_warned_when_the_message_is_still_there`, `test_the_sentences_say_what_the_filters_do`.
+`test_nobody_is_warned_when_the_message_is_still_there`, `test_the_sentences_say_what_the_filters_do`,
+`test_a_place_speaks_about_the_messages_and_the_server_about_the_filter`.
 
 ## 💡 Session idea
 
@@ -43,7 +45,7 @@ Let the staff log say it once a day when a filter caught something that the bot 
 
 - **Did:** the above.
 - **⚑ Self-initiated:** none
-- **⚑ Owner decisions needed:** clearer words for the buttons of one channel; may links to the server itself stay?
+- **⚑ Owner decisions needed:** may links to the server itself stay?
 - **↪ Next:** the owner's own remarks about the page.
 
 ## 📊 Telemetry
