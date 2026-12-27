@@ -465,7 +465,7 @@ def features(
     )
     switches = dict(routing.get("switches") or {})
     by_key = {g["key"]: g for g in groups}
-    missing = {}
+    missing: dict[str, dict[str, str]] = {}
     for item in attention(current, all_of_it=True):
         missing.setdefault(
             item["id"].split("-")[0],
