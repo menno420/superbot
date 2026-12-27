@@ -1,0 +1,1 @@
+- ai-paired-trials · paired AI evaluation · tests/evals and AI plan · 2026-12-27
