@@ -1,0 +1,1 @@
+- `claude/open-control-panel` · **website plan step 5: open the live control panel** — Discord login on the panel service (settings only), live check, then one small PR: dead address in the README, secure login cookie, plan and changelog · `dashboard/README.md` `dashboard/websession.py` `docs/planning/website-stages-ai-help-plan-2026-12-26.md` · 2026-12-27 · no PR yet
