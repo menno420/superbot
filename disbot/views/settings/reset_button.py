@@ -37,6 +37,7 @@ async def reset_setting(
     from services.settings_mutation import (
         SettingsMutationError,
         SettingsMutationPipeline,
+        save_warning,
     )
 
     guild = interaction.guild
@@ -88,11 +89,14 @@ async def reset_setting(
         )
         return
 
-    await interaction.response.send_message(
-        f"✅ **{setting_label(setting_name)}** is back to its default: "
-        f"**{plain_value(result.new_value)}**.{note}",
-        ephemeral=True,
-    )
+    if warning := save_warning(result):
+        await interaction.response.send_message(warning, ephemeral=True)
+    else:
+        await interaction.response.send_message(
+            f"✅ **{setting_label(setting_name)}** is back to its default: "
+            f"**{plain_value(result.new_value)}**.{note}",
+            ephemeral=True,
+        )
     await refresh_parent(interaction, subsystem, parent_message)
 
 

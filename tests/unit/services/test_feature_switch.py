@@ -125,3 +125,25 @@ def test_what_goes_on_without_commands_is_not_stopped_by_them():
     stopped = set(command_routing.STAGE_FEATURES.values())
     assert not feature_switch.RUNS_WITHOUT_COMMANDS & stopped
     assert feature_switch.RUNS_WITHOUT_COMMANDS <= SUBSYSTEMS.keys()
+
+
+@pytest.mark.asyncio
+async def test_failed_projection_does_not_open_commands(wrote, monkeypatch):
+    done, rules = wrote
+    rules["ai"] = False
+    saved = AsyncMock(return_value=SimpleNamespace(projection_committed=False))
+    monkeypatch.setattr(settings_mutation.SettingsMutationPipeline, "set_value", saved)
+    warning = await feature_switch.switch(GUILD, MEMBER, "ai", True)
+    assert "Saved" in warning and "AI" in warning
+    saved.assert_awaited_once()
+    assert not done
+
+
+@pytest.mark.asyncio
+async def test_routing_failure_after_save_is_partial(wrote, monkeypatch):
+    done, rules = wrote
+    rules["swearjar"] = False
+    monkeypatch.setattr(command_routing, "set_policy", AsyncMock(side_effect=RuntimeError))
+    warning = await feature_switch.switch(GUILD, MEMBER, "swearjar", True)
+    assert "setting was saved" in warning and "Command access" in warning
+    assert done == [("setting", "swearjar", "enabled", True)]

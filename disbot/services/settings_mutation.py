@@ -174,6 +174,23 @@ class SettingsMutationResult:
     projection_committed: bool = True
 
 
+def save_warning(result: SettingsMutationResult) -> str:
+    """Explain a post-commit problem without exposing either setting value.
+
+    Older writers may only supply the saved value. Only a reported failure
+    warrants this warning. Absence of a warning does not prove delivery.
+    """
+    notes = []
+    if getattr(result, "projection_committed", None) is False:
+        notes.append(
+            "The bot has not taken this over yet. Check AI replies in the "
+            "server's AI settings before relying on the change."
+        )
+    if getattr(result, "event_emitted", None) is False:
+        notes.append("The change notification failed. Reopen settings to check.")
+    return "Saved. " + " ".join(notes) if notes else ""
+
+
 # ---------------------------------------------------------------------------
 # Coercion + serialisation helpers
 # ---------------------------------------------------------------------------
@@ -356,7 +373,7 @@ class SettingsMutationPipeline:
                 mutation_type="set_value",
             )
         except Exception:
-            logger.exception(
+            logger.error(
                 "SettingsMutationPipeline.set_value: DB transaction "
                 "failed for (guild=%d, subsystem=%r, name=%r); no cache "
                 "invalidation, no event emission.",
@@ -656,7 +673,7 @@ class SettingsMutationPipeline:
                 occurred_at=committed_at.isoformat(),
             )
         except Exception:
-            logger.exception(
+            logger.error(
                 "SettingsMutationPipeline._emit_event: emission failed for "
                 "mutation_id=%s; DB state is correct, event lost.",
                 mutation_id,
@@ -683,4 +700,5 @@ __all__ = [
     "UndeclaredSettingError",
     "UnknownSubsystemError",
     "UnmigrateableSettingError",
+    "save_warning",
 ]

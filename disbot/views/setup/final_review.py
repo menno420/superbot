@@ -108,6 +108,9 @@ class ApplySummary:
     unfinished: list[DraftOperationRow] = field(default_factory=list)
     #: Changes staged after the review was opened; still in the draft.
     waiting: int = 0
+    warnings: list[str] = field(default_factory=list)
+    #: Draft retirement was unconfirmed; require a fresh review, not Retry.
+    interrupted: bool = False
 
 
 async def load_final_review(
@@ -202,16 +205,22 @@ class _DraftView(BaseView):
             texts=self.texts,
             progress=progress,
         )
-        summary.waiting = await _newer_rows(guild.id, self.rows)
+        waiting = await _newer_rows(guild.id, self.rows)
+        if waiting is None:
+            summary.warnings.insert(0, _READ_FAILED)
+        else:
+            summary.waiting = waiting
         self.summary = summary
         view: discord.ui.View
-        if summary.failed:
+        if summary.interrupted:
+            view = _CheckAgainView(self._author, on_back=self.on_back)
+        elif summary.failed:
             view = PartialApplyRecoveryView(
                 self._author,
                 rows=summary.unfinished,
                 on_back=self.on_back,
             )
-        elif summary.waiting:
+        elif summary.waiting or summary.warnings:
             # Not finished: the note on screen says where to go on.
             view = _CheckAgainView(self._author, on_back=self.on_back)
         else:
@@ -219,11 +228,17 @@ class _DraftView(BaseView):
                 await setup_session.mark_complete(guild.id)
             except Exception:
                 logger.exception("final_review: mark_complete failed")
-            view = SetupCompleteView(self._author)
+                summary.warnings.insert(0, _FINISH_FAILED)
+                view = _CheckAgainView(self._author, on_back=self.on_back)
+            else:
+                view = SetupCompleteView(self._author)
         await safe_edit(
             interaction,
             embed=result_embed(
-                summary.applied, summary.failed, waiting=summary.waiting
+                summary.applied,
+                summary.failed,
+                waiting=summary.waiting,
+                warnings=summary.warnings,
             ),
             view=view,
         )
@@ -538,13 +553,20 @@ def _versions(rows: list[DraftOperationRow]) -> set[tuple[int, int]]:
     return {(row.id, row.seq) for row in rows}
 
 
-async def _newer_rows(guild_id: int, known: list[DraftOperationRow]) -> int:
-    """How many staged rows the person has not reviewed."""
+_READ_FAILED = (
+    "I couldn't check what is still prepared. Open Check changes and compare "
+    "with the server before applying anything else."
+)
+_FINISH_FAILED = "I couldn't confirm setup is finished. Reopen /setup to check."
+
+
+async def _newer_rows(guild_id: int, known: list[DraftOperationRow]) -> int | None:
+    """Count unreviewed changes. An unavailable draft is not an empty draft."""
     try:
         return len(_versions(await setup_draft.list_rows(guild_id)) - _versions(known))
     except Exception:
         logger.exception("final_review: draft read failed after apply")
-        return 0
+        return None
 
 
 async def _why_not(row: DraftOperationRow, guild: Any) -> str:
@@ -567,8 +589,8 @@ async def _apply_rows_in_order(
 ) -> ApplySummary:
     """Apply draft rows in canonical phase order, one at a time.
 
-    A row leaves the draft right after it succeeded, before the next one
-    starts: a crash, a retry or a second review can then never repeat it.
+    Retire each committed version before the next dispatch. This is a separate
+    write, so stop if a subsequent review might still include the same row.
     """
     named = dict(zip([row.id for row in rows], texts or (), strict=False))
     summary = ApplySummary()
@@ -578,28 +600,36 @@ async def _apply_rows_in_order(
         text = named.get(row.id)
         batch = await apply_operations([row.op], guild=guild, actor=actor)
         name = text.line() if text else batch.results[0].label
-        if not batch.applied:
+        if batch.saved_with_warning:
+            title = text.title if text else row.op.setting_name or "Setting"
+            summary.warnings.append(f"{title}: {batch.results[0].warning}")
+        elif not batch.applied:
             logger.warning(
-                "setup change failed (guild=%s): %s: %s",
-                guild.id,
-                batch.results[0].label,
-                batch.results[0].error,
+                "setup change failed (guild=%s, kind=%s)", guild.id, row.op.kind
             )
             why = await _why_not(row, guild)
             title = text.title if text else name
             summary.failed.append(f"{title}: {why or 'something went wrong here'}")
             summary.unfinished.append(row)
             continue
-        if text is None or text.changes:
+        elif text is None or text.changes:
             summary.applied.append(name)
         try:
             await setup_draft.discard(guild.id, [row])
         except Exception:
             logger.exception(
-                "final_review: applied row %s stays in the draft (guild=%s)",
+                "final_review: discard unconfirmed for row %s (guild=%s)",
                 row.id,
                 guild.id,
             )
+            title = text.title if text else "An applied change"
+            summary.warnings.insert(
+                0,
+                f"{title} may still be prepared. Check the server and leave "
+                "that change out if already applied. Remaining changes were not applied.",
+            )
+            summary.interrupted = True
+            break
     return summary
 
 
@@ -643,7 +673,7 @@ class PartialApplyRecoveryView(_DraftView):
         if not await _gate_apply(interaction):
             return
         try:
-            await setup_draft.discard(guild.id, self.rows)
+            dropped = await setup_draft.discard(guild.id, self.rows)
         except Exception:
             logger.exception("PartialApplyRecoveryView: discard failed")
             await interaction.response.send_message(
@@ -653,20 +683,23 @@ class PartialApplyRecoveryView(_DraftView):
             )
             return
         waiting = await _newer_rows(guild.id, [])
-        if not waiting:
+        problem = _READ_FAILED if waiting is None else ""
+        if waiting == 0:
             try:
                 await setup_session.mark_complete(guild.id)
             except Exception:
                 logger.exception("PartialApplyRecoveryView: mark_complete failed")
-        embed = result_embed([], [], waiting=waiting)
-        embed.title = State.OFF.says(f"{plural(len(self.rows))} left out")
-        embed.description = "What worked stays. Use `/setup` any time to look again."
-        embed.color = State.OFF.color
+                problem = _FINISH_FAILED
+        state = State.PARTLY if problem else State.OFF
+        embed = result_embed([], [], waiting=waiting or 0)
+        embed.title = state.says(f"{plural(dropped)} left out")
+        embed.description = problem or "What worked stays. Use `/setup` to look again."
+        embed.color = state.color
         await interaction.response.edit_message(
             embed=embed,
             view=(
                 _CheckAgainView(self._author, on_back=self.on_back)
-                if waiting
+                if waiting or problem
                 else discord.ui.View()
             ),
         )

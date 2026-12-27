@@ -442,7 +442,8 @@ async def test_write_rate_limit_returns_429(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_settings_set_happy_path(monkeypatch):
+@pytest.mark.parametrize("projection, emitted", [(True, True), (False, True), (True, False)])
+async def test_settings_set_happy_path(monkeypatch, projection, emitted):
     monkeypatch.setenv("CONTROL_API_TOKEN", TOKEN)
     bot, guild, member = _bot_with_member()
     result = SimpleNamespace(
@@ -452,6 +453,8 @@ async def test_settings_set_happy_path(monkeypatch):
         settings_key="WARN_THRESHOLD",
         old_value=3,
         new_value=5,
+        projection_committed=projection,
+        event_emitted=emitted,
     )
     set_value = AsyncMock(return_value=result)
     pipeline = MagicMock()
@@ -478,6 +481,10 @@ async def test_settings_set_happy_path(monkeypatch):
     payload = json.loads(resp.text)
     assert payload["ok"] is True
     assert payload["new_value"] == 5
+    assert payload["projection_committed"] is projection
+    assert payload["event_emitted"] is emitted
+    assert bool(payload["warning"]) == (not projection or not emitted)
+    assert payload["mutation_id"] == "m1"
     # The live guild + resolved member are passed to the seam (not raw ids).
     set_value.assert_awaited_once_with(guild, "moderation", "warn_threshold", 5, member)
 
@@ -1080,6 +1087,13 @@ def test_guild_choices_are_what_an_administrator_can_pick():
             role(7, "Admin"),
         ],
     )
+    assert not any(c["posts"] for c in control_api._guild_choices(guild)["channels"])
+    guild.me = Obj(id=99)
+    channels = guild.by_category()
+    guild.by_category = lambda: channels
+    for _, group in channels:
+        for channel in group:
+            channel.permissions_for = lambda _: Obj(view_channel=True, send_messages=True)
     choices = control_api._guild_choices(guild)
     assert choices["channels"] == [
         {"id": str(big), "name": "general", "kind": "text", "posts": True},
@@ -1280,7 +1294,7 @@ async def test_channel_set_refuses_in_plain_words(monkeypatch):
 async def _switch(monkeypatch, body, *, administrator=True, does=None):
     monkeypatch.setenv("CONTROL_API_TOKEN", TOKEN)
     bot, guild, member = _bot_with_member(administrator=administrator)
-    seam = AsyncMock(side_effect=does)
+    seam = AsyncMock(side_effect=does, return_value="")
     monkeypatch.setattr("services.feature_switch.switch", seam)
     resp = await control_api._feature_switch_handler(
         _request(headers=_auth(), body={"guild_id": 111, "user_id": 222, **body}, bot=bot),
@@ -1327,3 +1341,16 @@ async def test_the_ai_has_a_switch_and_a_missing_feature_is_named(monkeypatch):
     )
     assert resp.status == 400
     assert "it needs Economy" in json.loads(resp.text)["error"]
+
+
+@pytest.mark.asyncio
+async def test_feature_warning_is_not_an_effective_state_claim(monkeypatch):
+    resp, seam, _ = await _switch(
+        monkeypatch, {"feature": "ai", "enabled": True},
+        does=lambda *_: "Saved. Check AI settings.",
+    )
+    body = json.loads(resp.text)
+    assert resp.status == 200 and body["ok"]
+    assert body["warning"] == "Saved. Check AI settings."
+    assert "enabled" not in body
+    seam.assert_awaited_once()

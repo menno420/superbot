@@ -53,8 +53,11 @@ class NeedsAnotherFeatureError(Exception):
         self.feature = feature
 
 
-async def switch(guild: Any, member: Any, feature: str, on: bool) -> None:
+async def switch(guild: Any, member: Any, feature: str, on: bool) -> str:
     """Switch *feature* on or off for the whole server.
+
+    A nonempty warning means the setting was saved but the outcome needs
+    review. Never continue to enable commands after a failed projection.
 
     The caller has checked that *member* is an administrator. Raises
     :class:`NeedsAnotherFeatureError`, or what the settings pipeline raises.
@@ -72,18 +75,31 @@ async def switch(guild: Any, member: Any, feature: str, on: bool) -> None:
         if why is not None and why.feature not in command_routing.GROUPS | {feature}:
             raise NeedsAnotherFeatureError(why.feature)
     if setting is not None:
-        from services.settings_mutation import SettingsMutationPipeline
+        from services.settings_mutation import SettingsMutationPipeline, save_warning
 
-        await SettingsMutationPipeline().set_value(guild, feature, setting, on, member)
-    if setting is None or why is not None:
-        await command_routing.set_policy(
-            guild_id=guild.id,
-            scope_type="guild",
-            scope_id=None,
-            cog_name=feature,
-            enabled=on,
-            actor_id=member.id,
+        result = await SettingsMutationPipeline().set_value(
+            guild, feature, setting, on, member
         )
+        if warning := save_warning(result):
+            return warning
+    if setting is None or why is not None:
+        try:
+            await command_routing.set_policy(
+                guild_id=guild.id,
+                scope_type="guild",
+                scope_id=None,
+                cog_name=feature,
+                enabled=on,
+                actor_id=member.id,
+            )
+        except Exception:
+            if setting is None:
+                raise
+            return (
+                "The setting was saved. Command access could not be confirmed. "
+                "Reload and review this feature before retrying."
+            )
+    return ""
 
 
 __all__ = ["OWN_SWITCH", "RUNS_WITHOUT_COMMANDS", "NeedsAnotherFeatureError", "switch"]

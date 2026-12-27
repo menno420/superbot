@@ -130,7 +130,9 @@ OperationKind = Literal[
     "create_managed_role",
 ]
 
-OperationStatus = Literal["applied", "failed", "skipped", "not_yet_implemented"]
+OperationStatus = Literal[
+    "applied", "saved_with_warning", "failed", "skipped", "not_yet_implemented"
+]
 
 _KNOWN_KINDS: frozenset[str] = frozenset(
     {
@@ -236,6 +238,7 @@ class SetupOperationResult:
     label: str
     mutation_id: str | None = None
     error: str | None = None
+    warning: str = ""
 
 
 @dataclass
@@ -243,7 +246,7 @@ class SetupOperationBatchResult:
     """Aggregated outcome of :func:`apply_operations`.
 
     ``results`` is the ordered list of per-operation outcomes.
-    The four properties provide pre-partitioned views for embed rendering.
+    The properties provide pre-partitioned views for embed rendering.
     """
 
     results: list[SetupOperationResult] = field(default_factory=list)
@@ -251,6 +254,11 @@ class SetupOperationBatchResult:
     @property
     def applied(self) -> list[SetupOperationResult]:
         return [r for r in self.results if r.status == "applied"]
+
+    @property
+    def saved_with_warning(self) -> list[SetupOperationResult]:
+        """Committed rows that must not be replayed as failed operations."""
+        return [r for r in self.results if r.status == "saved_with_warning"]
 
     @property
     def failed(self) -> list[SetupOperationResult]:
@@ -1003,7 +1011,7 @@ async def apply_operations(
     the floor (``governance.capability``) and audited as ``setup_delegate``.
 
     Returns :class:`SetupOperationBatchResult` whose ``.applied``,
-    ``.failed``, ``.skipped``, and ``.not_yet_implemented`` properties
+    ``.saved_with_warning``, ``.failed``, ``.skipped``, and ``.not_yet_implemented`` properties
     provide pre-partitioned views for embed rendering.
     """
     effective_actor_type = await _resolve_apply_actor_type(actor, guild, actor_type)
@@ -1371,10 +1379,10 @@ async def _dispatch_one(
         )
 
     except Exception as exc:  # noqa: BLE001 — per-operation isolation boundary
-        logger.exception(
-            "setup_operations: failed to apply kind=%r label=%r",
+        logger.error(
+            "setup_operations: failed to apply kind=%r (%s)",
             op.kind,
-            label,
+            type(exc).__name__,
         )
         return SetupOperationResult(
             status="failed",
@@ -1469,7 +1477,7 @@ async def _apply_set_setting(
     actor_type: str,
     label: str,
 ) -> SetupOperationResult:
-    from services.settings_mutation import SettingsMutationPipeline
+    from services.settings_mutation import SettingsMutationPipeline, save_warning
 
     result = await SettingsMutationPipeline().set_value(
         guild,
@@ -1479,11 +1487,13 @@ async def _apply_set_setting(
         actor,
         actor_type=actor_type,
     )
+    warning = save_warning(result)
     return SetupOperationResult(
-        status="applied",
+        status="saved_with_warning" if warning else "applied",
         operation=op,
         label=label,
         mutation_id=result.mutation_id,
+        warning=warning,
     )
 
 

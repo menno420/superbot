@@ -365,7 +365,8 @@ async def test_the_starter_set_step_says_it_keeps_choices():
 @pytest.mark.asyncio
 async def test_the_greeting_step_shows_the_saved_channel_and_role():
     policy = WelcomePolicy(enabled=True, channel_id=51, entry_role_id=52)
-    guild = _guild(_channel(51), roles=(52,))
+    guild = _guild(_channel(51, public=True), roles=(52,))
+    guild.get_role(52).name = "Newcomers"
     with patch("services.welcome_config.load_policy", new=AsyncMock(return_value=policy)):
         view = await _flow(GREET_STEP, guild).prepared_view()
     assert _defaults(view, es._WelcomeChannelSelect) == [51]
@@ -373,9 +374,32 @@ async def test_the_greeting_step_shows_the_saved_channel_and_role():
 
     # Un-picking the role takes it away; before, the stored one stayed.
     view.entry_role_id = None
-    view._set, view.complete = AsyncMock(), AsyncMock()
-    await view.apply(_reply())
-    assert ("welcome", "entry_role", "") in [c.args for c in view._set.await_args_list]
+    view.complete = AsyncMock()
+    interaction = _reply()
+    interaction.guild = guild
+    actor = interaction.user = view.flow.author
+    actor.guild = guild
+    guild.get_member = {actor.id: actor}.get
+    updated = WelcomePolicy(enabled=True, channel_id=51)
+    save = AsyncMock(return_value=SimpleNamespace(event_emitted=True))
+    with (
+        patch("services.welcome_config.load_policy", AsyncMock(side_effect=[policy, updated])),
+        patch("services.setup_session.resume_session", AsyncMock(return_value=None)),
+        patch("services.settings_mutation.SettingsMutationPipeline.set_value", save),
+    ):
+        await view.apply(interaction)
+    save.assert_awaited_once_with(guild, "welcome", "entry_role", "", actor, actor_type="user")
+    view.complete.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_hidden_saved_greeting_destination_is_not_disclosed():
+    guild = _guild(_channel(51, public=False))
+    policy = WelcomePolicy(enabled=True, channel_id=51)
+    with patch("services.welcome_config.load_policy", AsyncMock(return_value=policy)):
+        view = await _flow(GREET_STEP, guild).prepared_view()
+    assert _defaults(view, es._WelcomeChannelSelect) == []
+    assert "<#51>" not in str(view.render().to_dict())
 
 
 @pytest.mark.asyncio

@@ -43,6 +43,7 @@ async def _write_channel_value(
     from services.settings_mutation import (
         SettingsMutationError,
         SettingsMutationPipeline,
+        save_warning,
     )
 
     guild = interaction.guild
@@ -78,7 +79,9 @@ async def _write_channel_value(
         )
         return
 
-    if new_value:
+    if problem := save_warning(result):
+        await interaction.response.send_message(problem, ephemeral=True)
+    elif new_value:
         from views.settings.edit_binding import public_channel_warning
 
         message = (

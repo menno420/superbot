@@ -365,7 +365,7 @@ async def _settings_set_handler(request: web.Request) -> web.Response:
     if "value" not in body:
         return _json_response({"error": "value is required"}, status=400)
 
-    from services.settings_mutation import SettingsMutationPipeline
+    from services.settings_mutation import SettingsMutationPipeline, save_warning
 
     try:
         result = await SettingsMutationPipeline().set_value(
@@ -385,6 +385,9 @@ async def _settings_set_handler(request: web.Request) -> web.Response:
             "subsystem": result.subsystem,
             "name": result.name,
             "settings_key": result.settings_key,
+            "projection_committed": getattr(result, "projection_committed", None),
+            "event_emitted": getattr(result, "event_emitted", None),
+            "warning": save_warning(result),
             "old_value": result.old_value,
             "new_value": result.new_value,
         },
@@ -631,7 +634,9 @@ async def _feature_switch_handler(request: web.Request) -> web.Response:
             status=400,
         )
     try:
-        await feature_switch.switch(guild, member, feature, enabled)
+        warning = await feature_switch.switch(guild, member, feature, enabled)
+        if warning:
+            return _json_response({"ok": True, "feature": feature, "warning": warning})
     except feature_switch.NeedsAnotherFeatureError as needs:
         return _json_response(
             {
@@ -829,12 +834,15 @@ async def _resolve_guild_settings(guild_id: int) -> dict[str, list[dict[str, Any
 
 
 def _can_post(guild: Any, channel: Any) -> bool:
-    """Whether the bot can write there now; yes when that can not be known."""
+    """Confirm basic text posting only. Unknown access is not a positive check."""
     me = getattr(guild, "me", None)
     if me is None:
-        return True
-    may = channel.permissions_for(me)
-    return bool(may.view_channel and may.send_messages)
+        return False
+    try:
+        may = channel.permissions_for(me)
+        return may.view_channel is True and may.send_messages is True
+    except (AttributeError, TypeError, ValueError, LookupError):
+        return False
 
 
 def _guild_choices(guild: Any) -> dict[str, list[dict[str, str]]]:

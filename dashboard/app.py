@@ -539,15 +539,25 @@ async def _control_flash(
     """Call the control API; return a one-shot flash dict describing the outcome."""
     status, body = await control_client.post(path, payload)
     ok = status == 200 and bool(body.get("ok"))
-    return {
-        "ok": ok,
-        "status": status,
-        "message": (
-            "Saved. It works right away."
-            if ok
-            else _plain_error(status, str(body.get("error") or ""), limit)
-        ),
-    }
+    if ok and body.get("warning"):
+        return {
+            "ok": False,
+            "saved": True,
+            "status": status,
+            "message": str(body["warning"]),
+        }
+    edits = ("/control/settings", "/control/channel", "/control/feature")
+    if status >= 500 and path in edits:
+        return {
+            "ok": False,
+            "uncertain": True,
+            "status": status,
+            "message": "Save not confirmed. Reload and check before retrying.",
+        }
+    message = "Saved."
+    if not ok:
+        message = _plain_error(status, str(body.get("error") or ""), limit)
+    return {"ok": ok, "status": status, "message": message}
 
 
 def _blank_current() -> dict[str, Any]:
@@ -1292,7 +1302,11 @@ async def _edit(
     # The page's own script asks for JSON and shows the answer next to the button, so
     # nobody loses their place. Without script the form comes back with the message.
     if "application/json" in request.headers.get("accept", ""):
-        return JSONResponse({"ok": flash["ok"], "message": flash["message"]})
+        answer = {"ok": flash["ok"], "message": flash["message"]}
+        for key in ("saved", "uncertain"):
+            if flash.get(key):
+                answer[key] = True
+        return JSONResponse(answer)
     session["flash"] = flash
     resp = RedirectResponse(f"/admin/{int(guild_id)}#{part}", status_code=303)
     websession.write(resp, session)

@@ -42,6 +42,8 @@ from views.base import BaseView
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
 
+    from services.welcome_config import WelcomePolicy
+
 logger = logging.getLogger(__name__)
 
 
@@ -819,6 +821,7 @@ class _WelcomeChannelSelect(discord.ui.ChannelSelect):  # type: ignore[type-arg]
     async def callback(self, interaction: discord.Interaction) -> None:
         view: GreetMembersStep = self.view  # type: ignore[assignment]
         view.channel_id = self.values[0].id
+        view.channel_name = self.values[0].name
         view.refresh_items()
         await interaction.response.edit_message(embed=view.render(), view=view)
 
@@ -836,6 +839,7 @@ class _EntryRoleSelect(discord.ui.RoleSelect):  # type: ignore[type-arg]
     async def callback(self, interaction: discord.Interaction) -> None:
         view: GreetMembersStep = self.view  # type: ignore[assignment]
         view.entry_role_id = self.values[0].id if self.values else None
+        view.role_name = self.values[0].name if self.values else None
         view.refresh_items()
         await interaction.response.edit_message(embed=view.render(), view=view)
 
@@ -861,8 +865,9 @@ class GreetMembersStep(_StepView):
     def __init__(self, flow: EssentialFlow) -> None:
         self.channel_id: int | None = None
         self.entry_role_id: int | None = None
-        # The stored role, so un-picking it here takes it away.
-        self.saved_role_id: int | None = None
+        self.preview: WelcomePolicy | None = None
+        self.channel_name: str | None = None
+        self.role_name: str | None = None
         self.already_on = False
         self.says_goodbye = False
         super().__init__(flow)
@@ -888,17 +893,23 @@ class GreetMembersStep(_StepView):
 
         guild = self.flow.guild
         policy = await load_policy(guild.id)
-        if policy.channel_id and guild.get_channel(policy.channel_id):
-            self.channel_id = policy.channel_id
-        # The switch is on by default; greetings run once there is a channel or role.
-        self.already_on = policy.enabled and bool(
-            self.channel_id or policy.entry_role_id,
-        )
+        channel = guild.get_channel(policy.channel_id) if policy.channel_id else None
+        if (
+            isinstance(channel, discord.TextChannel)
+            and channel.permissions_for(self.flow.author).view_channel is True
+        ):
+            self.channel_id = channel.id
+            self.channel_name = channel.name
+        self.already_on = policy.greet_on_join and self.channel_id is not None
         self.says_goodbye = policy.leave_enabled
-        self.saved_role_id = policy.entry_role_id
         if policy.entry_role_id:
+            from core.runtime.guild_resources import resolve_role
+
+            role = resolve_role(guild, role_id=policy.entry_role_id)
             self.entry_role_id = policy.entry_role_id
+            self.role_name = role.name if role else None
         self.refresh_items()
+        self.preview = policy
 
     def render(self) -> discord.Embed:
         embed = discord.Embed(
@@ -922,6 +933,16 @@ class GreetMembersStep(_StepView):
             ),
             color=discord.Color.blurple(),
         )
+        if self.preview is None:
+            embed.description = "I couldn't check your settings. Skip or reopen /setup."
+        elif self.preview.dm_enabled and not self.preview.enabled:
+            embed.add_field(
+                name="Direct messages are paused",
+                value="Review DMs in `!settings` → Welcome before turning greetings on.",
+                inline=False,
+            )
+        elif self.preview.card_enabled:
+            embed.add_field(name="Welcome card", value="On · needs Attach Files")
         chan = f"<#{self.channel_id}>" if self.channel_id else "_not chosen yet_"
         role = f"<@&{self.entry_role_id}>" if self.entry_role_id else "_none_"
         embed.add_field(name="Welcome message channel", value=chan, inline=False)
@@ -938,50 +959,41 @@ class GreetMembersStep(_StepView):
             return
         if not await safe_defer(interaction):
             return
-        try:
-            from core.runtime.guild_resources import resolve_role
+        from services.welcome_setup import WelcomeChoice
 
-            guild = self.flow.guild
-            if not assess(
-                Action.POST, guild, channel=guild.get_channel(self.channel_id)
-            ).available:
-                await safe_followup(
-                    interaction,
-                    "Choose a welcome channel where I can view and send messages.",
-                    ephemeral=True,
-                )
-                return
-            if self.entry_role_id is not None:
-                check = assess(
-                    Action.MANAGE_ROLE,
-                    guild,
-                    role=resolve_role(guild, role_id=self.entry_role_id),
-                )
-                if not check.available:
-                    await safe_followup(
-                        interaction,
-                        "Cannot assign the newcomer role. " + check.reason,
-                        ephemeral=True,
-                    )
-                    return
-            await self._set("welcome", "enabled", True)
-            await self._set("welcome", "join_enabled", True)
-            await self._set("welcome", "channel", str(self.channel_id))
-            if self.entry_role_id is not None:
-                await self._set("welcome", "entry_role", str(self.entry_role_id))
-            elif self.saved_role_id is not None:
-                await self._set("welcome", "entry_role", "")
-        except Exception:
-            logger.exception("essential setup: greet step apply failed")
+        guild = self.flow.guild
+        if (
+            interaction.guild is not guild
+            or interaction.user.id != self.flow.author.id
+            or self.preview is None
+        ):
             await safe_followup(
                 interaction,
-                "Something went wrong turning on greetings — please try again.",
+                "Reopen /setup privately to review Welcome.",
                 ephemeral=True,
             )
             return
-        line = f"Greetings on, posting in <#{self.channel_id}>"
-        if self.entry_role_id is not None:
-            line += f" · newcomers get <@&{self.entry_role_id}>"
+        if not self.preview.enabled and self.preview.dm_enabled:
+            await safe_followup(
+                interaction,
+                "This would restart direct messages. Review `!settings` → Welcome first.",
+                ephemeral=True,
+            )
+            return
+        choice = WelcomeChoice(
+            self.preview,
+            self.channel_id,
+            self.channel_name,
+            self.entry_role_id,
+            self.role_name,
+        )
+        problem = await choice.save(guild, interaction.user.id)
+        if problem:
+            await safe_followup(interaction, problem, ephemeral=True)
+            return
+        line = f"Greetings on, posting in <#{choice.channel_id}>"
+        if choice.role_id is not None:
+            line += f" · newcomers get <@&{choice.role_id}>"
         await self.complete(interaction, line)
 
 
