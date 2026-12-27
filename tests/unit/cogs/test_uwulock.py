@@ -21,7 +21,7 @@ from cogs.uwulock.recap import format_duration, recap_text
 from cogs.uwulock.stage import UwulockStage
 from cogs.uwulock_cog import UwulockCog
 from core.runtime.message_pipeline import MessagePipelineContext
-from services import uwulock_service
+from services import message_repost, uwulock_service
 from services.uwulock_config import UwulockPolicy
 from utils.speech_engine import MAX_MESSAGE_LEN
 from utils.uwuify import uwuify_scored
@@ -227,20 +227,19 @@ async def test_unlock_returns_final_record():
 
 
 @pytest.mark.asyncio
-async def test_record_relay_keeps_highest_scoring_line_and_marks_message():
+async def test_record_relay_keeps_highest_scoring_line():
     (p1, p2, p3), db = _service_patches()
     with p1, p2, p3:
         await uwulock_service.lock(1, 2, actor_id=3, channel_id=4, policy=ON)
         await uwulock_service.record_relay(
-            1, 2, message_id=900, channel_id=4, line="big", score=9
+            1, 2, channel_id=4, line="big", score=9
         )
         await uwulock_service.record_relay(
-            1, 2, message_id=901, channel_id=4, line="small", score=2
+            1, 2, channel_id=4, line="small", score=2
         )
     lock = uwulock_service.get_active(1, 2)
     assert lock.message_count == 2
     assert lock.top_line == "big"
-    assert uwulock_service.was_relayed(900) and uwulock_service.was_relayed(901)
     assert db.record_message.await_count == 2
 
 
@@ -252,7 +251,7 @@ async def test_lines_from_other_channels_count_but_are_never_quoted():
     with p1, p2, p3:
         await uwulock_service.lock(1, 2, actor_id=3, channel_id=4, policy=ON)
         await uwulock_service.record_relay(
-            1, 2, message_id=902, channel_id=77, line="private secret", score=50
+            1, 2, channel_id=77, line="private secret", score=50
         )
     lock = uwulock_service.get_active(1, 2)
     assert lock.message_count == 1
@@ -305,16 +304,16 @@ def test_relay_text_leaves_attachments_and_unchanged_text():
 
 
 def test_safe_webhook_name_avoids_reserved_words():
-    name = relay_mod.safe_webhook_name("Discord Fan")
+    name = message_repost.safe_webhook_name("Discord Fan")
     assert "discord" not in name.lower()
-    assert relay_mod.safe_webhook_name("   ") == "uwulocked member"
+    assert message_repost.safe_webhook_name("   ") == "member"
 
 
 @pytest.mark.asyncio
 async def test_relay_sends_without_pings_then_deletes():
     message = _message()
     hook = MagicMock(send=AsyncMock())
-    cache = relay_mod.WebhookCache()
+    cache = message_repost.WebhookCache()
     cache.get = AsyncMock(return_value=hook)
     order: list[str] = []
     hook.send.side_effect = lambda **_: order.append("send")
@@ -329,13 +328,13 @@ async def test_relay_sends_without_pings_then_deletes():
     assert kwargs["allowed_mentions"].users is False
     assert kwargs["allowed_mentions"].everyone is False
     assert kwargs["avatar_url"] == "https://cdn/avatar.png"
-    assert uwulock_service.was_relayed(900)
+    assert message_repost.was_reposted(900)
 
 
 @pytest.mark.asyncio
 async def test_relay_leaves_message_without_permissions():
     message = _message(perms_ok=False)
-    cache = relay_mod.WebhookCache()
+    cache = message_repost.WebhookCache()
     cache.get = AsyncMock()
     assert await relay_mod.relay_message(message, cache, bot_user_id=99) is None
     cache.get.assert_not_awaited()
@@ -346,7 +345,7 @@ async def test_relay_leaves_message_without_permissions():
 async def test_relay_send_failure_keeps_original():
     message = _message()
     hook = MagicMock(send=AsyncMock(side_effect=discord.HTTPException(MagicMock(), "x")))
-    cache = relay_mod.WebhookCache()
+    cache = message_repost.WebhookCache()
     cache.get = AsyncMock(return_value=hook)
     assert await relay_mod.relay_message(message, cache, bot_user_id=99) is None
     message.delete.assert_not_awaited()
@@ -577,7 +576,7 @@ async def test_lock_rejects_bots_and_reports_disabled():
 async def test_logging_skips_relayed_deletes():
     from cogs.logging_cog import LoggingCog
 
-    uwulock_service.mark_relayed(900)
+    message_repost.mark_reposted(900)
     cog = LoggingCog.__new__(LoggingCog)
     message = SimpleNamespace(id=900, guild=object(), author=SimpleNamespace(bot=False))
     with patch("services.server_logging.log_message_delete", new=AsyncMock()) as log:
@@ -591,10 +590,10 @@ async def test_logging_skips_relayed_deletes():
 async def test_logging_skips_relayed_uncached_deletes():
     from cogs.logging_cog import LoggingCog
 
-    uwulock_service.mark_relayed(900)
+    message_repost.mark_reposted(900)
     cog = LoggingCog.__new__(LoggingCog)
     cog.bot = MagicMock()
-    payload = SimpleNamespace(guild_id=1, cached_message=None, message_id=900, channel_id=4)
+    payload = SimpleNamespace(guild_id=1, message_id=900, cached_message=None, channel_id=4)
     with patch(
         "services.server_logging.log_uncached_message_delete",
         new=AsyncMock(),

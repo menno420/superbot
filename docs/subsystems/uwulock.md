@@ -27,7 +27,7 @@ lasted, how many messages were rewritten, and the most unhinged line.
   `disbot/utils/speech_engine.py` does the talking for every style: one pass,
   longest phrase first, seeded by the text, no network. The word tables (`Voice`)
   live in `disbot/utils/piratify.py`, `gangsterify.py` and `uwuify.py`.
-- **Relay:** `disbot/cogs/uwulock/relay.py` — webhook repost first, delete second;
+- **Relay:** `disbot/cogs/uwulock/relay.py` rewrites, `disbot/services/message_repost.py` reposts (shared) — webhook repost first, delete second;
   if the original can't be deleted or is already gone, the repost is taken back.
 - **Panel:** `disbot/views/uwulock/panel.py` — **Try a style** (private, stores and
   locks nothing), who is locked and until when, ending a lock (staff), Settings
@@ -106,6 +106,6 @@ lasted, how many messages were rewritten, and the most unhinged line.
   after XP (the member still earns XP for what they wrote); short-circuits once
   the original is deleted, so later stages (the AI reply) skip it.
 - **Message log** — the relay's own deletes are skipped by the message log
-  (`uwulock_service.was_relayed`), so the log is not flooded.
+  (`message_repost.was_reposted`), so the log is not flooded.
 - **Permissions** — the bot needs Manage Messages + Manage Webhooks in a channel;
   without them that channel's messages stay as written and `add` says so.

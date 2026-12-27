@@ -53,6 +53,7 @@ from typing import Any
 GLOBAL_RESET_HOOKS: tuple[tuple[str, str], ...] = (
     ("services.filter_actions", "reset_for_tests"),
     ("services.own_invites", "reset_for_tests"),
+    ("services.message_repost", "reset_for_tests"),
     ("core.runtime.lifecycle", "reset_for_tests"),
     ("core.runtime.startup_outcome", "reset_for_tests"),
     ("core.runtime.command_descriptions", "_reset_for_tests"),
@@ -119,7 +120,7 @@ PER_FILE_RESET_HOOKS: dict[str, str] = {
     # _reset_for_tests() now also detaches that subscription (PR #815) so the
     # leak dies at its source — wired in the server_logging tests.
     "services.server_logging": "bus subscriber + counters; wired in server_logging tests",
-    "services.uwulock_service": "active-lock index + relayed-id memory; wired in uwulock tests",
+    "services.uwulock_service": "active-lock index; wired in uwulock tests",
     "governance.role_templates": "import-populated template registry",
     "cogs.diagnostic._log_buffer": "diagnostic log buffer; wired in diagnostic panel tests",
 }

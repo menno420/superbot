@@ -49,6 +49,13 @@ After a change run `scripts/export_dashboard_data.py`.
 
 ---
 
+## 2026-12-27 — Clearing old messages finds disguised words too (improvement)
+
+> For staff · bot · cleanup
+
+`!cleanuphistory` with your blocked words now also finds spellings like "b4d" or "b a d", when your word filter reads those too.
+Until now it only found the word as you typed it. Long word lists are also much faster.
+
 ## 2026-12-27 — The history page opens on every server, and Undo is more careful (fix)
 
 > For staff · website · settings, automod, ai

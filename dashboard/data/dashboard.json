@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T22:44:46Z",
+    "generated_at": "2026-12-27T22:53:55Z",
     "build": {
-      "commit": "c8c27eb2a",
-      "subject": "Map message handling and recommend an order for message rules",
-      "committed_at": "2026-12-27T22:44:46Z"
+      "commit": "7f26d240a",
+      "subject": "Merge pull request #2749 from menno420/claude/message-rules-map",
+      "committed_at": "2026-12-27T22:53:55Z"
     },
     "schema_version": 1,
     "counts": {
@@ -22,7 +22,7 @@
       "typed_settings": 144,
       "visible_subsystems": 48,
       "synonyms": 90,
-      "bot_changelog": 81
+      "bot_changelog": 82
     }
   },
   "catalogue": [
@@ -4049,6 +4049,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-27-message-rules-shared-parts.md",
+      "date": "2026-12-27",
+      "title": "2026-12-27 — Message rules, step 1: the shared parts",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-27-message-rules-map.md",
       "date": "2026-12-27",
       "title": "2026-12-27 — Message rules: the map and a recommendation",
@@ -4447,17 +4455,23 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-two-accounts-round-two.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 — The test round with two accounts, second half",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-27",
+      "title": "Clearing old messages finds disguised words too",
+      "kind": "improvement",
+      "audience": "staff",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "cleanup"
+      ],
+      "summary": "!cleanuphistory with your blocked words now also finds spellings like \"b4d\" or \"b a d\", when your word filter reads those too. Until now it only found the word as you typed it. Long word lists are also much faster.",
+      "points": []
+    },
     {
       "date": "2026-12-27",
       "title": "The history page opens on every server, and Undo is more careful",
@@ -5672,20 +5686,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-21-swearjar-masks",
-      "date": "2026-12-21",
-      "model": "opus-5",
-      "effort": "high",
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-21-live-test-3-privacy",
       "date": "2026-12-21",
@@ -8464,6 +8464,20 @@
       "model": "opus-5.6",
       "effort": "low",
       "task_class": "investigation",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-27-message-rules-shared-parts",
+      "date": "2026-12-27",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "refactor",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,

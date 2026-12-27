@@ -41,10 +41,11 @@ a message trips, or ``None``.
 
 from __future__ import annotations
 
+import dataclasses
 import functools
 import re
 import unicodedata
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator, Sequence
 
 # ---------------------------------------------------------------------------
 # Invisible / zero-width / combining handling
@@ -297,45 +298,124 @@ def compile_word_pattern(word: str, *, elongation: bool = False) -> re.Pattern[s
     return re.compile(rf"\b{body}{tail}", re.IGNORECASE)
 
 
+@functools.lru_cache(maxsize=2048)
+def _cached_pattern(word: str, elongation: bool) -> re.Pattern[str]:
+    return compile_word_pattern(word, elongation=elongation)
+
+
+_REPEATED = re.compile(r"(.)\1+", re.DOTALL)
+# ``re.IGNORECASE`` lets an "i" match these two; casefolding alone does not.
+_DOTS = str.maketrans({"\u0131": "i", "\u0307": None})
+
+
+def _squeeze(text: str) -> str:
+    """*text* with every run of one letter as a single letter, without case.
+
+    A pattern of this module can only match where the squeezed word is a part of the
+    squeezed text, stretched letters included. That test costs next to nothing.
+    """
+    return _REPEATED.sub(r"\1", text.casefold().translate(_DOTS))
+
+
+@dataclasses.dataclass(frozen=True)
+class _Entry:
+    word: str
+    #: The word as typed, squeezed; "" matches nothing.
+    plain: str
+    #: The de-obfuscated word with its ``*``, and squeezed without it.
+    clean: str
+    clean_squeezed: str
+
+
+class WordMatcher:
+    """One list of words, ready to look for in many messages.
+
+    First a cheap look at which words can be in the message at all, then the exact
+    patterns for only those. A message rarely gets past the first step, so a list of a
+    thousand words stays fast. Get one with :func:`matcher_for`.
+    """
+
+    def __init__(self, words: Iterable[str]) -> None:
+        entries = []
+        for word in words:
+            bare = word.rstrip(STEM_MARKER)
+            clean = deobfuscate(bare)
+            stem = STEM_MARKER if word.endswith(STEM_MARKER) else ""
+            entries.append(
+                _Entry(
+                    word,
+                    _squeeze(bare) if bare.strip() else "",
+                    clean + stem if clean else "",
+                    _squeeze(clean),
+                )
+            )
+        self._entries = tuple(entries)
+
+    def plain(self, content: str) -> Iterator[tuple[str, re.Pattern[str]]]:
+        """The words that can be in *content* as typed, with their exact pattern."""
+        text = _squeeze(content)
+        for entry in self._entries:
+            if entry.plain and entry.plain in text:
+                yield entry.word, _cached_pattern(entry.word, False)
+
+    def disguised(self, views: Sequence[str]) -> Iterator[tuple[str, re.Pattern[str]]]:
+        """The words that can be in one of *views*, with their anti-evasion pattern."""
+        squeezed = [_squeeze(view) for view in views]
+        for entry in self._entries:
+            if entry.clean and any(entry.clean_squeezed in text for text in squeezed):
+                yield entry.word, _cached_pattern(entry.clean, True)
+
+    def find(self, content: str, *, strict: bool = False) -> str | None:
+        """The first listed word that *content* trips, or ``None``.
+
+        ``strict`` also reads disguised spellings.
+        """
+        if not content or not self._entries:
+            return None
+        for word, pattern in self.plain(content):
+            if pattern.search(content):
+                return word
+        return self.find_disguised(content) if strict else None
+
+    def find_disguised(self, content: str) -> str | None:
+        views = _views(content)
+        for word, pattern in self.disguised(views):
+            if any(pattern.search(view) for view in views):
+                return word
+        return None
+
+
+@functools.lru_cache(maxsize=256)
+def _matcher(words: tuple[str, ...]) -> WordMatcher:
+    return WordMatcher(words)
+
+
+def matcher_for(words: Iterable[str]) -> WordMatcher:
+    """The matcher of a list; the same list gets the same one back."""
+    return _matcher(tuple(words))
+
+
+def _views(content: str) -> tuple[str, ...]:
+    """The de-obfuscated message, and a copy with spaced-out letters put together.
+
+    Collapsing can form new tokens ("a 5 5" -> "a55"), so that copy has its leetspeak
+    folded once more.
+    """
+    norm = deobfuscate(content)
+    if not norm:
+        return ()
+    collapsed = _leet_fold(_collapse_spaced(norm))
+    return (norm, collapsed) if collapsed != norm else (norm,)
+
+
 def find_obfuscated_match(content: str, words: Iterable[str]) -> str | None:
     """Return the first word in ``words`` that ``content`` trips after
     de-obfuscation, or ``None``.
 
-    Each word is matched with word boundaries against two views of the
-    de-obfuscated message: the de-obfuscated text itself (catches leet,
-    confusables, compatibility glyphs, invisibles) and a spaced-run-collapsed
-    copy (catches separator insertion).  The returned value is the *original*
-    word from ``words`` (so the caller logs the configured term, not its
-    normalized form).
+    The returned value is the *original* word from ``words`` (so the caller logs the
+    configured term, not its normalized form).
     """
-    if not content:
-        return None
-
-    norm = deobfuscate(content)
-    if not norm:
-        return None
-    # Collapsing spaced-out runs can form new tokens ("a 5 5" -> "a55"), so
-    # re-fold leetspeak on the collapsed view to catch combined evasion.
-    collapsed = _collapse_spaced(norm)
-    haystacks = (norm, _leet_fold(collapsed)) if collapsed != norm else (norm,)
-
-    for word in words:
-        stem = word.endswith(STEM_MARKER)
-        normalized = deobfuscate(word.rstrip(STEM_MARKER))
-        if not normalized:
-            continue
-        pattern = compile_word_pattern(
-            normalized + (STEM_MARKER if stem else ""),
-            elongation=True,
-        )
-        if any(pattern.search(h) for h in haystacks):
-            return word
-    return None
-
-
-@functools.lru_cache(maxsize=1024)
-def _cached_pattern(word: str, elongation: bool) -> re.Pattern[str]:
-    return compile_word_pattern(word, elongation=elongation)
+    return matcher_for(words).find_disguised(content) if content else None
 
 
 def count_word_hits(content: str, words: Iterable[str]) -> dict[str, int]:
@@ -351,28 +431,15 @@ def count_word_hits(content: str, words: Iterable[str]) -> dict[str, int]:
     """
     if not content:
         return {}
-    norm = deobfuscate(content)
-    collapsed = _leet_fold(_collapse_spaced(norm))
-    views = (norm, collapsed) if collapsed != norm else (norm,)
-
-    hits: dict[str, int] = {}
-    for word in words:
-        stem = word.endswith(STEM_MARKER)
-        bare = word.rstrip(STEM_MARKER)
-        if not bare:
-            continue
-        best = len(_cached_pattern(word, False).findall(content))
-        normalized = deobfuscate(bare)
-        if normalized:
-            pattern = _cached_pattern(
-                normalized + (STEM_MARKER if stem else ""),
-                True,
-            )
-            for view in views:
-                best = max(best, len(pattern.findall(view)))
-        if best:
-            hits[word] = best
-    return hits
+    matcher, views = matcher_for(words), _views(content)
+    best: dict[str, int] = {}
+    for word, pattern in matcher.plain(content):
+        best[word] = len(pattern.findall(content))
+    for word, pattern in matcher.disguised(views):
+        best[word] = max(
+            best.get(word, 0), *(len(pattern.findall(view)) for view in views)
+        )
+    return {word: count for word, count in best.items() if count}
 
 
 def _merged_count(spans: list[tuple[int, int]]) -> int:
@@ -400,26 +467,16 @@ def count_occurrences(content: str, words: Iterable[str]) -> int:
     """
     if not content:
         return 0
-    norm = deobfuscate(content)
-    collapsed = _leet_fold(_collapse_spaced(norm))
-    views = (norm, collapsed) if collapsed != norm else (norm,)
-
-    raw: list[tuple[int, int]] = []
+    matcher, views = matcher_for(words), _views(content)
+    raw = [
+        m.span()
+        for _, pattern in matcher.plain(content)
+        for m in pattern.finditer(content)
+    ]
     per_view: list[list[tuple[int, int]]] = [[] for _ in views]
-    for word in words:
-        stem = word.endswith(STEM_MARKER)
-        bare = word.rstrip(STEM_MARKER)
-        if not bare:
-            continue
-        raw.extend(m.span() for m in _cached_pattern(word, False).finditer(content))
-        normalized = deobfuscate(bare)
-        if normalized:
-            pattern = _cached_pattern(
-                normalized + (STEM_MARKER if stem else ""),
-                True,
-            )
-            for spans, view in zip(per_view, views, strict=True):
-                spans.extend(m.span() for m in pattern.finditer(view))
+    for _, pattern in matcher.disguised(views):
+        for spans, view in zip(per_view, views, strict=True):
+            spans.extend(m.span() for m in pattern.finditer(view))
     return max(_merged_count(raw), *(_merged_count(spans) for spans in per_view))
 
 
@@ -536,10 +593,12 @@ def count_masked(content: str, words: Iterable[str]) -> int:
 __all__ = [
     "MASK_CHARS",
     "WORD_SUFFIX",
+    "WordMatcher",
     "compile_word_pattern",
     "count_masked",
     "count_occurrences",
     "count_word_hits",
     "deobfuscate",
     "find_obfuscated_match",
+    "matcher_for",
 ]

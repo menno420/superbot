@@ -27,7 +27,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections import OrderedDict
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
@@ -51,10 +50,6 @@ logger = logging.getLogger("bot.uwulock_service")
 # Event names — also listed in core/events_catalogue.KNOWN_EVENTS.
 EVT_UWULOCK_LOCKED = "uwulock.locked"
 EVT_UWULOCK_UNLOCKED = "uwulock.unlocked"
-
-# How many rewritten-message ids to remember so the message log can skip
-# the deletes the relay itself made (see :func:`was_relayed`).
-_RELAYED_MEMORY = 500
 
 # The top line is stored for the recap only; cap what one row holds.
 MAX_TOP_LINE_LEN = 300
@@ -133,7 +128,6 @@ _active: dict[tuple[int, int], UwuLock] = {}
 # Serialises lock admission per guild so two concurrent adds can't both pass
 # the limit check while the first is still being written.
 _guild_locks: dict[int, asyncio.Lock] = {}
-_relayed: OrderedDict[int, None] = OrderedDict()
 
 
 def _now() -> datetime:
@@ -403,7 +397,6 @@ async def record_relay(
     guild_id: int,
     user_id: int,
     *,
-    message_id: int,
     channel_id: int,
     line: str,
     score: int,
@@ -414,11 +407,7 @@ async def record_relay(
     quoted "most unhinged line" — the recap is posted in that channel, so a
     line from anywhere else (a private channel) must never be quoted there.
     Messages elsewhere still count.
-
-    Also remembers ``message_id`` (the deleted original) so the message log
-    does not report the relay's own delete as a deletion.
     """
-    mark_relayed(message_id)
     current = _active.get((guild_id, user_id))
     if current is None:
         return
@@ -442,23 +431,6 @@ async def record_relay(
         )
 
 
-def mark_relayed(message_id: int) -> None:
-    """Remember a message the relay deleted (bounded memory)."""
-    _relayed[message_id] = None
-    while len(_relayed) > _RELAYED_MEMORY:
-        _relayed.popitem(last=False)
-
-
-def forget_relayed(message_id: int) -> None:
-    """The relay did not delete this message after all."""
-    _relayed.pop(message_id, None)
-
-
-def was_relayed(message_id: int) -> bool:
-    """True when the uwulock relay itself deleted ``message_id``."""
-    return message_id in _relayed
-
-
 def forget_guild(guild_id: int) -> None:
     """Drop a departed guild's locks from memory (the DB rows go in teardown)."""
     for key in [key for key in _active if key[0] == guild_id]:
@@ -468,7 +440,6 @@ def forget_guild(guild_id: int) -> None:
 
 def _reset_for_tests() -> None:
     _active.clear()
-    _relayed.clear()
     _guild_locks.clear()
 
 
@@ -524,9 +495,7 @@ __all__ = [
     "load_all",
     "lock",
     "lock_server",
-    "mark_relayed",
     "record_relay",
     "unlock",
     "unlock_server",
-    "was_relayed",
 ]

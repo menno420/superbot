@@ -275,3 +275,20 @@ async def test_older_than_gate_composes_with_spam_mode():
         older_than=cutoff,
     )
     assert [m.id for m in plan.matched] == [2]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("strict", "found"), [(False, [1]), (True, [1, 2])])
+async def test_prohibited_mode_reads_disguised_words_when_the_filter_does(strict, found):
+    """The sweep used to leave what the live filter removes."""
+    channel = _make_channel(
+        [
+            _content_msg(1, content="a badword here"),
+            _content_msg(2, content="a b4dw0rd here"),
+            _content_msg(3, content="nothing here"),
+        ]
+    )
+    plan = await build_history_cleanup_plan(
+        channel, limit=10, mode="prohibited", prohibited_words=["badword"], strict=strict
+    )
+    assert [m.id for m in plan.matched] == found

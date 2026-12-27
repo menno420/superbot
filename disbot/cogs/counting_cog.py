@@ -29,6 +29,7 @@ from cogs.counting._stage import COUNTING_STAGE_NAME, CountingStage
 from cogs.counting.rules import build_rules_embed
 from core.runtime import resources, scope_locks, tasks
 from core.runtime.interaction_helpers import help_ctx_shim
+from core.runtime.message_pipeline import is_bot_command
 from services import score_service
 from utils import db
 from utils.visibility_rules import get_member_visibility_tier, is_tier_sufficient
@@ -717,7 +718,7 @@ class CountingCog(commands.Cog):
         )
         if channel_data is None:
             return False
-        if handler.is_bot_command(self.bot, message.content):
+        if is_bot_command(self.bot, message.content):
             return False
 
         # ---- VALIDATE + MUTATE under per-channel scope_lock ----

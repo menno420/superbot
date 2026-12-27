@@ -30,7 +30,6 @@ def _bot(prefix: str = "!") -> commands.Bot:
 def _cog(bot=None) -> Cleanup:
     cog = Cleanup(bot or _bot())
     cog._word_cache = {99: ["badword"]}
-    cog._pattern_cache = {99: [compile_word_pattern("badword")]}
     cog._strict_cache = {99: False}
     return cog
 
@@ -99,7 +98,7 @@ async def test_only_the_two_commands_that_need_the_word_are_exempt(content, perm
 
 async def test_the_command_name_itself_is_not_judged():
     cog = _cog()
-    cog._pattern_cache[99] = [compile_word_pattern("rob")]
+    cog._word_cache[99] = ["rob"]
     assert await _removed(cog, _message("!rob someone")) is False
     assert await _removed(cog, _message("rob someone")) is True
 

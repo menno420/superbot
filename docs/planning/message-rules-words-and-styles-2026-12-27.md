@@ -1,7 +1,8 @@
 # Message rules: ready-made sets, word lists by AI, translation and styles
 
 > **Status:** `plan` · 27 December 2026 · Direction from the owner (Q-0290). Investigated the same evening: the map and
-> the recommendation are below. Nothing is built; the owner has not answered the picture yet. Source code and merged PRs win.
+> the recommendation are below. He said yes to the picture and to steps 1 and 2
+> on 27 December. Step 1 is built. Source code and merged PRs win.
 
 ## His words
 
@@ -56,7 +57,7 @@ the code and how much of it we can further centralize and re-use across the bot.
 
 ## The map (read in the code at `a380946ea`, 27 December, evening)
 
-Corrections to the table above: `!cleanuphistory` in `prohibited` mode only does the exact pass, so it misses disguised words that the
+Corrections to the table above: `!cleanuphistory` in `prohibited` mode only did the exact pass (repaired in step 1), so it missed disguised words that the
 live filter removes when strict matching is on. Counting, word chain and refused commands remove messages too.
 
 **Who removes a message**
@@ -91,7 +92,12 @@ live filter removes when strict matching is on. Counting, word chain and refused
 | 1,000 | 3.1 ms | **290 ms** | **400 ms** | 0.56 ms |
 
 Long lists overflow the pattern caches, so every pattern is built again for every message. One pattern per list, built when the list
-changes, has to come before lists by AI. Strict as one pattern is not measured yet.
+changes, has to come before lists by AI.
+
+**Built (step 1):** `text_obfuscation.WordMatcher` first looks, almost for free, which words can be in a message, and tries the exact
+patterns only for those. With 1,000 words: exact 0.2 ms, strict 1.1 ms, swear jar 1.1 ms. Same answers as before in 18,124 random
+cases. 
+Reposting is `disbot/services/message_repost.py`; `is_bot_command` in the message pipeline is the one check for a command.
 
 ## What is possible
 
@@ -137,7 +143,8 @@ that. Do not build on `gpt-4o-mini`: it stops on 14 January 2027. The AI steps u
 
 1. Shared parts, nothing visible: one matcher per list, repost out of uwulock, one command check. `!cleanuphistory` also finds disguised words.
 2. Pig Latin.
-3. Named lists with own channels and action, letters, history and undo, teardown.
+3. Named lists with own channels and action, letters, history and undo, teardown. Also a gap that was there before: strict
+   matching misses a spaced-out word right behind another word ("such a b a d"), because `_SPACED_RUN` starts in the word before it.
 4. Ready-made sets and lists.
 5. Lists by AI, with the try-out. Stand-in answer until the owner agrees to the cost.
 6. Translation. The same.
