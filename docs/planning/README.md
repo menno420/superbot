@@ -1,10 +1,16 @@
 # docs/planning — the plan index
 
-> **Status:** `living-ledger` — which plans can still be built. **Last updated:** 2026-12-26.
+> **Status:** `living-ledger` — which plans can still be built. **Last updated:** 2026-12-27.
 > The order of work is only in [`NEXT-TASKS.md`](../NEXT-TASKS.md). Source code and merged PRs win.
 
 On 2026-12-24 every plan was checked: 104 were open, 19 were left. Closed plans are marked `historical` and
 moved to [`docs/archive/planning/`](../archive/planning/README.md), never deleted.
+
+## Direction awaiting review
+
+| Plan | State |
+|---|---|
+| [Community direction and review handoff](community-direction-2026-12-27.md) | Owner goals, design options, cross-server consent cases and the next review prompt. Check current work before implementation. |
 
 ## Can be worked on now
 
