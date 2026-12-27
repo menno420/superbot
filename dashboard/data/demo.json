@@ -1705,6 +1705,19 @@
    {
     "allowed_values": [],
     "capability_required": "moderation.settings.configure",
+    "default": false,
+    "hint": "Leave staff alone: no automatic filter, blocked words and pictures included, removes what a moderator or administrator writes.",
+    "input_hint": "",
+    "name": "skip_staff",
+    "provenance": "default",
+    "settings_key": "automod_skip_staff",
+    "valid": true,
+    "value": false,
+    "value_type": "bool"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "moderation.settings.configure",
     "default": "",
     "hint": "Comma-separated role ids whose members are never acted on (staff, bots-with-a-role, …).  Leave empty for none.",
     "input_hint": "",
@@ -1745,6 +1758,19 @@
    }
   ],
   "cleanup": [
+   {
+    "allowed_values": [],
+    "capability_required": "cleanup.policy.configure",
+    "default": true,
+    "hint": "Remove messages with a word from the blocked list.",
+    "input_hint": "",
+    "name": "words_enabled",
+    "provenance": "default",
+    "settings_key": "cleanup_words_enabled",
+    "valid": true,
+    "value": true,
+    "value_type": "bool"
+   },
    {
     "allowed_values": [],
     "capability_required": "cleanup.policy.configure",
