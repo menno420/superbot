@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T22:21:39Z",
+    "generated_at": "2026-12-27T22:44:46Z",
     "build": {
-      "commit": "8e14f7c4",
-      "subject": "Merge remote-tracking branch 'origin/main' into claude/history-seen-live",
-      "committed_at": "2026-12-27T22:21:39Z"
+      "commit": "c8c27eb2a",
+      "subject": "Map message handling and recommend an order for message rules",
+      "committed_at": "2026-12-27T22:44:46Z"
     }
   },
   "counts": {
