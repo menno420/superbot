@@ -38,3 +38,6 @@ AUTOMOD_DUPLICATE_COUNT = "automod_duplicate_count"  # same-content repeats
 # announcement channels, …).  Parsed by services.automod_config.
 AUTOMOD_EXEMPT_ROLES = "automod_exempt_roles"
 AUTOMOD_EXEMPT_CHANNELS = "automod_exempt_channels"
+
+# Whether all automatic filters, blocked words and pictures too, leave staff alone.
+AUTOMOD_SKIP_STAFF = "automod_skip_staff"

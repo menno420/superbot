@@ -12,11 +12,19 @@ from services.automod_config import AutomodPolicy
 from services.automod_service import AutomodVerdict
 
 
+@pytest.fixture(autouse=True)
+def _no_choices(monkeypatch):
+    """No channel has a choice of its own."""
+    monkeypatch.setattr(
+        "services.command_routing.get_filter_rules", AsyncMock(return_value={})
+    )
+
+
 def _message() -> MagicMock:
     msg = MagicMock()
     msg.id = 555
     msg.guild = MagicMock(id=1)
-    msg.channel = MagicMock(id=100)
+    msg.channel = MagicMock(id=100, send=AsyncMock())
     # A real-spec Member so the isinstance(discord.Member) gate in _act passes.
     msg.author = MagicMock(spec=discord.Member)
     msg.author.id = 200

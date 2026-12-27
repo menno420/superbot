@@ -357,7 +357,10 @@ class TestSetup:
         bot = MagicMock()
         bot.listen.return_value = lambda fn: fn  # decorator passthrough
         message_pipeline.setup(bot)
-        bot.listen.assert_called_once_with("on_message")
+        assert [c.args[0] for c in bot.listen.call_args_list] == [
+            "on_message",
+            "on_raw_message_edit",
+        ]
 
     def test_idempotent(self):
         bot = MagicMock()
@@ -365,7 +368,7 @@ class TestSetup:
         message_pipeline.setup(bot)
         message_pipeline.setup(bot)
         # Second call should be a no-op — listener registered only once.
-        assert bot.listen.call_count == 1
+        assert bot.listen.call_count == 2
 
 
 # ---------------------------------------------------------------------------

@@ -23,6 +23,7 @@ from core.runtime.permission_checks import (
 from services import (
     command_reach,
     governance_service,
+    message_filters,
     moderation_service,
     prohibited_words_service,
 )
@@ -114,6 +115,11 @@ class CleanupStage:
         if deleted:
             return StageResult(deleted=True, short_circuit=True)
         return StageResult()
+
+    async def process_edit(self, ctx: MessagePipelineContext) -> StageResult:
+        """A word can be edited in. Only the words are read again, not the commands."""
+        deleted = await self.cog._check_prohibited(ctx.message)
+        return StageResult(deleted=deleted, short_circuit=deleted)
 
 
 class Cleanup(commands.Cog):
@@ -280,20 +286,13 @@ class Cleanup(commands.Cog):
             strict=self._strict_cache.get(guild_id, False),
             words=self._word_cache.get(guild_id) or [],
         ):
-            return await word_filter.delete_prohibited(message, self.logger)
+            # Asked only now: nearly every message ends above.
+            if not await message_filters.words_work_in(guild_id, message.channel):
+                return False
+            if await message_filters.skips_staff(guild_id, message.author):
+                return False
+            return await word_filter.delete_prohibited(message)
         return False
-
-    @commands.Cog.listener()
-    async def on_raw_message_edit(self, payload: discord.RawMessageUpdateEvent) -> None:
-        """Re-check edits: before this, a banned word could be edited into an
-        existing message. Only the word filter re-runs, not command policy.
-        """
-        if not word_filter.edit_changed_content(payload):
-            return
-        try:
-            await self._check_prohibited(payload.message)
-        except Exception:  # noqa: BLE001 — never crash the listener
-            self.logger.exception("Prohibited-word check on edit failed")
 
     @commands.Cog.listener()
     async def on_guild_remove(self, guild: discord.Guild) -> None:

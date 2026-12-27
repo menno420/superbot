@@ -39,6 +39,7 @@ def test_register_is_idempotent():
 # Each spec's default must equal the canonical automod_config default — they
 # share the constant, so this pins that they never drift.
 _EXPECTED_DEFAULTS = {
+    "skip_staff": automod_config.DEFAULT_SKIP_STAFF,
     "enabled": automod_config.DEFAULT_ENABLED,
     "spam_enabled": automod_config.DEFAULT_SPAM_ENABLED,
     "invites_enabled": automod_config.DEFAULT_INVITES_ENABLED,

@@ -35,6 +35,7 @@ from services.automod_config import (
     DEFAULT_INVITES_ENABLED,
     DEFAULT_MENTIONS_COUNT,
     DEFAULT_MENTIONS_ENABLED,
+    DEFAULT_SKIP_STAFF,
     DEFAULT_SPAM_COUNT,
     DEFAULT_SPAM_ENABLED,
     DEFAULT_SPAM_WINDOW_SECONDS,
@@ -65,6 +66,7 @@ from utils.settings_keys import (
     AUTOMOD_INVITES_ENABLED,
     AUTOMOD_MENTIONS_COUNT,
     AUTOMOD_MENTIONS_ENABLED,
+    AUTOMOD_SKIP_STAFF,
     AUTOMOD_SPAM_COUNT,
     AUTOMOD_SPAM_ENABLED,
     AUTOMOD_SPAM_WINDOW_SECONDS,
@@ -284,6 +286,18 @@ AUTOMOD_SETTINGS: tuple[SettingSpec, ...] = (
         validator=_validate_duplicate_count,
         input_hint="numeric_presets",
         presets=(2, 3, 5),
+    ),
+    SettingSpec(
+        name="skip_staff",
+        value_type=bool,
+        default=DEFAULT_SKIP_STAFF,
+        settings_key=AUTOMOD_SKIP_STAFF,
+        capability_required=_AUTOMOD_CAPABILITY,
+        hint=(
+            "Leave staff alone: no automatic filter, blocked words and pictures "
+            "included, removes what a moderator or administrator writes."
+        ),
+        validator=_validate_bool,
     ),
     SettingSpec(
         name="exempt_roles",

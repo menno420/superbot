@@ -12,6 +12,14 @@ from core.runtime.ai.providers.base import ProviderUnavailableError
 from services.image_moderation_config import ImageModerationPolicy
 
 
+@pytest.fixture(autouse=True)
+def _no_choices(monkeypatch):
+    """No channel has a choice of its own."""
+    monkeypatch.setattr(
+        "services.command_routing.get_filter_rules", AsyncMock(return_value={})
+    )
+
+
 def _attachment(url="http://cdn/x.png"):
     att = MagicMock()
     att.url = url
@@ -24,7 +32,7 @@ def _message(*, with_image=True):
     msg = MagicMock()
     msg.id = 555
     msg.guild = MagicMock(id=1)
-    msg.channel = MagicMock(id=100)
+    msg.channel = MagicMock(id=100, send=AsyncMock())
     msg.author = MagicMock(spec=discord.Member)
     msg.author.id = 200
     msg.author.roles = []

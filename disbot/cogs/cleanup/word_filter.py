@@ -8,15 +8,12 @@ and the edit-event predicate.
 
 from __future__ import annotations
 
-import logging
 import re
 from collections.abc import Sequence
 from typing import Any
 
-import discord
-
 from core.runtime.permission_checks import member_has_perms_or_owner
-from services import moderation_service
+from services import filter_notice, moderation_service
 from utils.text_obfuscation import find_obfuscated_match
 
 
@@ -71,20 +68,7 @@ def is_prohibited(
     return strict and find_obfuscated_match(content, words) is not None
 
 
-def edit_changed_content(payload: discord.RawMessageUpdateEvent) -> bool:
-    """Whether a raw edit event needs a filter re-check.
-
-    Skips DMs, bot authors, and edits that did not change the text (embed
-    unfurls, pins). An uncached original is treated as changed.
-    """
-    after = payload.message
-    if payload.guild_id is None or after.author.bot:
-        return False
-    before = payload.cached_message
-    return before is None or before.content != after.content
-
-
-async def delete_prohibited(message, logger: logging.Logger) -> bool:
+async def delete_prohibited(message: Any) -> bool:
     """Remove a prohibited-word match (audited), post a brief notice; whether it went.
 
     Routes through ``moderation_service.auto_delete`` (``mod_logs`` +
@@ -99,12 +83,5 @@ async def delete_prohibited(message, logger: logging.Logger) -> bool:
         # Still there (missing permission): say nothing untrue, and let the later
         # checks, such as automod, look at the message too.
         return False
-    try:
-        warning_msg = await message.channel.send(
-            f"A message from {message.author.mention} was deleted "
-            "because it contained prohibited content.",
-        )
-        await warning_msg.delete(delay=10)
-    except discord.DiscordException as e:
-        logger.error("Failed to post prohibited-word warning: %s", e)
+    await filter_notice.tell(message, "cleanup.prohibited_words")
     return True

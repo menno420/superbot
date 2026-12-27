@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import logging
 import uuid
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any
@@ -86,6 +86,11 @@ _COG_FEATURES = {
     "RockPaperScissorsCog": "rps_tournament",
     "StarboardCog": "community",
 }
+
+# A row with this in front of its name is a choice about one automatic filter
+# (:mod:`services.message_filters`). It lives in the same table and follows the same
+# rule, the nearest choice wins, but nothing that asks about features sees it.
+FILTER_PREFIX = "filter:"
 
 # (scope_type, scope_id) → feature → on?
 RoutingRules = dict[tuple[str, int | None], dict[str, bool]]
@@ -163,7 +168,7 @@ def stays_on(cog_name: str) -> bool:
 
 def is_protection(cog_name: str) -> bool:
     """Whether ``cog_name`` belongs to what keeps a server safe."""
-    return _feature_of(cog_name) in PROTECTION
+    return cog_name.startswith(FILTER_PREFIX) or _feature_of(cog_name) in PROTECTION
 
 
 def place_features() -> list[str]:
@@ -181,11 +186,19 @@ def _written_at(row: dict[str, Any]) -> float:
     return when.timestamp() if when is not None else 0.0
 
 
-def _load_rules(guild_id: int) -> Callable[[], Awaitable[RoutingRules]]:
+def _is_filter(row: Mapping[str, Any]) -> bool:
+    return str(row["cog_name"]).startswith(FILTER_PREFIX)
+
+
+def _load_rules(
+    guild_id: int, *, filters: bool = False
+) -> Callable[[], Awaitable[RoutingRules]]:
     async def _load() -> RoutingRules:
         rules: RoutingRules = {}
         # Oldest first: where both names of a feature have a row, the last one counts.
         for row in sorted(await db.list_for_guild(guild_id), key=_written_at):
+            if _is_filter(row) is not filters:
+                continue
             at = (str(row["scope_type"]), row["scope_id"])
             rules.setdefault(at, {})[_feature_key(str(row["cog_name"]))] = bool(
                 row["enabled"],
@@ -196,6 +209,45 @@ def _load_rules(guild_id: int) -> Callable[[], Awaitable[RoutingRules]]:
 
 
 _rules: TypedAccessor[RoutingRules] = TypedAccessor("command_routing", _load_rules)
+_filter_rules: TypedAccessor[RoutingRules] = TypedAccessor(
+    "command_routing_filters",
+    lambda guild_id: _load_rules(guild_id, filters=True),
+)
+
+
+def _forget(guild_id: int) -> None:
+    """Drop what is remembered about a server's choices, after a write."""
+    # Help, hubs and permanent buttons read the choice through governance.
+    from governance.cache import invalidate_guild_cache
+
+    _rules.invalidate(guild_id)
+    _filter_rules.invalidate(guild_id)
+    invalidate_guild_cache(guild_id)
+
+
+def nearest(
+    rules: RoutingRules,
+    names: Sequence[str],
+    *,
+    channel_id: int | None,
+    category_id: int | None,
+) -> SwitchedOff | bool | None:
+    """The choice closest to a place: ``True``, what turns it off, or ``None``.
+
+    Channel, then category, then server. Within one of them the first of *names* wins.
+    """
+    for scope, scope_id in (
+        ("channel", channel_id),
+        ("category", category_id),
+        ("guild", None),
+    ):
+        if scope != "guild" and scope_id is None:
+            continue
+        here = rules.get((scope, scope_id), {})
+        chosen = next((name for name in names if name in here), None)
+        if chosen is not None:
+            return True if here[chosen] else SwitchedOff(chosen, scope)
+    return None
 
 
 def switched_off(
@@ -218,20 +270,8 @@ def switched_off(
     names = [cog, feature] if cog else [feature]
     if meta.get("parent_hub") in GROUPS:
         names.append(str(meta["parent_hub"]))
-    own: SwitchedOff | None = None
-    for scope, scope_id in (
-        ("channel", channel_id),
-        ("category", category_id),
-        ("guild", None),
-    ):
-        if scope != "guild" and scope_id is None:
-            continue
-        here = rules.get((scope, scope_id), {})
-        chosen = next((name for name in names if name in here), None)
-        if chosen is not None:
-            own = None if here[chosen] else SwitchedOff(chosen, scope)
-            break
-    if own is not None:
+    own = nearest(rules, names, channel_id=channel_id, category_id=category_id)
+    if isinstance(own, SwitchedOff):
         return own
     for needed in meta.get("dependencies") or ():
         blocked = switched_off(
@@ -248,6 +288,11 @@ def switched_off(
 async def get_rules(guild_id: int) -> RoutingRules:
     """Every on/off choice of ``guild_id`` (cached). Raises when unreadable."""
     return await _rules.get(guild_id)
+
+
+async def get_filter_rules(guild_id: int) -> RoutingRules:
+    """Every choice about an automatic filter for one place (cached)."""
+    return await _filter_rules.get(guild_id)
 
 
 async def rules_or_empty(guild_id: int) -> RoutingRules:
@@ -525,11 +570,7 @@ async def set_policy(
         enabled=enabled,
         actor_id=actor_id,
     )
-    # Help, hubs and permanent buttons read the choice through governance.
-    from governance.cache import invalidate_guild_cache
-
-    _rules.invalidate(guild_id)
-    invalidate_guild_cache(guild_id)
+    _forget(guild_id)
 
     mutation_id = str(uuid.uuid4())
     audit_emitted = await emit_audit_action(
@@ -561,7 +602,10 @@ async def set_policy(
 
 def _choices_in_words(choices: Mapping[str, bool | None]) -> str:
     said = {True: "on", False: "off", None: "no choice"}
-    text = ", ".join(f"{key} {said[on]}" for key, on in sorted(choices.items()))
+    text = ", ".join(
+        f"{key.removeprefix(FILTER_PREFIX)} {said[on]}"
+        for key, on in sorted(choices.items())
+    )
     return text if len(text) <= 900 else f"{text[:899]}…"
 
 
@@ -573,6 +617,7 @@ async def set_place(
     choices: Mapping[str, bool | None],
     actor_id: int | None,
     actor_type: str = "user",
+    what: str = "features",
 ) -> PlaceMutationResult:
     """Choose several features for one channel or category in one go.
 
@@ -601,16 +646,13 @@ async def set_place(
         choices={key: on for key, on in after.items() if on is not None},
         actor_id=actor_id,
     )
-    from governance.cache import invalidate_guild_cache
-
-    _rules.invalidate(guild_id)
-    invalidate_guild_cache(guild_id)
+    _forget(guild_id)
 
     mutation_id = str(uuid.uuid4())
     await emit_audit_action(
         mutation_id=mutation_id,
         subsystem="cog_routing",
-        mutation_type="set_place_features",
+        mutation_type=f"set_place_{what}",
         target=f"{scope_type}:{scope_id}",
         scope=scope_type,
         guild_id=guild_id,
@@ -624,8 +666,8 @@ async def set_place(
 
 
 async def list_for_guild(guild_id: int) -> list[dict[str, Any]]:
-    """Return every routing row for ``guild_id`` ordered by scope."""
-    return await db.list_for_guild(guild_id)
+    """Return every routing row about a feature for ``guild_id``, ordered by scope."""
+    return [row for row in await db.list_for_guild(guild_id) if not _is_filter(row)]
 
 
 async def off_for_server(guild_id: int) -> dict[str, str]:
@@ -659,6 +701,7 @@ async def parts_off_for_server(guild_id: int) -> list[str]:
 
 __all__ = [
     "ALWAYS_ON",
+    "FILTER_PREFIX",
     "GROUPS",
     "PROTECTION",
     "SERVER_WIDE",
@@ -669,10 +712,12 @@ __all__ = [
     "command_refusal",
     "feature_refusal",
     "feature_of_command",
+    "get_filter_rules",
     "get_rules",
     "is_cog_enabled",
     "is_protection",
     "list_for_guild",
+    "nearest",
     "parts_with_a_choice",
     "place_features",
     "place_of",

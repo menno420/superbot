@@ -18,7 +18,13 @@ import logging
 import discord
 
 from core.runtime.message_pipeline import StageResult
-from services import automod_config, automod_service, moderation_service
+from services import (
+    automod_config,
+    automod_service,
+    filter_notice,
+    message_filters,
+    moderation_service,
+)
 
 logger = logging.getLogger("bot.cogs.automod.listener")
 
@@ -28,8 +34,12 @@ EVT_AUTOMOD_RULE_TRIGGERED = "automod.rule_triggered"
 async def process_message(
     bot: object,
     message: discord.Message,
+    *,
+    edited: bool = False,
 ) -> StageResult:
-    """Evaluate one message against the guild's automod policy and act.
+    """Evaluate one message against the automod policy of its channel and act.
+
+    An *edited* message is not one more message: the filters that count leave it alone.
 
     Returns ``StageResult(deleted=True, short_circuit=True)`` when a rule
     tripped (so downstream reward/conversational stages skip a removed
@@ -46,16 +56,21 @@ async def process_message(
         logger.exception("automod: load_policy failed for guild=%s", guild.id)
         return StageResult()
 
-    if not policy.enabled or not policy.any_rule_enabled:
+    if not policy.enabled:
         return StageResult()
 
     try:
+        policy = await message_filters.automod_in(guild.id, message.channel, policy)
+        if edited:
+            policy = message_filters.without_counting(policy)
+        if not policy.any_rule_enabled:
+            return StageResult()
         verdict = automod_service.evaluate(message, policy)
     except Exception:  # noqa: BLE001 — fail open on a detector fault
         logger.exception("automod: evaluate failed for message=%s", message.id)
         return StageResult()
 
-    if verdict is None:
+    if verdict is None or await message_filters.skips_staff(guild.id, message.author):
         return StageResult()
 
     await _act(message, verdict)
@@ -75,11 +90,12 @@ async def _act(
     member = getattr(message, "author", None)
 
     try:
-        await moderation_service.auto_delete(
+        if await moderation_service.auto_delete(
             message,
             reason=verdict.reason,
             rule=verdict.rule,
-        )
+        ):
+            await filter_notice.tell(message, verdict.rule)
     except discord.HTTPException as exc:
         logger.warning("automod: auto_delete failed (%s): %s", verdict.rule, exc)
 

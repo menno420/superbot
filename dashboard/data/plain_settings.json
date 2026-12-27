@@ -29,6 +29,7 @@
   "cross_channel_spam_count": ["Spam across channels: how many messages", ""],
   "duplicate_count": ["Repeated messages: how many times", ""],
   "exempt_roles": ["Roles the filters skip", "Your staff, for example."],
+  "skip_staff": ["Leave staff alone", "No filter, blocked words and pictures included, removes what your staff write."],
   "exempt_channels": ["Channels the filters skip", "A channel for memes, for example."]}},
  "blackjack": {"words": "tournament cards",
   "limits": {"default_entry_fee": "0 or more."},
@@ -37,6 +38,7 @@
  "cleanup": {"words": "history purge delete",
   "limits": {"spam_window_seconds": "From 1 to 300."},
   "settings": {
+  "words_enabled": ["Remove blocked words", "Messages with a word from your list are removed."],
   "spam_window_seconds": ["Seconds between two equal messages", "When you clean a channel of spam, equal messages this close together count as copies."]}},
  "counters": {"words": "how many members number channel list statistics",
   "limits": {"total_template": "At most 80 letters. Can not be empty.", "humans_template": "At most 80 letters. Can not be empty.", "bots_template": "At most 80 letters. Can not be empty."},

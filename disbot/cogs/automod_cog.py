@@ -51,6 +51,9 @@ class AutomodStage:
     async def process(self, ctx: MessagePipelineContext) -> StageResult:
         return await process_message(ctx.bot, ctx.message)
 
+    async def process_edit(self, ctx: MessagePipelineContext) -> StageResult:
+        return await process_message(ctx.bot, ctx.message, edited=True)
+
 
 class Automod(commands.Cog):
     """Automated message-filter layer (spam · cross-channel spam · duplicate

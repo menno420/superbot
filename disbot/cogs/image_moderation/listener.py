@@ -31,8 +31,10 @@ from core.runtime import usage
 from core.runtime.ai.providers.base import ProviderUnavailableError
 from core.runtime.message_pipeline import StageResult
 from services import (
+    filter_notice,
     image_moderation_config,
     image_moderation_service,
+    message_filters,
     moderation_service,
 )
 
@@ -77,10 +79,16 @@ async def process_message(
         )
         return StageResult()
 
-    if not policy.enabled or not policy.any_category_enabled:
+    if not policy.any_category_enabled or _is_exempt(message, policy):
         return StageResult()
 
-    if _is_exempt(message, policy):
+    try:
+        if not await message_filters.pictures_work_in(
+            guild.id, message.channel, policy
+        ) or await message_filters.skips_staff(guild.id, message.author):
+            return StageResult()
+    except Exception:  # noqa: BLE001 — never send a picture out on a guess
+        logger.exception("image_moderation: choices unreadable for guild=%s", guild.id)
         return StageResult()
 
     attachments = image_moderation_service.image_attachments(message)
@@ -169,10 +177,7 @@ def _is_exempt(
     message: discord.Message,
     policy: image_moderation_config.ImageModerationPolicy,
 ) -> bool:
-    """True when the message's channel or author role is on the exempt list."""
-    channel_id = getattr(getattr(message, "channel", None), "id", None)
-    if policy.is_exempt_channel(channel_id):
-        return True
+    """True when the author's role is on the exempt list."""
     author = getattr(message, "author", None)
     role_ids = {
         rid
@@ -195,11 +200,12 @@ async def _act(
     member = getattr(message, "author", None)
 
     try:
-        await moderation_service.auto_delete(
+        if await moderation_service.auto_delete(
             message,
             reason=verdict.reason,
             rule=verdict.rule,
-        )
+        ):
+            await filter_notice.tell(message, verdict.rule)
     except discord.HTTPException as exc:
         logger.warning(
             "image_moderation: auto_delete failed (%s): %s",

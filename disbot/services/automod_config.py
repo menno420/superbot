@@ -88,6 +88,10 @@ MAX_MENTIONS_COUNT = 50
 DEFAULT_EXEMPT_ROLES = ""
 DEFAULT_EXEMPT_CHANNELS = ""
 
+# Staff are filtered like everybody until a server says otherwise: that is how it was
+# for every server that already uses the filters.
+DEFAULT_SKIP_STAFF = False
+
 
 @dataclass(frozen=True)
 class AutomodPolicy:
