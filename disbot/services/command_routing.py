@@ -139,7 +139,7 @@ def _enabled_label(enabled: bool | None) -> str | None:
     return "enabled" if enabled else "disabled"
 
 
-def _feature_key(cog_name: str) -> str:
+def feature_key(cog_name: str) -> str:
     """What a row is about: a feature, or one cog of a feature split over several.
 
     The setup page writes feature keys, the website writes cog class names.
@@ -200,7 +200,7 @@ def _load_rules(
             if _is_filter(row) is not filters:
                 continue
             at = (str(row["scope_type"]), row["scope_id"])
-            rules.setdefault(at, {})[_feature_key(str(row["cog_name"]))] = bool(
+            rules.setdefault(at, {})[feature_key(str(row["cog_name"]))] = bool(
                 row["enabled"],
             )
         return rules
@@ -324,7 +324,7 @@ async def is_cog_enabled(
             _feature_of(cog_name) or cog_name,
             channel_id=channel_id,
             category_id=category_id,
-            cog=_feature_key(cog_name),
+            cog=feature_key(cog_name),
         )
         is None
     )
@@ -634,7 +634,7 @@ async def set_place(
         for row in sorted(await db.list_for_guild(guild_id), key=_written_at)
         if row["scope_type"] == scope_type and row["scope_id"] == scope_id
     ]
-    now = {_feature_key(name): on for name, on in rows}
+    now = {feature_key(name): on for name, on in rows}
     after = {key: on for key, on in choices.items() if now.get(key) is not on}
     before = {key: now.get(key) for key in after}
     if not after:
@@ -643,7 +643,7 @@ async def set_place(
         guild_id=guild_id,
         scope_type=scope_type,
         scope_id=scope_id,
-        remove=[name for name, _on in rows if _feature_key(name) in after],
+        remove=[name for name, _on in rows if feature_key(name) in after],
         choices={key: on for key, on in after.items() if on is not None},
         actor_id=actor_id,
     )

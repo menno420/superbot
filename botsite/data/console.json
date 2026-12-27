@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T20:20:23Z",
+    "generated_at": "2026-12-27T20:35:48Z",
     "build": {
-      "commit": "eb8f183aa",
-      "subject": "Merge branch 'claude/filters-own-values' into claude/history-undo",
-      "committed_at": "2026-12-27T20:20:23Z"
+      "commit": "413a41ba",
+      "subject": "Merge pull request #2744 from menno420/claude/history-undo",
+      "committed_at": "2026-12-27T20:35:48Z"
     },
     "schema_version": 1
   },
@@ -82,6 +82,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-27-history-review.md",
+      "date": "2026-12-27",
+      "title": "2026-12-27 — The history page, reviewed and repaired",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-27-filters-rest.md",
       "date": "2026-12-27",
       "title": "2026-12-27 — The rest of the automatic filters, and a staff log in plain words",
@@ -149,6 +157,14 @@
       "file": "2026-12-27-ai-routing-plan.md",
       "date": "2026-12-27",
       "title": "2026-12-27 — Task routing and a protected AI reserve",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-27-ai-operator-handoff.md",
+      "date": "2026-12-27",
+      "title": "2026-12-27 — AI operator handoff and session review",
       "status": "complete",
       "run_type": "manual",
       "self_initiated": false
@@ -472,22 +488,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-test-round-results.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 — results of the test round",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-superbot-server-plan.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 — a plan for SuperBot's own server",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
     }
   ],
   "ideas": {
@@ -526,6 +526,12 @@
     ]
   },
   "bot_changelog": [
+    {
+      "date": "2026-12-27",
+      "kind": "fix",
+      "summary": "The history page did not open for servers that already had older changes. Now it does, with those changes in the list.",
+      "title": "The history page opens on every server, and Undo is more careful"
+    },
     {
       "date": "2026-12-27",
       "kind": "feature",
@@ -1008,34 +1014,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-21-uwulock-styles",
-      "date": "2026-12-21",
-      "model": "opus-5",
-      "effort": "high",
-      "task_class": "feature build",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-21-uwulock-server",
-      "date": "2026-12-21",
-      "model": "opus-5",
-      "effort": "high",
-      "task_class": "feature build",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-21-routing-snowflake-fix",
       "date": "2026-12-21",
@@ -3803,6 +3781,34 @@
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-27-ai-operator-handoff",
+      "date": "2026-12-27",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "docs-only",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-27-history-review",
+      "date": "2026-12-27",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
         "checker_findings": null,
         "merged_pr": null,
         "reverted_within_window": null

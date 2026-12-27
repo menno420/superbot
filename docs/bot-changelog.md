@@ -49,6 +49,16 @@ After a change run `scripts/export_dashboard_data.py`.
 
 ---
 
+## 2026-12-27 — The history page opens on every server, and Undo is more careful (fix)
+
+> For staff · website · settings, automod, ai
+
+The history page did not open for servers that already had older changes. Now it does, with those changes in the list.
+
+- If something was changed again since, the page names the person who changed that same thing.
+- A text or list that was made empty can be put back at once, without a question about a change nobody made.
+- An undo on the website does not switch protection off for one channel.
+
 ## 2026-12-27 — History: see who changed what, and put it back (feature)
 
 > For staff · website · settings, automod, ai

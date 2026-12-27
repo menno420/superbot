@@ -2,6 +2,26 @@
   "news": [
     {
       "date": "2026-12-27",
+      "title": "The history page opens on every server, and Undo is more careful",
+      "kind": "fix",
+      "audience": "staff",
+      "where": [
+        "website"
+      ],
+      "features": [
+        "settings",
+        "automod",
+        "ai"
+      ],
+      "summary": "The history page did not open for servers that already had older changes. Now it does, with those changes in the list.",
+      "points": [
+        "If something was changed again since, the page names the person who changed that same thing.",
+        "A text or list that was made empty can be put back at once, without a question about a change nobody made.",
+        "An undo on the website does not switch protection off for one channel."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "History: see who changed what, and put it back",
       "kind": "feature",
       "audience": "staff",
@@ -906,20 +926,6 @@
         "event_signup"
       ],
       "summary": "Staff can now post a message with buttons to see who joins an event, with /signup or !signup. Everybody sees how many people gave each answer; only the organiser and staff see the names. For a Bloons TD 6 Social Season the answers are ready-made, and the message shows how much of the event your team can expect to finish. For any other event you write your own answers.",
-      "points": []
-    },
-    {
-      "date": "2026-12-22",
-      "title": "The AI remembers 10 messages",
-      "kind": "fix",
-      "audience": "everyone",
-      "where": [
-        "bot"
-      ],
-      "features": [
-        "ai"
-      ],
-      "summary": "In a longer conversation the AI could think that you had said what it had said itself. That happens less now: it keeps its own answers and yours apart, and remembers the last 10 messages of a channel instead of 3, so you can come back to something from a few questions ago. It can still mix up who said something.",
       "points": []
     }
   ]

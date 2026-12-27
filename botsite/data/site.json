@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T20:20:23Z",
+    "generated_at": "2026-12-27T20:35:48Z",
     "build": {
-      "commit": "eb8f183aa",
-      "subject": "Merge branch 'claude/filters-own-values' into claude/history-undo",
-      "committed_at": "2026-12-27T20:20:23Z"
+      "commit": "413a41ba",
+      "subject": "Merge pull request #2744 from menno420/claude/history-undo",
+      "committed_at": "2026-12-27T20:35:48Z"
     }
   },
   "counts": {
@@ -17833,6 +17833,26 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-27",
+      "title": "The history page opens on every server, and Undo is more careful",
+      "kind": "fix",
+      "audience": "staff",
+      "where": [
+        "website"
+      ],
+      "features": [
+        "settings",
+        "automod",
+        "ai"
+      ],
+      "summary": "The history page did not open for servers that already had older changes. Now it does, with those changes in the list.",
+      "points": [
+        "If something was changed again since, the page names the person who changed that same thing.",
+        "A text or list that was made empty can be put back at once, without a question about a change nobody made.",
+        "An undo on the website does not switch protection off for one channel."
+      ]
+    },
     {
       "date": "2026-12-27",
       "title": "History: see who changed what, and put it back",

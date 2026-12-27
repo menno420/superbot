@@ -1,8 +1,11 @@
-"""CRUD for ``change_history`` (migration 139)."""
+"""CRUD for ``change_history`` (migrations 139 and 140).
+
+``before`` and ``after`` are Python values here: the connection turns them into JSONB and
+back by itself (:mod:`utils.db.codec`).
+"""
 
 from __future__ import annotations
 
-import json
 from typing import Any
 
 from utils.db import pool
@@ -11,14 +14,6 @@ _ROW = (
     "h.id, h.at, h.actor_id, h.source, h.topic, h.subsystem, h.kind, h.target, "
     "h.before, h.after, h.undo_of"
 )
-
-
-def _row(record: Any) -> dict[str, Any]:
-    row = dict(record)
-    for side in ("before", "after"):
-        if isinstance(row[side], str):  # asyncpg gives JSONB as text
-            row[side] = json.loads(row[side])
-    return row
 
 
 async def add(
@@ -40,7 +35,9 @@ async def add(
         INSERT INTO change_history
             (guild_id, actor_id, source, topic, subsystem, kind, target,
              before, after, undo_of)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9::jsonb, $10)
+        VALUES ($1, $2, $3, $4, $5, $6, $7,
+                COALESCE($8::jsonb, 'null'::jsonb),
+                COALESCE($9::jsonb, 'null'::jsonb), $10)
         """,
         guild_id,
         actor_id,
@@ -49,8 +46,8 @@ async def add(
         subsystem,
         kind,
         target,
-        json.dumps(before),
-        json.dumps(after),
+        before,
+        after,
         undo_of,
     )
 
@@ -88,7 +85,7 @@ async def page(
         older_than,
         limit,
     )
-    return [_row(row) for row in rows]
+    return [dict(row) for row in rows]
 
 
 async def get(guild_id: int, change_id: int) -> dict[str, Any] | None:
@@ -98,20 +95,35 @@ async def get(guild_id: int, change_id: int) -> dict[str, Any] | None:
         guild_id,
         change_id,
     )
-    return _row(row) if row else None
+    return dict(row) if row else None
 
 
-async def last_for(guild_id: int, target: str, after_id: int) -> dict[str, Any] | None:
-    """The newest change to the same thing after *after_id*."""
+async def last_for(
+    guild_id: int,
+    target: str,
+    after_id: int,
+    *,
+    kinds: list[str],
+    keys: list[str] | None,
+) -> dict[str, Any] | None:
+    """The newest change of these *kinds* to *target* after *after_id*.
+
+    Features, filters and the AI of one channel share a target. With *keys* the change
+    also has to be about one of these choices.
+    """
     row = await pool.get().fetchrow(
         f"SELECT {_ROW} FROM change_history h "  # noqa: S608
         "WHERE h.guild_id = $1 AND h.target = $2 AND h.id > $3 "
+        "AND h.kind = ANY($4::text[]) "
+        "AND ($5::text[] IS NULL OR h.after ?| $5::text[]) "
         "ORDER BY h.id DESC LIMIT 1",
         guild_id,
         target,
         after_id,
+        kinds,
+        keys,
     )
-    return _row(row) if row else None
+    return dict(row) if row else None
 
 
 async def people(guild_id: int) -> list[int]:
