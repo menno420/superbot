@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T15:17:07Z",
+    "generated_at": "2026-12-27T15:54:39Z",
     "build": {
-      "commit": "405457bc3",
-      "subject": "Merge pull request #2732 from menno420/claude/filters-fine-tune",
-      "committed_at": "2026-12-27T15:17:07Z"
+      "commit": "96ba89e71",
+      "subject": "Merge pull request #2736 from menno420/claude/site-clear-words",
+      "committed_at": "2026-12-27T15:54:39Z"
     },
     "schema_version": 1,
     "counts": {
@@ -17,12 +17,12 @@
       "env_vars": 49,
       "cogs": 60,
       "commands": 552,
-      "setting_keys": 156,
+      "setting_keys": 157,
       "setting_domains": 26,
-      "typed_settings": 134,
+      "typed_settings": 135,
       "visible_subsystems": 48,
       "synonyms": 90,
-      "bot_changelog": 75
+      "bot_changelog": 76
     }
   },
   "catalogue": [
@@ -4001,6 +4001,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-27-own-invite-links.md",
+      "date": "2026-12-27",
+      "title": "2026-12-27 — Automatic filters: links to the server itself",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-27-open-control-panel.md",
       "date": "2026-12-27",
       "title": "2026-12-27 — The live control panel is open",
@@ -4447,17 +4455,24 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-private-member-entry.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 — Private member entry and shared results",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-27",
+      "title": "Let people share the link to your own server",
+      "kind": "feature",
+      "audience": "staff",
+      "where": [
+        "bot",
+        "website"
+      ],
+      "features": [
+        "automod"
+      ],
+      "summary": "The invite filter removed every invite link, also one to your own server. Now you can allow those: for one channel, a category or the whole server. Links to other servers are still removed there. Look for Links to this server on the filters page, or in !automod. Nothing changes until you allow it.",
+      "points": []
+    },
     {
       "date": "2026-12-27",
       "title": "A clearer website and control panel",
@@ -5558,20 +5573,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-21-retest-b1-roles",
-      "date": "2026-12-21",
-      "model": "opus-5",
-      "effort": "high",
-      "task_class": "runtime bugfix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-21-retest-b2-settings",
       "date": "2026-12-21",
@@ -8350,6 +8351,20 @@
       "model": "claude",
       "effort": "low",
       "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-27-own-invite-links",
+      "date": "2026-12-27",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "feature build",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,
@@ -16821,6 +16836,14 @@
           "hint": "Delete + warn on Discord invite links (discord.gg/…).",
           "allowed_values": [],
           "default": false
+        },
+        {
+          "constant": "AUTOMOD_OWN_INVITES_ENABLED",
+          "key": "automod_own_invites_enabled",
+          "type": "bool",
+          "hint": "Whether the invite link filter also catches links to this server itself. Off lets those stay.",
+          "allowed_values": [],
+          "default": true
         },
         {
           "constant": "AUTOMOD_CAPS_ENABLED",

@@ -153,7 +153,7 @@ async def test_a_skipped_channel_keeps_what_the_list_did(saved):
     assert choices == {
         f"filter:{f.key}": False
         for f in message_filters.FILTERS
-        if f.feature == "automod" and f.key != "invites"
+        if f.feature == "automod" and f.key != "invites" and not f.within
     }
     # The choices come first: they win over the list, so nothing is open in between.
     assert left_list == ("automod", "exempt_channels", "6")

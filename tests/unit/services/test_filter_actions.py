@@ -68,11 +68,14 @@ async def test_nobody_is_warned_when_the_message_is_still_there(did, action):
 
 
 def test_the_sentences_say_what_the_filters_do():
-    """Every invite link counts, also one to this server; short messages are not caps."""
+    """Links to this server have a line of their own; short messages are not caps."""
     from services.automod_config import MIN_CAPS_MESSAGE_LENGTH
 
     invites, caps = message_filters.BY_KEY["invites"], message_filters.BY_KEY["caps"]
-    assert "other" not in invites.about and "other" not in filter_actions.WHY[invites.rule]
+    own = message_filters.BY_KEY["own_invites"]
+    assert "other servers" in invites.about and "this server itself" in own.about
+    assert "other" not in filter_actions.WHY[invites.rule]
+    assert AutomodPolicy().own_invites_enabled  # nothing changes until somebody chooses
     assert f"fewer than {MIN_CAPS_MESSAGE_LENGTH} letters" in caps.about
 
 

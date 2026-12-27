@@ -21,6 +21,7 @@ AUTOMOD_ENABLED = "automod_enabled"
 # a burst spread across channels evades it entirely).
 AUTOMOD_SPAM_ENABLED = "automod_spam_enabled"
 AUTOMOD_INVITES_ENABLED = "automod_invites_enabled"
+AUTOMOD_OWN_INVITES_ENABLED = "automod_own_invites_enabled"
 AUTOMOD_CAPS_ENABLED = "automod_caps_enabled"
 AUTOMOD_MENTIONS_ENABLED = "automod_mentions_enabled"
 AUTOMOD_CROSS_CHANNEL_SPAM_ENABLED = "automod_cross_channel_spam_enabled"
