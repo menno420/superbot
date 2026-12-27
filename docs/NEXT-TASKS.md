@@ -13,6 +13,8 @@ Check wallet and inventory disclosures across games, expired panels, mobile layo
 > answers (Q-0282) and the [stock-take](audits/stock-take-2026-12-24.md). Source code and merged PRs win.
 > What is true now: [`current-state.md`](current-state.md).
 
+**First · owner, 27 December.** Automatic moderation that is easy to set, with choices per channel over the server's policy, tested until it is right. Then the reply packs. See the [plan](planning/filters-per-channel-and-reply-packs-2026-12-27.md) (Q-0287).
+
 **Owner direction · 26 December.** [SuperBot Awareness](planning/superbot-awareness-2026-12-26.md) starts with command guidance and safe channel links, then setup. Limit optional external setup advice to previewed public structure and selected names. Exclude private areas.
 
 **Proposed next, after his yes · 26 December.** The [plan for the website, feature stages and AI help](planning/website-stages-ai-help-plan-2026-12-26.md) (Q-0286), 13 steps that each go live alone. Its steps 1 and 2 are the setup and command advice of Awareness, so they come first; feature cards and the changelog follow. Steps 5 and later mix with the list below.
