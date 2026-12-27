@@ -1,0 +1,1 @@
+- `codex/session-review-27` · **workflow docs** — worker paths, startup and acceptance · `docs/operations/production-deployment.md` `docs/current-state.md` `docs/AGENT_ORIENTATION.md` `docs/operations/ai-operator-handoff.md` · 2026-12-27 · in progress
