@@ -17,7 +17,7 @@ from tests.evals.paired import Arm, Gate, Reading, blind, preflight, run_live, s
 from tests.evals.paired_cases import SUITES
 from tests.evals.smoke import SMOKE_MATRIX_VERSION
 
-VERSION = "lab-2026-12-27.2"
+VERSION = "lab-2026-12-27.3"
 def candidate(provider, model, effort="default"):
     return Arm(provider, model, lab_ceiling(provider,model,256), effort)
 
@@ -239,6 +239,7 @@ def main(argv):
     parser.add_argument("--previous",type=Path)
     parser.add_argument("--live",action="store_true")
     parser.add_argument("--approve",default="")
+    parser.add_argument("--rolling-micro", type=int, default=0)
     for name,value in [("repeat",1),("seed",42),("output",256),("timeout",20),
                        ("requests",0),("micro",0),("anthropic",0),("openai",0)]:
         parser.add_argument("--"+name,type=int,default=value)
@@ -270,6 +271,12 @@ def main(argv):
             "arms":[asdict(a) for a in arms],"control":arms[0].label,"repeat":args.repeat,
             "expected":len(cases)*args.repeat*len(arms),"requests":count,"maximum_micro":maximum,
             "provider_micro":provider}
+    if args.rolling_micro:
+        if (args.matrix != "thinking" or args.profile != "grounded"
+                or not max(a.maximum for a in arms) <= args.rolling_micro <= maximum):
+            raise ValueError("invalid rolling campaign")
+        plan["unsettled_full_run_micro"] = maximum
+        maximum = plan["maximum_micro"] = provider["anthropic"] = args.rolling_micro
     print(json.dumps(plan,indent=2))
     if not args.live:
         return 0
@@ -298,6 +305,7 @@ def main(argv):
         raise ValueError("use a clean checkout and external results directory")
     gate = Gate(args.requests,args.micro,args.directory/"STOP",
                 provider_limits={"anthropic":args.anthropic,"openai":args.openai})
+    gate.rolling = bool(args.rolling_micro)
     journal = Journal(args.directory,plan,gate)
     async def execute():
         adapters = {"anthropic":AnthropicProvider,"openai":OpenAIProvider}

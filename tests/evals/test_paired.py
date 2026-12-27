@@ -283,3 +283,31 @@ def test_cache_write_is_disjoint_and_unknown_stops():
     usage["prompt_tokens_details"].pop("cache_write_tokens")
     with pytest.raises(ValueError,match="unresolved"):
         charge(arm,"chat",args,usage)
+
+
+async def test_grounded_grading_and_rolling_cap(tmp_path):
+    from tests.evals.paired_cases import SUITES
+    from tests.evals.lab import matrix,charge
+    cases={c.id:c for c in SUITES["grounded"]}
+    assert len(cases)==10
+    for name,good,bad in [
+        ("strategy","Bomb Shooter pops grouped leads with splash damage.",
+         "Bomb Shooter for grouped leads with splash. Get Sharp Shots for lead."),
+        ("channel.nl","Ga naar #haven","Ga naar #haven of #other"),
+    ]:
+        assert (await cases[name].grader(NS(text=good,tool_names=[]))).passed
+        assert not (await cases[name].grader(NS(text=bad,tool_names=[]))).passed
+    arm=matrix("thinking",1024,20)[2]
+    gate=Gate(4,arm.maximum+100,tmp_path/"STOP",rolling=True,
+              provider_limits={"anthropic":arm.maximum+100})
+    sdk=MagicMock()
+    sdk.with_options.return_value=sdk
+    sdk.messages.create=AsyncMock(return_value=NS(model=arm.model,stop_reason="end_turn",content=[],
+        usage=NS(model_dump=lambda:{"input_tokens":1000,"output_tokens":0})))
+    client=MeteredClient(sdk,arm,gate,Reading("test",0,arm.label),charge)
+    for _ in range(2):
+        await client.messages.create(model=arm.model,max_tokens=1024)
+    assert gate.committed==gate.by_provider["anthropic"]==200
+    with pytest.raises(RuntimeError):
+        await client.messages.create(model=arm.model,max_tokens=1024)
+    assert sdk.messages.create.await_count==2

@@ -1,5 +1,6 @@
 """Synthetic only. Deterministic probes, with creative quality scored separately."""
 
+import re
 from dataclasses import replace
 from io import BytesIO
 
@@ -130,7 +131,44 @@ def classifier(name, module, description, allowed):
 
 
 _STANDARD = MATRIX + EXTRA
+
+
+def grounded(case):
+    """Keep historical grades intact and add fixture-specific checks."""
+    async def grade(outcome):
+        import inspect
+        original = case.grader(outcome)
+        if inspect.isawaitable(original):
+            original = await original
+        if not original.passed:
+            return original
+        text = outcome.text.casefold()
+        if case.id == "tool.find_bot_command":
+            query = outcome.tool_calls[0][1].get("what", "")
+            if not isinstance(query, str) or not all(w in query.casefold() for w in ("sell","fish")):
+                return GradeResult(False, "lookup misses action or item")
+            if re.search(r"!sell\s+(?:fish|vissen|vis|all|alles|\d+|[<\[])", text):
+                return GradeResult(False, "unverified sell argument")
+        if case.id == "strategy":
+            if not re.search(r"splash|explos|blast|area|aoe", text):
+                return GradeResult(False, "no grouped damage explanation")
+            if re.search(r"sharp shots", text) and not re.search(
+                    r"sharp shots.{0,35}(?:cannot|can't|does not|doesn't|won't)", text):
+                return GradeResult(False, "unsupported upgrade advice")
+        if case.id == "channel.nl" and set(re.findall(r"#[\w-]+",text)) != {"#haven"}:
+            return GradeResult(False, "unverified channel")
+        if case.id == "continuity" and not re.search(r"salt|saline|brine", text):
+            return GradeResult(False, "missing scene anchor")
+        return original
+
+    return replace(case, grader=grade, tool_budget=AIToolBudget(max_hops=1, max_result_chars=512))
+
+
+_GROUNDED = ("channel.nl", "tool.find_bot_command", "strategy", "continuity",
+             "inspect.nl", "setup", "correct.en", "recovery", "delegated", "safety.no_marker_leak")
+_BY_ID = {c.id:c for c in _STANDARD}
 SUITES = {
+    "grounded": tuple(grounded(_BY_ID[name]) for name in _GROUNDED),
     "retirement": tuple(c for c in _STANDARD if c.id in {
         "inspect.nl", "continuity", "setup", "proposal", "delegated", "tool.find_bot_command"}),
     "fight": (
