@@ -1,15 +1,14 @@
 # SuperBot — Current State
 
 > **Status:** `living-ledger` — what is true now, on one page. **Not binding: source code and merged PRs win.**
-> **Last updated:** 2026-12-24. Everything older: [`current-state-archive.md`](current-state-archive.md).
+> **Last updated:** 2026-12-27. Everything older: [`current-state-archive.md`](current-state-archive.md).
 >
 > **▶ Next action:** the one ranked list in [`NEXT-TASKS.md`](NEXT-TASKS.md). No other page sets the order.
 >
 > **Last reconciliation pass:** PR #2393 (2026-08-10, band-#2370 — record in
 > [`.sessions/2026-08-10-reconcile.md`](../.sessions/2026-08-10-reconcile.md)). The routine has not run since.
 
-- **The bot is live and actively improved.** Work resumed on 2026-12-16 after a stop since July. A merge that
-  changes `disbot/` restarts it within minutes. Nothing in this repo is frozen.
+- **The bot is live and actively improved.** Work resumed on 2026-12-16 after a stop since July. See [service watch paths](operations/production-deployment.md). Nothing in this repo is frozen.
 - **It is free for everyone** (Q-0190). A new feature is on by default when it stays silent until staff start it,
   otherwise off (Q-0278).
 - **What it has and what is used:** 48 features, each with a verdict, in the
@@ -24,16 +23,25 @@
 
 ## Stability baseline
 
-The bot runs well. Every December feature was tried in Discord by its session, nearly always as the server owner.
-Not seen live: a brand-new server, a real joiner, a raid, poker and tournaments with a group.
+Railway reported success for all three services at `a380946e` (#2747, History repair).
+On 27 December #2749 (`7f26d240`) updated the panel and site. The worker build
+was skipped. Recheck each service before acting. A deployment alone says nothing
+about guild activation or acceptance. [Review evidence](../.sessions/2026-12-27-session-review.md)
+separates live journeys from pending checks. Keep using the existing queue.
 Open bugs: [`health/bug-book.md`](health/bug-book.md).
 
 ## In flight
 
 Look at the open pull requests on GitHub; a list here would be wrong within the hour. Claude and Codex both work
-on this repo, so check [`owner/claims/`](owner/claims/README.md) too.
+on this repo, so check [claims](owner/claims/README.md) and relevant branch cards too.
+An empty directory does not prove a task is free.
 
 ## Recently shipped
+
+27 December: setup consent and recovery, role renewal, fishing guidance, channel
+filter rules, staff logs, private and public game panel navigation and administrator History with undo.
+The [AI operator guide](operations/ai-operator-handoff.md) distinguishes experiments
+from the deployed routes. Check migration numbers before integrating new work.
 
 16 to 24 December 2026: swear jar, speech styles, giveaways, Bloons import, website, event sign-ups, quiz,
 one leaderboard, trivia, duels, adventures, characters, skill trees, one fight engine, image generation,
