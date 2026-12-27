@@ -109,6 +109,8 @@ class ApplySummary:
     #: Changes staged after the review was opened; still in the draft.
     waiting: int = 0
     warnings: list[str] = field(default_factory=list)
+    #: Draft retirement was unconfirmed; require a fresh review, not Retry.
+    interrupted: bool = False
 
 
 async def load_final_review(
@@ -210,7 +212,9 @@ class _DraftView(BaseView):
             summary.waiting = waiting
         self.summary = summary
         view: discord.ui.View
-        if summary.failed:
+        if summary.interrupted:
+            view = _CheckAgainView(self._author, on_back=self.on_back)
+        elif summary.failed:
             view = PartialApplyRecoveryView(
                 self._author,
                 rows=summary.unfinished,
@@ -586,7 +590,7 @@ async def _apply_rows_in_order(
     """Apply draft rows in canonical phase order, one at a time.
 
     Retire each committed version before the next dispatch. This is a separate
-    write, so warn if a subsequent review might still include the same row.
+    write, so stop if a subsequent review might still include the same row.
     """
     named = dict(zip([row.id for row in rows], texts or (), strict=False))
     summary = ApplySummary()
@@ -622,8 +626,10 @@ async def _apply_rows_in_order(
             summary.warnings.insert(
                 0,
                 f"{title} may still be prepared. Check the server and leave "
-                "that change out if already applied.",
+                "that change out if already applied. Remaining changes were not applied.",
             )
+            summary.interrupted = True
+            break
     return summary
 
 

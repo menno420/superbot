@@ -161,6 +161,37 @@ async def test_retry_excludes_committed_settings_with_sync_warnings(_draft):
 
 
 @pytest.mark.asyncio
+async def test_discard_failure_stops_dispatch_and_requires_fresh_review(_draft):
+    from views.setup.final_review import _CheckAgainView
+
+    _draft.stage(_op("set_setting", setting_name="enabled", value=True))
+    rows = list(_draft.rows)
+    view = FinalReviewView(_owner_member(), rows=rows)
+    interaction = _interaction_with_guild()
+    batch = SetupOperationBatchResult(
+        results=[
+            SetupOperationResult(
+                status="applied", operation=rows[0].op, label="bound"
+            )
+        ]
+    )
+    with (
+        patch("views.setup.final_review.apply_operations", return_value=batch) as run,
+        patch("services.setup_draft.discard", side_effect=RuntimeError),
+        patch("services.setup_session.mark_complete") as complete,
+    ):
+        await view._apply.callback(interaction)
+
+    run.assert_awaited_once()
+    complete.assert_not_awaited()
+    assert _draft.rows == rows
+    assert view.summary is not None and view.summary.interrupted
+    result = interaction.response.edit_message.await_args.kwargs
+    assert isinstance(result["view"], _CheckAgainView)
+    assert "Remaining changes were not applied" in result["embed"].fields[0].value
+
+
+@pytest.mark.asyncio
 async def test_apply_rows_in_order_dispatches_each_op_in_phase_order():
     ops = [_op("bind_channel"), _op("create_channel"), _op("set_setting")]
 
