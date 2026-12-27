@@ -31,6 +31,7 @@ from discord import Member
 
 from core.runtime import resources
 from core.runtime.component_registry import stats_block
+from utils.action_words import action_words
 from utils.ui_constants import MOD_COLOR
 
 if TYPE_CHECKING:
@@ -217,41 +218,6 @@ def render_cleanup_outcome_line(
     )
 
 
-# How a stored action reads in a member's history. ``auto_delete:<rule>`` rows are
-# removals by the bot itself.
-_ACTION_WORDS: dict[str, str] = {
-    "warn": "⚠️ Warned",
-    "timeout": "⏳ Timed out",
-    "kick": "👢 Kicked",
-    "ban": "🚫 Banned",
-    "unban": "✅ Unbanned",
-    "clearwarnings": "⬛ Warnings cleared",
-    "post_action_cleanup": "🧽 Recent messages removed",
-}
-_RULE_WORDS: dict[str, str] = {
-    "cleanup.prohibited_words": "banned word",
-    "cleanup.command_access": "command not allowed there",
-    "cleanup.command_policy": "command not allowed there",
-    "automod.spam": "spam",
-    "automod.cross_channel_spam": "spam in several channels",
-    "automod.duplicate": "repeated message",
-    "automod.invite_link": "invite link",
-    "automod.caps": "too many capitals",
-    "automod.mass_mentions": "too many mentions",
-    "chain.violation": "broke the word chain rules",
-    "counting.invalid": "wrong count",
-}
-
-
-def _action_words(action: str) -> str:
-    root, _, rule = action.partition(":")
-    if root == "auto_delete":
-        return f"🗑️ Message removed ({_RULE_WORDS.get(rule, 'automatic rule')})"
-    if root == "flag":
-        return f"🚩 Reported to staff ({_RULE_WORDS.get(rule, 'automatic rule')})"
-    return _ACTION_WORDS.get(root, root.replace("_", " ").capitalize())
-
-
 def build_mod_logs_embed(
     member: Member, logs: Sequence[dict[str, Any]]
 ) -> discord.Embed:
@@ -274,7 +240,7 @@ def build_mod_logs_embed(
         # Ten entries of at most 400 letters stay well under Discord's 6000.
         reason = str(entry["reason"] or "No reason provided")[:400]
         embed.add_field(
-            name=_action_words(entry["action"]),
+            name=" ".join(action_words(entry["action"])),
             value=f"{stamp} · by {by}\n{reason}",
             inline=False,
         )

@@ -2,6 +2,28 @@
   "news": [
     {
       "date": "2026-12-27",
+      "title": "A staff log you can read",
+      "kind": "improvement",
+      "audience": "staff",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "logging",
+        "moderation",
+        "automod"
+      ],
+      "summary": "The cards in your staff log were written for the people who build the bot. Now they say in plain words what happened, where, and who did it.",
+      "points": [
+        "Every kind of card has its own color: removed messages are orange, warnings and punishments red, lifted ones green, settings blue, roles and channels purple.",
+        "A changed setting shows what it was and what it is now, with the same names as on the website.",
+        "!automod can do more. Choose a filter to change what it does and its numbers. Leave staff alone is there too.",
+        "The filter for messages in capitals is called Caps everywhere.",
+        "Choices you made for a channel go away when you delete that channel."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Help from the owner of the bot shows in your log",
       "kind": "improvement",
       "audience": "staff",
@@ -884,21 +906,6 @@
         "settings"
       ],
       "summary": "Using a command whose feature is turned off in a channel gave two messages saying the same. Now there is one.",
-      "points": []
-    },
-    {
-      "date": "2026-12-22",
-      "title": "Readable text in every picture",
-      "kind": "fix",
-      "audience": "everyone",
-      "where": [
-        "bot"
-      ],
-      "features": [
-        "xp",
-        "welcome"
-      ],
-      "summary": "The live bot had no font, so rank, welcome and other pictures had tiny text and names with accents could turn into boxes. The bot now brings its own font.",
       "points": []
     }
   ]

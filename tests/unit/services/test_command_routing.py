@@ -471,3 +471,32 @@ async def test_a_type_decides_everything_it_says_and_leaves_the_rest():
             rows += [("channel", 999, key, on) for key, on in choices.items()]
             for key, on in choices.items():
                 assert await _on(key, *rows) is on, (channel_type.slug, key)
+
+
+async def test_choices_of_deleted_channels_go(monkeypatch):
+    """A server the bot can not see right now keeps what it has."""
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    def server(guild_id, *channels, unavailable=False):
+        return SimpleNamespace(
+            id=guild_id,
+            unavailable=unavailable,
+            channels=list(channels),
+            get_channel=lambda i: i if i in channels else None,
+        )
+
+    servers = {1: server(1, 10), 2: server(2, 20, unavailable=True), 3: server(3)}
+    places = [(1, 10), (1, 11), (2, 21), (3, 31), (4, 41)]
+    monkeypatch.setattr(
+        command_routing.db,
+        "list_places",
+        AsyncMock(return_value=[{"guild_id": g, "scope_id": s} for g, s in places]),
+    )
+    delete = AsyncMock(return_value=2)
+    monkeypatch.setattr(command_routing.db, "delete_places", delete)
+    forgot = []
+    monkeypatch.setattr(command_routing, "_forget", forgot.append)
+    assert await command_routing.forget_deleted_places(SimpleNamespace(get_guild=servers.get)) == 2
+    delete.assert_awaited_once_with(1, [11])
+    assert forgot == [1]

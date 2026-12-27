@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T17:48:10Z",
+    "generated_at": "2026-12-27T18:11:56Z",
     "build": {
-      "commit": "36e7ad41c",
-      "subject": "Docs: refresh the list of environment names",
-      "committed_at": "2026-12-27T17:48:10Z"
+      "commit": "232a4ebe8",
+      "subject": "Merge pull request #2739 from menno420/claude/website-order",
+      "committed_at": "2026-12-27T18:11:56Z"
     },
     "schema_version": 1,
     "counts": {
@@ -22,7 +22,7 @@
       "typed_settings": 136,
       "visible_subsystems": 48,
       "synonyms": 90,
-      "bot_changelog": 77
+      "bot_changelog": 78
     }
   },
   "catalogue": [
@@ -4033,6 +4033,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-27-filters-rest.md",
+      "date": "2026-12-27",
+      "title": "2026-12-27 — The rest of the automatic filters, and a staff log in plain words",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-27-filters-per-channel.md",
       "date": "2026-12-27",
       "title": "2026-12-27 — Automatic filters per channel",
@@ -4447,17 +4455,31 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-rps-variations.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 — Rock Paper Scissors in ten variations",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-27",
+      "title": "A staff log you can read",
+      "kind": "improvement",
+      "audience": "staff",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "logging",
+        "moderation",
+        "automod"
+      ],
+      "summary": "The cards in your staff log were written for the people who build the bot. Now they say in plain words what happened, where, and who did it.",
+      "points": [
+        "Every kind of card has its own color: removed messages are orange, warnings and punishments red, lifted ones green, settings blue, roles and channels purple.",
+        "A changed setting shows what it was and what it is now, with the same names as on the website.",
+        "!automod can do more. Choose a filter to change what it does and its numbers. Leave staff alone is there too.",
+        "The filter for messages in capitals is called Caps everywhere.",
+        "Choices you made for a channel go away when you delete that channel."
+      ]
+    },
     {
       "date": "2026-12-27",
       "title": "Help from the owner of the bot shows in your log",
@@ -5588,20 +5610,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-21-retest-b4-small",
-      "date": "2026-12-21",
-      "model": "opus-5",
-      "effort": "high",
-      "task_class": "runtime bugfix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-21-xp-levelup-once",
       "date": "2026-12-21",
@@ -8380,6 +8388,20 @@
       "model": "claude",
       "effort": "low",
       "task_class": "docs-only",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-27-filters-rest",
+      "date": "2026-12-27",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "feature build",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,

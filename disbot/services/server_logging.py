@@ -43,6 +43,7 @@ from typing import Any
 import discord
 
 from core.events import bus
+from services.change_words import Card, change_card, moderation_card
 from utils import db
 from utils.settings_keys import logging as _log_keys
 
@@ -480,50 +481,16 @@ async def ensure_log_channel(
 # Embed builder
 # ---------------------------------------------------------------------------
 
-# Distinct colour per action so dashboards (and human eyes) can
-# triangulate at a glance.  Unknown actions fall back to dark_grey.
-_ACTION_COLOR: dict[str, discord.Color] = {
-    "warn": discord.Color.gold(),
-    "timeout": discord.Color.orange(),
-    "kick": discord.Color.dark_orange(),
-    "ban": discord.Color.red(),
-    "unban": discord.Color.green(),
-    # Canonical token emitted by moderation_service.clear_warnings (one word,
-    # matches the historical mod_logs rows); "clear_warnings" kept as a
-    # back-compat alias for any older payloads.
-    "clearwarnings": discord.Color.blurple(),
-    "clear_warnings": discord.Color.blurple(),
-    "auto_delete": discord.Color.dark_grey(),
-    # Post-moderation message sweep (server-management PR10) — moderator-
-    # initiated, distinct from the system auto_delete tier.
-    "post_action_cleanup": discord.Color.teal(),
-}
-
-_ACTION_ICON: dict[str, str] = {
-    "warn": "⚠️",
-    "timeout": "⏳",
-    "kick": "👢",
-    "ban": "🔨",
-    "unban": "🕊️",
-    "clearwarnings": "🧹",
-    "clear_warnings": "🧹",
-    "auto_delete": "🗑️",
-    "flag": "🚩",
-    "post_action_cleanup": "🧽",
-}
-
 
 def _root_action(action: str) -> str:
     """``"auto_delete:cleanup.prohibited_words" → "auto_delete"`` etc."""
     return action.split(":", 1)[0]
 
 
-# Defensive caps so a malformed event payload cannot push the embed
-# past Discord's 25-field / 6000-char limits.  Target / Actor / Guild
-# / Reason already use 4 slots; capping extras at 6 keeps comfortable
-# headroom for future fields without re-tuning.
+# Defensive cap so a malformed event payload cannot fill a card.
 _MAX_EXTRA_FIELDS = 6
-_EXTRA_VALUE_CAP = 500
+_REASON_CAP = 1000
+_LINE_CAP = 500
 
 
 def _set_subject_author(embed: discord.Embed, user: Any) -> None:
@@ -578,6 +545,55 @@ def _resolve_subject_user(guild: discord.Guild, user_id: int | None) -> Any:
     return get_user(user_id) if get_user is not None else None
 
 
+def _card_embed(
+    card: Card, lines: Iterable[tuple[str, str]], subject: Any
+) -> discord.Embed:
+    """A card of the staff log: colored by category, one short line per fact."""
+    embed = discord.Embed(
+        title=f"{card.emoji} {card.title}"[:256],
+        description="\n".join(f"**{label}:** {text}" for label, text in lines)[:4000],
+        color=card.category.color,
+        timestamp=datetime.datetime.now(tz=datetime.timezone.utc),
+    )
+    embed.set_footer(text=card.category.name)
+    _set_subject_author(embed, subject)
+    return embed
+
+
+#: Extra facts of an event → what they are called. ``None``: for the bot, not for people.
+_EXTRA_WORDS: dict[str, str | None] = {
+    "mutation_id": None,
+    "mode": None,
+    "after_action": None,
+    "scanned": None,
+    "failed": None,
+    "channel": "Where",
+    "message": "Message",
+    "until": "Until",
+    "deleted": "Messages removed",
+}
+
+
+def _extra_lines(extras: dict[str, Any]) -> list[tuple[str, str]]:
+    lines = []
+    for key, value in extras.items():
+        label = _EXTRA_WORDS.get(key, str(key).replace("_", " ").capitalize())
+        if label is None or value is None or value == "":
+            continue
+        text = str(value)[:_LINE_CAP]
+        if key == "until":
+            try:
+                when = datetime.datetime.fromisoformat(text)
+                text = discord.utils.format_dt(when, "f")
+            except ValueError:
+                pass
+        lines.append((label[:100], text))
+    left_out = len(lines) - _MAX_EXTRA_FIELDS
+    if left_out > 0:
+        return [*lines[:_MAX_EXTRA_FIELDS], ("Left out", f"{left_out} more")]
+    return lines
+
+
 def format_log_embed(
     *,
     action: str,
@@ -588,50 +604,24 @@ def format_log_embed(
     extras: dict[str, Any] | None = None,
     subject: Any = None,
 ) -> discord.Embed:
-    """Render a moderation/cleanup payload as a Discord embed.
+    """What was done to a member or a message, as a card for staff.
 
-    Unknown actions render with the generic dark-grey style so
-    subscribers never blank-render a new moderation action type the
-    service hasn't seen.  ``extras`` is capped at
-    :data:`_MAX_EXTRA_FIELDS` slots and each value is truncated to
-    :data:`_EXTRA_VALUE_CAP` chars; if more keys are supplied, a
-    single ``"... truncated"`` field reports the count so the embed
-    stays under Discord's 25-field / 6000-char limits.  ``subject`` (the
-    resolved target member/user, when the sender could look it up) puts a
-    face in the author slot, matching the passive-event embeds.
+    The words and the color come from :mod:`services.change_words`; an action it does
+    not know keeps its own name. ``subject`` (the resolved target member/user, when the
+    sender could look it up) puts a face in the author slot.
     """
+    card = moderation_card(action)
     root = _root_action(action)
-    color = _ACTION_COLOR.get(root, discord.Color.dark_grey())
-    icon = _ACTION_ICON.get(root, "•")
-    title = f"{icon} {action}"
-    embed = discord.Embed(
-        title=title,
-        color=color,
-        timestamp=datetime.datetime.now(tz=datetime.timezone.utc),
-    )
-    _set_subject_author(embed, subject)
-    embed.add_field(name="Target", value=f"<@{target_id}> (`{target_id}`)", inline=True)
-    actor_display = f"<@{actor_id}>" if actor_id else "system"
-    embed.add_field(name="Actor", value=actor_display, inline=True)
-    embed.add_field(name="Guild", value=str(guild_id), inline=True)
+    if root == "cleanup_history":
+        lines = [("Where", f"<#{target_id}>")]
+    else:
+        # Lifting a ban asks for the number, and a name can be gone by then.
+        number = f" (`{target_id}`)" if root in ("kick", "ban", "unban") else ""
+        lines = [("Member", f"<@{target_id}>{number}")]
+    lines.append(("By", f"<@{actor_id}>" if actor_id else "SuperBot"))
     if reason:
-        embed.add_field(name="Reason", value=reason[:1000], inline=False)
-    if extras:
-        items = list(extras.items())
-        for k, v in items[:_MAX_EXTRA_FIELDS]:
-            embed.add_field(
-                name=str(k)[:256],
-                value=str(v)[:_EXTRA_VALUE_CAP],
-                inline=False,
-            )
-        if len(items) > _MAX_EXTRA_FIELDS:
-            dropped = len(items) - _MAX_EXTRA_FIELDS
-            embed.add_field(
-                name="… truncated",
-                value=f"{dropped} extra field(s) omitted to stay under embed limits.",
-                inline=False,
-            )
-    return embed
+        lines.append(("Why", reason[:_REASON_CAP]))
+    return _card_embed(card, [*lines, *_extra_lines(extras or {})], subject)
 
 
 def format_public_log_embed(
@@ -641,26 +631,15 @@ def format_public_log_embed(
     reason: str,
     subject: Any = None,
 ) -> discord.Embed:
-    """Render the **public** moderation-log embed (server-management PR10).
+    """The card for everyone: the action, the member and the reason.
 
-    Deliberately narrower than :func:`format_log_embed`: it shows the action,
-    the affected member, and the reason — but **never the acting moderator**
-    (the maintainer's choice for the public surface) nor the internal guild id.
-    The staff mod-log keeps the full record.  ``subject`` (the affected member)
-    rides the author slot for the same face-per-entry look; it is the *target*,
-    never the moderator, so the public surface still never reveals who acted.
+    **Never the acting moderator** (the maintainer's choice for the public surface).
+    The staff log keeps the full record. ``subject`` is the affected member.
     """
-    root = _root_action(action)
-    embed = discord.Embed(
-        title=f"{_ACTION_ICON.get(root, '•')} {action}",
-        color=_ACTION_COLOR.get(root, discord.Color.dark_grey()),
-        timestamp=datetime.datetime.now(tz=datetime.timezone.utc),
-    )
-    _set_subject_author(embed, subject)
-    embed.add_field(name="Member", value=f"<@{target_id}> (`{target_id}`)", inline=True)
+    lines = [("Member", f"<@{target_id}>")]
     if reason:
-        embed.add_field(name="Reason", value=reason[:1000], inline=False)
-    return embed
+        lines.append(("Why", reason[:_REASON_CAP]))
+    return _card_embed(moderation_card(action), lines, subject)
 
 
 # ---------------------------------------------------------------------------
@@ -741,53 +720,35 @@ async def log_event(
 
 def format_audit_embed(
     *,
-    mutation_id: str,
     subsystem: str,
     mutation_type: str,
     target: str,
-    scope: str,
-    guild_id: int | None,
     prev_value: str | None,
     new_value: str | None,
     actor_id: int | None,
-    actor_type: str,
     occurred_at: str,
+    guild: Any = None,
     subject: Any = None,
 ) -> discord.Embed:
-    """Render an ``audit.action_recorded`` payload as a Discord embed.
+    """A recorded change (``audit.action_recorded``) as a card for staff.
 
-    Phase 9c.1 — generic audit-trail rendering. The payload contract
-    matches what :func:`services.rollout_mutation._emit_audit_event`
-    sends; future publishers (other mutation pipelines) MUST use the
-    same field names.  ``subject`` (the resolved **actor**, when a user
-    made the change) rides the author slot for the same face-per-entry
-    look; a system/pipeline actor simply has no face.
+    ``subject`` (the resolved **actor**, when a person made the change) rides the author
+    slot; for a change the bot made by itself there is no face.
     """
-    embed = discord.Embed(
-        title=f"📋 {mutation_type}",
-        description=(
-            f"`{subsystem}` · scope `{scope}`"
-            + (f" · guild `{guild_id}`" if guild_id is not None else "")
-        ),
-        color=discord.Color.dark_teal(),
+    card = change_card(
+        subsystem=subsystem,
+        mutation_type=mutation_type,
+        target=target,
+        prev_value=prev_value,
+        new_value=new_value,
+        guild=guild,
     )
-    _set_subject_author(embed, subject)
-    embed.add_field(name="Target", value=f"`{target}`", inline=True)
-    actor_display = f"<@{actor_id}>" if actor_id else f"`{actor_type}`"
-    embed.add_field(name="Actor", value=actor_display, inline=True)
-    embed.add_field(name="Actor type", value=f"`{actor_type}`", inline=True)
-    embed.add_field(
-        name="Previous",
-        value=f"`{prev_value}`" if prev_value is not None else "*(none)*",
-        inline=True,
-    )
-    embed.add_field(
-        name="New",
-        value=f"`{new_value}`" if new_value is not None else "*(cleared)*",
-        inline=True,
-    )
-    embed.add_field(name="Mutation ID", value=f"`{mutation_id}`", inline=False)
-    embed.set_footer(text=f"Recorded at {occurred_at}")
+    by = f"<@{actor_id}>" if actor_id else "SuperBot"
+    embed = _card_embed(card, [*card.lines, ("By", by)], subject)
+    try:
+        embed.timestamp = datetime.datetime.fromisoformat(occurred_at)
+    except ValueError:
+        pass  # keeps the time of now
     return embed
 
 
@@ -876,17 +837,14 @@ async def log_audit_event(
             return False
 
     embed = format_audit_embed(
-        mutation_id=mutation_id,
         subsystem=subsystem,
         mutation_type=mutation_type,
         target=target,
-        scope=scope,
-        guild_id=guild_id,
         prev_value=prev_value,
         new_value=new_value,
         actor_id=actor_id,
-        actor_type=actor_type,
         occurred_at=occurred_at,
+        guild=guild,
         subject=_resolve_subject_user(guild, actor_id),
     )
     if not await _can_deliver(guild, channel):

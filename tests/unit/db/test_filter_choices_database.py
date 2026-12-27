@@ -72,6 +72,11 @@ async def test_choices_are_kept_and_undone(monkeypatch):
         assert await works("caps") is False
         await choose("channel", CHANNEL, undo)
         assert await works("caps") is True
+        # The channel is deleted in Discord: its choices go, those of the category stay.
+        assert await command_routing.forget_places(GUILD, [CHANNEL]) == 2
+        assert await command_routing.get_filter_rules(GUILD) == {
+            ("category", CATEGORY): {"filter:caps": False}
+        }
     finally:
         await _clear()
         await db.close()
