@@ -1,0 +1,1 @@
+- `codex/docs-reconcile-dec28` · **docs reconciliation** — Codex cloud, plans, ideas, routes, no migrations or runtime · `docs/` `.claude/CLAUDE.md` `README.md` `.sessions/` · 2026-12-28 · reviewing #2404
