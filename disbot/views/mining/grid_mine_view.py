@@ -221,7 +221,9 @@ class MineGridView(BaseView):
             self.guild_id,
             name=interaction.user.display_name,
         )
-        await safe_edit(interaction, embed=embed, view=MiningHubView())
+        await safe_edit(
+            interaction, embed=embed, view=MiningHubView(owner_id=interaction.user.id)
+        )
         self.stop()
 
     @discord.ui.button(

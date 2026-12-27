@@ -30,7 +30,7 @@ from core.runtime.persistent_views import PersistentView, register
 from services.governance_service import GovernanceContext
 from services.help_projection import HelpProjection
 from views.navigation import help_nav_attachments
-from views.private_panel import private_response, privileged
+from views.private_panel import private_destination, private_response
 
 logger = logging.getLogger("bot")
 
@@ -154,7 +154,7 @@ class HelpCategoryView(PersistentView):
         # Attach Back-to-Help on every interactive surface opened from
         # the category index so the user has a one-click return.
         _attach_back_to_help_button(sub_view)
-        if privileged(route.target):
+        if private_destination(route.target):
             await private_response(interaction, embed, sub_view)
             return
         await interaction.response.edit_message(

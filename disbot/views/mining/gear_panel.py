@@ -438,7 +438,7 @@ class MiningGearView(HubView):
             self.guild_id,
             name=getattr(self._author, "display_name", None),
         )
-        view = MiningHubView()
+        view = MiningHubView(owner_id=interaction.user.id)
         # Clear the paper-doll attachment so it does not linger on the hub.
         await interaction.response.edit_message(embed=embed, view=view, attachments=[])
         self.stop()

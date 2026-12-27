@@ -54,7 +54,7 @@ async def _open_mining_world(
 
     guild_id = interaction.guild_id
     author = interaction.user
-    mining_view = MiningHubView()
+    mining_view = MiningHubView(owner_id=interaction.user.id)
     if guild_id is None:
         # Mining is guild-only; fall back to the stateless hub embed.
         await safe_edit(

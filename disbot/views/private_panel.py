@@ -12,7 +12,7 @@ from __future__ import annotations
 import io
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from typing import Literal
+from typing import Literal, cast
 
 import discord
 from discord.ext import commands
@@ -49,26 +49,59 @@ Permission = Literal[
 ]
 
 
-def privileged(target: str | None) -> bool:
-    """Follow the same tiers as Help, including operator children of public hubs."""
+# Game progress follows the audience of the command. Do not confuse this
+# with authorization: task destinations still check visibility at click time.
+_PLAYER_PANELS = frozenset(
+    {
+        "inventory",
+        "xp",
+        "treasury",
+        "farm",
+        "fishing",
+        "mining",
+        "creature",
+        "creature_battle",
+    }
+)
+
+
+def private_destination(target: str | None) -> bool:
+    """Staff and operator destinations must never replace a channel message."""
     if not target:
         return False
     hub = get_hub(target)
     return (
-        target
-        in {
-            "inventory",
-            "xp",
-            "treasury",
-            "farm",
-            "fishing",
-            "mining",
-            "creature",
-            "creature_battle",
-        }
-        or bool(hub and hub.minimum_tier != "user")
+        bool(hub and hub.minimum_tier != "user")
         or SUBSYSTEMS.get(target, {}).get("visibility_tier", "user") != "user"
     )
+
+
+def privileged(target: str | None) -> bool:
+    """Destinations that require a fresh visibility check, regardless of audience."""
+    return target in _PLAYER_PANELS or private_destination(target)
+
+
+async def send_game_panel(
+    ctx: commands.Context,
+    build: Callable[[discord.Interaction], Awaitable[Panel]],
+) -> None:
+    """Render a player's own prefix result publicly, including any menu artwork.
+
+    As in Help, builders read metadata only. Never use this for permissioned
+    settings, exports, user preferences or another player's private lookup.
+    """
+    from cogs.help.route import HelpOpener
+
+    opener = HelpOpener.from_ctx(ctx)
+    embed, view = await build(cast(discord.Interaction, opener))
+    message = await ctx.send(
+        embed=embed,
+        view=view,
+        allowed_mentions=discord.AllowedMentions.none(),
+        **help_nav_send_kwargs(view),
+    )
+    if view is not None and hasattr(view, "message"):
+        view.message = message  # type: ignore[attr-defined]
 
 
 class PrivateLauncher(BaseView):

@@ -2425,7 +2425,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows everything you own.",
     "description": "Shows everything you own.",
-    "words": "Open your inventory privately.",
+    "words": "Show your own inventory in this channel.",
     "usage": "!inventory",
     "aliases": [
       "inv"

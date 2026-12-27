@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import discord
 import pytest
 
 from services import fishing_workflow
@@ -106,6 +107,8 @@ async def test_back_button_returns_to_the_fishing_menu():
     interaction = _interaction(7)
     interaction.guild_id = 99
     interaction.message.flags.ephemeral = True
+    interaction.response.is_done.return_value = False
+    interaction.response.edit_message.return_value.resource = MagicMock(spec=discord.Message)
     with (
         patch(
             "views.fishing.menu.fishing_workflow.get_energy",

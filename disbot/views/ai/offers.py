@@ -232,7 +232,7 @@ async def _menu(
     results = (await find_for(message, query))[:_MAX_MENUS]
     if not results:
         return None
-    if any(private_result(entry) for entry in results):
+    if any(private_result(entry, personal=True) for entry in results):
         return None, PrivateLauncher(
             message,
             search_builder(query, message.author.id, limit=_MAX_MENUS),

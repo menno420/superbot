@@ -35,7 +35,7 @@ from views.mining.main_panel import build_overview_embed
 
 # Pattern B re-export: importing this triggers @register on MiningHubView
 # so message_anchor_manager.restore_anchors() finds the class at on_ready.
-from views.private_panel import Panel, launch_private
+from views.private_panel import Panel, send_game_panel
 
 logger = logging.getLogger("bot.cogs.mining")
 
@@ -63,7 +63,7 @@ class MiningCog(commands.Cog):
             await put_above(view, embed, "mining", interaction)
             return embed, view
 
-        await launch_private(ctx, open_game, permission="member")
+        await send_game_panel(ctx, open_game)
 
     async def build_help_menu_view(
         self,
@@ -74,7 +74,7 @@ class MiningCog(commands.Cog):
         The live overview is an enrichment: navigation must not crash if its
         reads fail, so any error degrades to the stateless hub embed.
         """
-        view = MiningHubView()
+        view = MiningHubView(owner_id=interaction.user.id)
         if interaction.guild_id is None:
             return view.build_embed(), view
         try:
@@ -97,7 +97,7 @@ class MiningCog(commands.Cog):
                 interaction.user.id, ctx.guild.id
             ), MineGridView(interaction.user, ctx.guild.id)
 
-        await launch_private(ctx, build, permission="member")
+        await send_game_panel(ctx, build)
 
     @commands.command(
         name="fastmine",
@@ -185,7 +185,7 @@ class MiningCog(commands.Cog):
             view = await MiningRecipeBrowserView.create(interaction.user, ctx.guild.id)
             return embed, view
 
-        await launch_private(ctx, build, permission="member")
+        await send_game_panel(ctx, build)
 
     @commands.command(hidden=True, extras={"classification": "panel_action"})
     async def buildlist(self, ctx):
@@ -288,7 +288,7 @@ class MiningCog(commands.Cog):
             )
             return embed, view
 
-        await launch_private(ctx, build, permission="member")
+        await send_game_panel(ctx, build)
 
     @commands.command(aliases=["loadouts"])
     async def loadout(self, ctx, action: str = None, *, name: str = None):
@@ -315,7 +315,7 @@ class MiningCog(commands.Cog):
                     ),
                 ), None
 
-            await launch_private(ctx, saved, permission="member")
+            await send_game_panel(ctx, saved)
             return None
 
         if verb == "save":
@@ -363,7 +363,7 @@ class MiningCog(commands.Cog):
             view.help_nav_card = card
             return embed, view
 
-        await launch_private(ctx, build, permission="member")
+        await send_game_panel(ctx, build)
 
     @commands.command(
         name="characters",
@@ -381,7 +381,7 @@ class MiningCog(commands.Cog):
             view.help_nav_card = picture
             return embed, view
 
-        await launch_private(ctx, build, permission="member")
+        await send_game_panel(ctx, build)
 
     # ---------------------------------------------------------- world / descent
 
@@ -488,7 +488,7 @@ class MiningCog(commands.Cog):
             view = MiningMarketView(interaction.user, ctx.guild.id)
             return embed, view
 
-        await launch_private(ctx, build, permission="member")
+        await send_game_panel(ctx, build)
 
     # ---------------------------------------------------------------- vault
 
@@ -508,7 +508,7 @@ class MiningCog(commands.Cog):
             view = await MiningVaultView.create(interaction.user, ctx.guild.id)
             return embed, view
 
-        await launch_private(ctx, build, permission="member")
+        await send_game_panel(ctx, build)
 
     @commands.command(
         name="stash",
@@ -573,7 +573,7 @@ class MiningCog(commands.Cog):
             embed, view = await build_skills(interaction.user, ctx.guild.id)
             return embed, view
 
-        await launch_private(ctx, build, permission="member")
+        await send_game_panel(ctx, build)
 
     @commands.command(
         name="skill",
@@ -612,7 +612,7 @@ class MiningCog(commands.Cog):
             view = await MiningTitlesView.create(interaction.user, ctx.guild.id)
             return embed, view
 
-        await launch_private(ctx, build, permission="member")
+        await send_game_panel(ctx, build)
 
     # ----------------------------------------------------------- forge
 
@@ -632,7 +632,7 @@ class MiningCog(commands.Cog):
             view = MiningForgeView(interaction.user, ctx.guild.id)
             return embed, view
 
-        await launch_private(ctx, build, permission="member")
+        await send_game_panel(ctx, build)
 
     # ------------------------------------------------------------- home
 
@@ -652,7 +652,7 @@ class MiningCog(commands.Cog):
             view = MiningHomeView(interaction.user, ctx.guild.id)
             return embed, view
 
-        await launch_private(ctx, build, permission="member")
+        await send_game_panel(ctx, build)
 
     # ---------------------------------------------------------- workshop
 
@@ -674,7 +674,7 @@ class MiningCog(commands.Cog):
             view = MiningWorkshopHubView(interaction.user, ctx.guild.id)
             return embed, view
 
-        await launch_private(ctx, build, permission="member")
+        await send_game_panel(ctx, build)
 
     @commands.command(hidden=True, extras={"classification": "panel_action"})
     async def repair(self, ctx, *, item: str = None):
@@ -691,7 +691,7 @@ class MiningCog(commands.Cog):
                 view = await MiningWorkshopView.create(interaction.user, ctx.guild.id)
                 return embed, view
 
-            await launch_private(ctx, build, permission="member")
+            await send_game_panel(ctx, build)
             return
         item = resolve_item_name(item, equipment.MAX_DURABILITY) or item
         result = await mining_workflow.repair(ctx.author.id, ctx.guild.id, item)

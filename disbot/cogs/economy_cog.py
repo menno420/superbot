@@ -229,9 +229,9 @@ class EconomyCog(commands.Cog):
     async def work(self, ctx: commands.Context):
         """Open the job selector and earn coins + XP (1 h cooldown)."""
         from views.economy.main_panel import work_panel
-        from views.private_panel import launch_private
+        from views.private_panel import send_game_panel
 
-        await launch_private(ctx, work_panel, permission="member")
+        await send_game_panel(ctx, work_panel)
 
     # ------------------------------------------------------------------ !shop
 
@@ -248,7 +248,7 @@ class EconomyCog(commands.Cog):
     async def balance(self, ctx: commands.Context, member: discord.Member = None):
         """Show your (or another user's) current coin balance."""
         from services.member_menu import shares_wallet
-        from views.private_panel import launch_private
+        from views.private_panel import send_game_panel
 
         target = member or ctx.author
 
@@ -270,7 +270,12 @@ class EconomyCog(commands.Cog):
             )
             return embed, None
 
-        await launch_private(ctx, wallet, permission="member")
+        if target.id != ctx.author.id:
+            from views.private_panel import launch_private
+
+            await launch_private(ctx, wallet, permission="member")
+            return
+        await send_game_panel(ctx, wallet)
 
     # ------------------------------------------------------------------ !pay
 
@@ -307,7 +312,7 @@ class EconomyCog(commands.Cog):
             )
         except economy_service.InsufficientFundsError:
             await ctx.send(
-                "Not enough coins. Check your wallet privately with !balance.",
+                "Not enough coins. Use !balance to show your wallet here or /help for a private menu.",
                 delete_after=10,
             )
             return
@@ -352,9 +357,9 @@ class EconomyCog(commands.Cog):
     async def joblist(self, ctx: commands.Context):
         """Show all jobs, requirements, and your mastery for each."""
         from views.economy.main_panel import jobs_panel
-        from views.private_panel import launch_private
+        from views.private_panel import send_game_panel
 
-        await launch_private(ctx, jobs_panel, permission="member")
+        await send_game_panel(ctx, jobs_panel)
 
 
 async def setup(bot: commands.Bot):

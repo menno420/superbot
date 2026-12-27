@@ -27,7 +27,7 @@ from views.explore.world_hub import ExploreWorldHubView, build_world_hub_embed
 from views.games.hub import build_games_hub_panel
 from views.games.menu_picture import put_above
 from views.navigation import help_nav_send_kwargs
-from views.private_panel import Panel, launch_private
+from views.private_panel import Panel, send_game_panel
 
 logger = logging.getLogger("bot.cogs.games")
 
@@ -60,7 +60,7 @@ class GamesCog(commands.Cog):
             await put_above(view, embed, "world", interaction)
             return embed, view
 
-        await launch_private(ctx, open_world, permission="member")
+        await send_game_panel(ctx, open_world)
 
     @commands.command(name="worldcard", aliases=["mystats"])
     async def world_card(self, ctx: commands.Context) -> None:
@@ -77,7 +77,7 @@ class GamesCog(commands.Cog):
                 interaction.user, interaction.guild_id
             ), None
 
-        await launch_private(ctx, card, permission="member")
+        await send_game_panel(ctx, card)
 
     async def build_help_menu_view(
         self,
