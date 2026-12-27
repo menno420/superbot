@@ -280,17 +280,18 @@ through `moderation_service` (no parallel audit path).
 7. **dedicated_panel_command**: `none`.
 8. **help_menu_direct_navigation_hook**: `build_help_menu_view` (policy summary).
 9. **existing_SettingSpec_declarations**: `enabled`, `spam_enabled`,
-   `invites_enabled`, `caps_enabled`, `mentions_enabled`,
+   `invites_enabled`, `own_invites_enabled`, `caps_enabled`, `mentions_enabled`,
    `cross_channel_spam_enabled`, `duplicate_enabled`, `spam_count`,
    `spam_window_seconds`, `caps_percent`, `mentions_count`,
    `cross_channel_spam_count`, `duplicate_count`, `exempt_roles`,
-   `exempt_channels`, `skip_staff`, `spam_action`, `invites_action`, `caps_action`, `mentions_action`, `cross_channel_spam_action`, `duplicate_action` (`disbot/cogs/automod/schemas.py`). All flags default OFF;
+   `exempt_channels`, `skip_staff`, `spam_action`, `invites_action`, `caps_action`, `mentions_action`, `cross_channel_spam_action`, `duplicate_action` (`disbot/cogs/automod/schemas.py`). All flags default OFF,
+   except `own_invites_enabled`, which only says whether `invites_enabled` counts links to the server itself;
    defaults + bounds are the single source of truth in
    `disbot/services/automod_config.py`. The cross-channel-spam and
    duplicate-content rules were added 2026-07-07 (owner-raised gap: the
    original spam rule is rate-only and keyed per-channel).
 10. **existing_settings_keys**: `AUTOMOD_ENABLED`, `AUTOMOD_SPAM_ENABLED`,
-    `AUTOMOD_INVITES_ENABLED`, `AUTOMOD_CAPS_ENABLED`, `AUTOMOD_MENTIONS_ENABLED`,
+    `AUTOMOD_INVITES_ENABLED`, `AUTOMOD_OWN_INVITES_ENABLED`, `AUTOMOD_CAPS_ENABLED`, `AUTOMOD_MENTIONS_ENABLED`,
     `AUTOMOD_CROSS_CHANNEL_SPAM_ENABLED`, `AUTOMOD_DUPLICATE_ENABLED`,
     `AUTOMOD_SPAM_COUNT`, `AUTOMOD_SPAM_WINDOW_SECONDS`, `AUTOMOD_CAPS_PERCENT`,
     `AUTOMOD_MENTIONS_COUNT`, `AUTOMOD_CROSS_CHANNEL_SPAM_COUNT`,

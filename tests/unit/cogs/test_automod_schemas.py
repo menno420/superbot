@@ -54,6 +54,7 @@ _EXPECTED_DEFAULTS = {
     "enabled": automod_config.DEFAULT_ENABLED,
     "spam_enabled": automod_config.DEFAULT_SPAM_ENABLED,
     "invites_enabled": automod_config.DEFAULT_INVITES_ENABLED,
+    "own_invites_enabled": automod_config.DEFAULT_OWN_INVITES_ENABLED,
     "caps_enabled": automod_config.DEFAULT_CAPS_ENABLED,
     "mentions_enabled": automod_config.DEFAULT_MENTIONS_ENABLED,
     "cross_channel_spam_enabled": automod_config.DEFAULT_CROSS_CHANNEL_SPAM_ENABLED,
@@ -83,7 +84,8 @@ def test_every_rule_default_is_off():
     from cogs.automod.schemas import AUTOMOD_SETTINGS
 
     for spec in AUTOMOD_SETTINGS:
-        if spec.value_type is bool:
+        # Not a filter: it says what the invite filter counts, and that one is off.
+        if spec.value_type is bool and spec.name != "own_invites_enabled":
             assert spec.default is False, spec.name
 
 

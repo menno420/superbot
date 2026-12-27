@@ -86,7 +86,7 @@
   ],
   "filters": [
    {
-    "about": "Every Discord invite link, to this server too.",
+    "about": "Discord invite links to other servers.",
     "action": "warn",
     "action_setting": "invites_action",
     "emoji": "🔗",
@@ -95,7 +95,21 @@
     "name": "Invite links",
     "numbers": {},
     "on": true,
-    "setting": "invites_enabled"
+    "setting": "invites_enabled",
+    "within": null
+   },
+   {
+    "about": "An invite link to this server itself.",
+    "action": "warn",
+    "action_setting": null,
+    "emoji": "🏠",
+    "feature": "automod",
+    "key": "own_invites",
+    "name": "Links to this server",
+    "numbers": {},
+    "on": true,
+    "setting": "own_invites_enabled",
+    "within": "invites"
    },
    {
     "about": "{spam_count} or more messages in {spam_window_seconds} seconds.",
@@ -110,7 +124,8 @@
      "spam_window_seconds": 7
     },
     "on": true,
-    "setting": "spam_enabled"
+    "setting": "spam_enabled",
+    "within": null
    },
    {
     "about": "The same message {duplicate_count} times in {spam_window_seconds} seconds.",
@@ -124,7 +139,8 @@
      "duplicate_count": 3
     },
     "on": true,
-    "setting": "duplicate_enabled"
+    "setting": "duplicate_enabled",
+    "within": null
    },
    {
     "about": "{cross_channel_spam_count} or more messages in different channels in {spam_window_seconds} seconds.",
@@ -138,7 +154,8 @@
      "cross_channel_spam_count": 4
     },
     "on": false,
-    "setting": "cross_channel_spam_enabled"
+    "setting": "cross_channel_spam_enabled",
+    "within": null
    },
    {
     "about": "{mentions_count} or more mentions in one message.",
@@ -152,7 +169,8 @@
      "mentions_count": 4
     },
     "on": true,
-    "setting": "mentions_enabled"
+    "setting": "mentions_enabled",
+    "within": null
    },
    {
     "about": "{caps_percent}% or more of a message in CAPITALS. Messages with fewer than 10 letters never count.",
@@ -166,7 +184,8 @@
      "caps_percent": 70
     },
     "on": true,
-    "setting": "caps_enabled"
+    "setting": "caps_enabled",
+    "within": null
    },
    {
     "about": "Messages with a word from your list.",
@@ -178,7 +197,8 @@
     "name": "Blocked words",
     "numbers": {},
     "on": true,
-    "setting": "words_enabled"
+    "setting": "words_enabled",
+    "within": null
    },
    {
     "about": "Pictures are sent to OpenAI to be checked.",
@@ -190,7 +210,8 @@
     "name": "Pictures",
     "numbers": {},
     "on": false,
-    "setting": "enabled"
+    "setting": "enabled",
+    "within": null
    }
   ],
   "main": true,
@@ -1828,6 +1849,19 @@
     "name": "invites_enabled",
     "provenance": "legacy_kv",
     "settings_key": "automod_invites_enabled",
+    "valid": true,
+    "value": true,
+    "value_type": "bool"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "moderation.settings.configure",
+    "default": true,
+    "hint": "Whether the invite link filter also catches links to this server itself. Off lets those stay.",
+    "input_hint": "",
+    "name": "own_invites_enabled",
+    "provenance": "default",
+    "settings_key": "automod_own_invites_enabled",
     "valid": true,
     "value": true,
     "value_type": "bool"

@@ -12,6 +12,7 @@ activity because of a transient error.
 
 from __future__ import annotations
 
+import dataclasses
 import logging
 
 import discord
@@ -22,6 +23,7 @@ from services import (
     automod_service,
     filter_actions,
     message_filters,
+    own_invites,
 )
 
 logger = logging.getLogger("bot.cogs.automod.listener")
@@ -61,6 +63,12 @@ async def process_message(
         policy = await message_filters.automod_in(guild.id, message.channel, policy)
         if edited:
             policy = message_filters.without_counting(policy)
+        if (
+            policy.invites_enabled
+            and not policy.own_invites_enabled
+            and await own_invites.only_to_this_server(bot, guild.id, message.content)
+        ):
+            policy = dataclasses.replace(policy, invites_enabled=False)
         if not policy.any_rule_enabled:
             return StageResult()
         # A filter that only tells staff must not keep one that removes from working.

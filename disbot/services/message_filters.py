@@ -34,7 +34,7 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger("bot.services.message_filters")
 
-Source = Literal["channel", "skipped", "category", "server"]
+Source = Literal["channel", "skipped", "category", "server", "within"]
 
 
 @dataclass(frozen=True)
@@ -53,10 +53,14 @@ class Filter:
     numbers: tuple[str, ...] = ()
     #: Looks at more than one message, so an edit does not count for it.
     counts: bool = False
+    #: A part of this other filter: it only works where that one does, and does the same.
+    within: str = ""
 
     @property
     def action(self) -> str:
         """The setting that says what it does."""
+        if self.within:
+            return BY_KEY[self.within].action
         return self.setting.replace("_enabled", "_action")
 
 
@@ -67,8 +71,18 @@ FILTERS: tuple[Filter, ...] = (
         "invites_enabled",
         "🔗",
         "Invite links",
-        "Every Discord invite link, to this server too.",
+        "Discord invite links to other servers.",
         "automod.invite_link",
+    ),
+    Filter(
+        "own_invites",
+        "automod",
+        "own_invites_enabled",
+        "🏠",
+        "Links to this server",
+        "An invite link to this server itself.",
+        "automod.invite_link",
+        within="invites",
     ),
     Filter(
         "spam",
@@ -146,7 +160,9 @@ FILTERS: tuple[Filter, ...] = (
 )
 BY_KEY: Mapping[str, Filter] = {f.key: f for f in FILTERS}
 _AUTOMOD = tuple(f for f in FILTERS if f.feature == "automod")
-_ACTION_OF_RULE = {f.rule: f.action for f in _AUTOMOD}
+#: The ones that can catch a message by themselves.
+_RULES = tuple(f for f in _AUTOMOD if not f.within)
+_ACTION_OF_RULE = {f.rule: f.action for f in _RULES}
 
 
 @dataclass(frozen=True)
@@ -187,6 +203,13 @@ def decide(
     if above is None:
         return Decision(server_on, "server")
     return Decision(above is True, "category")
+
+
+def follow(whole: Decision, part: Decision) -> Decision:
+    """The decision for a filter that is a part of another: nothing without that one."""
+    if whole.on:
+        return part
+    return Decision(False, "skipped" if whole.source == "skipped" else "within")
 
 
 def _in(
@@ -241,14 +264,14 @@ def removing_first(policy: AutomodPolicy) -> tuple[AutomodPolicy, ...]:
     """
     told = {
         f.setting
-        for f in _AUTOMOD
+        for f in _RULES
         if getattr(policy, f.action) == "staff" and getattr(policy, f.setting)
     }
     if not told:
         return (policy,)
     removes = dataclasses.replace(policy, **dict.fromkeys(told, False))
     tells = dataclasses.replace(
-        policy, **{f.setting: False for f in _AUTOMOD if f.setting not in told}
+        policy, **{f.setting: False for f in _RULES if f.setting not in told}
     )
     return (removes, tells)
 
@@ -377,7 +400,8 @@ async def server_state(guild: Any) -> dict[str, Any]:
                 "about": f.about,
                 "on": bool(on.get(f.key, getattr(policy, f.setting, False))),
                 "action": does.get(f.key) or getattr(policy, f.action),
-                "action_setting": None if f.key == "pictures" else f.action,
+                "action_setting": None if f.key == "pictures" or f.within else f.action,
+                "within": f.within or None,
                 "numbers": {name: getattr(policy, name) for name in f.numbers},
             }
             for f in FILTERS
@@ -449,7 +473,7 @@ async def choose(
             ("automod", automod_config),
             ("image_moderation", image_moderation_config),
         ):
-            keys = [f.key for f in FILTERS if f.feature == feature]
+            keys = [f.key for f in FILTERS if f.feature == feature and not f.within]
             skipped = (await config.load_policy(guild.id)).exempt_channel_ids
             if scope_id not in skipped or not choices.keys() & set(keys):
                 continue
@@ -491,6 +515,7 @@ __all__ = [
     "automod_in",
     "choose",
     "decide",
+    "follow",
     "idle_channels",
     "pictures_work_in",
     "removing_first",

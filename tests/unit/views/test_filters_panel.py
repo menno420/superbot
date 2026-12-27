@@ -86,6 +86,18 @@ async def test_a_channel_follows_its_category(panel):
     assert "🟢 💬 **Spam**\n-# Filtered, from its category" in panel.build_embed().description
 
 
+async def test_links_to_this_server_follow_the_invite_links(panel):
+    panel.place = panel.guild.get_channel(5)  # invite links are allowed here
+    assert "Links to this server**\n-# Allowed, because invite links are allowed here" in (
+        panel.build_embed().description
+    )
+    panel.place = panel.guild.get_channel(7)
+    panel.state["choices"].append({"scope": "channel", "id": "7", "filters": {"own_invites": False}})
+    text = panel.build_embed().description
+    assert "Invite links**\n-# Filtered, like the server" in text
+    assert "Links to this server**\n-# Allowed: chosen here" in text
+
+
 async def test_nothing_looks_on_while_the_main_switch_is_off(panel):
     panel.state["main"] = False
     for place in (None, panel.guild.get_channel(7)):

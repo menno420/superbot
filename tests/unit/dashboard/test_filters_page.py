@@ -151,7 +151,8 @@ def test_the_page_decides_what_the_bot_decides(demo):  # noqa: F811
         f"const {{decide}} = require({json.dumps(str(SCRIPT))});"
         "const {filters, cases} = JSON.parse(require('fs').readFileSync(0, 'utf8'));"
         "console.log(JSON.stringify(cases.map((c) => filters.map((f) => {"
-        "const s = decide(c, c.choices, ['channel:1', 'category:2'], {...f, on: c.on[f.key]});"
+        "const all = filters.map((x) => ({...x, on: c.on[x.key]}));"
+        "const s = decide({...c, filters: all}, c.choices, ['channel:1', 'category:2'], {...f, on: c.on[f.key]});"
         "return [s.on, s.source, s.chosen]; }))));"
     )
     done = subprocess.run(  # noqa: S603
@@ -167,8 +168,8 @@ def test_the_page_decides_what_the_bot_decides(demo):  # noqa: F811
             ("channel", 1): {f"filter:{k}": v for k, v in case["choices"]["channel:1"].items()},
             ("category", 2): {f"filter:{k}": v for k, v in case["choices"]["category:2"].items()},
         }
-        for f, (on, source, chosen) in zip(message_filters.FILTERS, page, strict=True):
-            bot_says = message_filters.decide(
+        own = {
+            f.key: message_filters.decide(
                 f.key,
                 server_on=case["on"][f.key],
                 rules=rules,
@@ -176,7 +177,13 @@ def test_the_page_decides_what_the_bot_decides(demo):  # noqa: F811
                 category_id=2,
                 skipped={int(i) for i in case["skipped"].get(f.feature, ())},
             )
+            for f in message_filters.FILTERS
+        }
+        for f, (on, source, chosen) in zip(message_filters.FILTERS, page, strict=True):
+            bot_says = own[f.key]
             assert chosen == bot_says.on, (f.key, case)
+            if f.within:
+                bot_says = message_filters.follow(own[f.within], bot_says)
             if f.feature == "automod" and not case["main"]:
                 assert (on, source) == (False, "main")
             else:

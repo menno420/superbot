@@ -79,6 +79,14 @@ class FiltersPanel(HubView):
         return isinstance(self.place, discord.CategoryChannel)
 
     def _decide(self, f: Filter) -> Decision:
+        own = self._chosen(f)
+        return (
+            message_filters.follow(self._decide(BY_KEY[f.within]), own)
+            if f.within
+            else own
+        )
+
+    def _chosen(self, f: Filter) -> Decision:
         rules = {
             (c["scope"], int(c["id"])): {
                 command_routing.FILTER_PREFIX + key: on
@@ -113,6 +121,8 @@ class FiltersPanel(HubView):
             return f"{word}, like the server"
         if decision.source == "skipped":
             return "Allowed: all message filters skip this channel"
+        if decision.source == "within":
+            return f"Allowed, because {BY_KEY[f.within].name.lower()} are allowed here"
         if decision.source == "category" and not self._is_category:
             return f"{word}, from its category"
         return f"{word}: chosen here"
@@ -133,6 +143,8 @@ class FiltersPanel(HubView):
             for f in FILTERS:
                 now = self._filter(f.key)
                 on = now["on"] and not self._waits(f)
+                if f.within:
+                    on = on and self._filter(f.within)["on"]
                 does = f" · {_DOES[now['action']]}" if on else ""
                 if f.key == "words" and now["on"] and not self.state["words"]:
                     does = " · the list is still empty"
@@ -182,7 +194,9 @@ class FiltersPanel(HubView):
             for place in places:
                 kept = {*off.get(int(place), ()), *on.get(int(place), ())}
                 off.setdefault(int(place), []).extend(
-                    f.key for f in FILTERS if f.feature == feature and f.key not in kept
+                    f.key
+                    for f in FILTERS
+                    if f.feature == feature and not f.within and f.key not in kept
                 )
         lines = []
         for channel in self.guild.channels:
@@ -220,7 +234,7 @@ class FiltersPanel(HubView):
             if self.place is None:
                 own = now["on"]
             else:
-                decision = self._decide(f)
+                decision = self._chosen(f)
                 mine = "category" if self._is_category else "channel"
                 if decision.source in (mine, "skipped"):
                     own = decision.on
