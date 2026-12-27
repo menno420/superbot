@@ -17,6 +17,9 @@
 
 ## 1. The pipeline
 
+Choose the role by assignment. The names below describe earlier working arrangements.
+Follow [the current collaboration model](../collaboration-model.md) for all agents.
+
 Work moves through stages; each stage knows its role and does not try to own the others.
 
 ```text
@@ -41,9 +44,8 @@ small, clear fix can go straight to execution), but the **roles** below do not c
 | **Revision** | Independent grounded sanity check: verify against source, docs, open PRs, architecture, owner intent, and tests; list required changes, optional improvements, user decisions, live-verification needs, and unverified assumptions. | Redesign unless explicitly asked. |
 | **Codex / Opus execution** | Execute an accepted, narrow scope: verify the relevant files/docs, make the change, run the checks, open a PR. | Widen scope, or proceed when owner intent or repo state conflicts — stop and ask. |
 
-Opus is especially valuable for broad context consolidation, documentation architecture,
-final revision, and large-but-coherent refactors. Codex usually receives **narrower**,
-already-accepted scopes.
+For parallel sessions identify shared files, migration numbers, test accounts and
+review ownership in the [existing claim](claims/README.md) or PR.
 
 **Operational specs** (what each stage does, output formats, cross-cutting rules):
 [`agent-workflow-spec.md`](./agent-workflow-spec.md).
@@ -376,13 +378,14 @@ output — the split above plus the levers is the path.
   one grooming move, small fixes merged green, morning report. Promotes only
   after Stage 0 has produced several clean runs (router-granted, the Q-0048
   tier pattern).
-- **Already true today (no build needed):** Railway auto-deploys every merge
-  (`operations/production-deployment.md`), Q-0084 lets agents merge green
-  work, and `.sessions/` handoffs exist — Stage 0 is the only missing link in
-  a complete loop: *handoff → fresh session → bounded work → green merge →
-  auto-deploy → sharpened handoff*.
+- Follow the [production guide](../operations/production-deployment.md) for service-specific
+  builds and verification. An accepted merge can leave the worker unchanged.
 
 ## 12. The autonomous review/approval loop (Q-0113 / Q-0114, 2026-06-12)
+
+**Historical design.** Treat the remainder of this section as June evidence.
+For operational status verify the [workflow](../operations/ci-what-runs-where.md) and actual PR.
+The former Hermes review label was retired under Q-0197.
 
 > **Status:** the **seams** are built (this section's tools/skills exist); the
 > loop **closes** when the maintainer wires the Routine + `/fire` token

@@ -1,6 +1,6 @@
 # 2026-12-28 — SuperBot documentation catch-up
 
-> **Status:** `complete` — navigation and planning batches only. Reconciliation remains open.
+> **Status:** `complete` — one catch-up pass through the merge of #2756.
 > **Run type:** manual · owner-directed reconciliation
 > **📊 Model:** GPT-6 · docs-only
 > **📍 Venue:** cloud GitHub connector and selective scratch files, no owner device or live services.
@@ -55,12 +55,12 @@ The parser leaves many free-form answers unclassified. Read actual answers.
 ## 🛠 Friction → guard
 
 The due checker printed “not due” with latest #None in scratch. The marker checker only establishes
-internal consistency. #2404 is open, authored by the owner account in August. Loop health skipped
+internal consistency. #2404 was open at intake, authored by the owner account in August. Loop health skipped
 without gh or a token. Do not infer current credential or external executor health from that author.
 
 ## 💡 Session idea
 
-Test the source-to-dashboard status round trip. Five historical badges render as ideas.
+Test the source-to-dashboard status round trip. Five historical badges rendered as ideas before correction.
 [Evidence and proposed fixture](../docs/ideas/README.md#tooling-and-rebuild-captures).
 
 ## Follow-up verification after #2754
@@ -75,7 +75,7 @@ Test the source-to-dashboard status round trip. Five historical badges render as
   zero missing or extra numbers. The 40-issue fallback gave an August author pass and no
   scheduled-executor evidence. There is no claim of a working external executor today.
 - Verified all 919 Markdown blobs under docs and 1,162 Python blobs under disbot against
-  GitHub before final edits. The docs checker excludes the folder front page from its census.
+  GitHub before final edits. The docs checker excludes the transient claim from its census.
   Strict docs, plan homing, sector map, sector freshness, context validator and strict supersession
   passed. The plan drift scan flagged 22 possible overlaps. Nine strong matches still have distinct
   open scope: filter reply packs, named lists, original wishes and their delivery plan, parked
@@ -87,18 +87,54 @@ Test the source-to-dashboard status round trip. Five historical badges render as
   Corrected five historical badges and four missing bug summaries. The first dry comparison
   associated “counting” in a swear jar title with the separate Counting game. Naming the actual
   affected subsystems removed that false signal. Public changes are limited to generated metadata,
-  status and idea links. No bot JSON or command changes. Panel and site paths can trigger builds.
+  status and idea links. No bot JSON or command behavior changes. Panel and site paths can trigger builds.
 - Claude's [#2753](https://github.com/menno420/superbot/pull/2753) opened during review.
   Its plan reports a live expiry, protected links and code, blocked words and cleanup checks.
   The speechlock rename and image errors belong to that branch. At `dad6b106` GitHub reported
   a conflict after #2754. Keep both `2026-12-28-reconcile` and
   `2026-12-28-speechlock-and-picture-errors` exactly once, then regenerate on that branch
-  with [the existing recipe](../docs/operations/generated-data-merge-recipe.md). No edit to Claude's branch.
+  with [the existing recipe](../docs/operations/generated-data-merge-recipe.md). At `f85c1a12`
+  both rows were present once. Regenerate on any further collision. No edit to Claude’s branch.
+
+## Closeout review
+
+- [#2756 checks](https://github.com/menno420/superbot/actions/runs/52188190212) recorded
+  18,836 passes, 240 skipped, two expected failures and 49 warnings. PostgreSQL, CodeQL,
+  dashboard and site CI passed. Merge `02998c1c` sets the reviewed boundary. The next
+  trigger is at PR 2760. The scoped ledger plus current state matches 323 merges.
+  The entire archive also matches issue #2394 and a prediction of boundary #2400.
+  Keep both historical mentions out of delivery counts. Recheck the trigger after the marker lands.
+- GitHub reported #2753 at `f85c1a12` unmergeable after #2756. Both PRs touched
+  the four site and panel outputs. Refresh the branch against main and regenerate
+  from combined sources. Check the actual conflict list first.
+
+- Scanned all 1,204 main cards through #2754 using the session gate parser.
+  All 350 from 9 July onward have a terminal token. Of the 854 earlier cards,
+  726 say complete, 102 lack a recognized token, 25 are audit or reference
+  and one says completed. Preserve their original wording. None of those
+  counts establishes an active assignment.
+- All 343 telemetry IDs are unique. Eight 9 July cards lack an exact ID.
+  The row `2026-07-11-codex-prompt-refresh` has no matching card. The
+  similarly named fleet overview already has its own row. Preserve this
+  discrepancy rather than guessing attribution.
+- The wording of #2754 inadvertently used GitHub's automatic closing syntax
+  for #2404 in a negative sentence. Corrected the description, reopened
+  the issue and verified it. The [trigger](https://github.com/menno420/superbot/actions/runs/52187906185)
+  had created #2755 during that interval. Both concern one pass.
+- The generated update retains all 552 commands. Only status on 12 rows and
+  idea links on 114 rows changed in the public command records. The seven
+  Cleanup rows and five Swearjar rows reflect their open bugs. The private
+  dashboard feed includes the 43 bug records and 258 idea records. Site and
+  panel deployment and user acceptance were not inspected in this cloud review.
+- Use the existing [task routes](../docs/AGENT_ORIENTATION.md#quick-routes)
+  and [all 16 subsystem guides](../docs/subsystems/README.md#subsystem-index).
+  Keep archived sector lists out of current planning. Confirm any external
+  routine or control-panel access in its own environment.
 
 ## 📤 Run report
 
 - **Did:** documented current routes, findings and planning. **Outcome:** follow-up verification recorded above.
-- **Shipped:** #2752 navigation and #2754 planning. The current-state marker records closure after integration.
+- **Shipped:** #2752 navigation, #2754 planning and #2756 feeds. The current-state marker records closure after integration.
 - **⚑ Owner decisions needed:** sharing and paid AI scope, later list work and any enforcement changes.
 - **⚑ Owner manual steps:** none for these documentation changes.
 - **⚑ Self-initiated:** none.

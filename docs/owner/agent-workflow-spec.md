@@ -222,10 +222,11 @@ Revision cost less than ones caught at CI.
 
 ### 6.2 Target agent — always specify
 
-| Agent | Prompt character |
-|---|---|
-| **Codex** | Narrow, already-accepted scope. One clear goal. Minimal context overhead. |
-| **Opus** | Broader: context consolidation, planning, revision, or large-but-coherent refactors. Full context envelope. |
+Name the role, allowed environment, ownership and available tools.
+A planner needs design evidence, a reviewer needs the exact diff and failure
+cases, and an implementer needs scope, tests and release authority. Use the
+[shared session route](../AGENT_ORIENTATION.md#shared-session-start-and-finish)
+for any model. Only include host-specific commands that can run there.
 
 ### 6.3 Standard prompt anatomy
 
@@ -252,8 +253,8 @@ python3.10 scripts/check_quality.py --full          # CI mirror — run before p
 python3.10 scripts/check_architecture.py --mode strict
 ```
 For `disbot/*.py` edits: `python3.10 scripts/context_map.py <path>` before first edit.
-For symbol/cross-file work: `mcp__codegraph__where` / `context` / `fn_impact` before
-Grep or Read.
+When CodeGraph is present use its symbol and impact tools first. With connector-only access,
+inspect callers, tests and the pinned source directly. State which local checks require CI.
 
 **Boundaries**
 Active gates and off-limits items. One-line truth-layer reminder:
@@ -417,10 +418,10 @@ rules).
 ### 8.6 Active gates
 
 Before starting or scoping work, check:
-- **AI/BTD6** — `docs/current-state.md §Gates / blocked work`
+- **AI/BTD6** — [current gates](../current-state.md#gates) and the applicable subsystem guide
 - **Privacy/safety** — no AI action capabilities without all documented gates + a
   dedicated decision
-- **Server-management sequencing** — the status tracker owns the queue
+- **Server-management sequencing** — [NEXT-TASKS](../NEXT-TASKS.md) sets order. June trackers describe that release.
 
 If scope conflicts with an active gate, flag it and mark the blocked scope off-limits.
 Do not silently plan past a gate and discover the block mid-session.

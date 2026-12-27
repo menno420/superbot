@@ -1,14 +1,17 @@
 # SuperBot autonomous routines (the routine fleet)
 
-> **⚠ RETIRING 2026-07-17** — the saved routine/wake prompts are autonomous-apparatus scaffolding
-> being wound down for the EAP read-only cutover; the Projects will be recreated with a new routine
-> model. Reference/historical until teardown; do not arm new routines from here.
+> **Status:** `reference` — saved procedures and historical automation evidence.
+>
+> **28 December 2026.** The [GitHub trigger](https://github.com/menno420/superbot/actions/runs/52187906185)
+> created #2755 under the owner account. That verifies issue creation only.
+> Statements below about a live console executor, recurring schedules or credential
+> health describe their original June–August checks. Use [current operations](README.md)
+> and [the manual review route](#routine-superbot-docs-reconciliation).
 
-> **Status:** `living-ledger` — the durable, version-controlled home for the Claude Code
-> **Routine** prompts SuperBot runs autonomously. Routines are created/managed in the console
-> ([claude.ai/code/routines](https://claude.ai/code/routines)); these are the **source of
-> truth for their prompts** so they are reviewable and improvable in git rather than
-> pasted-and-lost. When you change a prompt here, paste it into the routine's config too.
+The July retirement notice applies to the autonomous project setup. Do not
+arm routines from this page. The saved Claude prompts were maintained here
+and separately in the [console](https://claude.ai/code/routines). Comparing
+the two requires authorized access to that environment.
 
 Companion to [`hermes-dispatch-bridge.md`](./hermes-dispatch-bridge.md) (the API/`/fire`
 mechanism + the three gates Q-0113/Q-0114/phase) and `docs/owner/ai-project-workflow.md` §12
@@ -405,7 +408,14 @@ Pull requests + Contents write for `update-branch`, and PAT attribution keeps th
 Kill switch (Q-0105): delete either workflow; both are disposable convenience guards, and "Update
 branch" / the conflict banner remain available by hand.
 
+<a id="control-plane-state"></a>
+
 ## Control-plane state (maintainer-verified) — the bits no in-repo checker can see
+
+December evidence updates the historical table below. The issue-author check
+passed for #2755. No scheduled executor appeared in the latest 40 issues.
+Current routine configuration and private database backup health were not verified.
+Do not infer either from the issue author or restore retired schedules.
 
 > **Why this exists:** the autonomous loop spans the repo **and** a Railway/console/VPS control
 > plane. `check_*` scripts only see the repo half, so maintainer-side config (secrets, routine

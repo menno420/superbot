@@ -10,6 +10,9 @@ lets you spot adjacent work and **self-direct the next session** for that area.
 > **The order of work** is only in [`NEXT-TASKS.md`](../NEXT-TASKS.md). "Next candidates" in a folio is that area's own
 > wish list.
 
+For a cross-cutting problem, start with the [platform review](../audits/platform-2026-12-28.md).
+For a named feature jump to the [subsystem index](#subsystem-index).
+
 ## Folio template (the standard shape)
 
 Each `docs/subsystems/<area>.md` should carry:
@@ -39,6 +42,14 @@ one home — vertically too.
 | BTD6 data / tools | ✅ [`btd6.md`](./btd6.md) | (see folio) |
 | Games | ✅ [`games.md`](./games.md) | (see folio) |
 | Start for new members | ✅ [`new-member-start.md`](./new-member-start.md) | (see folio) |
+| Adventure | [Adventure](adventure.md) | [Character entry](new-member-start.md) |
+| Quiz | [Quiz](quiz.md) | [Group play and recovery](games.md) |
+| Rankings | [Leaderboard](leaderboard.md) | [Member choices](../operations/member-experience.md) |
+| Events | [Sign-ups](event-signups.md) | [Giveaways](giveaways.md) |
+| Giveaways | [Giveaways](giveaways.md) | [Server management](server-management.md) |
+| Karma | [Karma](karma.md) | [Games](games.md) |
+| Swear jar | [Swear jar](swearjar.md) | [Shared matching](../planning/message-rules-words-and-styles-2026-12-27.md) |
+| Speech styles | [Speech locks](uwulock.md) | [Repost decisions](../planning/message-rules-words-and-styles-2026-12-27.md) |
 | Media / YouTube | ✅ [`media-youtube.md`](./media-youtube.md) | (see folio) |
 
 > These folios intentionally link to existing contracts, ledgers, plans, and history.
@@ -48,9 +59,9 @@ one home — vertically too.
 ## Folio coverage is intentional, not exhaustive (owner decision Q-0101, 2026-06-12)
 
 Folios exist for the **high-traffic / structurally complex** areas above — not for every
-cog. The other ~24 subsystems (economy, moderation, xp, role, inventory, counting, …) are
+cog. Other subsystems (economy, moderation, xp, role, inventory, counting, …) are
 entered through the [`repo-navigation-map.md`](../repo-navigation-map.md) **subsystem
 cheat-sheet** (cog · view package · service · DB module) + [`ownership.md`](../ownership.md).
-That gap is a **decision** (maintenance burden vs. uniformity), not an omission: 24 stub
+That gap is a **decision** (maintenance burden vs. uniformity), not an omission: empty
 folios that then rot would be worse than the cheat-sheet. Add a folio for a smaller cog only
 if it grows genuinely complex (its own view package + service + DB module + active plans).

@@ -5,8 +5,7 @@
 >
 > **▶ Next action:** the one ranked list in [`NEXT-TASKS.md`](NEXT-TASKS.md). No other page sets the order.
 >
-> **Last reconciliation pass:** PR #2393 (2026-08-10, band-#2370 — record in
-> [`.sessions/2026-08-10-reconcile.md`](../.sessions/2026-08-10-reconcile.md)). The [catch-up record](../.sessions/2026-12-28-reconcile.md) lists remaining checks. #2404 stays open.
+> **Last reconciliation pass:** PR #2756 (2026-12-28, band-#2730 — [catch-up record](../.sessions/2026-12-28-reconcile.md)). Next boundary at PR 2760.
 
 - **The bot is live and actively improved.** Work resumed on 2026-12-16 after a stop since July. See [service watch paths](operations/production-deployment.md). Nothing in this repo is frozen.
 - **It is free for everyone** (Q-0190). A new feature is on by default when it stays silent until staff start it,
@@ -39,7 +38,8 @@ An empty directory does not prove a task is free.
 ## Recently shipped
 
 - #2752 restored shared navigation and rebuilt context packs. #2754 consolidated the queue,
-  archived earlier owner decisions and recorded four open bugs. No bot behavior changed.
+  archived earlier owner decisions and recorded four open bugs. #2756 corrected five idea badges
+  and refreshed the generated feeds. No bot behavior changed.
 
 Through #2751 on main. [Platform review](audits/platform-2026-12-28.md) covers verification gaps.
 #2750 shared word matching and reposts, #2751 Pig Latin. [Known matcher regressions](health/bug-book.md)
