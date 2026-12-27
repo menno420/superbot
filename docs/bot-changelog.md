@@ -49,6 +49,18 @@ After a change run `scripts/export_dashboard_data.py`.
 
 ---
 
+## 2026-12-27 — A clearer website and control panel (improvement)
+
+> For staff · website · settings, automod, ai, moderation, help
+
+A walk through the whole site as a visitor showed what was unclear, and that is fixed.
+
+- Searching the control panel for "blocked word" now finds the filters.
+- The setup step about your staff also lets you choose what happens after too many warnings.
+- The AI setting says "The bot's usual choice" when nobody chose, and names the others in plain words.
+- Games that are still a trial say so on the Games page too.
+- Old addresses, such as /commands, lead to the pages of today.
+
 ## 2026-12-27 — Filter or allow, instead of on or off (improvement)
 
 > For staff · bot, website · automod, image_moderation, cleanup

@@ -13,7 +13,7 @@ and the build decomposition live in
 
 **What visitors see is `botsite/site/v2/`** (since 2026-12-22 the default on `/`; `/v2` is the same
 page). The first design (`botsite/site/`, design-owned files) still works: set
-`BOTSITE_FRONTEND=v1`. The server-rendered pages (`templates/`) remain as a fallback.
+`BOTSITE_FRONTEND=v1`. Only `/submit` is still a page made by the server.
 
 It is written for two people: somebody who has never seen the bot, and somebody whose server has it.
 
@@ -81,13 +81,13 @@ The **only** data file we own is `botsite/site/data.js`, and we **generate** it
 | `/`, `/v2` | The public site | `site/v2/*` |
 | `/app.js`, `/app.css` | SPA router + theme (verbatim design assets) | `site/*` |
 | `/data.js` | **The SPA data layer — generated live from `site.json` per request** | `site_data.py` |
-| `/commands` `/features` `/changelog` `/status` | **Legacy** Jinja pages — kept as a working fallback (the SPA equivalents are `/#/commands` …) | `templates/*.html` ← `site.json` |
+| `/commands` `/features` `/changelog` `/status` | Old addresses. They lead to `/#/commands` … since 2026-12-27 | `old_page` in `app.py` |
 | `/submit` | Public bug/suggestion form → `pending` intake | `botsite/submit.py` + `submit.html` |
 | `/healthz` | Liveness probe (JSON) for Railway | app constant |
 
 `app.py` stays the **single owner of routing**. The SPA's own nav uses in-page hash
-routes (`#/commands`, …), so visitors land on `/` and never hit the legacy path
-routes; those remain wired for old bookmarks / no-JS fallback.
+routes (`#/commands`, …), so visitors land on `/`. The old path routes only pass old
+bookmarks and search results on.
 
 ## Data flow — one pipeline, no drift
 

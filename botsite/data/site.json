@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T15:03:53Z",
+    "generated_at": "2026-12-27T15:17:07Z",
     "build": {
-      "commit": "38665bb40",
-      "subject": "Close the session card with what the owner's try showed",
-      "committed_at": "2026-12-27T15:03:53Z"
+      "commit": "405457bc3",
+      "subject": "Merge pull request #2732 from menno420/claude/filters-fine-tune",
+      "committed_at": "2026-12-27T15:17:07Z"
     }
   },
   "counts": {
@@ -761,7 +761,7 @@
     {
       "key": "automod",
       "display_name": "Automatic filters",
-      "description": "Removes spam, invite links, shouting in capitals and mass pings.",
+      "description": "Removes spam, invite links, blocked words, capitals and mass pings. You choose where.",
       "emoji": "🛡️",
       "category": "moderation",
       "tags": [
@@ -774,7 +774,7 @@
       "section": "server",
       "stage": "",
       "why_trial": "",
-      "words": "automod spam invite links capitals mass pings filter reclame blokkeren",
+      "words": "automod spam invite links capitals mass pings blocked words filter reclame blokkeren",
       "parts": [],
       "badges": [
         "moderation"
@@ -17833,6 +17833,30 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-27",
+      "title": "A clearer website and control panel",
+      "kind": "improvement",
+      "audience": "staff",
+      "where": [
+        "website"
+      ],
+      "features": [
+        "settings",
+        "automod",
+        "ai",
+        "moderation",
+        "help"
+      ],
+      "summary": "A walk through the whole site as a visitor showed what was unclear, and that is fixed.",
+      "points": [
+        "Searching the control panel for \"blocked word\" now finds the filters.",
+        "The setup step about your staff also lets you choose what happens after too many warnings.",
+        "The AI setting says \"The bot's usual choice\" when nobody chose, and names the others in plain words.",
+        "Games that are still a trial say so on the Games page too.",
+        "Old addresses, such as /commands, lead to the pages of today."
+      ]
+    },
     {
       "date": "2026-12-27",
       "title": "Filter or allow, instead of on or off",

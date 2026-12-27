@@ -121,9 +121,9 @@
     },
     {
      "command": "automod",
-     "does": "Shows which filters are on: spam, invite links, capitals, mass pings.",
+     "does": "Shows which filters work in each channel, and lets you change them.",
      "example": "!automod",
-     "see": "A list of filters with their limits. You change them in !settings.",
+     "see": "Every filter, and where it works. Pick a channel and a filter to change it there.",
      "words": "spam ads advertising links invite caps shouting flood ping filter automatic stop"
     },
     {
