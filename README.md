@@ -4,8 +4,8 @@
 
 SuperBot is a Discord bot: moderation, logging, tickets, roles, XP and economy, games (mining,
 fishing, blackjack, word chain and more), Bloons TD 6 help, an AI assistant and small community
-features. **It is live and actively improved.** Every merge that touches `disbot/` restarts the
-running bot.
+features. **It is live and actively improved.** See [deployment checks](docs/operations/production-deployment.md)
+for the paths that can restart the worker and how to verify the running revision.
 
 ## Where to look
 
@@ -31,4 +31,5 @@ python3.10 scripts/check_quality.py --full
 python3.10 scripts/check_architecture.py --mode strict
 ```
 
-Both checks must exit 0 before a pull request can merge.
+Use both for runtime changes. CI can skip heavy checks for Markdown and documentation.
+Adding session telemetry currently runs the full suite.
