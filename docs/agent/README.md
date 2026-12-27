@@ -4,7 +4,8 @@
 > See also: `docs/AGENT_ORIENTATION.md` § "Editing the agent context system".
 
 This directory holds the **SuperBot Context Compiler** — a repo-native tool that
-generates deterministic, task-specific context packs for Claude sessions.  It is
+generates dated, task-specific context packs for contributors. The stamp records the build day.
+It cannot establish that the gates or examples still match production.  It is
 not a replacement for the canonical docs; it is an orientation layer that points
 agents at the right canonical docs faster.
 

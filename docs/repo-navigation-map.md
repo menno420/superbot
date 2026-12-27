@@ -19,6 +19,17 @@
 
 ---
 
+## Find the right record
+
+| Question | Home | Check before writing |
+|---|---|---|
+| What runs and what comes next? | [State](current-state.md) · [Queue](NEXT-TASKS.md) | Verify merge, deployment, activation and owner acceptance separately |
+| Who owns a feature? | [Subsystems](subsystems/README.md) · [Ownership](ownership.md) | Follow the write path to its service and storage |
+| What did the owner decide? | [Owner](owner/README.md) | Search by Q-number and check for a later answer |
+| Where does a proposal belong? | [Ideas](ideas/README.md) → [Plans](planning/README.md) | Preserve the promotion gate and link the existing plan |
+| What failed? | [Operations](operations/README.md) · [Audits](audits/README.md) | Record reproduction and the missing check |
+| How do I update a context pack? | [Manifest and generator](agent/README.md) | Change the source and rebuild |
+
 ## Top-level tree
 
 ```

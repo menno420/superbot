@@ -1,7 +1,8 @@
 <!-- READ_FIRST_START -->
 ## Working agreement (read first — this is the point)
 
-Full model + the planner-agent side: **`docs/collaboration-model.md`** (binding).
+Shared start, verification and closeout across hosts: [agent orientation](../docs/AGENT_ORIENTATION.md#shared-session-start-and-finish).
+Full collaboration model: **`docs/collaboration-model.md`** (binding).
 The short version that governs how you work:
 
 - **The goal comes first.** The maintainer designs and visualizes; you build. He
@@ -379,12 +380,9 @@ is **per-file**. Full convention: `docs/owner/ai-project-workflow.md` §9.
   can't fill it, Q-0164). **The full step-by-step procedure** (reconcile · disposition open PRs · plan
   the band · reset the `Last reconciliation pass` marker) **lives in the routine's saved prompt,
   `docs/operations/autonomous-routines.md`** — *thin-pointer convention (the procedures-to-skills plan):
-  the rule stays here, the runbook lives there.* It is **run automatically by the docs-reconciliation
-  routine** — `scripts/check_reconciliation_due.py` flags when due, and
-  `.github/workflows/reconciliation-trigger.yml` opens the `reconcile` issue at the boundary that fires
-  it.
-  **A manually-started session does NOT run the reconciliation pass — the routines always do it
-  automatically; only run it in a manual session if the owner explicitly asks (owner directive
+  the rule stays here, the runbook lives there.* The historical automation was issue-triggered — `scripts/check_reconciliation_due.py` flags when due, and
+  `.github/workflows/reconciliation-trigger.yml` opens the `reconcile` issue at the boundary. An open issue proves neither execution nor completion.
+  **Only run reconciliation in a manual session if the owner explicitly asks (owner directive
   Q-0124, 2026-06-13).** The SessionStart `Recon: DUE` banner is a signal for the routine, not an
   instruction to a human-started session — a manual session should pursue the work it was started
   for (e.g. "continue where PR #N ended" = continue *that PR's* lane), not divert into a docs pass.

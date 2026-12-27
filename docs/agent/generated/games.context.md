@@ -1,7 +1,7 @@
 # Agent Context Pack — Games
 
 > **Status:** `reference` — generated orientation aid (NOT source of truth).
-> Generated: 2026-06-10 · Subsystem key: `games`
+> Generated: 2026-12-28 · Subsystem key: `games`
 
 > **NOT SOURCE OF TRUTH.** This file is generated from `docs/agent/index.yml`.
 > Canonical docs listed under *Binding docs* always win over this pack.
@@ -20,10 +20,14 @@
 
 ## Reference docs (consult on demand)
 
+- docs/subsystems/quiz.md
 - docs/archive/games-actionability-roadmap.md
 
 ## Likely source areas
 
+- disbot/cogs/adventure_cog.py
+- disbot/cogs/quiz_cog.py
+- disbot/services/quiz_service.py
 - disbot/cogs/games_cog.py
 - disbot/cogs/blackjack/
 - disbot/cogs/blackjack_cog.py
@@ -50,12 +54,12 @@ These systems already exist — duplicating them is the main source of
 architectural drift in this repo.
 
 - A Redis-backed game-state store — ADR-001 (no Redis) + ADR-002 (in-memory accepted)
-- Any promise of restart-safe game state — ADR-002 is binding
+- A blanket restart guarantee across games — check the individual recovery path
 - Economy side-effects outside the disbot/services/economy_service.py seam
 
 ## Active gates
 
-- Game state is intentionally not restart-safe (ADR-002). Accepted behavior — not a proposal target.
+- ADR-002 covers transient play. Interrupted quizzes cancel. Adventures can resume from stored state. Test each independently.
 
 ## Verification commands
 

@@ -14,6 +14,9 @@ for the paths that can restart the worker and how to verify the running revision
 | **What is next for the bot**, and what waits on the owner | [`docs/NEXT-TASKS.md`](docs/NEXT-TASKS.md) |
 | **What is true right now** | [`docs/current-state.md`](docs/current-state.md) |
 | **How a feature works** | [`docs/subsystems/`](docs/subsystems/README.md): one page per area. All commands: [`docs/help-command-surface-map.md`](docs/help-command-surface-map.md) |
+| Plans, uncommitted ideas or a past decision | [Plan index](docs/planning/README.md) · [Ideas](docs/ideas/README.md) · [Owner records](docs/owner/README.md) |
+| Run a service or investigate a failure | [Operations](docs/operations/README.md) · [Bug book](docs/health/bug-book.md) |
+| Evidence behind an old claim | [Audits](docs/audits/README.md) · [Archive](docs/archive/README.md) |
 | **What the last sessions did** | [`.sessions/`](.sessions/README.md): one file per session, newest date last |
 | **Where a file belongs** | [`docs/repo-navigation-map.md`](docs/repo-navigation-map.md) |
 | **Another project of the same owner** | [the estate index](https://github.com/menno420/fleet-manager/blob/main/docs/ESTATE.md) in `fleet-manager`: every repository, one line each |

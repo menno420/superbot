@@ -1,14 +1,17 @@
 # Active-work claims — one file per claim
 
-> **⚠ RETIRING 2026-07-17** — the lane-claim apparatus is autonomous-coordination scaffolding
-> being wound down for the EAP read-only cutover; the Projects will be recreated with a new
-> coordination model. Still functional until teardown; do not build new tooling on it.
-
 > **Status:** `living-ledger` — the parallel-agent claim mechanism. Not a roadmap, not a
 > tracker of merged work (that's `docs/current-state.md`). Source + merged PRs win.
 > Owner decisions Q-0126 (claim-before-start) · **Q-0195 (one-file-per-claim, 2026-06-22)**.
 
 ## What this is
+
+The July retirement notice concerned the EAP cutover. The live repository still
+uses Q-0126 and Q-0195. Check this directory **and** open PRs before editing.
+The remote scan below covers only two branch prefixes. Check Codex and other
+branches separately, especially for shared migrations, generated exports and
+telemetry. With connector access, read branch claims and PR file lists directly.
+Record any blind spot. A missing result cannot guarantee exclusive ownership.
 
 A lightweight **claim ledger** so parallel agent sessions don't duplicate each other's work.
 The maintainer runs several Claude Code sessions at once; two of them picking up the same task
@@ -37,7 +40,7 @@ the exact append point the split removed.
    **In a known-parallel wave, add `--remote`** — it also reads claim files pushed on
    un-merged sibling branches (`origin/claude/*` / `origin/bot/*`), so a sibling's born-red
    first push is visible *before its PR exists*; and re-run the scan **once more right after
-   your own claim push** (if both lanes do this, the second pusher always sees the first —
+   your own claim push** (if both lanes do this, covered branches can see each other —
    the cheap mitigation for the simultaneous-start race).
 2. **Create one claim file** named for your branch — `<branch-with-slashes-as-__>.md` — containing
    a single bullet line in the format:
@@ -48,7 +51,7 @@ the exact append point the split removed.
    ledger (`docs/current-state.md`) — there is no "recently cleared" list to maintain.
 
 A claim is a soft signal, not a lock — stale files are fine to prune when you see them
-(Q-0166 drift-on-sight). The docs-reconciliation pass GC-sweeps any orphan whose branch/PR already
-merged (`scripts/check_stale_claims.py`), so the directory never accumulates.
+(Q-0166 drift-on-sight). During reconciliation use `scripts/check_stale_claims.py` with history
+and verify a branch has merged or ended before pruning its claim.
 
 Keep each file short. This is a whiteboard, not an audit trail.

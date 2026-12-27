@@ -1,5 +1,9 @@
 # Fleet centralization plan — `fleet-manager` as the single source of truth
 
+> **Status:** `historical` — SUPERSEDED. See the [archive routing](../README.md#fleet-handoffs) for the transferred records.
+
+Original handoff, preserved as dated evidence
+
 > **→ SUPERSEDED 2026-07-14 (ORDER 005; fm central-docs plan §1 Self-application / Slice 0
 > item 9):** the living central-docs plan is now **fleet-manager
 > [`docs/planning/2026-07-14-central-docs-plan.md`](https://github.com/menno420/fleet-manager/blob/main/docs/planning/2026-07-14-central-docs-plan.md)**

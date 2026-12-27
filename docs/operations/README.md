@@ -7,6 +7,8 @@
 
 | You want | Page |
 |---|---|
+| Member journeys, visibility and supervised tests | [Member experience](member-experience.md) |
+| Usage coverage and missing counts | [Usage meter](usage-meter.md) |
 | AI access, routing, provider privacy and verification | [AI operator handoff](ai-operator-handoff.md) |
 | The live bot: deploy, restart, logs | [`production-deployment.md`](production-deployment.md) |
 | The public bot site's deploy | [`botsite-deploy.md`](botsite-deploy.md) |
