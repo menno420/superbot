@@ -167,6 +167,7 @@ async def _post(
     file: discord.File | None = None,
     *,
     delete_after: float | None = None,
+    view: discord.ui.View | None = None,
 ) -> bool:
     """Send ``embed`` (plus optional ``file``) — fail-safe (logs, never raises).
 
@@ -175,11 +176,13 @@ async def _post(
     it.  Only ``None`` is passed to ``send`` when unset so the call shape is
     unchanged for every existing config.
     """
+    extra: dict[str, Any] = {}
+    if file is not None:
+        extra["file"] = file
+    if view is not None:
+        extra["view"] = view
     try:
-        if file is not None:
-            await channel.send(embed=embed, file=file, delete_after=delete_after)
-        else:
-            await channel.send(embed=embed, delete_after=delete_after)
+        await channel.send(embed=embed, delete_after=delete_after, **extra)
     except discord.Forbidden:
         logger.warning("welcome: missing send permission in greeting channel")
         return False
@@ -234,22 +237,11 @@ async def _grant_entry_role(member: discord.Member, role_id: int) -> None:
 
     from services import role_automation
 
-    assignment = role_automation.Assignment(
-        member_id=member.id,
-        member_display=member.display_name,
-        add_role_id=role.id,
-        add_role_name=role.name,
-        remove_role_ids=(),
-        remove_role_names=(),
-        reason="Welcome entry role (granted on join)",
-        days_in_guild=0,
-    )
     try:
-        await role_automation.apply(
-            member.guild,
-            (assignment,),
-            actor_id=None,
-            actor_type="system",
+        await role_automation.give_role(
+            member,
+            role,
+            "Welcome entry role (granted on join)",
         )
     except Exception:  # noqa: BLE001 — a role-grant fault must not crash the join
         logger.exception(
@@ -273,8 +265,15 @@ async def _emit_greeted(member: discord.Member) -> None:
         logger.exception("welcome: member_greeted emit failed")
 
 
-async def handle_member_join(member: discord.Member) -> None:
+async def handle_member_join(
+    member: discord.Member,
+    *,
+    view: discord.ui.View | None = None,
+) -> None:
     """Greet a joining member + grant the entry role, per the guild policy.
+
+    *view* goes under the greeting in the channel: the button of the start for new
+    members, when a server has that on.
 
     Fully fail-safe: a fault loading the policy, granting the role, posting the
     channel greeting, or sending the optional DM greeting is logged and
@@ -327,6 +326,7 @@ async def handle_member_join(member: discord.Member) -> None:
                 embed,
                 file,
                 delete_after=policy.greeting_delete_after,
+                view=view,
             ):
                 await _emit_greeted(member)
 

@@ -38,6 +38,7 @@ one home — vertically too.
 | Settings / bindings / provisioning | ✅ [`settings-bindings-provisioning.md`](./settings-bindings-provisioning.md) | (see folio) |
 | BTD6 data / tools | ✅ [`btd6.md`](./btd6.md) | (see folio) |
 | Games | ✅ [`games.md`](./games.md) | (see folio) |
+| Start for new members | ✅ [`new-member-start.md`](./new-member-start.md) | (see folio) |
 | Media / YouTube | ✅ [`media-youtube.md`](./media-youtube.md) | (see folio) |
 
 > These folios intentionally link to existing contracts, ledgers, plans, and history.

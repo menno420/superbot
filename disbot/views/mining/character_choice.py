@@ -2,6 +2,9 @@
 
 The look at one character is the member's real card as that character, so it shows
 what the choice changes. Nothing is chosen or paid before the green button.
+
+The start for new members uses the same two screens with ``starting``: staying who
+you are is a choice there, and choosing opens the server (``adventurer_start``).
 """
 
 from __future__ import annotations
@@ -11,7 +14,7 @@ import io
 import discord
 
 from core.runtime.interaction_helpers import safe_defer, safe_edit
-from services import character_service
+from services import adventurer_start, character_service
 from services.adventure.heroes import HEROES, SPECIALS
 from utils.character_card import render_lineup
 from utils.characters import CHARACTERS, STATS, Character
@@ -20,6 +23,7 @@ from views.base import HubView
 
 _LINEUP = "characters.png"
 _CARD = "character.png"
+_START_TIMEOUT = 14 * 60  # a private message can be edited for fifteen minutes
 
 
 def _file(png: bytes | None, name: str, embed: discord.Embed) -> discord.File | None:
@@ -60,11 +64,18 @@ def about(character: Character) -> str:
 async def build_choice(
     author: discord.Member | discord.User,
     guild_id: int,
+    *,
+    starting: bool = False,
 ) -> tuple[discord.Embed, CharacterChoiceView, discord.File | None]:
     sheet = await character_service.sheet(guild_id, author.id)
     lines = [
         f"You are the {sheet.character.emoji} **{sheet.character.label}**.",
         "Press a character to see yourself as that one.",
+        *(
+            ["Want to stay who you are? Press your own character, then **Stay**."]
+            if starting
+            else []
+        ),
         "",
         "Everybody can master every stat; a character decides where you start and "
         "what you learn fastest.",
@@ -85,7 +96,12 @@ async def build_choice(
         description="\n".join(lines),
         color=MINING_COLOR,
     )
-    view = CharacterChoiceView(author, guild_id, sheet.character.key)
+    view = CharacterChoiceView(
+        author,
+        guild_id,
+        sheet.character.key,
+        starting=starting,
+    )
     return embed, view, _file(render_lineup(), _LINEUP, embed)
 
 
@@ -93,11 +109,13 @@ async def open_choice(
     interaction: discord.Interaction,
     author: discord.Member | discord.User,
     guild_id: int,
+    *,
+    starting: bool = False,
 ) -> bool:
     """Show everybody in this message; ``False`` when Discord refused."""
     if not await safe_defer(interaction):
         return False
-    embed, view, picture = await build_choice(author, guild_id)
+    embed, view, picture = await build_choice(author, guild_id, starting=starting)
     await _show(interaction, embed, view, picture)
     return True
 
@@ -132,7 +150,13 @@ class _Look(discord.ui.Button):
         if not await safe_defer(interaction):
             return
         view: CharacterChoiceView | CharacterLookView = self.view  # type: ignore[assignment]
-        await _look(interaction, view._author, view.guild_id, self.character)
+        await _look(
+            interaction,
+            view._author,
+            view.guild_id,
+            self.character,
+            starting=view.starting,
+        )
         view.stop()
 
 
@@ -144,6 +168,7 @@ async def _look(
     *,
     note: str = "",
     ok: bool | None = None,
+    starting: bool = False,
 ) -> None:
     from views.mining.character_panel import build_character_doll
 
@@ -158,7 +183,7 @@ async def _look(
     await _show(
         interaction,
         embed,
-        CharacterLookView(author, guild_id, sheet, character),
+        CharacterLookView(author, guild_id, sheet, character, starting=starting),
         _file(png, _CARD, embed),
     )
 
@@ -173,9 +198,16 @@ class CharacterChoiceView(HubView):
         author: discord.Member | discord.User,
         guild_id: int,
         current: str,
+        *,
+        starting: bool = False,
     ) -> None:
+        self.STANDARD_NAV = not starting  # a newcomer has no menus to go back to
         super().__init__(author)
         self.guild_id = guild_id
+        self.starting = starting
+        if starting:
+            self.timeout = _START_TIMEOUT
+            self.remove_item(self.back_btn)
         for character in CHARACTERS.values():
             self.add_item(_Look(character, is_you=character.key == current))
 
@@ -203,9 +235,13 @@ class CharacterLookView(HubView):
         guild_id: int,
         sheet: character_service.Sheet,
         character: Character,
+        *,
+        starting: bool = False,
     ) -> None:
+        self.STANDARD_NAV = not starting
         super().__init__(author)
         self.guild_id = guild_id
+        self.starting = starting
         self.character = character
         self.seen = sheet.changes
         is_you = character.key == sheet.character.key
@@ -216,6 +252,12 @@ class CharacterLookView(HubView):
             else f"Become the {character.label} ({price})"
         )
         self.become_btn.disabled = is_you
+        if starting:
+            self.timeout = _START_TIMEOUT
+            self.become_btn.disabled = False
+            self.back_btn.label = "↩ All characters"
+            if is_you:
+                self.become_btn.label = f"Stay the {character.label}"
         for other in CHARACTERS.values():
             if other.key != character.key:
                 self.add_item(_Look(other, is_you=other.key == sheet.character.key))
@@ -229,6 +271,9 @@ class CharacterLookView(HubView):
         if not await safe_defer(interaction) or self.is_finished():
             return
         self.stop()  # no wait since the look: two presses, one choice
+        if self.starting:
+            await self._begin(interaction)
+            return
         result = await character_service.choose(
             self.guild_id,
             self._author.id,
@@ -244,6 +289,29 @@ class CharacterLookView(HubView):
             ok=result.ok,
         )
 
+    async def _begin(self, interaction: discord.Interaction) -> None:
+        """Choose at the start; what comes back is the last screen, without buttons."""
+        if not isinstance(interaction.user, discord.Member):
+            return
+        result = await adventurer_start.begin(
+            interaction.user,
+            self.character.key,
+            seen=self.seen,
+        )
+        if not result.ok:
+            await _look(
+                interaction,
+                self._author,
+                self.guild_id,
+                self.character,
+                note=f"❌ {result.message}",
+                ok=False,
+                starting=True,
+            )
+            return
+        embed = discord.Embed(description=result.message, color=SUCCESS_COLOR)
+        await _show(interaction, embed, discord.ui.View(), None)
+
     @discord.ui.button(
         label="↩ My character",
         style=discord.ButtonStyle.secondary,
@@ -254,6 +322,15 @@ class CharacterLookView(HubView):
         interaction: discord.Interaction,
         _: discord.ui.Button,
     ) -> None:
+        if self.starting:
+            if await open_choice(
+                interaction,
+                self._author,
+                self.guild_id,
+                starting=True,
+            ):
+                self.stop()
+            return
         await _to_card(interaction, self)
 
 

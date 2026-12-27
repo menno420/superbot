@@ -19,7 +19,7 @@ moved to [`docs/archive/planning/`](../archive/planning/README.md), never delete
 | [adventure-engine-plan-2026-12-24](adventure-engine-plan-2026-12-24.md) | phases 1 and 2 built, except 2c (it directs); later phases wait for his yes |
 | [characters-and-skills-plan-2026-12-24](characters-and-skills-plan-2026-12-24.md) | built except staffs, bows and robes |
 | [cards-and-ai-controls-plan-2026-12-24](cards-and-ai-controls-plan-2026-12-24.md) | not built; member cards, own backgrounds, an AI that knows the bot |
-| [superbot-server-plan-2026-12-25](superbot-server-plan-2026-12-25.md) | SuperBot's own server: the Channels page is built; the start for new members is item 1 |
+| [superbot-server-plan-2026-12-25](superbot-server-plan-2026-12-25.md) | SuperBot's own server: the Channels page and the start for new members are built; quests are next (item 1) |
 | [owner-wishes-2026-12-25](owner-wishes-2026-12-25.md) | the owner's ten wishes, his rules, and what was found; item 0 of the list |
 | [wishes-plan-2026-12-25](wishes-plan-2026-12-25.md) | the ranked plan for those wishes: what is built, what is cut, his choices, the hosting list; the detailed [designs](wishes-designs-2026-12-25/posts-on-a-schedule.md) sit next to it |
 | [setup-wizard-restructure-plan-2026-06-24](setup-wizard-restructure-plan-2026-06-24.md) | the old advanced route is left; do it after the new-server test |

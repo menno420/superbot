@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T02:28:43Z",
+    "generated_at": "2026-12-27T03:54:40Z",
     "build": {
-      "commit": "d9924d52",
-      "subject": "Start the session card for opening the control panel",
-      "committed_at": "2026-12-27T02:28:43Z"
+      "commit": "209493eb7",
+      "subject": "Regenerate the site and news data",
+      "committed_at": "2026-12-27T03:54:40Z"
     },
     "schema_version": 1,
     "counts": {
@@ -16,13 +16,13 @@
       "updates": 60,
       "env_vars": 49,
       "cogs": 60,
-      "commands": 551,
+      "commands": 552,
       "setting_keys": 147,
       "setting_domains": 26,
       "typed_settings": 125,
       "visible_subsystems": 48,
       "synonyms": 90,
-      "bot_changelog": 67
+      "bot_changelog": 68
     }
   },
   "catalogue": [
@@ -3985,6 +3985,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-27-community-direction.md",
+      "date": "2026-12-27",
+      "title": "2026-12-27 — Community direction and handoff",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-26-whats-new.md",
       "date": "2026-12-26",
       "title": "2026-12-26 — What's new in Discord",
@@ -4447,17 +4455,23 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-member-card.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 — the member card",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-27",
+      "title": "A start for new members",
+      "kind": "feature",
+      "audience": "staff",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "welcome"
+      ],
+      "summary": "You can welcome newcomers with one button, Begin your adventure. They choose a character, which only they can see, and get a role that opens the channels you picked. Set it up with !startsetup, or from !welcome: a preview shows every change first, and one button puts everything back. It is off until you confirm.",
+      "points": []
+    },
     {
       "date": "2026-12-27",
       "title": "The control panel is open",
@@ -5420,34 +5434,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-17-paragon-degree-v58",
-      "date": "2026-12-17",
-      "model": "opus-5",
-      "effort": "medium",
-      "task_class": "runtime bugfix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-17-prohibited-words-v2",
-      "date": "2026-12-17",
-      "model": "opus-5",
-      "effort": "low",
-      "task_class": "runtime bugfix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-19-friendlier-ai-persona",
       "date": "2026-12-19",
@@ -7577,6 +7563,20 @@
       }
     },
     {
+      "session": "2026-12-25-adventurer-start",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
       "session": "2026-12-25-channels-page",
       "date": "2026-12-25",
       "model": "opus-5.6",
@@ -8173,6 +8173,20 @@
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-27-community-direction",
+      "date": "2026-12-27",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "kernel/architecture design",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
         "checker_findings": null,
         "merged_pr": null,
         "reverted_within_window": null
@@ -16428,6 +16442,18 @@
       "subsystem": "welcome",
       "is_cog": true,
       "commands": [
+        {
+          "name": "startsetup",
+          "type": "prefix",
+          "is_group": false,
+          "parent": null,
+          "access": "administrator",
+          "aliases": [],
+          "brief": "Set up the start for new members: a button, a character and a role.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
         {
           "name": "welcome",
           "type": "prefix",
