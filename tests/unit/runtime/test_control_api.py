@@ -1441,3 +1441,104 @@ async def test_the_word_list_from_the_website(monkeypatch, status, body, called)
     )
     assert resp.status == status
     assert calls == ([called] if called else [])
+
+
+# ---------------------------------------------------------------------------
+# The bot's owner in a server that others run (Q-0212, Q-0227)
+# ---------------------------------------------------------------------------
+
+BOT_OWNER = 555_000_111
+
+
+@pytest.fixture
+def owner(monkeypatch):
+    import config
+
+    monkeypatch.setenv("CONTROL_API_TOKEN", TOKEN)
+    monkeypatch.setattr(config, "BOT_OWNER_USER_ID", BOT_OWNER)
+    monkeypatch.setattr(config, "EXTRA_OWNER_USER_IDS", frozenset())
+    told = AsyncMock(return_value=True)
+    monkeypatch.setattr("services.server_logging.tell_staff_of_bot_owner", told)
+    monkeypatch.setattr("services.feature_switch.switch", AsyncMock(return_value=""))
+    return told
+
+
+def _servers():
+    """One the owner helps in, one they administer, one they are not in."""
+    helped = _guild(1, 9, name="Helped", members={BOT_OWNER: _member(BOT_OWNER), 7: _member(7)})
+    own = _guild(
+        2, BOT_OWNER, name="Own", members={BOT_OWNER: _member(BOT_OWNER, administrator=True)}
+    )
+    guilds = {1: helped, 2: own, 3: _guild(3, 9, name="Unknown")}
+    bot = _bot(guilds=guilds)
+    bot.guilds = list(guilds.values())
+    return bot
+
+
+async def _list(user_id, headers=None):
+    resp = await control_api._servers_handler(
+        _request(
+            headers=_auth() if headers is None else headers,
+            query={"user_id": str(user_id)},
+            bot=_servers(),
+        )
+    )
+    return resp.status, json.loads(resp.text)
+
+
+async def test_only_the_bots_owner_gets_the_servers_of_others(owner):
+    status, body = await _list(BOT_OWNER)
+    assert (status, body["servers"]) == (200, [{"id": "1", "name": "Helped"}])
+    assert (await _list(7))[1]["servers"] == []
+    assert (await _list(BOT_OWNER, headers={}))[0] == 401
+
+
+def test_the_owner_may_change_a_server_and_a_member_may_not(owner):
+    bot = _servers()
+    mine = control_api.resolve_authority(bot, 1, BOT_OWNER)
+    assert (mine["is_admin"], mine["as_bot_owner"], mine["is_owner"]) == (True, True, False)
+    other = control_api.resolve_authority(bot, 1, 7)
+    assert (other["is_admin"], other["as_bot_owner"]) == (False, False)
+    assert control_api.resolve_authority(bot, 2, BOT_OWNER)["as_bot_owner"] is False
+    assert not control_api.resolve_authority(bot, 3, BOT_OWNER)["member_found"]
+
+
+async def _switch_in(guild_id, user_id):
+    handler = control_api._told("/control/feature", control_api._feature_switch_handler)
+    body = {"guild_id": guild_id, "user_id": user_id, "feature": "swearjar", "enabled": True}
+    app = {}
+    request = _request(headers=_auth(), body=body, bot=_servers())
+    request.__setitem__.side_effect = app.__setitem__
+    request.get.side_effect = app.get
+    return (await handler(request)).status
+
+
+async def test_what_the_owner_changes_elsewhere_is_never_silent(owner):
+    assert await _switch_in(1, BOT_OWNER) == 200
+    (guild, member, what), _ = owner.await_args
+    assert (guild.id, member.id, what) == (1, BOT_OWNER, "Swear jar, now on")
+    owner.reset_mock()
+    assert await _switch_in(2, BOT_OWNER) == 200  # an own server: like any administrator
+    assert await _switch_in(1, 7) == 403
+    assert await _switch_in(3, BOT_OWNER) == 403  # not a member there
+    owner.assert_not_awaited()
+
+
+async def test_a_log_that_fails_does_not_undo_the_change(owner):
+    owner.side_effect = RuntimeError("no log")
+    assert await _switch_in(1, BOT_OWNER) == 200
+
+
+@pytest.mark.parametrize(
+    ("path", "body", "said"),
+    [
+        ("/control/settings", {"subsystem": "automod", "name": "spam_count", "value": "6"}, "Automatic filters: spam count, now 6"),
+        ("/control/channel", {"subsystem": "welcome", "name": "channel", "value": "42"}, "Welcome: channel, now <#42>"),
+        ("/control/channel", {"subsystem": "welcome", "name": "channel", "value": ""}, "Welcome: channel, now nothing"),
+        ("/control/filters/place", {"scope_type": "channel", "scope_id": "42"}, "which filters work in <#42>"),
+        ("/control/filters/words", {"add": "x"}, "the list of blocked words"),
+        ("/control/help/home", {}, "the Help menu"),
+    ],
+)
+def test_the_log_says_it_in_plain_words(path, body, said):
+    assert control_api._what_changed(path, body) == said

@@ -10157,3 +10157,17 @@ document only: building starts after his yes. Limits, model and cost of the AI o
 - **One switch:** when something is switched on and misses a channel, switch it on, say what is missing and offer Fix it. "Yes".
 
 **What it means here.** The plan is `docs/planning/filters-per-channel-and-reply-packs-2026-12-27.md`.
+
+### Q-0288 — The bot's owner sees every server they are in on the website too (2026-12-27)
+
+**Status:** Answered (owner, in chat).
+
+- **His words:** "is it possible that I can see all the servers the bot is in on the website so I can manage which features are
+  active etc." and, on roles and channels in servers where he lacks the rights: "I'd like to keep this feature. even on the website".
+- **Step 1, built:** Q-0212 and Q-0227 count for the website. Servers where he is a member and not an administrator are listed
+  apart, with every page. What he changes there gets a line in that server's log for staff.
+- **Step 2, agreed as a next step, not built:** a page to create, rename and delete roles and channels. A picture first; deleting
+  asks again.
+
+**What it means here.** `/control/servers`, `_is_admin` and `_told` in `disbot/control_api.py`. A server he is not a member of
+does not show.

@@ -2,6 +2,21 @@
   "news": [
     {
       "date": "2026-12-27",
+      "title": "Help from the owner of the bot shows in your log",
+      "kind": "improvement",
+      "audience": "staff",
+      "where": [
+        "bot",
+        "website"
+      ],
+      "features": [
+        "settings"
+      ],
+      "summary": "The owner of SuperBot can help you set the bot up, in a server they are a member of. They could do that in Discord already; now it works on the website too. Every change they make there gets a line in your log for staff, if you have one, so you can see it and change it back.",
+      "points": []
+    },
+    {
+      "date": "2026-12-27",
       "title": "Let people share the link to your own server",
       "kind": "feature",
       "audience": "staff",
@@ -884,20 +899,6 @@
         "welcome"
       ],
       "summary": "The live bot had no font, so rank, welcome and other pictures had tiny text and names with accents could turn into boxes. The bot now brings its own font.",
-      "points": []
-    },
-    {
-      "date": "2026-12-22",
-      "title": "Turning a feature off in a channel now works",
-      "kind": "fix",
-      "audience": "staff",
-      "where": [
-        "bot"
-      ],
-      "features": [
-        "settings"
-      ],
-      "summary": "!setupadvanced → Features per channel saved your choice, but commands kept working. Now a feature that is off somewhere says so, names the channels where it does work, and disappears from Help there. Help, Settings and automatic protection always keep working.",
       "points": []
     }
   ]

@@ -34,6 +34,8 @@ def bot(monkeypatch, demo):  # noqa: F811
     sent = []
 
     async def get(path, params=None):
+        if path == "/control/servers":  # this person does not own the bot
+            return 200, {"ok": True, "servers": []}
         assert path == "/control/routing/places"
         return 200, {"ok": True, **demo["places"]}
 

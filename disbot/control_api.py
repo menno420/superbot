@@ -37,6 +37,7 @@ Endpoints:
 * ``GET  /control/routing/places``       — every channel with its choices, and the ready-made types.
 * ``POST /control/routing/place``        — front ``command_routing.set_place`` (admin-gated here).
 * ``GET  /control/filters``              — the automatic filters: the server, every channel, the words.
+* ``GET /control/servers``               — where the bot's owner helps without being an administrator.
 * ``POST /control/filters/place``        — front ``message_filters.choose`` (admin-gated here).
 * ``POST /control/filters/words``        — front ``prohibited_words_service`` (admin-gated here).
 * ``POST /control/ai/place``             — front ``ai_policy_mutation.set_channel_policy`` / ``set_category_policy``.
@@ -52,6 +53,7 @@ map), so it is intentionally absent until that overlay lands.
 
 from __future__ import annotations
 
+import asyncio
 import hmac
 import json
 import logging
@@ -75,6 +77,8 @@ logger = logging.getLogger("bot.control_api")
 # ---------------------------------------------------------------------------
 
 _WRITE_LIMIT_MAX = 60
+#: How long a saved change may wait for the line in the server's log.
+_LOG_SECONDS = 4.0
 _WRITE_LIMIT_WINDOW = 60.0
 
 
@@ -202,15 +206,17 @@ def resolve_authority(bot: Any, guild_id: int, user_id: int) -> dict[str, Any]:
             "tier": None,
         }
     tier = get_member_visibility_tier(member, guild.owner_id)
+    as_bot_owner = _as_bot_owner(member)
     return {
         "guild_id": guild_id,
         "user_id": user_id,
         "guild_found": True,
         "guild_name": guild.name,
         "member_found": True,
-        "tier": tier,
-        "is_admin": bool(member.guild_permissions.administrator),
+        "tier": "owner" if as_bot_owner else tier,
+        "is_admin": _is_admin(member),
         "is_owner": member.id == guild.owner_id,
+        "as_bot_owner": as_bot_owner,
     }
 
 
@@ -300,6 +306,7 @@ async def _authed_write_context(
         raise _ControlError(403, f"user {user_id} is not a member of guild {guild_id}")
     if not _write_limiter.allow(f"{guild.id}:{member.id}"):
         raise _ControlError(429, "rate limit exceeded — too many control-API writes")
+    request["write"] = (guild, member, body)
     return guild, member, body
 
 
@@ -315,9 +322,103 @@ def _seam_error_or_500(exc: Exception, context: str) -> web.Response:
 
 
 def _is_admin(member: Any) -> bool:
-    """True when ``member`` holds Discord's administrator permission."""
+    """True for an administrator, and for the bot's owner in any server they are in."""
+    from core.runtime.permission_checks import member_has_admin_or_owner
+
+    return member_has_admin_or_owner(member)
+
+
+def _as_bot_owner(member: Any) -> bool:
+    """Whether *member* may change this server only because they own the bot (Q-0212)."""
+    from config import is_platform_owner
+
     perms = getattr(member, "guild_permissions", None)
-    return bool(getattr(perms, "administrator", False))
+    return is_platform_owner(member.id) and not getattr(perms, "administrator", False)
+
+
+def _what_changed(path: str, body: dict[str, Any]) -> str:
+    """One change of the website in a few plain words, for the staff of a server."""
+    from utils.feature_cards import feature_name
+
+    key = str(body.get("subsystem") or body.get("feature") or "")
+    feature = feature_name(key) or key.replace("_", " ")
+    if path in ("/control/settings", "/control/channel"):
+        name = str(body.get("name") or "").replace("_", " ")
+        value = str(body.get("value") or "nothing")
+        if path == "/control/channel" and value.isdigit():
+            value = f"<#{value}>"
+        return f"{feature}: {name}, now {value[:200]}"
+    if path == "/control/feature":
+        return f"{feature}, now {'on' if body.get('enabled') else 'off'}"
+    place = str(body.get("scope_id") or "")
+    if place.isdigit() and body.get("scope_type") in ("channel", "category"):
+        what = {
+            "/control/filters/place": "which filters work",
+            "/control/ai/place": "where the AI answers",
+        }.get(path, "which features work")
+        return f"{what} in <#{place}>"
+    return {
+        "/control/filters/words": "the list of blocked words",
+        "/control/routing": "where commands work",
+    }.get(path, "the Help menu" if "/help/" in path else "a setting")
+
+
+def _told(path: str, handler: Any) -> Any:
+    """*handler*, and a line in the server's log when the bot's owner changed something.
+
+    The owner decided that what they do in somebody else's server is never silent
+    (Q-0227). A log that fails or is not there does not undo a saved change.
+    """
+
+    async def run(request: web.Request) -> web.Response:
+        response: web.Response = await handler(request)
+        who = request.get("write")
+        if response.status == 200 and who is not None and _as_bot_owner(who[1]):
+            from services import server_logging
+
+            guild, member, body = who
+            try:
+                await asyncio.wait_for(
+                    server_logging.tell_staff_of_bot_owner(
+                        guild,
+                        member,
+                        _what_changed(path, body),
+                        # Switching the log off is a change too.
+                        even_if_off="logging"
+                        in (body.get("subsystem"), body.get("feature")),
+                    ),
+                    _LOG_SECONDS,
+                )
+            except Exception:  # noqa: BLE001 — the change itself is saved
+                logger.warning("control_api: owner change not logged", exc_info=True)
+        return response
+
+    return run
+
+
+async def _servers_handler(request: web.Request) -> web.Response:
+    """``GET /control/servers?user_id=`` → the servers only the bot's owner may change.
+
+    Where the owner is a member without being an administrator. For anybody else the list
+    is empty: Discord told the website already which servers they administer.
+    """
+    from config import is_platform_owner
+    from core.runtime.guild_resources import resolve_member
+
+    if not is_authorized(request.headers.get("Authorization"), control_token()):
+        return _unauthorized()
+    try:
+        user_id = int(request.query["user_id"])
+    except (KeyError, ValueError):
+        return _json_response({"error": "user_id is required"}, status=400)
+    found = []
+    if is_platform_owner(user_id):
+        for guild in request.app["bot"].guilds:
+            member = resolve_member(guild, user_id)
+            if member is not None and _as_bot_owner(member):
+                found.append({"id": str(guild.id), "name": guild.name})
+    found.sort(key=lambda g: g["name"].lower())
+    return _json_response({"ok": True, "servers": found})
 
 
 # ---------------------------------------------------------------------------
@@ -1354,6 +1455,7 @@ def register_control_routes(app: web.Application, bot: Any) -> bool:
     app.router.add_get("/control/ping", _ping_handler)
     app.router.add_get("/control/authority", _authority_handler)
     # Phase E read endpoints (current state — so the editors stop writing blind).
+    app.router.add_get("/control/servers", _servers_handler)
     app.router.add_get("/control/settings/current", _settings_current_handler)
     app.router.add_get("/control/help/overlay", _help_overlay_get_handler)
     app.router.add_get("/control/help/catalogue", _help_catalogue_handler)
@@ -1362,17 +1464,21 @@ def register_control_routes(app: web.Application, bot: Any) -> bool:
     app.router.add_get("/control/filters", _filters_get_handler)
     # Manifest spine PR3 — the typed command/panel manifests (global, token-only).
     app.router.add_get("/control/manifest", _manifest_handler)
-    app.router.add_post("/control/settings", _settings_set_handler)
-    app.router.add_post("/control/channel", _channel_set_handler)
-    app.router.add_post("/control/help/overlay", _help_overlay_handler)
-    app.router.add_post("/control/help/home", _help_home_handler)
-    app.router.add_post("/control/help/reset", _help_reset_handler)
-    app.router.add_post("/control/routing", _routing_set_handler)
-    app.router.add_post("/control/feature", _feature_switch_handler)
-    app.router.add_post("/control/routing/place", _routing_place_handler)
-    app.router.add_post("/control/filters/place", _filters_place_handler)
-    app.router.add_post("/control/filters/words", _filters_words_handler)
-    app.router.add_post("/control/ai/place", _ai_place_handler)
+
+    def _post(path: str, handler: Any) -> None:
+        app.router.add_post(path, _told(path, handler))
+
+    _post("/control/settings", _settings_set_handler)
+    _post("/control/channel", _channel_set_handler)
+    _post("/control/help/overlay", _help_overlay_handler)
+    _post("/control/help/home", _help_home_handler)
+    _post("/control/help/reset", _help_reset_handler)
+    _post("/control/routing", _routing_set_handler)
+    _post("/control/feature", _feature_switch_handler)
+    _post("/control/routing/place", _routing_place_handler)
+    _post("/control/filters/place", _filters_place_handler)
+    _post("/control/filters/words", _filters_words_handler)
+    _post("/control/ai/place", _ai_place_handler)
     logger.info(
         "control_api: enabled — ping, authority, manifest + reads "
         "(settings/current, help/overlay, help/catalogue, routing, places) + writes "
