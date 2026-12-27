@@ -146,10 +146,14 @@ class OpenAIProvider:
                 model=model,
             ) as hop_usage:
                 if transport and transport.responses:
-                    raw = await billing.submit(hop, client.responses.create, _responses_args(kwargs))
+                    raw = await billing.submit(
+                        hop, client.responses.create, _responses_args(kwargs)
+                    )
                     response = _as_chat(raw)
                 else:
-                    response = await billing.submit(hop, client.chat.completions.create, kwargs)
+                    response = await billing.submit(
+                        hop, client.chat.completions.create, kwargs
+                    )
                 usage = getattr(response, "usage", None)
                 # OpenAI counts the cached part inside ``prompt_tokens``.
                 cached = token_count(
@@ -174,7 +178,10 @@ class OpenAIProvider:
             message = _message_of(response)
             tool_calls = getattr(message, "tool_calls", None) if message else None
 
-            if request.context.task in (AITask.IMAGE_FIGHT_CHECK, AITask.PORTRAIT_CHECK):
+            if request.context.task in (
+                AITask.IMAGE_FIGHT_CHECK,
+                AITask.PORTRAIT_CHECK,
+            ):
                 choices = getattr(response, "choices", None)
                 if (
                     not choices
@@ -183,7 +190,9 @@ class OpenAIProvider:
                     or getattr(message, "refusal", None)
                     or tool_calls
                 ):
-                    raise ModelPolicyError("openai: refused or ambiguous classifier turn")
+                    raise ModelPolicyError(
+                        "openai: refused or ambiguous classifier turn"
+                    )
             if transport:
                 if not transport.responses and getattr(
                     response.choices[0] if message else None, "finish_reason", None

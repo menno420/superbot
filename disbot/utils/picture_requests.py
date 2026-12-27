@@ -45,4 +45,8 @@ def picture_blocked(text: str) -> bool:
 
 def asks_for_picture(text: str) -> bool:
     """True for "make a picture of a cat", False for "how do I make a picture of it"."""
-    return bool(_ASKS.search(text)) and not _ABOUT.search(text) and not picture_blocked(text)
+    return (
+        bool(_ASKS.search(text))
+        and not _ABOUT.search(text)
+        and not picture_blocked(text)
+    )

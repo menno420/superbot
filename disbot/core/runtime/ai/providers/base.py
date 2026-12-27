@@ -73,7 +73,9 @@ def record_tokens(
             detail = getattr(reported, "prompt_tokens_details", None)
             observed.cached = meter.quantity(getattr(detail, "cached_tokens", None))
             if model.startswith("gpt-6"):
-                observed.written = meter.quantity(getattr(detail, "cache_write_tokens", None))
+                observed.written = meter.quantity(
+                    getattr(detail, "cache_write_tokens", None)
+                )
             if (
                 observed.input_total is not None
                 and observed.cached is not None

@@ -318,7 +318,9 @@ def _extract_text(blocks: list[Any]) -> str | None:
     return text or None
 
 
-def _validate_calls(calls: list[Any], tools: list[dict[str, Any]], seen: set[str]) -> None:
+def _validate_calls(
+    calls: list[Any], tools: list[dict[str, Any]], seen: set[str]
+) -> None:
     """Validate the entire batch before executing any calls."""
     offered = {spec["name"]: spec["input_schema"] for spec in tools}
     for call in calls:
@@ -327,7 +329,11 @@ def _validate_calls(calls: list[Any], tools: list[dict[str, Any]], seen: set[str
         args = getattr(call, "input", None)
         if not isinstance(key, str) or not key or key in seen:
             raise ModelPolicyError("anthropic: invalid tool id")
-        if not isinstance(name, str) or name not in offered or not isinstance(args, dict):
+        if (
+            not isinstance(name, str)
+            or name not in offered
+            or not isinstance(args, dict)
+        ):
             raise ModelPolicyError("anthropic: invalid tool call")
         if not set(offered[name].get("required", ())).issubset(args):
             raise ModelPolicyError("anthropic: missing arguments")

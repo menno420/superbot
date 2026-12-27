@@ -88,7 +88,9 @@ async def reserve(attempt: Attempt) -> bool:
             int(owed),
         )
         if row["source"] == "anthropic":
-            room = min(room, row["remaining"] - row["external_hold"] - int(owed) - 15_000_000)
+            room = min(
+                room, row["remaining"] - row["external_hold"] - int(owed) - 15_000_000
+            )
         if attempt.bound > room:
             return False
         return bool(
