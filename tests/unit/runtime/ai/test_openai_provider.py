@@ -198,3 +198,31 @@ def test_invalid_or_duplicate_batch_rejected(arguments):
     tools = [{"function":{"name":"read","parameters":{"required":["n"]}}}]
     with pytest.raises(ModelPolicyError):
         _validate_turn(NS(), [call, call], tools, set())
+
+
+
+@pytest.mark.asyncio
+async def test_luna_chat_disables_reasoning_and_storage():
+    client = MagicMock()
+    client.with_options.return_value = client
+    response = _response('{"ok":true}')
+    response.choices[0].message.refusal = None
+    response.choices[0].message.tool_calls = []
+    client.chat.completions.create = AsyncMock(return_value=response)
+    await OpenAIProvider(client=client).execute(_make_request(),model="gpt-6-luna")
+    sent = client.chat.completions.create.await_args.kwargs
+    assert sent["reasoning_effort"] == "none"
+    assert sent["store"] is False
+    assert sent["max_completion_tokens"] == 1500
+
+
+@pytest.mark.asyncio
+async def test_responses_refusal_and_incomplete_never_dispatch():
+    from types import SimpleNamespace as NS
+    from core.runtime.ai.routing import ModelPolicyError
+    client = MagicMock()
+    client.with_options.return_value = client
+    msg = NS(type="message",content=[NS(type="refusal")])
+    client.responses.create = AsyncMock(return_value=NS(status="completed",output=[msg]))
+    with pytest.raises(ModelPolicyError):
+        await OpenAIProvider(client=client).execute(_make_request(),model="gpt-6.2-sol")
