@@ -312,7 +312,7 @@ class EconomyCog(commands.Cog):
             )
         except economy_service.InsufficientFundsError:
             await ctx.send(
-                "Not enough coins. Check your wallet privately with !balance.",
+                "Not enough coins. Use !balance to show your wallet here or /help for a private menu.",
                 delete_after=10,
             )
             return
