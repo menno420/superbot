@@ -43,6 +43,7 @@ if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
 
     from services.welcome_config import WelcomePolicy
+    from services.welcome_setup import WelcomeChoice
 
 logger = logging.getLogger(__name__)
 
@@ -868,8 +869,6 @@ class GreetMembersStep(_StepView):
         self.preview: WelcomePolicy | None = None
         self.channel_name: str | None = None
         self.role_name: str | None = None
-        self.already_on = False
-        self.says_goodbye = False
         super().__init__(flow)
 
     def build_items(self) -> None:
@@ -894,14 +893,14 @@ class GreetMembersStep(_StepView):
         guild = self.flow.guild
         policy = await load_policy(guild.id)
         channel = guild.get_channel(policy.channel_id) if policy.channel_id else None
+        self.channel_id = self.channel_name = None
+        self.entry_role_id = self.role_name = None
         if (
             isinstance(channel, discord.TextChannel)
             and channel.permissions_for(self.flow.author).view_channel is True
         ):
             self.channel_id = channel.id
             self.channel_name = channel.name
-        self.already_on = policy.greet_on_join and self.channel_id is not None
-        self.says_goodbye = policy.leave_enabled
         if policy.entry_role_id:
             from core.runtime.guild_resources import resolve_role
 
@@ -911,26 +910,38 @@ class GreetMembersStep(_StepView):
         self.refresh_items()
         self.preview = policy
 
+    def _choice(self) -> WelcomeChoice | None:
+        from services.welcome_setup import WelcomeChoice
+
+        if self.preview is None or self.channel_id is None:
+            return None
+        return WelcomeChoice(
+            self.preview,
+            self.channel_id,
+            self.channel_name,
+            self.entry_role_id,
+            self.role_name,
+        )
+
     def render(self) -> discord.Embed:
+        choice = self._choice()
+        description = "Pick a channel for welcome messages and an optional newcomer role."
+        if choice is not None:
+            if choice.changes():
+                description = (
+                    "**Preview only.** Review these choices, then press "
+                    "**Save & continue** to enable greetings."
+                )
+            else:
+                description = "These are your saved greetings. Test with a new join."
+            if choice.policy.leave_enabled:
+                description += "\nThe goodbye setting is also on for this destination."
+            problem = choice.problem(self.flow.guild, self.flow.author)
+            if problem:
+                description += f"\n\n**Needs attention** · {problem}"
         embed = discord.Embed(
             title=f"👋 {self.title}",
-            description=(
-                "Send a friendly message when someone joins, and (if you like) "
-                "give every newcomer a role automatically.\n\n"
-                "Pick a channel for the welcome message below, then press "
-                "**Save & continue**."
-                + (
-                    "\n\nThe same channel also gets a short goodbye when someone "
-                    "leaves. You can switch that off in `!settings` → Welcome."
-                    if self.says_goodbye
-                    else ""
-                )
-                + (
-                    "\n\nGreetings are already on. Below is how they are set up now."
-                    if self.already_on
-                    else ""
-                )
-            ),
+            description=description,
             color=discord.Color.blurple(),
         )
         if self.preview is None:
@@ -959,13 +970,12 @@ class GreetMembersStep(_StepView):
             return
         if not await safe_defer(interaction):
             return
-        from services.welcome_setup import WelcomeChoice
-
+        choice = self._choice()
         guild = self.flow.guild
         if (
             interaction.guild is not guild
             or interaction.user.id != self.flow.author.id
-            or self.preview is None
+            or choice is None
         ):
             await safe_followup(
                 interaction,
@@ -973,27 +983,20 @@ class GreetMembersStep(_StepView):
                 ephemeral=True,
             )
             return
-        if not self.preview.enabled and self.preview.dm_enabled:
+        if not choice.policy.enabled and choice.policy.dm_enabled:
             await safe_followup(
                 interaction,
                 "This would restart direct messages. Review `!settings` → Welcome first.",
                 ephemeral=True,
             )
             return
-        choice = WelcomeChoice(
-            self.preview,
-            self.channel_id,
-            self.channel_name,
-            self.entry_role_id,
-            self.role_name,
-        )
         problem = await choice.save(guild, interaction.user.id)
         if problem:
             await safe_followup(interaction, problem, ephemeral=True)
             return
-        line = f"Greetings on, posting in <#{choice.channel_id}>"
+        line = f"Greetings enabled in <#{choice.channel_id}> · test with a new join"
         if choice.role_id is not None:
-            line += f" · newcomers get <@&{choice.role_id}>"
+            line += f" · newcomer role <@&{choice.role_id}>"
         await self.complete(interaction, line)
 
 

@@ -392,6 +392,22 @@ async def _pick(case, role=False):
 
 
 @pytest.mark.asyncio
+async def test_greet_distinguishes_saved_destination_from_pending_pick(greetings):
+    case = greetings
+    case.policy = WelcomePolicy(channel_id=601, leave_enabled=True)
+    await case.step.load_saved()
+    assert "saved greetings" in case.step.render().description
+    await _pick(case)
+    preview = case.step.render()
+    assert "Preview only" in preview.description and "goodbye" in preview.description
+    assert "777" in preview.fields[-2].value
+    assert case.policy.channel_id == 601 and not case.writes
+    case.channel.permissions_for.side_effect = lambda _: es.discord.Permissions.none()
+    assert "Needs attention" in case.step.render().description
+    assert not case.writes
+
+
+@pytest.mark.asyncio
 async def test_greet_applies_welcome_settings_and_advances(greetings):
     case = greetings
     await _pick(case, role=True)
@@ -399,6 +415,7 @@ async def test_greet_applies_welcome_settings_and_advances(greetings):
     assert case.writes == ["channel", "entry_role", "join_enabled", "enabled"]
     assert case.step.flow.index == 2
     assert "777" in case.step.flow.applied[0]
+    assert "test with a new join" in case.step.flow.applied[0]
     assert case.policy.greet_on_join and case.policy.channel_id == 777
     assert case.policy.assigns_entry_role and case.policy.entry_role_id == 321
 
