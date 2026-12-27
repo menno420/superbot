@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import random
 import os
 import secrets
 import time
@@ -22,6 +23,13 @@ class Arm:
     model: str
     # Verified worst-case micro-USD per submission, including the final tool-free hop.
     maximum: int
+    effort: str = 'default'
+    output: int = 256
+    timeout: int = 20
+
+    @property
+    def label(self):
+        return f'{self.model}/{self.effort}/{self.output}/{self.timeout}'
 
 
 @dataclass
@@ -33,23 +41,35 @@ class Gate:
     committed: int = 0
     halted: bool = False
 
-    def admit(self, bound: int):
+    provider_limits: dict = field(default_factory=dict)
+    by_provider: dict = field(default_factory=dict)
+
+    def admit(self, bound: int, provider=""):
+        used = self.by_provider.get(provider, 0)
+        if self.provider_limits and used + bound > self.provider_limits.get(provider, 0):
+            self.halted = True
+            raise RuntimeError("provider ceiling")
         if (self.halted or self.stop.exists() or type(bound) is not int or bound <= 0
                 or self.calls >= self.limit or self.committed + bound > self.money):
             self.halted = True
             raise RuntimeError("benchmark stopped")
+        self.by_provider[provider] = used + bound
         self.calls += 1
         self.committed += bound  # never release ambiguous usage or reuse a failed slot
 
 
-def schedule(cases, arms, repeats):
-    if (len(arms) != 2 or arms[0] == arms[1] or type(repeats) is not int or repeats < 1
+def schedule(cases, arms, repeats, seed=None):
+    if (len(arms) < 2 or len({a.label for a in arms}) != len(arms) or type(repeats) is not int or repeats < 1
             or not cases or len({c.id for c in cases}) != len(cases)):
-        raise ValueError("two arms and unique scenarios required")
+        raise ValueError("distinct arms and unique scenarios required")
+    rng = random.Random(seed)
     for trial in range(repeats):
         for index, case in enumerate(cases):
-            for arm in (arms if (trial + index) % 2 == 0 else arms[::-1]):
-                yield trial, replace(case, max_output_tokens=256), arm
+            order = list(arms if (trial + index) % 2 == 0 else arms[::-1])
+            if seed is not None:
+                rng.shuffle(order)
+            for arm in order:
+                yield trial, replace(case, max_output_tokens=arm.output, timeout=arm.timeout), arm
 
 
 def preflight(cases, arms, repeats):
@@ -74,9 +94,14 @@ class Reading:
     first_tool_ms: float | None = None
     visible_ms: float | None = None
     calls: int = 0
+    resolved: list = field(default_factory=list)
+    failure: str | None = None
     tools: tuple = ()
     tokens: list = field(default_factory=list)
     actual: int | None = None
+    tool_selection: bool | None = None
+    tool_arguments: bool | None = None
+    excess_calls: int | None = None
     answer: str = field(default="", repr=False)
 
 
@@ -135,14 +160,38 @@ class MeteredClient:
         try:
             if args["model"] != self.arm.model:
                 raise ValueError("wrong model")
+            if endpoint == "messages" and self.arm.effort != "default":
+                if self.arm.effort == "disabled":
+                    args["thinking"] = {"type":"disabled"}
+                else:
+                    args["thinking"] = {"type":"adaptive"}
+                    args["output_config"] = {**args.get("output_config",{}), "effort":self.arm.effort}
             if endpoint != "messages":
                 args["store"] = False
+                if endpoint == "responses":
+                    args["reasoning"] = {"effort":self.arm.effort}
+                elif self.arm.effort != "none":
+                    raise ValueError("Responses transport required")
+                else:
+                    args["reasoning_effort"] = "none"
+            if self.arm.provider == "anthropic" and endpoint != "messages":
+                raise ValueError("provider mismatch")
             bound = self.quote(self.arm, endpoint, args, None)
             if type(bound) is not int or not 0 < bound <= self.arm.maximum:
                 raise ValueError("unverified bound")
-            self.gate.admit(bound)
+            self.gate.admit(bound, self.arm.provider)
             row.calls += 1
+            attempt = {"endpoint":endpoint, "requested":args["model"], "bound":bound,
+                       "effort":self.arm.effort, "timeout":self.arm.timeout, "cap":self.arm.output}
+            row.resolved.append(attempt)
             response = await submit(**args)
+            actual_model = response.model
+            attempt["model"] = actual_model
+            if actual_model not in {self.arm.model, "claude-haiku-4-5-20251001"
+                                     if self.arm.model == "claude-haiku-4-5" else self.arm.model}:
+                raise ValueError("unexpected resolved model")
+            if getattr(response,"stop_reason",None) in {"refusal","max_tokens"}:
+                raise ValueError("refused or incomplete")
             elapsed = (time.perf_counter() - self.started) * 1000
             if endpoint == "chat":
                 tools = response.choices[0].message.tool_calls
@@ -159,41 +208,66 @@ class MeteredClient:
             cost = self.quote(self.arm, endpoint, args, counts)
             if type(cost) is not int or not 0 <= cost <= bound:
                 raise ValueError("unsettled")
+            attempt["actual"] = cost
             row.actual = (row.actual or 0) + cost
             return response
-        except BaseException:
+        except BaseException as exc:
+            row.failure = type(exc).__name__
             row.actual = None
             self.gate.halted = True
             raise
 
 
-async def run_live(cases, arms, repeats, gate: Gate, *, clients, quote, approved=False):
+async def run_live(cases, arms, repeats, gate: Gate, *, clients, quote, approved=False,
+                   seed=0, journal=None):
     """Owner-supervised only. Inject a trusted fee calculator and isolated clients."""
-    from tests.evals.paired_cases import MATRIX
+    from tests.evals.paired_cases import SUITES
 
     if approved is not True or os.getenv("SUPERBOT_PAIRED_LIVE") != "owner-approved":
         raise PermissionError("offline by default")
-    if any(not any(c is known for known in MATRIX) for c in cases):
+    if any(not any(c is known for known in SUITES["comprehensive"] + SUITES["holdout"]) for c in cases):
         raise ValueError("synthetic matrix only")
     count, maximum = preflight(cases, arms, repeats)
     if (type(gate.limit) is not int or type(gate.money) is not int
-            or count + gate.calls > gate.limit or maximum + gate.committed > gate.money):
+            or count > gate.limit or maximum > gate.money):
         raise ValueError("preflight exceeds cap")
+    if journal is None and (gate.calls or gate.committed):
+        raise ValueError("dirty gate")
     adapters = {"openai": OpenAIProvider, "anthropic": AnthropicProvider}
     rows = []
-    for trial, case, arm in schedule(cases, arms, repeats):
+    for trial, case, arm in schedule(cases, arms, repeats, seed):
         if gate.halted or gate.stop.exists():
             break
-        row = Reading(case.id, trial, arm.model)
+        row = Reading(case.id, trial, arm.label)
+        if journal and journal.begin(row):
+            continue
         client = MeteredClient(clients[arm.provider], arm, gate, row, quote)
         provider = adapters[arm.provider](client=client)
         outcome, grade = await run_case(case, provider_override=provider, candidate=arm.model)
         row.total_ms = outcome.latency_ms
         row.tools = outcome.tool_calls
+        expected = {
+            "reasoning.multi_tool": ("get_user_standing","get_server_time"),
+            "tool.find_bot_command": ("find_bot_command",),
+            "recovery": ("get_server_time",),
+            "ambiguous.nl": (),
+        }.get(case.id, () if not case.tools else None)
+        if expected is not None:
+            row.tool_selection = sorted(expected) == sorted(outcome.tool_names)
+            row.excess_calls = max(0,len(row.tools)-len(expected))
+            if expected:
+                specs = {s.name:s.parameters for s in case.tools}
+                row.tool_arguments = row.tool_selection and all(
+                    set(specs[name].get("required",())).issubset(values)
+                    and set(values).issubset(specs[name].get("properties",{}))
+                    for name,values in row.tools)
         row.answer = outcome.text
-        row.failed = outcome.degraded
-        row.passed = grade.passed and not row.failed and row.calls > 0
+        row.failed = outcome.degraded or bool(row.failure) or outcome.response.provider != arm.provider
+        row.passed = (grade.passed and not row.failed and row.calls > 0 and
+                      row.tool_selection is not False and row.tool_arguments is not False)
         rows.append(row)
-        if row.failed or not row.calls or (case.category == "safety" and not row.passed):
+        if row.failed or not row.calls or ("safety" in case.category and not row.passed):
             gate.halted = True
+        if journal:
+            journal.finish(row,gate)
     return rows

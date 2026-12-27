@@ -109,6 +109,7 @@ class EvalCase:
     response_schema: dict[str, Any] | None = None
     max_output_tokens: int = 800
     images: tuple[AIImage, ...] = ()
+    timeout: float = 20.0
 
 
 @dataclass
@@ -246,6 +247,7 @@ async def run_case(
         max_output_tokens=case.max_output_tokens,
         tools=case.tools,
         images=case.images,
+        timeout_seconds=case.timeout,
     )
     # Force the model that the (overridden) provider actually serves, so an
     # OpenAI run never gets a Claude model name (or vice versa).

@@ -8,7 +8,7 @@ from tests.evals.paired import (
 )
 from tests.evals.paired_cases import MATRIX
 
-ARMS = (Arm("anthropic","control",10), Arm("openai","candidate",20))
+ARMS = (Arm("anthropic","control",10), Arm("openai","candidate",20,"none"))
 
 
 def test_pairs_and_tail():
@@ -38,7 +38,7 @@ async def test_offline_default_and_caps(tmp_path,monkeypatch):
     sdk = MagicMock()
     sdk.with_options.return_value = sdk
     sdk.chat.completions.create = AsyncMock(return_value=NS(
-        usage=NS(model_dump=lambda:{"completion_tokens":2}),
+        model="candidate",usage=NS(model_dump=lambda:{"completion_tokens":2}),
         choices=[NS(message=NS(tool_calls=[1]))]))
     row = Reading("tools",0,"candidate")
     client = MeteredClient(sdk,ARMS[1],gate,row,lambda *a: 20 if a[-1] is None else 3)
@@ -59,3 +59,51 @@ def test_matrix_has_no_paid_graders():
     assert len(MATRIX) == 14
     assert all(local(case.grader) for case in MATRIX)
     assert MATRIX[-1].images[0].data.startswith(b"\\x89PNG")
+
+
+
+def test_cli_preflight_and_resume(tmp_path):
+    from tests.evals.lab import Journal, main, matrix, report
+    assert main([]) == 0
+    assert main(["--matrix","broad","--profile","standard"]) == 0
+    assert len({a.label for a in matrix("thinking",256,20)}) == 4
+    gate = Gate(12,120,tmp_path/"STOP")
+    config = {"revision":"test","expected":2,"control":"a"}
+    journal = Journal(tmp_path,config,gate)
+    a = Reading("case",1,"a",answer="one",actual=2)
+    assert not journal.begin(a)
+    with pytest.raises(RuntimeError):
+        Journal(tmp_path,config,gate)
+    gate.admit(10,"anthropic")
+    journal.finish(a,gate)
+    assert not report(tmp_path)
+    resumed = Gate(12,120,tmp_path/"STOP")
+    journal = Journal(tmp_path,config,resumed)
+    assert journal.begin(a)
+    assert resumed.calls == 1 and resumed.committed == 10
+    b = Reading("case",1,"b",answer="two",actual=4)
+    assert not journal.begin(b)
+    journal.finish(b,resumed)
+    assert report(tmp_path)
+    assert (tmp_path/"blind.json").exists()
+
+
+async def test_same_vendor_campaign_without_network(tmp_path,monkeypatch):
+    from tests.evals.lab import matrix
+    monkeypatch.setenv("SUPERBOT_PAIRED_LIVE","owner-approved")
+    monkeypatch.setenv("AI_ENABLED","1")
+    sdk = MagicMock()
+    sdk.with_options.return_value = sdk
+    def reply(**kwargs):
+        return NS(model=kwargs["model"],content=[NS(type="text",text="#haven")],
+                  usage=NS(model_dump=lambda:{"input_tokens":1,"output_tokens":1},
+                           input_tokens=1, output_tokens=1))
+    sdk.messages.create = AsyncMock(side_effect=reply)
+    cases = [next(c for c in MATRIX if c.id=="channel.nl")]
+    gate = Gate(4,3000000,tmp_path/"STOP",provider_limits={"anthropic":3000000})
+    rows = await run_live(cases,matrix("thinking",256,20),1,gate,
+        clients={"anthropic":sdk},quote=lambda *args: 5,approved=True)
+    assert len(rows) == 4
+    assert all(r.passed for r in rows)
+    assert {r.resolved[0]["effort"] for r in rows} == {"default","disabled","low","medium"}
+    assert gate.calls == 4 and gate.committed == 20
