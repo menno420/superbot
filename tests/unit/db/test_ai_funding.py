@@ -8,6 +8,9 @@ from pathlib import Path
 from uuid import uuid4
 
 import pytest
+import pytest_asyncio
+
+from utils import db as database
 
 from core.runtime.ai.pricing import VERSION, Units, quote
 from utils.db import ai_funding as ledger
@@ -25,9 +28,19 @@ def test_reserve_and_prices():
     assert quote("openai", "gpt-6-luna", Units(0,0,0,2,2), fees_nano=(1001,)) == 3
 
 
+@pytest_asyncio.fixture
+async def postgres():
+    await database.init()
+    try:
+        yield pool.get()
+    finally:
+        await database.close()
+        await pool.close()
+
+
 @pytest.mark.skipif(not os.getenv("REQUIRE_POSTGRES"), reason="isolated CI only")
-async def test_last_slot_and_reconciliation():
-    db = pool.get()
+async def test_last_slot_and_reconciliation(postgres):
+    db = postgres
     migration = Path(__file__).resolve().parents[3] / "disbot/migrations/138_ai_funding.sql"
     await db.execute(migration.read_text(encoding="utf-8"))
     await db.execute(migration.read_text(encoding="utf-8"))
