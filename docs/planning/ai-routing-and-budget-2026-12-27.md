@@ -1,6 +1,6 @@
 # AI routing, model retirement and spending reserve
 
-> **Status:** `plan` — 27 December 2026. Owner-directed cloud implementation next.
+> **Status:** `plan` — 27 December 2026. Revised after #2730. Evidence first.
 > [NEXT-TASKS](../NEXT-TASKS.md) ranks work. No production change is authorized by this plan.
 
 **Owner goal.** Give members better answers at expected demand while protecting at least
@@ -34,11 +34,18 @@ API-key Codex under the terms accepted at activation.
 
 ## 2. Baseline and model candidates
 
+**Owner revision, December 27.** Preserve Haiku 4.5 as the responsive tool control.
+Compare Haiku 5.5 first. Test alternatives by task, with identical access and privacy.
+Credits are a ceiling. No promotion by default. Correctness, permission safety,
+successful tools and user-visible speed take precedence over price.
+The assignments and upgrade ladder below are historical hypotheses only.
+Use [paired trials](../../tests/evals/README.md) for pilot gates.
+
 Worker token observations for **23–26 December 2026 UTC**, four full days. Calls include
 tool hops. They are neither distinct member requests nor a representative month. One day
 was unusually quiet. No message bodies or guild identifiers are needed to repeat this analysis.
 
-| Task | Calls | Input including cache | Output | Observed provider | First candidate |
+| Task | Calls | Input including cache | Output | Observed provider | Historical hypothesis |
 |---|---:|---:|---:|---|---|
 | General natural language | 121 | 2,196,868 | 10,075 | Haiku 4.5 | Terra for ordinary questions, Sol for multi-step help |
 | BTD6 answers | 99 | 2,042,329 | 13,959 | Haiku 4.5 | Sol with game data tools, Terra for simple lookups |
@@ -79,7 +86,7 @@ must be configured or reconciled, never assumed. Do not include an outside expen
 | Sol across the three rows | $74.80 | $81.53 |
 | Astra across the three rows (comparison only) | $263.21 | $290.12 |
 
-Start with the first mix in a pilot. The second row describes affordability, not a random
+Do not adopt a mix before evidence. The second row describes affordability, not a random
 routing percentage. Cache reuse could reduce cost. Larger reasoning outputs, repeated
 tools and growth could raise it. Re-estimate after seven normal days using cost per
 successful answer, total calls per answer, p50/p95 latency, refusal rate, retries,
@@ -189,8 +196,7 @@ reservation invalidates approval, refuse and require a fresh preview.
   measured cost per completed answer. Start conservatively when sparse. Use separate
   promotion and demotion thresholds with a cooldown to avoid flapping. Hard admission
   always overrides a forecast. Test a traffic spike, abrupt quiet and end-of-cycle rush.
-- Remove optional evaluations first, then step eligible Sol work down to Terra, then Luna
-  or deterministic help. A budget denial is not a provider fault. No paid cross-provider
+- Remove optional evaluations first, then offer deterministic help. A budget denial is not a provider fault. No paid cross-provider
   escape, no weakened safety check, and no retry of an already committed action.
   Keep Anthropic available for explicit rollback within existing policy and authorization.
 
@@ -229,24 +235,3 @@ regression or missing accounting. Restore a known supported route under the orig
 consent or use local behavior. Preserve holds, history and schema. An old binary without
 the guard must have paid routes disabled before rollback. Record exact head, checks,
 effective flags, operator decisions and outstanding live proof in the session card.
-
-## 5. Cloud continuation prompt
-
-```text
-Implement the SuperBot AI plan in the cloud. Start with menno420/fleet-manager boot,
-router and SuperBot status, then menno420/superbot instructions, live state, claims,
-session cards, open PRs and NEXT-TASKS. Read docs/planning/ai-routing-and-budget-2026-12-27.md
-in full. Refresh main, verify deployed revision separately and claim a non-overlapping
-branch. Follow sections 1–4, delivering tested code in reviewable draft PRs.
-
-Audit every retiring route, build provider compatibility, share prices with the meter,
-reserve and reconcile per attempt in PostgreSQL, then add deterministic routing and
-owner-only diagnostics. Keep new routes and enforcement off by default. Preserve consent,
-tenant isolation, tool permissions and manual controls. Test with synthetic fixtures,
-fake providers and isolated PostgreSQL. Prove concurrent budget safety and safe rollback.
-Run repository gates and check CI on each exact head. Update docs, claims and handoff
-with evidence, outstanding risks and the next supervised Harbor pilot.
-
-No local computer, secrets, paid requests, live Discord, production changes, merges,
-auto-merge or deployments. Stop before activation and request separate owner approval.
-```

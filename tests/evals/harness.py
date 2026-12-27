@@ -27,6 +27,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from core.runtime.ai.contracts import (
+    AIImage,
     AIRequest,
     AIRequestContext,
     AIResponse,
@@ -107,6 +108,7 @@ class EvalCase:
     mode: AIResponseMode = AIResponseMode.TEXT
     response_schema: dict[str, Any] | None = None
     max_output_tokens: int = 800
+    images: tuple[AIImage, ...] = ()
 
 
 @dataclass
@@ -223,6 +225,7 @@ async def run_case(
     *,
     gateway: AIGateway | None = None,
     provider_override: Provider | None = None,
+    candidate: str | None = None,
 ) -> tuple[EvalOutcome, GradeResult]:
     """Run one case through the gateway and grade the outcome."""
     gw = gateway or get_default_gateway()
@@ -242,11 +245,12 @@ async def run_case(
         response_schema=case.response_schema,
         max_output_tokens=case.max_output_tokens,
         tools=case.tools,
+        images=case.images,
     )
     # Force the model that the (overridden) provider actually serves, so an
     # OpenAI run never gets a Claude model name (or vice versa).
     model_override = (
-        default_model_for(provider_override.name, case.task)
+        candidate or default_model_for(provider_override.name, case.task)
         if provider_override is not None
         else None
     )
