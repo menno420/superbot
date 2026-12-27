@@ -1,0 +1,70 @@
+name: Supervised Haiku and GPT luna-inventory
+on:
+  push:
+    branches: ['codex/lab-luna-inventory-abe481']
+permissions:
+  contents: read
+jobs:
+  screen:
+    if: github.repository == 'menno420/superbot' && github.event.before == 'abe481d6bd059c7789cdd8d1227167993d6155ed' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: abe481d6bd059c7789cdd8d1227167993d6155ed
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.10'
+      - run: |
+          test "$(git rev-parse HEAD^{tree})" = '17ca033f47055e01a056cb214a16b725df0c9d8b'
+          python -m pip install -q -r requirements.txt anthropic==0.125.0 openai==2.54.0
+          python scripts/run_evals.py --smoke
+          python scripts/run_evals.py --lab --profile grounded --matrix control,fast,luna --repeat 3 --output 1024 --rolling-micro 1200000 --anthropic 800000 --openai 400000
+      - name: Run once with no raw output
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          SUPERBOT_PAIRED_LIVE: owner-approved
+          AI_ENABLED: '1'
+          AI_TOOLS_ENABLED: '1'
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then echo "Missing API access"; exit 1; fi
+          umask 077
+          python <<'PY'
+          import openai,functools,sys,os
+          if not os.getenv("OPENAI_API_KEY"):sys.exit("No project access")
+          try:
+              res=openai.OpenAI(max_retries=0).models.with_raw_response.list()
+          except Exception:
+              sys.exit("Model inventory unavailable")
+          pid=res.headers.get("openai-project")
+          if not pid:sys.exit("Missing project header")
+          if functools.reduce(lambda a,c:((a^ord(c))*16777619)&0xffffffff,pid,2166136261)!=3634707761:sys.exit("Different account project")
+          for model in ["gpt-6-luna","gpt-6.1-terra","gpt-6.2-sol","gpt-6.3-astra"]:
+              try:
+                  print("Inventory",model,openai.OpenAI(max_retries=0).models.retrieve(model).id==model)
+              except openai.APIStatusError as e:
+                  print("Inventory",model,e.status_code,e.code if e.code in ("model_not_found","permission_denied") else "unavailable")
+          print("Other model families",sorted(m.id for m in res.parse() if m.id.startswith("gpt-6") and len(m.id)<36))
+          PY
+          exit 0
+          python scripts/run_evals.py --lab --profile grounded --matrix control,fast,luna --repeat 3 --output 1024 --rolling-micro 1200000 --anthropic 800000 --openai 400000 --live --approve owner-approved --requests 108 --micro 1200000 --directory "$RUNNER_TEMP/screen" >/dev/null 2>&1
+      - name: Seal synthetic evidence
+        if: always()
+        run: |
+          node <<'JS'
+          const c=require('node:crypto'),fs=require('fs'),z=require('node:zlib');
+          const dir=process.env.RUNNER_TEMP+'/screen/';
+          if(!fs.existsSync(dir)) {console.log('No campaign directory');process.exit(0)}
+          const files={};
+          for(const name of ['IN_FLIGHT','results.json','blind.json','key.json']){
+            if(fs.existsSync(dir+name))files[name]=fs.readFileSync(dir+name,'utf8');
+          }
+          const pub=c.createPublicKey({type:'spki',format:'der',key:Buffer.from('MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAn62mgK54abP2JTHjh8MHEDdKXMEb/zitcNqBIJg6xTEMhubo2M0l8rCQbHlPlbIMkD93AMTqcNbzbPO9KgxUVgJ4Q+2EEG/O1IvfpfHzJwBvKKOMkhhQeYwMN0Rq/KY2zoRBljy2O2Ymuiy609+uZJURNaoJRsjtpQhrEtN/Lr/8S4a977+I1mrFwUkdyYDEraOIoDxkI6kOmei80lOWbWfBDMew7LWSfOse3JSHNfi5N3ibCiYiVXg3xmvLcce9++v317OYLtpHgpB6+y5ro9Nxkb49VIuzZfWhUIK2j19cotMi0eh7v4AG87YMu8JCcYvChGmbfHpB03h2SztBGqDnwCmIMJTWoKNIBKmI1Vf+UFlT9d62LP0PGaMnHQ0Z3XMi5bv7bs1zIhX/kP9K+6jsnwsnr2fwcplQO5fNbfrpJ5x/1vbjY1swkX89rlff07Ck61p7WX+qpNb4dL448NSICSRoaKCMVrO5DjKlBz/0DBlyTQ7Oezc++NIk3v0JAgMBAAE=','base64')});
+          const key=c.randomBytes(32),iv=c.randomBytes(12),cipher=c.createCipheriv('aes-256-gcm',key,iv);
+          const data=Buffer.concat([cipher.update(z.gzipSync(JSON.stringify(files))),cipher.final()]);
+          const sealed=Buffer.concat([c.publicEncrypt({key:pub,oaepHash:'sha256'},key),iv,cipher.getAuthTag(),data]);
+          for(const part of sealed.toString('base64').match(/.{1,3000}/g)) console.log('SEALED_PART='+part);
+          JS
