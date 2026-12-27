@@ -58,7 +58,7 @@ def test_matrix_has_no_paid_graders():
         return not hasattr(g,"rubric") and all(local(s) for s in getattr(g,"subgraders",()))
     assert len(MATRIX) == 14
     assert all(local(case.grader) for case in MATRIX)
-    assert MATRIX[-1].images[0].data.startswith(b"\\x89PNG")
+    assert MATRIX[-1].images[0].data.startswith(bytes.fromhex("89504e47"))
 
 
 
