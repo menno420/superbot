@@ -253,6 +253,12 @@ _SEAM_ERRORS: dict[str, tuple[int, str]] = {
         400,
         "that text is empty, too long or not allowed",
     ),
+    # prohibited_words_service
+    "WordTooBroadError": (
+        400,
+        "that would remove nearly every message. Type a word, with at least two "
+        "letters before a *",
+    ),
     # ai_policy_mutation
     "UnauthorizedAIPolicyMutationError": (403, _NOT_ALLOWED),
     "InvalidAIPolicyValueError": (400, "that is not a choice for the AI"),
@@ -818,8 +824,6 @@ async def _filters_words_handler(request: web.Request) -> web.Response:
             else words.remove_prohibited_word
         )
         done = await save(guild.id, word, actor_id=member.id)
-    except words.WordTooBroadError as exc:
-        return _json_response({"error": str(exc)}, status=400)
     except Exception as exc:  # noqa: BLE001 - mapped by _seam_error_or_500
         return _seam_error_or_500(exc, "filters_words")
     if not done:
