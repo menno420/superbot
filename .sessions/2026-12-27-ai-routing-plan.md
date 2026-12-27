@@ -31,6 +31,11 @@ The cloud implementation is separate from this documentation PR.
 - **Checks:** reviewed live base, current branches, model documentation and price
   assumptions. See PR checks for the exact submitted revision.
 
+## 💡 Session idea
+
+Show an owner-only dry run of one synthetic task with the selected model, reason,
+maximum reserved cost and fallback behavior. Exercise the same resolver without a paid request.
+
 ## 📤 Run report
 
 - **Did:** documented the proposed migration and budget controls. **Outcome:** plan recorded

@@ -229,3 +229,24 @@ regression or missing accounting. Restore a known supported route under the orig
 consent or use local behavior. Preserve holds, history and schema. An old binary without
 the guard must have paid routes disabled before rollback. Record exact head, checks,
 effective flags, operator decisions and outstanding live proof in the session card.
+
+## 5. Cloud continuation prompt
+
+```text
+Implement the SuperBot AI plan in the cloud. Start with menno420/fleet-manager boot,
+router and SuperBot status, then menno420/superbot instructions, live state, claims,
+session cards, open PRs and NEXT-TASKS. Read docs/planning/ai-routing-and-budget-2026-12-27.md
+in full. Refresh main, verify deployed revision separately and claim a non-overlapping
+branch. Follow sections 1–4, delivering tested code in reviewable draft PRs.
+
+Audit every retiring route, build provider compatibility, share prices with the meter,
+reserve and reconcile per attempt in PostgreSQL, then add deterministic routing and
+owner-only diagnostics. Keep new routes and enforcement off by default. Preserve consent,
+tenant isolation, tool permissions and manual controls. Test with synthetic fixtures,
+fake providers and isolated PostgreSQL. Prove concurrent budget safety and safe rollback.
+Run repository gates and check CI on each exact head. Update docs, claims and handoff
+with evidence, outstanding risks and the next supervised Harbor pilot.
+
+No local computer, secrets, paid requests, live Discord, production changes, merges,
+auto-merge or deployments. Stop before activation and request separate owner approval.
+```
