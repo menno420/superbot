@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T04:22:30Z",
+    "generated_at": "2026-12-27T11:27:04Z",
     "build": {
-      "commit": "b962ce61",
-      "subject": "Claim step 6: one switch per feature",
-      "committed_at": "2026-12-27T04:22:30Z"
+      "commit": "25e72452c",
+      "subject": "List the two new filter settings in the settings map",
+      "committed_at": "2026-12-27T11:27:04Z"
     }
   },
   "counts": {

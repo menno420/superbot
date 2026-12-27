@@ -1,14 +1,30 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T04:22:30Z",
+    "generated_at": "2026-12-27T11:27:04Z",
     "build": {
-      "commit": "b962ce61",
-      "subject": "Claim step 6: one switch per feature",
-      "committed_at": "2026-12-27T04:22:30Z"
+      "commit": "25e72452c",
+      "subject": "List the two new filter settings in the settings map",
+      "committed_at": "2026-12-27T11:27:04Z"
     },
     "schema_version": 1
   },
   "sessions": [
+    {
+      "file": "2026-12-27-temporary-role-renewal.md",
+      "date": "2026-12-27",
+      "title": "2026-12-27 — Protect renewed temporary roles",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-27-setup-outcomes.md",
+      "date": "2026-12-27",
+      "title": "2026-12-27 — Safer setup for returning servers",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
     {
       "file": "2026-12-27-open-control-panel.md",
       "date": "2026-12-27",
@@ -21,6 +37,22 @@
       "file": "2026-12-27-one-switch.md",
       "date": "2026-12-27",
       "title": "2026-12-27 — One switch per feature",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-27-filters-per-channel.md",
+      "date": "2026-12-27",
+      "title": "2026-12-27 — Automatic filters per channel",
+      "status": "in-progress",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-27-filters-direction.md",
+      "date": "2026-12-27",
+      "title": "2026-12-27 — The owner's next: filters per channel, then reply packs",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -87,6 +119,14 @@
       "title": "2026-12-26 — Setup that is honest and private",
       "status": "complete",
       "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-setup-consent.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 - Setup advice consent after #2715",
+      "status": "complete",
+      "run_type": "manual",
       "self_initiated": false
     },
     {
@@ -231,6 +271,14 @@
       "title": "2026-12-26 — Guides and handy commands",
       "status": "complete",
       "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-fishing-destinations.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — Verified fishing destinations",
+      "status": "complete",
+      "run_type": "manual",
       "self_initiated": false
     },
     {
@@ -438,54 +486,6 @@
       "date": "2026-12-25",
       "title": "2026-12-25 — Set up your server on the website",
       "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-painted-backgrounds.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 — painted backgrounds, and one made by the AI",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-names-fit.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 — names fit on the rankings",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-my-superbot.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 — My SuperBot",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-monitor-names-the-check.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 — The monitor says which check failed",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-moderation-fixes.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 — Repairs in moderation, tickets and logging",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-member-visibility.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 - Private member panels and score visibility",
-      "status": "ready",
       "run_type": "",
       "self_initiated": false
     }
@@ -948,76 +948,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-20-count-refresh",
-      "date": "2026-12-20",
-      "model": "opus-5",
-      "effort": "low",
-      "task_class": "feature build",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-20-counting-number-emoji",
-      "date": "2026-12-20",
-      "model": "opus-5",
-      "effort": "low",
-      "task_class": "feature build",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-20-counting-spaced-emoji",
-      "date": "2026-12-20",
-      "model": "opus-5",
-      "effort": "low",
-      "task_class": "runtime bugfix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-20-test-report-b1-log-privacy",
-      "date": "2026-12-20",
-      "model": "opus-5",
-      "effort": "high",
-      "task_class": "runtime bugfix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-20-test-report-b3-broken-commands",
-      "date": "2026-12-20",
-      "model": "opus-5",
-      "effort": "high",
-      "task_class": "runtime bugfix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-20-test-report-b4-setup-consistency",
       "date": "2026-12-20",
@@ -3623,6 +3553,20 @@
       }
     },
     {
+      "session": "2026-12-26-setup-consent",
+      "date": "2026-12-26",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
       "session": "2026-12-26-action-guidance",
       "date": "2026-12-26",
       "model": "gpt-6",
@@ -3631,6 +3575,20 @@
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-fishing-destinations",
+      "date": "2026-12-26",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
         "checker_findings": null,
         "merged_pr": null,
         "reverted_within_window": null
@@ -3693,6 +3651,20 @@
       }
     },
     {
+      "session": "2026-12-27-setup-outcomes",
+      "date": "2026-12-27",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
       "session": "2026-12-26-feature-cards",
       "date": "2026-12-26",
       "model": "opus-5.6",
@@ -3701,6 +3673,20 @@
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-27-temporary-role-renewal",
+      "date": "2026-12-27",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
         "checker_findings": null,
         "merged_pr": null,
         "reverted_within_window": null
@@ -3745,6 +3731,20 @@
         "ci_green_first_push": null,
         "checker_findings": null,
         "merged_pr": 2722,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-27-filters-direction",
+      "date": "2026-12-27",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "docs only",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
         "reverted_within_window": null
       }
     }
