@@ -180,6 +180,15 @@ TASKS: tuple[Entry, ...] = (
     ),
     # --- people arriving, roles
     _task(
+        "Create a role",
+        "panel:role",
+        "role",
+        "createrole create role rol maken aanmaken",
+        "Open Create to choose a name and review the new role.",
+        "🗂️",
+        panel_permission="manage_roles",
+    ),
+    _task(
         "Rename or delete a role",
         "panel:role",
         "role",
@@ -628,9 +637,14 @@ def _tokens(text: str) -> list[str]:
 
 
 def search_terms(text: str) -> list[str]:
-    """Normalize a request for a collection without rewriting other fish questions."""
+    """Normalize narrow intents without rewriting compound requests."""
     words = _tokens(text)
     terms = set(words) - {"ik", "wil", "mijn", "bekijken", "zien", "heb", "welke"}
+    role_terms = terms - {"een", "hoe", "kan"}
+    if role_terms in ({"create", "role"}, {"rol", "maken"}, {"rol", "aanmaken"}):
+        return ["createrole"]
+    if role_terms in ({"rename", "role"}, {"rol", "hernoemen"}):
+        return ["rename", "role"]
     fish = {"fish", "vissen", "vis"}
     history = {"caught", "gevangen", "log", "collection", "history"}
     if terms & fish and terms & history and terms <= fish | history:
@@ -786,7 +800,7 @@ def find(
         row.curated and terms <= row.title | row.words for row in rows
     )
     for order, row in enumerate(rows):
-        if complete and not terms <= row.title | row.words:
+        if (complete or terms == {"createrole"}) and not terms <= row.title | row.words:
             continue
         hit = matched = 0.0
         for word in asked:

@@ -167,3 +167,14 @@ def test_fishing_unavailable_does_not_offer_a_cast_or_game():
 
 def test_unavailable_role_delete_never_suggests_message_purges():
     assert not tf.find("delete a role", allowed=lambda entry: entry.subsystem != "role")
+
+
+@pytest.mark.parametrize("query, title", [
+    ("create a role", "Create a role"),
+    ("hoe kan ik een rol aanmaken", "Create a role"),
+    ("rename a role", "Rename or delete a role"),
+    ("rol hernoemen", "Rename or delete a role"),
+])
+def test_role_actions_do_not_fall_back_to_channel_or_self_roles(query, title):
+    assert tf.find(query)[0].title == title
+    assert not tf.find(query, allowed=lambda entry: not entry.panel_permission)

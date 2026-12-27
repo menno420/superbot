@@ -166,9 +166,15 @@ async def main():
     assert {"!createrole", "!rolemenu"} <= of_roles
     actor.guild_permissions = discord.Permissions.all()
     assert of_roles <= set(await bot_guide.action_guidance(bot, actor, room))
+    for phrase, expected_command in (("create a role", "!createrole"), ("een rol maken", "!createrole"),
+                           ("rename a role", "!roles"), ("rol hernoemen", "!roles")):
+        result = await lookup({"what": phrase})
+        assert [x["command"] for x in result["commands"]] == [expected_command], (phrase, result)
     assert "!createrole" in [c["command"] for c in (await lookup({"what": "createrole"}))["commands"]]
     actor.guild_permissions = discord.Permissions.none()
     assert not of_roles & set(await bot_guide.action_guidance(bot, actor, room))
+    for phrase in ("create a role", "een rol maken", "rename a role", "rol hernoemen"):
+        assert not (await lookup({"what": phrase}))["commands"], phrase
     told = await lookup({"what": "createrole"})
     assert told["commands"] == [] and "only for staff" in told["note"], told
     actor.guild_permissions = discord.Permissions.all()
