@@ -2,6 +2,20 @@
   "news": [
     {
       "date": "2026-12-27",
+      "title": "Clearing old messages finds disguised words too",
+      "kind": "improvement",
+      "audience": "staff",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "cleanup"
+      ],
+      "summary": "!cleanuphistory with your blocked words now also finds spellings like \"b4d\" or \"b a d\", when your word filter reads those too. Until now it only found the word as you typed it. Long word lists are also much faster.",
+      "points": []
+    },
+    {
+      "date": "2026-12-27",
       "title": "The history page opens on every server, and Undo is more careful",
       "kind": "fix",
       "audience": "staff",
@@ -912,20 +926,6 @@
         "logging"
       ],
       "summary": "Greetings, giveaways and member counts no longer have to be switched on first. In a server the bot joins from now on, goodbyes and logs are ready too. Nothing is posted until you have picked a channel. Spam filters and AI answers stay off until you switch them on.",
-      "points": []
-    },
-    {
-      "date": "2026-12-23",
-      "title": "Sign-ups for events",
-      "kind": "feature",
-      "audience": "everyone",
-      "where": [
-        "bot"
-      ],
-      "features": [
-        "event_signup"
-      ],
-      "summary": "Staff can now post a message with buttons to see who joins an event, with /signup or !signup. Everybody sees how many people gave each answer; only the organiser and staff see the names. For a Bloons TD 6 Social Season the answers are ready-made, and the message shows how much of the event your team can expect to finish. For any other event you write your own answers.",
       "points": []
     }
   ]

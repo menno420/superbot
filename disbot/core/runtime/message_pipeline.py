@@ -262,7 +262,8 @@ def is_bot_command(bot: Any, content: str | None) -> bool:
     """True when ``content`` invokes a registered prefix command.
 
     Shared by the stages that must leave a real command alone (uwulock does
-    not repost ``!balance``; the swear jar does not count it). A cue only:
+    not repost ``!balance``; the swear jar does not count it; ``!counting`` is
+    not a wrong number). A cue only:
     any failure reads as "not a command" and never breaks the pipeline.
     """
     text = (content or "").strip()

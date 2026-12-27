@@ -34,7 +34,6 @@ from services.history_cleanup import (
     build_history_cleanup_plan,
 )
 from utils import db
-from utils.text_obfuscation import compile_word_pattern
 from utils.ui_constants import ADMIN_COLOR
 from views.base import HubView
 from views.private_panel import launch_private
@@ -127,9 +126,8 @@ class Cleanup(commands.Cog):
         self.bot = bot
         self.logger = logging.getLogger(__name__)
 
-        # Per-guild caches: guild_id → (words, patterns, strict-mode flag)
+        # Per-guild caches: guild_id → (words, strict-mode flag)
         self._word_cache: dict[int, list[str]] = {}
-        self._pattern_cache: dict[int, list] = {}
         self._strict_cache: dict[int, bool] = {}
         # Which state of the list the caches hold: the website changes it too.
         self._word_version: dict[int, int] = {}
@@ -156,16 +154,15 @@ class Cleanup(commands.Cog):
         self._word_version[guild_id] = prohibited_words_service.version(guild_id)
         words = await db.get_prohibited_words(guild_id)
         self._word_cache[guild_id] = words
-        self._pattern_cache[guild_id] = [compile_word_pattern(w) for w in words]
         self._strict_cache[guild_id] = await db.get_wordfilter_strict(guild_id)
 
-    async def _get_patterns(self, guild_id: int) -> list:
-        if guild_id not in self._pattern_cache or (
+    async def _get_words(self, guild_id: int) -> list[str]:
+        if guild_id not in self._word_cache or (
             self._word_version.get(guild_id, 0)
             != prohibited_words_service.version(guild_id)
         ):
             await self._load_guild(guild_id)
-        return self._pattern_cache[guild_id]
+        return self._word_cache[guild_id]
 
     async def _get_strict(self, guild_id: int) -> bool:
         """Whether obfuscation-resistant (anti-evasion) matching is enabled."""
@@ -282,15 +279,12 @@ class Cleanup(commands.Cog):
     async def _check_prohibited(self, message) -> bool:
         """Delete *message* if it contains a prohibited word; return whether it did."""
         guild_id = message.guild.id
-        patterns = await self._get_patterns(guild_id)  # also loads strict + words
-        if not patterns:
+        words = await self._get_words(guild_id)  # also loads strict
+        if not words:
             return False
         text = await word_filter.text_to_check(self.bot, message)
         if text is not None and word_filter.is_prohibited(
-            text,
-            patterns,
-            strict=self._strict_cache.get(guild_id, False),
-            words=self._word_cache.get(guild_id) or [],
+            text, words, strict=self._strict_cache.get(guild_id, False)
         ):
             # Asked only now: nearly every message ends above.
             if not await message_filters.words_work_in(guild_id, message.channel):
@@ -303,7 +297,6 @@ class Cleanup(commands.Cog):
     @commands.Cog.listener()
     async def on_guild_remove(self, guild: discord.Guild) -> None:
         self._word_cache.pop(guild.id, None)
-        self._pattern_cache.pop(guild.id, None)
         self._strict_cache.pop(guild.id, None)
 
     @commands.command(name="cleanuphistory")
@@ -388,6 +381,7 @@ class Cleanup(commands.Cog):
             keyword=query,
             command_prefixes=self.command_prefixes,
             prohibited_words=prohibited_words,
+            strict=await db.get_wordfilter_strict(ctx.guild.id),
             exclude_message_ids={ctx.message.id},
             spam_duplicate_window_seconds=spam_window,
             older_than=older_than,

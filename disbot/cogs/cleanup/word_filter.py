@@ -8,13 +8,12 @@ and the edit-event predicate.
 
 from __future__ import annotations
 
-import re
 from collections.abc import Sequence
 from typing import Any
 
 from core.runtime.permission_checks import member_has_perms_or_owner
 from services import filter_actions, message_filters
-from utils.text_obfuscation import find_obfuscated_match
+from utils.text_obfuscation import matcher_for
 
 
 async def text_to_check(bot: Any, message: Any) -> str | None:
@@ -49,23 +48,13 @@ async def text_to_check(bot: Any, message: Any) -> str | None:
     return content
 
 
-def is_prohibited(
-    content: str,
-    patterns: Sequence[re.Pattern[str]],
-    *,
-    strict: bool,
-    words: Sequence[str],
-) -> bool:
+def is_prohibited(content: str, words: Sequence[str], *, strict: bool) -> bool:
     """Whether *content* trips the guild's word filter.
 
-    Exact pass (always on): each compiled ``compile_word_pattern`` on the raw
-    content. Anti-evasion pass (opt-in, migration 097): de-obfuscate and
-    re-match, catching leet / confusable / invisible-character / spaced-letter
-    / stretched-letter bypasses.
+    ``strict`` (opt-in, migration 097) also catches leet / confusable /
+    invisible-character / spaced-letter / stretched-letter bypasses.
     """
-    if any(pattern.search(content) for pattern in patterns):
-        return True
-    return strict and find_obfuscated_match(content, words) is not None
+    return matcher_for(words).find(content, strict=strict) is not None
 
 
 async def act(message: Any) -> bool:

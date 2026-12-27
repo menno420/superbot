@@ -25,6 +25,13 @@ def _stub_mod_action_log(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _words_as_typed(monkeypatch):
+    monkeypatch.setattr(
+        "cogs.cleanup_cog.db.get_wordfilter_strict", AsyncMock(return_value=False)
+    )
+
+
+@pytest.fixture(autouse=True)
 def _default_spam_window(monkeypatch):
     """No database here, whichever test registered the cleanup settings before."""
     monkeypatch.setattr(

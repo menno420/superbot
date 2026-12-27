@@ -8,7 +8,7 @@ from typing import Literal
 
 import discord
 
-from utils.text_obfuscation import compile_word_pattern
+from utils.text_obfuscation import matcher_for
 
 logger = logging.getLogger("bot.history_cleanup")
 
@@ -63,6 +63,7 @@ async def build_history_cleanup_plan(
     keyword: str | None = None,
     command_prefixes: list[str] | None = None,
     prohibited_words: list[str] | None = None,
+    strict: bool = False,
     exclude_message_ids: set[int] | None = None,
     spam_duplicate_window_seconds: int = 15,
     older_than: dt.datetime | None = None,
@@ -75,7 +76,7 @@ async def build_history_cleanup_plan(
     scanned_messages: list[discord.Message] = []
     exclude_message_ids = exclude_message_ids or set()
     command_prefixes = command_prefixes or []
-    prohibited_patterns = [compile_word_pattern(w) for w in (prohibited_words or [])]
+    prohibited = matcher_for(prohibited_words or [])
     keyword_norm = keyword.lower() if keyword else None
     spam_last_seen: dict[str, dt.datetime] = {}
 
@@ -106,9 +107,7 @@ async def build_history_cleanup_plan(
                 is not None
             )
         elif mode == "prohibited":
-            include = any(
-                pattern.search(message.content or "") for pattern in prohibited_patterns
-            )
+            include = prohibited.find(message.content or "", strict=strict) is not None
         elif mode == "embeds":
             include = bool(message.embeds)
         elif mode == "links":

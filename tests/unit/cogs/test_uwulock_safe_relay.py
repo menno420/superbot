@@ -10,7 +10,7 @@ import pytest
 
 from cogs.uwulock import relay as relay_mod
 from cogs.uwulock.lock_words import read_lock_words
-from services import uwulock_service
+from services import message_repost, uwulock_service
 from services.uwulock_service import SERVER_USER_ID
 from utils.speech_engine import MAX_MESSAGE_LEN
 from views.uwulock.panel import (
@@ -56,7 +56,7 @@ def _message(content="Hello my friend, how are you?", **over):
 async def _relay(message, style="pirate"):
     repost = MagicMock(id=901, delete=AsyncMock())
     hook = MagicMock(send=AsyncMock(return_value=repost))
-    cache = relay_mod.WebhookCache()
+    cache = message_repost.WebhookCache()
     cache.get = AsyncMock(return_value=hook)
     result = await relay_mod.relay_message(message, cache, 99, style)
     return result, hook, repost
@@ -71,7 +71,7 @@ async def test_the_repost_is_taken_back_when_the_original_was_not_ours(error):
     assert result is None
     assert hook.send.await_args.kwargs["wait"] is True
     repost.delete.assert_awaited_once()
-    assert not uwulock_service.was_relayed(900)
+    assert not message_repost.was_reposted(900)
 
 
 def _reply(name="Bob [mod](x)", *, gone=False):

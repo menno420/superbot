@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T22:44:46Z",
+    "generated_at": "2026-12-27T23:25:00Z",
     "build": {
-      "commit": "c8c27eb2a",
-      "subject": "Map message handling and recommend an order for message rules",
-      "committed_at": "2026-12-27T22:44:46Z"
+      "commit": "b6b9fce79",
+      "subject": "Merge remote-tracking branch 'origin/main' into claude/shared-message-parts",
+      "committed_at": "2026-12-27T23:25:00Z"
     }
   },
   "counts": {
@@ -17833,6 +17833,20 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-27",
+      "title": "Clearing old messages finds disguised words too",
+      "kind": "improvement",
+      "audience": "staff",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "cleanup"
+      ],
+      "summary": "!cleanuphistory with your blocked words now also finds spellings like \"b4d\" or \"b a d\", when your word filter reads those too. Until now it only found the word as you typed it. Long word lists are also much faster.",
+      "points": []
+    },
     {
       "date": "2026-12-27",
       "title": "The history page opens on every server, and Undo is more careful",

@@ -170,7 +170,6 @@ class UwulockStage:
         await uwulock_service.record_relay(
             guild.id,
             lock.user_id,
-            message_id=message.id,
             channel_id=message.channel.id,
             line=text,
             score=score,

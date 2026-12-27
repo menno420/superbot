@@ -22,7 +22,6 @@ from cogs.cleanup_cog import (
 )
 from core.runtime import message_pipeline
 from core.runtime.message_pipeline import MessagePipelineContext
-from utils.text_obfuscation import compile_word_pattern
 
 
 def _make_cog():
@@ -30,7 +29,6 @@ def _make_cog():
     cog = Cleanup(bot=MagicMock(get_prefix=AsyncMock(return_value="!")))
     # Fresh per-test caches — avoid cross-test bleed. No banned words.
     cog._word_cache = {99: []}
-    cog._pattern_cache = {99: []}
     cog._strict_cache = {99: False}
     return cog
 
@@ -87,9 +85,8 @@ class TestRemoveUnwantedMessageRoutesToModerationService:
     @pytest.mark.asyncio
     async def test_prohibited_word_routes_through_auto_delete(self):
         cog = _make_cog()
-        import re
 
-        cog._pattern_cache[99] = [re.compile(r"\bbadword\b", re.IGNORECASE)]
+        cog._word_cache[99] = ["badword"]
         msg = _make_message(content="this has a badword in it")
 
         with patch(
@@ -166,7 +163,8 @@ class TestRemoveUnwantedMessageRoutesToModerationService:
     @pytest.mark.asyncio
     async def test_command_access_blocked_deletes_with_notice(self):
         """Toggle ON + Command Access denies (channel not allowed) → delete
-        on sight, without consulting the governance path."""
+        on sight, without consulting the governance path.
+        """
         from core.runtime.command_access import DecisionReason
 
         cog = _make_cog()
@@ -210,7 +208,8 @@ class TestRemoveUnwantedMessageRoutesToModerationService:
     @pytest.mark.asyncio
     async def test_command_access_toggle_off_falls_through(self):
         """Toggle OFF → the delete-blocked check is skipped entirely and the
-        normal governance path runs (here it allows, so nothing is deleted)."""
+        normal governance path runs (here it allows, so nothing is deleted).
+        """
         cog = _make_cog()
         msg = _make_message(content="!blackjack")
         snapshot = SimpleNamespace(delete_blocked_commands=False)
@@ -249,7 +248,8 @@ class TestRemoveUnwantedMessageRoutesToModerationService:
     @pytest.mark.asyncio
     async def test_command_access_allowed_does_not_delete(self):
         """Toggle ON but Command Access ALLOWS the command → no delete-on-sight;
-        falls through to the governance path."""
+        falls through to the governance path.
+        """
         cog = _make_cog()
         msg = _make_message(content="!blackjack")
         snapshot = SimpleNamespace(delete_blocked_commands=True)
@@ -289,7 +289,8 @@ class TestRemoveUnwantedMessageRoutesToModerationService:
     @pytest.mark.asyncio
     async def test_command_access_other_denial_reason_does_not_delete(self):
         """A non-channel denial (e.g. lifecycle/DM) must NOT trigger
-        delete-on-sight even with the toggle on."""
+        delete-on-sight even with the toggle on.
+        """
         from core.runtime.command_access import DecisionReason
 
         cog = _make_cog()
@@ -356,7 +357,6 @@ class TestRemoveUnwantedMessageRoutesToModerationService:
     @pytest.mark.asyncio
     async def test_clean_message_returns_false_no_delete(self):
         cog = _make_cog()
-        cog._pattern_cache[99] = []  # no prohibited words
         msg = _make_message(content="just chatting")
 
         with patch(
@@ -374,10 +374,8 @@ class TestAntiEvasionStrictMode:
 
     @staticmethod
     def _armed_cog(strict: bool):
-        import re
 
         cog = _make_cog()
-        cog._pattern_cache[99] = [re.compile(r"\bbadword\b", re.IGNORECASE)]
         cog._word_cache[99] = ["badword"]
         cog._strict_cache[99] = strict
         return cog
@@ -385,7 +383,8 @@ class TestAntiEvasionStrictMode:
     @pytest.mark.asyncio
     async def test_strict_off_ignores_obfuscated_word(self):
         """Default OFF → an obfuscated banned word is NOT caught (byte-identical
-        to the old behaviour: the exact pass alone runs)."""
+        to the old behaviour: the exact pass alone runs).
+        """
         cog = self._armed_cog(strict=False)
         msg = _make_message(content="b a d w o r d")  # spaced evasion
 
@@ -401,7 +400,8 @@ class TestAntiEvasionStrictMode:
     @pytest.mark.asyncio
     async def test_strict_on_catches_invisible_insertion(self):
         """ON → a word broken up by zero-width characters is deleted, routed
-        through the same audited prohibited-words seam."""
+        through the same audited prohibited-words seam.
+        """
         cog = self._armed_cog(strict=True)
         msg = _make_message(content="​".join("badword"))  # b<zwsp>a<zwsp>d…
 
@@ -481,7 +481,6 @@ class TestEditedMessagesAreRechecked:
     async def test_edit_flow_deletes_plural_end_to_end(self):
         cog = _make_cog()
         cog._word_cache[99] = ["tiktok"]
-        cog._pattern_cache[99] = [compile_word_pattern("tiktok")]
         cog._strict_cache[99] = False
         payload = self._payload(before="clean", after="Tiktoks")
         with patch(
@@ -497,7 +496,7 @@ class TestEditedMessagesAreRechecked:
         for admin in (True, False):
             cog = _make_cog()
             cog.bot.get_command.return_value.name = "word"
-            cog._pattern_cache[99] = [compile_word_pattern("tiktok")]
+            cog._word_cache[99] = ["tiktok"]
             payload = self._payload(before="!word add tiktok", after="!word add tiktok ")
             payload.message.author.guild_permissions.administrator = admin
             with patch(

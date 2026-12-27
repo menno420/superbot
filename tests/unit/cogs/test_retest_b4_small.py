@@ -18,6 +18,7 @@ import discord
 import pytest
 
 from cogs.counting import handler
+from core.runtime.message_pipeline import is_bot_command
 
 
 class _Bot:
@@ -45,7 +46,7 @@ class _Bot:
     ],
 )
 def test_is_bot_command(content, expected):
-    assert handler.is_bot_command(_Bot("counting"), content) is expected
+    assert is_bot_command(_Bot("counting"), content) is expected
 
 
 @pytest.mark.asyncio

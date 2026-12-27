@@ -45,7 +45,6 @@ from discord.ext import commands
 
 from cogs.uwulock.lock_words import read_lock_words
 from cogs.uwulock.recap import recap_text
-from cogs.uwulock.relay import WebhookCache
 from cogs.uwulock.stage import (
     SERVER_BURST_LIMIT,
     SERVER_BURST_SECONDS,
@@ -62,7 +61,7 @@ from core.runtime.permission_checks import (
     member_has_perms_or_owner,
     perms_or_owner,
 )
-from services import uwulock_service
+from services import message_repost, uwulock_service
 from services.settings_mutation import EVT_SETTINGS_CHANGED
 from services.uwulock_config import MAX_MINUTES, MIN_MINUTES, SUBSYSTEM, is_enabled
 from services.uwulock_service import (
@@ -116,7 +115,7 @@ def _missing_channel_perms(channel: object, me: discord.Member | None) -> bool:
 class UwulockCog(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
-        self.webhooks = WebhookCache()
+        self.webhooks = message_repost.WEBHOOKS
         self._timers: dict[tuple[int, int], asyncio.Task] = {}
         self._reconciled = False
         self._menu = app_commands.ContextMenu(name="Uwulock", callback=self._menu_lock)
