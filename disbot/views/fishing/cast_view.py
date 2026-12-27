@@ -56,7 +56,7 @@ logger = logging.getLogger("bot.views.fishing")
 #: In-flight casts keyed by ``(user_id, guild_id)`` — the soft-pacing guard so a
 #: player can't run several casts at once (the cog checks this before starting).
 #: In-memory only (ADR-002); cleared on every terminal path + on timeout.
-active_casts: set[tuple[int, int]] = set()
+active_casts = fishing_workflow.active_casts
 
 #: Safety-net timeout — the loop resolves itself within the bite (~9 s) plus a
 #: bounded fight (≤ 4 × ~3.3 s); this only fires if a background task never ran.

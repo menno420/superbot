@@ -178,6 +178,10 @@ def search(
         for entry in catalog.entries
         if _visible(entry, rank, actions)
     ]
+    if asked in ({"rename", "role"}, {"createrole"}):
+        # Manage in the role panel owns renaming. !rename edits a channel.
+        target = "!roles" if "rename" in asked else "!createrole"
+        return [entry for entry, _, _ in rows if entry.display_name == target][:limit]
     if asked == {"fishlog"}:
         # Never suggest a cast or a crafting action as a substitute for history.
         return [entry for entry, name, _ in rows if name == asked][:limit]

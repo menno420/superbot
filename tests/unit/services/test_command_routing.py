@@ -202,7 +202,7 @@ async def _refusal(channel, member, *rows):
 
 
 @pytest.mark.asyncio
-async def test_the_refusal_says_where_it_does_work():
+async def test_generic_refusal_does_not_publish_unverified_channels():
     channels, member = _server((1, "#chat", True), (2, "#games", True), (3, "#vip", False))
     text = await _refusal(
         channels[1],
@@ -211,7 +211,7 @@ async def test_the_refusal_says_where_it_does_work():
         ("channel", 2, "games", True),
         ("channel", 3, "games", True),
     )
-    assert text == "🔇 **Games** is turned off in this channel. Try #games."
+    assert text == "🔇 **Games** is turned off in this server."
     guild_config._reset_for_tests()
     on = (OFF_EVERYWHERE, ("channel", 2, "games", True))
     assert await _refusal(channels[2], member, *on) is None

@@ -357,6 +357,21 @@ def _fmt_wait(seconds: int) -> str:
     return f"{seconds // 60}m {seconds % 60:02d}s"
 
 
+# One in-flight guard for the view and read-only location guidance.
+active_casts: set[tuple[int, int]] = set()
+
+
+async def can_start_cast(user_id: int, guild_id: int) -> bool:
+    """Check current player limits without rolling a catch or writing game state."""
+    key = (user_id, guild_id)
+    if key in active_casts or await get_energy(*key) < fish_energy.CAST_COST:
+        return False
+    venue = await get_venue(*key)
+    xp = await db.get_game_xp(*key)
+    level = fishing_level_from_xp(xp.get(game_xp_service.GAME_FISHING, 0))
+    return key not in active_casts and bool(fish_mod.unlocked_species(level, venue.key))
+
+
 async def get_energy(user_id: int, guild_id: int) -> int:
     """The player's *settled* current fishing energy (for the ⚡ gauge / menu).
 
