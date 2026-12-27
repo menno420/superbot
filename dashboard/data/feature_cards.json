@@ -38,7 +38,7 @@
       "emoji": "🛡️",
       "section": "server",
       "stage": "unsigned",
-      "words": "automod spam invite links capitals mass pings filter reclame blokkeren"
+      "words": "automod spam invite links capitals mass pings blocked words filter reclame blokkeren"
     },
     "cleanup": {
       "name": "Cleanup",

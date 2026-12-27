@@ -7,11 +7,8 @@ the bot: it reads only the committed public subset ``botsite/data/site.json``
 
 This module is the **single owner of routing** (plan §5 — P1): it wires *every* route
 up front so the parallel back-half units (templates, the submit intake) can fill in
-their pieces without touching this file. The page routes render their template by
-filename; the template files for ``/commands`` / ``/features`` / ``/changelog`` /
-``/status`` land in later units (P2/P3), so those routes are wired now but their
-templates may not exist yet — that is expected. ``/`` and ``/healthz`` are the only
-surfaces this unit fully ships templates for.
+their pieces without touching this file. ``/commands``, ``/features``, ``/changelog`` and
+``/status`` were pages of their own; they now lead to the same page of the visitor site.
 
 Secret posture (plan §4.4): this app holds **at most one** secret — the INSERT-only
 submissions DSN used by the ``/submit`` intake (mounted from ``botsite/submit.py``,
@@ -28,8 +25,8 @@ Local run::
 
 Deploy: a new Railway service (Root Directory = ``botsite``) — see ``botsite/README.md``.
 There is intentionally **no ``static/`` directory** — the repo's ``.gitignore`` ignores
-``static/`` (the #970 deploy-crash gotcha); styling is the Tailwind CDN + a small inline
-block in ``base.html``.
+``static/`` (the #970 deploy-crash gotcha); styling is the Tailwind CDN on
+``submit.html``.
 """
 
 from __future__ import annotations
@@ -38,11 +35,15 @@ import json
 import os
 import sys
 from pathlib import Path
-from typing import Any
 
 from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
-from fastapi.templating import Jinja2Templates
+from fastapi.responses import (
+    FileResponse,
+    HTMLResponse,
+    JSONResponse,
+    RedirectResponse,
+    Response,
+)
 
 BASE_DIR = Path(__file__).resolve().parent
 # The Claude-Design SPA lives here (NOT a static/ dir — that name is gitignored, the
@@ -69,40 +70,11 @@ FRONTEND = os.environ.get("BOTSITE_FRONTEND", "v2").strip().lower()
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
-import chrome  # noqa: E402  - sibling, after the sys.path shim above
 import data_loader  # noqa: E402  - after the sys.path shim above
 import site_data  # noqa: E402  - site.json → SPA data.js generator (stdlib-only)
 from submit import router as submit_router  # noqa: E402  - after the shim
 
 app = FastAPI(title="SuperBot", docs_url=None, redoc_url=None)
-
-# The shared template chrome (the freshness band + the "Add to Discord" install URL)
-# lives in ``chrome.py`` so BOTH this app's Jinja env and the /submit router's own Jinja
-# env inject the same context — otherwise a page rendered by one env shows empty chrome
-# (the /submit dead-install-button regression). See ``chrome.site_context``.
-templates = Jinja2Templates(
-    directory=str(BASE_DIR / "templates"),
-    context_processors=[chrome.site_context],
-)
-
-
-def _render(request: Request, template: str, page: str, **extra: Any) -> HTMLResponse:
-    """Render ``template`` with the shared data payload + page marker.
-
-    Centralises the ``load_site_data`` + ``page`` plumbing every page route shares,
-    so the wired routes stay one-liners and a later unit's template only needs the
-    context keys it consumes.
-    """
-    context: dict[str, Any] = {"data": data_loader.load_site_data(), "page": page}
-    context.update(extra)
-    return templates.TemplateResponse(request, template, context)
-
-
-# ===========================================================================
-# Routes — ALL wired up front (plan §5). Page templates for /commands,
-# /features, /changelog, /status land in later units; the routes reference them
-# by filename now. /submit is mounted from the (stub) submit router.
-# ===========================================================================
 
 
 @app.get("/healthz")
@@ -169,7 +141,7 @@ def site_data_json() -> Response:
     ``/data.js``; ``botsite`` never imports ``disbot``.
     """
     site = data_loader.load_site_data()
-    payload = site_data.build_site_data_payload(site, chrome.ADD_TO_DISCORD_URL)
+    payload = site_data.build_site_data_payload(site, site_data.ADD_TO_DISCORD_URL)
     return Response(
         content=json.dumps(payload, ensure_ascii=False),
         media_type="application/json",
@@ -278,52 +250,15 @@ def console_asset(asset: str) -> Response:
     return FileResponse(path, media_type=media)
 
 
-# Legacy page routes — the earlier server-rendered Jinja front-end, kept as a
-# working fallback (owner decision: the SPA is what visitors see at `/`; the Jinja
-# pages stay in repo and reachable). The SPA's own nav uses in-page hash routes
-# such as "#/commands", so normal visitors never hit these; they remain for old
-# bookmarks / no-JS fallback and render the same site.json data.
-@app.get("/commands", response_class=HTMLResponse)
-def commands(request: Request) -> HTMLResponse:
-    """Read-only command reference (Jinja fallback). SPA equivalent: /#/commands."""
-    data = data_loader.load_site_data()
-    return _render(
-        request,
-        "commands.html",
-        "commands",
-        groups=data_loader.commands_by_category(data),
-    )
-
-
-@app.get("/features", response_class=HTMLResponse)
-def features(request: Request) -> HTMLResponse:
-    """Feature showcase (Jinja fallback). SPA equivalent: /#/features."""
-    data = data_loader.load_site_data()
-    return _render(
-        request,
-        "features.html",
-        "features",
-        groups=data_loader.features_by_category(data),
-    )
-
-
-@app.get("/changelog", response_class=HTMLResponse)
-def changelog(request: Request) -> HTMLResponse:
-    """User-facing changelog (Jinja fallback). SPA equivalent: /#/changelog."""
-    data = data_loader.load_site_data()
-    return _render(
-        request,
-        "changelog.html",
-        "changelog",
-        entries=data.get("bot_changelog", []),
-    )
-
-
-@app.get("/status", response_class=HTMLResponse)
-def status(request: Request) -> HTMLResponse:
-    """Trust band (Jinja fallback). SPA equivalent: /#/status."""
-    data = data_loader.load_site_data()
-    return _render(request, "status.html", "status", build=data_loader.build_meta(data))
+# The pages before the visitor site. Old links and search results still use these
+# addresses, so they lead to the same page of today.
+@app.get("/commands")
+@app.get("/features")
+@app.get("/changelog")
+@app.get("/status")
+def old_page(request: Request) -> RedirectResponse:
+    """The same page on the visitor site, such as ``/#/commands``."""
+    return RedirectResponse(f"/#{request.url.path}", status_code=301)
 
 
 # /submit — GET form + POST intake. Owned by botsite/submit.py (an empty stub here;

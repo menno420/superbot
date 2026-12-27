@@ -48,9 +48,9 @@
    "emoji": "🛡️",
    "section": "server",
    "stage": "unsigned",
-   "text": "Removes spam, invite links, shouting in capitals and mass pings.",
+   "text": "Removes spam, invite links, blocked words, capitals and mass pings. You choose where.",
    "start": "!automod",
-   "words": "automod spam invite links capitals mass pings filter reclame blokkeren"
+   "words": "automod spam invite links capitals mass pings blocked words filter reclame blokkeren"
   },
   "cleanup": {
    "name": "Cleanup",
