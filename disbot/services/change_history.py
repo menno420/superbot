@@ -375,11 +375,14 @@ async def _put_back(guild: Any, member: Any, row: dict[str, Any]) -> str:
         )
         await save(guild.id, place_id, mode=before or "inherit", actor=member)
     elif kind == "set_place_filter_values":
-        from services import message_filters
+        from services import filter_places, message_filters
 
-        await message_filters.set_values(
-            guild, member, scope_type=scope, scope_id=place_id, values=before
-        )
+        try:
+            await message_filters.set_values(
+                guild, member, scope_type=scope, scope_id=place_id, values=before
+            )
+        except filter_places.FilterValueError as wrong:
+            raise UndoError(wrong.words) from wrong
     else:
         await command_routing.set_place(
             guild_id=guild.id,
