@@ -27,6 +27,18 @@ did not change any server or call a model provider for tests.
 | AI | #2730 plan and #2745 guide merged. #2740 at 439d8179 is a draft with historical CI only. Its source drafts #2733–35 stay separate from the merge queue. | No activation inferred. Resolve duplicate 138, check both upgrades and clean boot, regenerate settings, retain both telemetry tails. Recheck pinning, classifier, consent, hold recovery and retirement. |
 | Images and usage | Existing quick delivery and refusal seen previously. Meter includes routed interactions and attempts. | Six-image comparison outstanding. Preserve moderation, private failures and public approved delivery. Compare one action with UTC text and chart totals. Direct views can escape counting. |
 
+## Follow-up during review
+
+Claude opened #2747 after this snapshot. The PR reports that History double-decoded
+older JSONB values and proposes repair migration 140. Check an older server before
+acceptance. Treat 140 as occupied while that PR is active. Check current heads
+before assigning any number to #2740.
+
+Strict docs passed with nine historical supersession warnings. Session-log and
+close wiring checks passed (eight checks wired). The reconciliation checker
+reported latest #None without history, then DUE with history (#2393 to #2745).
+This targeted review leaves the full reconciliation marker untouched.
+
 ## Context delta
 
 - **Needed but not pointed to:** local shell availability alone cannot identify the host of the whole task.

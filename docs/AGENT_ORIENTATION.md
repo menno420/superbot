@@ -91,7 +91,8 @@ or linked plan in NEXT-TASKS with actor, action, expected result and evidence ga
 Report changed paths, branches, checks and failures, review, merges, deployment,
 live observations and omissions separately. Record decisions, remaining approvals,
 rollback, restoration of permissions and fixtures, released claims, telemetry and
-the next owner/action. A complete card closes the recorded scope only.
+the next owner/action. If the reconciliation checker cannot identify the latest
+merge, report unknown and recheck with history. A complete card closes the recorded scope only.
 The PR session gate checks cards when present. It cannot prove a user journey.
 
 ## Reading order by task
