@@ -8,7 +8,8 @@ from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followu
 from services import guides
 from utils.ui_constants import INFO_COLOR
 from views.base import BaseView
-from views.private_panel import private_response
+from views.navigation import attach_back_button, carry_back
+from views.private_panel import defer_private_panel, private_response
 
 _SWITCH = {
     guides.MEMBER: ("For members", "👋"),
@@ -69,6 +70,21 @@ class _Open(discord.ui.Button):  # type: ignore[type-arg]
         except DestinationError as exc:
             await safe_followup(interaction, str(exc), ephemeral=True)
             return
+        if isinstance(self.view, GuideView):
+            which, title = self.view.which, self.view.pages[self.view.page].title
+
+            async def reopen(
+                press: discord.Interaction,
+            ) -> tuple[discord.Embed, GuideView]:
+                return await build_guide(press, which, title=title)
+
+            attach_back_button(
+                panel,
+                label="Back to guide",
+                custom_id="guide:back",
+                parent_builder=reopen,
+                private=True,
+            )
         await private_response(interaction, embed, panel)
 
 
@@ -131,8 +147,9 @@ class GuideView(BaseView):
         if not await safe_defer(interaction):
             return
         embed, view = await build_guide(interaction, which, title=title)
-        await safe_edit(interaction, embed=embed, view=view)
-        self.stop()
+        carry_back(self, view)
+        if await safe_edit(interaction, embed=embed, view=view):
+            self.stop()
 
 
 async def build_guide(
@@ -162,12 +179,10 @@ async def open_guide(
             ephemeral=True,
         )
         return
-    if not await safe_defer(interaction, ephemeral=True, thinking=True):
+    if not await defer_private_panel(interaction):
         return
     embed, view = await build_guide(interaction, which)
-    message = await safe_followup(interaction, embed=embed, view=view, ephemeral=True)
-    if message is not None:
-        view.message = message
+    await private_response(interaction, embed, view)
 
 
 __all__ = ["GuideView", "build_guide", "open_guide"]

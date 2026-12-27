@@ -31,6 +31,8 @@ from services.automation_templates import (
     get_template,
 )
 from views.base import BaseView
+from views.navigation import carry_back
+from views.private_panel import private_response
 
 logger = logging.getLogger("bot.views.setup.template_picker")
 
@@ -120,10 +122,10 @@ class _TemplatePickerSelect(discord.ui.Select):
             )
             return
         config = TemplateConfigView(interaction.user, template=template)
-        await interaction.response.send_message(
-            embed=build_template_config_embed(template),
-            view=config,
-            ephemeral=True,
+        if self.view is not None:
+            carry_back(self.view, config)
+        await private_response(
+            interaction, build_template_config_embed(template), config
         )
 
 
@@ -314,10 +316,9 @@ class TemplateConfigView(BaseView):
         button: discord.ui.Button,
     ) -> None:
         del button
-        await interaction.response.send_message(
-            f"Cancelled — `{self.template.slug}` was NOT installed.",
-            ephemeral=True,
-        )
+        picker = TemplatePickerView(interaction.user)
+        carry_back(self, picker)
+        await private_response(interaction, build_picker_embed(), picker)
 
 
 # ---------------------------------------------------------------------------

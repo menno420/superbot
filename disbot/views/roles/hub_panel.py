@@ -13,6 +13,7 @@ from core.runtime.component_registry import stats_block
 from core.runtime.permission_checks import member_has_perms_or_owner
 from core.runtime.persistent_views import PersistentView, register
 from utils.ui_constants import ROLE_COLOR
+from views.navigation import attach_back_button, back_to
 from views.private_panel import private_response
 
 
@@ -125,11 +126,14 @@ class RoleHubPanelView(PersistentView):
         from views.roles.creation_panel import RoleCreatePanel
 
         panel = RoleCreatePanel(_CtxAdapter(interaction))
-        await interaction.response.send_message(
-            embed=panel.build_embed(),
-            view=panel,
-            ephemeral=True,
+        attach_back_button(
+            panel,
+            label="Back to Roles",
+            custom_id="role:create:back",
+            parent_builder=back_to(self),
+            row=3,
         )
+        await private_response(interaction, panel.build_embed(), panel)
 
     @discord.ui.button(
         label="🗂️ Manage",
@@ -267,7 +271,8 @@ class RoleHubPanelView(PersistentView):
             parent=self,
         )
         await private_response(interaction, await view.build_embed(), view)
-        view._panel_interaction = interaction
+        # A public launcher token points at the shared card. Refresh via
+        # the bound private message until a press on that message takes over.
 
     @discord.ui.button(
         label="⏳ Temp Roles",
@@ -296,11 +301,13 @@ class RoleHubPanelView(PersistentView):
                 ephemeral=True,
             )
             return
-        await interaction.response.send_message(
-            embed=view.build_embed(),
-            view=view,
-            ephemeral=True,
+        attach_back_button(
+            view,
+            label="Back to Roles",
+            custom_id="role:temp:back",
+            parent_builder=back_to(self),
         )
+        await private_response(interaction, view.build_embed(), view)
 
     @discord.ui.button(
         label="🚫 Exemptions",

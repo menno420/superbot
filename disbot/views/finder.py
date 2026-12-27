@@ -19,7 +19,7 @@ from services.task_finder import MAX_RESULTS, Entry, find
 from utils.ui_constants import INFO_COLOR
 from views.base import BaseView, member_is_admin
 from views.navigation import attach_back_button, help_nav_attachments
-from views.private_panel import private_response, privileged
+from views.private_panel import defer_private_panel, private_response, privileged
 from views.settings.destinations import (
     DestinationError,
     needs_admin,
@@ -217,15 +217,14 @@ class FindModal(discord.ui.Modal, title="Find something"):  # type: ignore[call-
         super().__init__(custom_id=f"finder:search:{uuid4().hex}", timeout=300)
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
-        if not await safe_defer(interaction, ephemeral=True, thinking=True):
+        if not await defer_private_panel(interaction):
             return
         query = self.wanted.value
         results = await find_for(interaction, query)
-        await safe_followup(
+        await private_response(
             interaction,
-            embed=build_results_embed(query, results),
-            view=FindResultsView(interaction.user, query, results),
-            ephemeral=True,
+            build_results_embed(query, results),
+            FindResultsView(interaction.user, query, results),
         )
 
 
