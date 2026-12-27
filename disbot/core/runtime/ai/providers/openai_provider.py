@@ -19,6 +19,7 @@ from core.runtime import usage as meter
 from core.runtime.ai.contracts import (
     AIRequest,
     AIResponseMode,
+    AITask,
     AIToolChoice,
     AIToolSpec,
     ToolRequirementMode,
@@ -91,6 +92,9 @@ class OpenAIProvider:
         dispatch: ToolDispatch | None = None,
     ) -> str:
         client = self._ensure_client()
+        if request.context.task == AITask.SETUP_SUGGEST:
+            # One confirmation covers one attempt, including SDK-level retries.
+            client = client.with_options(max_retries=0)
         messages: list[dict[str, Any]] = [
             {"role": "system", "content": request.system_prompt},
             {"role": "user", "content": _user_content(request)},

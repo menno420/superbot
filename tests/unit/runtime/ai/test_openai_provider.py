@@ -47,7 +47,9 @@ def _make_request(
 ) -> AIRequest:
     return AIRequest(
         context=AIRequestContext(
-            task=AITask.SETUP_SUGGEST, scope=AIScope.ADMIN, source="test",
+            task=AITask.SETUP_SUGGEST,
+            scope=AIScope.ADMIN,
+            source="test",
         ),
         system_prompt="system",
         payload={"hello": "world"},
@@ -59,6 +61,7 @@ def _make_request(
 @pytest.mark.asyncio
 async def test_provider_uses_json_schema_when_provided():
     client = MagicMock()
+    client.with_options.return_value = client
     client.chat = MagicMock()
     client.chat.completions = MagicMock()
     client.chat.completions.create = AsyncMock(
@@ -82,6 +85,7 @@ async def test_provider_uses_json_schema_when_provided():
 @pytest.mark.asyncio
 async def test_provider_falls_back_to_json_object_without_schema():
     client = MagicMock()
+    client.with_options.return_value = client
     client.chat = MagicMock()
     client.chat.completions = MagicMock()
     client.chat.completions.create = AsyncMock(
@@ -98,6 +102,7 @@ async def test_provider_falls_back_to_json_object_without_schema():
 @pytest.mark.asyncio
 async def test_provider_text_mode_omits_response_format():
     client = MagicMock()
+    client.with_options.return_value = client
     client.chat = MagicMock()
     client.chat.completions = MagicMock()
     client.chat.completions.create = AsyncMock(
@@ -106,7 +111,8 @@ async def test_provider_text_mode_omits_response_format():
     provider = OpenAIProvider(client=client)
 
     out = await provider.execute(
-        _make_request(mode=AIResponseMode.TEXT), model="gpt-4o-mini",
+        _make_request(mode=AIResponseMode.TEXT),
+        model="gpt-4o-mini",
     )
     assert out == "plain text"
     call_kwargs = client.chat.completions.create.await_args.kwargs
@@ -125,6 +131,7 @@ async def test_provider_raises_provider_unavailable_without_api_key(monkeypatch)
 @pytest.mark.asyncio
 async def test_provider_raises_on_empty_choices():
     client = MagicMock()
+    client.with_options.return_value = client
     client.chat = MagicMock()
     client.chat.completions = MagicMock()
     client.chat.completions.create = AsyncMock(return_value=_response(None))

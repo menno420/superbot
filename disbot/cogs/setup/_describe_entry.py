@@ -22,19 +22,6 @@ from discord.ext import commands
 
 logger = logging.getLogger("bot.cogs.setup.describe_entry")
 
-# Keep the free-form description bounded so an accidental paste can't bloat the
-# prompt payload; the wedge only needs a sentence or two of intent.
-_MAX_DESCRIPTION = 600
-
-_EMPTY_HINT = (
-    "Describe your server in a sentence or two and I'll suggest a setup, for "
-    "example: `a small gaming community; people say hello in #welcome`."
-)
-
-
-def _clean_description(raw: str) -> str:
-    return (raw or "").strip()[:_MAX_DESCRIPTION]
-
 
 async def open_describe_from_slash(
     interaction: discord.Interaction,
@@ -50,10 +37,7 @@ async def open_describe_from_slash(
         )
         return
 
-    text = _clean_description(description)
-    if not text:
-        await interaction.response.send_message(_EMPTY_HINT, ephemeral=True)
-        return
+    del description  # Legacy slash argument. Never retain or forward free text.
 
     from core.runtime.interaction_helpers import safe_defer
     from services import guild_snapshot
@@ -72,14 +56,14 @@ async def open_describe_from_slash(
     try:
         snapshot = await guild_snapshot.collect(guild)
         if await can_ask(guild.id):
-            view = AskAIPreviewView(member, snapshot=snapshot, typed=text)
+            view = AskAIPreviewView(member, snapshot=snapshot)
             embed, note = view.render(), ""
         else:
             draft = await DeterministicAdvisor().suggest(snapshot)
             view = AIReviewPanelView(member, draft=draft, snapshot=snapshot)
             embed, note = build_ai_review_embed(draft), NAMES_ONLY
     except Exception:
-        logger.exception("setup-describe: no plan")
+        logger.warning("setup-describe: no plan")
         await interaction.followup.send(
             "I couldn't read this server to make a plan. Nothing was sent or changed.",
             ephemeral=True,

@@ -15553,7 +15553,7 @@
           "parent": null,
           "access": "administrator",
           "aliases": [],
-          "brief": "Describe your server; the AI proposes a setup plan to review.",
+          "brief": "Review setup suggestions from channel names privately.",
           "classification": "",
           "has_panel": false,
           "button_backed": false
@@ -15653,7 +15653,7 @@
           "aliases": [
             "describesetup"
           ],
-          "brief": "Describe your server in words; propose how to wire it to the bot.",
+          "brief": "Open the private setup suggestions command.",
           "classification": "",
           "has_panel": false,
           "button_backed": false

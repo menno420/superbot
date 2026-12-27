@@ -29,7 +29,7 @@ import asyncio
 import json
 import logging
 import time
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import replace
 from typing import Any
 
@@ -145,7 +145,9 @@ async def _overlay_guild_policy(
     target: RoutingTarget,
     guild_id: int,
     task: AITask,
-) -> RoutingTarget:
+    *,
+    require_enabled: bool = False,
+) -> RoutingTarget | None:
     """Apply per-guild provider/model overrides from ``ai_guild_policy``.
 
     Resolution precedence:
@@ -156,13 +158,18 @@ async def _overlay_guild_policy(
     3. Hardcoded :data:`routing._DEFAULT_MODELS` (already baked into
        ``target.model`` by the resolver).
 
-    Missing typed row or DB read failure: keep ``target`` unchanged.
+    Setup requires the routing read to confirm the switch is still on.
+    Return None to deny setup on revocation, missing row or read failure.
+    For other tasks a missing row or failed read keeps the original target.
     Failure must never raise — the gateway contract requires that
     ``execute`` cannot raise to callers.
     """
     try:
         policy = await ai_db.get_guild_policy(guild_id)
-    except Exception:  # noqa: BLE001 — DB failure is non-fatal here
+    except Exception:  # noqa: BLE001 — gateway must not raise
+        if require_enabled:
+            logger.warning("ai gateway: setup routing policy unavailable")
+            return None
         logger.warning(
             "ai gateway: ai_guild_policy read failed for guild_id=%s; "
             "keeping env / default routing",
@@ -170,6 +177,8 @@ async def _overlay_guild_policy(
             exc_info=True,
         )
         return target
+    if require_enabled and (policy or {}).get("enabled") is not True:
+        return None
     if not policy:
         return target
 
@@ -284,6 +293,7 @@ class AIGateway:
         provider_override: Provider | None = None,
         tool_handlers: Mapping[str, ToolHandler] | None = None,
         model_override: str | None = None,
+        setup_consent: Callable[[AIRequest], bool] | None = None,
     ) -> AIResponse:
         """Run a request through the pipeline; never raises.
 
@@ -304,7 +314,10 @@ class AIGateway:
         scope = usage.child(ctx.guild_id, "member" if ctx.actor_id else "unknown")
         with usage.bind(scope), usage.observe("task", ctx.task.value) as observed:
             target = resolve(request.context.task)
-            if provider_override is None and request.context.guild_id is not None:
+            setup = ctx.task in (AITask.SETUP_SUGGEST, AITask.SETUP_EXPLAIN)
+            if (
+                setup or provider_override is None
+            ) and request.context.guild_id is not None:
                 if await _guild_ai_is_off(request.context.guild_id):
                     observed.outcome = "denied"
                     return _degraded_response(
@@ -312,11 +325,40 @@ class AIGateway:
                         provider_name=target.provider,
                         reason=GUILD_AI_OFF,
                     )
-                target = await _overlay_guild_policy(
+                routed = await _overlay_guild_policy(
                     target,
                     request.context.guild_id,
                     request.context.task,
+                    require_enabled=setup,
                 )
+                if routed is None:
+                    observed.outcome = "denied"
+                    return _degraded_response(
+                        request,
+                        provider_name=target.provider,
+                        reason=GUILD_AI_OFF,
+                    )
+                target = routed
+            # No setup route, including an override, may bypass the preview.
+            # Consume only after all asynchronous routing/policy reads.
+            if setup:
+                try:
+                    allowed = (
+                        ctx.task == AITask.SETUP_SUGGEST
+                        and task_enabled(ctx.task)
+                        and bool(ctx.guild_id and ctx.actor_id)
+                        and not request.tools
+                        and not request.images
+                        and setup_consent is not None
+                        and setup_consent(request) is True
+                    )
+                except Exception:
+                    allowed = False
+                if not allowed:
+                    observed.outcome = "denied"
+                    return _degraded_response(
+                        request, provider_name=target.provider, reason="setup_consent"
+                    )
             result = await self._execute_text(
                 request,
                 target,
@@ -422,6 +464,7 @@ class AIGateway:
         # a model-output problem, not an outage, so it is not retried.
         if (
             provider_override is None
+            and request.context.task != AITask.SETUP_SUGGEST
             and response.degraded
             and not (response.fallback_reason or "").startswith("invalid_json")
         ):
@@ -546,7 +589,9 @@ class AIGateway:
             self._collector.record_failure(
                 provider_active=provider.name,
                 error_type="DeterministicFallbackError",
-                fallback_reason=str(exc),
+                fallback_reason="setup provider unavailable"
+                if request.context.task == AITask.SETUP_SUGGEST
+                else str(exc),
             )
             return _degraded_response(
                 request,
@@ -568,12 +613,16 @@ class AIGateway:
             self._collector.record_failure(
                 provider_active=provider.name,
                 error_type=type(exc).__name__,
-                fallback_reason=str(exc),
+                fallback_reason="setup provider unavailable"
+                if request.context.task == AITask.SETUP_SUGGEST
+                else str(exc),
             )
             return _degraded_response(
                 request,
                 provider_name=provider.name,
-                reason=str(exc),
+                reason="setup provider unavailable"
+                if request.context.task == AITask.SETUP_SUGGEST
+                else str(exc),
                 latency_ms=latency_ms,
             )
         except Exception as exc:  # noqa: BLE001 — provider exception boundary
@@ -587,20 +636,27 @@ class AIGateway:
                 task=request.context.task.value,
                 provider=provider.name,
             ).observe(latency_ms / 1000.0)
-            logger.exception(
+            setup = request.context.task == AITask.SETUP_SUGGEST
+            failure = (
+                "setup provider unavailable"
+                if setup
+                else f"{type(exc).__name__}: {exc}"
+            )
+            logger.error(
                 "AI provider %r raised on task %s",
                 provider.name,
                 request.context.task.value,
+                exc_info=not setup,
             )
             self._collector.record_failure(
                 provider_active=provider.name,
                 error_type=type(exc).__name__,
-                fallback_reason=f"{type(exc).__name__}: {exc}",
+                fallback_reason=failure,
             )
             return _degraded_response(
                 request,
                 provider_name=provider.name,
-                reason=f"{type(exc).__name__}: {exc}",
+                reason=failure,
                 latency_ms=latency_ms,
             )
 
