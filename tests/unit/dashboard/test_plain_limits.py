@@ -86,3 +86,40 @@ def test_the_fixed_lists_are_the_bots_lists():
     names = PLAIN["moderation"]["settings"]["dm_actions"][2]
     assert set(names) == set(DM_NOTIFY_ACTIONS)
     assert set(PLAIN["quiz"]["settings"]["topics_off"][2]) == set(TOPICS)
+
+
+def _names(key, name):
+    return (PLAIN.get(key, {}).get("settings", {}).get(name) or [None] * 2)[2:] or [{}]
+
+
+CHOICES = [(key, name) for (key, name), s in SPECS.items() if s.allowed_values]
+
+
+@pytest.mark.parametrize(("key", "name"), CHOICES)
+def test_a_choice_never_shows_a_builders_word(key, name):
+    """The AI setting offered "deterministic"."""
+    if key not in PLAIN or name not in PLAIN[key]["settings"]:
+        pytest.skip("not in plain words yet")
+    assert {str(v) for v in SPECS[(key, name)].allowed_values} <= _names(key, name)[0].keys()
+
+
+def _ai(value, provenance):
+    from dashboard import plain
+
+    item = {
+        "name": "ai_default_provider",
+        "value": value,
+        "provenance": provenance,
+        "value_type": "str",
+        "allowed_values": ["deterministic", "openai", "anthropic"],
+    }
+    (group,) = plain.setting_groups({"settings": {"ai": [item]}})
+    return [p["label"] for p in group["rows"][0]["picks"] if p["chosen"]]
+
+
+def test_an_ai_nobody_chose_is_not_shown_as_a_choice():
+    """Then the bot follows its own choice, not the default of the setting."""
+    assert _ai("deterministic", "default") == ["The bot's usual choice"]
+    assert _ai("", "legacy_kv") == ["The bot's usual choice"]
+    assert _ai("anthropic", "legacy_kv") == ["Anthropic (Claude)"]
+    assert _ai("deterministic", "legacy_kv") == ["None: the bot does not answer mentions"]
