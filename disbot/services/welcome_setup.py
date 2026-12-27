@@ -45,7 +45,9 @@ class WelcomeChoice:
             self.policy.card_enabled
             and not assess(Action.FILE, guild, channel=channel).available
         ):
-            return "Allow Attach Files or turn off welcome cards in `!settings` → Welcome."
+            return (
+                "Allow Attach Files or turn off welcome cards in `!settings` → Welcome."
+            )
         if self.role_id is not None:
             role = resolve_role(guild, role_id=self.role_id)
             if role is None or role.name != self.role_name:

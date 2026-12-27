@@ -228,16 +228,11 @@ def result_embed(
     if warnings:
         state = State.PARTLY
         embed = discord.Embed(
-            title=state.says("Saved changes need checking"),
-            description=(
-                "Check these settings before relying on them. Only failed changes "
-                "are still prepared for retry."
-            ),
+            title=state.says("Check before continuing"),
+            description="Review these results before making more changes.",
             color=state.color,
         )
-        embed.add_field(
-            name="Saved, check separately", value=clip(warnings), inline=False
-        )
+        embed.add_field(name="Needs checking", value=clip(warnings), inline=False)
     elif not failed:
         state = State.WORKING
         verb = "is" if total == 1 else "are"

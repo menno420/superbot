@@ -142,7 +142,7 @@ async def test_retry_excludes_committed_settings_with_sync_warnings(_draft):
     actor = SimpleNamespace(id=99, guild=guild)
     with (
         patch("services.settings_mutation.SettingsMutationPipeline") as pipeline,
-        patch("views.setup.final_review._why_not", new=AsyncMock(return_value="blocked")),
+        patch("views.setup.final_review._why_not", return_value="blocked"),
         patch(
             "services.setup_operations._apply_binding",
             new=AsyncMock(side_effect=RuntimeError),
@@ -368,6 +368,57 @@ async def test_view_apply_full_success_clears_and_marks_complete():
     # these buttons (pinned separately).
     edit_kwargs = interaction.response.edit_message.await_args.kwargs
     assert isinstance(edit_kwargs["view"], SetupCompleteView)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("failure", ["discard", "read", "complete"])
+async def test_unverified_finish_never_offers_cleanup(_draft, failure):
+    from views.setup.final_review import SetupCompleteView
+
+    view = FinalReviewView(_owner_member(), rows=list(_draft.rows))
+    interaction = _interaction_with_guild()
+    op = _draft.rows[0].op
+    batch = SetupOperationBatchResult(
+        results=[SetupOperationResult(status="applied", operation=op, label="bound")]
+    )
+    with (
+        patch("views.setup.final_review.apply_operations", return_value=batch) as run,
+        patch("services.setup_draft.discard", wraps=_draft.discard) as discard,
+        patch("services.setup_draft.list_rows", wraps=_draft.list_rows) as read,
+        patch("services.setup_session.mark_complete") as complete,
+    ):
+        if failure == "discard":
+            discard.side_effect = RuntimeError
+        elif failure == "read":
+            read.side_effect = [list(_draft.rows), RuntimeError()]
+        else:
+            complete.side_effect = RuntimeError
+        await view._apply.callback(interaction)
+
+    run.assert_awaited_once()
+    if failure == "complete":
+        complete.assert_awaited_once()
+    else:
+        complete.assert_not_awaited()
+    result = interaction.response.edit_message.await_args.kwargs
+    assert not isinstance(result["view"], SetupCompleteView)
+    assert "Check before continuing" in result["embed"].title
+    assert "bound" in result["embed"].fields[-1].value
+
+
+@pytest.mark.asyncio
+async def test_leave_changes_cannot_finish_without_a_draft_read(_draft):
+    view = PartialApplyRecoveryView(_owner_member(), rows=list(_draft.rows))
+    interaction = _interaction_with_guild()
+    with (
+        patch("services.setup_draft.list_rows", side_effect=RuntimeError),
+        patch("services.setup_session.mark_complete") as complete,
+    ):
+        await view._finish_anyway.callback(interaction)
+    complete.assert_not_awaited()
+    result = interaction.response.edit_message.await_args.kwargs
+    assert "couldn't check" in result["embed"].description
+    assert _draft.rows == []
 
 
 @pytest.mark.asyncio

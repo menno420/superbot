@@ -968,7 +968,9 @@ class GreetMembersStep(_StepView):
             or self.preview is None
         ):
             await safe_followup(
-                interaction, "Reopen /setup privately to review Welcome.", ephemeral=True
+                interaction,
+                "Reopen /setup privately to review Welcome.",
+                ephemeral=True,
             )
             return
         if not self.preview.enabled and self.preview.dm_enabled:
