@@ -1,0 +1,1 @@
+- `claude/filters-per-channel` · **automatic filters per channel** — one page, nearest choice wins, threads and edits · `disbot/services/automod_service.py` `disbot/services/automod_config.py` `disbot/services/command_routing.py` `disbot/cogs/automod/listener.py` `disbot/cogs/cleanup_cog.py` `disbot/control_api.py` `dashboard/app.py` · 2026-12-27 · in progress
