@@ -20,7 +20,7 @@ from utils import embeds as em
 from utils import xp_migration as xpm
 from utils.rank_render import render_rank_card
 from utils.ui_constants import ECONOMY_COLOR, UTILITY_COLOR
-from views.private_panel import send_game_panel
+from views.private_panel import launch_private, send_game_panel
 from views.xp.config_panel import XpConfigView
 from views.xp.import_panel import XpImportView
 from views.xp.main_panel import _XpHubView
@@ -224,7 +224,7 @@ class XpCog(commands.Cog):
             view = XpConfigView(ctx)
             return await view.build_embed(), view
 
-        await send_game_panel(ctx, build, permission="administrator")
+        await launch_private(ctx, build, permission="administrator")
 
     @commands.command(name="xpimport")
     @admin_or_owner()
@@ -294,7 +294,7 @@ class XpCog(commands.Cog):
             view = XpImportView(ctx, plan)
             return view.build_embed(), view
 
-        await send_game_panel(ctx, build)
+        await launch_private(ctx, build)
 
     @staticmethod
     def _formats_embed() -> discord.Embed:

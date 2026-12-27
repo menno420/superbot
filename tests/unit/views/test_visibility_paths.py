@@ -195,3 +195,27 @@ async def test_cached_level_notice_checks_quiet_choice_and_failure(monkeypatch):
         9,
         member_menu.preference_key("xp", "level_posts"),
     )
+
+
+@pytest.mark.asyncio
+async def test_prefix_xp_only_shares_the_player_panel(monkeypatch):
+    from cogs import xp_cog
+
+    private = AsyncMock()
+    public = AsyncMock()
+    monkeypatch.setattr(xp_cog, "launch_private", private)
+    monkeypatch.setattr(xp_cog, "send_game_panel", public)
+    ctx = MagicMock(send=AsyncMock())
+    cog = xp_cog.XpCog(MagicMock())
+    await cog.xp_menu.callback(cog, ctx)
+    public.assert_awaited_once_with(ctx, cog.build_help_menu_view)
+    for command in (cog.xpconfig, cog.xpimport):
+        private.reset_mock()
+        await command.callback(cog, ctx)
+        private.assert_awaited_once()
+        assert (
+            private.await_args.kwargs.get("permission", "administrator")
+            == "administrator"
+        )
+    public.assert_awaited_once()
+    ctx.send.assert_not_awaited()
