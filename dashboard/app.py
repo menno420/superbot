@@ -15,6 +15,7 @@ Deploy: a second Railway service — see ``dashboard/README.md``.
 
 from __future__ import annotations
 
+import asyncio
 import hmac
 import json
 import os
@@ -519,6 +520,34 @@ def _find_admin_guild(
     return None
 
 
+async def _owner_servers(session: dict[str, Any]) -> list[dict[str, Any]]:
+    """Servers somebody may change because they own the bot; the bot decides who."""
+    try:
+        user_id = int((session.get("user") or {})["id"])
+        status, body = await asyncio.wait_for(
+            control_client.get("/control/servers", {"user_id": user_id}), 3
+        )
+    except (KeyError, TypeError, ValueError, asyncio.TimeoutError):
+        return []
+    known = {str(g.get("id")) for g in session.get("guilds", [])}
+    servers = body.get("servers") if status == 200 else None
+    return [
+        {"id": str(s["id"]), "name": str(s["name"]), "owner": False}
+        for s in servers or []
+        if str(s["id"]) not in known
+    ]
+
+
+async def _find_guild(session: dict[str, Any], guild_id: str) -> dict[str, Any] | None:
+    """The server with this id, if the person signed in may look after it."""
+    own = _find_admin_guild(session, guild_id)
+    if own is not None:
+        return own
+    return next(
+        (g for g in await _owner_servers(session) if g["id"] == str(guild_id)), None
+    )
+
+
 def _plain_error(status: int, error: str, limit: str = "") -> str:
     """What went wrong, for a member; the bot's own words where those are readable.
 
@@ -679,12 +708,12 @@ def auth_logout(request: Request):
 
 
 @app.get("/me", response_class=HTMLResponse)
-def me_overview(request: Request):
+async def me_overview(request: Request):
     """Personal overview — the logged-in hinge between the public site and
     per-server management. Greets the user and lists the servers they administer,
     each linking to its read-only overview. Redirects to ``/admin`` (the sign-in
-    surface) when logged out. Pure session data — no per-guild bot calls, so it
-    stays fast for a user who administers many servers.
+    surface) when logged out. No per-guild bot calls, so it stays fast for a user
+    who administers many servers.
     """
     session = websession.read(request)
     user = session.get("user")
@@ -697,13 +726,14 @@ def me_overview(request: Request):
             "data": load_data(),
             "page": "me",
             "guilds": session.get("guilds", []),
+            "helped": await _owner_servers(session),
             "control_configured": control_client.is_configured(),
         },
     )
 
 
 @app.get("/admin", response_class=HTMLResponse)
-def admin_home(request: Request):
+async def admin_home(request: Request):
     """The control-panel home — sign-in prompt or the user's admin-guild picker."""
     session = websession.read(request)
     user = session.get("user")
@@ -716,6 +746,7 @@ def admin_home(request: Request):
             "data": load_data(),
             "page": "admin",
             "guilds": guilds,
+            "helped": await _owner_servers(session) if user else [],
             "control_configured": control_client.is_configured(),
             "flash": flash,
         },
@@ -1125,7 +1156,7 @@ async def admin_channels(request: Request, guild_id: str):
     """What works in each channel of one server."""
     session = websession.read(request)
     user = session.get("user")
-    guild = _find_admin_guild(session, guild_id) if user else None
+    guild = await _find_guild(session, guild_id) if user else None
     if user is None or guild is None:
         return RedirectResponse("/admin", status_code=302)
     authority = places = None
@@ -1154,7 +1185,7 @@ async def post_channel(request: Request, guild_id: str):
     """
     session = websession.read(request)
     user_id = _actor_id(request)
-    if user_id is None or _find_admin_guild(session, guild_id) is None:
+    if user_id is None or await _find_guild(session, guild_id) is None:
         return JSONResponse(
             {"ok": False, "message": "You are signed out. Sign in again."},
             status_code=403,
@@ -1259,7 +1290,7 @@ async def admin_filters(request: Request, guild_id: str):
     """Which automatic filters work where in one server."""
     session = websession.read(request)
     user = session.get("user")
-    guild = _find_admin_guild(session, guild_id) if user else None
+    guild = await _find_guild(session, guild_id) if user else None
     if user is None or guild is None:
         return RedirectResponse("/admin", status_code=302)
     authority = filters = None
@@ -1292,7 +1323,7 @@ async def post_filters(request: Request, guild_id: str):
     """
     session = websession.read(request)
     user_id = _actor_id(request)
-    if user_id is None or _find_admin_guild(session, guild_id) is None:
+    if user_id is None or await _find_guild(session, guild_id) is None:
         return JSONResponse(
             {"ok": False, "message": "You are signed out. Sign in again."},
             status_code=403,
@@ -1363,7 +1394,7 @@ async def _admin_page(request: Request, guild_id: str, template: str) -> Respons
     user = session.get("user")
     if user is None:
         return RedirectResponse("/admin", status_code=302)
-    guild = _find_admin_guild(session, guild_id)
+    guild = await _find_guild(session, guild_id)
     if guild is None:
         session["flash"] = {
             "ok": False,
@@ -1437,7 +1468,7 @@ async def _edit(
     ``limit`` explains a refused value; ``nothing`` means the form holds no change.
     """
     session = websession.read(request)
-    if session.get("user") is None or _find_admin_guild(session, guild_id) is None:
+    if session.get("user") is None or await _find_guild(session, guild_id) is None:
         return RedirectResponse("/admin", status_code=303)
     flash = _edit_refused(request, session, csrf_token)
     if flash is None and nothing:

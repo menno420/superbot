@@ -1022,3 +1022,89 @@ def test_the_switch_goes_to_one_place_in_the_bot(client, monkeypatch, demo):
         "feature": "swearjar",
         "enabled": True,
     }
+
+
+# ---------------------------------------------------------------------------
+# Servers the bot's owner helps with (Q-0212)
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def helps(monkeypatch, demo):
+    """The bot says that user 42 may help in server 777, and nobody else anywhere."""
+    from unittest.mock import AsyncMock
+
+    import control_client
+
+    async def get(path, params=None):
+        if path == "/control/filters":
+            return 200, {"ok": True, **demo["filters"]}
+        if path != "/control/servers":
+            return 404, {}
+        mine = params == {"user_id": 42}
+        servers = [{"id": "777", "name": "Friends"}, {"id": "111", "name": "My Server"}]
+        return 200, {"ok": True, "servers": servers if mine else []}
+
+    post = AsyncMock(return_value=(200, {"ok": True}))
+    authority = {
+        "guild_found": True,
+        "member_found": True,
+        "is_admin": True,
+        "as_bot_owner": True,
+    }
+    monkeypatch.setattr(control_client, "is_configured", lambda: True)
+    monkeypatch.setattr(control_client, "get", get)
+    monkeypatch.setattr(control_client, "post", post)
+    monkeypatch.setattr(control_client, "get_authority", AsyncMock(return_value=authority))
+    return post
+
+
+def test_the_bots_owner_sees_the_servers_they_help_with(client, helps):
+    page = client.get("/admin", cookies=_login_cookie()).text
+    assert "Other servers with SuperBot" in page and "Friends" in page
+    assert page.count("My Server") == 1  # an own server is not in both lists
+    client.cookies.clear()
+    other = client.get("/admin", cookies=_login_cookie(user_id="43")).text
+    assert "Other servers" not in other and "Friends" not in other
+
+
+def test_a_server_of_others_opens_with_a_reminder(client, helps):
+    for page in ("", "/setup", "/channels", "/filters"):
+        resp = client.get(f"/admin/777{page}", cookies=_login_cookie(), follow_redirects=False)
+        assert resp.status_code == 200, page
+    assert "You manage this one as the owner of SuperBot." in resp.text
+    client.cookies.clear()
+    stranger = client.get(
+        "/admin/777", cookies=_login_cookie(user_id="43"), follow_redirects=False
+    )
+    assert stranger.status_code == 302
+
+
+def test_a_change_in_a_server_of_others_goes_to_the_bot_only_for_its_owner(client, helps):
+    form = {"csrf_token": _TEST_CSRF, "subsystem": "automod", "name": "spam_count", "value": "6"}
+    json_please = {"Accept": "application/json"}
+    assert client.post(
+        "/admin/777/settings", data=form, headers=json_please, cookies=_login_cookie()
+    ).json()["ok"]
+    helps.assert_awaited_once()
+    client.cookies.clear()
+    client.post(
+        "/admin/777/settings",
+        data=form,
+        headers=json_please,
+        cookies=_login_cookie(user_id="43"),
+        follow_redirects=False,
+    )
+    helps.assert_awaited_once()
+
+
+def test_a_bot_that_does_not_answer_does_not_hide_the_own_servers(client, monkeypatch):
+    import control_client
+
+    async def get(path, params=None):
+        return 502, {"error": "away"}
+
+    monkeypatch.setattr(control_client, "is_configured", lambda: True)
+    monkeypatch.setattr(control_client, "get", get)
+    page = client.get("/admin", cookies=_login_cookie()).text
+    assert "My Server" in page and "Other servers" not in page
