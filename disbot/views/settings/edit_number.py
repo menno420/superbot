@@ -59,8 +59,8 @@ class NumberSettingModal(discord.ui.Modal):
             SettingsCoercionError,
             SettingsMutationError,
             SettingsMutationPipeline,
-            save_warning,
             SettingsValidationError,
+            save_warning,
         )
 
         guild = interaction.guild
