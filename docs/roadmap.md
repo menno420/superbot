@@ -1,15 +1,54 @@
 # SuperBot — Implementation Roadmap
 
-> **Status:** `living-ledger` — the one cross-area "what's planned, for which sector, in
-> what order" index, now organised under the **5 planning sectors** (S1–S5, Q-0137) so each
-> sector is a self-contained dispatch queue. **Last updated:** 2026-06-19 (planning-map cleanup —
-> ▶ pointer de-staled to the live band + the new [plan index](planning/README.md); restructured by
-> sector 2026-06-14, [sector map](repo-sector-map.md)).
->
-> **⚠ 2026-12-24: this page no longer sets the order.** The one ranked list is
-> [`NEXT-TASKS.md`](NEXT-TASKS.md). Below is the June picture, kept because the sector checks read it; many plans
-> it calls active are finished ([stock-take](audits/stock-take-2026-12-24.md)).
->
+> **Status:** `living-ledger` — planning horizon reviewed 28 December 2026.
+> Take work only from [NEXT-TASKS](NEXT-TASKS.md). Use the [plan index](planning/README.md)
+> for scope, [current state](current-state.md) for delivery and [ideas](ideas/README.md) for possibilities.
+
+## The next development band
+
+Make one management outcome work end to end for the five communities. Use simple choices first
+and advanced details on request. Start with a returning administrator, repeat with a fresh server,
+then check what a delegate and a member can discover, change and see. Preserve free access (Q-0190).
+[Platform findings](audits/platform-2026-12-28.md) give the service paths and failure cases.
+
+The estimates below describe **about 30 possible PRs of capacity** across existing work.
+They are planning estimates, independent of order and approval. Combine adjacent changes when
+they share a single invariant. Replace a proposed fix with an acceptance record if it already works.
+Do not count waiting, deployment or an uneventful test as an implementation PR.
+
+| Initiative | Possible independent changes | Exit evidence and dependencies |
+|---|---|---|
+| [Message safety](planning/message-rules-words-and-styles-2026-12-27.md) · 4 | Empty and stem regressions together, embedded-boundary correction, named-list storage and legacy projection, channel actions with teardown | Fix the [known failures](health/bug-book.md) first. Require approval for lists. Benchmark 1,000 words, one decision per message, no warning on failed deletion, revocation during repost and cleanup parity. |
+| [History](planning/website-stages-ai-help-plan-2026-12-26.md) · 3 | Conditional save for a setting, apply the pattern to a binding, surface recording failures and stale undo in the panel | Start on migrated 139/140 data. A second admin's change survives. Test old and new rows, reauthorization and protection floors. Broaden only after an uncoached undo. |
+| Roles and channels · 4 | Authorized read and preview, role operations, channel operations, recovery and audit for partial or destructive actions | Show the owner the design first. Use existing lifecycle services and verify actor and bot hierarchy at submit. Explicit confirmation and truthful limits for deletion. |
+| [Scheduled posts](planning/wishes-plan-2026-12-25.md) · 3 | Page over the existing schedule, validated edit and cancellation, delivery and retry visibility | Compare with Discord and actual scheduler activation. Revise during a claim, restart before send and after ambiguous handoff. No duplicate post. |
+| Copy settings · 3 | Safe source selection, role and channel remapping preview, grouped apply with readback | Depends on role/channel selection. Check both servers again. Exclude credentials and member data. Skip unsupported rows with reasons. Retry unfinished rows only. |
+| [Setup and access](planning/community-direction-2026-12-27.md) · 4 | Reconcile Welcome preview #2729, returning-server diff and recovery, delegated discovery against effective permissions, audience and stale-navigation gaps | Compare persisted values, active behavior and actual join. Deny send and revoke authority after opening. Expect useful private guidance with no disclosure. Count only confirmed gaps. |
+| [AI compatibility](planning/ai-routing-and-budget-2026-12-27.md) · 5 | Isolate retirement behavior, update affected classifier and tool routes, reconcile funding schema, harden reservation recovery, validate paired evaluations and tier selection | Review #2740 as one candidate. These are review boundaries for existing draft code. If funding delays retirement, review a minimal independent compatibility change. No source draft merges. See [operator checks](operations/ai-operator-handoff.md). |
+| [Operations](operations/usage-meter.md) · 2 | Reconcile missing direct-view events, separate job attempts and delivery outcomes | Require a measured coverage gap. No content in counters. Totals must survive retries and agree across private period views. |
+| [Play and showcase](planning/superbot-server-plan-2026-12-25.md) · 2 | Party recovery and reward gaps, first quest using existing character entry | Verify three or more players and opt-in onboarding. Keep public opening separate until staff controls, abuse limits and costs are understood. |
+
+## Keep, defer or stop
+
+- Recover the rebuild's useful tests in place. Name the affected users and expected cases before a test,
+  require a nonempty result and inspect one failed path. Use existing services and registration points.
+  Measure setup by saved and usable resources. Do not equate feature counts or a parity score with acceptance.
+- Keep reply packs behind History. Use the same matcher, with entertainment separated from moderation.
+  AI word suggestions and translation need a preview, privacy review, cost approval and a refusal path.
+  Continue non-AI styles through the existing repost service.
+- Use the existing quiz engine for new question sets after checking multiplayer. Keep AFK, birthdays,
+  profile refresh, Bloons event automation, new equipment, moderation layout and wider AI controls
+  with [their designs](planning/README.md) or the [backlog](ideas/README.md).
+- Defer broad distribution, migration from competitors, cross-server play and the successor.
+  Retire duplicate schedulers, a second evaluation harness and fresh-start execution as planning targets.
+  Preserve the [rejection ledger](planning/superbot-ideas-lab-2026-06-05.md) and leave image moderation off.
+
+## Historical sector reference
+
+The June inventory below remains in place for inbound links and sector checks.
+All dates, queues, gates and instructions below describe their original period.
+Use the active links above before implementing anything.
+
 > **(June) The live queue — read [`docs/current-state.md`](current-state.md) ▶ Next action.** That is the
 > single live "what is startable right now" pointer; this page intentionally **does not restate it**
 > (restating it inline is exactly what kept going stale — the pointer used to lag several bands behind).
@@ -59,6 +98,8 @@
 
 ## How to read
 
+> June reference only. Use the [plan index](planning/README.md) for active designs and [NEXT-TASKS](NEXT-TASKS.md) for order.
+
 - **Now** = active lane / owed verification · **Next** = queued and ready (no blocking
   gate) · **Later** = wants a decision or a gate to clear first · **Someday** = captured
   ideas, not approved.
@@ -73,6 +114,8 @@
   grooming work, not scope creep.
 
 ## By sector — the live dispatch queues
+
+> June reference only. Use the [plan index](planning/README.md) for active designs and [NEXT-TASKS](NEXT-TASKS.md) for order.
 
 > **This is the top layer.** The repo divides into **five planning sectors**
 > ([`repo-sector-map.md`](repo-sector-map.md), owner decision Q-0137): **S1 Bot product · S2 BTD6 ·
@@ -235,6 +278,8 @@
 
 ## Cross-horizon snapshot (all sectors)
 
+> June reference only. Use the [plan index](planning/README.md) for active designs and [NEXT-TASKS](NEXT-TASKS.md) for order.
+
 > The pre-sector view, kept for the cross-cutting band picture. The **active band** is always the
 > live decade queue (the `▶` pointer at the top); the per-sector queues above are the standing home.
 
@@ -264,6 +309,8 @@
 ---
 
 ## Area drill-down (each area homed to a sector)
+
+> June reference only. Use the [plan index](planning/README.md) for active designs and [NEXT-TASKS](NEXT-TASKS.md) for order.
 
 > The detailed per-area plans. Each area heading carries its **sector chip** (S1–S5); the live
 > per-sector queues are the [dispatch index](#by-sector--the-live-dispatch-queues) above. The eight
@@ -775,6 +822,8 @@ sector" (Q-0137); under-planned before — populated here.*
 
 ## Adding a plan
 
+> June reference only. Use the [plan index](planning/README.md) for active designs and [NEXT-TASKS](NEXT-TASKS.md) for order.
+
 When a new plan doc lands (e.g. a fresh Codex/Opus planning doc):
 
 1. **Home it to a sector first** (S1–S5 — use the [sector map](repo-sector-map.md) test: mechanism →
@@ -791,6 +840,8 @@ When a new plan doc lands (e.g. a fresh Codex/Opus planning doc):
 This page is the *index*; the new plan doc stays the authority for its own scope.
 
 ## Maintenance
+
+> June reference only. Use the [plan index](planning/README.md) for active designs and [NEXT-TASKS](NEXT-TASKS.md) for order.
 
 When work ships: update the area **folio** + `docs/current-state.md`, move the item's
 horizon here (or drop it), and re-badge a finished plan `historical`. When a **gate**

@@ -1,7 +1,16 @@
 # AI routing, model retirement and spending reserve
 
-> **Status:** `plan` — 27 December 2026. Owner-directed cloud implementation next.
+> **Status:** `plan` — 27 December 2026. Owner-directed design with a draft implementation.
 > [NEXT-TASKS](../NEXT-TASKS.md) ranks work. No production change is authorized by this plan.
+
+**28 December review.** [Combined draft #2740](https://github.com/menno420/superbot/pull/2740)
+at `439d8179` incorporates #2733–35. Review that integration once. The closing prompt records the
+original assignment. Follow the [operator handoff](../operations/ai-operator-handoff.md) before
+integration. Main at `63179d87` still names the retiring family in
+[routing](../../disbot/core/runtime/ai/routing.py). Keep pins and safety classifiers in the audit.
+Draft funding SQL collides with 138 and History occupies 139–140. Recheck all branches before
+renumbering unpublished SQL. Test an upgrade, clean boot and repeat start with fake providers.
+Model availability, data sharing, funding and rollout remain separate decisions.
 
 **Owner goal.** Give members better answers at expected demand while protecting at least
 20% of each verified promotional grant across projects. Improve the answer when the extra

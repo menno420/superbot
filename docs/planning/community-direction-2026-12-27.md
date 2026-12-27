@@ -6,6 +6,12 @@
 
 **Owner direction** below paraphrases Menno's answers. **Proposals** are examples and engineering recommendations from the discussion, open to revision. **Questions** need evidence or an owner decision. This document grants no rollout, data collection, migration or provider permission. [NEXT-TASKS](../NEXT-TASKS.md) alone ranks work. Start with the five existing communities, including older installations, and follow [test through SuperBot first](../operations/member-experience.md#test-through-superbot-first).
 
+**28 December follow-up at `63179d87`.** The table and prompt below preserve the original review.
+#2644, #2711, #2712, #2717 and #2720 merged. #2713 closed without merging. Use the
+[plan index](README.md) to find implementation and acceptance gaps. In particular, keep
+[role-based entry](../subsystems/new-member-start.md) separate from Welcome delivery.
+A working local character does not establish permission to share progress across servers.
+
 ## What changed before this review
 
 Snapshot of [main at 3f5e5c03](https://github.com/menno420/superbot/tree/3f5e5c035ffc383c5d22141b1aefa9f0d31a208e). Recheck every row. Merged code, enabled configuration and an observed working user journey are three different claims.

@@ -1,6 +1,6 @@
 # docs/ideas — the idea backlog & lifecycle
 
-> **Status:** `ideas`. **Nothing here is approved for implementation.** These are
+> **Status:** `ideas`. **A capture alone grants no implementation approval.** These are
 > capture docs so ideas live in the repo instead of in chat. Source code, the
 > binding contracts, and `docs/current-state.md` always win over anything here.
 >
@@ -12,6 +12,55 @@
 > "Backlog grooming").
 
 > **What is built next is not decided here** but in [`NEXT-TASKS.md`](../NEXT-TASKS.md).
+
+## Find an idea by problem
+
+Use the [lifecycle](#the-idea-lifecycle) and its promotion gates
+for intake. The [capture list](#capture-list) preserves the reasoning at the time, including old
+"next" and "shipped" claims. Check the [plan index](../planning/README.md), [current state](../current-state.md)
+and [Ideas Lab](../planning/superbot-ideas-lab-2026-06-05.md) §§2 and 6 before scoping work.
+Only [NEXT-TASKS](../NEXT-TASKS.md) ranks it.
+
+### Dispositions reviewed 28 December 2026
+
+At `63179d87`, all 258 files named in the committed dashboard ideas feed were checked for status
+(223 ideas, 32 historical, 3 reference). The index now includes the missing autonomous loop and competitive
+teardown. This is a count by document badge. A single capture may mix decided, built and parked parts.
+The rows below check selected claims against source. Tests named here describe coverage. For live evidence
+use dated session records, and check activation and owner acceptance separately.
+
+| Problem | Keep and reuse | Boundary or next evidence |
+|---|---|---|
+| A new member needs a reason to return | [Own server](superbot-server-ideas-2026-12-25.md) → [new-member start](../subsystems/new-member-start.md). `welcome_cog.py` registers the persistent button. `services/adventurer_start.py` handles preview and access. | Keep one RPG entry. Try a returning character and a failed role grant before linking quests. `tests/unit/services/test_adventurer_start.py` covers stale preview, duplicate confirmation and failed undo. The interest menu and showing everything at once were dropped. |
+| A manager wants reusable settings | [Original setup scope](setup-wizard-onboarding-planner-spec.md) and [presets](settings-presets-and-ai-template-advisor.md) → [Awareness](../planning/superbot-awareness-2026-12-26.md) and [website stages](../planning/website-stages-ai-help-plan-2026-12-26.md). | Preserve the owner’s order in Q-0289. Compare old configuration, preview, permission loss and undo on both surfaces. Copying settings does not establish full guild restore or a member export. Keep the two [data requests](guild-config-backup-and-data-export-gap-2026-07-07.md) distinct. |
+| Staff and members want message rules | [Spam](automod-spam-detection-gaps-2026-07-07.md) and [community proposals](community-platform-features-2026-06-12.md) → [Q-0290](../planning/message-rules-words-and-styles-2026-12-27.md). #2750 and #2751 cover shared matching/reposting and Pig Latin. | Treat custom replies as input to the existing pack design. Preserve counters and separate deletion authority. Word lists, trial counts and translation have separate review, privacy and spending questions. Keep image moderation off. |
+| One quiz engine for many topics | [Quiz](../subsystems/quiz.md) already has topic sources for Bloons and Limbus, shared draw and scoring in `disbot/services/quiz/`, results and levels in migrations 114 and 118, and scheduled claims in `quiz_plan_service.py`. | The folio records live duel and restart checks on 23–24 December. Verify three or more players and one result per player before expanding. Staff-authored packs need validation and moderation. More Project Moon coverage and the [Bloons leaderboard](leaderboard-bloons-step-2-2026-12-25.md) remain parked. |
+| Deeper games without another progression system | Route [mining](mining_exploration_brainstorm.md), [world](explore-hub-federated-world-2026-06-19.md) and [social play](fun-and-ease-brainstorm-2026-06-09.md) through [characters](../planning/characters-and-skills-plan-2026-12-24.md) and [adventures](../planning/adventure-engine-plan-2026-12-24.md). | Keep craft-and-equip as a usability trial. Check inventory, cancellation and repeated clicks. Hold chat-triggered encounters, survival, seasons and pets for player evidence. A reminder can notify a member without automating a reward. |
+| Help remembers the right context | Use [member experience](../operations/member-experience.md) for private settings versus public play. `services/ai_memory_service.py` reads recent turns and forgets a channel. | This does not prove [opt-in personal memory](honcho-memory-evaluation-2026-06-16.md), consent across servers, or private ticket routing. Keep all three out of automatic promotion. Route provider questions through the [operator handoff](../operations/ai-operator-handoff.md). |
+| Operators need recovery evidence | Move the [restore drill](continuously-verified-backups-2026-07-02.md) question to the private backup owner via [production deployment](../operations/production-deployment.md). Use [usage coverage](../operations/usage-meter.md) to compare job attempts with outcomes. | The old public backup workflow is retired. Never upload member dumps here. An isolated restore should check row totals, replay and privacy, with authorization. A job count cannot prove a delivery. |
+
+### Tooling and rebuild captures
+
+- **Fold the reconciliation fragments into one review question.** Can a reviewer reconstruct the merged
+  set since the last pass, including late merges with lower numbers, and explain every difference from
+  the ledger? Start with `scripts/band_pr_status.py`, `check_current_state_ledger.py` and
+  `check_reconcile_marker.py`. Missing history means unknown. Keep [coverage](reconcile-band-coverage-linter-2026-08-05.md)
+  as a possible test of those tools. Hold new counters for queue age, hit rate, jitter and generated
+  PR exclusions. Old freeze-era volume does not justify changing cadence.
+- **Reuse release checks and navigation tests in this repository.** The [rebuild](superbot-fresh-rebuild-vision-2026-06-30.md)
+  is deferred. Carry forward the [live testing loop](rebuild-release-testing-loop-2026-07-03.md)
+  as a supervised test of discovery, task success, Back, Home, restricted access and recovery. Usage alone
+  cannot sign off a feature. Leave cutover machinery, autonomous dispatch and new seat infrastructure parked.
+- **Parallel work.** [Claims](../owner/claims/README.md) and open PRs complement each other.
+  `check_lane_overlap.py --remote` scans Claude and bot branches only. `check_migration_collision.py`
+  needs a current base. Compare other branches explicitly before integrating. Hold new hooks and CI policy
+  for owner review.
+- **Session idea (Q-0089) · Preserve status through export.** Five files marked historical in source
+  appear as ideas in the committed feed at this revision. The check mark immediately after the badge
+  fails the `_STATUS_RE` match in `scripts/export_dashboard_data.py`, and `parse_ideas` defaults to ideas.
+  Check the plan homing, recently shipped trim, band PR merge status, governance file presence and BTD6
+  shorthand corpus captures. Use the standard em dash before the check mark and test badge-to-export
+  parity on the next authorized regeneration. Keep the dashboard generated.
 
 ## What lives here
 
@@ -31,7 +80,13 @@ nothing). The tag is **optional** — un-tagged ideas keep the safe (title+statu
 only the header block is read, so a `**Subsystem:**` *example* in an idea's body is ignored. See
 [`idea-subsystem-tag-on-ideas-2026-06-19.md`](./idea-subsystem-tag-on-ideas-2026-06-19.md).
 
-Current broad captures:
+### Capture list
+
+Dated descriptions below retain their original scope. Read a **Review** line first where present.
+
+- [`competitive-teardown-2026-06-10.md`](./competitive-teardown-2026-06-10.md) —
+  **Reference.** Game and economy comparisons, ecosystem patterns and migration research.
+  Verify any mechanic before reuse. Large-scale migration is parked.
 
 - [`routine-debt-carry-escalation-2026-07-31.md`](./routine-debt-carry-escalation-2026-07-31.md) —
   **session ender (2026-07-31, 53rd Q-0107 reconciliation pass, band-#2280):** the 52nd pass built the
@@ -260,6 +315,8 @@ Current broad captures:
   battery; lands on the `/submit` path. Needs a capped server-side API key (owner-gated).
   Subsystem: websites / intake pipeline.
 - [`cross-agent-trust-ledger-2026-07-10.md`](./cross-agent-trust-ledger-2026-07-10.md) —
+  **Review (28 December).** The initial scoring table exists in `docs/owner/cross-agent-trust-ledger.md`. It does not evaluate production bot models.
+  **Original capture.**
   **session ender (2026-07-10, GPT-5.6 Sol eval session):** generalize the Sol Codex
   eval suite (`docs/owner/gpt-5-6-sol-codex-eval-2026-07-10.md`) into a standing
   per-model trust ledger — capability/trust scores + allowed lanes per external model,
@@ -352,6 +409,9 @@ Current broad captures:
   measurable (the kit-lab program's B1 A/B harness can test whether it helps) — routed there
   rather than decided unmeasured in a quick chat session.
 - [`automod-spam-detection-gaps-2026-07-07.md`](./automod-spam-detection-gaps-2026-07-07.md) —
+  **Review (28 December).** ✅ Implemented. `automod_service.py` has `record_across_channels` and `DuplicateTracker`.
+  `test_automod_service.py` covers multiple channels, normalization and expiry. The original gaps follow.
+  **Original capture.**
   **session idea (2026-07-07, owner-raised, code-verified):** confirmed the owner's suspicion —
   automod's spam rule (`SpamTracker`) is pure rate-counting with zero content comparison, so it
   can't distinguish a burst of different messages from the same message repeated. Found a more
@@ -657,6 +717,8 @@ Current broad captures:
   fast-decaying so it never re-introduces over-routing. Promotes the BTD6 single-turn carryover (#668)
   into a domain-agnostic router capability; folds into the Slice B `KnowledgeDomain` seam. Subsystem: ai.
 - [`no-dead-end-terminal-view-guard-2026-06-28.md`](./no-dead-end-terminal-view-guard-2026-06-28.md) —
+  **Review (28 December).** ✅ #1529 added `check_no_dead_end_terminal_views` in `scripts/check_architecture.py`. Still test actual navigation.
+  **Original capture.**
   **session idea (2026-06-28, Q-0089, from fixing the Deathmatch + RPS PvP dead-ends #1527):** an arch
   lint flagging any game terminal view that disables/`stop()`s without swapping to a nav-bearing result
   view (or posts a terminal message with no `view=`). Turns a recurring manual catch (fishing, deathmatch,
@@ -710,6 +772,8 @@ Current broad captures:
   observable signals, never live command reads. The *live-in-server* counterpart to the V-14
   hand-harvest teardown lane. Subsystem: setup.
 - [`help-nav-attachment-seam-2026-06-24.md`](./help-nav-attachment-seam-2026-06-24.md) —
+  **Review (28 December).** ✅ #1430 supplied the seam. `xp_cog.py` uses `help_nav_card`. Verify adoption per hub.
+  **Original capture.**
   **session-idea (2026-06-24, Q-0089) from the `!xpmenu` H3 slice (#1413):** hub panels show their
   visual image card when opened by their direct command but a plain embed when reached through Help
   (`build_help_menu_view` is embed-only across the codebase). Proposes one help-nav attachment seam so
@@ -722,6 +786,8 @@ Current broad captures:
   rework (a scope-narrowing answer read as final). Rescued from `.sessions/` so grooming can find it.
   Subsystem: none.
 - [`settle-once-architecture-guard-2026-06-24.md`](./settle-once-architecture-guard-2026-06-24.md) —
+  **Review (28 December).** #1454 covers money paths in `scripts/check_consistency.py` (`settle_once_adoption`). Verify non-money results separately.
+  **Original capture.**
   **session-idea (2026-06-24, Q-0089) from the settle-once dispatch run (#1444/#1445):** a
   `check_architecture` rule that flags a game view / state object whose settlement path (posts a result
   or calls `settle_pvp`/`refund_pvp`) is reachable from >1 trigger but doesn't adopt `SettleOnceMixin` —
@@ -739,6 +805,8 @@ Current broad captures:
   file globs (and no held-set files) — mechanizing the by-hand Phase-2 scope review that protects the
   file-disjoint guarantee. The post-work half of `check_lane_overlap.py`. Cross-cutting / agent workflow.
 - [`session-followups-visual-ai-setup-2026-06-23.md`](./session-followups-visual-ai-setup-2026-06-23.md) —
+  **Review (28 December).** The capture records the snapshot work as implemented. Apply Q-0190 to any pledge. Paid feature access is excluded.
+  **Original capture.**
   **session-idea promotion (2026-06-23, Q-0089):** the three open forward-ideas from the visual-engine /
   AI-setup arc (PRs #1349/#1352/#1355/#1357/#1361), lifted out of their `.sessions/` logs into the
   backlog so grooming finds them — **(1)** golden-image snapshot tests for the card engine (catches
@@ -827,11 +895,15 @@ Current broad captures:
   the **preset layer first** (smallest, no privacy surface). The in-product mirror of the agent network's
   two-part curated memory (`collaboration-model.md`). AI lane.
 - [`giveaway-competitive-teardown-2026-06-23.md`](./giveaway-competitive-teardown-2026-06-23.md) —
+  **Review (28 December).** `giveaway_service.py` now supports entry, weighting and drawing. Recheck recurring and paid-out prizes independently.
+  **Original capture.**
   **owner-directed (2026-06-23):** maintainer shared jagrosh's GiveawayBot and asked what it does, what we
   lack (no giveaway system today), and how to beat it. Teardown + beat-it feature list (entry requirements,
   weighted/bonus entries, auto-paid coin prizes, recurring) → routed to a 2–3-PR
   [plan](../archive/planning/giveaway-system-plan-2026-06-23.md). Community lane.
 - [`fishing-bait-crafting-2026-06-22.md`](./fishing-bait-crafting-2026-06-22.md) —
+  **Review (28 December).** ✅ #1338 implemented `craft_bait` in `disbot/services/fishing_workflow.py` alongside the gear-aware cast.
+  **Original capture.**
   **captured by the fishing-bait dispatch run (2026-06-22, PR #1329):** close the fishing economy loop by
   letting the cook/campfire loop (#1289) also craft small caught fish into bait, so catch → craft → bait →
   bigger-catch feeds itself instead of bait being a pure coin sink. Reuses the shipped bait seam + the
@@ -844,6 +916,8 @@ Current broad captures:
   validate/correct its load-bearing constants. Makes a design sim **self-verifying** — the ground-truth
   path the Q-0105 "unverified" header asks for. Agent-workflow / meta. Disposable (Q-0105).
 - [`karma-reputation-system-2026-06-22.md`](./karma-reputation-system-2026-06-22.md) —
+  **Review (28 December).** `karma_service.py` already enforces cooldown and cap. See `tests/unit/services/test_karma_service.py`.
+  **Original capture.**
   **owner-dropped "Karma" (2026-06-22), clarified to thanks/upvote reputation:** members grant each other
   peer reputation; per-user totals + a leaderboard, on an audited mutation seam modelled on economy/XP.
   Anti-abuse (no self/bot, per-giver→receiver cooldown, daily cap, positive-only) is the hard part.
@@ -1105,6 +1179,8 @@ Current broad captures:
   [`archive/planning/website-two-site-split-planning-brief-2026-06-19.md`](../archive/planning/website-two-site-split-planning-brief-2026-06-19.md)
   for the next planning session. → relates `dashboard/` · `scripts/export_dashboard_data.py`.
 - [`public-data-contract-field-snapshot-2026-06-19.md`](./public-data-contract-field-snapshot-2026-06-19.md) —
+  **Review (28 December).** ✅ `scripts/check_dashboard_data.py` checks the fields listed in `SITE_FIELD_CONTRACT`. Review new families explicitly.
+  **Original capture.**
   **session idea (2026-06-19, Q-0089, from the website two-site-split foundation build #1109):** S1
   guards the public `site.json` subset at the **top-level key** boundary (fail-closed whitelist); the
   uncovered leak class is a new *field* inside an allowed family (`commands`/`catalogue`). A tiny stdlib
@@ -1149,6 +1225,8 @@ Current broad captures:
   but domain-semantic — must complement `context_map.py`/`wiring_map.py`, not re-do them). Builds on
   the plugins-evaluation idea. → relates `scripts/` · the existing `/pre-pr`,`/session-close` skills.
 - [`codex-automated-pr-review-2026-06-17.md`](./codex-automated-pr-review-2026-06-17.md) —
+  **Review (28 December).** The final review request exists in `.github/workflows/codex-final-review.yml`. Check the reviewed commit and findings separately.
+  **Original capture.**
   **owner-mentioned (2026-06-17, Q-0171, research-stage):** wire Codex (OpenAI) to auto-review PRs —
   a second, different-model reviewer (the anti-monoculture principle behind `needs-hermes-review`).
   Research the exact mechanism + cost/auth, then put augment-vs-replace + merge-authority to the
@@ -1183,6 +1261,8 @@ Current broad captures:
   `captured` at low priority. → relates `services/ai_task_router.py` · `utils/btd6/keywords.py`.
 
 - [`developer-dashboard-2026-06-16.md`](./developer-dashboard-2026-06-16.md) —
+  **Review (28 December).** The planning index marks the original developer dashboard plan finished. Its old phase labels do not authorize secret management.
+  **Original capture.**
   **owner-requested + approved (2026-06-16, Q-0155):** a personal website / developer dashboard
   deployed as a second Railway service — checklist, update tracker, bot-function catalogue,
   ideas/bug board, **public** bug reporting (+ GitHub-issue mirror), a multi-AI **control board**
@@ -1234,6 +1314,8 @@ Current broad captures:
   `cog-declares-its-subsystem` (cogs declare; this is *ideas* declare). → relates
   `scripts/export_dashboard_data.py` (`_subsystem_open_work`) · `tests/unit/scripts/`.
 - [`ledger-dedup-linter-2026-06-16.md`](./ledger-dedup-linter-2026-06-16.md) —
+  **Review (28 December).** ✅ `scripts/check_ledger_hygiene.py` scans per-file claims and idea rows. It cannot detect missing index entries.
+  **Original capture.**
   **session idea (2026-06-16, Q-0089, from the merge=union fix #1003):** #1003 made the append-only
   ledgers (`active-work.md`, `ideas/README.md`) auto-merge via git `merge=union`, whose one downside is
   it never deletes/dedups — so stale or duplicate claim/idea lines can accumulate. A tiny stdlib
@@ -1262,6 +1344,8 @@ Current broad captures:
   ideas, and add a weekly drain-rate line to the briefing — turning the ritual into a self-draining
   decision queue. Small/decided-lane. → relates `scripts/hermes/idea_spotlight.py`.
 - [`architecture-atlas-and-structure-review-2026-06-16.md`](./architecture-atlas-and-structure-review-2026-06-16.md) —
+  **Review (28 December).** The thin atlas also exists (`scripts/atlas.py`). Use it on demand before creating more inventories.
+  **Original capture.**
   **owner-uploaded external review + agent judgment (2026-06-16):** an outside-in repo-architecture
   review ("repository-architectuuratlas") recommending a generated **architecture atlas** over any
   filesystem reorg. Cross-checked against live source: the *direction is right* but the drift diagnosis
@@ -1311,6 +1395,8 @@ Current broad captures:
   automatable slice is mining "command not found" misses for high-frequency expected names (BUG-0014
   was one). → relates `cogs/admin_cog.py` · `core/runtime/command_surface_ledger.py`.
 - [`creature-sim-engine-constant-parity-guard-2026-06-21.md`](./creature-sim-engine-constant-parity-guard-2026-06-21.md) —
+  **Review (28 December).** ✅ #1227 added `tests/unit/tools/test_creature_sim_engine_parity.py` for shared combat constants.
+  **Original capture.**
   **session idea (2026-06-21, Q-0089, from the creature PvP battle-engine PR #1213):** the combat
   design constants (rarity budgets, archetype weights, type-chart multipliers, move powers, buff
   step/cap, level-scaling rates) now live in **both** `tools/game_sim/creature_battle_sim.py` (the
@@ -1339,6 +1425,9 @@ Current broad captures:
   authoritative record instead"). The reusable principle: *don't hand-maintain a tally of a fact that
   already has an authoritative record.* → relates `scripts/check_docs.py` · `docs/current-state.md`.
 - [`server-owner-configurable-moderation-dms-2026-06-16.md`](./server-owner-configurable-moderation-dms-2026-06-16.md) —
+  **Review (28 December).** ✅ #1023 implemented the master and per-action checks in `moderation_service._notify_target`.
+  `test_moderation_service.py` covers disabled, excluded, enabled and failed DMs. Keep onboarding consent separate.
+  **Original capture.**
   **owner policy → feature (2026-06-16, from the Q-0147 decision):** the owner's standing DM rule is
   *profile/onboarding DMs are opt-in and never on join; the only non-opt-in DMs are moderation/warning
   DMs, and only when the server owner enables them with per-action config.* The opt-in half is
@@ -1349,7 +1438,7 @@ Current broad captures:
   [`archive/planning/moderation-dm-config-plan-2026-06-17.md`](../archive/planning/moderation-dm-config-plan-2026-06-17.md)
   — scouting the seam found the DM machinery already exists (`_notify_target` + `ModerationPolicy.dm_on_action`
   + `render_dm_message`), so the plan *extends* it (master `dm_on_action` + a `dm_actions` csv mirroring
-  `public_log_actions`), not a new subsystem. Turn-key, one PR, no migration. **This is the next ungated ▶ slice.**
+  `public_log_actions`), not a new subsystem. Turn-key, one PR, no migration. **This was the June proposal.**
 - [`close-timeout-align-with-platform-grace-2026-06-16.md`](./close-timeout-align-with-platform-grace-2026-06-16.md) —
   **session idea (2026-06-16, Q-0089, from the runtime-lock deploy-downtime fix PR #948):** make
   `LIFECYCLE_CLOSE_TIMEOUT_SECONDS` env-configurable (mirror the `RUNTIME_LOCK_BOOT_*` knobs) so an
@@ -1430,6 +1519,8 @@ Current broad captures:
   Pillow-less boot path — the sandbox runs degraded, exactly where it bites). Small; an explicit
   `(callable, sample_kwargs)` registry + the existing `__import__`-fail monkeypatch.
 - [`migration-number-collision-guard-2026-06-22.md`](./migration-number-collision-guard-2026-06-22.md) —
+  **Review (28 December).** `scripts/check_migration_collision.py` exists. A skipped base comparison can exit successfully. No automatic number assignment is assumed.
+  **Original capture.**
   **dev tooling / CI (2026-06-22, reaction-roles PR 6 saga):** kill the migration-number **renumber
   treadmill** — a held PR's migration was renumbered 4× in one afternoon (085→086→088→089) as the fleet
   kept appending the next integer to `main`. A `scripts/check_migration_collision.py` (fetch main, diff
@@ -1512,6 +1603,9 @@ Current broad captures:
   the cog dropped 799 → 260 LOC, clearing the 800-LOC ceiling. Pinned by
   `tests/unit/cogs/test_diagnostic_platform_group.py`.
 - [`meter-external-moderation-calls-2026-06-16.md`](./meter-external-moderation-calls-2026-06-16.md) —
+  **Review (28 December).** `core/runtime/ai/providers/openai_moderation.py` now observes SDK attempts via `usage.observe`.
+  Counting attempts does not establish a spending ceiling. This capture grants no activation authority.
+  **Original capture.**
   **session idea (2026-06-16, Q-0089, from the image-moderation build #941):** image moderation
   calls OpenAI's moderation endpoint once per uploaded image (when enabled) with **no cost
   accounting** — the same un-metered-external-call gap the NL event scheduler (Q-0112) was told to
@@ -1586,6 +1680,8 @@ Current broad captures:
   world/exploration hub concept, idle/pets/co-op/NPC ideas, and routing notes per candidate.
   Strongest near-term candidates: crafting UX polish + AI settings clarity.
 - [`ci-cost-and-duplicate-work-prevention-2026-06-14.md`](./ci-cost-and-duplicate-work-prevention-2026-06-14.md) —
+  **Review (28 December).** The shared claim file was replaced by per-file claims. Verify current CI before relying on June timing or parallelism.
+  **Original capture.**
   **owner-asked (2026-06-14, Q-0126):** `code-quality.yml` is the repo's dominant CI cost
   (940 runs / 2,396 min/month). **(a) CI efficiency — SHIPPED (PR #814):** concurrency
   cancellation of superseded PR runs + pip/mypy caching. `pytest -n auto` was tried (3× faster)
@@ -1638,7 +1734,9 @@ Current broad captures:
   answers repo-start mechanics: fresh-from-kit + old repo attached read-only as the oracle,
   never clone-as-base. Kit extraction rides the step-7 second-consumer moment → **discuss/plan
   lane** (the step-6–8 kickoff session reads this and decides the extraction fork ⚑).
-  the bot, chain session→session autonomously (idea → revised plan → implement), gate
+- [`autonomous-improvement-loop-vision-2026-06-12.md`](./autonomous-improvement-loop-vision-2026-06-12.md) —
+  **Historical direction, parked.** The original goal was to improve
+  the bot, chain sessions autonomously (idea → revised plan → implement), gate
   agent-*generated* features behind correctness (bugs/UX first), and use **Hermes as the
   independent reviewer** (a non-Claude "different mind" that critiques plans + implementations,
   explains features to the maintainer, and routes his approve/deny verdict). Maps each claim
@@ -1692,6 +1790,8 @@ Current broad captures:
   **→ Routed Next (2026-06-13, roadmap agent-ecosystem lane); gated on Q-0121** — Hermes's
   second sanctioned write (`gh issue create`) needs an owner decision (the Q-0117 pattern).
 - [`backup-integrity-check-2026-06-13.md`](./backup-integrity-check-2026-06-13.md) —
+  **Review (28 December).** Historical workflow only. Use the private backup route in the production guide above.
+  **Original capture.**
   **session idea (2026-06-13, Q-0089, from the backup-posture session):** add a dump
   integrity step to `backup-db.yml` — verify the dump contains ≥ threshold `CREATE TABLE`
   statements before uploading, catching the silent empty-dump failure class (pg_dump exits 0
@@ -1706,6 +1806,8 @@ Current broad captures:
   cost of going hub-less; composes from the existing schema registry (zero new state).
   Sequence after the lane's remaining slices land.
 - [`readiness-maps-cite-regen-command-2026-06-13.md`](./readiness-maps-cite-regen-command-2026-06-13.md) —
+  **Review (28 December).** `scripts/check_docs.py` has `inventory_count_flags`. The capture records wider readiness-map enforcement as dropped.
+  **Original capture.**
   **session idea (2026-06-13, Q-0089, from the P0-3 settings pointer-lane session):**
   `production-readiness/*` maps embed frozen inventory counts that rot the moment a feature
   lands (the settings map was 1 day old and already wrong — 36/13 claimed vs 65/17 real).
@@ -1749,6 +1851,8 @@ Current broad captures:
   scoped Q-router prefixes), aggregated on demand — prevention rather than after-the-fact UNION/renumber
   cleanup. Workflow lane; partially embodied by the existing per-`.sessions/`-file + ledger-discipline rules.
 - [`single-canonical-execution-pointer-2026-06-12.md`](./single-canonical-execution-pointer-2026-06-12.md) —
+  **Review (28 December).** Use `NEXT-TASKS.md` as the one live pointer. Retain the old decade invariant as design history.
+  **Original capture.**
   **orientation-review capture (2026-06-12):** enforce that exactly one doc is canonical for "what do I
   execute next," and a superseding plan must repoint the old one in the same commit. **Overlaps
   [`live-decade-queue-pointer-invariant-2026-06-13.md`](./live-decade-queue-pointer-invariant-2026-06-13.md)**
@@ -1766,6 +1870,9 @@ Current broad captures:
   just within one boot. Content-free; reuses the findings seam. Sequence after the
   provider-execution hardening follow-up.
 - [`rps-tournament-service-refactor.md`](./rps-tournament-service-refactor.md) —
+  **Review (28 December).** Partly addressed differently. `rps_tournament_cog.py` uses `tournament_state_service` and
+  `game_wager_workflow`, but keeps tournament coordination. Trace recovery and settlement before further extraction.
+  **Original capture.**
   **preserved refactor spec (from closed issue #229, owner 2026-05-20):** move RPS tournament
   orchestration/state out of `rps_tournament_cog.py` into an `RpsTournamentService` (5-step
   decomposition; the money seam already audited via `game_wager_workflow`). Games lane; medium-high
@@ -1803,6 +1910,8 @@ Current broad captures:
   as AI-cog settings so the AI can suggest the right template per task; captured
   only, gated).
 - [`ai-extra-tool-capability-ideas.md`](./ai-extra-tool-capability-ideas.md) — AI
+  **Review (28 December).** Image input is already handled by `services/ai_pictures.py` with the guild switch. See `tests/unit/services/test_ai_pictures.py`.
+  **Original capture.**
   extra-tool capability backlog (capture only, not approved work).
 - [`mining_exploration_brainstorm.md`](./mining_exploration_brainstorm.md) — design-intent
   for the mining subsystem, referenced by `disbot/cogs/mining/exploration.py`.
@@ -1904,6 +2013,6 @@ at `raw`/`captured` with no destination — that is the no-orphan guarantee, mad
 
 ## Routed planning pass — 2026-06-08
 
-The current cross-source lifecycle outcomes are recorded in
+The June cross-source lifecycle outcomes are recorded in
 [`../archive/planning/idea-roadmap-inventory-2026-06-08.md`](../archive/planning/idea-roadmap-inventory-2026-06-08.md).
 That ledger groups ideas by canonical subsystem/platform seam and links the resulting roadmap drafts; it does not approve implementation or replace the preserved capture docs above.

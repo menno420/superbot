@@ -60,7 +60,7 @@ A setup step in the panel, so that staff can do this on the website too.
 
 ## Next candidates
 
-Quests, item 1 of [the task list](../NEXT-TASKS.md).
+Quests remain a candidate. Check [the task list](../NEXT-TASKS.md) for current priority.
 
 ## Related docs
 

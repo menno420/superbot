@@ -294,7 +294,8 @@ a second menu, health or graph system; an image service for charts; converting e
 
 ## First session
 
-This was rows 1 and 2. Rows 3 and 4 followed the same day; row 5 too; rows 6 and 7 as well. Row 8 is built and waits for its measurement and the owner.
+This was rows 1 and 2. Rows 3 and 4 followed the same day; row 5 too; rows 6 and 7 as well. #2710 expanded the measured portrait trial to all servers from level 5.
+Review [reports and refusals](../../.sessions/2026-12-26-portraits-everywhere.md). The prompt below is historical.
 
 > Work on `menno420/superbot`. Read `.claude/CLAUDE.md`, `docs/planning/visual-experience-plan-2026-12-26.md` and
 > BUG-0037 and BUG-0038 in `docs/health/bug-book.md`. Check open PRs and claims. Build row 1 of "Order of work" in one
