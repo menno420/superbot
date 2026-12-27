@@ -69,13 +69,9 @@ async def test_treasury_group_opens_the_panel():
         AsyncMock(return_value=(embed, view)),
     ) as opener:
         await cog.treasury.callback(cog, ctx)
-        opener.assert_not_called()
         ctx.send.assert_awaited_once()
-        launcher = ctx.send.await_args.kwargs["view"]
-        assert launcher.permission == "member"
-        assert "embed" not in ctx.send.await_args.kwargs
-        interaction = MagicMock(user=ctx.author, guild=ctx.guild)
-        assert await launcher.build(interaction) == (embed, view)
+        assert ctx.send.await_args.kwargs["view"] is view
+        assert ctx.send.await_args.kwargs["embed"] is embed
         opener.assert_awaited_once_with(ctx.author, 55)
 
 

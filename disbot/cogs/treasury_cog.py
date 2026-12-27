@@ -46,9 +46,9 @@ class TreasuryCog(commands.Cog):
     )
     async def treasury(self, ctx: commands.Context) -> None:
         """Open the server treasury — view the pool and contribute coins."""
-        from views.private_panel import launch_private
+        from views.private_panel import send_game_panel
 
-        await launch_private(ctx, self.build_help_menu_view, permission="member")
+        await send_game_panel(ctx, self.build_help_menu_view)
 
     @treasury.command(name="contribute", aliases=["donate", "deposit"])  # type: ignore[arg-type]
     async def contribute(self, ctx: commands.Context, amount: int) -> None:

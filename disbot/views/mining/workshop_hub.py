@@ -139,7 +139,7 @@ class MiningWorkshopHubView(HubView):
         )
         await interaction.response.edit_message(
             embed=embed,
-            view=MiningHubView(),
+            view=MiningHubView(owner_id=interaction.user.id),
             attachments=[],
         )
         self.stop()

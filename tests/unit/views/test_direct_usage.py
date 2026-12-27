@@ -55,11 +55,11 @@ async def test_member_navigation_and_modal(events, monkeypatch):
     inv = press(113)
     await panel.inventory_btn.callback(inv)
     assert any(
-        c.custom_id == "economy:back" for c in inv.edit_original_response.await_args.kwargs["view"].children
+        c.custom_id == "economy:back" for c in edit.await_args.kwargs["view"].children
     )
     bank = press(114)
     await panel.treasury_btn.callback(bank)
-    treasury = bank.edit_original_response.await_args.kwargs["view"]
+    treasury = edit.await_args.kwargs["view"]
     opening = press(115)
     await treasury.contribute_btn.callback(opening)
     modal = opening.response.send_modal.await_args.args[0]

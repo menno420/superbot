@@ -185,16 +185,18 @@ class EconomyPanelView(PersistentView):
         row=0,
     )
     async def work_btn(self, interaction: discord.Interaction, _: discord.ui.Button):
-        if interaction.response.is_done() or not await safe_defer(
-            interaction, ephemeral=True, thinking=True
-        ):
+        if interaction.response.is_done() or not await safe_defer(interaction):
             return
         embed, view = await work_panel(
             interaction, back=getattr(self, "_back_target", None)
         )
-        message = await interaction.edit_original_response(embed=embed, view=view)
-        if view is not None:
-            view.message = message
+        await safe_edit(
+            interaction,
+            embed=embed,
+            view=view or self,
+            attachments=[],
+            replace_panel=True,
+        )
 
     @discord.ui.button(
         label="🛒 Shop",
@@ -221,7 +223,7 @@ class EconomyPanelView(PersistentView):
         row=1,
     )
     async def balance_btn(self, interaction: discord.Interaction, _: discord.ui.Button):
-        if not await safe_defer(interaction, ephemeral=True, thinking=True):
+        if not await safe_defer(interaction):
             return
         uid, gid = interaction.user.id, interaction.guild_id
         coins = await db.get_coins(uid, gid)
@@ -233,8 +235,7 @@ class EconomyPanelView(PersistentView):
         embed.set_thumbnail(url=interaction.user.display_avatar.url)
         embed.add_field(name="🪙 Coins", value=f"**{coins:,}**", inline=True)
         embed.add_field(name="🏆 Level", value=str(xp_row["level"]), inline=True)
-        embed.set_footer(text="Only you can see this wallet.")
-        await safe_followup(interaction, embed=embed, ephemeral=True)
+        await safe_edit(interaction, embed=embed, view=self, attachments=[])
 
     @discord.ui.button(
         label="🎒 Inventory",
@@ -253,9 +254,7 @@ class EconomyPanelView(PersistentView):
                 _build_combined_inventory,
             )
 
-            if interaction.response.is_done() or not await safe_defer(
-                interaction, ephemeral=True, thinking=True
-            ):
+            if interaction.response.is_done() or not await safe_defer(interaction):
                 observed.outcome = "error"
                 return
 
@@ -270,8 +269,12 @@ class EconomyPanelView(PersistentView):
                 interaction.user,
                 grandparent=getattr(self, "_back_target", None),
             )
-            view.message = await interaction.edit_original_response(
-                embed=view.build_hub_embed(), view=view
+            await safe_edit(
+                interaction,
+                replace_panel=True,
+                attachments=[],
+                embed=view.build_hub_embed(),
+                view=view,
             )
 
     @discord.ui.button(
@@ -281,12 +284,10 @@ class EconomyPanelView(PersistentView):
         row=1,
     )
     async def jobs_btn(self, interaction: discord.Interaction, _: discord.ui.Button):
-        if interaction.response.is_done() or not await safe_defer(
-            interaction, ephemeral=True, thinking=True
-        ):
+        if interaction.response.is_done() or not await safe_defer(interaction):
             return
         embed, _ = await jobs_panel(interaction)
-        await interaction.edit_original_response(embed=embed)
+        await safe_edit(interaction, embed=embed, view=self, attachments=[])
 
     @discord.ui.button(
         label="🏛️ Treasury",
@@ -303,17 +304,15 @@ class EconomyPanelView(PersistentView):
         with usage.direct(interaction, "economy.treasury") as observed:
             from views.treasury import open_treasury_panel
 
-            if interaction.response.is_done() or not await safe_defer(
-                interaction, ephemeral=True, thinking=True
-            ):
+            if interaction.response.is_done() or not await safe_defer(interaction):
                 observed.outcome = "error"
                 return
             embed, view = await open_treasury_panel(
                 interaction.user, interaction.guild_id
             )
             # The treasury brings its own buttons back to Economy and Help.
-            view.message = await interaction.edit_original_response(
-                embed=embed, view=view
+            await safe_edit(
+                interaction, replace_panel=True, attachments=[], embed=embed, view=view
             )
 
     @discord.ui.button(

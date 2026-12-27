@@ -351,13 +351,11 @@ async def open_fishing_menu(
     energy = await fishing_workflow.get_energy(author.id, guild_id)
     profile = await fishing_workflow.get_venue(author.id, guild_id)
     view = FishingMenuView(author, guild_id)
-    if not interaction.message or not interaction.message.flags.ephemeral:
-        from views.private_panel import private_response
+    from core.runtime.interaction_helpers import safe_edit
 
-        await private_response(interaction, build_menu_embed(energy, profile), view)
-        return
-    await interaction.response.edit_message(
+    await safe_edit(
+        interaction,
         embed=build_menu_embed(energy, profile),
         view=view,
+        replace_panel=True,
     )
-    view.message = interaction.message

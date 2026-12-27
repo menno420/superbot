@@ -1,4 +1,4 @@
-"""Personal panels must never replace a shared Economy message."""
+"""Economy panels inherit their source audience and only show the caller’s inventory."""
 
 from unittest.mock import AsyncMock, MagicMock
 
@@ -23,11 +23,24 @@ async def test_personal_economy_navigation(target, state, monkeypatch):
     monkeypatch.setattr(inventory_cog, "_build_combined_inventory", inventory)
     monkeypatch.setattr(menu, "_panel_data", treasury)
     interaction = MagicMock(user=_author(), guild_id=99, id=123)
+    interaction.message = MagicMock(id=42, webhook_id=None)
+    interaction.type = discord.InteractionType.component
+    interaction.response.type = discord.InteractionResponseType.deferred_message_update
     interaction.response.is_done.return_value = state == "done"
     interaction.response.defer = AsyncMock()
     if state == "expired":
-        interaction.response.defer.side_effect = discord.NotFound(MagicMock(), "expired")
-    interaction.edit_original_response = AsyncMock()
+        interaction.response.defer.side_effect = discord.NotFound(
+            MagicMock(), "expired"
+        )
+    interaction.edit_original_response = AsyncMock(
+        return_value=MagicMock(spec=discord.InteractionMessage)
+    )
+
+    def defer(**kwargs):
+        interaction.response.is_done.return_value = True
+
+    if state == "fresh":
+        interaction.response.defer.side_effect = defer
     button = getattr(EconomyPanelView.for_old_message(), target + "_btn")
     await button.callback(interaction)
     interaction.message.edit.assert_not_called()
@@ -36,7 +49,7 @@ async def test_personal_economy_navigation(target, state, monkeypatch):
         treasury.assert_not_called()
         interaction.edit_original_response.assert_not_called()
         return
-    interaction.response.defer.assert_awaited_once_with(ephemeral=True, thinking=True)
+    interaction.response.defer.assert_awaited_once_with(ephemeral=False, thinking=False)
     view = interaction.edit_original_response.await_args.kwargs["view"]
     assert view.message is interaction.edit_original_response.return_value
     # Exactly one way back to Economy: the treasury brings its own.
@@ -45,18 +58,18 @@ async def test_personal_economy_navigation(target, state, monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_inventory_is_self_only_and_lazy(monkeypatch):
+async def test_inventory_is_self_only_and_public_on_prefix(monkeypatch):
     read = AsyncMock(return_value={})
     monkeypatch.setattr(inventory_cog, "_build_combined_inventory", read)
     cog = inventory_cog.InventoryCog(MagicMock())
     ctx = MagicMock(author=_author(), guild=MagicMock(id=99), send=AsyncMock())
     await cog.inventory.callback(cog, ctx, MagicMock(id=8))
     assert "private" in ctx.send.await_args.args[0]
-    await cog.inventory.callback(cog, ctx, None)
     read.assert_not_called()
-    launcher = ctx.send.await_args.kwargs["view"]
-    assert launcher.permission == "member"
-    await launcher.build(MagicMock(user=ctx.author, guild_id=99))
+    await cog.inventory.callback(cog, ctx, None)
+    assert isinstance(
+        ctx.send.await_args.kwargs["view"], inventory_cog.UnifiedInventoryView
+    )
     read.assert_awaited_once_with(7, 99)
 
 

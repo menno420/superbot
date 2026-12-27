@@ -120,14 +120,16 @@ async def test_setup_template_cancel_returns_to_picker():
     again.response.send_message.assert_not_awaited()
 
 
-async def test_games_farm_collect_shop_and_return(monkeypatch):
+@pytest.mark.parametrize("private", [False, True])
+async def test_games_farm_collect_shop_and_return(monkeypatch, private):
     from cogs import help_cog
     from services import governance_service
     from utils.farm import FarmState
     from views.farm import menu
     from views.games import hub, menu_picture
 
-    click = press(done=True)
+    click = press(private, done=True)
+    click.message.webhook_id = None
     games = hub.GamesHubView(click.user)
     farm = next(i for i in games.children if i.custom_id == "games:open:farm")
     state = FarmState(3, 5, 0, 2)
@@ -157,6 +159,31 @@ async def test_games_farm_collect_shop_and_return(monkeypatch):
         "_cog_for_subsystem",
         lambda _bot, key: {"farm": farm_cog, "games": games_cog}[key],
     )
+    if not private:
+        from core.runtime import message_anchor_manager
+
+        projection = help_cog.HelpProjection.registry_defaults("user")
+        home = help_cog.HelpCategoryView(projection=projection)
+        monkeypatch.setattr(
+            help_cog, "_resolve_projection", AsyncMock(return_value=projection)
+        )
+        monkeypatch.setattr(
+            help_cog, "build_help_home", AsyncMock(return_value=(discord.Embed(), home))
+        )
+        monkeypatch.setattr(message_anchor_manager, "get", AsyncMock(return_value=None))
+        monkeypatch.setattr(message_anchor_manager, "upsert", AsyncMock())
+        ctx = MagicMock(
+            author=click.user, prefix="!", send=AsyncMock(return_value=click.message)
+        )
+        await help_cog.HelpCog.help_command.callback(help_cog.HelpCog(ctx.bot), ctx)
+        category = ctx.send.await_args.kwargs["view"]
+        select = next(i for i in category.children if isinstance(i, discord.ui.Select))
+        choose = press(False)
+        choose.message = click.message
+        choose.data = {"values": ["games"]}
+        await select.callback(choose)
+        assert choose.response.edit_message.await_args.kwargs["view"] is games
+        choose.response.send_message.assert_not_awaited()
     await farm.callback(click)
     for action in ("collect_btn", "shop_btn", "back_btn", "nav:hub:games"):
         click.followup.send.assert_not_awaited()
@@ -166,7 +193,8 @@ async def test_games_farm_collect_shop_and_return(monkeypatch):
             if ":" not in action
             else next(i for i in screen.children if i.custom_id == action)
         )
-        click = press(done=True)
+        click = press(private, done=True)
+        click.message.webhook_id = None
         await button.callback(click)
     assert click.edit_original_response.await_args.kwargs["view"] is games
     collect.assert_awaited_once_with(42, 5)
