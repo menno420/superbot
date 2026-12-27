@@ -23,10 +23,15 @@ changing a server easier than Discord does, and the panels in Discord must stay 
 
 ## Where to go on (evening of 2026-12-25)
 
+**28 December update.** This is a dated record. Panel login merged in #2720. Follow the
+[website order](website-stages-ai-help-plan-2026-12-26.md#the-order-he-chose-on-27-december)
+for the post editor, and use [Server check](../../disbot/services/server_check.py) for existing
+read-only diagnostics. The proposed AI tool needs separate review.
+
 **Live:** the bug fixes #2649 (games), #2651 (moderation, tickets, log), #2650 (Bloons), #2652 (setup, AI, website), the clock #2653 and
 `/posts` #2654. All merged; the bot came back up after each one.
 
-**Next, in this order:** the website page for posts → Bloons events → profile card (trial first) → ready-made servers → the AI's checkup →
+**Original order on 25 December:** the website page for posts → Bloons events → profile card (trial first) → ready-made servers → the AI's checkup →
 fewer settings. The [plan](wishes-plan-2026-12-25.md) has the decisions, the [designs](wishes-designs-2026-12-25/) the details:
 [posts and events](wishes-designs-2026-12-25/posts-on-a-schedule.md) with [the attack on it](wishes-designs-2026-12-25/posts-attack.md),
 [ready-made servers](wishes-designs-2026-12-25/server-templates.md), [the AI](wishes-designs-2026-12-25/ai-helper.md),

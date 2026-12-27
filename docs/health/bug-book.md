@@ -1,17 +1,15 @@
 # Bug book — live-reported bugs, root causes, and their fixes
 
-> **Status:** `living-ledger` — the durable intake for bugs observed in
-> production/live use (founded 2026-06-11 at the owner's request, during the
+> **Status:** `living-ledger` — the durable intake for bugs found in
+> live use, offline reproduction or source review. Record which evidence applies (founded 2026-06-11 at the owner's request, during the
 > first live-user bug report). **Convention:** one numbered entry per bug —
 > verbatim symptom, expected behavior, root cause (filled at fix time), fix PR,
 > status. Newest first. A bug here jumps the queue per the CLAUDE.md
 > "bugs first, durably" rule: root cause over symptom-patch, one source of
 > truth, and a **stays-fixed guard named in the entry** — a regression test (or
 > CI invariant) that *fails against the pre-fix behavior*, shipped in the **same**
-> fix PR, never deferred to "later". **A fix goes live automatically:** a merge to
-> `main` auto-deploys to Railway (≈ CI build time; a failing build never deploys,
-> and the old container stays up until the new one connects), so mark a fixed entry
-> simply `FIXED` — do **not** add a "needs a manual Railway deploy" step (a phantom
+> fix PR, never deferred to "later". **A fix on main** can be recorded as `FIXED`. Check Railway watch paths,
+> the running revision and the user journey separately — do **not** add a "needs a manual Railway deploy" step (a phantom
 > owner to-do that recurred across sessions; see
 > [`operations/production-deployment.md`](../operations/production-deployment.md)).
 > Owner-reported inconsistencies he hasn't formalized yet (see current-state
@@ -22,6 +20,27 @@
 > `(root)`), `python3.10 scripts/check_bug_book_rootfix_backlog.py` lists those entries so a
 > later empty-fire dispatch run can pick them up instead of them sitting un-promoted (the
 > trap BUG-0018 hit). Advisory by default; `--strict` exits 1 on a non-empty backlog.
+
+## BUG-0043 — History can overwrite an intervening save — OPEN
+
+- **Evidence:** [History review](../../.sessions/2026-12-27-history-review.md) and [source trace](../audits/platform-2026-12-28.md#one-setting-across-discord-and-the-dashboard). Race identified by inspection. No production loss established.
+- **Cause:** another administrator can save between `change_history.undo` reading and restoring.
+- **Stays-fixed guard:** pause undo after read, save a different value, resume. Require a conflict without overwrite, then a fresh authorized confirmation. Start with one setting and test rollback.
+
+## BUG-0042 — strict matching misses an embedded disguised word — OPEN
+
+- **Evidence:** both the pre-#2750 and #2751 matchers miss `such a b a d` and `this is b.a.d` for `bad`. A standalone spaced word matches.
+- **Stays-fixed guard:** cover the preceding single-letter token, benign prose, punctuation and strict versus ordinary matching. Preserve the 1,000-entry performance case.
+
+## BUG-0041 — normalized wildcard lost before exact matching — OPEN
+
+- **Evidence:** [#2750 review](https://github.com/menno420/superbot/pull/2750#discussion_r5068818485). The candidate filter keeps a marker the exact stem strips. On #2751 `bad＊` and `bad*\u200b` miss `badly`.
+- **Stays-fixed guard:** compare both with ASCII `bad*` and bare `bad` in strict detection, cleanup history and counts. Keep non-strict behavior.
+
+## BUG-0040 — invisible messages interrupt swear counting — OPEN
+
+- **Evidence:** [#2750 review](https://github.com/menno420/superbot/pull/2750#discussion_r5068818479). Reproduced on #2751. A lone U+200B or U+3164 leaves no normalized view. Calling `max` on a single integer raises TypeError.
+- **Stays-fixed guard:** expect zero for each input through `text_obfuscation.count_occurrences`, `swearjar_service.count_swears` and the enabled stage. No charge or error. See the [comparison](../audits/platform-2026-12-28.md#one-message-one-moderation-decision).
 
 ## BUG-0039 — "Apply all recommended" could never finish: its own log channel was in the way — FIXED (root)
 
