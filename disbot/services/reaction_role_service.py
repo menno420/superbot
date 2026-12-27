@@ -35,6 +35,7 @@ import discord
 
 from utils import db, role_feasibility
 from utils.db import role_menus as menus_db
+from utils.member_turns import one_at_a_time
 
 logger = logging.getLogger("bot.services.reaction_role")
 
@@ -751,6 +752,22 @@ async def _apply(
     to_remove: tuple[int, ...],
     guild: discord.Guild,
 ) -> RoleMenuOutcome:
+    """Keep the Discord mutation and temporary-grant retirement in one turn."""
+    return await _apply_in_turn(
+        guild.id, member.id, member, to_add=to_add, to_remove=to_remove, guild=guild
+    )
+
+
+@one_at_a_time
+async def _apply_in_turn(
+    guild_id: int,
+    user_id: int,
+    member: discord.Member,
+    *,
+    to_add: tuple[int, ...],
+    to_remove: tuple[int, ...],
+    guild: discord.Guild,
+) -> RoleMenuOutcome:
     """Resolve role ids, drop ones the bot can't manage, then add/remove."""
     add_roles, add_blocked = _resolve_manageable(guild, to_add)
     remove_roles, remove_blocked = _resolve_manageable(guild, to_remove)
@@ -773,14 +790,12 @@ async def _apply(
             blocked += tuple(r.id for r in remove_roles)
 
     if added or removed:
-        await _record_pickups(guild.id, added, removed)
-        member_id = getattr(member, "id", None)
-        if member_id is not None:
-            from services import role_grants_service
+        from services import role_grants_service
 
-            await role_grants_service.supersede_grants(
-                guild.id, int(member_id), added + removed
-            )
+        await role_grants_service.supersede_grants(
+            guild_id, user_id, added + removed
+        )
+        await _record_pickups(guild_id, added, removed)
 
     note = ""
     if blocked and not (added or removed):

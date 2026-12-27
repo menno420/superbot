@@ -38,6 +38,7 @@ class FakeRole:
 
 class FakeMember:
     def __init__(self, roles: list[FakeRole]) -> None:
+        self.id = 5
         self.roles = roles
         self.add_roles = AsyncMock()
         self.remove_roles = AsyncMock()

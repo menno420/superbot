@@ -227,3 +227,53 @@ async def test_renewal_started_first_is_visible_before_expiry_can_remove():
         assert await sweep == 0
         member.remove_roles.assert_not_awaited()
         drop.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_self_pick_holds_member_turn_through_grant_retirement():
+    import asyncio
+
+    from services import reaction_role_service
+
+    entered, finish = asyncio.Event(), asyncio.Event()
+    role = SimpleNamespace(id=42)
+    member = SimpleNamespace(
+        id=5, roles=[role], add_roles=AsyncMock(), remove_roles=AsyncMock()
+    )
+    guild = SimpleNamespace(
+        id=1, unavailable=False, get_member=lambda _: member, get_role=lambda _: role
+    )
+    superseded = False
+
+    async def retire(*args):
+        nonlocal superseded
+        entered.set()
+        await finish.wait()
+        superseded = True
+
+    async def current(*args):
+        return not superseded
+
+    with (
+        patch.object(reaction_role_service, "_resolve_manageable",
+                     side_effect=[([role], []), ([], [])]),
+        patch.object(reaction_role_service, "_record_pickups", AsyncMock()),
+        patch.object(svc.grants_db, "remove", retire),
+        patch.object(svc.grants_db, "still_expired", current),
+        patch.object(svc.grants_db, "list_expired", AsyncMock(
+            return_value=[{"grant_id": 7, "member_id": 5, "role_id": 42}]
+        )),
+        patch.object(svc.grants_db, "delete_grant", AsyncMock()) as drop,
+        patch.object(svc, "_emit", AsyncMock()),
+    ):
+        pick = asyncio.create_task(reaction_role_service._apply(
+            member, to_add=(42,), to_remove=(), guild=guild
+        ))
+        await asyncio.wait_for(entered.wait(), timeout=3)
+        sweep = asyncio.create_task(svc.sweep_expired(guild))
+        await asyncio.sleep(0)
+        finish.set()
+        assert (await pick).added == (42,)
+        assert await sweep == 0
+        member.remove_roles.assert_not_awaited()
+        drop.assert_not_awaited()
