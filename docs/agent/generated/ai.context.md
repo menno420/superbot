@@ -1,7 +1,7 @@
 # Agent Context Pack — AI / Setup Advisor
 
 > **Status:** `reference` — generated orientation aid (NOT source of truth).
-> Generated: 2026-06-10 · Subsystem key: `ai`
+> Generated: 2026-12-28 · Subsystem key: `ai`
 
 > **NOT SOURCE OF TRUTH.** This file is generated from `docs/agent/index.yml`.
 > Canonical docs listed under *Binding docs* always win over this pack.
@@ -20,6 +20,8 @@
 
 ## Reference docs (consult on demand)
 
+- docs/operations/ai-operator-handoff.md
+- docs/planning/ai-routing-and-budget-2026-12-27.md
 - docs/planning/ai-roadmap-2026-06-07.md
 - docs/ai/ai-complex-request-tool-orchestration-plan.md
 - docs/ai/ai-service-integration-map.md
@@ -53,8 +55,8 @@ architectural drift in this repo.
 
 ## Active gates
 
-- AI feature expansion gated on: bot-wide stability + provider/provenance checks + caching/source-health clarity + AI behavior/config correctness. See docs/current-state.md 'Gates / blocked work'.
-- First Opus target = lock orchestration foundation (AR-10, owner decision). Approve docs/ai/ai-complex-request-tool-orchestration-plan.md before net-new tools.
+- AI feature expansion gated on: bot-wide stability + provider/provenance checks + caching/source-health clarity + AI behavior/config correctness. Check current-state gates and the AI operator handoff for consent, spend and actual routing.
+- Check the existing orchestration phases and AR-10 decisions before extending tools. Draft routing, model trials and a deployed default require separate evidence.
 
 ## Verification commands
 

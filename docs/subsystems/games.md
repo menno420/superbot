@@ -3,6 +3,14 @@
 > **Status:** `living-ledger` (area index). Source + ADR-002 win.
 > **Last updated:** 2026-06-19 (plan pointers refreshed: fishing/hub/faucet-sink active; mining-structures shipped → historical).
 
+## December recovery check
+
+Check the specific mode before promising recovery. [Quiz](quiz.md) keeps plans and results,
+but its startup sweep calls `quiz_service.cancel_cut_off` for interrupted play. Adventures
+can reopen stored state through `adventure_cog.look_around`. Test with a group, restart,
+reopen from a second account and check the reward ledger for duplicate grants.
+Treat the June candidate list below as background. [NEXT-TASKS](../NEXT-TASKS.md) sets order.
+
 ## What & where
 
 Games covers the Games hub and playable/actionable flows for blackjack, RPS and

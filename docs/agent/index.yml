@@ -23,6 +23,8 @@ subsystems:
       - docs/runtime_contracts.md
       - docs/ai-config-ownership.md
     reference_docs:
+      - docs/operations/ai-operator-handoff.md
+      - docs/planning/ai-routing-and-budget-2026-12-27.md
       - docs/planning/ai-roadmap-2026-06-07.md
       - docs/ai/ai-complex-request-tool-orchestration-plan.md
       - docs/ai/ai-service-integration-map.md
@@ -47,9 +49,9 @@ subsystems:
     gates:
       - "AI feature expansion gated on: bot-wide stability + provider/provenance checks
         + caching/source-health clarity + AI behavior/config correctness.
-        See docs/current-state.md 'Gates / blocked work'."
-      - "First Opus target = lock orchestration foundation (AR-10, owner decision).
-        Approve docs/ai/ai-complex-request-tool-orchestration-plan.md before net-new tools."
+        Check current-state gates and the AI operator handoff for consent, spend and actual routing."
+      - "Check the existing orchestration phases and AR-10 decisions before extending tools.
+        Draft routing, model trials and a deployed default require separate evidence."
     verification:
       - python3.10 scripts/check_quality.py --full
       - python3.10 scripts/check_architecture.py --mode strict
@@ -101,6 +103,8 @@ subsystems:
       - docs/runtime_contracts.md
       - docs/capability-authority.md
     reference_docs:
+      - docs/planning/message-rules-words-and-styles-2026-12-27.md
+      - docs/operations/member-experience.md
       - docs/archive/planning/server-management-status-2026-06-05.md
       - docs/setup-platform/resource-provisioning-overview.md
     source_roots:
@@ -138,7 +142,7 @@ subsystems:
       - "A second diagnostics composer — reuse disbot/services/setup_diagnostics.py (PR12 canonical composer)"
     gates:
       - "New setup op-kind is a three-place contract (dispatcher + DB gate + migration CHECK). See server-management folio debug router."
-      - "PR13 AI generation layer remains gated by the AI-expansion gate in docs/current-state.md."
+      - "Treat June PR13 as historical scope. Verify the setup advisor, preview, consent and action-time authority separately."
     verification:
       - python3.10 scripts/check_quality.py --full
       - python3.10 scripts/check_architecture.py --mode strict
@@ -200,8 +204,12 @@ subsystems:
       - docs/runtime_contracts.md
       - docs/decisions/002-game-state-not-restart-safe.md
     reference_docs:
+      - docs/subsystems/quiz.md
       - docs/archive/games-actionability-roadmap.md
     source_roots:
+      - disbot/cogs/adventure_cog.py
+      - disbot/cogs/quiz_cog.py
+      - disbot/services/quiz_service.py
       - disbot/cogs/games_cog.py
       - disbot/cogs/blackjack/
       - disbot/cogs/blackjack_cog.py
@@ -224,10 +232,10 @@ subsystems:
     related_subsystems: []
     do_not_create:
       - "A Redis-backed game-state store — ADR-001 (no Redis) + ADR-002 (in-memory accepted)"
-      - "Any promise of restart-safe game state — ADR-002 is binding"
+      - "A blanket restart guarantee across games — check the individual recovery path"
       - "Economy side-effects outside the disbot/services/economy_service.py seam"
     gates:
-      - "Game state is intentionally not restart-safe (ADR-002). Accepted behavior — not a proposal target."
+      - "ADR-002 covers transient play. Interrupted quizzes cancel. Adventures can resume from stored state. Test each independently."
     verification:
       - python3.10 scripts/check_quality.py --full
       - python3.10 scripts/check_architecture.py --mode strict
