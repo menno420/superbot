@@ -88,6 +88,17 @@ browser remembers what was there before, to put it back.
 - `assets/channels.js` works out the same answer as the bot, for the preview and the demo.
   `tests/unit/dashboard/test_channels_page.py` compares the two; change them together.
 
+### The history page
+
+Who changed what in a server, here and in Discord, with Undo. It reads `/control/history`; Undo goes to
+`/control/history/undo`.
+
+- The bot makes every line ready to show, names included (`disbot/services/change_history.py`). The page only draws it and
+  works without its script, which adds the reader's own time zone and the days.
+- An answer of 409 means that the same thing was changed again. The page then asks, and sends back what was `seen`, so
+  that somebody agrees to overwrite only what they have read.
+- A new kind of change joins by adding it to `KINDS`, and to `say`, `_now` and `_put_back`.
+
 ### The filters page
 
 Which automatic filters work where, for the whole server and for each channel or category. It is the only place on the

@@ -72,6 +72,8 @@ async def test_set_wordfilter_strict_audits():
     with (
         patch.object(prohibited_words_service.db, "set_wordfilter_strict",
                      new=AsyncMock()),
+        patch.object(prohibited_words_service.db, "get_wordfilter_strict",
+                     new=AsyncMock(return_value=False)),
         patch.object(prohibited_words_service, "emit_audit_action",
                      new=AsyncMock()) as emit,
     ):

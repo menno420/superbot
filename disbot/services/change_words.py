@@ -110,6 +110,12 @@ _TITLES = {
     "import_levels": "Levels brought over",
     "swearjar.reset": "Swear jar emptied",
 }
+#: Where the AI answers, as the Channels page says it. Anything else follows what is above.
+AI_MODES = {
+    "always_reply": "Answers by itself",
+    "mention_only": "Only when mentioned",
+    "disabled": "Stays quiet",
+}
 #: What a target begins with → how that is said, and how the id after it is shown.
 _TARGETS = {
     "channel": ("Where", "<#{}>"),
@@ -205,7 +211,7 @@ def _place_choices(what: str, text: str | None, above: str) -> dict[str, str]:
     return found
 
 
-def _above(target: str, guild: Any) -> str:
+def above_words(target: str, guild: Any) -> str:
     """What a channel or category follows when it has no choice of its own."""
     from core.runtime.guild_resources import resolve_channel
 
@@ -222,7 +228,7 @@ def _own_value_lines(
 ) -> tuple[tuple[str, str], ...]:
     """The action and numbers of a filter in one place; stored as JSON."""
     was, is_now = json.loads(before or "{}"), json.loads(now or "{}")
-    above = _above(target, guild)
+    above = above_words(target, guild)
 
     def said(name: str, value: Any) -> str:
         if value is None:
@@ -247,7 +253,7 @@ def _own_value_lines(
 def _place_lines(
     what: str, target: str, before: str | None, now: str | None, guild: Any
 ) -> tuple[tuple[str, str], ...]:
-    place, above = target.partition(":")[2], _above(target, guild)
+    place, above = target.partition(":")[2], above_words(target, guild)
     was, is_now = _place_choices(what, before, above), _place_choices(what, now, above)
     return (
         ("Where", f"<#{place}>"),
@@ -310,6 +316,18 @@ def change_card(
                 ("What", setting_name(feature, name)),
                 ("Before", setting_value(feature, name, prev_value)),
                 ("Now", setting_value(feature, name, new_value)),
+            ),
+        )
+    if mutation_type == "set_ai_place":
+        above = above_words(target, guild)
+        return Card(
+            SETTINGS,
+            "🤖",
+            "Where the AI answers changed",
+            (
+                ("Where", f"<#{target.partition(':')[2]}>"),
+                ("Before", AI_MODES.get(str(prev_value), above)),
+                ("Now", AI_MODES.get(str(new_value), above)),
             ),
         )
     if mutation_type == "set_place_filter_values":
@@ -375,9 +393,11 @@ def change_card(
 
 
 __all__ = [
+    "AI_MODES",
     "CATEGORIES",
     "Card",
     "Category",
+    "above_words",
     "change_card",
     "moderation_card",
     "part_name",

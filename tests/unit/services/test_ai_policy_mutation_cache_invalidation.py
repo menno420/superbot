@@ -40,6 +40,9 @@ def _patch_db(monkeypatch):
     monkeypatch.setattr(ai_db, "upsert_category_policy", _noop_async)
     monkeypatch.setattr(ai_db, "upsert_role_policy", _noop_async)
     monkeypatch.setattr(ai_db, "bump_generation", _bump)
+    # What the place had before, and the line for the staff log and the history.
+    monkeypatch.setattr(ai_policy_mutation, "place_mode", AsyncMock(return_value=None))
+    monkeypatch.setattr(ai_policy_mutation, "emit_audit_action", AsyncMock())
     monkeypatch.setattr(
         ai_policy_mutation, "_emit", AsyncMock(return_value=True),
     )
@@ -118,3 +121,21 @@ async def test_set_role_policy_invalidates_resolver_cache(
         actor=_admin_actor(),
     )
     assert _capture_invalidate == [44]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("before", "mode", "told"),
+    [(None, "disabled", True), ("disabled", "inherit", True), ("disabled", "disabled", False), (None, "inherit", False)],
+)
+async def test_where_the_ai_answers_is_reported_when_it_changes(monkeypatch, before, mode, told):
+    _patch_db(monkeypatch)
+    monkeypatch.setattr(ai_policy_mutation, "place_mode", AsyncMock(return_value=before))
+    monkeypatch.setattr("services.ai_natural_language_policy.invalidate", lambda _g: None)
+    await ai_policy_mutation.set_channel_policy(1, 55, mode=mode, actor=_admin_actor())
+    emit = ai_policy_mutation.emit_audit_action
+    assert emit.await_count == int(told)
+    if told:
+        said = emit.await_args.kwargs
+        assert (said["mutation_type"], said["target"]) == ("set_ai_place", "channel:55")
+        assert (said["prev_value"], said["new_value"], said["actor_id"]) == (before, mode, 555)

@@ -145,6 +145,7 @@ async def write(
         guild_id=guild_id,
         prev_value=json.dumps({name: before[name] for name in changed}),
         new_value=json.dumps(changed),
+        record=({name: before[name] for name in changed}, changed),
         actor_id=actor_id,
         actor_type="user",
         occurred_at=datetime.now(tz=timezone.utc),

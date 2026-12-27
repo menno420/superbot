@@ -20,9 +20,11 @@ import asyncio
 import logging
 import uuid
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from typing import Any, Final
 
 from services import ai_natural_language_policy
+from services.audit_events import emit_audit_action
 from utils.db import ai as ai_db
 
 logger = logging.getLogger("bot.services.ai_policy_mutation")
@@ -257,6 +259,42 @@ def _resolve_optional(value: Any) -> tuple[Any, bool]:
     return value, False
 
 
+async def place_mode(guild_id: int, scope: str, place_id: int) -> str | None:
+    """The AI choice a channel or category has of its own, or ``None``."""
+    row = await (
+        ai_db.get_category_policy(guild_id, place_id)
+        if scope == "category"
+        else ai_db.get_channel_policy(guild_id, place_id)
+    )
+    return str(row["mode"]) if row else None
+
+
+async def _tell_mode(
+    guild_id: int,
+    scope: str,
+    place_id: int,
+    before: str | None,
+    mode: str,
+    actor: int | None,
+) -> None:
+    """Report where the AI answers now, to the staff log and the history."""
+    if (before or "inherit") == mode:
+        return
+    await emit_audit_action(
+        mutation_id=str(uuid.uuid4()),
+        subsystem="ai",
+        mutation_type="set_ai_place",
+        target=f"{scope}:{place_id}",
+        scope=scope,
+        guild_id=guild_id,
+        prev_value=before,
+        new_value=mode,
+        actor_id=actor,
+        actor_type="user",
+        occurred_at=datetime.now(tz=timezone.utc),
+    )
+
+
 async def set_channel_policy(
     guild_id: int,
     channel_id: int,
@@ -290,6 +328,7 @@ async def set_channel_policy(
         unchanged_fields.add("instruction_profile_id")
 
     mutation_id = uuid.uuid4().hex
+    before = await place_mode(guild_id, "channel", channel_id)
     await ai_db.upsert_channel_policy(
         guild_id,
         channel_id,
@@ -303,6 +342,7 @@ async def set_channel_policy(
     generation = await ai_db.bump_generation(guild_id)
     ai_natural_language_policy.invalidate(guild_id)
     event_emitted = await _emit("ai.policy.channel_changed", guild_id, mutation_id)
+    await _tell_mode(guild_id, "channel", channel_id, before, str(mode), actor_id)
     return AIPolicyMutationResult(
         mutation_id=mutation_id,
         table="ai_channel_policy",
@@ -347,6 +387,7 @@ async def set_category_policy(
         unchanged_fields.add("instruction_profile_id")
 
     mutation_id = uuid.uuid4().hex
+    before = await place_mode(guild_id, "category", category_id)
     await ai_db.upsert_category_policy(
         guild_id,
         category_id,
@@ -360,6 +401,7 @@ async def set_category_policy(
     generation = await ai_db.bump_generation(guild_id)
     ai_natural_language_policy.invalidate(guild_id)
     event_emitted = await _emit("ai.policy.category_changed", guild_id, mutation_id)
+    await _tell_mode(guild_id, "category", category_id, before, str(mode), actor_id)
     return AIPolicyMutationResult(
         mutation_id=mutation_id,
         table="ai_category_policy",

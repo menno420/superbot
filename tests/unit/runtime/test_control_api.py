@@ -1569,3 +1569,59 @@ async def test_a_log_that_fails_does_not_undo_the_change(owner):
 )
 def test_the_log_says_it_in_plain_words(path, body, said):
     assert control_api._what_changed(path, body) == said
+
+
+# ---------------------------------------------------------------------------
+# The history page
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_undo_asks_the_owner_of_the_choice_and_says_what_changed_since(monkeypatch):
+    from services import change_history
+
+    undo = AsyncMock(return_value=(change_history.Said("Fishing", (("", "Off", "On"),)), ""))
+    monkeypatch.setattr(change_history, "undo", undo)
+    handler = control_api._history_undo_handler
+    resp, _, member = await _choose(monkeypatch, handler=handler, id="5")
+    assert json.loads(resp.text)["changes"] == [{"name": "", "before": "Off", "after": "On"}]
+    assert undo.await_args.args[1:] == (member, 5) and undo.await_args.kwargs == {"seen": None}
+
+    undo.side_effect = change_history.ChangedSinceError("On", "true", None)
+    resp, _, _ = await _choose(monkeypatch, handler=handler, id="5")
+    assert resp.status == 409
+    body = json.loads(resp.text)
+    assert (body["now"], body["seen"], body["who"]) == ("On", "true", "")
+
+    undo.side_effect = change_history.UndoError("it is like that already")
+    resp, _, _ = await _choose(monkeypatch, handler=handler, id="5")
+    assert resp.status == 400 and "already" in resp.text
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("status", "body"),
+    [(403, {"administrator": False, "id": "5"}), (400, {"id": "x"}), (400, {"id": "9" * 30})],
+)
+async def test_a_wrong_undo_is_refused(monkeypatch, status, body):
+    from services import change_history
+
+    undo = AsyncMock()
+    monkeypatch.setattr(change_history, "undo", undo)
+    resp, _, _ = await _choose(monkeypatch, handler=control_api._history_undo_handler, **body)
+    assert resp.status == status
+    undo.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_a_change_through_the_website_is_remembered_as_that():
+    from services import change_history
+
+    seen = []
+
+    async def handler(_request):
+        seen.append(change_history.source.get())
+        return control_api._json_response({"error": "x"}, status=400)
+
+    await control_api._told("/control/settings", handler)({})
+    assert seen == ["website"] and change_history.source.get() == "discord"

@@ -1,6 +1,6 @@
 # Website, changelog, feature stages and trustworthy AI help
 
-> **Status:** `plan` · Talked through with the owner on 26 December 2026 (Q-0286). Steps 1, 3, 4, 5 and 6 are built.
+> **Status:** `plan` · Talked through with the owner on 26 December 2026 (Q-0286). Steps 1 and 3 to 7 are built.
 > What comes next is in "The order he chose on 27 December" (Q-0289).
 
 Extends [SuperBot Awareness](superbot-awareness-2026-12-26.md). That plan decides what a person may do in a place; this
@@ -14,7 +14,7 @@ He asked what the website still misses, and said yes to this order (Q-0289). It 
 
 | # | What | Good to know |
 |---|---|---|
-| 1 | **History with undo**, step 7 below | First, because since Q-0288 he can change servers that others run. Every settings change is stored already (`settings_mutation_audit`); channel choices, filters and feature switches have to be checked |
+| 1 ✅ | **History with undo**, step 7 below | Built after his yes to a picture. One table (`change_history`), written where every owner of a choice already reports its change; an undo goes through that owner again. Not in it yet: the Help menu, setup, tickets and roles |
 | 2 | **A page for roles and channels**: create, rename, delete, in his own servers and those he helps with | A picture first. Deleting asks again, and says that messages do not come back. In Discord it goes through `ChannelLifecycleService` and the role panels |
 | 3 | **Posts on a schedule**, the page for `/posts` | Designed in the [wishes plan](wishes-plan-2026-12-25.md), 2c |
 | 4 | **Copy settings to another server** | New. He looks after many. Channels and roles differ per server, so those have to be chosen again |
@@ -163,7 +163,7 @@ Each step can go live alone. S is part of a session, M one session, L several.
 | 4 ✅ | **Changelog** (#2719) | Filter for bot and website, staff mark, whole text, link to the feature | S | 3 | December entries have labels; older ones still show |
 | 5 ✅ | **Open the control panel** (#2720, checked live) | You log in with Discord and see your server | S | an owner step of about 15 minutes, see below | On the test server a change made on the site shows in Discord and the other way round, and somebody without rights is refused |
 | 6 ✅ | **One switch per feature** (#2722) | On, Off, or "On, but not finished" with Fix it | M | 3 | No feature shows two answers, in the demo and on a real server |
-| 7 | **History and undo** | Who changed what, with Undo | M | 5 | Undo checks rights again and warns when somebody changed it since. Channel choices and feature switches follow as a second part |
+| 7 ✅ | **History and undo** | Who changed what, with Undo | M | 5 | Undo checks rights again and warns when somebody changed it since. Channel choices and feature switches follow as a second part |
 | 8 | **Stages do something** | Trial is a choice of the server; In the making only on the test server | M | 3, 6 | No server loses anything it uses |
 | 9 | **Links both ways** | From a Discord screen to the right page, and back | S | 5 | Each link opens the right server and screen, or says where to go |
 | 10 | **Free advice in every setup step** | "Use #staff-room: only staff can read it, and I can post there" | M | 1, 2 | Right on ten made-up servers; never a private or unusable channel |

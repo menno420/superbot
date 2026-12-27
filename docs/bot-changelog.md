@@ -49,6 +49,18 @@ After a change run `scripts/export_dashboard_data.py`.
 
 ---
 
+## 2026-12-27 — History: see who changed what, and put it back (feature)
+
+> For staff · website · settings, automod, ai
+
+The control panel has a page with the history of your server: who changed what, when, and what it was before. **Undo** puts one change back.
+
+- Changes made in Discord are there too.
+- If somebody changed the same thing again since, the page says so and asks first.
+- An undo is in the list as well, so you can undo that.
+- Settings go back as far as the bot has them. Choices for a channel, blocked words and where the AI answers are kept from now on.
+- Your staff log now also says when somebody changes where the AI answers.
+
 ## 2026-12-27 — Every channel its own filter rules (feature)
 
 > For staff · bot, website · automod, cleanup

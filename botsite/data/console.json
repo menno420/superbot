@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T19:43:58Z",
+    "generated_at": "2026-12-27T19:45:05Z",
     "build": {
-      "commit": "c8f856ccb",
-      "subject": "Merge remote-tracking branch 'origin/main' into claude/filters-own-values",
-      "committed_at": "2026-12-27T19:43:58Z"
+      "commit": "42ac08755",
+      "subject": "Merge branch 'claude/filters-own-values' into claude/history-undo",
+      "committed_at": "2026-12-27T19:45:05Z"
     },
     "schema_version": 1
   },
@@ -61,6 +61,14 @@
       "file": "2026-12-27-one-switch.md",
       "date": "2026-12-27",
       "title": "2026-12-27 — One switch per feature",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-27-history-undo.md",
+      "date": "2026-12-27",
+      "title": "2026-12-27 — The history page, with undo",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -480,14 +488,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-sheep-drawing.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 — The sheep on the wall is a chalk drawing",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "ideas": {
@@ -526,6 +526,12 @@
     ]
   },
   "bot_changelog": [
+    {
+      "date": "2026-12-27",
+      "kind": "feature",
+      "summary": "The control panel has a page with the history of your server: who changed what, when, and what it was before. Undo puts one change back.",
+      "title": "History: see who changed what, and put it back"
+    },
     {
       "date": "2026-12-27",
       "kind": "feature",
@@ -1002,20 +1008,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-21-uwulock",
-      "date": "2026-12-21",
-      "model": "opus-5",
-      "effort": "high",
-      "task_class": "new subsystem",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-21-swearjar",
       "date": "2026-12-21",
@@ -3790,6 +3782,20 @@
     },
     {
       "session": "2026-12-27-filters-own-values",
+      "date": "2026-12-27",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-27-history-undo",
       "date": "2026-12-27",
       "model": "claude",
       "effort": "low",

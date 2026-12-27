@@ -23,7 +23,7 @@ import secrets
 import sys
 from pathlib import Path
 from typing import Any
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, urlencode
 
 from fastapi import FastAPI, Request
 from fastapi.responses import (
@@ -41,6 +41,7 @@ DEMO_FILE = BASE_DIR / "data" / "demo.json"
 CSS_FILE = BASE_DIR / "assets" / "app.css"
 CHANNELS_JS = BASE_DIR / "assets" / "channels.js"
 FILTERS_JS = BASE_DIR / "assets" / "filters.js"
+HISTORY_JS = BASE_DIR / "assets" / "history.js"
 
 # The dashboard runs both as a package (`dashboard.app`, local) and as a top-level
 # module (`app:app`, Railway Root Directory = dashboard) — and the test loads
@@ -1375,6 +1376,176 @@ async def post_filters(request: Request, guild_id: str):
             "filters": await _fetch_filters(int(guild_id), user_id),
         },
     )
+
+
+#: The headings of the history page, by the bot's own key.
+_HISTORY_TOPICS = {
+    "filters": "Filters",
+    "features": "Features and channels",
+    "settings": "Settings",
+    "ai": "AI",
+}
+
+
+def _history_page(
+    request: Request,
+    *,
+    guild: dict[str, Any],
+    authority: dict[str, Any] | None,
+    history: dict[str, Any] | None,
+    **extra: Any,
+) -> Response:
+    """Who changed what, the same for a real server and for the demo one."""
+    return templates.TemplateResponse(
+        request,
+        "history.html",
+        {
+            "data": load_data(),
+            "page": "admin",
+            "guild": guild,
+            "authority": authority,
+            "history": history,
+            "topics": _HISTORY_TOPICS,
+            "script_version": int(HISTORY_JS.stat().st_mtime),
+            **extra,
+        },
+    )
+
+
+@app.get("/assets/history.js")
+def history_script() -> FileResponse:
+    """The script of the history page: times in the reader's own zone, days as headings."""
+    return FileResponse(
+        HISTORY_JS,
+        media_type="text/javascript",
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
+
+
+@app.get("/demo/history", response_class=HTMLResponse)
+def demo_history(request: Request):
+    """The history of the made-up server."""
+    demo = json.loads(DEMO_FILE.read_text(encoding="utf-8"))
+    topic = request.query_params.get("topic", "")
+    history = dict(demo["history"])
+    if topic in _HISTORY_TOPICS:
+        history["entries"] = [e for e in history["entries"] if e["topic"] == topic]
+    return _history_page(
+        request,
+        guild=demo["guild"],
+        authority={"guild_found": True, "member_found": True, "is_admin": True},
+        history=history,
+        control_configured=True,
+        csrf_token="",
+        demo=True,
+        page="demo",
+        topic=topic,
+        who="",
+        ask=None,
+        flash=None,
+    )
+
+
+async def _show_history(
+    request: Request,
+    guild_id: str,
+    session: dict[str, Any],
+    *,
+    ask: dict[str, Any] | None = None,
+    query: dict[str, str],
+) -> Response:
+    user = session.get("user")
+    guild = await _find_guild(session, guild_id) if user else None
+    if user is None or guild is None:
+        return RedirectResponse("/admin", status_code=302)
+    wanted = {k: query.get(k, "") for k in ("topic", "who", "older")}
+    authority = history = None
+    if control_client.is_configured():
+        ids = {"guild_id": int(guild_id), "user_id": int(user["id"])}
+        authority = await control_client.get_authority(*ids.values())
+        if authority and authority.get("is_admin"):
+            status, body = await control_client.get(
+                "/control/history", {**ids, **{k: v for k, v in wanted.items() if v}}
+            )
+            history = body if status == 200 and body.get("ok") else None
+    resp = _history_page(
+        request,
+        guild=guild,
+        authority=authority,
+        history=history,
+        control_configured=control_client.is_configured(),
+        csrf_token=_ensure_csrf(session),
+        ask=ask,
+        flash=session.pop("flash", None),
+        **wanted,
+    )
+    websession.write(resp, session)
+    return resp
+
+
+@app.get("/admin/{guild_id}/history", response_class=HTMLResponse)
+async def admin_history(request: Request, guild_id: str):
+    """Who changed what in one server, with a way back."""
+    session = websession.read(request)
+    return await _show_history(
+        request, guild_id, session, query=dict(request.query_params)
+    )
+
+
+@app.post("/admin/{guild_id}/history")
+async def post_history(request: Request, guild_id: str):
+    """Put one change back. The bot decides; when it says "changed since", we ask."""
+    session = websession.read(request)
+    user_id = _actor_id(request)
+    if user_id is None or await _find_guild(session, guild_id) is None:
+        return RedirectResponse("/admin", status_code=303)
+    form = await _form(request)
+    query = {k: form.get(k, "") for k in ("topic", "who", "older")}
+    flash = _edit_refused(request, session, form.get("csrf_token"))
+    if flash is None:
+        payload = {
+            "guild_id": int(guild_id),
+            "user_id": user_id,
+            "id": form.get("id", ""),
+        }
+        if form.get("seen"):
+            payload["seen"] = form["seen"]
+        status, body = await control_client.post("/control/history/undo", payload)
+        if status == 409:
+            ask = {
+                "id": payload["id"],
+                **{k: body.get(k) for k in ("now", "seen", "who", "at")},
+            }
+            return await _show_history(request, guild_id, session, ask=ask, query=query)
+        if status == 200 and body.get("ok"):
+            back = "; ".join(
+                f"{c['name']}: {c['after']}" if c["name"] else c["after"]
+                for c in body.get("changes") or []
+            )
+            message = f"Put back. {body.get('title', '')}" + (
+                f": {back}." if back else "."
+            )
+            flash = {"ok": True, "status": 200, "message": message}
+            if body.get("warning"):
+                flash = {"ok": False, "status": 200, "message": str(body["warning"])}
+        elif status >= 500:
+            flash = {
+                "ok": False,
+                "status": status,
+                "message": "Not confirmed. Look below whether it was put back.",
+            }
+        else:
+            flash = {
+                "ok": False,
+                "status": status,
+                "message": _plain_error(status, str(body.get("error") or "")),
+            }
+    session["flash"] = flash
+    kept = urlencode({k: v for k, v in query.items() if v})
+    address = f"/admin/{int(guild_id)}/history" + (f"?{kept}" if kept else "")
+    resp = RedirectResponse(address, status_code=303)
+    websession.write(resp, session)
+    return resp
 
 
 # The overview is part of the server page now; old links to it still arrive.

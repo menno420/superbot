@@ -895,6 +895,131 @@
    }
   ]
  },
+ "history": {
+  "entries": [
+   {
+    "at": "2026-12-27T18:35:00+00:00",
+    "can_undo": true,
+    "changes": [
+     {
+      "after": "Allow",
+      "before": "Same as server",
+      "name": "Invite links"
+     }
+    ],
+    "id": "6",
+    "is_undo": false,
+    "source": "website",
+    "title": "Automatic filters in #partners",
+    "topic": "filters",
+    "undone": null,
+    "who": "you"
+   },
+   {
+    "at": "2026-12-27T18:34:00+00:00",
+    "can_undo": true,
+    "changes": [
+     {
+      "after": "Remove only",
+      "before": "Remove and warn",
+      "name": ""
+     }
+    ],
+    "id": "5",
+    "is_undo": false,
+    "source": "discord",
+    "title": "Automatic filters: Invite links: what happens",
+    "topic": "filters",
+    "undone": null,
+    "who": "Robin"
+   },
+   {
+    "at": "2026-12-27T18:20:00+00:00",
+    "can_undo": true,
+    "changes": [
+     {
+      "after": "Stays quiet",
+      "before": "Same as server",
+      "name": ""
+     }
+    ],
+    "id": "4",
+    "is_undo": false,
+    "source": "website",
+    "title": "AI answers in #rules",
+    "topic": "ai",
+    "undone": null,
+    "who": "you"
+   },
+   {
+    "at": "2026-12-26T18:05:00+00:00",
+    "can_undo": true,
+    "changes": [],
+    "id": "3",
+    "is_undo": false,
+    "source": "discord",
+    "title": "Blocked word added: scam*",
+    "topic": "filters",
+    "undone": {
+     "at": "2026-12-26T19:10:00+00:00",
+     "who": "you"
+    },
+    "who": "Robin"
+   },
+   {
+    "at": "2026-12-26T18:00:00+00:00",
+    "can_undo": true,
+    "changes": [
+     {
+      "after": "On",
+      "before": "Same as server",
+      "name": "Mining"
+     },
+     {
+      "after": "Off",
+      "before": "Same as server",
+      "name": "Fishing"
+     }
+    ],
+    "id": "2",
+    "is_undo": false,
+    "source": "website",
+    "title": "Features in 📁 Games",
+    "topic": "features",
+    "undone": null,
+    "who": "you"
+   },
+   {
+    "at": "2026-12-26T18:00:00+00:00",
+    "can_undo": true,
+    "changes": [
+     {
+      "after": "On",
+      "before": "Nobody had chosen",
+      "name": ""
+     }
+    ],
+    "id": "1",
+    "is_undo": false,
+    "source": null,
+    "title": "Welcome: Welcome on",
+    "topic": "settings",
+    "undone": null,
+    "who": "you"
+   }
+  ],
+  "more": null,
+  "people": [
+   {
+    "id": "102",
+    "name": "Robin"
+   },
+   {
+    "id": "101",
+    "name": "you"
+   }
+  ]
+ },
  "places": {
   "ai": {
    "category": {},

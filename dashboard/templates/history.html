@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}History of {{ guild.name }} — SuperBot control panel{% endblock %}
+{% set quiet = "rounded-lg border border-slate-700 px-4 py-2.5 text-sm font-medium hover:border-sky-600" %}
+{% set home = '/demo' if demo else '/admin/' ~ guild.id %}
+{% set icons = {'filters': '🛡️', 'features': '🧩', 'settings': '⚙️', 'ai': '🤖'} %}
+{% macro history_address(t, w, older='') -%}
+  {{ home }}/history{% set q = [] %}{% if t %}{% set _ = q.append('topic=' ~ t) %}{% endif %}{% if w %}{% set _ = q.append('who=' ~ w) %}{% endif %}{% if older %}{% set _ = q.append('older=' ~ older) %}{% endif %}{% if q %}?{{ q|join('&') }}{% endif %}
+{%- endmacro %}
+{% macro keep(id) %}
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}" /><input type="hidden" name="id" value="{{ id }}" />
+  <input type="hidden" name="topic" value="{{ topic }}" /><input type="hidden" name="who" value="{{ who }}" /><input type="hidden" name="older" value="{{ older|default('') }}" />
+{% endmacro %}
+{% macro when(at) %}<time datetime="{{ at }}">{{ at[:10] }} {{ at[11:16] }} UTC</time>{% endmacro %}
+{% block content %}
+{% if demo %}
+  <div class="mb-6 rounded-2xl border border-sky-700 bg-sky-950 px-4 py-3 text-sm"><strong>This is a made-up server.</strong> Look around: nothing is saved, and no real server changes.</div>
+{% endif %}
+{% include "_flash.html" %}
+<a href="{{ home }}" class="inline-block py-1 text-sm text-slate-300 hover:text-sky-300">← {{ guild.name }}</a>
+<h1 class="mb-1 mt-1 text-3xl font-bold">History</h1>
+<p class="mb-5 text-sm text-slate-300">Who changed what, here and in Discord. Undo puts one change back.</p>
+{% set readable = history is not none %}
+{% include "_server_state.html" %}
+{% if history %}
+<div id="history" {% if demo %}data-demo{% endif %}>
+  <nav aria-label="What to show" class="mb-3 flex flex-wrap gap-2 text-sm">
+    {% for key, name in [('', 'Everything')] + topics|dictsort(by='value') %}
+      <a href="{{ history_address(key, who) }}" {% if key == topic %}aria-current="page"{% endif %} class="rounded-full border px-3 py-1.5 {{ 'border-sky-600 bg-sky-950 font-medium text-sky-300' if key == topic else 'border-slate-700 hover:border-sky-600' }}">{{ name }}</a>
+    {% endfor %}
+  </nav>
+  {% if history.people|length > 1 %}
+  <form method="get" class="mb-5 flex flex-wrap items-center gap-2 text-sm">
+    {% if topic %}<input type="hidden" name="topic" value="{{ topic }}" />{% endif %}
+    <label for="who">Changed by</label>
+    <select id="who" name="who" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm">
+      <option value="">Everybody</option>
+      {% for p in history.people %}<option value="{{ p.id }}" {% if p.id == who %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
+    </select>
+    <button class="{{ quiet }}">Show</button>
+  </form>
+  {% endif %}
+  {% if history.entries %}
+  <ol class="divide-y divide-slate-800 rounded-xl border border-slate-800 bg-slate-900/70 px-4">
+    {% for e in history.entries %}
+    {% set asked = ask and ask.id == e.id %}
+    <li id="change-{{ e.id }}" data-at="{{ e.at }}" class="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+      <span aria-hidden="true">{{ icons.get(e.topic, '⚙️') }}</span>
+      <div class="min-w-0 flex-1 basis-48">
+        <div class="text-sm font-medium">{% if e.is_undo %}Put back: {% endif %}{{ e.title }}</div>
+        {% for c in e.changes %}<div class="text-sm text-slate-300">{% if c.name %}{{ c.name }}: {% endif %}{{ c.before }} → {{ c.after }}</div>{% endfor %}
+        <div class="text-xs text-slate-400">{{ e.who }} · {{ when(e.at) }}{% if e.source %} · {{ 'on the website' if e.source == 'website' else 'in Discord' }}{% endif %}</div>
+      </div>
+      {% if e.undone %}
+        <span class="text-xs text-slate-400">Put back by {{ e.undone.who }}, {{ when(e.undone.at) }}</span>
+      {% elif not e.can_undo %}
+        <span class="text-xs text-slate-400">Can only be changed in Discord</span>
+      {% elif not asked %}
+        <form method="post" action="{{ home }}/history">{{ keep(e.id) }}<button class="{{ quiet }}" aria-label="Undo: {{ e.title }}">Undo</button></form>
+      {% endif %}
+      {% if asked %}
+      <div id="ask" role="alert" tabindex="-1" class="flex basis-full flex-wrap items-center gap-3 rounded-xl border border-amber-900/60 bg-amber-950/30 px-4 py-3 text-sm text-amber-200">
+        <span class="min-w-0 flex-1 basis-56"><strong>Changed again since.</strong> It is now “{{ ask.now }}”{% if ask.who %}, by {{ ask.who }}{% if ask.at %}, {{ when(ask.at) }}{% endif %}{% endif %}. Put the old one back anyway?</span>
+        <form method="post" action="{{ home }}/history">{{ keep(e.id) }}<input type="hidden" name="seen" value="{{ ask.seen }}" /><button class="rounded-lg border border-amber-700 px-4 py-2 font-medium text-amber-200 hover:bg-amber-950">Yes, put it back</button></form>
+        <a href="{{ history_address(topic, who, older|default('')) }}" class="{{ quiet }}">Leave it</a>
+      </div>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+  {% if history.more %}<a href="{{ history_address(topic, who, history.more) }}" class="mt-5 inline-block {{ quiet }}">Show older</a>{% endif %}
+  {% else %}
+  <p class="rounded-xl border border-slate-800 bg-slate-900/70 px-4 py-4 text-sm text-slate-300">{% if topic or who or older|default('') %}Nothing here. <a class="text-sky-300 underline" href="{{ home }}/history">Show everything</a>{% else %}Nothing has been changed yet. As soon as somebody changes something, it shows here.{% endif %}</p>
+  {% endif %}
+  <p class="mt-5 text-xs text-slate-400">Choices for a channel, blocked words and where the AI answers are kept since 27 December 2026. Older ones are not here.</p>
+</div>
+<script src="/assets/history.js?v={{ script_version }}"></script>
+{% endif %}
+{% endblock %}
