@@ -374,13 +374,13 @@ def test_list_shows_the_server_lock_first():
 
 @pytest.mark.asyncio
 async def test_server_commands_need_manage_server_and_manage_messages():
-    # Codex P2 (sb #2498): Discord shows /uwulock only to Manage Messages
+    # Codex P2 (sb #2498): Discord shows /speechlock only to Manage Messages
     # holders, so the server lock asks for both, and says so.
     from discord import app_commands
     from discord.ext import commands
 
     cog = UwulockCog(MagicMock())
-    group = next(c for c in cog.__cog_app_commands__ if c.name == "uwulock")
+    group = next(c for c in cog.__cog_app_commands__ if c.name == "speechlock")
     start = next(c for c in group.commands if c.name == "server").get_command("start")
 
     def user(**perms):
@@ -402,7 +402,7 @@ async def test_server_commands_need_manage_server_and_manage_messages():
 
 def test_commands_are_registered_with_manage_server():
     cog = UwulockCog(MagicMock())
-    group = next(c for c in cog.__cog_app_commands__ if c.name == "uwulock")
+    group = next(c for c in cog.__cog_app_commands__ if c.name == "speechlock")
     server = next(c for c in group.commands if c.name == "server")
     assert sorted(c.name for c in server.commands) == ["start", "stop"]
     prefix = cog.uwulock.get_command("server")

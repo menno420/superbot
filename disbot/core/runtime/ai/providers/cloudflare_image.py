@@ -23,6 +23,47 @@ _MODELS = {
 }
 _MAX_IMAGE_BYTES = 6 * 1024 * 1024
 _MAX_RESPONSE_BYTES = 9 * 1024 * 1024
+_MAX_ERROR_BYTES = 64 * 1024
+# HTTP 400 that is about our request, not about the words in it.
+# https://developers.cloudflare.com/workers-ai/platform/errors/
+_OUR_MISTAKE = frozenset({3003, 3039, 5004, 5007})
+
+
+class CloudflareError(ProviderUnavailableError):
+    """Cloudflare answered with an error. Holds its two numbers, never its text."""
+
+    def __init__(self, http: int, code: int | None) -> None:
+        super().__init__(f"Cloudflare HTTP {http} code {code or 'unknown'}")
+        self.http = http
+        self.code = code
+
+    @property
+    def about_the_words(self) -> bool:
+        """It did not take this description, which may well be harmless.
+
+        The code for that (seen as 3030) is not in Cloudflare's list, so this goes
+        by what is left of HTTP 400.
+        """
+        return (
+            self.http == 400 and self.code is not None and self.code not in _OUR_MISTAKE
+        )
+
+
+async def _error_code(response: aiohttp.ClientResponse) -> int | None:
+    """The number of the first error in a refusal, or ``None``."""
+    try:
+        body = await response.content.read(_MAX_ERROR_BYTES)
+        code = json.loads(body)["errors"][0]["code"]
+    except (
+        aiohttp.ClientError,
+        TimeoutError,
+        ValueError,
+        KeyError,
+        IndexError,
+        TypeError,
+    ):
+        return None
+    return code if type(code) is int else None
 
 
 def _decode_image(body: bytes, model: str) -> GeneratedImage:
@@ -113,8 +154,8 @@ class CloudflareImageProvider:
                     observed.http_status(response.status)
                     if response.status != 200:
                         # Do not log bodies, URLs, credentials or provider exception text.
-                        raise ProviderUnavailableError(
-                            f"Cloudflare HTTP {response.status}"
+                        raise CloudflareError(
+                            response.status, await _error_code(response)
                         )
                     observed.neuron_tenths = profile.reserved_tenths
                     body = bytearray()

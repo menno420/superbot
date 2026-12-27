@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T00:25:51Z",
+    "generated_at": "2026-12-28T00:27:00Z",
     "build": {
-      "commit": "b5527e9",
-      "subject": "Merge pull request #2754 from menno420/codex/docs-band-dec28",
-      "committed_at": "2026-12-28T00:25:51Z"
+      "commit": "f85c1a12e",
+      "subject": "Refresh generated data after merging main",
+      "committed_at": "2026-12-28T00:27:00Z"
     }
   },
   "counts": {
@@ -624,6 +624,7 @@
       "emoji": "🗣️",
       "category": "utility",
       "tags": [
+        "speechlock",
         "uwulock",
         "speech",
         "pirate",
@@ -636,7 +637,7 @@
       "section": "members",
       "stage": "",
       "why_trial": "",
-      "words": "pirate gangster uwu pig latin piglatin funny talk piraat praten",
+      "words": "pirate gangster uwu uwulock speechlock pig latin piglatin funny talk piraat praten",
       "parts": [],
       "badges": [
         "utility"
@@ -16382,7 +16383,7 @@
     },
     {
       "name": "add",
-      "parent": "uwulock",
+      "parent": "speechlock",
       "type": "slash",
       "feature": "uwulock",
       "aliases": [],
@@ -16390,7 +16391,7 @@
       "cooldown": null,
       "permissions": "manage_messages",
       "text": "Makes a member talk in a funny way for a while.",
-      "usage": "Uwulock a member for a while.",
+      "usage": "Speechlock a member for a while.",
       "description": null,
       "use_cases": null,
       "examples": [],
@@ -16400,7 +16401,7 @@
     },
     {
       "name": "add",
-      "parent": "uwulock",
+      "parent": "speechlock",
       "type": "prefix",
       "feature": "uwulock",
       "aliases": [],
@@ -16408,7 +16409,7 @@
       "cooldown": null,
       "permissions": "manage_messages",
       "text": "Makes a member talk in a funny way for a while.",
-      "usage": "Lock a member into a style: ``!uwulock add @member 10 pirate``.",
+      "usage": "Lock a member into a style: ``!speechlock add @member 10 pirate``.",
       "description": null,
       "use_cases": null,
       "examples": [],
@@ -16703,7 +16704,7 @@
     },
     {
       "name": "list",
-      "parent": "uwulock",
+      "parent": "speechlock",
       "type": "slash",
       "feature": "uwulock",
       "aliases": [],
@@ -16711,7 +16712,7 @@
       "cooldown": null,
       "permissions": "user",
       "text": "Shows who has to talk in a funny way now.",
-      "usage": "Who is uwulocked right now.",
+      "usage": "Who is speechlocked right now.",
       "description": null,
       "use_cases": null,
       "examples": [],
@@ -16925,7 +16926,7 @@
     },
     {
       "name": "remove",
-      "parent": "uwulock",
+      "parent": "speechlock",
       "type": "slash",
       "feature": "uwulock",
       "aliases": [],
@@ -16933,7 +16934,7 @@
       "cooldown": null,
       "permissions": "manage_messages",
       "text": "Lets a member talk normally again.",
-      "usage": "End a member's uwulock early.",
+      "usage": "End a member's speechlock early.",
       "description": null,
       "use_cases": null,
       "examples": [],
@@ -16943,7 +16944,7 @@
     },
     {
       "name": "remove",
-      "parent": "uwulock",
+      "parent": "speechlock",
       "type": "prefix",
       "feature": "uwulock",
       "aliases": [],
@@ -16951,7 +16952,7 @@
       "cooldown": null,
       "permissions": "manage_messages",
       "text": "Lets a member talk normally again.",
-      "usage": "End a member's uwulock early: ``!uwulock remove @member``.",
+      "usage": "End a member's speechlock early: ``!speechlock remove @member``.",
       "description": null,
       "use_cases": null,
       "examples": [],
@@ -17035,7 +17036,7 @@
     },
     {
       "name": "server",
-      "parent": "uwulock",
+      "parent": "speechlock",
       "type": "slash",
       "feature": "uwulock",
       "aliases": [],
@@ -17044,10 +17045,10 @@
       "permissions": "user",
       "text": "Makes the whole server talk in a funny way for a while.",
       "usage": "Lock the whole server into a speech style.",
-      "description": "Lock the whole server into a style: !uwulock server 10 pirate.",
+      "description": "Lock the whole server into a style: !speechlock server 10 pirate.",
       "use_cases": null,
       "examples": [
-        "!uwulock server 10 pirate"
+        "!speechlock server 10 pirate"
       ],
       "status": "finished",
       "linked_ideas": [],
@@ -17055,7 +17056,7 @@
     },
     {
       "name": "server",
-      "parent": "uwulock",
+      "parent": "speechlock",
       "type": "prefix",
       "feature": "uwulock",
       "aliases": [],
@@ -17063,11 +17064,11 @@
       "cooldown": null,
       "permissions": "manage_guild",
       "text": "Makes the whole server talk in a funny way for a while.",
-      "usage": "Lock the whole server into a style: ``!uwulock server 10 pirate``.",
-      "description": "Lock the whole server into a style: !uwulock server 10 pirate.",
+      "usage": "Lock the whole server into a style: ``!speechlock server 10 pirate``.",
+      "description": "Lock the whole server into a style: !speechlock server 10 pirate.",
       "use_cases": null,
       "examples": [
-        "!uwulock server 10 pirate"
+        "!speechlock server 10 pirate"
       ],
       "status": "finished",
       "linked_ideas": [],
@@ -17110,8 +17111,52 @@
       "notes": null
     },
     {
+      "name": "speechlock",
+      "parent": "",
+      "type": "slash",
+      "feature": "uwulock",
+      "aliases": [],
+      "category": "utility",
+      "cooldown": null,
+      "permissions": "user",
+      "text": "Try a funny way of talking, or see who has to talk like that now.",
+      "usage": "Make a member talk in a funny style for a while.",
+      "description": "Try a speech style, or see who is locked into one: !speech.",
+      "use_cases": null,
+      "examples": [
+        "!speech"
+      ],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
+      "name": "speechlock",
+      "parent": "",
+      "type": "prefix",
+      "feature": "uwulock",
+      "aliases": [
+        "uwulock",
+        "speech",
+        "speechstyles"
+      ],
+      "category": "utility",
+      "cooldown": null,
+      "permissions": "user",
+      "text": "Try a funny way of talking, or see who has to talk like that now.",
+      "usage": "Try a speech style, or see who is locked into one: ``!speech``.",
+      "description": "Try a speech style, or see who is locked into one: !speech.",
+      "use_cases": null,
+      "examples": [
+        "!speech"
+      ],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
       "name": "start",
-      "parent": "uwulock server",
+      "parent": "speechlock server",
       "type": "slash",
       "feature": "uwulock",
       "aliases": [],
@@ -17129,7 +17174,7 @@
     },
     {
       "name": "stop",
-      "parent": "uwulock server",
+      "parent": "speechlock server",
       "type": "slash",
       "feature": "uwulock",
       "aliases": [],
@@ -17147,7 +17192,7 @@
     },
     {
       "name": "stop",
-      "parent": "uwulock server",
+      "parent": "speechlock server",
       "type": "prefix",
       "feature": "uwulock",
       "aliases": [],
@@ -17155,7 +17200,7 @@
       "cooldown": null,
       "permissions": "manage_guild",
       "text": "Lets the whole server talk normally again.",
-      "usage": "End the whole-server lock: ``!uwulock server stop``.",
+      "usage": "End the whole-server lock: ``!speechlock server stop``.",
       "description": null,
       "use_cases": null,
       "examples": [],
@@ -17296,49 +17341,6 @@
       "notes": null
     },
     {
-      "name": "uwulock",
-      "parent": "",
-      "type": "slash",
-      "feature": "uwulock",
-      "aliases": [],
-      "category": "utility",
-      "cooldown": null,
-      "permissions": "user",
-      "text": "Try a funny way of talking, or see who has to talk like that now.",
-      "usage": "Make a member talk in uwu speak for a while.",
-      "description": "Try a speech style, or see who is locked into one: !speech.",
-      "use_cases": null,
-      "examples": [
-        "!speech"
-      ],
-      "status": "finished",
-      "linked_ideas": [],
-      "notes": null
-    },
-    {
-      "name": "uwulock",
-      "parent": "",
-      "type": "prefix",
-      "feature": "uwulock",
-      "aliases": [
-        "speech",
-        "speechstyles"
-      ],
-      "category": "utility",
-      "cooldown": null,
-      "permissions": "user",
-      "text": "Try a funny way of talking, or see who has to talk like that now.",
-      "usage": "Try a speech style, or see who is locked into one: ``!speech``.",
-      "description": "Try a speech style, or see who is locked into one: !speech.",
-      "use_cases": null,
-      "examples": [
-        "!speech"
-      ],
-      "status": "finished",
-      "linked_ideas": [],
-      "notes": null
-    },
-    {
       "name": "whatsnew",
       "parent": "",
       "type": "prefix",
@@ -17378,6 +17380,35 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-28",
+      "title": "Uwulock is now called speechlock",
+      "kind": "improvement",
+      "audience": "everyone",
+      "where": [
+        "bot",
+        "website"
+      ],
+      "features": [
+        "uwulock"
+      ],
+      "summary": "It has four ways of talking now, so the old name no longer fitted. Staff use /speechlock add or right-click someone, Apps, Speechlock. !uwulock keeps working, and settings and locks stay as they were.",
+      "points": []
+    },
+    {
+      "date": "2026-12-28",
+      "title": "A picture that fails says more",
+      "kind": "improvement",
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "ai"
+      ],
+      "summary": "Sometimes the picture maker does not take a description, even a harmless one. The bot now says so and asks for other words, instead of saying that pictures are unavailable.",
+      "points": []
+    },
     {
       "date": "2026-12-27",
       "title": "A new speaking style: Pig Latin",

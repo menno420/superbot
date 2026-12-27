@@ -418,7 +418,7 @@ TASKS: tuple[Entry, ...] = (
         "Try the speech styles",
         "panel:uwulock",
         "uwulock",
-        "talk like a pirate speak speech style styles gangster uwu pig latin uwulock accent funny voice translate",
+        "talk like a pirate speak speech style styles gangster uwu pig latin uwulock speechlock accent funny voice translate",
         "Try a style, or see who has one.",
         "🏴‍☠️",
     ),

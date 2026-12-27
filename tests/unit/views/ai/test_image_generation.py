@@ -77,6 +77,13 @@ def test_a_refusal_says_why_and_that_it_counts(refused, said):
     assert "count as one of your pictures" in text
 
 
+def test_a_picture_maker_that_says_no_asks_for_other_words():
+    text = ui.denial(ImageResult("unavailable", refused="maker"))
+    assert "Try other words" in text
+    assert "count as one of your pictures" in text
+    assert "temporarily unavailable" in ui.denial(ImageResult("unavailable"))
+
+
 async def test_denial_does_not_send_attachment(monkeypatch):
     event = interaction()
     monkeypatch.setattr(ui.ai_gateway, "execute_image", AsyncMock(return_value=ImageResult("blocked")))

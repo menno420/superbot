@@ -19,8 +19,8 @@ only — never a value**; the values live in Railway service variables
 
 | Variable | Layers | Usages |
 |---|---|---|
-| `CLOUDFLARE_ACCOUNT_ID` | core | `disbot/core/runtime/ai/providers/cloudflare_image.py:87` *(default)*<br>`disbot/core/runtime/ai/providers/cloudflare_image.py:95` |
-| `CLOUDFLARE_API_TOKEN` | core | `disbot/core/runtime/ai/providers/cloudflare_image.py:88` *(default)*<br>`disbot/core/runtime/ai/providers/cloudflare_image.py:97` |
+| `CLOUDFLARE_ACCOUNT_ID` | core | `disbot/core/runtime/ai/providers/cloudflare_image.py:128` *(default)*<br>`disbot/core/runtime/ai/providers/cloudflare_image.py:136` |
+| `CLOUDFLARE_API_TOKEN` | core | `disbot/core/runtime/ai/providers/cloudflare_image.py:129` *(default)*<br>`disbot/core/runtime/ai/providers/cloudflare_image.py:138` |
 | `DATABASE_URL` | utils | `disbot/utils/db/pool.py:41` |
 | `DISCORD_BOT_TOKEN_PRODUCTION` | config | `disbot/config.py:19` |
 | `YOUTUBE_API_KEY` | services | `disbot/services/diagnostic_embeds.py:1419`<br>`disbot/services/youtube_fetch_service.py:23` |
@@ -34,7 +34,7 @@ only — never a value**; the values live in Railway service variables
 | `AI_FALLBACK_PROVIDER` | core | `disbot/core/runtime/ai/routing.py:140` *(default)* |
 | `AI_IMAGE_ADVENTURE_DAILY_NEURONS` | core | `disbot/core/runtime/ai/image_budget.py:94` *(default)* |
 | `AI_IMAGE_DAILY_NEURONS` | core | `disbot/core/runtime/ai/image_budget.py:80` *(default)* |
-| `AI_IMAGE_GENERATION_TEST_GUILD_ID` | core | `disbot/core/runtime/ai/image_gateway.py:72` *(default)* |
+| `AI_IMAGE_GENERATION_TEST_GUILD_ID` | core | `disbot/core/runtime/ai/image_gateway.py:85` *(default)* |
 | `AI_IMAGE_MANUAL_DAILY_NEURONS` | core | `disbot/core/runtime/ai/image_budget.py:87` *(default)* |
 | `AI_IMAGE_MEMBER_DAILY_IMAGES` | core | `disbot/core/runtime/ai/image_budget.py:108` *(default)* |
 | `AI_IMAGE_MONTHLY_NEURONS` | core | `disbot/core/runtime/ai/image_budget.py:101` *(default)* |

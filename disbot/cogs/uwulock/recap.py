@@ -40,7 +40,7 @@ def recap_text(
     """
     lasted = format_duration((now - lock.locked_at).total_seconds())
     style = get_style(lock.style)
-    lead = "🔌 Uwulock was switched off." if switched_off else "⏰ Time's up."
+    lead = "🔌 Speechlock was switched off." if switched_off else "⏰ Time's up."
     if lock.is_server:
         return _server_recap_text(
             lock,
@@ -55,7 +55,7 @@ def recap_text(
     if ended_by is None:
         head = f"{lead} {member} was {style.locked} for **{lasted}**"
     else:
-        lock_name = "uwulock" if style.key == "uwu" else f"{style.label.lower()} lock"
+        lock_name = f"{style.label.lower()} lock"
         head = f"🔓 {ended_by.mention} lifted {member}'s {lock_name} after **{lasted}**"
     if lock.message_count == 0:
         return f"{head} and didn't send a single message."

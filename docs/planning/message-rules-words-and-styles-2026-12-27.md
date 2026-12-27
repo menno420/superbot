@@ -142,7 +142,10 @@ that. Do not build on `gpt-4o-mini`: it stops on 14 January 2027. The AI steps u
 ## Order, each step its own small pull request
 
 1. Shared parts, nothing visible: one matcher per list, repost out of uwulock, one command check. `!cleanuphistory` also finds disguised words.
-2. Pig Latin.
+2. Pig Latin. Steps 1 and 2 were merged on 2026-12-27 and seen live on the test server: a disguised blocked word removed (also from a
+   locked member), a normal message left alone, a lock of 2 minutes that ended by itself, link and code kept, `!cleanuphistory`
+   finding only the disguised word, no reposts in the server log. The speed was only measured. On 2026-12-28 the command became
+   `speechlock`; `uwulock` stays as typed alias and as the inner name (settings, table, stage).
 3. Named lists with own channels and action, letters, history and undo, teardown. Also a gap that was there before: strict
    matching misses a spaced-out word right behind another word ("such a b a d"), because `_SPACED_RUN` starts in the word before it.
 4. Ready-made sets and lists.

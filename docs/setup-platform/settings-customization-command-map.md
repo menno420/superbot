@@ -375,13 +375,13 @@ a recap when the lock ends. Audited seam `services/uwulock_service.py`.
 1. **cog_module**: `disbot/cogs/uwulock_cog.py` (+ `disbot/cogs/uwulock/` with
    `schemas.py`, `relay.py`, `stage.py`).
 2. **subsystem**: `uwulock` (homed under the Community hub).
-3. **current_commands**: `/uwulock add <member> [minutes] [style]`, `/uwulock remove
-   <member>`, `/uwulock list`, `/uwulock server start [minutes] [style]`, `/uwulock server stop`,
-   member menu **Uwulock**, `!uwulock` (aliases `!speech`, `!speechstyles`)
-   (`!uwulock add @member [minutes] [style]`, `!uwulock remove @member`,
-   `!uwulock server [minutes] [style]`, `!uwulock server stop`).
-4. **current_command_groups**: `!uwulock` (`add` / `remove` / `server` → `stop`) and
-   `/uwulock` (with the `server` subgroup: `start` / `stop`).
+3. **current_commands**: `/speechlock add <member> [minutes] [style]`, `/speechlock remove
+   <member>`, `/speechlock list`, `/speechlock server start [minutes] [style]`, `/speechlock server stop`,
+   member menu **Speechlock**, `!speechlock` (aliases `!uwulock`, `!speech`, `!speechstyles`)
+   (`!speechlock add @member [minutes] [style]`, `!speechlock remove @member`,
+   `!speechlock server [minutes] [style]`, `!speechlock server stop`).
+4. **current_command_groups**: `!speechlock` (`add` / `remove` / `server` → `stop`) and
+   `/speechlock` (with the `server` subgroup: `start` / `stop`).
 5. **current_command_panel_or_menu**: the locked-members embed (via the
    Community hub button / `build_help_menu_view`).
 6. **help_menu_discoverable**: Yes — `SUBSYSTEMS["uwulock"]` + `build_help_menu_view`.
@@ -396,7 +396,7 @@ a recap when the lock ends. Audited seam `services/uwulock_service.py`.
     the lock rows live in `uwulock_locks` (migration 105; `style` column, migration 107).
 11. **existing_BindingSpec_entries**: none (the recap posts where the lock was added).
 12. **existing_ResourceRequirement_entries**: none.
-13. **current_access_policy_behavior**: `/uwulock add`/`remove` and the member
+13. **current_access_policy_behavior**: `/speechlock add`/`remove` and the member
     menu need Manage Messages (or the bot owner); `server start`/`stop` need Manage
     Server and Manage Messages (or the bot owner); `list` is open; a member can
     never remove their own lock; config edits gated on `uwulock.settings.configure`.

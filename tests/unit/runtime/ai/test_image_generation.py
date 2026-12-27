@@ -125,6 +125,27 @@ async def test_http_failure_not_retried(cloudflare, status):
     response.content.iter_chunked.assert_not_called()
 
 
+@pytest.mark.parametrize(("http", "answer", "code", "about_the_words"), [
+    (400, b'{"errors":[{"message":"secret words","code":3030}]}', 3030, True),
+    (400, b'{"errors":[{"code":5004}]}', 5004, False),
+    (429, b'{"errors":[{"code":3036}]}', 3036, False),
+    (400, b'{"errors":[]}', None, False),
+    (400, b'{"errors":[{"code":"secret"}]}', None, False),
+    (502, b"<html>", None, False),
+])
+async def test_an_error_keeps_its_number_and_not_its_text(
+    cloudflare, http, answer, code, about_the_words
+):
+    response, _, _ = cloudflare
+    response.status = http
+    response.content.read = AsyncMock(return_value=answer)
+    with pytest.raises(cf.CloudflareError) as caught:
+        await cf.CloudflareImageProvider().generate(ImageProfile.QUICK, "library")
+    assert (caught.value.http, caught.value.code) == (http, code)
+    assert caught.value.about_the_words is about_the_words
+    assert "secret" not in str(caught.value)
+
+
 async def test_oversized_response_rejected(cloudflare, monkeypatch):
     monkeypatch.setattr(cf, "_MAX_RESPONSE_BYTES", 10)
     with pytest.raises(ProviderUnavailableError, match="too large"):
@@ -259,6 +280,25 @@ async def test_provider_timeout_and_settlement_failure(pipeline):
     result = await gateway.execute(request())
     assert result.status == "unavailable"
     assert result.image is None
+
+
+async def test_the_log_says_where_and_why_and_the_member_hears_it(pipeline, caplog):
+    gateway, _, _, settle, moderator = pipeline
+    gateway._provider.generate.side_effect = cf.CloudflareError(400, 3030)
+    result = await gateway.execute(request())
+    assert (result.status, result.refused) == ("unavailable", "maker")
+    assert "at the picture maker: CloudflareError (Cloudflare HTTP 400 code 3030)" in caplog.text
+    settle.assert_awaited_once_with("manual:123", "unavailable")
+
+    gateway._provider.generate.side_effect = cf.CloudflareError(500, None)
+    assert (await gateway.execute(request())).refused is None
+
+    refusal = RuntimeError("secret")
+    refusal.status_code = 403
+    moderator.picture_verdict.side_effect = refusal
+    await gateway.execute(request())
+    assert "at the description check: RuntimeError (HTTP 403)" in caplog.text
+    assert "secret" not in caplog.text
 
 
 async def test_cancellation_stays_charged(pipeline):

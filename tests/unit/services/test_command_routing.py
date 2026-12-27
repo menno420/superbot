@@ -168,7 +168,7 @@ def _command(name, cog=None):
     ("name", "cog", "feature"),
     [
         ("blackjack", None, "blackjack"),
-        ("uwulock add", None, "uwulock"),
+        ("speechlock add", None, "uwulock"),
         ("tower", "BTD6ReferenceCog", "btd6"),
         ("paragon", "ParagonCog", "btd6"),
         ("rpsstart", "RockPaperScissorsCog", "rps_tournament"),

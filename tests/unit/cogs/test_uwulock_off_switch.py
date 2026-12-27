@@ -154,7 +154,7 @@ async def test_switching_off_ends_member_and_server_locks_with_recaps(rig):
     rig.channels[6].send.assert_not_awaited()
     for channel_id in (4, 5):
         sent = rig.channels[channel_id].send.await_args
-        assert "Uwulock was switched off" in sent.args[0]
+        assert "Speechlock was switched off" in sent.args[0]
         assert "Time's up" not in sent.args[0]
         mentions = sent.kwargs["allowed_mentions"]
         assert not (mentions.everyone or mentions.roles or mentions.users)
