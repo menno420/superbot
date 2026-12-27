@@ -50,6 +50,11 @@ _EXPECTED_DEFAULTS = {
             "duplicate",
         )
     },
+    **{
+        f"{name}_text": ""
+        for name in ("spam", "invites", "caps", "mentions", "cross_channel_spam", "duplicate")
+    },
+    "tell_member": True,
     "skip_staff": automod_config.DEFAULT_SKIP_STAFF,
     "enabled": automod_config.DEFAULT_ENABLED,
     "spam_enabled": automod_config.DEFAULT_SPAM_ENABLED,
@@ -84,8 +89,8 @@ def test_every_rule_default_is_off():
     from cogs.automod.schemas import AUTOMOD_SETTINGS
 
     for spec in AUTOMOD_SETTINGS:
-        # Not a filter: it says what the invite filter counts, and that one is off.
-        if spec.value_type is bool and spec.name != "own_invites_enabled":
+        # Not filters: what the invite filter counts, and whether a member hears why.
+        if spec.value_type is bool and spec.name not in ("own_invites_enabled", "tell_member"):
             assert spec.default is False, spec.name
 
 

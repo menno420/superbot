@@ -447,8 +447,8 @@ def test_hub_inventory_reflects_registered_settings_and_groups():
     settings_registry.build_registry()
     embed = SettingsHubView.build_embed()
     inventory = next(f.value for f in embed.fields if f.name == "What's here")
-    # xp's 2 scalars + cleanup's 3 (blocked words on and what they do, spam window) = 5.
-    assert "**5** settings" in inventory
+    # xp's 2 scalars + cleanup's 4 (blocked words: on, what they do, own words; spam window) = 6.
+    assert "**6** settings" in inventory
     # xp (scalar) + cleanup (scalar + declared domain group) are the actionable groups.
     assert "**2** features you can configure" in inventory
 

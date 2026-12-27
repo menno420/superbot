@@ -27,3 +27,6 @@ IMAGE_MODERATION_THRESHOLD_PERCENT = "image_moderation_threshold_percent"
 # Exempt safety valve — CSV of role/channel ids never scanned/acted on.
 IMAGE_MODERATION_EXEMPT_ROLES = "image_moderation_exempt_roles"
 IMAGE_MODERATION_EXEMPT_CHANNELS = "image_moderation_exempt_channels"
+
+# A server's own words for a member whose picture was removed.
+IMAGE_MODERATION_MEMBER_TEXT = "image_moderation_member_text"

@@ -44,8 +44,12 @@
     <span class="min-w-0 flex-1"><span class="block font-semibold">🛡️ Automatic filters</span><span class="block text-sm text-slate-300">Stop spam, invite links and blocked words, with an exception for a channel where you want one.</span></span>
     <span class="text-slate-400" aria-hidden="true">›</span>
   </a>
-  <a href="{{ '/demo' if demo else '/admin/' ~ guild.id }}/channels" class="mb-6 flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-4 py-3.5 hover:border-sky-600">
+  <a href="{{ '/demo' if demo else '/admin/' ~ guild.id }}/channels" class="mb-3 flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-4 py-3.5 hover:border-sky-600">
     <span class="min-w-0 flex-1"><span class="block font-semibold"># Channels</span><span class="block text-sm text-slate-300">Choose what works in each channel: mining in the mine, talking in the chat.</span></span>
+    <span class="text-slate-400" aria-hidden="true">›</span>
+  </a>
+  <a href="{{ '/demo' if demo else '/admin/' ~ guild.id }}/history" class="mb-6 flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-4 py-3.5 hover:border-sky-600">
+    <span class="min-w-0 flex-1"><span class="block font-semibold">🕘 History</span><span class="block text-sm text-slate-300">See who changed what, and put a change back.</span></span>
     <span class="text-slate-400" aria-hidden="true">›</span>
   </a>
   <section aria-labelledby="attention-title" class="mb-6">

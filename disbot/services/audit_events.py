@@ -43,6 +43,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime
+from typing import Any
 
 EVT_AUDIT_ACTION_RECORDED = "audit.action_recorded"
 
@@ -62,15 +63,32 @@ async def emit_audit_action(
     actor_id: int | None,
     actor_type: str,
     occurred_at: datetime,
+    record: tuple[Any, Any] | None = None,
 ) -> bool:
     """Emit ``audit.action_recorded`` for a single mutation.
+
+    A change somebody can put back also goes into the history
+    (:mod:`services.change_history`). ``record`` is ``(before, after)`` as stored, for
+    an owner whose ``prev_value`` and ``new_value`` are words for a person.
 
     See module docstring for the payload contract. Returns ``True`` on
     successful emit, ``False`` on bus failure (diagnostic only — the
     caller's DB state is authoritative either way).
     """
     from core.events import bus
+    from services import change_history
 
+    before, after = record if record is not None else (prev_value, new_value)
+    await change_history.record(
+        guild_id=guild_id,
+        subsystem=subsystem,
+        mutation_type=mutation_type,
+        target=target,
+        before=before,
+        after=after,
+        actor_id=actor_id,
+        actor_type=actor_type,
+    )
     try:
         await bus.emit(
             EVT_AUDIT_ACTION_RECORDED,

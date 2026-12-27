@@ -174,6 +174,12 @@ class SettingsMutationResult:
     projection_committed: bool = True
 
 
+async def stored_value(guild_id: int, subsystem: str, name: str) -> str | None:
+    """A server's own value as it is stored, or ``None`` when nobody chose."""
+    _, raw = await SettingsMutationPipeline()._read_previous(guild_id, subsystem, name)
+    return raw
+
+
 def save_warning(result: SettingsMutationResult) -> str:
     """Explain a post-commit problem without exposing either setting value.
 
@@ -386,47 +392,9 @@ class SettingsMutationPipeline:
         committed_at = _now_utc()
         self._invalidate_cache(effective_guild_id, spec.settings_key)
 
-        # Post-PR-#310 hardening: AI subsystem scalars project into the
-        # typed ai_guild_policy table so the runtime resolver (which
-        # reads only the typed row) tracks UI mutations. The projection is a
-        # *separate* write from the (already committed) legacy-KV write above;
-        # the projection helper retries transient failures and returns ``None``
-        # only after exhausting them. We surface that ``None`` here rather than
-        # discarding it — a failed projection means the audit says "changed"
-        # while the runtime policy silently didn't, so we flag it loudly on the
-        # result (``projection_committed=False``) instead of swallowing the
-        # drift (Stage-2 walk bug #1). Skipped for a global write — the AI
-        # runtime resolver is per-guild (it reads ``ai_guild_policy`` by
-        # guild_id), so a guild_id=0 projection would only create a phantom row
-        # that nothing reads.
-        projection_committed = True
-        if subsystem == "ai" and not is_global:
-            from services import ai_policy_mutation
-
-            if spec.settings_key in ai_policy_mutation.projectable_keys():
-                projection_result = (
-                    await ai_policy_mutation.project_from_legacy_settings(
-                        effective_guild_id,
-                        actor,
-                        mutation_id=mutation_id,
-                    )
-                )
-                projection_committed = projection_result is not None
-                if not projection_committed:
-                    # Log only non-user-controlled values (guild_id, the
-                    # settings_keys constant, and the generated mutation_id) —
-                    # never the raw setting ``name`` (which is redundant with
-                    # ``settings_key`` here anyway) — to avoid a log-injection
-                    # sink (CodeQL). The subsystem is always "ai" in this branch.
-                    logger.error(
-                        "settings_mutation: AI typed-policy projection FAILED "
-                        "after retries (guild=%d, key=%s, mutation_id=%s); the "
-                        "legacy KV write + audit committed but the runtime "
-                        "resolver row is now stale — DRIFT.",
-                        effective_guild_id,
-                        spec.settings_key,
-                        mutation_id,
-                    )
+        projection_committed = is_global or await self._project_ai(
+            effective_guild_id, subsystem, spec.settings_key, actor, mutation_id
+        )
 
         if (subsystem, name, coerced) == ("automod", "enabled", True) and (
             not is_global and not old_value_raw
@@ -599,6 +567,107 @@ class SettingsMutationPipeline:
                 f"guild={guild_id} (operator turned "
                 f"{feature_flags.SETTINGS_MUTATION_PRIMARY.name!r} OFF)",
             )
+
+    @staticmethod
+    async def _project_ai(
+        guild_id: int, subsystem: str, settings_key: str, actor: Any, mutation_id: str
+    ) -> bool:
+        """Bring the AI's own policy row in line with a saved AI setting.
+
+        AI scalars project into the typed ``ai_guild_policy`` table, which is the only
+        thing the runtime resolver reads. The projection is a *separate* write from the
+        (already committed) one above; its helper retries transient failures and returns
+        ``None`` only after exhausting them. That is ``False`` here, never swallowed: a
+        failed projection means the audit says "changed" while the AI silently did not
+        (Stage-2 walk bug #1).
+        """
+        if subsystem != "ai":
+            return True
+        from services import ai_policy_mutation
+
+        if settings_key not in ai_policy_mutation.projectable_keys():
+            return True
+        done = await ai_policy_mutation.project_from_legacy_settings(
+            guild_id, actor, mutation_id=mutation_id
+        )
+        if done is None:
+            # Only values nobody typed: never the setting's name or value (CodeQL).
+            logger.error(
+                "settings_mutation: AI typed-policy projection FAILED after retries "
+                "(guild=%d, key=%s, mutation_id=%s); the legacy KV write + audit "
+                "committed but the runtime resolver row is now stale — DRIFT.",
+                guild_id,
+                settings_key,
+                mutation_id,
+            )
+        return done is not None
+
+    async def clear_value(
+        self, guild: Any, subsystem: str, name: str, actor: Any
+    ) -> SettingsMutationResult:
+        """Take a server's own value away, so that nobody has chosen it again.
+
+        Not the same as saving the default: some settings follow something else while
+        nobody chose. Same rights, audit and events as :meth:`set_value`.
+        """
+        from utils.db import settings_audit
+
+        spec = self._resolve_spec(subsystem, name)
+        await self._validate_authority(spec, guild, actor, "user")
+        await self._check_mutation_enabled(guild.id)
+        old_value, old_raw = await self._read_previous(guild.id, subsystem, name)
+        mutation_id = str(uuid.uuid4())
+        await settings_audit.clear_value_with_audit(
+            guild_id=guild.id,
+            subsystem=subsystem,
+            name=name,
+            settings_key=spec.settings_key,
+            prev_value_raw=old_raw,
+            actor_id=actor.id,
+            mutation_id=mutation_id,
+        )
+        committed_at = _now_utc()
+        self._invalidate_cache(guild.id, spec.settings_key)
+        projected = await self._project_ai(
+            guild.id, subsystem, spec.settings_key, actor, mutation_id
+        )
+        await emit_audit_action(
+            mutation_id=mutation_id,
+            subsystem=subsystem,
+            mutation_type="set_value",
+            target=f"setting:{subsystem}.{name}",
+            scope="guild",
+            guild_id=guild.id,
+            prev_value=old_raw,
+            new_value=None,
+            actor_id=actor.id,
+            actor_type="user",
+            occurred_at=committed_at,
+        )
+        emitted = await self._emit_event(
+            mutation_id=mutation_id,
+            guild_id=guild.id,
+            subsystem=subsystem,
+            name=name,
+            settings_key=spec.settings_key,
+            old_value_raw=old_raw,
+            new_value_raw="",
+            committed_at=committed_at,
+        )
+        return SettingsMutationResult(
+            mutation_id=mutation_id,
+            guild_id=guild.id,
+            subsystem=subsystem,
+            name=name,
+            settings_key=spec.settings_key,
+            old_value=old_value,
+            new_value=spec.default,
+            old_value_raw=old_raw,
+            new_value_raw="",
+            committed_at=committed_at,
+            event_emitted=emitted,
+            projection_committed=projected,
+        )
 
     async def _read_previous(
         self,

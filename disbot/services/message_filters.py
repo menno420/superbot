@@ -25,7 +25,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 import discord
 
-from services import command_routing
+from services import command_routing, filter_places
 from services.command_routing import FILTER_PREFIX, RoutingRules
 
 if TYPE_CHECKING:
@@ -53,6 +53,8 @@ class Filter:
     numbers: tuple[str, ...] = ()
     #: Looks at more than one message, so an edit does not count for it.
     counts: bool = False
+    #: Looks at all channels together, so one place can not have its own number.
+    across: bool = False
     #: A part of this other filter: it only works where that one does, and does the same.
     within: str = ""
 
@@ -62,6 +64,22 @@ class Filter:
         if self.within:
             return BY_KEY[self.within].action
         return self.setting.replace("_enabled", "_action")
+
+    @property
+    def text(self) -> str:
+        """The setting with a server's own words for the member."""
+        if self.within:
+            return BY_KEY[self.within].text
+        if self.key == "pictures":
+            return "member_text"
+        return self.setting.replace("_enabled", "_text")
+
+    @property
+    def place_settings(self) -> tuple[str, ...]:
+        """The settings a channel or category can have of its own."""
+        if self.within or self.key == "pictures":
+            return ()
+        return (self.action, *(() if self.across else self.numbers))
 
 
 FILTERS: tuple[Filter, ...] = (
@@ -105,6 +123,7 @@ FILTERS: tuple[Filter, ...] = (
         "automod.duplicate",
         ("duplicate_count",),
         counts=True,
+        across=True,
     ),
     Filter(
         "cross_channel",
@@ -117,6 +136,7 @@ FILTERS: tuple[Filter, ...] = (
         "automod.cross_channel_spam",
         ("cross_channel_spam_count",),
         counts=True,
+        across=True,
     ),
     Filter(
         "mentions",
@@ -229,6 +249,63 @@ def _in(
     ).on
 
 
+def with_own_values(
+    policy: AutomodPolicy, values: filter_places.PlaceValues, channel: Any
+) -> AutomodPolicy:
+    """*policy* with the actions and numbers that *channel* or its category has."""
+    if not values:
+        return policy
+    channel_id, category_id = command_routing.place_of(channel)
+    own = {}
+    for name in (name for f in _RULES for name in f.place_settings):
+        found = filter_places.nearest(
+            values, name, channel_id=channel_id, category_id=category_id
+        )
+        if found is not None:
+            own["spam_window_here" if name == "spam_window_seconds" else name] = found[
+                0
+            ]
+    return dataclasses.replace(policy, **own) if own else policy
+
+
+async def words_action_in(guild_id: int, channel: Any, server: str) -> str:
+    """What happens to a blocked word in *channel*, when the server's choice is *server*."""
+    channel_id, category_id = command_routing.place_of(channel)
+    found = filter_places.nearest(
+        await filter_places.values_or_none(guild_id),
+        BY_KEY["words"].action,
+        channel_id=channel_id,
+        category_id=category_id,
+    )
+    return server if found is None else str(found[0])
+
+
+async def set_values(
+    guild: Any,
+    member: Any,
+    *,
+    scope_type: str,
+    scope_id: int,
+    values: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Save a place's own actions and numbers; ``None`` is "same as above".
+
+    The caller has checked that *member* is an administrator. Returns what puts it back.
+    """
+    allowed = {name for f in FILTERS for name in f.place_settings}
+    if values.keys() - allowed:
+        raise filter_places.FilterValueError("that can not be different for one place")
+    return dict(
+        await filter_places.write(
+            guild_id=guild.id,
+            scope_type=scope_type,
+            scope_id=scope_id,
+            values=values,
+            actor_id=member.id,
+        )
+    )
+
+
 async def automod_in(
     guild_id: int, channel: Any, policy: AutomodPolicy
 ) -> AutomodPolicy:
@@ -237,6 +314,9 @@ async def automod_in(
     Raises when the choices can not be read; the caller then leaves the message alone.
     """
     rules = await command_routing.get_filter_rules(guild_id)
+    policy = with_own_values(
+        policy, await filter_places.values_or_none(guild_id), channel
+    )
     return dataclasses.replace(
         policy,
         **{
@@ -374,17 +454,26 @@ async def server_state(guild: Any) -> dict[str, Any]:
 
     Ids are text: a browser rounds numbers this large.
     """
-    from services import automod_config, image_moderation_config, server_logging
+    from services import (
+        automod_config,
+        filter_actions,
+        image_moderation_config,
+        server_logging,
+    )
     from services.settings_resolution import resolve_value
     from utils import db
 
     policy = await automod_config.load_policy(guild.id)
     pictures = await image_moderation_config.load_policy(guild.id)
     rules = await command_routing.get_filter_rules(guild.id)
+    values = await filter_places.values_of(guild.id)
     words_on = await resolve_value(guild.id, "cleanup", "words_enabled", True)
     words_do = await resolve_value(guild.id, "cleanup", "words_action", "remove")
     on = {"words": words_on, "pictures": pictures.enabled}
     does = {"words": words_do, "pictures": "warn"}
+    texts = {
+        f.key: await resolve_value(guild.id, f.feature, f.text, "") for f in FILTERS
+    }
     staff_log = await server_logging.is_enabled(guild.id) and (
         await server_logging.resolve_log_channel(guild, "mod") is not None
     )
@@ -403,6 +492,10 @@ async def server_state(guild: Any) -> dict[str, Any]:
                 "action_setting": None if f.key == "pictures" or f.within else f.action,
                 "within": f.within or None,
                 "numbers": {name: getattr(policy, name) for name in f.numbers},
+                "place_settings": list(f.place_settings),
+                "text": texts[f.key],
+                "text_setting": None if f.within else f.text,
+                "our_text": filter_actions.our_text(f.rule),
             }
             for f in FILTERS
         ],
@@ -412,11 +505,12 @@ async def server_state(guild: Any) -> dict[str, Any]:
                 "id": str(place),
                 "filters": {
                     name.removeprefix(FILTER_PREFIX): on_here
-                    for name, on_here in chosen.items()
+                    for name, on_here in rules.get((scope, place), {}).items()
                     if name.removeprefix(FILTER_PREFIX) in BY_KEY
                 },
+                "values": values.get((scope, place), {}),
             }
-            for (scope, place), chosen in rules.items()
+            for scope, place in dict.fromkeys([*rules, *values])
         ],
         "skipped": {
             "automod": sorted(str(i) for i in policy.exempt_channel_ids),
@@ -427,6 +521,7 @@ async def server_state(guild: Any) -> dict[str, Any]:
             "image_moderation": sorted(str(i) for i in pictures.exempt_role_ids),
         },
         "skip_staff": await resolve_value(guild.id, "automod", "skip_staff", False),
+        "tell_member": await resolve_value(guild.id, "automod", "tell_member", True),
         "words": sorted(await db.get_prohibited_words(guild.id)),
         "strict": await db.get_wordfilter_strict(guild.id),
         "picture_kinds": {
@@ -520,8 +615,11 @@ __all__ = [
     "pictures_work_in",
     "removing_first",
     "server_state",
+    "set_values",
     "skips_staff",
     "start_without_staff",
     "without_counting",
+    "with_own_values",
+    "words_action_in",
     "words_work_in",
 ]

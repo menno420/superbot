@@ -107,9 +107,10 @@ def test_pickers_fit_without_page_navigation(declared_schemas):
     needs paging (Discord's 25-option cap).
     """
     from views.settings.edit_binding import editable_bindings
+    from views.settings.subsystem_view import _editable_specs
 
-    for name, schema in declared_schemas.items():
-        editable = [s for s in schema.settings if s.settings_key]
+    for name in declared_schemas:
+        editable = _editable_specs(name)
         assert len(editable) <= 25, name
         assert len(editable_bindings(name)) <= 25, name
 

@@ -309,19 +309,20 @@ def evaluate(
 
     # Spam burst — record first (so the window is accurate) then test.
     if policy.spam_enabled:
+        # A channel can have its own seconds; the rules below share the server's.
+        window = getattr(policy, "spam_window_here", 0) or policy.spam_window_seconds
         count = trk.record_and_count(
             guild_id,
             author_id,
             channel_id,
-            window_seconds=policy.spam_window_seconds,
+            window_seconds=window,
             now=now,
         )
         if count >= policy.spam_count:
             return AutomodVerdict(
                 rule="automod.spam",
                 reason=(
-                    f"Spam: {count} messages in "
-                    f"{policy.spam_window_seconds}s (limit {policy.spam_count})"
+                    f"Spam: {count} messages in {window}s (limit {policy.spam_count})"
                 ),
             )
 

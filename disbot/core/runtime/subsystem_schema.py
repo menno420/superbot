@@ -183,6 +183,9 @@ class SettingSpec:
     label:
         What a server owner calls it ("Tell members the reason"). Empty:
         the name.
+    own_screen:
+        The feature's own panel changes it, so the list of the Settings page
+        leaves it out. Such a list holds at most 25.
     """
 
     name: str
@@ -198,6 +201,7 @@ class SettingSpec:
     unset_label: Callable[[], str] | None = None
     change_note: Callable[[int, Any], Awaitable[str | None]] | None = None
     label: str = ""
+    own_screen: bool = False
 
 
 @dataclass(frozen=True)

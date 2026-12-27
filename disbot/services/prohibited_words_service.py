@@ -121,6 +121,7 @@ async def set_wordfilter_strict(
     actor_type: str = "admin",
 ) -> None:
     """Set the guild's obfuscation-resistant (strict) matching flag; audit it."""
+    before = await db.get_wordfilter_strict(guild_id)
     await db.set_wordfilter_strict(guild_id, strict)
     _changed(guild_id)
     await emit_audit_action(
@@ -130,8 +131,9 @@ async def set_wordfilter_strict(
         target=f"guild:{guild_id}",
         scope="guild",
         guild_id=guild_id,
-        prev_value=str(not strict),
+        prev_value=str(before),
         new_value=str(strict),
+        record=(before, strict),
         actor_id=actor_id,
         actor_type=actor_type,
         occurred_at=datetime.now(tz=timezone.utc),

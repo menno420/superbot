@@ -350,6 +350,8 @@ def _what_changed(path: str, body: dict[str, Any]) -> str:
         return f"{feature}: {name}, now {value[:200]}"
     if path == "/control/feature":
         return f"{feature}, now {'on' if body.get('enabled') else 'off'}"
+    if path == "/control/history/undo":
+        return f"something back to what it was: {body.get('about') or 'a setting'}"
     place = str(body.get("scope_id") or "")
     if place.isdigit() and body.get("scope_type") in ("channel", "category"):
         what = {
@@ -371,7 +373,13 @@ def _told(path: str, handler: Any) -> Any:
     """
 
     async def run(request: web.Request) -> web.Response:
-        response: web.Response = await handler(request)
+        from services import change_history
+
+        where = change_history.source.set("website")
+        try:
+            response: web.Response = await handler(request)
+        finally:
+            change_history.source.reset(where)
         who = request.get("write")
         if response.status == 200 and who is not None and _as_bot_owner(who[1]):
             from services import server_logging
@@ -864,18 +872,23 @@ async def _filters_place_handler(request: web.Request) -> web.Response:
     """``POST /control/filters/place`` → ``message_filters.choose``.
 
     Body: ``{guild_id, user_id, scope_type, scope_id, choices}`` with ``choices`` as
-    ``{filter: true | false | null}``. ``before`` in the answer puts it back.
+    ``{filter: true | false | null}``, or ``values`` as ``{setting: value | null}`` for the
+    place's own action and numbers, or both. ``before`` and ``before_values`` in the
+    answer put it back.
     """
     from services import message_filters
+    from services.filter_places import FilterValueError
 
     try:
         guild, member, body = await _authed_write_context(request)
         if not _is_admin(member):
             raise _ControlError(403, "choosing filters requires administrator")
         scope_type, scope_id = _place_of_body(guild, body)
-        choices = body.get("choices")
-        if not isinstance(choices, dict) or not choices:
-            raise _ControlError(400, "choices is required")
+        choices, values = body.get("choices") or {}, body.get("values") or {}
+        if not isinstance(choices, dict) or not isinstance(values, dict):
+            raise _ControlError(400, "choices and values are objects")
+        if not choices and not values:
+            raise _ControlError(400, "choices or values is required")
         for key, on in choices.items():
             if key not in message_filters.BY_KEY:
                 raise _ControlError(400, "there is no such filter")
@@ -883,13 +896,32 @@ async def _filters_place_handler(request: web.Request) -> web.Response:
                 raise _ControlError(400, "a choice is true, false or null")
     except _ControlError as err:
         return _json_response({"error": err.message}, status=err.status)
+    place = {"scope_type": scope_type, "scope_id": scope_id}
+    before: dict[str, bool | None] = {}
+    before_values: dict[str, Any] = {}
+    warning = ""
     try:
-        before, warning = await message_filters.choose(
-            guild, member, scope_type=scope_type, scope_id=scope_id, choices=choices
-        )
+        if values:
+            # First: a number that can not be is refused before anything is saved.
+            before_values = await message_filters.set_values(
+                guild, member, **place, values=values
+            )
+        if choices:
+            before, warning = await message_filters.choose(
+                guild, member, **place, choices=choices
+            )
+    except FilterValueError as wrong:
+        return _json_response({"error": wrong.words}, status=400)
     except Exception as exc:  # noqa: BLE001 - mapped by _seam_error_or_500
         return _seam_error_or_500(exc, "filters_place")
-    return _json_response({"ok": True, "before": before, "warning": warning})
+    return _json_response(
+        {
+            "ok": True,
+            "before": before,
+            "before_values": before_values,
+            "warning": warning,
+        }
+    )
 
 
 async def _filters_words_handler(request: web.Request) -> web.Response:
@@ -931,6 +963,90 @@ async def _filters_words_handler(request: web.Request) -> web.Response:
         there = "already on" if change == "add" else "not on"
         return _json_response({"error": f"that word is {there} the list"}, status=400)
     return _json_response({"ok": True})
+
+
+async def _history_get_handler(request: web.Request) -> web.Response:
+    """``GET /control/history?guild_id=&user_id=`` → who changed what, newest first.
+
+    Optional: ``topic``, ``who`` (a member's id) and ``older`` (the ``more`` of the page
+    before). Administrator-gated.
+    """
+    from services import change_history
+
+    try:
+        guild, member = await _authed_read_context(request)
+        if not _is_admin(member):
+            raise _ControlError(403, "reading the history requires administrator")
+        number = {}
+        for name in ("who", "older"):
+            given = request.query.get(name) or ""
+            if given and not (given.isascii() and given.isdigit() and len(given) < 20):
+                raise _ControlError(400, f"{name} must be a number")
+            number[name] = int(given) if given else None
+    except _ControlError as err:
+        return _json_response({"error": err.message}, status=err.status)
+    try:
+        found = await change_history.entries(
+            guild,
+            topic=request.query.get("topic"),
+            actor_id=number["who"],
+            older_than=number["older"],
+        )
+    except Exception as exc:  # noqa: BLE001
+        return _seam_error_or_500(exc, "history_read")
+    return _json_response({"ok": True, **found})
+
+
+async def _history_undo_handler(request: web.Request) -> web.Response:
+    """``POST /control/history/undo`` → ``change_history.undo``.
+
+    Body: ``{guild_id, user_id, id, seen?}``. When the same thing was changed again
+    since, the answer is 409 with what it is ``now``, who did that, and a ``seen`` to
+    send along for "put it back anyway".
+    """
+    from services import change_history
+
+    try:
+        guild, member, body = await _authed_write_context(request)
+        if not _is_admin(member):
+            raise _ControlError(403, "putting a change back requires administrator")
+        change = str(body.get("id") or "")
+        if not (change.isascii() and change.isdigit() and len(change) < 20):
+            raise _ControlError(400, "that change is no longer in the history")
+    except _ControlError as err:
+        return _json_response({"error": err.message}, status=err.status)
+    try:
+        said, warning = await change_history.undo(
+            guild, member, int(change), seen=body.get("seen")
+        )
+    except change_history.UndoError as refused:
+        return _json_response({"error": refused.words}, status=400)
+    except change_history.ChangedSinceError as since:
+        later = since.later
+        return _json_response(
+            {
+                "error": "it was changed again since",
+                "now": since.now,
+                "seen": since.seen,
+                "who": change_history.person(guild, later["actor_id"]) if later else "",
+                "at": later["at"].isoformat() if later else "",
+            },
+            status=409,
+        )
+    except Exception as exc:  # noqa: BLE001 - mapped by _seam_error_or_500
+        return _seam_error_or_500(exc, "history_undo")
+    body["about"] = said.title
+    return _json_response(
+        {
+            "ok": True,
+            "title": said.title,
+            "changes": [
+                {"name": name, "before": was, "after": now}
+                for name, was, now in said.changes
+            ],
+            "warning": warning,
+        }
+    )
 
 
 async def _ai_place_handler(request: web.Request) -> web.Response:
@@ -1462,6 +1578,7 @@ def register_control_routes(app: web.Application, bot: Any) -> bool:
     app.router.add_get("/control/routing", _routing_get_handler)
     app.router.add_get("/control/routing/places", _routing_places_handler)
     app.router.add_get("/control/filters", _filters_get_handler)
+    app.router.add_get("/control/history", _history_get_handler)
     # Manifest spine PR3 — the typed command/panel manifests (global, token-only).
     app.router.add_get("/control/manifest", _manifest_handler)
 
@@ -1479,6 +1596,7 @@ def register_control_routes(app: web.Application, bot: Any) -> bool:
     _post("/control/filters/place", _filters_place_handler)
     _post("/control/filters/words", _filters_words_handler)
     _post("/control/ai/place", _ai_place_handler)
+    _post("/control/history/undo", _history_undo_handler)
     logger.info(
         "control_api: enabled — ping, authority, manifest + reads "
         "(settings/current, help/overlay, help/catalogue, routing, places) + writes "

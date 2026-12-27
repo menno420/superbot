@@ -44,6 +44,7 @@ _EXPECTED_DEFAULTS = {
     "violence_enabled": image_moderation_config.DEFAULT_VIOLENCE_ENABLED,
     "harassment_enabled": image_moderation_config.DEFAULT_HARASSMENT_ENABLED,
     "hate_enabled": image_moderation_config.DEFAULT_HATE_ENABLED,
+    "member_text": "",
     "threshold_percent": image_moderation_config.DEFAULT_THRESHOLD_PERCENT,
     "exempt_roles": image_moderation_config.DEFAULT_EXEMPT_ROLES,
     "exempt_channels": image_moderation_config.DEFAULT_EXEMPT_CHANNELS,

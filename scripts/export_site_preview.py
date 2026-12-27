@@ -387,6 +387,100 @@ _DEMO_CATEGORY_ID = 300
 _DEMO_ROLES = ("Member", "Regular", "Moderator", "Admin")
 
 
+def _demo_changes() -> list[dict[str, Any]]:
+    """A few changes in the demo server, as the bot stores them."""
+    rows = [
+        (
+            "filters",
+            "cog_routing",
+            "set_place_filters",
+            "channel:110",
+            {"filter:invites": None},
+            {"filter:invites": False},
+            YOU,
+            "website",
+            35,
+        ),
+        (
+            "filters",
+            "automod",
+            "set_value",
+            "setting:automod.invites_action",
+            "warn",
+            "remove",
+            ROBIN,
+            "discord",
+            34,
+        ),
+        (
+            "ai",
+            "ai",
+            "set_ai_place",
+            "channel:100",
+            "inherit",
+            "disabled",
+            YOU,
+            "website",
+            20,
+        ),
+        (
+            "filters",
+            "cleanup",
+            "prohibited_word_add",
+            "word:scam*",
+            None,
+            "scam*",
+            ROBIN,
+            "discord",
+            5,
+        ),
+        (
+            "features",
+            "cog_routing",
+            "set_place_features",
+            "category:300",
+            {"mining": None, "fishing": None},
+            {"mining": True, "fishing": False},
+            YOU,
+            "website",
+            0,
+        ),
+        (
+            "settings",
+            "welcome",
+            "set_value",
+            "setting:welcome.enabled",
+            None,
+            "true",
+            YOU,
+            None,
+            0,
+        ),
+    ]
+    names = (
+        "topic",
+        "subsystem",
+        "kind",
+        "target",
+        "before",
+        "after",
+        "actor_id",
+        "source",
+    )
+    return [
+        {
+            **dict(zip(names, row[:-1], strict=True)),
+            "id": len(rows) - n,
+            "at": datetime(2026, 12, 27 - n // 3, 18, row[-1], tzinfo=timezone.utc),
+            "undo_of": None,
+            "undone": row[2] == "prohibited_word_add",
+            "undone_by": YOU,
+            "undone_at": datetime(2026, 12, 26, 19, 10, tzinfo=timezone.utc),
+        }
+        for n, row in enumerate(rows)
+    ]
+
+
 async def build_demo() -> dict[str, Any]:
     """The demo server's answers, shaped by the real control API."""
     _use_bot()
@@ -440,7 +534,7 @@ async def build_demo() -> dict[str, Any]:
     )
     by_category = [
         (
-            name and SimpleNamespace(id=_DEMO_CATEGORY_ID, name=name),
+            name and SimpleNamespace(id=_DEMO_CATEGORY_ID, name=name, type="category"),
             [
                 SimpleNamespace(
                     id=channel_id,
@@ -463,8 +557,15 @@ async def build_demo() -> dict[str, Any]:
         owner_id=YOU,
         by_category=lambda: by_category,
         get_channel=lambda wanted: next(
-            c for _category, channels in by_category for c in channels if c.id == wanted
+            (
+                c
+                for category, channels in by_category
+                for c in (category, *channels)
+                if c is not None and c.id == wanted
+            ),
+            None,
         ),
+        get_member=lambda wanted: SimpleNamespace(display_name=NAMES[wanted]),
         roles=roles,
         # Demo channels explicitly grant the synthetic bot permission to post.
         me=SimpleNamespace(id=900, guild_permissions=allowed),
@@ -473,7 +574,9 @@ async def build_demo() -> dict[str, Any]:
     from services import ai_natural_language_policy, server_logging
     from utils import db as db_package
     from utils.db import ai as ai_db
+    from utils.db import change_history as change_history_db
     from utils.db import command_access
+    from utils.db import filter_places as filter_places_db
 
     # Nothing a test left behind may answer for the demo server, or the other way round.
     guild_config._reset_for_tests()
@@ -491,6 +594,20 @@ async def build_demo() -> dict[str, Any]:
         patch.object(db_package, "get_setting", get_setting),
         patch.object(channel_slots, "_chosen", AsyncMock(return_value="")),
         patch.object(command_routing.db, "list_for_guild", command_routing_rules),
+        patch.object(
+            filter_places_db,
+            "list_for_guild",
+            AsyncMock(
+                return_value=[
+                    {"scope_type": "channel", "scope_id": 103, "name": n, "value": v}
+                    for n, v in (("spam_action", "remove"), ("spam_count", "10"))
+                ]
+            ),
+        ),
+        patch.object(
+            change_history_db, "page", AsyncMock(return_value=_demo_changes())
+        ),
+        patch.object(change_history_db, "people", AsyncMock(return_value=[YOU, ROBIN])),
         patch.object(ai_db, "get_guild_policy", AsyncMock(return_value=ai_policy)),
         patch.object(
             ai_db,
@@ -522,10 +639,12 @@ async def build_demo() -> dict[str, Any]:
         places = await answer(control_api._routing_places_handler)
         filters = await answer(control_api._filters_get_handler)
         catalogue = await answer(control_api._help_catalogue_handler)
+        history = await answer(control_api._history_get_handler)
     guild_config._reset_for_tests()
     ai_natural_language_policy.invalidate(GUILD_ID)
     places.pop("ok")
     filters.pop("ok")
+    history.pop("ok")
     return {
         "guild": {"id": "demo", "name": SERVER, "owner": True},
         "settings": settings["subsystems"],
@@ -533,6 +652,7 @@ async def build_demo() -> dict[str, Any]:
         "roles": settings["roles"],
         "places": places,
         "filters": filters,
+        "history": history,
         "routing": {
             k: routing[k]
             for k in (

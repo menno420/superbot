@@ -2,6 +2,48 @@
   "news": [
     {
       "date": "2026-12-27",
+      "title": "History: see who changed what, and put it back",
+      "kind": "feature",
+      "audience": "staff",
+      "where": [
+        "website"
+      ],
+      "features": [
+        "settings",
+        "automod",
+        "ai"
+      ],
+      "summary": "The control panel has a page with the history of your server: who changed what, when, and what it was before. Undo puts one change back.",
+      "points": [
+        "Changes made in Discord are there too.",
+        "If somebody changed the same thing again since, the page says so and asks first.",
+        "An undo is in the list as well, so you can undo that.",
+        "Settings go back as far as the bot has them. Choices for a channel, blocked words and where the AI answers are kept from now on.",
+        "Your staff log now also says when somebody changes where the AI answers."
+      ]
+    },
+    {
+      "date": "2026-12-27",
+      "title": "Every channel its own filter rules",
+      "kind": "feature",
+      "audience": "staff",
+      "where": [
+        "bot",
+        "website"
+      ],
+      "features": [
+        "automod",
+        "cleanup"
+      ],
+      "summary": "A filter used to do the same in the whole server. Now a channel or a category can have its own action and its own numbers: ten quick messages are fine in a chat about memes, while three are too many somewhere else.",
+      "points": [
+        "On the filters page choose a channel, and under a filter Change what happens here. In !automod choose a channel and a filter.",
+        "Until you choose something, a channel stays the same as the server.",
+        "Write your own line for a member whose message was removed, for each filter, or switch that line off."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "A staff log you can read",
       "kind": "improvement",
       "audience": "staff",
@@ -878,34 +920,6 @@
         "ai"
       ],
       "summary": "In a longer conversation the AI could think that you had said what it had said itself. That happens less now: it keeps its own answers and yours apart, and remembers the last 10 messages of a channel instead of 3, so you can come back to something from a few questions ago. It can still mix up who said something.",
-      "points": []
-    },
-    {
-      "date": "2026-12-22",
-      "title": "The AI can look at pictures and GIFs",
-      "kind": "feature",
-      "audience": "everyone",
-      "where": [
-        "bot"
-      ],
-      "features": [
-        "ai"
-      ],
-      "summary": "!ai → Turn on or off → Pictures. When an admin turns it on, the bot can answer about a picture in your message or in the message you reply to. Of a GIF it sees a few moments; of one from Discord's GIF picker, one. Pictures are sent to the AI company the bot uses, the bot keeps no copy, and there is a daily limit per member and per server.",
-      "points": []
-    },
-    {
-      "date": "2026-12-22",
-      "title": "One answer when a feature is off",
-      "kind": "fix",
-      "audience": "staff",
-      "where": [
-        "bot"
-      ],
-      "features": [
-        "settings"
-      ],
-      "summary": "Using a command whose feature is turned off in a channel gave two messages saying the same. Now there is one.",
       "points": []
     }
   ]

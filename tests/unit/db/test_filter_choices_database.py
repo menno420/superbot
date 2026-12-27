@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from services import command_routing, message_filters
+from services import command_routing, filter_places, message_filters
 from utils import db
 from utils.db import pool
 
@@ -24,11 +24,13 @@ async def _clear():
     await pool.execute(
         "DELETE FROM command_routing_policy WHERE guild_id = $1", (GUILD,)
     )
+    await pool.execute("DELETE FROM filter_place_values WHERE guild_id = $1", (GUILD,))
     command_routing._forget(GUILD)
 
 
 async def test_choices_are_kept_and_undone(monkeypatch):
     monkeypatch.setattr(command_routing, "emit_audit_action", AsyncMock())
+    monkeypatch.setattr(filter_places, "emit_audit_action", AsyncMock())
     guild, member = SimpleNamespace(id=GUILD), SimpleNamespace(id=1)
 
     async def choose(scope, place, choices):
@@ -72,8 +74,24 @@ async def test_choices_are_kept_and_undone(monkeypatch):
         assert await works("caps") is False
         await choose("channel", CHANNEL, undo)
         assert await works("caps") is True
+        # Its own numbers live next to the choices, and are read back after a restart.
+        async def own(**values):
+            before = await message_filters.set_values(
+                guild, member, scope_type="channel", scope_id=CHANNEL, values=values
+            )
+            filter_places._values.invalidate(GUILD)
+            return before
+
+        assert await own(spam_count=10, spam_action="staff") == {
+            "spam_count": None,
+            "spam_action": None,
+        }
+        assert await own(spam_count=None) == {"spam_count": 10}
+        assert await filter_places.values_of(GUILD) == {
+            ("channel", CHANNEL): {"spam_action": "staff"}
+        }
         # The channel is deleted in Discord: its choices go, those of the category stay.
-        assert await command_routing.forget_places(GUILD, [CHANNEL]) == 2
+        assert await command_routing.forget_places(GUILD, [CHANNEL]) == 3
         assert await command_routing.get_filter_rules(GUILD) == {
             ("category", CATEGORY): {"filter:caps": False}
         }

@@ -50,8 +50,13 @@ The owner tried the page on 27 December. Built from it: Filter, Allow and Same a
 3. **`!automod` changes what a filter does, its numbers and whether staff are left alone.** The `!cleanup` screen sends people there.
 4. **Choices for a deleted channel go**, at once or at the next start of the bot. A server the bot can not see is left alone.
 
-**The two questions.** May actions and numbers differ per channel? He said **yes, both** (27 December, against the advice to wait).
-Not built yet: a picture first. May a server change or switch off the line that tells a member why? Not asked yet.
+**His answers to the two open questions** (27 December):
+
+- **Actions and numbers per channel: yes, both**, against the advice to wait. Built after his yes to a picture: a channel or category
+  has its own action and numbers (`disbot/services/filter_places.py`, table `filter_place_values`). Spam across channels and Repeated
+  messages look at all channels together, so they have only their own action there.
+- **The line that tells a member why: a server may change it per filter, and switch it off** (`tell_member`, `*_text`). It is the same
+  in the whole server.
 
 **Seen live on 27 December, with the test account:** a link to the server itself stays where it is allowed and goes where it is not;
 a link to another server goes, also next to an own link; in the chat of a voice channel too; nobody is warned for a message that

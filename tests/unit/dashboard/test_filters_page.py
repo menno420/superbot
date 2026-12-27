@@ -107,6 +107,16 @@ def test_the_page_needs_a_sign_in(client, bot):  # noqa: F811
             "/control/settings",
             {"subsystem": "automod", "name": "caps_action", "value": "staff"},
         ),
+        (
+            'place=channel:7&choices={}&values={"spam_count":10,"spam_action":null}',
+            "/control/filters/place",
+            {
+                "scope_type": "channel",
+                "scope_id": "7",
+                "choices": {},
+                "values": {"spam_count": 10, "spam_action": None},
+            },
+        ),
         ("add=badword", "/control/filters/words", {"add": "badword"}),
         ("remove=badword", "/control/filters/words", {"remove": "badword"}),
         ("strict=", "/control/filters/words", {"strict": False}),
@@ -205,3 +215,37 @@ def test_the_setup_shows_the_choice_it_talks_about(client):  # noqa: F811
     page = client.get("/demo/setup").text
     said, chosen = "does what you choose below", "What happens after too many warnings"
     assert 0 < page.index(said) < page.index(chosen)
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node")
+def test_the_page_finds_the_nearest_value_the_bot_finds():
+    from services import filter_places
+
+    pick = random.Random(27)
+    names = ["spam_count", "caps_action", "caps_percent"]
+    cases = [
+        {
+            at: {n: pick.randint(2, 50) for n in pick.sample(names, pick.randint(0, 3))}
+            for at in ("channel:1", "category:2")
+        }
+        for _ in range(100)
+    ]
+    script = (
+        f"const {{nearest}} = require({json.dumps(str(SCRIPT))});"
+        "const {names, cases} = JSON.parse(require('fs').readFileSync(0, 'utf8'));"
+        "console.log(JSON.stringify(cases.map((v) => names.map((n) => {"
+        "const s = nearest(v, ['channel:1', 'category:2'], n); return s && [s.value, s.from]; }))));"
+    )
+    done = subprocess.run(  # noqa: S603
+        [shutil.which("node"), "-e", script],
+        input=json.dumps({"names": names, "cases": cases}),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+    )
+    for case, page in zip(cases, json.loads(done.stdout), strict=True):
+        values = {("channel", 1): case["channel:1"], ("category", 2): case["category:2"]}
+        for name, seen in zip(names, page, strict=True):
+            says = filter_places.nearest(values, name, channel_id=1, category_id=2)
+            assert (tuple(seen) if seen else None) == says

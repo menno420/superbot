@@ -50,3 +50,13 @@ AUTOMOD_CAPS_ACTION = "automod_caps_action"
 AUTOMOD_MENTIONS_ACTION = "automod_mentions_action"
 AUTOMOD_CROSS_CHANNEL_SPAM_ACTION = "automod_cross_channel_spam_action"
 AUTOMOD_DUPLICATE_ACTION = "automod_duplicate_action"
+
+# Whether a member reads why a message was removed (blocked words and pictures too), and
+# a server's own words for it per filter. Empty: the bot's own line.
+AUTOMOD_TELL_MEMBER = "automod_tell_member"
+AUTOMOD_SPAM_TEXT = "automod_spam_text"
+AUTOMOD_INVITES_TEXT = "automod_invites_text"
+AUTOMOD_CAPS_TEXT = "automod_caps_text"
+AUTOMOD_MENTIONS_TEXT = "automod_mentions_text"
+AUTOMOD_CROSS_CHANNEL_SPAM_TEXT = "automod_cross_channel_spam_text"
+AUTOMOD_DUPLICATE_TEXT = "automod_duplicate_text"

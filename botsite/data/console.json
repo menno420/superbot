@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T18:11:56Z",
+    "generated_at": "2026-12-27T20:20:23Z",
     "build": {
-      "commit": "232a4ebe8",
-      "subject": "Merge pull request #2739 from menno420/claude/website-order",
-      "committed_at": "2026-12-27T18:11:56Z"
+      "commit": "eb8f183aa",
+      "subject": "Merge branch 'claude/filters-own-values' into claude/history-undo",
+      "committed_at": "2026-12-27T20:20:23Z"
     },
     "schema_version": 1
   },
@@ -42,6 +42,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-27-private-navigation.md",
+      "date": "2026-12-27",
+      "title": "2026-12-27 - One private message through Games and Chicken Farm",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-27-own-invite-links.md",
       "date": "2026-12-27",
       "title": "2026-12-27 — Automatic filters: links to the server itself",
@@ -66,6 +74,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-27-history-undo.md",
+      "date": "2026-12-27",
+      "title": "2026-12-27 — The history page, with undo",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-27-filters-rest.md",
       "date": "2026-12-27",
       "title": "2026-12-27 — The rest of the automatic filters, and a staff log in plain words",
@@ -77,6 +93,14 @@
       "file": "2026-12-27-filters-per-channel.md",
       "date": "2026-12-27",
       "title": "2026-12-27 — Automatic filters per channel",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-27-filters-own-values.md",
+      "date": "2026-12-27",
+      "title": "2026-12-27 — A filter's own action and numbers per channel",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -464,30 +488,6 @@
       "status": "complete",
       "run_type": "manual",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-small-cards-and-help-picture.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 — small member cards on rankings, and a picture above Help",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-sheep-drawing.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 — The sheep on the wall is a chalk drawing",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-setup-ai-panel-fixes.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 — Setup, AI and website panel: the confirmed bugs",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "ideas": {
@@ -526,6 +526,18 @@
     ]
   },
   "bot_changelog": [
+    {
+      "date": "2026-12-27",
+      "kind": "feature",
+      "summary": "The control panel has a page with the history of your server: who changed what, when, and what it was before. Undo puts one change back.",
+      "title": "History: see who changed what, and put it back"
+    },
+    {
+      "date": "2026-12-27",
+      "kind": "feature",
+      "summary": "A filter used to do the same in the whole server. Now a channel or a category can have its own action and its own numbers: ten quick messages are fine in a chat about memes, while three are too many somewhere else.",
+      "title": "Every channel its own filter rules"
+    },
     {
       "date": "2026-12-27",
       "kind": "improvement",
@@ -996,48 +1008,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-21-xp-levelup-once",
-      "date": "2026-12-21",
-      "model": "opus-5",
-      "effort": "high",
-      "task_class": "runtime bugfix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-21-uwulock",
-      "date": "2026-12-21",
-      "model": "opus-5",
-      "effort": "high",
-      "task_class": "new subsystem",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-21-swearjar",
-      "date": "2026-12-21",
-      "model": "opus-5",
-      "effort": "high",
-      "task_class": "feature build",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-21-uwulock-styles",
       "date": "2026-12-21",
@@ -3791,6 +3761,48 @@
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-27-filters-own-values",
+      "date": "2026-12-27",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-27-history-undo",
+      "date": "2026-12-27",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-27-private-navigation",
+      "date": "2026-12-27",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
         "checker_findings": null,
         "merged_pr": null,
         "reverted_within_window": null

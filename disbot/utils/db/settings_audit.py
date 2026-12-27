@@ -103,6 +103,44 @@ async def set_value_with_audit(
         )
 
 
+async def clear_value_with_audit(
+    *,
+    guild_id: int,
+    subsystem: str,
+    name: str,
+    settings_key: str,
+    prev_value_raw: str | None,
+    actor_id: int | None,
+    mutation_id: str,
+) -> None:
+    """Remove the ``guild_settings`` row and keep an audit row, both or neither.
+
+    ``new_value_raw`` is "" there: the column can not be empty.
+    """
+    async with pool.get().acquire() as conn, conn.transaction():
+        await conn.execute(
+            "DELETE FROM guild_settings WHERE guild_id = $1 AND key = $2",
+            guild_id,
+            settings_key,
+        )
+        await conn.execute(
+            """
+            INSERT INTO settings_mutation_audit
+                (mutation_id, guild_id, subsystem, name, settings_key,
+                 prev_value_raw, new_value_raw,
+                 actor_id, actor_type, mutation_type)
+            VALUES ($1, $2, $3, $4, $5, $6, '', $7, 'user', 'set_value')
+            """,
+            mutation_id,
+            guild_id,
+            subsystem,
+            name,
+            settings_key,
+            prev_value_raw,
+            actor_id,
+        )
+
+
 # ---------------------------------------------------------------------------
 # Read primitives — diagnostic / future !platform consistency surface
 # ---------------------------------------------------------------------------
@@ -195,6 +233,7 @@ async def list_recent_for_key(
 
 
 __all__ = [
+    "clear_value_with_audit",
     "recent_metadata",
     "count_for_guild",
     "count_total",

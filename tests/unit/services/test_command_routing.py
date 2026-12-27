@@ -495,6 +495,10 @@ async def test_choices_of_deleted_channels_go(monkeypatch):
     )
     delete = AsyncMock(return_value=2)
     monkeypatch.setattr(command_routing.db, "delete_places", delete)
+    from services import filter_places
+
+    monkeypatch.setattr(filter_places, "places", AsyncMock(return_value=[]))
+    monkeypatch.setattr(filter_places, "forget", AsyncMock(return_value=0))
     forgot = []
     monkeypatch.setattr(command_routing, "_forget", forgot.append)
     assert await command_routing.forget_deleted_places(SimpleNamespace(get_guild=servers.get)) == 2

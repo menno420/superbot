@@ -6,6 +6,15 @@
 /** Every choice as { "channel:1": { caps: false }, "category:2": {…} }. */
 const choicesOf = (data) => Object.fromEntries(data.choices.map((c) => [`${c.scope}:${c.id}`, { ...c.filters }]));
 
+/** Every own action and number as { "channel:1": { spam_count: 10 } }. */
+const valuesOf = (data) => Object.fromEntries(data.choices.map((c) => [`${c.scope}:${c.id}`, { ...(c.values || {}) }]));
+
+/** The value of one setting closest to a place, and whose it is; `null` is the server's. */
+const nearest = (values, path, name) => {
+  for (const at of path) if ((values[at] || {})[name] !== undefined) return { value: values[at][name], from: at.split(":")[0] };
+  return null;
+};
+
 /**
  * Whether filter `f` works in a place, and whose choice that is.
  * `path` goes from the place up: ["channel:1", "category:2"], or [] for the server.
@@ -30,7 +39,7 @@ const chosen = (data, choices, path, f) => {
   return answer(f.on, "server");
 };
 
-if (typeof module !== "undefined") module.exports = { choicesOf, decide };
+if (typeof module !== "undefined") module.exports = { choicesOf, decide, nearest, valuesOf };
 
 if (typeof document !== "undefined") (() => {
   const root = document.getElementById("filters");
@@ -39,9 +48,10 @@ if (typeof document !== "undefined") (() => {
   const demo = "demo" in root.dataset;
   let data = JSON.parse($("filters-data").textContent);
   let choices = choicesOf(data);
+  let values = valuesOf(data);
   let open = null;
   let busy = false;
-  let undo = null; // { place, before } of the last change
+  let undo = null; // { place, before, values } of the last change
 
   const card = "rounded-xl border border-slate-800 bg-slate-900/70";
   const quiet = "rounded-lg border border-slate-700 px-4 py-2.5 text-sm font-medium hover:border-sky-600";
@@ -70,12 +80,13 @@ if (typeof document !== "undefined") (() => {
     const own = choices[at] || {};
     const skipped = at.startsWith("channel:") ? data.filters.filter((f) => !f.within && own[f.key] === undefined && (data.skipped[f.feature] || []).includes(at.split(":")[1])) : [];
     const has = (on) => data.filters.filter((f) => own[f.key] === on);
-    return { off: [...has(false), ...skipped], on: has(true), skipped };
+    const rules = data.filters.filter((f) => f.place_settings.some((name) => (values[at] || {})[name] !== undefined));
+    return { off: [...has(false), ...skipped], on: has(true), skipped, rules };
   };
   const names = (list) => list.map((f) => f.name).join(", ");
-  const inWords = (d) => [d.off.length && `Allowed: ${names(d.off)}`, d.on.length && `Filtered: ${names(d.on)}`].filter(Boolean).join(" · ");
+  const inWords = (d) => [d.off.length && `Allowed: ${names(d.off)}`, d.on.length && `Filtered: ${names(d.on)}`, d.rules.length && `Own rules: ${names(d.rules)}`].filter(Boolean).join(" · ");
   const inShort = (d) => {
-    const parts = [...d.off.map((f) => `${f.name} allowed`), ...d.on.map((f) => `${f.name} filtered`)];
+    const parts = [...d.off.map((f) => `${f.name} allowed`), ...d.on.map((f) => `${f.name} filtered`), ...d.rules.map((f) => `${f.name}: own rules`)];
     return parts.length > 2 ? `${parts[0]} and ${parts.length - 1} more` : parts.join(", ");
   };
   const say = (ok, text) => {
@@ -104,18 +115,21 @@ if (typeof document !== "undefined") (() => {
   const save = async (fields, change, back = null) => {
     const answer = demo ? { ok: true, message: "Changed. This is the demo, so it is not saved." } : await send(fields);
     if (!answer) return;
-    if (answer.filters) { data = answer.filters; choices = choicesOf(data); }
+    if (answer.filters) { data = answer.filters; choices = choicesOf(data); values = valuesOf(data); }
     else if (answer.ok) change();
     if (answer.ok) undo = back && (typeof back === "function" ? back(answer) : back);
     draw();
     say(answer.ok, answer.message);
   };
-  const choose = (place, change) => {
+  /** Save choices and own values of one place; `null` is "same as above". */
+  const choose = (place, change, here = {}) => {
     const own = choices[place] || {};
+    const had = values[place] || {};
+    const hadHere = Object.fromEntries(Object.keys(here).map((name) => [name, had[name] ?? null]));
     const at = place.split(":")[1];
     const was = Object.fromEntries(Object.keys(change).map((k) => [k, own[k] ?? ((data.skipped[filter(k).feature] || []).includes(at) ? false : null)]));
     return save(
-      { place, choices: JSON.stringify(change) },
+      { place, choices: JSON.stringify(change), values: JSON.stringify(here) },
       () => {
         // The bot does the same: a skipped channel gets the choices the list stood for.
         const next = { ...own };
@@ -123,8 +137,9 @@ if (typeof document !== "undefined") (() => {
         for (const feature of new Set(Object.keys(change).map((k) => filter(k).feature))) if (data.skipped[feature]) data.skipped[feature] = data.skipped[feature].filter((id) => id !== at);
         for (const [k, on] of Object.entries(change)) on === null ? delete next[k] : (next[k] = on);
         choices[place] = next;
+        values[place] = Object.fromEntries(Object.entries({ ...had, ...here }).filter(([, v]) => v !== null));
       },
-      (answer) => ({ place, before: answer.before || was }),
+      (answer) => ({ place, before: answer.before || was, values: answer.before_values || hadHere }),
     );
   };
   const set = (feature, name, value, change) => save({ subsystem: feature, name, value: String(value) }, change);
@@ -163,9 +178,18 @@ if (typeof document !== "undefined") (() => {
     return pick;
   };
   /** What it catches, with the numbers as they are now: "{spam_count} or more…". */
-  const about = (f) => {
+  const about = (f, path = []) => {
     const all = Object.assign({}, ...data.filters.map((x) => x.numbers));
+    for (const name of f.place_settings) if (name in all) all[name] = nearest(values, path, name)?.value ?? all[name];
     return f.about.replace(/\{(\w+)\}/g, (_, name) => all[name]);
+  };
+
+  /** A server's own words for the member; empty is the bot's line, which the field shows. */
+  const reads = (f) => {
+    const input = h("input", { type: "text", maxlength: "200", value: f.text, placeholder: f.our_text, class: `${field} min-w-0 flex-1 basis-56`, "aria-label": `What the member reads: ${f.name}` });
+    return more(`text-${f.key}`, "What the member reads",
+      h("form", { class: "flex flex-wrap items-center gap-2 text-sm", onsubmit: (e) => { e.preventDefault(); set(f.feature, f.text_setting, input.value.trim(), () => (f.text = input.value.trim())); } }, h("span", { class: "text-slate-400" }, "@member,"), input, h("button", { type: "submit", class: quiet }, "Save")),
+      h("p", { class: "text-xs text-slate-400" }, f.text ? `Empty it for our own line: “${f.our_text}”` : "This is our own line. Type yours to change it."));
   };
 
   const untold = (list) => !data.staff_log && list.some((f) => f.on && f.action === "staff");
@@ -174,12 +198,12 @@ if (typeof document !== "undefined") (() => {
   /* ── the whole server ────────────────────────────────────── */
   const drawServer = () => {
     const out = [];
-    const different = buttons.filter((b) => b.dataset.place !== "server").map((b) => [b, differs(b)]).filter(([, d]) => d.off.length || d.on.length);
+    const different = buttons.filter((b) => b.dataset.place !== "server").map((b) => [b, differs(b)]).filter(([, d]) => d.off.length || d.on.length || d.rules.length);
     out.push(heading("Where it is different"));
     out.push(different.length
       ? box(...different.map(([b, d]) => row(
           h("button", { type: "button", class: "min-w-0 flex-1 basis-48 text-left", onclick: () => go(b) }, h("span", { class: "block text-sm font-medium underline decoration-slate-600" }, b.dataset.place.startsWith("category:") ? `📁 ${title(b)}` : title(b)), h("span", { class: "block text-xs text-amber-300" }, inWords(d))),
-          h("button", { type: "button", class: quiet, "aria-label": `${title(b)}: same as the server`, onclick: () => choose(b.dataset.place, Object.fromEntries([...d.off, ...d.on].map((f) => [f.key, null]))) }, "Same as the server"))))
+          h("button", { type: "button", class: quiet, "aria-label": `${title(b)}: same as the server`, onclick: () => choose(b.dataset.place, Object.fromEntries([...d.off, ...d.on].map((f) => [f.key, null])), Object.fromEntries(Object.keys(values[b.dataset.place] || {}).map((name) => [name, null]))) }, "Same as the server"))))
       : h("p", { class: "mb-5 text-sm text-slate-300" }, "Nowhere. Every channel follows what you choose here. Pick a channel to make an exception."));
 
     const messages = data.filters.filter((f) => f.feature === "automod");
@@ -192,6 +216,7 @@ if (typeof document !== "undefined") (() => {
       f.on && f.action_setting && does(f),
       Object.keys(f.numbers).length > 0 && more(f.key, "Change the numbers", ...Object.entries(f.numbers).map(([name, value]) => number(f.feature, name, value, NUMBERS[name], (v) => (f.numbers[name] = v))),
         f.about.includes("{spam_window_seconds}") && !("spam_window_seconds" in f.numbers) && h("p", { class: "text-xs text-slate-400" }, "The seconds are shared. You change them under Spam.")),
+      f.on && f.text_setting && f.action !== "staff" && data.tell_member && reads(f),
     )));
     if (!data.main) list.classList.add("rests");
     out.push(list);
@@ -200,7 +225,7 @@ if (typeof document !== "undefined") (() => {
     out.push(heading("Blocked words", toggle(words.on, "Blocked words", (on) => set(words.feature, words.setting, on, () => (words.on = on)))));
     const word = h("input", { type: "text", maxlength: "100", class: `${field} min-w-0 flex-1`, placeholder: "A word to block", "aria-label": "A word to block" });
     out.push(box(
-      row(text(data.words.length ? `🚫 Your list: ${data.words.length} ${data.words.length === 1 ? "word" : "words"}` : "🚫 Your list is empty", data.words.length ? null : words.on ? "On, but not finished. Add a word to start." : null, true), words.on && does(words)),
+      row(text(data.words.length ? `🚫 Your list: ${data.words.length} ${data.words.length === 1 ? "word" : "words"}` : "🚫 Your list is empty", data.words.length ? null : words.on ? "On, but not finished. Add a word to start." : null, true), words.on && does(words), words.on && words.action !== "staff" && data.tell_member && reads(words)),
       h("div", { class: "py-3" },
         h("form", { class: "flex gap-2", onsubmit: (e) => { e.preventDefault(); const w = word.value.trim().toLowerCase(); save({ add: w }, () => { if (w && !data.words.includes(w)) data.words = [...data.words, w].sort(); }); } }, word, h("button", { type: "submit", class: quiet }, "Add")),
         h("p", { class: "mt-2 text-xs text-slate-400" }, "A star at the end catches longer words too: spam* also catches spammer."),
@@ -212,7 +237,10 @@ if (typeof document !== "undefined") (() => {
     out.push(heading("Pictures", toggle(pictures.on, "Picture filter", (on) => set(pictures.feature, pictures.setting, on, () => (pictures.on = on)))));
     out.push(box(row(text(label(pictures), `${pictures.about} What it catches is removed, and the member is warned.`), more("pictures", "What it looks for",
       ...Object.entries(KINDS).map(([name, words]) => h("div", { class: "flex items-center gap-4 text-sm" }, h("span", { class: "flex-1" }, words), toggle(data.picture_kinds[name], words, (on) => set("image_moderation", name, on, () => (data.picture_kinds[name] = on))))),
-      number("image_moderation", "threshold_percent", data.picture_kinds.threshold_percent, ["How sure it must be, in percent", 50, 100], (v) => (data.picture_kinds.threshold_percent = v))))));
+      number("image_moderation", "threshold_percent", data.picture_kinds.threshold_percent, ["How sure it must be, in percent", 50, 100], (v) => (data.picture_kinds.threshold_percent = v))), pictures.on && data.tell_member && reads(pictures))));
+
+    out.push(heading("Telling the member"));
+    out.push(box(row(text("💬 Say why a message was removed", "One line in the channel, gone after 10 seconds. You can write your own under each filter."), toggle(data.tell_member, "Say why a message was removed", (on) => set("automod", "tell_member", on, () => (data.tell_member = on))))));
 
     out.push(heading("Who is left alone"));
     const roles = (feature, words) => {
@@ -242,6 +270,28 @@ if (typeof document !== "undefined") (() => {
     if (state.source === "category") return isCategory() ? `${word}: chosen for this category` : `${word}, from the category ${open.dataset.categoryName}`;
     return `${word}: chosen for this channel`;
   };
+  /** The action and numbers of one filter in the open place, folded away. */
+  const here = (f, place, path) => {
+    const own = values[place] || {};
+    const up = path.slice(1);
+    const save = (name, value) => choose(place, {}, { [name]: value });
+    const aboveIs = nearest(values, up, f.action_setting)?.value ?? f.action;
+    const pick = h("select", { class: field, "aria-label": `What happens here: ${f.name}`, onchange: () => save(f.action_setting, pick.value || null) },
+      h("option", { value: "", selected: own[f.action_setting] === undefined }, `Same as ${above()} (${lower(DOES[aboveIs])})`),
+      ...Object.entries(DOES).map(([v, words]) => h("option", { value: v, selected: own[f.action_setting] === v }, words)));
+    const parts = [h("div", { class: "flex flex-wrap items-center gap-2 text-sm" }, h("span", { class: "min-w-0 flex-1 basis-40" }, "What happens here"), pick)];
+    for (const name of f.place_settings.filter((n) => n !== f.action_setting)) {
+      const [words, min, max] = NUMBERS[name];
+      const same = nearest(values, up, name)?.value ?? f.numbers[name];
+      const input = h("input", { type: "number", inputmode: "numeric", min, max, value: own[name] ?? same, class: `${field} w-24`, "aria-label": `${words} here: ${f.name}` });
+      parts.push(h("form", { class: "flex flex-wrap items-center gap-2 text-sm", novalidate: true, onsubmit: (e) => { e.preventDefault(); save(name, input.value); } },
+        h("span", { class: "min-w-0 flex-1 basis-40" }, words, h("span", { class: "block text-xs text-slate-400" }, own[name] === undefined ? `Same as the ${above()}. From ${min} to ${max}.` : `The ${above()} has ${same}. From ${min} to ${max}.`)),
+        input, h("button", { type: "submit", class: quiet }, "Save"),
+        own[name] !== undefined && h("button", { type: "button", class: quiet, "aria-label": `${words}: same as ${above()}`, onclick: () => save(name, null) }, `Same as ${above()}`)));
+    }
+    if (Object.keys(f.numbers).some((n) => !f.place_settings.includes(n))) parts.push(h("p", { class: "text-xs text-slate-400" }, "This filter looks at all channels together, so its number is the same everywhere."));
+    return more(`here-${f.key}`, "Change what happens here", ...parts);
+  };
   const drawPlace = () => {
     const place = open.dataset.place;
     const own = choices[place] || {};
@@ -250,7 +300,7 @@ if (typeof document !== "undefined") (() => {
     const out = [];
     if (isCategory()) out.push(h("p", { class: "mb-3 text-sm text-slate-300" }, `This counts for its ${open.dataset.count} channels, unless one has its own choice.`));
     if ("stuck" in open.dataset) out.push(notice(h("span", {}, h("strong", {}, "The bot can not remove messages here. "), "Give it Manage Messages in this channel, in Discord.")));
-    if (d.off.length) out.push(notice(h("span", { class: "min-w-0 flex-1 basis-56" }, h("strong", {}, `Allowed here: ${d.off.map((f, n) => (n ? lower(f.name) : f.name)).join(", ")}. `), `These messages stay in ${isCategory() ? "this category" : "this channel"}. Everything else follows ${d.on.length ? "your choices below" : `the ${above()}`}.`)));
+    if (d.off.length) out.push(notice(h("span", { class: "min-w-0 flex-1 basis-56" }, h("strong", {}, `Allowed here: ${d.off.map((f, n) => (n ? lower(f.name) : f.name)).join(", ")}. `), `These messages stay in ${isCategory() ? "this category" : "this channel"}. Everything else follows ${d.on.length || d.rules.length ? "your choices below" : `the ${above()}`}.`)));
     const pictures = filter("pictures");
     const section = (name, list) => {
       out.push(heading(name));
@@ -259,8 +309,10 @@ if (typeof document !== "undefined") (() => {
         const chosen = own[f.key] === undefined ? (state.source === "skipped" ? "off" : "same") : own[f.key] ? "on" : "off";
         const b = (value, words) => h("button", { type: "button", "data-choose": value, "aria-pressed": String(chosen === value), onclick: () => chosen !== value && choose(place, { [f.key]: { on: true, off: false, same: null }[value] }) }, words);
         const waits = f.key === "words" && state.on && !data.words.length ? " The list of words is still empty." : "";
-        const mine = own[f.key] !== undefined || ["skipped", "main"].includes(state.source);
-        return row(text(label(f), `${why(state, own[f.key] !== undefined, f).replace(/\.$/, "")}. ${about(f)}${waits}`, mine), h("div", { class: "choice", role: "group", "aria-label": f.name }, b("on", "Filter"), b("off", "Allow"), b("same", `Same as ${above()}`)));
+        const mine = own[f.key] !== undefined || d.rules.includes(f) || ["skipped", "main"].includes(state.source);
+        const action = nearest(values, path, f.action_setting);
+        const then = state.on && action && action.value !== f.action ? ` Here: ${lower(DOES[action.value])}.` : "";
+        return row(text(label(f), `${why(state, own[f.key] !== undefined, f).replace(/\.$/, "")}. ${about(f, path)}${then}${waits}`, mine), h("div", { class: "choice", role: "group", "aria-label": f.name }, b("on", "Filter"), b("off", "Allow"), b("same", `Same as ${above()}`)), state.on && f.place_settings.length > 0 && here(f, place, path));
       })));
     };
     section("Message filters", data.filters.filter((f) => f.feature === "automod"));
@@ -310,7 +362,7 @@ if (typeof document !== "undefined") (() => {
     show(button, true);
   };
   for (const b of buttons) b.addEventListener("click", () => go(b));
-  $("undo").addEventListener("click", () => undo && choose(undo.place, undo.before));
+  $("undo").addEventListener("click", () => undo && choose(undo.place, undo.before, undo.values));
   $("back").addEventListener("click", () => {
     root.classList.remove("open");
     $("place").hidden = true;

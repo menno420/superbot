@@ -12,7 +12,12 @@ from typing import Any
 import discord
 
 from core.runtime.interaction_helpers import safe_defer, safe_edit
-from services import automod_config, command_routing, message_filters
+from services import (
+    automod_config,
+    command_routing,
+    filter_places,
+    message_filters,
+)
 from services.change_words import setting_name
 from services.message_filters import BY_KEY, FILTERS, Decision, Filter
 from utils.ui_constants import MOD_COLOR
@@ -109,6 +114,49 @@ class FiltersPanel(HubView):
             skipped={int(i) for i in self.state["skipped"].get(f.feature, ())},
         )
 
+    @property
+    def values(self) -> filter_places.PlaceValues:
+        """Every action and number that a place has of its own."""
+        return {
+            (c["scope"], int(c["id"])): c.get("values") or {}
+            for c in self.state["choices"]
+        }
+
+    @property
+    def own(self) -> dict[str, filter_places.Value]:
+        """Those of the place that is open."""
+        scope = "category" if self._is_category else "channel"
+        return self.values.get((scope, self.place.id), {}) if self.place else {}
+
+    def _in_place(self, name: str, server: Any) -> tuple[Any, bool]:
+        """What *name* is in the open place, and whether that differs from the server."""
+        channel_id, category_id = (
+            (None, self.place.id)
+            if self._is_category
+            else command_routing.place_of(self.place)
+        )
+        found = filter_places.nearest(
+            self.values, name, channel_id=channel_id, category_id=category_id
+        )
+        return (server, False) if found is None else (found[0], True)
+
+    def _different_here(self, f: Filter) -> str:
+        """The own action and numbers of *f* in the open place, in words."""
+        said = []
+        for name in f.place_settings:
+            server = (
+                self._filter(f.key)["action"]
+                if name == f.action
+                else getattr(self.policy, name)
+            )
+            value, differs = self._in_place(name, server)
+            if differs:
+                words = (
+                    _DOES.get(str(value)) or f"{setting_name(f.feature, name)}: {value}"
+                )
+                said.append(words)
+        return f" · {', '.join(said)}" if said else ""
+
     def _waits(self, f: Filter) -> bool:
         """Whether the main switch of the message filters keeps *f* from working."""
         return f.feature == "automod" and not self.state["main"]
@@ -174,7 +222,8 @@ class FiltersPanel(HubView):
                 decision = self._decide(f)
                 on = decision.on and not self._waits(f)
                 lines.append(f"{_dot(on)} {f.emoji} **{f.name}**")
-                lines.append(f"-# {self._why(f, decision)}")
+                here = self._different_here(f) if on else ""
+                lines.append(f"-# {self._why(f, decision)}{here}")
             embed.set_footer(
                 text=(
                     "Counts for its channels, unless one has its own choice."
@@ -199,6 +248,14 @@ class FiltersPanel(HubView):
                     for f in FILTERS
                     if f.feature == feature and not f.within and f.key not in kept
                 )
+        own_values = {
+            int(c["id"]): [
+                f.name
+                for f in FILTERS
+                if set(f.place_settings) & set(c.get("values") or {})
+            ]
+            for c in self.state["choices"]
+        }
         lines = []
         for channel in self.guild.channels:
             parts = [
@@ -206,6 +263,8 @@ class FiltersPanel(HubView):
                 for word, found in (("allowed", off), ("filtered", on))
                 if found.get(channel.id)
             ]
+            if own_values.get(channel.id):
+                parts.append(f"own rules: {', '.join(own_values[channel.id])}")
             if parts:
                 name = (
                     f"📁 {channel.name}"
@@ -230,6 +289,7 @@ class FiltersPanel(HubView):
         self.add_item(_FilterSelect(self))
         f = BY_KEY.get(self.picked or "")
         own: bool | None = None
+        works = False
         if f is not None:
             now = self._filter(f.key)
             if self.place is None:
@@ -239,6 +299,7 @@ class FiltersPanel(HubView):
                 mine = "category" if self._is_category else "channel"
                 if decision.source in (mine, "skipped"):
                     own = decision.on
+                works = self._decide(f).on
         above = "category" if getattr(self.place, "category_id", None) else "server"
         yes, no = ("On", "Off") if self.place is None else ("Filter", "Allow")
         for value, label in ((True, yes), (False, no), (None, f"Same as {above}")):
@@ -255,12 +316,18 @@ class FiltersPanel(HubView):
             name = label if f is None else f"{f.name}: {label.lower()}"
             self.add_item(_ChooseButton(name, value, style, off=f is None or chosen))
         if self.place is not None:
+            if f is not None and works and f.place_settings:
+                self.add_item(_ActionSelect(f, self.own.get(f.action), above=above))
+                if len(f.place_settings) > 1:
+                    self.add_item(_NumbersButton(f, "Numbers here"))
             self.add_item(_ServerButton())
         else:
-            if f is not None and not f.within and f.key != "pictures":
+            if f is not None and f.place_settings:
                 self.add_item(_ActionSelect(f, self._filter(f.key)["action"]))
-            if f is not None and f.numbers:
-                self.add_item(_NumbersButton(f))
+            if f is not None and not f.within:
+                self.add_item(
+                    _NumbersButton(f, "Numbers and text" if f.numbers else "The text")
+                )
             self.add_item(_MainButton(self.state["main"]))
             self.add_item(_WordsButton())
             self.add_item(_StaffButton(self.state["skip_staff"] is True))
@@ -304,14 +371,25 @@ class FiltersPanel(HubView):
             SettingsValidationError,
         )
 
+        if self.place is not None:
+            values = {name: text.strip() or None for name, text in typed.items()}
+            await self.set_here(interaction, values)
+            return
         refused = []
         self.note = "Nothing changed."
         for name, text in typed.items():
-            if text.strip() == str(getattr(self.policy, name)):
+            now = self._filter(f.key).get("text") if name == f.text else None
+            if text.strip() == str(getattr(self.policy, name, now or "")):
                 continue
             try:
                 await self.set_server(interaction, f.feature, name, text.strip())
             except (SettingsCoercionError, SettingsValidationError):
+                if name == f.text:
+                    refused.append(
+                        "⚠️ The text was not saved: it has at most "
+                        f"{automod_config.MAX_TEXT_LENGTH} letters."
+                    )
+                    continue
                 low, high = automod_config.LIMITS[name]
                 refused.append(
                     f"⚠️ **{setting_name(f.feature, name)}** was not saved: "
@@ -319,6 +397,27 @@ class FiltersPanel(HubView):
                 )
         if refused:
             self.note = "\n".join(refused)
+
+    async def set_here(
+        self, interaction: discord.Interaction, values: dict[str, Any]
+    ) -> None:
+        """Save an action or numbers for the open place; ``None`` is "same as above"."""
+        if self.guild.get_channel(self.place.id) is None:
+            self.place = None
+            self.note = "That channel is no longer there."
+            return
+        try:
+            await message_filters.set_values(
+                self.guild,
+                interaction.user,
+                scope_type="category" if self._is_category else "channel",
+                scope_id=self.place.id,
+                values=values,
+            )
+        except filter_places.FilterValueError as wrong:
+            self.note = f"⚠️ Not saved: {wrong.words}."
+            return
+        self.note = "✅ Saved. It works right away."
 
     async def choose(self, interaction: discord.Interaction, on: bool | None) -> None:
         f = BY_KEY[self.picked or ""]
@@ -397,19 +496,26 @@ class _ChooseButton(discord.ui.Button):  # type: ignore[type-arg]
 
 
 class _ActionSelect(discord.ui.Select):  # type: ignore[type-arg]
-    """What a filter does with a message, for the whole server."""
+    """What a filter does with a message, for the server or, with *above*, one place."""
 
-    def __init__(self, f: Filter, now: str) -> None:
-        super().__init__(
-            placeholder="What happens…",
-            options=[
+    SAME = "same"
+
+    def __init__(self, f: Filter, now: Any, above: str = "") -> None:
+        options = [
+            discord.SelectOption(
+                label=f"{f.name}: {does}"[:100], value=value, default=value == now
+            )
+            for value, does in _DOES.items()
+        ]
+        if above:
+            label = f"{f.name}: does the same as the {above}"
+            options.insert(
+                0,
                 discord.SelectOption(
-                    label=f"{f.name}: {does}"[:100], value=value, default=value == now
-                )
-                for value, does in _DOES.items()
-            ],
-            row=2,
-        )
+                    label=label[:100], value=self.SAME, default=now is None
+                ),
+            )
+        super().__init__(placeholder="What happens…", options=options, row=2)
         self.filter = f
 
     async def callback(self, interaction: discord.Interaction) -> None:
@@ -417,17 +523,20 @@ class _ActionSelect(discord.ui.Select):  # type: ignore[type-arg]
         if not await panel.may_change(interaction):
             return
         await safe_defer(interaction)
-        await panel.set_server(
-            interaction, self.filter.feature, self.filter.action, self.values[0]
-        )
+        value = self.values[0]
+        if panel.place is not None:
+            here = {self.filter.action: None if value == self.SAME else value}
+            await panel.set_here(interaction, here)
+        else:
+            await panel.set_server(
+                interaction, self.filter.feature, self.filter.action, value
+            )
         await panel.refresh(interaction)
 
 
 class _NumbersButton(discord.ui.Button):  # type: ignore[type-arg]
-    def __init__(self, f: Filter) -> None:
-        super().__init__(
-            label="Change the numbers", style=discord.ButtonStyle.secondary, row=3
-        )
+    def __init__(self, f: Filter, label: str) -> None:
+        super().__init__(label=label, style=discord.ButtonStyle.secondary, row=3)
         self.filter = f
 
     async def callback(self, interaction: discord.Interaction) -> None:
@@ -438,20 +547,37 @@ class _NumbersButton(discord.ui.Button):  # type: ignore[type-arg]
 
 class _NumbersModal(discord.ui.Modal):
     def __init__(self, panel: FiltersPanel, f: Filter) -> None:
-        super().__init__(title=f"{f.name}: the numbers"[:45])
+        super().__init__(title=f.name[:45])
         self.panel = panel
         self.filter = f
         self.boxes: dict[str, discord.ui.TextInput[Any]] = {}
-        for name in f.numbers:
+        here = panel.place is not None
+        numbers = [n for n in f.numbers if not here or n in f.place_settings]
+        for name in numbers:
             low, high = automod_config.LIMITS[name]
+            server = getattr(panel.policy, name)
+            same = f"Empty is the same as above; the server has {server}"
             box: discord.ui.TextInput[Any] = discord.ui.TextInput(
                 label=setting_name(f.feature, name)[:45],
-                default=str(getattr(panel.policy, name)),
-                placeholder=f"From {low} to {high}",
+                default=str(panel.own.get(name, "")) if here else str(server),
+                placeholder=same if here else f"From {low} to {high}",
+                required=not here,
                 max_length=4,
             )
             self.boxes[name] = box
-            self.add_item(box)
+        if not here:
+            now = panel._filter(f.key)
+            words: discord.ui.TextInput[Any] = discord.ui.TextInput(
+                label="What the member reads, after the name",
+                default=now.get("text") or "",
+                placeholder=str(now.get("our_text") or "")[:100],
+                required=False,
+                max_length=automod_config.MAX_TEXT_LENGTH,
+                style=discord.TextStyle.paragraph,
+            )
+            self.boxes[f.text] = words
+        for item in self.boxes.values():
+            self.add_item(item)
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
         # The rights are asked again: they can be gone since the window opened.

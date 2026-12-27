@@ -584,6 +584,7 @@ async def set_policy(
         guild_id=guild_id,
         prev_value=_enabled_label(old_enabled),
         new_value=_enabled_label(enabled),
+        record=(old_enabled, enabled),
         actor_id=actor_id,
         actor_type=actor_type,
         occurred_at=datetime.now(tz=timezone.utc),
@@ -658,6 +659,7 @@ async def set_place(
         guild_id=guild_id,
         prev_value=_choices_in_words(before),
         new_value=_choices_in_words(after),
+        record=(before, after),
         actor_id=actor_id,
         actor_type=actor_type,
         occurred_at=datetime.now(tz=timezone.utc),
@@ -667,7 +669,10 @@ async def set_place(
 
 async def forget_places(guild_id: int, scope_ids: Sequence[int]) -> int:
     """Drop the choices of channels and categories that were deleted in Discord."""
+    from services import filter_places
+
     dropped = await db.delete_places(guild_id, list(scope_ids))
+    dropped += await filter_places.forget(guild_id, list(scope_ids))
     if dropped:
         _forget(guild_id)
         logger.info(
@@ -684,14 +689,16 @@ async def forget_deleted_places(bot: Any) -> int:
     A server the bot can not see right now is left alone: "not there" has to mean that
     the channel is gone, not that Discord has not told us yet.
     """
-    gone: dict[int, list[int]] = {}
-    for row in await db.list_places():
+    from services import filter_places
+
+    gone: dict[int, set[int]] = {}
+    for row in [*await db.list_places(), *await filter_places.places()]:
         guild = bot.get_guild(row["guild_id"])
         if guild is None or guild.unavailable or not guild.channels:
             continue
         if guild.get_channel(row["scope_id"]) is None:
-            gone.setdefault(guild.id, []).append(row["scope_id"])
-    return sum([await forget_places(guild, ids) for guild, ids in gone.items()])
+            gone.setdefault(guild.id, set()).add(row["scope_id"])
+    return sum([await forget_places(guild, sorted(ids)) for guild, ids in gone.items()])
 
 
 async def list_for_guild(guild_id: int) -> list[dict[str, Any]]:

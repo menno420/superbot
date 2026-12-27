@@ -30,11 +30,12 @@ from core.runtime.subsystem_schema import (
     SettingSpec,
     SubsystemSchema,
 )
-from services.automod_config import ACTIONS
+from services.automod_config import ACTIONS, check_member_text
 from utils.settings_keys import (
     CLEANUP_SPAM_WINDOW_SECONDS,
     CLEANUP_WORDS_ACTION,
     CLEANUP_WORDS_ENABLED,
+    CLEANUP_WORDS_TEXT,
 )
 
 # Spam-duplicate detection window (seconds) for the ``!cleanuphistory`` spam
@@ -91,6 +92,16 @@ CLEANUP_SETTINGS: tuple[SettingSpec, ...] = (
         "tell staff.",
         allowed_values=ACTIONS,
         validator=_validate_action,
+    ),
+    SettingSpec(
+        name="words_text",
+        value_type=str,
+        default="",
+        settings_key=CLEANUP_WORDS_TEXT,
+        capability_required=_CLEANUP_CAPABILITY,
+        hint="Your own words after the member's name for blocked words. Empty: the bot's.",
+        validator=check_member_text,
+        own_screen=True,
     ),
     SettingSpec(
         name="spam_window_seconds",

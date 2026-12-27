@@ -233,11 +233,69 @@ async def test_a_filter_without_a_choice_of_its_own_does_not_offer_one(panel, ke
     assert _of(panel, filters_panel._ActionSelect) is None
 
 
-async def test_a_channel_does_not_offer_what_counts_for_the_whole_server(panel):
-    panel.place, panel.picked = panel.guild.get_channel(5), "spam"
+@pytest.fixture
+def here(saves, monkeypatch):
+    write = AsyncMock(return_value={})
+    monkeypatch.setattr(message_filters, "set_values", write)
+    return write
+
+
+async def test_a_channel_can_have_its_own_action_and_numbers(panel, here):
+    panel.state["choices"].append(
+        {"scope": "channel", "id": "7", "filters": {}, "values": {"spam_count": 12}}
+    )
+    panel.place, panel.picked = panel.guild.get_channel(7), "spam"
     panel._draw()
-    for kind in ("_ActionSelect", "_NumbersButton", "_StaffButton"):
-        assert _of(panel, getattr(filters_panel, kind)) is None
+    assert _of(panel, filters_panel._StaffButton) is None  # that is for the whole server
+    text = panel.build_embed().description
+    assert "from its category · Spam: how many messages: 12" in text
+
+    choice = _of(panel, filters_panel._ActionSelect)
+    assert [o.value for o in choice.options if o.default] == ["same"]
+    choice._values = ["remove"]
+    await choice.callback(_click())
+    assert here.await_args.kwargs == {
+        "scope_type": "channel",
+        "scope_id": 7,
+        "values": {"spam_action": "remove"},
+    }
+    panel.state["choices"].append(
+        {"scope": "channel", "id": "7", "filters": {}, "values": {"spam_count": 12}}
+    )
+    modal = filters_panel._NumbersModal(panel, message_filters.BY_KEY["spam"])
+    assert {n: b.default for n, b in modal.boxes.items()} == {
+        "spam_count": "12",
+        "spam_window_seconds": "",
+    }
+    modal.boxes["spam_count"]._value = ""
+    modal.boxes["spam_window_seconds"]._value = "20"
+    await modal.on_submit(_click())
+    assert here.await_args.kwargs["values"] == {
+        "spam_count": None,
+        "spam_window_seconds": "20",
+    }
+
+
+async def test_a_filter_that_is_allowed_somewhere_has_nothing_to_set_there(panel):
+    panel.place, panel.picked = panel.guild.get_channel(5), "invites"
+    panel._draw()
+    assert _of(panel, filters_panel._ActionSelect) is None
+
+
+async def test_the_server_page_names_places_with_their_own_rules(panel):
+    panel.state["choices"].append(
+        {"scope": "channel", "id": "7", "filters": {}, "values": {"caps_action": "staff"}}
+    )
+    assert "<#7> own rules: Caps" in panel.build_embed().fields[0].value
+
+
+async def test_a_server_writes_its_own_line_for_the_member(panel, writes):
+    f = message_filters.BY_KEY["invites"]
+    modal = filters_panel._NumbersModal(panel, f)
+    assert list(modal.boxes) == ["invites_text"]
+    modal.boxes["invites_text"]._value = "ask staff first"
+    await modal.on_submit(_click())
+    assert writes.await_args.args[1:4] == ("automod", "invites_text", "ask staff first")
 
 
 async def test_the_numbers_are_changed_here_and_only_what_differs_is_saved(panel, writes):
@@ -250,7 +308,9 @@ async def test_the_numbers_are_changed_here_and_only_what_differs_is_saved(panel
     assert {n: b.default for n, b in modal.boxes.items()} == {
         "spam_count": str(panel.policy.spam_count),
         "spam_window_seconds": str(panel.policy.spam_window_seconds),
+        "spam_text": "",
     }
+    modal.boxes["spam_text"]._value = ""
     modal.boxes["spam_count"]._value = "9"
     modal.boxes["spam_window_seconds"]._value = str(panel.policy.spam_window_seconds)
     await modal.on_submit(_click())
@@ -286,7 +346,10 @@ async def test_staff_are_left_alone_or_filtered_from_here(panel, writes):
 
 @pytest.mark.parametrize("key", [None, *message_filters.BY_KEY])
 async def test_every_filter_fits_on_the_screen_with_a_way_back(panel, key):
-    panel.picked = key
-    panel._draw()
-    panel.add_item(discord.ui.Button(label="Back to Help", row=4))
-    assert len(panel.to_components()) <= 5
+    for place in (None, 7):
+        panel.place, panel.picked = place and panel.guild.get_channel(place), key
+        panel._draw()
+        back = discord.ui.Button(label="Back to Help", row=4)
+        panel.add_item(back)
+        assert len(panel.to_components()) <= 5
+        panel.remove_item(back)
