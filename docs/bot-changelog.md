@@ -49,6 +49,12 @@ After a change run `scripts/export_dashboard_data.py`.
 
 ---
 
+## 2026-12-27 — Let people share the link to your own server (feature)
+
+> For staff · bot, website · automod
+
+The invite filter removed every invite link, also one to your own server. Now you can allow those: for one channel, a category or the whole server. Links to other servers are still removed there. Look for **Links to this server** on the filters page, or in `!automod`. Nothing changes until you allow it.
+
 ## 2026-12-27 — A clearer website and control panel (improvement)
 
 > For staff · website · settings, automod, ai, moderation, help

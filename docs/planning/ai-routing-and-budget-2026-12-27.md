@@ -410,3 +410,31 @@ Estimate incremental cost per additional successful answer as the difference in
 mean cost divided by the increase in pass probability. If this gain is zero or
 negative, prefer the faster cheaper route unless blinded quality warrants review.
 Require held-out tasks and human evaluation before automatic promotion.
+
+## 8. Tool routing and media acceptance
+
+Keep ai_cog responsible for settings and diagnostics. In natural_language_stage
+resolve policy and scope before dispatch. ai_task_router determines task intent.
+Use ai_tool_catalogue and ai_tools.build_registry for both visible specs and
+callable handlers. Cover server and command lookups, member and staff data,
+BTD6 calculation and reference, tickets, menus, setting proposals and media.
+Test the expected tool, arguments, maximum calls, no-tool alternative, denied
+scope and final delivery for each family. Record reason codes and stage timing
+without message contents. Recheck permissions before side effects. A retry
+must never duplicate an accepted action.
+
+Use the paired media probes before authorizing renders. Then compare a raw
+brief, a faithful rewrite and optional art direction on identical subjects,
+renderer, dimensions and seeds when supported. Keep quick and quality separate.
+Use the normal moderated gateway for every render. Check the original brief
+and rewritten prompt, moderate output and blind randomized pairs. Grade hard
+requirements before aesthetics, including count, spatial relation, forbidden
+text and unwanted additions. Track cost and elapsed time per accepted image.
+Keep originals and votes private. Leave prompt enhancement optional until
+held-out results show a benefit.
+
+Video analysis, still generation and animation are separate capabilities.
+Do not substitute a still for motion. Require a registered generation backend,
+duration and size limits, budget hold, cancellation, idempotent job tracking,
+frame safety review and verified delivery before advertising video generation.
+Test storyboard continuity and motion against a static baseline separately.

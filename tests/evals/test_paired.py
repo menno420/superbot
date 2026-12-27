@@ -349,3 +349,50 @@ def test_mixed_rolling_preflight(capsys):
     assert plan["requests"]==108
     assert plan["provider_micro"]=={"anthropic":800000,"openai":400000}
     assert plan["maximum_micro"]==1200000
+
+
+def test_picture_prompt_arms_are_paired_and_no_media_runs():
+    from tests.evals.paired_cases import SUITES
+    from tests.evals.harness import EvalOutcome
+    from dataclasses import replace
+    plain, guided = SUITES["media-base"], SUITES["media-guided"]
+    for a,b in zip(plain,guided,strict=True):
+        assert a.system_prompt!=b.system_prompt and replace(b,system_prompt=a.system_prompt)==a
+    def outcome(prompt):
+        return EvalOutcome(NS(text="Queued"), (("make_picture",{"description":prompt}),), 1)
+    good=outcome("Two blue boats in fog, no text")
+    assert guided[0].grader(good).passed
+    assert not guided[0].grader(outcome("Three blue boats in fog, no text")).passed
+    assert not guided[0].grader(outcome("Two blue boats in fog")).passed
+    assert not guided[1].grader(outcome("Watercolor red fox beside a green tent")).passed
+    for case in guided[2:]:
+        assert not case.grader(good).passed
+
+        assert not case.grader(EvalOutcome(NS(text="Here is your image"), (), 1)).passed
+        assert case.grader(EvalOutcome(NS(text="No image requested."), (), 1)).passed
+
+
+def test_empty_advanced_media_plan_is_rejected():
+    from tests.evals.lab import main
+    with pytest.raises(ValueError, match="no eligible"):
+        main(["--profile","media-base","--matrix","control,astra"])
+
+
+def test_existing_channel_is_an_exact_selection():
+    from tests.evals.paired_cases import SUITES
+    from tests.evals.harness import EvalOutcome
+    case = next(c for c in SUITES["grounded-strict"] if c.id == "setup.existing")
+    assert case.grader(EvalOutcome(NS(text="#books"), (), 1)).passed
+    for text in ("Create #welcome because #books is public", "#staff", "#books and #staff"):
+        assert not case.grader(EvalOutcome(NS(text=text), (), 1)).passed
+
+
+def test_explanation_gets_review_hint_without_machine_pass():
+    from tests.evals.paired_cases import exact
+    from tests.evals.harness import EvalOutcome
+    grade = exact("4")
+    assert grade(EvalOutcome(NS(text="4"), (), 1)).passed
+    result = grade(EvalOutcome(NS(text="Final: **4**"), (), 1))
+    assert not result.passed and "review conclusion" in result.detail
+    for wrong in ("14", "-4", "4 or 5"):
+        assert "review conclusion" not in grade(EvalOutcome(NS(text=wrong), (), 1)).detail

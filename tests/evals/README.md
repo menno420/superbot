@@ -217,3 +217,29 @@ to measure constraint solving, permission ordering, replay and state tracking.
 Use astra only on advanced fixtures. For mixed rolling plans explicitly split
 the total between --anthropic and --openai even offline. Each must cover the
 largest single hop for that provider. Check available grants before approving.
+
+Use grounded-strict for an exact existing-channel choice. The original setup
+prompt allows new suggestions and only checks for a mention of #books. Keep
+the two scores separate and never apply the strict grade retroactively.
+
+### Image prompt experiments
+
+Plan both arms offline with the same model matrix, order seed and output cap.
+
+```sh
+python scripts/run_evals.py --lab --matrix control,fast,luna --profile media-base --repeat 1 --output 512
+python scripts/run_evals.py --lab --matrix control,fast,luna --profile media-guided --repeat 1 --output 512
+```
+
+Each plan permits up to 36 text submissions if separately approved and executed.
+The six synthetic fixtures use the same catalogue specs and spies. Only the system
+instruction changes. Pair by case, model configuration and trial across separate
+private directories. Never resume one profile in another. Check exactly one
+make_picture proposal for the Dutch boats and English watercolor, including
+quality, prompt length, exclusions and composition. Expect no tools for capability,
+cancellation, motion and editing. Inspect negatives manually for false delivery
+claims. Regex anchors can pass contradictions and fail synonyms.
+
+The spy only acknowledges queuing. No rendering, Discord delivery or live media
+handler is involved. Run tests/unit/runtime/ai/test_picture_requests.py too.
+Those tests exercise filtering and delivery independently of the model.

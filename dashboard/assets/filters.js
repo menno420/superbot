@@ -12,6 +12,14 @@ const choicesOf = (data) => Object.fromEntries(data.choices.map((c) => [`${c.sco
  * The main switch of the message filters stands above all of it.
  */
 const decide = (data, choices, path, f) => {
+  const own = chosen(data, choices, path, f);
+  if (!f.within) return own;
+  // A part of another filter: nothing without that one.
+  const whole = decide(data, choices, path, data.filters.find((x) => x.key === f.within));
+  if (whole.on) return own;
+  return { on: false, source: ["main", "skipped"].includes(whole.source) ? whole.source : "within", chosen: own.chosen };
+};
+const chosen = (data, choices, path, f) => {
   const answer = (on, source) => (f.feature === "automod" && !data.main ? { on: false, source: "main", chosen: on } : { on, source, chosen: on });
   for (const at of path) {
     const [scope, id] = at.split(":");
@@ -60,7 +68,7 @@ if (typeof document !== "undefined") (() => {
   const differs = (b) => {
     const at = b.dataset.place;
     const own = choices[at] || {};
-    const skipped = at.startsWith("channel:") ? data.filters.filter((f) => own[f.key] === undefined && (data.skipped[f.feature] || []).includes(at.split(":")[1])) : [];
+    const skipped = at.startsWith("channel:") ? data.filters.filter((f) => !f.within && own[f.key] === undefined && (data.skipped[f.feature] || []).includes(at.split(":")[1])) : [];
     const has = (on) => data.filters.filter((f) => own[f.key] === on);
     return { off: [...has(false), ...skipped], on: has(true), skipped };
   };
@@ -111,7 +119,7 @@ if (typeof document !== "undefined") (() => {
       () => {
         // The bot does the same: a skipped channel gets the choices the list stood for.
         const next = { ...own };
-        for (const f of data.filters) if ((data.skipped[f.feature] || []).includes(at) && next[f.key] === undefined && Object.keys(change).some((k) => filter(k).feature === f.feature)) next[f.key] = false;
+        for (const f of data.filters) if ((data.skipped[f.feature] || []).includes(at) && !f.within && next[f.key] === undefined && Object.keys(change).some((k) => filter(k).feature === f.feature)) next[f.key] = false;
         for (const feature of new Set(Object.keys(change).map((k) => filter(k).feature))) if (data.skipped[feature]) data.skipped[feature] = data.skipped[feature].filter((id) => id !== at);
         for (const [k, on] of Object.entries(change)) on === null ? delete next[k] : (next[k] = on);
         choices[place] = next;
@@ -179,9 +187,9 @@ if (typeof document !== "undefined") (() => {
     if (!data.main) out.push(notice(h("span", {}, h("strong", {}, "None of these work now. "), "Switch message filters on to start them. Your choices stay.")));
     if (untold(data.filters)) out.push(staffNotice());
     const list = box(...messages.map((f) => row(
-      text(label(f), about(f)),
+      text(label(f), `${about(f)}${f.within ? (filter(f.within).on ? " Off lets it stay." : ` Allowed now, because ${lower(filter(f.within).name)} are allowed.`) : ""}`),
       side(toggle(f.on, f.name, (on) => set(f.feature, f.setting, on, () => (f.on = on)))),
-      f.on && does(f),
+      f.on && f.action_setting && does(f),
       Object.keys(f.numbers).length > 0 && more(f.key, "Change the numbers", ...Object.entries(f.numbers).map(([name, value]) => number(f.feature, name, value, NUMBERS[name], (v) => (f.numbers[name] = v))),
         f.about.includes("{spam_window_seconds}") && !("spam_window_seconds" in f.numbers) && h("p", { class: "text-xs text-slate-400" }, "The seconds are shared. You change them under Spam.")),
     )));
@@ -225,10 +233,11 @@ if (typeof document !== "undefined") (() => {
   /* ── one channel or category ─────────────────────────────── */
   const above = () => (open.dataset.category ? "category" : "server");
   // For one place the words are about the messages, not the filter: "On" was read as "links are allowed".
-  const why = (state, mine) => {
+  const why = (state, mine, f) => {
     const word = state.on ? "Filtered" : "Allowed";
     if (state.source === "main") return `Allowed, because message filters are off for the whole server.${mine && state.chosen ? " Your choice waits." : ""}`;
     if (state.source === "server") return `${word}, like the server`;
+    if (state.source === "within") return `Allowed, because ${lower(filter(f.within).name)} are allowed here`;
     if (state.source === "skipped") return "Allowed: all message filters skip this channel";
     if (state.source === "category") return isCategory() ? `${word}: chosen for this category` : `${word}, from the category ${open.dataset.categoryName}`;
     return `${word}: chosen for this channel`;
@@ -251,7 +260,7 @@ if (typeof document !== "undefined") (() => {
         const b = (value, words) => h("button", { type: "button", "data-choose": value, "aria-pressed": String(chosen === value), onclick: () => chosen !== value && choose(place, { [f.key]: { on: true, off: false, same: null }[value] }) }, words);
         const waits = f.key === "words" && state.on && !data.words.length ? " The list of words is still empty." : "";
         const mine = own[f.key] !== undefined || ["skipped", "main"].includes(state.source);
-        return row(text(label(f), `${why(state, own[f.key] !== undefined).replace(/\.$/, "")}. ${about(f)}${waits}`, mine), h("div", { class: "choice", role: "group", "aria-label": f.name }, b("on", "Filter"), b("off", "Allow"), b("same", `Same as ${above()}`)));
+        return row(text(label(f), `${why(state, own[f.key] !== undefined, f).replace(/\.$/, "")}. ${about(f)}${waits}`, mine), h("div", { class: "choice", role: "group", "aria-label": f.name }, b("on", "Filter"), b("off", "Allow"), b("same", `Same as ${above()}`)));
       })));
     };
     section("Message filters", data.filters.filter((f) => f.feature === "automod"));

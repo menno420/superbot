@@ -42,6 +42,8 @@ SUBSYSTEM = "automod"
 DEFAULT_ENABLED = False  # master switch
 DEFAULT_SPAM_ENABLED = False
 DEFAULT_INVITES_ENABLED = False
+# Links to the server itself are filtered like the others until a server lets them stay.
+DEFAULT_OWN_INVITES_ENABLED = True
 DEFAULT_CAPS_ENABLED = False
 DEFAULT_MENTIONS_ENABLED = False
 DEFAULT_CROSS_CHANNEL_SPAM_ENABLED = False
@@ -110,6 +112,8 @@ class AutomodPolicy:
     enabled: bool = DEFAULT_ENABLED
     spam_enabled: bool = DEFAULT_SPAM_ENABLED
     invites_enabled: bool = DEFAULT_INVITES_ENABLED
+    #: Whether that filter counts links to the server itself too; not a rule by itself.
+    own_invites_enabled: bool = DEFAULT_OWN_INVITES_ENABLED
     caps_enabled: bool = DEFAULT_CAPS_ENABLED
     mentions_enabled: bool = DEFAULT_MENTIONS_ENABLED
     cross_channel_spam_enabled: bool = DEFAULT_CROSS_CHANNEL_SPAM_ENABLED
@@ -182,6 +186,12 @@ async def load_policy(guild_id: int) -> AutomodPolicy:
         SUBSYSTEM,
         "invites_enabled",
         DEFAULT_INVITES_ENABLED,
+    )
+    own_invites_enabled = await resolve_value(
+        guild_id,
+        SUBSYSTEM,
+        "own_invites_enabled",
+        DEFAULT_OWN_INVITES_ENABLED,
     )
     caps_enabled = await resolve_value(
         guild_id,
@@ -273,6 +283,7 @@ async def load_policy(guild_id: int) -> AutomodPolicy:
         enabled=enabled,
         spam_enabled=spam_enabled,
         invites_enabled=invites_enabled,
+        own_invites_enabled=own_invites_enabled,
         caps_enabled=caps_enabled,
         mentions_enabled=mentions_enabled,
         cross_channel_spam_enabled=cross_channel_spam_enabled,

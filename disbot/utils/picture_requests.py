@@ -23,6 +23,26 @@ _ABOUT = re.compile(
 )
 
 
+_WITHDRAWN = re.compile(
+    r"\b(?:cancel(?: that| it)?|never mind|nevermind|laat maar|annuleer|"
+    r"toch niet|do not (?:draw|generate|make|create)|don['’]?t (?:draw|generate|make|create)|"
+    r"maak geen|teken geen)\b",
+    re.IGNORECASE,
+)
+_MOTION = re.compile(
+    r"\b(?:into|to|naar|tot|generate|create|make|maak|genereer)\s+"
+    r"(?:(?:a|an|een)\s+)?(?:(?:five|vijf|\d+)[ -](?:seconds?|seconden|s)\s+)?"
+    r"(?:video|gif|animation|filmpje|animatie)\b"
+    r"(?![ -](?:game|thumbnail|cover|poster|still|camera|icon)\b)",
+    re.IGNORECASE,
+)
+
+
+def picture_blocked(text: str) -> bool:
+    """Avoid a paid still when the request was withdrawn or asks for motion."""
+    return bool(_WITHDRAWN.search(text) or _MOTION.search(text))
+
+
 def asks_for_picture(text: str) -> bool:
     """True for "make a picture of a cat", False for "how do I make a picture of it"."""
-    return bool(_ASKS.search(text)) and not _ABOUT.search(text)
+    return bool(_ASKS.search(text)) and not _ABOUT.search(text) and not picture_blocked(text)

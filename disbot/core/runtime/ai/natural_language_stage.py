@@ -2071,6 +2071,11 @@ async def _invoke_gateway(
                 ledger,
             )
         asked = getattr(stack, "user_message", "") or ""
+        if picture_requests.picture_blocked(asked):
+            specs = tuple(s for s in specs if s.name != "make_picture")
+            handlers = {n: h for n, h in handlers.items() if n != "make_picture"}
+            if tool_choice.tool_name == "make_picture":
+                tool_choice = AIToolChoice()
         if not offer_requests.asks_to_change(asked):
             # Only the asker's own words can start a proposal, never a quoted text.
             specs = tuple(s for s in specs if s.name != "propose_setting")

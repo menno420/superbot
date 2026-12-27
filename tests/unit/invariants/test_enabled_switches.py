@@ -61,6 +61,9 @@ GATES: dict[str, tuple[tuple[str, str], ...]] = {
     "automod.enabled": (("cogs/automod/listener.py::process_message", "enabled"),),
     "automod.spam_enabled": ((_AUTOMOD, "spam_enabled"),),
     "automod.invites_enabled": ((_AUTOMOD, "invites_enabled"),),
+    "automod.own_invites_enabled": (
+        ("cogs/automod/listener.py::process_message", "own_invites_enabled"),
+    ),
     "automod.caps_enabled": ((_AUTOMOD, "caps_enabled"),),
     "automod.mentions_enabled": ((_AUTOMOD, "mentions_enabled"),),
     "automod.cross_channel_spam_enabled": ((_AUTOMOD, "cross_channel_spam_enabled"),),

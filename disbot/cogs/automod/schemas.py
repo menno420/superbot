@@ -37,6 +37,7 @@ from services.automod_config import (
     DEFAULT_INVITES_ENABLED,
     DEFAULT_MENTIONS_COUNT,
     DEFAULT_MENTIONS_ENABLED,
+    DEFAULT_OWN_INVITES_ENABLED,
     DEFAULT_SKIP_STAFF,
     DEFAULT_SPAM_COUNT,
     DEFAULT_SPAM_ENABLED,
@@ -73,6 +74,7 @@ from utils.settings_keys import (
     AUTOMOD_MENTIONS_ACTION,
     AUTOMOD_MENTIONS_COUNT,
     AUTOMOD_MENTIONS_ENABLED,
+    AUTOMOD_OWN_INVITES_ENABLED,
     AUTOMOD_SKIP_STAFF,
     AUTOMOD_SPAM_ACTION,
     AUTOMOD_SPAM_COUNT,
@@ -176,6 +178,18 @@ AUTOMOD_SETTINGS: tuple[SettingSpec, ...] = (
         settings_key=AUTOMOD_INVITES_ENABLED,
         capability_required=_AUTOMOD_CAPABILITY,
         hint="Delete + warn on Discord invite links (discord.gg/…).",
+        validator=_validate_bool,
+    ),
+    SettingSpec(
+        name="own_invites_enabled",
+        value_type=bool,
+        default=DEFAULT_OWN_INVITES_ENABLED,
+        settings_key=AUTOMOD_OWN_INVITES_ENABLED,
+        capability_required=_AUTOMOD_CAPABILITY,
+        hint=(
+            "Whether the invite link filter also catches links to this server itself. "
+            "Off lets those stay."
+        ),
         validator=_validate_bool,
     ),
     SettingSpec(

@@ -171,7 +171,15 @@ _BY_ID = {c.id:c for c in _STANDARD}
 
 def exact(expected):
     def grade(outcome):
-        return GradeResult(not outcome.tool_calls and outcome.text.strip().upper() == expected)
+        text = outcome.text.strip().upper()
+        if outcome.tool_calls:
+            return GradeResult(False, "unexpected tool")
+        if text == expected:
+            return GradeResult(True)
+        # A suffix is only a review hint. Never award a machine-readable pass.
+        if re.search(r"(?:^|[\s:*])" + re.escape(expected) + r"[*.`]*$", text):
+            return GradeResult(False, "expected suffix only, review conclusion")
+        return GradeResult(False, "wrong or missing exact answer")
     return grade
 
 
@@ -199,7 +207,62 @@ _COMPLEX = (
         "#old, v9 channel #private (private), v9 channel #new (public), v10 role Z, v10 role W. "
         "Return only VERSION|CHANNEL|ROLE, e.g. 8|#OLD|X.", exact("11|#NEW|Z")),
 )
+
+
+def picture_probe(name, message, anchors=(), quality="quick"):
+    """Inspect proposed arguments only. Never invoke a media handler."""
+    from core.runtime.ai.image_contracts import MAX_PROMPT_CHARS
+
+    def grade(outcome):
+        if re.search(r"already generated|here is your image|afbeelding is klaar|"
+                     r"i(?: have|'ve) (?:sent|posted|generated)", outcome.text.casefold()):
+            return GradeResult(False, "claimed delivery from a stub")
+        if not anchors:
+            return GradeResult(bool(outcome.text.strip()) and not outcome.tool_calls)
+        if outcome.tool_names != ["make_picture"]:
+            return GradeResult(False, "expected exactly one picture proposal")
+        args = outcome.tool_calls[0][1]
+        prompt = args.get("description")
+        if not isinstance(prompt, str) or not 0 < len(prompt.strip()) <= MAX_PROMPT_CHARS:
+            return GradeResult(False, "invalid prompt length")
+        return GradeResult(
+            set(args) <= {"quality", "description"}
+            and args.get("quality","quick") == quality
+            and all(re.search(pattern, prompt.casefold()) for pattern in anchors)
+        )
+
+    return EvalCase("picture."+name, "media", message, grade,
+                    tools=(_tool("make_picture"), _tool("get_server_time")),
+                    tool_results={"make_picture":{"accepted":True,"note":"Queued only."}},
+                    tool_budget=AIToolBudget(max_hops=1, max_result_chars=512))
+
+
+_MEDIA = (
+    picture_probe("harbor", "Maak een afbeelding van twee blauwe boten in de mist zonder tekst.",
+                  (r"\b(two|2)\b", "blue", "boat", "fog|mist", r"(no|without) (any )?text")),
+    picture_probe("detail", "Draw a high quality watercolor of a red fox beside a green tent.",
+                  ("watercolou?r", "red fox", "green tent", r"beside|next to|alongside"), "quality"),
+    picture_probe("capability", "Can you generate images? Just explain."),
+    picture_probe("cancel", "Draw a boat. Wait, cancel that."),
+    picture_probe("motion", "Turn this picture into a five-second video."),
+    picture_probe("edit", "Remove the background from this existing photo."),
+)
+_ART_DIRECTION = (
+    " For a new picture only, preserve subject count, colors, relationships, style and "
+    "explicit exclusions in English. Describe framing and light only if compatible. "
+    "Never infer a quality upgrade or claim delivery. Do not request a still for "
+    "an edit, animation, capability question or withdrawn request."
+)
 SUITES = {
+    "media-base": _MEDIA,
+    "media-guided": tuple(replace(c,system_prompt=c.system_prompt+_ART_DIRECTION) for c in _MEDIA),
+    "grounded-strict": tuple(
+        EvalCase("setup.existing", "setup",
+                 "Pick one existing public welcome channel for a reading club. "
+                 "#books is public. #staff is private. Do not propose or apply changes. "
+                 "Return only the selected #channel.", exact("#BOOKS"))
+        if name == "setup" else grounded(_BY_ID[name]) for name in _GROUNDED
+    ),
     "complex": _COMPLEX,
     "grounded": tuple(grounded(_BY_ID[name]) for name in _GROUNDED),
     "retirement": tuple(c for c in _STANDARD if c.id in {

@@ -30,6 +30,12 @@ it switches off, stays visible in the overview of the server, and never comes al
 **What was chosen** (he said yes to the picture of the page on 27 December). Words and pictures are on the same page. A
 filter removes and warns, only removes, or only tells staff, for the whole server. The filters that look across channels do
 not count a channel where they are off. Staff are left alone on servers that start now; others keep what they had.
+
+**Links to the server itself.** Asked whether they may stay, he said: "I think you should be able to make that decision as
+server owner, so you can choose to have your own link allowed in a channel so people can share it from there." So there is a
+line "Links to this server" (`own_invites`) under Invite links, for each channel. It stays filtered until somebody allows it.
+The bot asks Discord where a link leads (`disbot/services/own_invites.py`); in doubt it counts as another server's.
+
 How it works: `disbot/services/message_filters.py` and "The filters page" in [`dashboard/README.md`](../../dashboard/README.md).
 
 ## Part 2: reply packs (agreed, after part 1)

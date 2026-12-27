@@ -17,7 +17,7 @@ from tests.evals.paired import Arm, Gate, Reading, blind, preflight, run_live, s
 from tests.evals.paired_cases import SUITES
 from tests.evals.smoke import SMOKE_MATRIX_VERSION
 
-VERSION = "lab-2026-12-27.3"
+VERSION = "lab-2026-12-27.4"
 def candidate(provider, model, effort="default"):
     return Arm(provider, model, lab_ceiling(provider,model,256), effort)
 
@@ -261,6 +261,8 @@ def main(argv):
         raise ValueError("use control,luna with the production classifier cap and timeout")
     if ARMS["astra"].model in {a.model for a in arms}:
         cases = tuple(c for c in cases if c.category in {"creative","btd6","reasoning","setup"})
+    if not cases:
+        raise ValueError("no eligible scenarios for this matrix")
     if not 1 <= args.repeat <= 100:
         raise ValueError("invalid repetitions")
     count, maximum = preflight(cases,arms,args.repeat)

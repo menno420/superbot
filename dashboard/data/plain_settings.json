@@ -17,7 +17,8 @@
   "settings": {
   "enabled": ["Filters on", "The main switch. Each filter below also has its own."],
   "spam_enabled": ["Stop spam", "Removes and warns when someone sends many messages quickly."],
-  "invites_enabled": ["Stop invite links", "Removes and warns for every Discord invite link, to this server too."],
+  "invites_enabled": ["Stop invite links", "Removes and warns for Discord invite links."],
+  "own_invites_enabled": ["Stop links to this server too", "Off lets an invite link to your own server stay."],
   "caps_enabled": ["Stop shouting", "Removes and warns for messages in CAPITALS."],
   "mentions_enabled": ["Stop mass pings", "Removes and warns for messages that mention many people."],
   "cross_channel_spam_enabled": ["Stop spam across channels", "The same person writing in many channels at once."],

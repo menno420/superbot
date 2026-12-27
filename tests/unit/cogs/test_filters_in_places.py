@@ -16,7 +16,7 @@ import pytest
 from cogs.automod import listener
 from cogs.automod_cog import AutomodStage
 from core.runtime import message_pipeline
-from services import command_routing, message_filters, moderation_service
+from services import command_routing, message_filters, moderation_service, own_invites
 from services.automod_config import AutomodPolicy
 
 INVITE = "come here discord.gg/abcdef"
@@ -110,6 +110,31 @@ async def test_a_message_that_can_not_be_removed_is_a_message_like_any_other(mon
     result = await listener.process_message(MagicMock(), _message(INVITE, _channel(100)))
     assert not result.deleted and not result.short_circuit
     moderation_service.warn.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_links_to_this_server_stay_only_where_somebody_allowed_them(
+    monkeypatch, acted, choices
+):
+    _policy(monkeypatch, invites_enabled=True)
+    choices[("channel", 100)] = {"filter:own_invites": False}
+    own_invites.reset_for_tests()
+    bot = MagicMock()
+    leads_to = {"home": 1, "away": 2}
+    bot.fetch_invite = AsyncMock(
+        side_effect=lambda code, **_: SimpleNamespace(guild=SimpleNamespace(id=leads_to[code]))
+    )
+    said = [
+        (100, "come discord.gg/home", 1),
+        (100, "come discord.gg/away", 2),
+        (100, "discord.gg/home and discord.gg/away", 3),
+        (101, "come discord.gg/home", 4),
+    ]
+    for channel, text, number in said:
+        await listener.process_message(bot, _message(text, _channel(channel), number))
+    assert acted == [2, 3, 4]
+    # Asked once per link, and not at all where nobody made a choice.
+    assert [c.args[0] for c in bot.fetch_invite.await_args_list] == ["home", "away"]
 
 
 @pytest.mark.asyncio
