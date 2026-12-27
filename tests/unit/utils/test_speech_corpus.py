@@ -213,7 +213,9 @@ def test_shorthand_is_a_sentence_of_its_own(text, said):
 
 @EVERY
 def test_a_sentence_without_a_word_to_swap_keeps_its_name_and_its_sadness(style):
-    assert "Mark" in rewrite_scored(style, "Mark is here now")[0]
+    # Pig Latin changes the first word too: a name there looks like any other word.
+    text = "Now Mark is here" if style == "piglatin" else "Mark is here now"
+    assert "Mark" in rewrite_scored(style, text)[0]
     sad = "Her funeral is at noon"
     assert rewrite_scored("gangster", sad) == (sad, 0)
 

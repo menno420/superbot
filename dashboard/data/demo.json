@@ -768,7 +768,7 @@
     "visibility_tier": "administrator"
    },
    {
-    "description": "Talk like a pirate, a gangster or in uwu.",
+    "description": "Talk like a pirate, a gangster, in uwu or in Pig Latin.",
     "display_name": "Speech styles",
     "emoji": "🗣️",
     "key": "uwulock",
@@ -3701,7 +3701,7 @@
     "allowed_values": [],
     "capability_required": "uwulock.settings.configure",
     "default": false,
-    "hint": "Lets staff lock a member into a speech style (uwu, pirate or gangster) with /uwulock add: for a set time the bot deletes that member's messages and reposts them in the style, under their name. Off by default; turning it off ends every running lock. The bot needs Manage Messages and Manage Webhooks in the channel.",
+    "hint": "Lets staff lock a member into a speech style (uwu, pirate, gangster or Pig Latin) with /uwulock add: for a set time the bot deletes that member's messages and reposts them in the style, under their name. Off by default; turning it off ends every running lock. The bot needs Manage Messages and Manage Webhooks in the channel.",
     "input_hint": "",
     "name": "enabled",
     "provenance": "default",
@@ -3740,11 +3740,12 @@
     "allowed_values": [
      "uwu",
      "pirate",
-     "gangster"
+     "gangster",
+     "piglatin"
     ],
     "capability_required": "uwulock.settings.configure",
     "default": "uwu",
-    "hint": "How a locked member talks when no style is picked (the member menu, or /uwulock add without a style): uwu (uwu speak), pirate (pirate speak), gangster (gangster slang).",
+    "hint": "How a locked member talks when no style is picked (the member menu, or /uwulock add without a style): uwu (uwu speak), pirate (pirate speak), gangster (gangster slang), piglatin (Pig Latin).",
     "input_hint": "",
     "name": "default_style",
     "provenance": "default",

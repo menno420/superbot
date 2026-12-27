@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T23:25:00Z",
+    "generated_at": "2026-12-27T23:26:13Z",
     "build": {
-      "commit": "b6b9fce79",
-      "subject": "Merge remote-tracking branch 'origin/main' into claude/shared-message-parts",
-      "committed_at": "2026-12-27T23:25:00Z"
+      "commit": "7256efcfe",
+      "subject": "Merge step 1 and main",
+      "committed_at": "2026-12-27T23:26:13Z"
     }
   },
   "counts": {
@@ -620,7 +620,7 @@
     {
       "key": "uwulock",
       "display_name": "Speech styles",
-      "description": "Talk like a pirate, a gangster or in uwu.",
+      "description": "Talk like a pirate, a gangster, in uwu or in Pig Latin.",
       "emoji": "🗣️",
       "category": "utility",
       "tags": [
@@ -629,13 +629,14 @@
         "pirate",
         "gangster",
         "uwu",
+        "piglatin",
         "fun",
         "lock"
       ],
       "section": "members",
       "stage": "",
       "why_trial": "",
-      "words": "pirate gangster uwu funny talk piraat praten",
+      "words": "pirate gangster uwu pig latin piglatin funny talk piraat praten",
       "parts": [],
       "badges": [
         "utility"
@@ -17833,6 +17834,23 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-27",
+      "title": "A new speaking style: Pig Latin",
+      "kind": "feature",
+      "audience": "everyone",
+      "where": [
+        "bot",
+        "website"
+      ],
+      "features": [
+        "uwulock"
+      ],
+      "summary": "Staff can now lock someone into Pig Latin: \"Hello everyone\" becomes \"Ellohay everyoneway\". Try it for yourself with the private preview in !uwulock.",
+      "points": [
+        "Links, names, numbers and words like \"not\" and \"don't\" stay as they are, so people still understand each other."
+      ]
+    },
     {
       "date": "2026-12-27",
       "title": "Clearing old messages finds disguised words too",

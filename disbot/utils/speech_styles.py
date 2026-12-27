@@ -7,7 +7,8 @@ code, mentions, names, numbers and negations as written:
 * ``uwu``      : :mod:`utils.uwuify` (the default);
 * ``pirate``   : :mod:`utils.piratify`, a playful storybook crew;
 * ``gangster`` : :mod:`utils.gangsterify`, a 1930s caper film in plain spelling,
-  never an imitation of a real accent or dialect.
+  never an imitation of a real accent or dialect;
+* ``piglatin`` : :mod:`utils.piglatin`, by a rule instead of a table of words.
 
 Add a style by writing its words and one :class:`SpeechStyle` entry here;
 the setting's choices, the slash option and the relay all read this table.
@@ -19,6 +20,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from utils.gangsterify import gangsterify_scored
+from utils.piglatin import piglatin_scored
 from utils.piratify import piratify_scored
 from utils.speech_engine import DEFAULT_STRENGTH
 from utils.uwuify import uwuify_scored
@@ -53,6 +55,14 @@ STYLES: dict[str, SpeechStyle] = {
         "gangster slang",
         "gangster-locked",
         gangsterify_scored,
+    ),
+    "piglatin": SpeechStyle(
+        "piglatin",
+        "Pig Latin",
+        "🐷",
+        "Pig Latin",
+        "Pig Latin-locked",
+        piglatin_scored,
     ),
 }
 

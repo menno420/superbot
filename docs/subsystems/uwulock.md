@@ -8,7 +8,7 @@
 
 Uwulock is a **timed uwu speech lock**: staff lock a member, and until the lock
 ends every message that member sends is deleted and reposted in the lock's
-**speech style** (uwu, pirate or gangster) under their own name and avatar. The member cannot lift their own lock. When the lock
+**speech style** (uwu, pirate, gangster or Pig Latin) under their own name and avatar. The member cannot lift their own lock. When the lock
 ends the bot posts a recap in the channel where it was added — how long it
 lasted, how many messages were rewritten, and the most unhinged line.
 
@@ -26,7 +26,8 @@ lasted, how many messages were rewritten, and the most unhinged line.
   `get_style`, `find_style`, `rewrite_scored(style, text, strength)`).
   `disbot/utils/speech_engine.py` does the talking for every style: one pass,
   longest phrase first, seeded by the text, no network. The word tables (`Voice`)
-  live in `disbot/utils/piratify.py`, `gangsterify.py` and `uwuify.py`.
+  live in `disbot/utils/piratify.py`, `gangsterify.py` and `uwuify.py`;
+  Pig Latin is a rule (`piglatin.py`).
 - **Relay:** `disbot/cogs/uwulock/relay.py` rewrites, `disbot/services/message_repost.py` reposts (shared) — webhook repost first, delete second;
   if the original can't be deleted or is already gone, the repost is taken back.
 - **Panel:** `disbot/views/uwulock/panel.py` — **Try a style** (private, stores and
@@ -54,7 +55,8 @@ lasted, how many messages were rewritten, and the most unhinged line.
 
 ## Rules & invariants (binding)
 
-- **Styles** — `uwu` (default), `pirate`, `gangster`. Gangster is the
+- **Styles** — `uwu` (default), `pirate`, `gangster`, `piglatin`. Pig Latin changes nearly every word, so it leaves
+  "not", "don't", names and sad news as typed; `light` only takes words of four letters or more. Gangster is the
   1930s-movie-mobster register in plain spelling (slang swaps such as
   money→dough, police→the coppers); it never respells a real accent or dialect.
   A row with an unknown or missing style reads as uwu, so every v1 lock keeps

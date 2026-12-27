@@ -18,7 +18,8 @@ def read_lock_words(words: Iterable[str]) -> tuple[int | None, str | None]:
     """
     minutes: int | None = None
     style: str | None = None
-    for word in words:
+    typed = re.sub(r"\bpig[\s-]+latin\b", "piglatin", " ".join(words), flags=re.I)
+    for word in typed.split():
         length = re.fullmatch(r"([0-9]{1,6})(m|min|mins|h)?", word.lower())
         if length is not None:
             if minutes is not None:

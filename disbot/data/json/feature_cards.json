@@ -276,9 +276,9 @@
    "emoji": "🗣️",
    "section": "members",
    "stage": "unsigned",
-   "text": "Talk like a pirate, a gangster or in uwu.",
+   "text": "Talk like a pirate, a gangster, in uwu or in Pig Latin.",
    "start": "!uwulock",
-   "words": "pirate gangster uwu funny talk piraat praten"
+   "words": "pirate gangster uwu pig latin piglatin funny talk piraat praten"
   },
   "swearjar": {
    "name": "Swear jar",

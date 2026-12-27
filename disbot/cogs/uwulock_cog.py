@@ -9,8 +9,8 @@ it lasted, how many messages were rewritten, and the most unhinged line.
 Commands (Manage Messages, or the bot owner):
 
   - ``/uwulock add <member> [minutes] [style]`` ·
-    ``!uwulock add @member [minutes] [style]`` — style is uwu, pirate or
-    gangster (``utils/speech_styles.py``); the server's default otherwise
+    ``!uwulock add @member [minutes] [style]`` — style is uwu, pirate,
+    gangster or piglatin (``utils/speech_styles.py``); the server's default otherwise
   - ``/uwulock remove <member>``        · ``!uwulock remove @member``
   - ``/uwulock list`` · ``!uwulock`` / ``!speech``: the panel, where any member
     can privately try a style (``views/uwulock/panel.py``)

@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T23:25:00Z",
+    "generated_at": "2026-12-27T23:26:13Z",
     "build": {
-      "commit": "b6b9fce79",
-      "subject": "Merge remote-tracking branch 'origin/main' into claude/shared-message-parts",
-      "committed_at": "2026-12-27T23:25:00Z"
+      "commit": "7256efcfe",
+      "subject": "Merge step 1 and main",
+      "committed_at": "2026-12-27T23:26:13Z"
     },
     "schema_version": 1
   },
@@ -71,6 +71,14 @@
       "title": "2026-12-27 - Keep the audience across Help and game panels",
       "status": "complete",
       "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-27-pig-latin.md",
+      "date": "2026-12-27",
+      "title": "2026-12-27 — Message rules, step 2: Pig Latin",
+      "status": "complete",
+      "run_type": "",
       "self_initiated": false
     },
     {
@@ -480,14 +488,6 @@
       "status": "complete",
       "run_type": "manual",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-action-guidance.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Action guidance",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
     }
   ],
   "ideas": {
@@ -526,6 +526,12 @@
     ]
   },
   "bot_changelog": [
+    {
+      "date": "2026-12-27",
+      "kind": "feature",
+      "summary": "Staff can now lock someone into Pig Latin: \"Hello everyone\" becomes \"Ellohay everyoneway\". Try it for yourself with the private preview in !uwulock.",
+      "title": "A new speaking style: Pig Latin"
+    },
     {
       "date": "2026-12-27",
       "kind": "improvement",
@@ -1020,20 +1026,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-21-live-test-3-configuration",
-      "date": "2026-12-21",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "runtime bugfix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-22-timed-access-transcript-none",
       "date": "2026-12-22",
@@ -3784,6 +3776,20 @@
       "model": "opus-5.6",
       "effort": "low",
       "task_class": "refactor",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-27-pig-latin",
+      "date": "2026-12-27",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,

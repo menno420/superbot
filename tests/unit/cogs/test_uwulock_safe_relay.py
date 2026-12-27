@@ -124,6 +124,9 @@ def test_a_forwarded_message_is_left_alone():
         (("10m",), (10, None)),
         (("2h", "uwu"), (120, "uwu")),
         (("10", "minutes", "gangster"), (10, "gangster")),
+        (("10", "pig", "latin"), (10, "piglatin")),
+        (("Pig-Latin", "10"), (10, "piglatin")),
+        (("piglatin",), (None, "piglatin")),
     ],
 )
 def test_length_and_style_in_any_order(words, read):
@@ -227,6 +230,7 @@ async def test_trying_a_style_is_private_and_locks_nothing():
         "UwU",
         "Pirate",
         "Gangster",
+        "Pig Latin",
     ]
     modal = TryModal("light")
     modal.text._value = "Hello my friend"
@@ -237,9 +241,9 @@ async def test_trying_a_style_is_private_and_locks_nothing():
     assert uwulock_service._active == {}
 
 
-def test_try_shows_three_different_results_and_fits():
+def test_try_shows_a_different_result_for_each_style_and_fits():
     embed = build_try_embed(SAMPLE, "standard")
-    assert len({f.value for f in embed.fields}) == 3
+    assert len({f.value for f in embed.fields}) == 4
     assert len(build_try_embed("very lovely " * 25, "strong")) < 6000
 
 

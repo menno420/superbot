@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T23:25:00Z",
+    "generated_at": "2026-12-27T23:26:13Z",
     "build": {
-      "commit": "b6b9fce79",
-      "subject": "Merge remote-tracking branch 'origin/main' into claude/shared-message-parts",
-      "committed_at": "2026-12-27T23:25:00Z"
+      "commit": "7256efcfe",
+      "subject": "Merge step 1 and main",
+      "committed_at": "2026-12-27T23:26:13Z"
     },
     "schema_version": 1,
     "counts": {
@@ -22,7 +22,7 @@
       "typed_settings": 144,
       "visible_subsystems": 48,
       "synonyms": 90,
-      "bot_changelog": 82
+      "bot_changelog": 83
     }
   },
   "catalogue": [
@@ -910,6 +910,7 @@
         "pirate",
         "gangster",
         "uwu",
+        "piglatin",
         "fun",
         "lock"
       ],
@@ -926,11 +927,11 @@
       ],
       "display_name": "Speech styles",
       "emoji": "🗣️",
-      "description": "Talk like a pirate, a gangster or in uwu.",
+      "description": "Talk like a pirate, a gangster, in uwu or in Pig Latin.",
       "section": "members",
       "stage": "unsigned",
       "why_trial": "",
-      "words": "pirate gangster uwu funny talk piraat praten",
+      "words": "pirate gangster uwu pig latin piglatin funny talk piraat praten",
       "parts": []
     },
     {
@@ -4041,6 +4042,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-27-pig-latin.md",
+      "date": "2026-12-27",
+      "title": "2026-12-27 — Message rules, step 2: Pig Latin",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-27-own-invite-links.md",
       "date": "2026-12-27",
       "title": "2026-12-27 — Automatic filters: links to the server itself",
@@ -4447,17 +4456,26 @@
       "status": "complete",
       "run_type": "manual",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-action-guidance.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Action guidance",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-27",
+      "title": "A new speaking style: Pig Latin",
+      "kind": "feature",
+      "audience": "everyone",
+      "where": [
+        "bot",
+        "website"
+      ],
+      "features": [
+        "uwulock"
+      ],
+      "summary": "Staff can now lock someone into Pig Latin: \"Hello everyone\" becomes \"Ellohay everyoneway\". Try it for yourself with the private preview in !uwulock.",
+      "points": [
+        "Links, names, numbers and words like \"not\" and \"don't\" stay as they are, so people still understand each other."
+      ]
+    },
     {
       "date": "2026-12-27",
       "title": "Clearing old messages finds disguised words too",
@@ -5686,20 +5704,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-21-live-test-3-configuration",
-      "date": "2026-12-21",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "runtime bugfix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-22-timed-access-transcript-none",
       "date": "2026-12-22",
@@ -8450,6 +8454,20 @@
       "model": "opus-5.6",
       "effort": "low",
       "task_class": "refactor",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-27-pig-latin",
+      "date": "2026-12-27",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,
@@ -17963,7 +17981,7 @@
           "constant": "UWULOCK_ENABLED",
           "key": "uwulock_enabled",
           "type": "bool",
-          "hint": "Lets staff lock a member into a speech style (uwu, pirate or gangster) with /uwulock add: for a set time the bot deletes that member's messages and reposts them in the style, under their name. Off by default; turning it off ends every running lock. The bot needs Manage Messages and Manage Webhooks in the channel.",
+          "hint": "Lets staff lock a member into a speech style (uwu, pirate, gangster or Pig Latin) with /uwulock add: for a set time the bot deletes that member's messages and reposts them in the style, under their name. Off by default; turning it off ends every running lock. The bot needs Manage Messages and Manage Webhooks in the channel.",
           "allowed_values": [],
           "default": false
         },

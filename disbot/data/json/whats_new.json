@@ -2,6 +2,23 @@
   "news": [
     {
       "date": "2026-12-27",
+      "title": "A new speaking style: Pig Latin",
+      "kind": "feature",
+      "audience": "everyone",
+      "where": [
+        "bot",
+        "website"
+      ],
+      "features": [
+        "uwulock"
+      ],
+      "summary": "Staff can now lock someone into Pig Latin: \"Hello everyone\" becomes \"Ellohay everyoneway\". Try it for yourself with the private preview in !uwulock.",
+      "points": [
+        "Links, names, numbers and words like \"not\" and \"don't\" stay as they are, so people still understand each other."
+      ]
+    },
+    {
+      "date": "2026-12-27",
       "title": "Clearing old messages finds disguised words too",
       "kind": "improvement",
       "audience": "staff",
@@ -909,23 +926,6 @@
         "ai"
       ],
       "summary": "Press Reply on an answer and ask further, like \"and for the ninja?\". The bot now sees which message you mean, and remembers its own ready-made answers too.",
-      "points": []
-    },
-    {
-      "date": "2026-12-23",
-      "title": "More is ready from the start",
-      "kind": "improvement",
-      "audience": "staff",
-      "where": [
-        "bot"
-      ],
-      "features": [
-        "welcome",
-        "proof_channel",
-        "counters",
-        "logging"
-      ],
-      "summary": "Greetings, giveaways and member counts no longer have to be switched on first. In a server the bot joins from now on, goodbyes and logs are ready too. Nothing is posted until you have picked a channel. Spam filters and AI answers stay off until you switch them on.",
       "points": []
     }
   ]
