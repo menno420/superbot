@@ -39,6 +39,23 @@ identifiers, balances, private prompts, credentials, trial bytes and blind keys 
 | Anthropic | In Claude Platform check the API organization, workspace, API usage, billing, limits and model availability. | Verify the workspace associated with the worker credential. A Claude chat subscription or local Claude Code login does not demonstrate bot credit. Review the [provider rates](https://platform.claude.com/docs/en/about-claude/pricing) and actual cache tiers. |
 | Cloudflare | In the correct account check Workers AI usage, current plan and remaining UTC-day allocation across projects. Compare [image rules](ai-image-generation.md) and [usage](usage-meter.md). | The renderer uses scoped Cloudflare credentials. OpenAI moderation is a separate dependency. Review member, guild, source, daily and monthly limits before changing any allowance. No automatic top-up, fallback purchase or quota workaround. |
 
+### Privacy and evaluation access
+
+- Verify the member's own private controls under My SuperBot → Privacy & Data
+  in the correct server. Reopen after saving and check another account cannot
+  act for them. The answer-level control belongs to the candidate below.
+  A public mention is visible even if preferences are private.
+- For setup, separate permission to configure the server, preview of eligible
+  public structure, consent at submission and confirmation of each change.
+  Recheck revocation before dispatch. The [gateway](../../disbot/core/runtime/ai/gateway.py)
+  can refuse setup without current consent. Provider sharing is a separate decision.
+- For AI Lab compare the existing harness and workflow at the same commit.
+  Record Python, isolated database, outbound access and provider project separately.
+  Run synthetic offline cases without production credentials. An authenticated
+  browser does not give a CLI, GitHub runner or Railway worker the same access.
+  On failure identify the layer (tool absent, login, wrong project, DNS, scope,
+  quota or model permission). Report sanitized status only. Stop before a paid probe.
+
 ### Access differs by session
 
 - **Codex / ChatGPT Work.** This review used GitHub for reads, guarded branch
@@ -82,7 +99,13 @@ must terminate that path. Keep deterministic answers local.
 `439d8179ba4ba6955a1db5195fd556ab0a8d9db1` integrated #2733–2735 and #2741.
 Do not merge the source drafts separately. [CI](https://github.com/menno420/superbot/actions/runs/52155963703)
 reported 18,815 passed, 237 skipped, two expected failures and 71 PostgreSQL
-checks. #2743 landed afterwards. Reconcile current main, preserve every telemetry
+checks. #2743 and #2744 landed afterwards. **Migration collision:** this draft's
+funding SQL and the merged filter settings both use 138. History uses 139 and its merged repair uses 140 (#2747).
+The [loader](../../disbot/utils/db/migrations.py) rejects duplicate versions.
+Keep applied versions intact. Renumber only the unpublished funding migration
+after checking latest main and parallel PRs. Update tests, both candidate guides
+and rollback references. Exercise a clean database and an upgrade from deployed
+history, including repeat startup. Reconcile current main, preserve every telemetry
 row, regenerate setting names and environment references, and retest navigation
 before relying on the earlier green run.
 
@@ -100,7 +123,7 @@ before relying on the earlier green run.
   `@SuperBot [ai:low] What is XP?` is visible in chat and lasts one answer.
   Dedicated safety, setup, adventure and media policies remain distinct.
 - **Funding.** Read the draft's `docs/operations/ai-answer-levels.md` before
-  migration 138. Either funding period variable, even blank, gates both text
+  the funding migration (138 in the historical draft only). Either funding period variable, even blank, gates both text
   adapters across the worker. Unsupported media or model pricing may deny.
   Preserve uncertain holds until receipts reconcile. Never release by age.
   The guild list cannot isolate adapter changes or ordinary OpenAI defaults.
