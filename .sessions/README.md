@@ -100,9 +100,7 @@ work. The **dashboard updates feed badges any log whose `⚑ Self-initiated` lin
 (`scripts/export_dashboard_data.py` → `/updates`), so the owner can see, filter, and review
 unprompted work on the website — that filterable surface is the point of the line.
 
-The `⚑ Owner manual steps` line is **not** for "deploy the fix" — **a merge to `main` auto-deploys
-to Railway** (~CI build time; a failing build never deploys; the old container stays up until the
-new one connects — see [`operations/production-deployment.md`](../docs/operations/production-deployment.md)).
+Use `⚑ Owner manual steps` for actual outstanding actions. Check [service watch paths and deployment results](../docs/operations/production-deployment.md) before assigning a deploy step. Record skipped builds separately from successful replacements.
 A real manual step is an *off-repo owner action*: re-paste a routine prompt to the console, set a
 Railway env var, run a Discord `!command` in a guild, or make a product/abuse decision.
 

@@ -46,7 +46,7 @@ the exact append point the split removed.
    a single bullet line in the format:
    `` - `branch` · **scope** — detail · `path` `path` · date · PR/status ``
    (One claim per file. The branch backtick + path backticks are what `check_lane_overlap.py`
-   parses, so keep them.)
+   expects, so keep them. Read the raw file too, since an unfamiliar prefix such as `codex/` can lose attribution.)
 3. **At session close**, **delete your own claim file**. The durable record is the PR + the living
    ledger (`docs/current-state.md`) — there is no "recently cleared" list to maintain.
 

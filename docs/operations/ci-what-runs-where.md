@@ -8,6 +8,40 @@
 > [`../archive/planning/ci-setup-redesign-2026-07-05.md`](../archive/planning/ci-setup-redesign-2026-07-05.md), not yet
 > applied.
 
+## December check before opening a PR
+
+Read [Code Quality](../../.github/workflows/code-quality.yml) for the current jobs.
+A Markdown change or a file under `docs/` can take the fast path. Adding the
+required session row to `telemetry/model-usage.jsonl` selects the full Python
+path. Keep the row. The PostgreSQL job, CodeQL and service deployment watches
+have their own conditions. Check the actual run for the final commit. A skipped
+test is not a pass. Check [service paths](production-deployment.md) independently.
+
+- A new card needs a unique slug and its own row. Preserve all independent
+  entries on conflict. Parse every line, then count the new slug once.
+  [Rebuild generated files](generated-data-merge-recipe.md) from reconciled sources.
+- Check every branch touching migrations, including drafts. Compare the number
+  against current main even when a checker lacks a base. Preserve applied SQL.
+- [Auto-merge](../../.github/workflows/auto-merge-enabler.yml) targets eligible
+  `claude/*` PRs. Verify eligibility, holds, reviews and final checks for other
+  branches before an authorized direct merge. An older success on another head
+  has no bearing on the current diff.
+- [Reconciliation](../../.github/workflows/reconciliation-trigger.yml) can open a
+  deduplicated issue. It cannot certify execution. If the checker prints
+  `latest #None`, recover full history and compare merge dates, including lower
+  PR numbers merged late. The August issue author proves only the August event.
+
+**Proposals for discussion.** Give the cadence checker a distinct unknown result
+and teach its caller to distinguish it from due before changing either. Test
+missing history, missing marker, shallow and squash histories, a band crossing
+and repeated pushes with an open issue. Benchmark a telemetry-only fast path
+against full CI on one valid append, duplicate/malformed rows, mixed runtime
+changes and export drift. Keep current enforcement until false skips are ruled out.
+Consider scanning Codex claims alongside the two current remote prefixes with
+collision fixtures. Do not assume a hook ran on a connector host.
+
+The detailed inventory below is a July snapshot.
+
 ## Why this doc exists
 
 Nothing else enumerates *trigger → run-context → class → merge-gating* in one place. Before this map,

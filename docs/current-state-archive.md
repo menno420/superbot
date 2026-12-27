@@ -4,6 +4,26 @@
 > Merged-PR notes, newest-first, trimmed out of the live ledger to keep it lean.
 > **Source code and merged PRs win over anything here.** Start at [`current-state.md`](current-state.md).
 
+## Catch-up through 27 December 2026
+
+GitHub merge dates from 10 August onward, excluding the previous ledger through #2393.
+These groups identify merged changes. They do not certify every deployment or journey.
+
+- #2741–#2751 · staff and channel filters, History and its repair, public/private navigation,
+  operator and startup documentation, matcher and repost consolidation, Pig Latin.
+- #2714–#2723, #2725–#2726, #2728, #2730–#2732, #2736–#2739 · website and AI plans,
+  setup consent and returning-server safety, temporary roles, filtering and dashboard access.
+- #2660–#2712 · delegated permission checks, recovery, discovery, visual setup,
+  portraits, awareness, administrator and ordinary-member acceptance work.
+- #2606–#2659 · member privacy, profiles, invitations, direct counters, giveaways,
+  character entry, channels, scheduled posts, Bloons and acceptance records.
+- #2550–#2605 · quiz, ranks, adventure, shared combat, images, storyteller,
+  monitoring, dependencies and usage.
+- #2470–#2549 · resumed product work, Bloons data, AI routing, counting, access,
+  setup, roles, tickets, speech, dashboard, website, events and command discovery.
+- #2395–#2396, #2403, #2405–#2446 and #2450 · August reconciliation, kit,
+  42 dashboard refreshes and retirement of schedules. December work resumed after this interval.
+
 ## The whole page as it was until 2026-12-24
 
 > Moved here unchanged when `current-state.md` became one page. Do not work from it.
