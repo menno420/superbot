@@ -67,7 +67,7 @@ FILTERS: tuple[Filter, ...] = (
         "invites_enabled",
         "🔗",
         "Invite links",
-        "Links to other Discord servers.",
+        "Every Discord invite link, to this server too.",
         "automod.invite_link",
     ),
     Filter(
@@ -120,7 +120,8 @@ FILTERS: tuple[Filter, ...] = (
         "caps_enabled",
         "🔠",
         "Caps",
-        "{caps_percent}% or more of a message in CAPITALS.",
+        "{caps_percent}% or more of a message in CAPITALS. "
+        "Messages with fewer than 10 letters never count.",
         "automod.caps",
         ("caps_percent",),
     ),

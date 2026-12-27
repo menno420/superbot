@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T13:24:42Z",
+    "generated_at": "2026-12-27T15:03:53Z",
     "build": {
-      "commit": "1758a5127",
-      "subject": "Plan task-based GPT routing, model retirement and a shared AI spending reserve (#2730)",
-      "committed_at": "2026-12-27T13:24:42Z"
+      "commit": "38665bb40",
+      "subject": "Close the session card with what the owner's try showed",
+      "committed_at": "2026-12-27T15:03:53Z"
     },
     "schema_version": 1
   },
@@ -53,6 +53,14 @@
       "file": "2026-12-27-filters-live-test.md",
       "date": "2026-12-27",
       "title": "2026-12-27 — Automatic filters: what the live test found",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-27-filters-fine-tune.md",
+      "date": "2026-12-27",
+      "title": "2026-12-27 — Automatic filters: the page says what the filters do",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -480,14 +488,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-posts-clock.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 — Posts on a schedule, part 1a: a clock that never sends twice",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "ideas": {
@@ -526,6 +526,18 @@
     ]
   },
   "bot_changelog": [
+    {
+      "date": "2026-12-27",
+      "kind": "improvement",
+      "summary": "For one channel or category, the filter buttons now say what happens to the messages: Filter, Allow or Same as server. \"On\" was easy to read as \"links are allowed\", while it meant that the filter was on. !automod uses the same words. Only the words changed; every choice you made stays.",
+      "title": "Filter or allow, instead of on or off"
+    },
+    {
+      "date": "2026-12-27",
+      "kind": "fix",
+      "summary": "When the bot was not allowed to remove a message, the member still got a warning, and three warnings give a timeout. Now nobody is warned for a message that stays. The filters page is also more exact: every Discord invite link counts, also one to your own server; messages with fewer than 10 letters never count as caps; and the seconds under Spam count for two other filters too.",
+      "title": "No warning for a message that is still there"
+    },
     {
       "date": "2026-12-27",
       "kind": "fix",
@@ -960,20 +972,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-21-reaction-roles-entry",
-      "date": "2026-12-21",
-      "model": "opus-5",
-      "effort": "high",
-      "task_class": "runtime bugfix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-21-tickets-imagemod-activation",
       "date": "2026-12-21",
@@ -3755,6 +3753,20 @@
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-27-filters-fine-tune",
+      "date": "2026-12-27",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
         "checker_findings": null,
         "merged_pr": null,
         "reverted_within_window": null

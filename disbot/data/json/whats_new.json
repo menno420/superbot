@@ -2,6 +2,39 @@
   "news": [
     {
       "date": "2026-12-27",
+      "title": "Filter or allow, instead of on or off",
+      "kind": "improvement",
+      "audience": "staff",
+      "where": [
+        "bot",
+        "website"
+      ],
+      "features": [
+        "automod",
+        "image_moderation",
+        "cleanup"
+      ],
+      "summary": "For one channel or category, the filter buttons now say what happens to the messages: Filter, Allow or Same as server. \"On\" was easy to read as \"links are allowed\", while it meant that the filter was on. !automod uses the same words. Only the words changed; every choice you made stays.",
+      "points": []
+    },
+    {
+      "date": "2026-12-27",
+      "title": "No warning for a message that is still there",
+      "kind": "fix",
+      "audience": "staff",
+      "where": [
+        "bot",
+        "website"
+      ],
+      "features": [
+        "automod",
+        "image_moderation"
+      ],
+      "summary": "When the bot was not allowed to remove a message, the member still got a warning, and three warnings give a timeout. Now nobody is warned for a message that stays. The filters page is also more exact: every Discord invite link counts, also one to your own server; messages with fewer than 10 letters never count as caps; and the seconds under Spam count for two other filters too.",
+      "points": []
+    },
+    {
+      "date": "2026-12-27",
       "title": "Quick messages in one channel are no longer \"spam across channels\"",
       "kind": "fix",
       "audience": "staff",
@@ -854,34 +887,6 @@
         "help"
       ],
       "summary": "Private pages stop working after a few minutes but kept their buttons, and pressing one only gave \"interaction failed\". The bot now says the page has expired and removes the dead buttons. Game hubs, the starboard page and duels also answer a press sooner.",
-      "points": []
-    },
-    {
-      "date": "2026-12-22",
-      "title": "A rank picture you can read",
-      "kind": "improvement",
-      "audience": "everyone",
-      "where": [
-        "bot"
-      ],
-      "features": [
-        "xp"
-      ],
-      "summary": "!rank now shows large numbers in the picture, and no longer repeats all of them above it.",
-      "points": []
-    },
-    {
-      "date": "2026-12-22",
-      "title": "Light speech styles show too",
-      "kind": "improvement",
-      "audience": "everyone",
-      "where": [
-        "bot"
-      ],
-      "features": [
-        "uwulock"
-      ],
-      "summary": "At Light, Pirate, Gangster and UwU left most sentences as typed. They now add a fitting opening or closing line and leave your own words easy to read.",
       "points": []
     }
   ]

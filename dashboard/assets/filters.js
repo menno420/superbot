@@ -65,9 +65,9 @@ if (typeof document !== "undefined") (() => {
     return { off: [...has(false), ...skipped], on: has(true), skipped };
   };
   const names = (list) => list.map((f) => f.name).join(", ");
-  const inWords = (d) => [d.off.length && `Off: ${names(d.off)}`, d.on.length && `On: ${names(d.on)}`].filter(Boolean).join(" · ");
+  const inWords = (d) => [d.off.length && `Allowed: ${names(d.off)}`, d.on.length && `Filtered: ${names(d.on)}`].filter(Boolean).join(" · ");
   const inShort = (d) => {
-    const parts = [...d.off.map((f) => `${f.name} off`), ...d.on.map((f) => `${f.name} on`)];
+    const parts = [...d.off.map((f) => `${f.name} allowed`), ...d.on.map((f) => `${f.name} filtered`)];
     return parts.length > 2 ? `${parts[0]} and ${parts.length - 1} more` : parts.join(", ");
   };
   const say = (ok, text) => {
@@ -132,16 +132,16 @@ if (typeof document !== "undefined") (() => {
 
   const DOES = { warn: "Remove and warn", remove: "Remove only", staff: "Only tell staff" };
   const NUMBERS = {
-    spam_count: ["How many messages", 2, 50], spam_window_seconds: ["Within how many seconds", 1, 120],
+    spam_count: ["How many messages", 2, 50], spam_window_seconds: ["Within how many seconds", 1, 120, "Also counts for repeated messages and spam across channels."],
     duplicate_count: ["How many times the same", 2, 50], cross_channel_spam_count: ["How many messages", 2, 50],
     mentions_count: ["How many mentions", 2, 50], caps_percent: ["Percent in capitals", 1, 100],
   };
   const KINDS = { sexual_enabled: "Sexual", violence_enabled: "Violent", hate_enabled: "Hateful", harassment_enabled: "Bullying" };
   const opened = new Set(); // which "Change" parts stay open while drawing again
 
-  const number = (feature, name, value, [words, min, max], change) => {
+  const number = (feature, name, value, [words, min, max, note], change) => {
     const input = h("input", { type: "number", inputmode: "numeric", min, max, value, class: `${field} w-24`, "aria-label": words });
-    return h("form", { class: "flex flex-wrap items-center gap-2 text-sm", novalidate: true, onsubmit: (e) => { e.preventDefault(); set(feature, name, input.value, () => change(Number(input.value))); } }, h("span", { class: "min-w-0 flex-1 basis-40" }, words, h("span", { class: "block text-xs text-slate-400" }, `From ${min} to ${max}.`)), input, h("button", { type: "submit", class: quiet }, "Save"));
+    return h("form", { class: "flex flex-wrap items-center gap-2 text-sm", novalidate: true, onsubmit: (e) => { e.preventDefault(); set(feature, name, input.value, () => change(Number(input.value))); } }, h("span", { class: "min-w-0 flex-1 basis-40" }, words, h("span", { class: "block text-xs text-slate-400" }, `From ${min} to ${max}.${note ? ` ${note}` : ""}`)), input, h("button", { type: "submit", class: quiet }, "Save"));
   };
   /** On a phone the switch stands next to the name, on a wide screen last. */
   const side = (el) => { el.classList.add("md:order-1"); return el; };
@@ -182,7 +182,8 @@ if (typeof document !== "undefined") (() => {
       text(label(f), about(f)),
       side(toggle(f.on, f.name, (on) => set(f.feature, f.setting, on, () => (f.on = on)))),
       f.on && does(f),
-      Object.keys(f.numbers).length > 0 && more(f.key, "Change the numbers", ...Object.entries(f.numbers).map(([name, value]) => number(f.feature, name, value, NUMBERS[name], (v) => (f.numbers[name] = v)))),
+      Object.keys(f.numbers).length > 0 && more(f.key, "Change the numbers", ...Object.entries(f.numbers).map(([name, value]) => number(f.feature, name, value, NUMBERS[name], (v) => (f.numbers[name] = v))),
+        f.about.includes("{spam_window_seconds}") && !("spam_window_seconds" in f.numbers) && h("p", { class: "text-xs text-slate-400" }, "The seconds are shared. You change them under Spam.")),
     )));
     if (!data.main) list.classList.add("rests");
     out.push(list);
@@ -223,11 +224,12 @@ if (typeof document !== "undefined") (() => {
 
   /* ── one channel or category ─────────────────────────────── */
   const above = () => (open.dataset.category ? "category" : "server");
+  // For one place the words are about the messages, not the filter: "On" was read as "links are allowed".
   const why = (state, mine) => {
-    const word = state.on ? "On" : "Off";
-    if (state.source === "main") return `Off, because message filters are off for the whole server.${mine && state.chosen ? " Your choice waits." : ""}`;
+    const word = state.on ? "Filtered" : "Allowed";
+    if (state.source === "main") return `Allowed, because message filters are off for the whole server.${mine && state.chosen ? " Your choice waits." : ""}`;
     if (state.source === "server") return `${word}, like the server`;
-    if (state.source === "skipped") return "Off: all message filters skip this channel";
+    if (state.source === "skipped") return "Allowed: all message filters skip this channel";
     if (state.source === "category") return isCategory() ? `${word}: chosen for this category` : `${word}, from the category ${open.dataset.categoryName}`;
     return `${word}: chosen for this channel`;
   };
@@ -239,7 +241,7 @@ if (typeof document !== "undefined") (() => {
     const out = [];
     if (isCategory()) out.push(h("p", { class: "mb-3 text-sm text-slate-300" }, `This counts for its ${open.dataset.count} channels, unless one has its own choice.`));
     if ("stuck" in open.dataset) out.push(notice(h("span", {}, h("strong", {}, "The bot can not remove messages here. "), "Give it Manage Messages in this channel, in Discord.")));
-    if (d.off.length) out.push(notice(h("span", { class: "min-w-0 flex-1 basis-56" }, h("strong", {}, `Off here: ${d.off.map((f, n) => (n ? lower(f.name) : f.name)).join(", ")}. `), `These messages stay in ${isCategory() ? "this category" : "this channel"}. Everything else follows ${d.on.length ? "your choices below" : `the ${above()}`}.`)));
+    if (d.off.length) out.push(notice(h("span", { class: "min-w-0 flex-1 basis-56" }, h("strong", {}, `Allowed here: ${d.off.map((f, n) => (n ? lower(f.name) : f.name)).join(", ")}. `), `These messages stay in ${isCategory() ? "this category" : "this channel"}. Everything else follows ${d.on.length ? "your choices below" : `the ${above()}`}.`)));
     const pictures = filter("pictures");
     const section = (name, list) => {
       out.push(heading(name));
@@ -249,7 +251,7 @@ if (typeof document !== "undefined") (() => {
         const b = (value, words) => h("button", { type: "button", "data-choose": value, "aria-pressed": String(chosen === value), onclick: () => chosen !== value && choose(place, { [f.key]: { on: true, off: false, same: null }[value] }) }, words);
         const waits = f.key === "words" && state.on && !data.words.length ? " The list of words is still empty." : "";
         const mine = own[f.key] !== undefined || ["skipped", "main"].includes(state.source);
-        return row(text(label(f), `${why(state, own[f.key] !== undefined).replace(/\.$/, "")}. ${about(f)}${waits}`, mine), h("div", { class: "choice", role: "group", "aria-label": f.name }, b("on", "On"), b("off", "Off"), b("same", `Same as ${above()}`)));
+        return row(text(label(f), `${why(state, own[f.key] !== undefined).replace(/\.$/, "")}. ${about(f)}${waits}`, mine), h("div", { class: "choice", role: "group", "aria-label": f.name }, b("on", "Filter"), b("off", "Allow"), b("same", `Same as ${above()}`)));
       })));
     };
     section("Message filters", data.filters.filter((f) => f.feature === "automod"));

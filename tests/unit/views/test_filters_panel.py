@@ -62,17 +62,17 @@ async def test_the_server_page_names_every_exception(panel):
     assert "🟢 🔗 **Invite links** · removes and warns" in embed.description
     assert "the list is still empty" in embed.description
     different = embed.fields[0].value.splitlines()
-    assert different[0] == "<#5> off: Invite links"
-    assert different[1].startswith("<#6> off: Invite links, Spam")
-    assert different[2] == "📁 Games on: Spam"
+    assert different[0] == "<#5> allowed: Invite links"
+    assert different[1].startswith("<#6> allowed: Invite links, Spam")
+    assert different[2] == "📁 Games filtered: Spam"
 
 
 @pytest.mark.parametrize(
     ("place", "line"),
     [
-        (5, "Off: chosen here"),
-        (6, "Off: all message filters skip this channel"),
-        (7, "On, like the server"),
+        (5, "Allowed: chosen here"),
+        (6, "Allowed: all message filters skip this channel"),
+        (7, "Filtered, like the server"),
     ],
 )
 async def test_a_place_says_whose_choice_it_is(panel, place, line):
@@ -83,7 +83,7 @@ async def test_a_place_says_whose_choice_it_is(panel, place, line):
 
 async def test_a_channel_follows_its_category(panel):
     panel.place = panel.guild.get_channel(7)
-    assert "🟢 💬 **Spam**\n-# On, from its category" in panel.build_embed().description
+    assert "🟢 💬 **Spam**\n-# Filtered, from its category" in panel.build_embed().description
 
 
 async def test_nothing_looks_on_while_the_main_switch_is_off(panel):
@@ -128,13 +128,27 @@ def saves(monkeypatch):
 async def test_a_press_changes_one_filter_in_one_place(panel, saves):
     panel.place, panel.picked = panel.guild.get_channel(5), "invites"
     panel._draw()
-    assert _button(panel, "off").disabled  # it is off here already
+    assert _button(panel, "allow").disabled  # they are allowed here already
     await _button(panel, "same as server").callback(_click())
     assert saves.await_args.kwargs == {
         "scope_type": "channel",
         "scope_id": 5,
         "choices": {"invites": None},
     }
+
+
+async def test_a_place_speaks_about_the_messages_and_the_server_about_the_filter(panel):
+    """The owner pressed "On" for a channel because he thought that it allowed links."""
+
+    def words():
+        return [str(b.label) for b in panel.children if isinstance(b, filters_panel._ChooseButton)]
+
+    panel.picked = "invites"
+    panel._draw()
+    assert words() == ["Invite links: on", "Invite links: off"]
+    panel.place = panel.guild.get_channel(5)
+    panel._draw()
+    assert words() == ["Invite links: filter", "Invite links: allow", "Invite links: same as server"]
 
 
 async def test_somebody_without_rights_changes_nothing(panel, saves):
@@ -150,7 +164,7 @@ async def test_a_deleted_channel_is_said_not_saved(panel, saves):
     gone = _channel(77, "gone")
     panel.place, panel.picked = gone, "invites"
     panel._draw()
-    await _button(panel, ": off").callback(_click())
+    await _button(panel, ": allow").callback(_click())
     saves.assert_not_awaited()
     assert "no longer there" in panel.build_embed().description
 
