@@ -1,16 +1,16 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T23:26:13Z",
+    "generated_at": "2026-12-28T00:25:51Z",
     "build": {
-      "commit": "7256efcfe",
-      "subject": "Merge step 1 and main",
-      "committed_at": "2026-12-27T23:26:13Z"
+      "commit": "b5527e9",
+      "subject": "Merge pull request #2754 from menno420/codex/docs-band-dec28",
+      "committed_at": "2026-12-28T00:25:51Z"
     },
     "schema_version": 1,
     "counts": {
       "functions": 48,
       "ideas": 258,
-      "bugs": 39,
+      "bugs": 43,
       "reviews": 0,
       "reviews_open": 0,
       "updates": 60,
@@ -2815,7 +2815,7 @@
     {
       "file": "recently-shipped-auto-trim-helper-2026-06-20.md",
       "title": "Idea — a stdlib actuator for the Recently-shipped trim-to-archive step",
-      "status": "ideas",
+      "status": "historical",
       "date": "2026-06-20",
       "summary": "Every Q-0107 reconciliation pass ends with the same **mechanical, drift-prone** chore: the",
       "subsystems": []
@@ -2849,7 +2849,7 @@
     {
       "file": "band-pr-merge-status-helper-2026-06-19.md",
       "title": "Reconciliation helper: classify a band's PRs as merged / closed-unmerged / open",
-      "status": "ideas",
+      "status": "historical",
       "date": "2026-06-19",
       "summary": "The reconciliation routine's ledger step relies on `check_current_state_ledger.py`, which greps",
       "subsystems": null
@@ -2893,7 +2893,7 @@
     {
       "file": "governance-files-presence-guard-2026-06-19.md",
       "title": "Idea: contributor-doc / governance-files presence + freshness guard",
-      "status": "ideas",
+      "status": "historical",
       "date": "2026-06-19",
       "summary": "This session added the standard outward-facing governance files (`LICENSE`, `SECURITY.md`,",
       "subsystems": null
@@ -2943,7 +2943,7 @@
     {
       "file": "plan-homing-guard-2026-06-19.md",
       "title": "A `check_plan_homing.py` guard — no active plan goes unrouted",
-      "status": "ideas",
+      "status": "historical",
       "date": "2026-06-19",
       "summary": "The planning-map cleanup found the project's **dominant active thread** — the dashboard / control-API /",
       "subsystems": []
@@ -3065,7 +3065,7 @@
     {
       "file": "btd6-shorthand-corpus-eval-2026-06-16.md",
       "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-      "status": "ideas",
+      "status": "historical",
       "date": "2026-06-16",
       "summary": "Five live-reported BTD6 bugs share **one root cause**: a community-shorthand question is **not",
       "subsystems": [
@@ -3741,6 +3741,30 @@
   ],
   "bugs": [
     {
+      "id": "BUG-0043",
+      "title": "History can overwrite an intervening save",
+      "status": "OPEN",
+      "summary": "An undo can replace a newer choice made by another administrator."
+    },
+    {
+      "id": "BUG-0042",
+      "title": "Automod misses an embedded disguised word in strict mode",
+      "status": "OPEN",
+      "summary": "A disguised word can pass a strict filter when it follows ordinary text."
+    },
+    {
+      "id": "BUG-0041",
+      "title": "Automod and Cleanup lose normalized wildcard stems",
+      "status": "OPEN",
+      "summary": "A normalized wildcard can miss a word that the same ASCII wildcard matches."
+    },
+    {
+      "id": "BUG-0040",
+      "title": "Swearjar fails on invisible-only messages",
+      "status": "OPEN",
+      "summary": "An invisible-only message can raise an exception in the swear jar."
+    },
+    {
       "id": "BUG-0039",
       "title": "\"Apply all recommended\" could never finish: its own log channel was in the way — FIXED (root)",
       "status": "FIXED",
@@ -3977,6 +4001,14 @@
   ],
   "reviews": [],
   "updates": [
+    {
+      "file": "2026-12-28-reconcile.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 — SuperBot documentation catch-up",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
     {
       "file": "2026-12-27-workspace-routes.md",
       "date": "2026-12-27",
@@ -4448,14 +4480,6 @@
       "status": "final",
       "run_type": "manual",
       "self_initiated": true
-    },
-    {
-      "file": "2026-12-26-awareness-plan.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — SuperBot Awareness",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
@@ -5704,20 +5728,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-22-timed-access-transcript-none",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "runtime bugfix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-22-front-doors",
       "date": "2026-12-22",
@@ -8493,6 +8503,20 @@
     {
       "session": "2026-12-27-workspace-routes",
       "date": "2026-12-27",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "docs-only",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-28-reconcile",
+      "date": "2026-12-28",
       "model": "gpt-6",
       "effort": null,
       "task_class": "docs-only",

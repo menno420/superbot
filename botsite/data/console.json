@@ -1,14 +1,22 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T23:26:13Z",
+    "generated_at": "2026-12-28T00:25:51Z",
     "build": {
-      "commit": "7256efcfe",
-      "subject": "Merge step 1 and main",
-      "committed_at": "2026-12-27T23:26:13Z"
+      "commit": "b5527e9",
+      "subject": "Merge pull request #2754 from menno420/codex/docs-band-dec28",
+      "committed_at": "2026-12-28T00:25:51Z"
     },
     "schema_version": 1
   },
   "sessions": [
+    {
+      "file": "2026-12-28-reconcile.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 — SuperBot documentation catch-up",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
     {
       "file": "2026-12-27-workspace-routes.md",
       "date": "2026-12-27",
@@ -480,34 +488,46 @@
       "status": "final",
       "run_type": "manual",
       "self_initiated": true
-    },
-    {
-      "file": "2026-12-26-awareness-plan.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — SuperBot Awareness",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
     }
   ],
   "ideas": {
     "total": 258,
     "by_status": {
-      "historical": 27,
-      "ideas": 228,
+      "historical": 32,
+      "ideas": 223,
       "reference": 3
     }
   },
   "bugs": {
-    "total": 39,
+    "total": 43,
     "by_status": {
       "expected": 1,
       "fixed": 35,
-      "open": 1,
+      "open": 5,
       "partially fixed": 2
     },
-    "open_count": 3,
+    "open_count": 7,
     "open": [
+      {
+        "id": "BUG-0043",
+        "title": "History can overwrite an intervening save",
+        "status": "open"
+      },
+      {
+        "id": "BUG-0042",
+        "title": "Automod misses an embedded disguised word in strict mode",
+        "status": "open"
+      },
+      {
+        "id": "BUG-0041",
+        "title": "Automod and Cleanup lose normalized wildcard stems",
+        "status": "open"
+      },
+      {
+        "id": "BUG-0040",
+        "title": "Swearjar fails on invisible-only messages",
+        "status": "open"
+      },
       {
         "id": "BUG-0019",
         "title": "AI replies to messages aimed at *other* bots and claims \"you've just pinged me\" — PARTIALLY FIXED (mechanism #2 hardened; #1 awaits one owner behavior decision)",
@@ -1026,20 +1046,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-22-timed-access-transcript-none",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "runtime bugfix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-22-front-doors",
       "date": "2026-12-22",
@@ -3815,6 +3821,20 @@
     {
       "session": "2026-12-27-workspace-routes",
       "date": "2026-12-27",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "docs-only",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-28-reconcile",
+      "date": "2026-12-28",
       "model": "gpt-6",
       "effort": null,
       "task_class": "docs-only",

@@ -38,6 +38,9 @@ An empty directory does not prove a task is free.
 
 ## Recently shipped
 
+- #2752 restored shared navigation and rebuilt context packs. #2754 consolidated the queue,
+  archived earlier owner decisions and recorded four open bugs. No bot behavior changed.
+
 Through #2751 on main. [Platform review](audits/platform-2026-12-28.md) covers verification gaps.
 #2750 shared word matching and reposts, #2751 Pig Latin. [Known matcher regressions](health/bug-book.md)
 remain. Deployment and guild activation were not checked in this review.

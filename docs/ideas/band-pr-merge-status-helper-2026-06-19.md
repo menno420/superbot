@@ -1,6 +1,6 @@
 # Reconciliation helper: classify a band's PRs as merged / closed-unmerged / open
 
-> **Status:** `historical` ✅ **SHIPPED 2026-06-20** as `scripts/band_pr_status.py` +
+> **Status:** `historical` — ✅ **SHIPPED 2026-06-20** as `scripts/band_pr_status.py` +
 > `tests/unit/scripts/test_band_pr_status.py`, wired into the reconciliation routine's STEP 2
 > (`docs/operations/autonomous-routines.md`). Pure `classify_band()` core; git for merged-on-main +
 > the `check_loop_health.py` gh→REST fallback for the closed-unmerged/open half (degrades to a

@@ -7,6 +7,10 @@ entry point for unresolved agent questions, maintainer explanations, reusable ow
 intent, and routing answered conclusions to their correct long-term documentation
 home.
 
+For Q-0006 through Q-0084, open the [archived decisions](maintainer-question-router-archive.md#june-decisions-moved-on-28-december-2026).
+Search both files for later amendments. The status script cannot classify every free-form answer.
+For current assignments use [the collaboration model](../collaboration-model.md) and [claims](claims/README.md).
+
 Three companion docs capture the pipeline in increasing depth:
 
 - [`maintainer-working-profile.md`](./maintainer-working-profile.md) — the maintainer's

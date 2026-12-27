@@ -5,6 +5,8 @@
 **Belongs here, at the top level:** a rule or a map that holds for the whole bot.
 **Not here:** anything about one area, one plan or one moment. Those have a folder below.
 
+For current priorities open [NEXT-TASKS](NEXT-TASKS.md). For dependencies see the [roadmap](roadmap.md).
+
 New here? [`AGENT_ORIENTATION.md`](AGENT_ORIENTATION.md) says what to read for which task.
 
 ## The folders
@@ -13,12 +15,12 @@ New here? [`AGENT_ORIENTATION.md`](AGENT_ORIENTATION.md) says what to read for w
 |---|---|
 | [`subsystems/`](subsystems/README.md) | One page per area of the bot: how it works, its state, its plans. **Start here for a feature.** |
 | [`planning/`](planning/README.md) | Plans that can still be built. |
-| [`ideas/`](ideas/README.md) | Ideas nobody has approved yet. |
+| [`ideas/`](ideas/README.md) | Captures, promotion decisions and links to work already built. |
 | [`decisions/`](decisions/README.md) | Architecture decisions, and why. |
 | [`health/`](health/README.md) | The bug book and the health and diagnostics pages. |
 | [`operations/`](operations/README.md) | Running things: deploys, CI, environment variables, hooks. |
 | [`owner/`](owner/README.md) | Questions to the owner and the owner's answers. |
-| [`current-state/`](current-state/README.md) | The state of each of the five planning sectors. |
+| [`current-state/`](current-state/README.md) | Historical snapshots of the five sectors. Use [current state](current-state.md) today. |
 | [`audits/`](audits/README.md) | Dated checks of the bot or the docs. |
 | [`analysis/`](analysis/README.md) | Long studies: the July 2026 rebuild research. |
 | [`architecture/`](architecture/README.md) | Overviews of how the code hangs together, some of them generated. |
