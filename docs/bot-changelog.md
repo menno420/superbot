@@ -49,6 +49,12 @@ After a change run `scripts/export_dashboard_data.py`.
 
 ---
 
+## 2026-12-27 — The control panel is open (feature)
+
+> For staff · website · settings
+
+You can now log in to the control panel with Discord and change your own server's settings on the website. It shows the servers where you are an administrator. A change on the website shows in Discord right away, and the other way round. SuperBot checks your rights itself with every change, so somebody who is no longer an administrator can't change anything.
+
 ## 2026-12-26 — News you can filter, and read in full (improvement)
 
 > For everyone · bot, website · utility

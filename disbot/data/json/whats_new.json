@@ -1,6 +1,20 @@
 {
   "news": [
     {
+      "date": "2026-12-27",
+      "title": "The control panel is open",
+      "kind": "feature",
+      "audience": "staff",
+      "where": [
+        "website"
+      ],
+      "features": [
+        "settings"
+      ],
+      "summary": "You can now log in to the control panel with Discord and change your own server's settings on the website. It shows the servers where you are an administrator. A change on the website shows in Discord right away, and the other way round. SuperBot checks your rights itself with every change, so somebody who is no longer an administrator can't change anything.",
+      "points": []
+    },
+    {
       "date": "2026-12-26",
       "title": "News you can filter, and read in full",
       "kind": "improvement",
@@ -858,20 +872,6 @@
         "ai"
       ],
       "summary": "!ai now has Turn on or off: off, only in channels you choose, or everywhere. Server admins get an answer right away, without reaching a level first.",
-      "points": []
-    },
-    {
-      "date": "2026-12-22",
-      "title": "Speech styles that sound like someone",
-      "kind": "improvement",
-      "audience": "everyone",
-      "where": [
-        "bot"
-      ],
-      "features": [
-        "uwulock"
-      ],
-      "summary": "Pirate, Gangster and UwU now change whole phrases and keep your meaning, names and numbers. Type !speech and press Try a style to see how you would sound; only you see it.",
       "points": []
     }
   ]
