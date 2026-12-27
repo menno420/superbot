@@ -129,7 +129,7 @@ async def test_overlay_uses_typed_provider_only(monkeypatch):
     )
 
     assert result.provider == "openai"
-    assert result.model == "gpt-4o-mini"  # fallback from routing target
+    assert result.model == "gpt-6-luna"  # OpenAI default
 
 
 @pytest.mark.asyncio
@@ -264,7 +264,7 @@ async def test_overlay_coerces_claude_model_under_openai(monkeypatch):
     )
 
     assert result.provider == "openai"
-    assert result.model == "gpt-4o-mini"
+    assert result.model == "gpt-6-luna"
 
 
 @pytest.mark.asyncio

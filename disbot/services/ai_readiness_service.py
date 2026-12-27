@@ -273,6 +273,26 @@ def _check_provider_configured(
                 f"replies will fall back to the deterministic provider."
             ),
         )
+    if effective == "openai":
+        from core.runtime.ai import routing
+        from core.runtime.ai.contracts import AITask
+
+        pin = ((policy.default_model if policy else None) or "").strip()
+        if not pin and source != "server":
+            route = routing.resolve(AITask.GENERAL_NL_ANSWER)
+            if route.provider == effective:
+                pin = route.model
+        if routing.retiring(effective, pin):
+            fix = (
+                "Clear Default model in `!ai settings` to use the provider default."
+                if policy and (policy.default_model or "").strip()
+                else "Ask the bot operator to review AI_ROUTING_GENERAL_NL_ANSWER."
+            )
+            return AIReadinessFinding(
+                name="provider_configured",
+                status=STATUS_ERROR if routing.retired(effective, pin) else STATUS_WARN,
+                detail=f"OpenAI support for `{pin}` ends 14 January 2027. {fix}",
+            )
     return AIReadinessFinding(
         name="provider_configured",
         status=STATUS_OK,

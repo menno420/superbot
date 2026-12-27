@@ -314,7 +314,7 @@ def privacy_embed() -> discord.Embed:
             "Participation and subscriptions affect individual features. Changes are recorded for audit.\n\n"
             "**Records** · The bot keeps progress, transactions and settings by server. Leaving or opting out "
             "does not guarantee deletion. Ask server staff about access or removal. Moderation records and backups may remain.\n\n"
-            "**External services** · AI requests may include recent messages. Keep private details out of chat. "
+            "**External services** · AI answer levels are saved per server. Choose Auto to clear your level. AI requests may include recent messages. Keep private details out of chat. "
             "Manage your cross-server game key under BTD6 account."
         ),
     )
@@ -336,6 +336,33 @@ def account_embed() -> discord.Embed:
 
 
 class PrivacyPage(PersonalPage):
+    @discord.ui.button(label="AI answer level", row=1)
+    async def answer_level(
+        self, interaction: discord.Interaction, _: discord.ui.Button
+    ) -> None:
+        from views.navigation import attach_back_button
+        from views.profile.answer_level import AnswerLevel
+        from views.scope_panel import open_scope
+
+        if not await safe_defer(interaction):
+            return
+
+        async def back(
+            it: discord.Interaction,
+        ) -> tuple[discord.Embed, discord.ui.View]:
+            return privacy_embed(), PrivacyPage(it.user)
+
+        embed, panel = await open_scope(interaction, AnswerLevel())
+        attach_back_button(
+            panel,
+            label="Privacy & Data",
+            custom_id="profile:level_back",
+            parent_builder=back,
+        )
+        await interaction.edit_original_response(
+            embed=embed, view=panel, attachments=[]
+        )
+
     @discord.ui.button(label="Leaderboard visibility")
     async def rankings(
         self, interaction: discord.Interaction, _: discord.ui.Button

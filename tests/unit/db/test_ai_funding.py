@@ -99,3 +99,24 @@ async def test_stale_expired_and_overlapping_grants(postgres):
     assert await ledger.transition(req,"released")
     assert not await ledger.transition(req,"submitted")
     assert not await ledger.reserve(replace(req,key=uuid4()))
+
+
+@pytest.mark.skipif(not os.getenv("REQUIRE_POSTGRES"), reason="isolated CI only")
+async def test_provider_binding_floor_and_uncertainty(postgres):
+    period = uuid4()
+    await postgres.execute("""
+        INSERT INTO ai_funding
+        (period_id,scope_id,source,starts,expires,observed,fresh_until,amount,remaining,external_hold)
+        VALUES ($1,$2,'anthropic',now()-interval '1 day',now()+interval '27 days',
+                now(),now()+interval '1 hour',34000000,15000100,10)
+    """,period,uuid4())
+    attempt = ledger.Attempt(period, uuid4(), uuid4(), VERSION, 89, "anthropic")
+    assert not await ledger.reserve(replace(attempt, source="openai_promo"))
+    assert not await ledger.reserve(replace(attempt, bound=91))
+    assert await ledger.reserve(attempt)
+    assert await ledger.transition(attempt, "submitted")
+    assert await ledger.transition(attempt, "uncertain")
+    last = replace(attempt, key=uuid4(), bound=1)
+    assert not await ledger.reserve(last)
+    assert await ledger.transition(attempt, "settled", 89)
+    assert await ledger.reserve(last)

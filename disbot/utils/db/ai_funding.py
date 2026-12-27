@@ -1,4 +1,4 @@
-"""Dormant spending ledger. Lock funding first, then attempts. No network calls."""
+"""Spending ledger. Lock funding first, then attempts. No network calls."""
 
 from dataclasses import dataclass
 from datetime import datetime
@@ -17,6 +17,7 @@ class Attempt:
     key: UUID
     version: str
     bound: int
+    source: str | None = None
 
 
 def available(amount: int, remaining: int, external: int, owed: int) -> int:
@@ -39,8 +40,13 @@ async def _current(conn: Any, period: UUID) -> bool:
             """
             SELECT NOT f.paused AND f.observed <= clock_timestamp()
                 AND clock_timestamp() < f.fresh_until
+                AND NOT EXISTS (
+                    SELECT 1 FROM ai_attempts
+                    WHERE period_id=f.period_id AND state='uncertain'
+                )
                 AND f.remaining::numeric - f.external_hold
-                    - CEIL(f.amount::numeric / 5) >= (
+                    - GREATEST(CEIL(f.amount::numeric / 5),
+                        CASE WHEN source='anthropic' THEN 15000000 ELSE 0 END) >= (
                         SELECT COALESCE(SUM(COALESCE(actual, bound)),0)
                         FROM ai_attempts WHERE period_id=f.period_id
                         AND NOT reflected AND state <> 'released'
@@ -65,6 +71,8 @@ async def reserve(attempt: Attempt) -> bool:
         row = await _lock(conn, attempt.period)
         if not row or not await _current(conn, attempt.period):
             return False
+        if attempt.source is not None and row["source"] != attempt.source:
+            return False
         owed = await conn.fetchval(
             """
             SELECT COALESCE(SUM(COALESCE(actual, bound)),0)
@@ -79,6 +87,8 @@ async def reserve(attempt: Attempt) -> bool:
             row["external_hold"],
             int(owed),
         )
+        if row["source"] == "anthropic":
+            room = min(room, row["remaining"] - row["external_hold"] - int(owed) - 15_000_000)
         if attempt.bound > room:
             return False
         return bool(
@@ -111,7 +121,8 @@ async def transition(attempt: Attempt, state: str, actual: int | None = None) ->
     if actual is not None and (type(actual) is not int or actual < 0):
         raise ValueError("invalid settlement")
     async with pool.get().acquire() as conn, conn.transaction():
-        if not await _lock(conn, attempt.period):
+        row = await _lock(conn, attempt.period)
+        if not row or (attempt.source is not None and row["source"] != attempt.source):
             return False
         if state == "submitted" and not await _current(conn, attempt.period):
             return False

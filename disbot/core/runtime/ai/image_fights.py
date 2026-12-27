@@ -73,4 +73,4 @@ def question(description: str, guild_id: int) -> AIRequest:
 
 
 def is_yes(answer: AIResponse) -> bool:
-    return not answer.degraded and (answer.data or {}).get("kind") == _MAKE_BELIEVE
+    return not answer.degraded and answer.data == {"kind": _MAKE_BELIEVE}

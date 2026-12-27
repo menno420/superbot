@@ -155,7 +155,7 @@ def _enabled_policy_row(**overrides):
         "enabled": True,
         "natural_language_enabled": True,
         "default_provider": "openai",
-        "default_model": "gpt-4o-mini",
+        "default_model": "gpt-6-luna",
         "minimum_level_default": 2,
         "cooldown_seconds": 30,
         "fresh_user_mention_allowance": 1,

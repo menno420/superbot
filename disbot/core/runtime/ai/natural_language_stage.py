@@ -805,7 +805,9 @@ class AINaturalLanguageStage:
                 bot_knowledge_blocks=bot_knowledge_blocks,
                 replied_to=reply_target,
             )
-            correlation_id = uuid.uuid4().hex
+            correlation_id = uuid.uuid5(
+                uuid.NAMESPACE_URL, f"discord:message:{message.id}"
+            ).hex
             built = ai_context_service.build(
                 task=routed.task,
                 guild_id=guild_id,
@@ -2016,6 +2018,7 @@ async def _invoke_gateway(
         ToolRequirementMode,
     )
     from core.runtime.ai.feature_flags import ai_tools_enabled
+    from core.runtime.ai.routing import classify_workload
     from services import ai_gateway, ai_tools
     from utils import dice, offer_requests, picture_requests
 
@@ -2173,6 +2176,7 @@ async def _invoke_gateway(
         context=ctx,
         system_prompt=system_prompt,
         payload={"text": stack.render_payload_text()},
+        workload=classify_workload(getattr(stack, "user_message", "") or "", ctx.task),
         mode=AIResponseMode.TEXT,
         tools=specs,
         tool_choice=tool_choice,

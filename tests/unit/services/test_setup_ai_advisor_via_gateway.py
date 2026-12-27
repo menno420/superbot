@@ -76,6 +76,9 @@ async def test_setup_advisor_routes_through_gateway():
     fake_message.content = '{"recommendations": []}'
     fake_choice = MagicMock()
     fake_choice.message = fake_message
+    fake_choice.finish_reason = "stop"
+    fake_message.refusal = None
+    fake_message.tool_calls = []
     fake_response.choices = [fake_choice]
     fake_client.chat.completions.create = AsyncMock(return_value=fake_response)
 

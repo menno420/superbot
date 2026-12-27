@@ -44,10 +44,15 @@ class ModelPolicyError(RuntimeError):
     """Terminal refusal or incompatible model. Never cascade to another vendor."""
 
 
+def retiring(provider: str, model: str) -> bool:
+    """Published January shutdown list, including stored snapshots."""
+    return provider == "openai" and model in _RETIRING
+
+
 def retired(provider: str, model: str, today: date | None = None) -> bool:
     """Fail closed from the published shutdown day, including explicit pins."""
     day = today or datetime.now(timezone.utc).date()
-    return provider == "openai" and model in _RETIRING and day >= date(2027, 1, 14)
+    return retiring(provider, model) and day >= date(2027, 1, 14)
 
 
 @dataclass(frozen=True)
@@ -66,24 +71,24 @@ OPENAI_TRANSPORTS = {
 }
 
 _DEFAULT_MODELS: dict[AITask, str] = {
-    AITask.SETUP_SUGGEST: LEGACY_MINI,
-    AITask.SETUP_EXPLAIN: LEGACY_MINI,
-    AITask.PLATFORM_EXPLAIN_STATUS: LEGACY_MINI,
-    AITask.PLATFORM_EXPLAIN_CONSISTENCY: LEGACY_MINI,
-    AITask.LOGS_TRIAGE: LEGACY_MINI,
-    AITask.SETTINGS_EXPLAIN: LEGACY_MINI,
-    AITask.SETTINGS_PROPOSE: LEGACY_MINI,
-    AITask.HELP_ANSWER: LEGACY_MINI,
-    AITask.CODE_CONTEXT_EXPLAIN: LEGACY_MINI,
-    AITask.MODERATION_ASSIST: LEGACY_MINI,
-    AITask.VIDEO_DESCRIBE: LEGACY_MINI,
-    AITask.VIDEO_COMPARE: LEGACY_MINI,
-    AITask.VIDEO_QA: LEGACY_MINI,
-    AITask.ADVENTURE_TELL: LEGACY_MINI,
-    AITask.ADVENTURE_UNDERSTAND: LEGACY_MINI,
+    AITask.SETUP_SUGGEST: MINI_SUCCESSOR,
+    AITask.SETUP_EXPLAIN: MINI_SUCCESSOR,
+    AITask.PLATFORM_EXPLAIN_STATUS: MINI_SUCCESSOR,
+    AITask.PLATFORM_EXPLAIN_CONSISTENCY: MINI_SUCCESSOR,
+    AITask.LOGS_TRIAGE: MINI_SUCCESSOR,
+    AITask.SETTINGS_EXPLAIN: MINI_SUCCESSOR,
+    AITask.SETTINGS_PROPOSE: MINI_SUCCESSOR,
+    AITask.HELP_ANSWER: MINI_SUCCESSOR,
+    AITask.CODE_CONTEXT_EXPLAIN: MINI_SUCCESSOR,
+    AITask.MODERATION_ASSIST: MINI_SUCCESSOR,
+    AITask.VIDEO_DESCRIBE: MINI_SUCCESSOR,
+    AITask.VIDEO_COMPARE: MINI_SUCCESSOR,
+    AITask.VIDEO_QA: MINI_SUCCESSOR,
+    AITask.ADVENTURE_TELL: MINI_SUCCESSOR,
+    AITask.ADVENTURE_UNDERSTAND: MINI_SUCCESSOR,
     AITask.IMAGE_FIGHT_CHECK: LEGACY_MINI,
     AITask.PORTRAIT_CHECK: LEGACY_MINI,
-    # Three times a day at most, and gpt-4o-mini writes dull stories.
+    # Keep the existing, independently selected story model.
     AITask.ADVENTURE_INVENT: "gpt-5.4-mini",
 }
 
@@ -153,7 +158,7 @@ _ANTHROPIC_DEFAULT_MODELS: dict[AITask, str] = {
     AITask.ADVENTURE_INVENT: "claude-haiku-4-5",
 }
 
-_OPENAI_FALLBACK_MODEL = LEGACY_MINI
+_OPENAI_FALLBACK_MODEL = MINI_SUCCESSOR
 _ANTHROPIC_FALLBACK_MODEL = "claude-sonnet-4-6"
 
 
@@ -202,4 +207,134 @@ def resolve(task: AITask) -> RoutingTarget:
         provider=provider,
         model=default_model_for(provider, task),
         timeout_seconds=DEFAULT_TIMEOUT_SECONDS,
+    )
+
+
+# Only bounded, reviewed profiles are selectable. Effort belongs to the adapter.
+_PROFILES = {
+    "luna": ("openai", MINI_SUCCESSOR),
+    "haiku": ("anthropic", "claude-haiku-5-5"),
+    "sol": ("openai", "gpt-6.2-sol"),
+    "terra": ("openai", "gpt-6.1-terra"),
+}
+_DEFAULT_PROFILE = {"low": "luna", "medium": "haiku", "high": "sol"}
+_MEMBER_TASKS = {AITask.GENERAL_NL_ANSWER, AITask.BTD6_ANSWER, AITask.PROJMOON_ANSWER}
+_BALANCED = {
+    "conversation",
+    "creative",
+    "command",
+    "server",
+    "tools",
+    "game",
+    "troubleshooting",
+}
+
+
+def intelligence_rollout(guild_id: int | None) -> str:
+    """Explicit guild IDs only. Shadow wins on overlapping configuration."""
+    if guild_id:
+        for mode in ("shadow", "active"):
+            ids = os.getenv(f"AI_INTELLIGENCE_{mode.upper()}_GUILDS", "").split(",")
+            if str(guild_id) in map(str.strip, ids):
+                return mode
+    return "off"
+
+
+def classify_workload(text: str, task: AITask) -> str:
+    """Classify only the current utterance, never its history or tool results."""
+    if task not in _MEMBER_TASKS:
+        return "dedicated"
+    value = " " + " ".join(text.casefold().split()) + " "
+    if (
+        any(
+            x in value
+            for x in (
+                "constraints",
+                "step by step",
+                "stap voor stap",
+                "conflict",
+                "dependencies",
+                "role hierarchy",
+                "in welke volgorde",
+                "in what order",
+            )
+        )
+        or value.count(" then ") + value.count(" daarna ") >= 2
+    ):
+        return "reasoning"
+    if task != AITask.GENERAL_NL_ANSWER:
+        return "game"
+    for family, hints in (
+        ("troubleshooting", ("doesn't work", "error", "werkt niet", "failed")),
+        ("creative", ("story", "poem", "verhaal", "gedicht", "narrate")),
+        (
+            "command",
+            ("command", "commando", "how do i", "hoe kan ik", "help", " !", " /"),
+        ),
+        ("server", ("server", "channel", "role", "permissions", "kanaal", "rechten")),
+        ("tools", ("lookup", "look up", "roll ", "zoek ", "leaderboard", "wallet")),
+    ):
+        if any(hint in value for hint in hints):
+            return family
+    if len(value) <= 150 and value.startswith(
+        (
+            " what ",
+            " wat ",
+            " who ",
+            " wie ",
+            " when ",
+            " wanneer ",
+            " how many ",
+            " hoeveel ",
+        )
+    ):
+        return "fact"
+    return "conversation"
+
+
+@dataclass(frozen=True)
+class RouteDecision:
+    target: RoutingTarget
+    level: str
+    reason: str
+
+
+def select_level(
+    task: AITask,
+    target: RoutingTarget,
+    workload: str,
+    level: str,
+    ceiling: str,
+    *,
+    pinned: bool,
+) -> RouteDecision:
+    """Pure except for operator profile and task configuration. No tool or context changes."""
+    if task not in _MEMBER_TASKS or workload not in _BALANCED | {"fact", "reasoning"}:
+        return RouteDecision(target, "default", "dedicated")
+    if (
+        pinned
+        or task in _OVERRIDES
+        or os.getenv(f"AI_ROUTING_{task.name}", "").strip()
+        or target.provider not in {"openai", "anthropic"}
+    ):
+        return RouteDecision(target, "default", "pinned")
+    if ceiling not in _DEFAULT_PROFILE or level not in (*_DEFAULT_PROFILE, "auto"):
+        return RouteDecision(target, "default", "standard")
+    chosen = (
+        level
+        if level != "auto"
+        else {"fact": "low", "reasoning": "high"}.get(workload, "medium")
+    )
+    reason = "auto" if level == "auto" else "member"
+    levels = tuple(_DEFAULT_PROFILE)
+    if levels.index(chosen) > levels.index(ceiling):
+        chosen, reason = ceiling, "capped"
+    profile = os.getenv(
+        f"AI_INTELLIGENCE_{chosen.upper()}_PROFILE", _DEFAULT_PROFILE[chosen]
+    )
+    if profile not in _PROFILES:
+        return RouteDecision(target, "default", "invalid_profile")
+    provider, model = _PROFILES[profile]
+    return RouteDecision(
+        RoutingTarget(provider, model, target.timeout_seconds), chosen, reason
     )

@@ -24,8 +24,19 @@ _SHORT = {
 
 def lab_ceiling(provider: str, model: str, output: int) -> int:
     """Standard text requests, default cache TTL, worst tier, in micro-USD."""
-    key = (provider, model)
     if type(output) is not int or not 1 <= output <= 1024:
+        raise ValueError("unverified output cap")
+    if (provider, model) == ("openai", "gpt-4o-mini"):
+        # Synthetic classifier control only. Full 128k window at fresh rates.
+        fresh, _, _, generation = RATES[(provider, model)]
+        return (128_000 * fresh + output * generation + 999) // 1000
+    return text_ceiling(provider, model, output)
+
+
+def text_ceiling(provider: str, model: str, output: int) -> int:
+    """Full input window plus capped generation. No media or hosted tools."""
+    key = (provider, model)
+    if type(output) is not int or not 1 <= output <= 4096:
         raise ValueError("unverified output cap")
     if key == ("anthropic", "claude-haiku-4-5"):
         window, write, generation = 200_000, RATES[key][2], RATES[key][3]

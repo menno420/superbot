@@ -17,6 +17,7 @@ from types import SimpleNamespace
 from typing import Any
 
 from core.runtime import usage as meter
+from core.runtime.ai import funding
 from core.runtime.ai.contracts import (
     AIRequest,
     AIResponseMode,
@@ -100,7 +101,8 @@ class OpenAIProvider:
             raise ModelPolicyError("unverified_transport")
         seen: set[str] = set()
         client = self._ensure_client()
-        if request.context.task == AITask.SETUP_SUGGEST:
+        billing = funding.TextBilling(request, self.name)
+        if billing.active or request.context.task == AITask.SETUP_SUGGEST:
             # One confirmation covers one attempt, including SDK-level retries.
             client = client.with_options(max_retries=0)
         messages: list[dict[str, Any]] = [
@@ -127,7 +129,7 @@ class OpenAIProvider:
             if transport:
                 kwargs["reasoning_effort"] = transport.effort
             # Honour the request's output cap (the Anthropic adapter already
-            # does). The default model (gpt-4o-mini) takes ``max_tokens``; the
+            # does). The safety model (gpt-4o-mini) takes ``max_tokens``; the
             # gpt-5 models refuse that name.
             if request.max_output_tokens:
                 kwargs[_output_cap_name(model)] = request.max_output_tokens
@@ -144,10 +146,10 @@ class OpenAIProvider:
                 model=model,
             ) as hop_usage:
                 if transport and transport.responses:
-                    raw = await client.responses.create(**_responses_args(kwargs))
+                    raw = await billing.submit(hop, client.responses.create, _responses_args(kwargs))
                     response = _as_chat(raw)
                 else:
-                    response = await client.chat.completions.create(**kwargs)
+                    response = await billing.submit(hop, client.chat.completions.create, kwargs)
                 usage = getattr(response, "usage", None)
                 # OpenAI counts the cached part inside ``prompt_tokens``.
                 cached = token_count(
@@ -172,6 +174,16 @@ class OpenAIProvider:
             message = _message_of(response)
             tool_calls = getattr(message, "tool_calls", None) if message else None
 
+            if request.context.task in (AITask.IMAGE_FIGHT_CHECK, AITask.PORTRAIT_CHECK):
+                choices = getattr(response, "choices", None)
+                if (
+                    not choices
+                    or len(choices) != 1
+                    or getattr(choices[0], "finish_reason", None) != "stop"
+                    or getattr(message, "refusal", None)
+                    or tool_calls
+                ):
+                    raise ModelPolicyError("openai: refused or ambiguous classifier turn")
             if transport:
                 if not transport.responses and getattr(
                     response.choices[0] if message else None, "finish_reason", None
