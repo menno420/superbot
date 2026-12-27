@@ -98,7 +98,8 @@ Keep deployed migrations intact. When telemetry collides, preserve both sessions
 check each JSON line and ensure each new session appears once. Regenerate derived
 files from the reconciled sources. Never resolve a shared log by choosing one side.
 
-**At close.** Recheck main, PR heads, active work and service revisions. Use
+**At close.** Finish your own approved work through review and merge when checks pass. Respect explicit holds and release restrictions. Summarize the result and any remaining blockers in chat.
+Recheck main, PR heads, active work and service revisions. Use
 [the existing close procedure](../.claude/skills/session-close/SKILL.md).
 Report changed paths, branches, checks and failures, review, merges, deployment,
 live observations and omissions separately. Record decisions, remaining approvals,

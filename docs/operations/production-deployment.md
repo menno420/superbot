@@ -159,9 +159,9 @@ python3.10 scripts/hermes/railway_logs.py --json     # raw JSON for tooling
 
 **One-time maintainer setup:**
 
-1. Create a **read-only token** at <https://railway.com/account/tokens>. A **project
-   token** scoped to the verified `superbot-production` project is least-privilege and
-   preferred; an account/workspace token also works (broader scope).
+1. Use an existing authorized read path if available. If a token is needed,
+   obtain owner approval first. Confirm the project, environment and actual
+   permissions. A project boundary alone does not establish read-only access.
 2. Find the ids in the dashboard URL
    `railway.com/project/<PROJECT_ID>/service/<SERVICE_ID>` (the `worker` service).
    The production environment id is optional.
