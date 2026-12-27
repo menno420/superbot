@@ -1,1 +1,0 @@
-- ai-attempt-ledger · AI spending ledger · migrations, utils/db, usage and tests · 2026-12-27
