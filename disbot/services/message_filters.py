@@ -294,7 +294,7 @@ async def set_values(
     """
     allowed = {name for f in FILTERS for name in f.place_settings}
     if values.keys() - allowed:
-        raise ValueError("that can not be different for one place")
+        raise filter_places.FilterValueError("that can not be different for one place")
     return dict(
         await filter_places.write(
             guild_id=guild.id,

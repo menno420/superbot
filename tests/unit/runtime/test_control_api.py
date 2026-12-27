@@ -1391,7 +1391,7 @@ async def test_a_filter_choice_reaches_the_one_owner(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_own_values_of_a_place_reach_the_one_owner(monkeypatch):
-    from services import message_filters
+    from services import filter_places, message_filters
 
     write = AsyncMock(return_value={"spam_count": None})
     monkeypatch.setattr(message_filters, "set_values", write)
@@ -1402,7 +1402,7 @@ async def test_own_values_of_a_place_reach_the_one_owner(monkeypatch):
     assert write.await_args.kwargs["values"] == {"spam_count": 10}
     save.assert_not_awaited()
 
-    write.side_effect = ValueError("it has to be a number from 2 to 50")
+    write.side_effect = filter_places.FilterValueError("it has to be a number from 2 to 50")
     resp, save, _ = await _choose_filter(
         monkeypatch, choices={"caps": False}, values={"spam_count": 900}
     )
