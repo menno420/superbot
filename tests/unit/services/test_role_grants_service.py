@@ -245,10 +245,14 @@ async def test_self_pick_holds_member_turn_through_grant_retirement():
     )
     superseded = False
 
-    async def retire(*args):
-        nonlocal superseded
+    async def add(*args, **kwargs):
         entered.set()
         await finish.wait()
+
+    member.add_roles.side_effect = add
+
+    async def retire(*args):
+        nonlocal superseded
         superseded = True
 
     async def current(*args):
@@ -272,6 +276,7 @@ async def test_self_pick_holds_member_turn_through_grant_retirement():
         await asyncio.wait_for(entered.wait(), timeout=3)
         sweep = asyncio.create_task(svc.sweep_expired(guild))
         await asyncio.sleep(0)
+        assert not sweep.done()
         finish.set()
         assert (await pick).added == (42,)
         assert await sweep == 0
