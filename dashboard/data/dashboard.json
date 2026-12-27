@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T19:43:58Z",
+    "generated_at": "2026-12-27T20:04:15Z",
     "build": {
-      "commit": "c8f856ccb",
-      "subject": "Merge remote-tracking branch 'origin/main' into claude/filters-own-values",
-      "committed_at": "2026-12-27T19:43:58Z"
+      "commit": "a0af36acd",
+      "subject": "Only sentences meant for a person leave the control API",
+      "committed_at": "2026-12-27T20:04:15Z"
     },
     "schema_version": 1,
     "counts": {
