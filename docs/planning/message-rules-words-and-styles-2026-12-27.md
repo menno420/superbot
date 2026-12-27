@@ -1,7 +1,7 @@
 # Message rules: ready-made sets, word lists by AI, translation and styles
 
-> **Status:** `plan` · 27 December 2026 · Direction from the owner (Q-0290). Nothing here is built. The next session first
-> finds out what is possible and shows a picture. Source code and merged PRs win.
+> **Status:** `plan` · 27 December 2026 · Direction from the owner (Q-0290). Investigated the same evening: the map and
+> the recommendation are below. Nothing is built; the owner has not answered the picture yet. Source code and merged PRs win.
 
 ## His words
 
@@ -36,7 +36,7 @@ the code and how much of it we can further centralize and re-use across the bot.
 "Cleanup" means three things in the code: blocked words, removing commands after a few seconds, and `!cleanuphistory`.
 `core/runtime/cleanup_registry.py` is a fourth and has nothing to do with messages.
 
-## To find out first
+## Questions this started with (answered below)
 
 1. **One system or two.** Q-0287 agreed reply packs: words, what the bot does, how often, where. These lists have the same shape.
    He also said there that removing stays with the filters, so nobody switches protection off with a fun pack. Propose how
@@ -53,6 +53,95 @@ the code and how much of it we can further centralize and re-use across the bot.
 6. **A list by AI:** the AI proposes, a person sees the words, changes them and saves. It never saves by itself. Also what it would
    have caught in a try-out, so "words that rhyme with hair" does not remove half a channel.
 7. **Undo and history** (`change_history`) for lists and sets; Discord and website both; teardown when the bot leaves.
+
+## The map (read in the code at `a380946ea`, 27 December, evening)
+
+Corrections to the table above: `!cleanuphistory` in `prohibited` mode only does the exact pass, so it misses disguised words that the
+live filter removes when strict matching is on. Counting, word chain and refused commands remove messages too.
+
+**Who removes a message**
+
+| Who | How | Shares |
+|---|---|---|
+| The message filters and blocked words | `filter_actions.act` | action per place, line for the member, staff note, history |
+| Counting, word chain, refused commands | straight to `moderation_service.auto_delete` | history and log; each has its own line for the member, or none |
+| Pictures | `cogs/image_moderation/listener.py`, also through `filter_actions.act` | the same, but always removes and warns; only on or off per place |
+| `!cleanuphistory`, sweep after a kick or ban | `history_cleanup.apply_history_cleanup_plan`, one by one | the word pattern, exact pass only |
+| `!clear` | `channel.purge` in `cogs/utility_cog.py` | nothing |
+| Uwulock | `cogs/uwulock/relay.py`, repost first, delete second | nothing; the log skips it through `uwulock_service.was_relayed` |
+
+**Built more than once**
+
+| What | Where | Becomes |
+|---|---|---|
+| A list of words | `prohibited_words` (table), swear jar (built-in list plus a text setting of 50), 420 (a pattern in code) | named lists |
+| Matching a list | three functions in `text_obfuscation.py`, a loop per word in each | one compiled matcher per list |
+| "Is this a command?" | `is_bot_command`, `word_filter.text_to_check`, `Cleanup.command_pattern`, `_extract_command_name`, counting, chain, BTD6 | one function |
+| Text to leave alone (links, code, mentions) | `speech_engine.PROTECTED`, `swearjar_service._IGNORED_SPANS` | one list of spans |
+| "Not again within N seconds" | `filter_actions._Once`, 420 cooldown, `RelayBudget` | one small limiter |
+
+**Speed comes first.** Matching runs in the same process as everything else, so the bot waits for it. Measured on the owner's laptop
+(Python 3.13, one message of 24 words, made-up words):
+
+| Words in the list | Exact, as now | Strict, as now | Swear jar | Exact, one pattern for the list |
+|---|---|---|---|---|
+| 20 | 0.04 ms | 0.7 ms | 0.6 ms | 0.02 ms |
+| 100 | 0.3 ms | 2.7 ms | 2.2 ms | 0.06 ms |
+| 300 | 0.8 ms | 10 ms | 6.6 ms | 0.15 ms |
+| 1,000 | 3.1 ms | **290 ms** | **400 ms** | 0.56 ms |
+
+Long lists overflow the pattern caches, so every pattern is built again for every message. One pattern per list, built when the list
+changes, has to come before lists by AI. Strict as one pattern is not measured yet.
+
+## What is possible
+
+- **Removing without a warning, per channel:** exists (`remove`). Only named lists are missing.
+- **Letters:** refused today because they match nearly everything. Allowed only in a list that works in chosen channels.
+- **Stopping a message before it is sent:** only Discord's AutoMod. From [its documentation](https://docs.discord.com/developers/resources/auto-moderation)
+  on 27 December 2026: 6 keyword rules per server, for all bots and staff together; 1,000 words of 60 characters per rule; at most 50
+  skipped channels and 20 skipped roles; no "only in these channels" and no categories. The bot needs Manage Server. Blocking can
+  go without a timeout or a mark. Members with Administrator or Manage Server
+  [are never filtered](https://support.discord.com/hc/articles/4421269296535). So it fits a list for the whole server, not a
+  fun list in one channel. An extra per list, later.
+- **Editing somebody's message:** impossible. Remove and repost is possible, so "swap the word" can become an action.
+
+**What a repost loses:** the member can not edit or delete it; no attachments, stickers, polls or forwards (those stay as written);
+a reply becomes a link; reactions on the original go. The filters looked at the original, not at the new text. XP is given already.
+
+## Recommendation
+
+**One system for the words, two for what happens.** A named list holds only a name and words. Automatic filters use a list to remove;
+reply packs, the swear jar and 420 use a list to react or count, and never remove. So a list is shared, and nobody switches
+protection off with a fun pack. A list says where it is used, and warns before a change that makes a filter weaker.
+
+- Every list is one line on the filters page and in `!automod`, next to the other filters, with the same Filter / Allow / Same as
+  server, action and line for the member. Today's list becomes the first one, "Blocked words", and keeps every choice.
+- A new list starts off for the server, with "only removes".
+- A whole list is one write, and one line in the log and history with Undo.
+- **Ready-made sets:** Relaxed, Normal, Strict. They set the server's filters, actions and numbers; never lists, channels or
+  pictures. The page shows what changes before saving.
+- **A list by AI:** at most 100 words come back; a person removes, adds and saves. The try-out reads recent messages in one channel
+  that the person can read, shows counts, and keeps nothing.
+- **Repost** moves out of uwulock into one service, with the mark for the log. Uwulock keeps its rules. A lock wins from translation.
+- **Translation:** an administrator switches it on per channel. The bot posts and pins what happens to messages. The repost has the
+  translation, with the original small below it. 500 messages per server per day to start. Limit reached, AI gone, too long, or
+  already in that language: the message stays as written. The translated text goes through the word filters before it is posted.
+  A member can remove their own repost and can opt out.
+
+**Cost, estimated and not measured.** 200 tokens in and 30 out per message, 300 in and 500 out per list. Prices from the
+[AI plan](ai-routing-and-budget-2026-12-27.md) for `gpt-6-luna` ($0.10 / $0.50 per million): about **$0.035 per 1,000 messages** and
+$0.0003 per list. The full limit every day is about $0.50 per server per month. On `claude-haiku-4-5` ($1 / $5) it is ten times
+that. Do not build on `gpt-4o-mini`: it stops on 14 January 2027. The AI steps use the routing of #2740 once it is merged.
+
+## Order, each step its own small pull request
+
+1. Shared parts, nothing visible: one matcher per list, repost out of uwulock, one command check. `!cleanuphistory` also finds disguised words.
+2. Pig Latin.
+3. Named lists with own channels and action, letters, history and undo, teardown.
+4. Ready-made sets and lists.
+5. Lists by AI, with the try-out. Stand-in answer until the owner agrees to the cost.
+6. Translation. The same.
+7. Reply packs on the same lists (Q-0287), "swap the word", and Discord's own block as an extra.
 
 AI costs and model choice: [AI routing and budget](ai-routing-and-budget-2026-12-27.md). Another session works on that code
 (#2733, #2734, #2735, #2740), so agree on the seam and do not change it there.
