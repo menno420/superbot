@@ -1,1 +1,0 @@
-- codex/ai-routing-plan-27 · document AI migration, reserve and handoff · docs/planning, docs/NEXT-TASKS.md, session record · 2026-12-27
