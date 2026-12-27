@@ -17,9 +17,9 @@
       "env_vars": 49,
       "cogs": 60,
       "commands": 552,
-      "setting_keys": 157,
+      "setting_keys": 158,
       "setting_domains": 26,
-      "typed_settings": 135,
+      "typed_settings": 136,
       "visible_subsystems": 48,
       "synonyms": 90,
       "bot_changelog": 77
@@ -16797,6 +16797,19 @@
           "hint": "Free-text guild-wide instruction body that prefixes every AI prompt for this guild. Transitional scalar seed: M2 backfills this into a typed ai_instruction_profile row named 'default' and the typed table becomes the runtime source of truth.",
           "allowed_values": [],
           "default": ""
+        },
+        {
+          "constant": "AI_INTELLIGENCE_CEILING",
+          "key": "ai_intelligence_ceiling",
+          "type": "str",
+          "hint": "Highest AI answer level members can choose. Auto alone keeps the usual routing. Requires rollout and no server pin. This does not enable AI or increase allowances.",
+          "allowed_values": [
+            "auto",
+            "low",
+            "medium",
+            "high"
+          ],
+          "default": "auto"
         },
         {
           "constant": "AI_MEMORY_WINDOW_MINUTES",

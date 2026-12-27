@@ -199,7 +199,8 @@ AI_SETTINGS: tuple[SettingSpec, ...] = (
             "This does not enable AI or increase allowances."
         ),
         validator=_validate_ceiling,
-        allowed_values=LEVELS,
+        # The static dashboard exporter reads literals. Tests enforce parity with LEVELS.
+        allowed_values=("auto", "low", "medium", "high"),
     ),
     SettingSpec(
         name="ai_minimum_level_default",
