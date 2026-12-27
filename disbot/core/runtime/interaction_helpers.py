@@ -348,6 +348,7 @@ async def safe_edit(
     view: discord.ui.View | None = None,
     attachments: Sequence[discord.File | discord.Attachment] | None = None,
     top: discord.Embed | None = None,
+    replace_panel: bool = False,
 ) -> bool:
     """Edit the original message regardless of deferred state.
 
@@ -371,13 +372,16 @@ async def safe_edit(
       Discord preserves whatever the message already had, the historical
       behaviour for every text-only panel edit.
 
+    A full panel replacement also clears stale prompt text and binds
+    timeout edits to the interaction message returned by Discord.
+
     Returns ``True`` on success, ``False`` if the edit failed.
     """
     # dict[str, Any] so **kwargs unpacks into the typed Discord signatures
     # (followup.send / response.send_message / response.edit_message) without
     # mypy demanding the exact type of each value.
     kwargs: dict[str, Any] = {}
-    if content is not None:
+    if replace_panel or content is not None:
         kwargs["content"] = content
     if embed is not None and top is not None:
         kwargs["embeds"] = [top, clamp_embed(embed)]
@@ -388,10 +392,19 @@ async def safe_edit(
     if attachments is not None:
         kwargs["attachments"] = attachments
 
+    edited: discord.Message | None
     try:
         if interaction.response.is_done():
             if interaction.message is None or (
-                getattr(interaction, "type", None) is discord.InteractionType.component
+                (
+                    getattr(interaction, "type", None)
+                    is discord.InteractionType.component
+                    or (
+                        replace_panel
+                        and getattr(interaction, "type", None)
+                        is discord.InteractionType.modal_submit
+                    )
+                )
                 and getattr(interaction.response, "type", None)
                 is discord.InteractionResponseType.deferred_message_update
                 and (
@@ -402,16 +415,24 @@ async def safe_edit(
                     is True
                 )
             ):
-                await interaction.edit_original_response(**kwargs)
+                edited = await interaction.edit_original_response(**kwargs)
             else:
-                await interaction.followup.edit_message(
+                edited = await interaction.followup.edit_message(
                     message_id=interaction.message.id,
                     **kwargs,
                 )
         else:
-            await interaction.response.edit_message(**kwargs)
+            callback = await interaction.response.edit_message(**kwargs)
+            edited = getattr(callback, "resource", None)
         if view is not None and interaction.message is not None:
             _note_shown(interaction.message.id, view)
+            if replace_panel and hasattr(view, "message"):
+                # The raw component source cannot edit ephemeral messages.
+                view.message = (
+                    edited
+                    if isinstance(edited, discord.Message)
+                    else await interaction.original_response()
+                )  # type: ignore[attr-defined]
         return True
     except discord.NotFound:
         logger.warning(

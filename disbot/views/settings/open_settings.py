@@ -63,7 +63,7 @@ async def build_settings_page(
 
 
 class OpenSettingsPageButton(discord.ui.Button):
-    """Opens ``subsystem``'s settings page as an ephemeral reply (admins)."""
+    """Opens ``subsystem``'s settings page privately (admins)."""
 
     def __init__(self, subsystem: str, *, row: int | None = None) -> None:
         super().__init__(
@@ -93,7 +93,9 @@ class OpenSettingsPageButton(discord.ui.Button):
             )
             return
         embed, view = await build_settings_page(interaction, self.subsystem)
-        await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
+        from views.private_panel import private_response
+
+        await private_response(interaction, embed, view)
 
 
 def settings_entry_view(

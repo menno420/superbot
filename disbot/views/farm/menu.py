@@ -18,6 +18,7 @@ import time
 
 import discord
 
+from core.runtime.interaction_helpers import safe_defer, safe_edit
 from services import farm_workflow
 from utils import db, idle_summary
 from utils import farm as farm_mod
@@ -101,9 +102,7 @@ def build_shop_embed(
 ) -> discord.Embed:
     """The shop sub-panel embed.
 
-    Called with no *state* by the Shop button (so opening the shop never needs a
-    DB read — it stays an instant, always-available navigation), and with the
-    live *state* after a purchase so the concrete next prices show.
+    Opening and buying both use live state so the next prices are visible.
     """
     embed = discord.Embed(
         title="🛒 Farm Shop",
@@ -216,8 +215,7 @@ class FarmMenuView(HubView):
         )
         if flash:
             embed.description = f"{flash}\n\n{embed.description}"
-        await interaction.response.edit_message(embed=embed, view=view)
-        view.message = interaction.message
+        await safe_edit(interaction, embed=embed, view=view, replace_panel=True)
 
     @discord.ui.button(label="Collect", emoji="🥚", style=discord.ButtonStyle.success)
     async def collect_btn(
@@ -225,6 +223,8 @@ class FarmMenuView(HubView):
         interaction: discord.Interaction,
         _: discord.ui.Button,
     ) -> None:
+        if not await safe_defer(interaction):
+            return
         result = await farm_workflow.collect(self._author.id, self.guild_id)
         flash = result.message
         if result.success and result.xp_note:
@@ -237,15 +237,18 @@ class FarmMenuView(HubView):
         interaction: discord.Interaction,
         _: discord.ui.Button,
     ) -> None:
+        if not await safe_defer(interaction):
+            return
         # With the prices: a shop without them asked for a purchase first.
         state, balance, *_rest = await _panel_data(self._author.id, self.guild_id)
         view = FarmShopView(self._author, self.guild_id)
         carry_back(self, view)
-        await interaction.response.edit_message(
+        await safe_edit(
+            interaction,
+            replace_panel=True,
             embed=build_shop_embed(state, balance),
             view=view,
         )
-        view.message = interaction.message
 
     @discord.ui.button(label="Refresh", emoji="🔄", style=discord.ButtonStyle.secondary)
     async def refresh_btn(
@@ -253,7 +256,8 @@ class FarmMenuView(HubView):
         interaction: discord.Interaction,
         _: discord.ui.Button,
     ) -> None:
-        await self._redraw(interaction, None)
+        if await safe_defer(interaction):
+            await self._redraw(interaction, None)
 
 
 class FarmShopView(HubView):
@@ -276,8 +280,7 @@ class FarmShopView(HubView):
         embed = build_shop_embed(state, balance)
         if flash:
             embed.description = f"{flash}\n\n{embed.description}"
-        await interaction.response.edit_message(embed=embed, view=view)
-        view.message = interaction.message
+        await safe_edit(interaction, embed=embed, view=view, replace_panel=True)
 
     @discord.ui.button(label="Buy hen", emoji="🐔", style=discord.ButtonStyle.primary)
     async def buy_btn(
@@ -285,6 +288,8 @@ class FarmShopView(HubView):
         interaction: discord.Interaction,
         _: discord.ui.Button,
     ) -> None:
+        if not await safe_defer(interaction):
+            return
         result = await farm_workflow.buy_chicken(self._author.id, self.guild_id)
         await self._redraw_shop(interaction, result.message)
 
@@ -298,6 +303,8 @@ class FarmShopView(HubView):
         interaction: discord.Interaction,
         _: discord.ui.Button,
     ) -> None:
+        if not await safe_defer(interaction):
+            return
         result = await farm_workflow.upgrade_coop(self._author.id, self.guild_id)
         await self._redraw_shop(interaction, result.message)
 
@@ -307,13 +314,17 @@ class FarmShopView(HubView):
         interaction: discord.Interaction,
         _: discord.ui.Button,
     ) -> None:
+        if not await safe_defer(interaction):
+            return
         state, balance, to_full, away = await _panel_data(
             self._author.id,
             self.guild_id,
         )
         view = FarmMenuView(self._author, self.guild_id)
         carry_back(self, view)
-        await interaction.response.edit_message(
+        await safe_edit(
+            interaction,
+            replace_panel=True,
             embed=build_farm_embed(
                 state,
                 balance,
@@ -322,4 +333,3 @@ class FarmShopView(HubView):
             ),
             view=view,
         )
-        view.message = interaction.message

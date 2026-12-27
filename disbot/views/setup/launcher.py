@@ -15,10 +15,12 @@ import logging
 
 import discord
 
-from core.runtime.interaction_helpers import safe_defer, safe_followup
+from core.runtime.interaction_helpers import is_private, safe_defer, safe_followup
 from services import setup_access, setup_session
 from services.setup_capabilities import Action, assess
 from services.setup_session import SetupSession
+from views.navigation import attach_back_button
+from views.private_panel import defer_private_panel, private_response
 
 logger = logging.getLogger("bot.views.setup.launcher")
 
@@ -79,6 +81,32 @@ MORE_BUTTONS = frozenset(
         "setup:dismiss",
     },
 )
+
+
+async def _tools(
+    interaction: discord.Interaction,
+) -> tuple[discord.Embed, discord.ui.View]:
+    view = SetupLauncherView(shown=MORE_BUTTONS)
+    if not await view._gate_admin(interaction):
+        return discord.Embed(title="Setup access required"), discord.ui.View()
+    return discord.Embed(
+        title="Optional tools",
+        description="You don't need these to get started.\n"
+        "`/setup-status` shows what is set up. `/setup-reset` starts over.",
+    ), view
+
+
+async def _open_tool(
+    interaction: discord.Interaction, embed: discord.Embed, view: discord.ui.View
+) -> None:
+    attach_back_button(
+        view,
+        label="Back to tools",
+        custom_id="setup:tools:back",
+        parent_builder=_tools,
+        private=True,
+    )
+    await private_response(interaction, embed, view)
 
 
 # Extends discord.ui.View directly (not BaseView): specialized lifecycle —
@@ -251,14 +279,15 @@ class SetupLauncherView(discord.ui.View):
     ) -> None:
         """The optional tools, privately, so the card keeps one clear choice."""
         del button
-        if not await self._gate_admin(interaction):
+        embed, view = await _tools(interaction)
+        if not view.children:
             return
-        await interaction.response.send_message(
-            "**Optional tools.** You don't need these to get started.\n"
-            "-# `/setup-status` shows what is set up. `/setup-reset` starts over.",
-            view=SetupLauncherView(shown=MORE_BUTTONS),
-            ephemeral=True,
-        )
+        if is_private(interaction.message):
+            await private_response(interaction, embed, view)
+        else:
+            await interaction.response.send_message(
+                f"**{embed.title}.** {embed.description}", view=view, ephemeral=True
+            )
 
     @discord.ui.button(
         label="Run Readiness Scan",
@@ -282,10 +311,10 @@ class SetupLauncherView(discord.ui.View):
             return
         from cogs.diagnostic._platform_embeds import build_setup_readiness_embed
 
-        if not await safe_defer(interaction, ephemeral=True, thinking=True):
+        if not await defer_private_panel(interaction):
             return
         embed = await build_setup_readiness_embed(guild.id, guild=guild)
-        await safe_followup(interaction, embed=embed, ephemeral=True)
+        await _open_tool(interaction, embed, discord.ui.View())
 
     @discord.ui.button(
         label="Smart Suggestions",
@@ -315,7 +344,7 @@ class SetupLauncherView(discord.ui.View):
             build_ai_review_embed,
         )
 
-        if not await safe_defer(interaction, ephemeral=True, thinking=True):
+        if not await defer_private_panel(interaction):
             return
         try:
             snapshot = await collect_snapshot(guild)
@@ -331,12 +360,7 @@ class SetupLauncherView(discord.ui.View):
             return
 
         panel = AIReviewPanelView(interaction.user, draft=draft, snapshot=snapshot)
-        await safe_followup(
-            interaction,
-            embed=build_ai_review_embed(draft),
-            view=panel,
-            ephemeral=True,
-        )
+        await _open_tool(interaction, build_ai_review_embed(draft), panel)
         try:
             await setup_session.mark_in_progress(
                 interaction.guild_id,
@@ -362,11 +386,7 @@ class SetupLauncherView(discord.ui.View):
         from views.setup.template_picker import TemplatePickerView, build_picker_embed
 
         picker = TemplatePickerView(interaction.user)
-        await interaction.response.send_message(
-            embed=build_picker_embed(),
-            view=picker,
-            ephemeral=True,
-        )
+        await _open_tool(interaction, build_picker_embed(), picker)
 
     @discord.ui.button(
         label="View Summary",
@@ -404,7 +424,7 @@ class SetupLauncherView(discord.ui.View):
             build_summary_snapshot,
         )
 
-        if not await safe_defer(interaction, ephemeral=True, thinking=True):
+        if not await defer_private_panel(interaction):
             return
         try:
             snapshot = await build_summary_snapshot(
@@ -425,12 +445,7 @@ class SetupLauncherView(discord.ui.View):
             snapshot=snapshot,
             session=session,
         )
-        await safe_followup(
-            interaction,
-            embed=build_summary_embed(snapshot),
-            view=view,
-            ephemeral=True,
-        )
+        await _open_tool(interaction, build_summary_embed(snapshot), view)
 
     @discord.ui.button(
         label="Repost launcher",
