@@ -165,8 +165,8 @@ These are offline plans. Run each separately and require separate authorization.
 
 ```sh
 python scripts/run_evals.py --lab --matrix control,luna --profile retirement
-python scripts/run_evals.py --lab --matrix control,luna --profile fight --output 20 --timeout 8
-python scripts/run_evals.py --lab --matrix control,luna --profile portrait --output 150 --timeout 8
+python scripts/run_evals.py --lab --matrix mini,luna --profile fight --output 20 --timeout 8
+python scripts/run_evals.py --lab --matrix mini,luna --profile portrait --output 150 --timeout 8
 ```
 
 The last two profiles reuse production prompts, schemas, payload keys and decision
@@ -243,3 +243,28 @@ claims. Regex anchors can pass contradictions and fail synonyms.
 The spy only acknowledges queuing. No rendering, Discord delivery or live media
 handler is involved. Run tests/unit/runtime/ai/test_picture_requests.py too.
 Those tests exercise filtering and delivery independently of the model.
+
+## Offline coverage and private pilots
+
+Run `python -m tests.evals.tool_matrix` for current handler and schema coverage.
+The ticket-offer suite requires exactly one relevant subject and confirmation,
+never an invented success. The progressive suite adds eight held-out checks
+from retrieval to ordered updates. Keep semantic review separate from exact
+grades. Do not tune against these fixtures or pool them with complex.
+
+A no-network plan for 24 submissions is
+`python scripts/run_evals.py --lab --matrix control,luna,sol --profile progressive --rolling-micro 5600000 --anthropic 300000 --openai 5300000`.
+These conservative ceilings are not expected spend or permission to run.
+
+`tests.evals.image_trials.preflight()` plans two independent rounds of the
+three boat prompts through Quick. Inspect the prompts and caps before asking
+for approval. Supply a separate approval per renderer. There is no fixed
+seed. A plain ImageGateway keeps both paid exceptions unavailable. Require
+an isolated database and worker, an approved QA actor, the test guild guard,
+verified shared quota, production-equivalent switches and moderation.
+Do not post the results to Discord. Save the private label key separately,
+present only randomized samples and collect votes before unblinding.
+Score hard requirements and missing or extra subjects before appearance.
+Track gateway latency, actual response size and neurons per acceptable
+image. These static rewrites do not measure an AI rewriter or Discord latency.
+A blocked input or output ends the pilot. Do not retry under another label.

@@ -438,3 +438,29 @@ Do not substitute a still for motion. Require a registered generation backend,
 duration and size limits, budget hold, cancellation, idempotent job tracking,
 frame safety review and verified delivery before advertising video generation.
 Test storyboard continuity and motion against a static baseline separately.
+
+## Implementation checkpoint, 27 December
+
+The [draft operator guide](../operations/ai-answer-levels.md) describes the
+actual opt-in boundary. Auto selects Luna for short factual prompts, Haiku
+5.5 without thinking for conversation, tool-oriented help and creative work,
+and Sol low for explicit ordering or constraint signals. High is a target,
+not an entitlement. The classifier is local and has no inference charge.
+Tool availability alone is a poor proxy for intent. The all-enabled synthetic
+member has 38 tools. Preserve the existing selector until paired tests
+demonstrate fewer bytes without false exclusions.
+
+The private everyday sample had 30 answers per arm. At 1,000 comparable
+requests, estimated spend was $0.029 for Luna, $0.065 for Haiku 5.5 and
+$0.749 for the Haiku 4.5 control. The separate five-problem reasoning
+sample implies $0.375 per 1,000 Sol low answers. Example only, 3,000 monthly
+requests split 50/40/10 would cost about $0.23 before extra retries, larger
+contexts, images and other workloads. Check actual production mix before
+budgeting. A separate Luna classification on every request would add
+another 3,000 submissions. No classifier performance gain has been measured.
+
+Before release, verify funding coverage, [classifier parity](../operations/ai-mini-retirement.md),
+privacy and isolated acceptance. Keep original image prompts as default
+until blinded comparisons justify another choice. Still rendering, portrait
+creation, GIF features and video frame analysis do not provide general video
+generation. No additional generation backend was introduced.
