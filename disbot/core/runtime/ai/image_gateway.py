@@ -25,7 +25,11 @@ from core.runtime.ai.image_contracts import (
     ImageResult,
     ImageSource,
 )
-from core.runtime.ai.providers.cloudflare_image import CloudflareImageProvider
+from core.runtime.ai.providers.base import ProviderUnavailableError
+from core.runtime.ai.providers.cloudflare_image import (
+    CloudflareError,
+    CloudflareImageProvider,
+)
 from core.runtime.ai.providers.openai_moderation import (
     PictureVerdict,
     default_provider,
@@ -49,6 +53,15 @@ class ImageUsageReport:
     today_images: int
     month: int
     month_images: int
+
+
+def _cause(exc: Exception) -> str:
+    """What went wrong, for the log: never a provider's own text or a payload."""
+    name = type(exc).__name__
+    if isinstance(exc, ProviderUnavailableError):
+        return f"{name} ({exc})"  # these texts are written in this repository
+    http = getattr(exc, "status_code", None)
+    return f"{name} (HTTP {http})" if type(http) is int else name
 
 
 async def image_usage_report() -> ImageUsageReport:
@@ -268,6 +281,7 @@ class ImageGateway:
         status = "unavailable"
         image = None
         refused = None
+        step = "description check"
         try:
             prompt = redaction.redact_text(prompt).value
             moderator = default_provider()
@@ -284,10 +298,12 @@ class ImageGateway:
             ):
                 status, refused = "blocked", "person"
             else:
+                step = "picture maker"
                 candidate = await asyncio.wait_for(
                     self._provider.generate(job.profile, prompt),
                     timeout=30,
                 )
+                step = "picture check"
                 encoded = base64.b64encode(candidate.data).decode("ascii")
                 after = await asyncio.wait_for(
                     moderator.picture_verdict(
@@ -304,8 +320,9 @@ class ImageGateway:
                 else:
                     status, refused = "blocked", "picture"
         except Exception as exc:
-            # Never include provider exception text or raw payloads in logs.
-            logger.warning("image pipeline failed: %s", type(exc).__name__)
+            if isinstance(exc, CloudflareError) and exc.about_the_words:
+                refused = "maker"
+            logger.warning("image pipeline failed at the %s: %s", step, _cause(exc))
         finally:
             latency_ms = round((time.monotonic() - started) * 1000)
             try:

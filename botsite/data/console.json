@@ -1,14 +1,22 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T23:26:13Z",
+    "generated_at": "2026-12-28T00:06:53Z",
     "build": {
-      "commit": "7256efcfe",
-      "subject": "Merge step 1 and main",
-      "committed_at": "2026-12-27T23:26:13Z"
+      "commit": "9d2f98f4c",
+      "subject": "Rename the uwulock command to speechlock, keep !uwulock working",
+      "committed_at": "2026-12-28T00:06:53Z"
     },
     "schema_version": 1
   },
   "sessions": [
+    {
+      "file": "2026-12-28-speechlock-and-picture-errors.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 — Uwulock becomes speechlock, and clearer picture errors",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
     {
       "file": "2026-12-27-workspace-routes.md",
       "date": "2026-12-27",
@@ -480,14 +488,6 @@
       "status": "final",
       "run_type": "manual",
       "self_initiated": true
-    },
-    {
-      "file": "2026-12-26-awareness-plan.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — SuperBot Awareness",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
     }
   ],
   "ideas": {
@@ -526,6 +526,18 @@
     ]
   },
   "bot_changelog": [
+    {
+      "date": "2026-12-28",
+      "kind": "improvement",
+      "summary": "It has four ways of talking now, so the old name no longer fitted. Staff use /speechlock add or right-click someone, Apps, Speechlock. !uwulock keeps working, and settings and locks stay as they were.",
+      "title": "Uwulock is now called speechlock"
+    },
+    {
+      "date": "2026-12-28",
+      "kind": "improvement",
+      "summary": "Sometimes the picture maker does not take a description, even a harmless one. The bot now says so and asks for other words, instead of saying that pictures are unavailable.",
+      "title": "A picture that fails says more"
+    },
     {
       "date": "2026-12-27",
       "kind": "feature",
@@ -1026,20 +1038,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-22-timed-access-transcript-none",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "runtime bugfix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-22-front-doors",
       "date": "2026-12-22",
@@ -3818,6 +3816,20 @@
       "model": "gpt-6",
       "effort": null,
       "task_class": "docs-only",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-28-speechlock-and-picture-errors",
+      "date": "2026-12-28",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,

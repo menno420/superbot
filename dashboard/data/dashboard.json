@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T23:26:13Z",
+    "generated_at": "2026-12-28T00:06:53Z",
     "build": {
-      "commit": "7256efcfe",
-      "subject": "Merge step 1 and main",
-      "committed_at": "2026-12-27T23:26:13Z"
+      "commit": "9d2f98f4c",
+      "subject": "Rename the uwulock command to speechlock, keep !uwulock working",
+      "committed_at": "2026-12-28T00:06:53Z"
     },
     "schema_version": 1,
     "counts": {
@@ -22,7 +22,7 @@
       "typed_settings": 144,
       "visible_subsystems": 48,
       "synonyms": 90,
-      "bot_changelog": 83
+      "bot_changelog": 85
     }
   },
   "catalogue": [
@@ -905,6 +905,7 @@
       "visibility_mode": "normal",
       "category": "utility",
       "tags": [
+        "speechlock",
         "uwulock",
         "speech",
         "pirate",
@@ -915,7 +916,7 @@
         "lock"
       ],
       "entry_points": [
-        "uwulock"
+        "speechlock"
       ],
       "related_subsystems": [
         "moderation"
@@ -931,7 +932,7 @@
       "section": "members",
       "stage": "unsigned",
       "why_trial": "",
-      "words": "pirate gangster uwu pig latin piglatin funny talk piraat praten",
+      "words": "pirate gangster uwu uwulock speechlock pig latin piglatin funny talk piraat praten",
       "parts": []
     },
     {
@@ -3978,6 +3979,14 @@
   "reviews": [],
   "updates": [
     {
+      "file": "2026-12-28-speechlock-and-picture-errors.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 — Uwulock becomes speechlock, and clearer picture errors",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-27-workspace-routes.md",
       "date": "2026-12-27",
       "title": "2026-12-27 — SuperBot startup and parallel work review",
@@ -4448,17 +4457,38 @@
       "status": "final",
       "run_type": "manual",
       "self_initiated": true
-    },
-    {
-      "file": "2026-12-26-awareness-plan.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — SuperBot Awareness",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-28",
+      "title": "Uwulock is now called speechlock",
+      "kind": "improvement",
+      "audience": "everyone",
+      "where": [
+        "bot",
+        "website"
+      ],
+      "features": [
+        "uwulock"
+      ],
+      "summary": "It has four ways of talking now, so the old name no longer fitted. Staff use /speechlock add or right-click someone, Apps, Speechlock. !uwulock keeps working, and settings and locks stay as they were.",
+      "points": []
+    },
+    {
+      "date": "2026-12-28",
+      "title": "A picture that fails says more",
+      "kind": "improvement",
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "ai"
+      ],
+      "summary": "Sometimes the picture maker does not take a description, even a harmless one. The bot now says so and asks for other words, instead of saying that pictures are unavailable.",
+      "points": []
+    },
     {
       "date": "2026-12-27",
       "title": "A new speaking style: Pig Latin",
@@ -5704,20 +5734,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-22-timed-access-transcript-none",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "runtime bugfix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-22-front-doors",
       "date": "2026-12-22",
@@ -8503,6 +8519,20 @@
         "merged_pr": null,
         "reverted_within_window": null
       }
+    },
+    {
+      "session": "2026-12-28-speechlock-and-picture-errors",
+      "date": "2026-12-28",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
     }
   ],
   "env_usage": [
@@ -8516,13 +8546,13 @@
       "usages": [
         {
           "file": "disbot/core/runtime/ai/providers/cloudflare_image.py",
-          "line": 87,
+          "line": 128,
           "layer": "core",
           "has_default": true
         },
         {
           "file": "disbot/core/runtime/ai/providers/cloudflare_image.py",
-          "line": 95,
+          "line": 136,
           "layer": "core",
           "has_default": false
         }
@@ -8538,13 +8568,13 @@
       "usages": [
         {
           "file": "disbot/core/runtime/ai/providers/cloudflare_image.py",
-          "line": 88,
+          "line": 129,
           "layer": "core",
           "has_default": true
         },
         {
           "file": "disbot/core/runtime/ai/providers/cloudflare_image.py",
-          "line": 97,
+          "line": 138,
           "layer": "core",
           "has_default": false
         }
@@ -8701,7 +8731,7 @@
       "usages": [
         {
           "file": "disbot/core/runtime/ai/image_gateway.py",
-          "line": 72,
+          "line": 85,
           "layer": "core",
           "has_default": true
         }
@@ -16524,29 +16554,30 @@
       "is_cog": true,
       "commands": [
         {
-          "name": "uwulock",
+          "name": "speechlock",
           "type": "slash",
           "is_group": true,
           "parent": null,
           "access": "",
           "aliases": [],
-          "brief": "Make a member talk in uwu speak for a while.",
+          "brief": "Make a member talk in a funny style for a while.",
           "classification": "",
           "has_panel": false,
           "button_backed": false
         },
         {
-          "name": "uwulock",
+          "name": "speechlock",
           "type": "prefix",
           "is_group": true,
           "parent": null,
           "access": "",
           "aliases": [
+            "uwulock",
             "speech",
             "speechstyles"
           ],
           "brief": "Try a speech style, or see who is locked into one: ``!speech``.",
-          "classification": "",
+          "classification": "legacy_duplicate",
           "has_panel": true,
           "button_backed": true
         },
@@ -16581,7 +16612,7 @@
           "parent": "server",
           "access": "manage_guild",
           "aliases": [],
-          "brief": "End the whole-server lock: ``!uwulock server stop``.",
+          "brief": "End the whole-server lock: ``!speechlock server stop``.",
           "classification": "",
           "has_panel": false,
           "button_backed": false
@@ -16590,10 +16621,10 @@
           "name": "add",
           "type": "slash",
           "is_group": false,
-          "parent": "uwulock",
+          "parent": "speechlock",
           "access": "manage_messages",
           "aliases": [],
-          "brief": "Uwulock a member for a while.",
+          "brief": "Speechlock a member for a while.",
           "classification": "",
           "has_panel": false,
           "button_backed": false
@@ -16602,10 +16633,10 @@
           "name": "add",
           "type": "prefix",
           "is_group": false,
-          "parent": "uwulock",
+          "parent": "speechlock",
           "access": "manage_messages",
           "aliases": [],
-          "brief": "Lock a member into a style: ``!uwulock add @member 10 pirate``.",
+          "brief": "Lock a member into a style: ``!speechlock add @member 10 pirate``.",
           "classification": "",
           "has_panel": false,
           "button_backed": false
@@ -16614,10 +16645,10 @@
           "name": "list",
           "type": "slash",
           "is_group": false,
-          "parent": "uwulock",
+          "parent": "speechlock",
           "access": "",
           "aliases": [],
-          "brief": "Who is uwulocked right now.",
+          "brief": "Who is speechlocked right now.",
           "classification": "",
           "has_panel": true,
           "button_backed": true
@@ -16626,10 +16657,10 @@
           "name": "remove",
           "type": "slash",
           "is_group": false,
-          "parent": "uwulock",
+          "parent": "speechlock",
           "access": "manage_messages",
           "aliases": [],
-          "brief": "End a member's uwulock early.",
+          "brief": "End a member's speechlock early.",
           "classification": "",
           "has_panel": false,
           "button_backed": false
@@ -16638,10 +16669,10 @@
           "name": "remove",
           "type": "prefix",
           "is_group": false,
-          "parent": "uwulock",
+          "parent": "speechlock",
           "access": "manage_messages",
           "aliases": [],
-          "brief": "End a member's uwulock early: ``!uwulock remove @member``.",
+          "brief": "End a member's speechlock early: ``!speechlock remove @member``.",
           "classification": "",
           "has_panel": false,
           "button_backed": false
@@ -16650,7 +16681,7 @@
           "name": "server",
           "type": "slash",
           "is_group": true,
-          "parent": "uwulock",
+          "parent": "speechlock",
           "access": "",
           "aliases": [],
           "brief": "Lock the whole server into a speech style.",
@@ -16662,10 +16693,10 @@
           "name": "server",
           "type": "prefix",
           "is_group": true,
-          "parent": "uwulock",
+          "parent": "speechlock",
           "access": "manage_guild",
           "aliases": [],
-          "brief": "Lock the whole server into a style: ``!uwulock server 10 pirate``.",
+          "brief": "Lock the whole server into a style: ``!speechlock server 10 pirate``.",
           "classification": "",
           "has_panel": false,
           "button_backed": false
@@ -17981,7 +18012,7 @@
           "constant": "UWULOCK_ENABLED",
           "key": "uwulock_enabled",
           "type": "bool",
-          "hint": "Lets staff lock a member into a speech style (uwu, pirate, gangster or Pig Latin) with /uwulock add: for a set time the bot deletes that member's messages and reposts them in the style, under their name. Off by default; turning it off ends every running lock. The bot needs Manage Messages and Manage Webhooks in the channel.",
+          "hint": "Lets staff lock a member into a speech style (uwu, pirate, gangster or Pig Latin) with /speechlock add: for a set time the bot deletes that member's messages and reposts them in the style, under their name. Off by default; turning it off ends every running lock. The bot needs Manage Messages and Manage Webhooks in the channel.",
           "allowed_values": [],
           "default": false
         },

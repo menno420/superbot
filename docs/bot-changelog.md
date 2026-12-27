@@ -49,6 +49,20 @@ After a change run `scripts/export_dashboard_data.py`.
 
 ---
 
+## 2026-12-28 — Uwulock is now called speechlock (improvement)
+
+> For everyone · bot, website · uwulock
+
+It has four ways of talking now, so the old name no longer fitted. Staff use `/speechlock add` or right-click someone, Apps, Speechlock.
+`!uwulock` keeps working, and settings and locks stay as they were.
+
+## 2026-12-28 — A picture that fails says more (improvement)
+
+> For everyone · bot · ai
+
+Sometimes the picture maker does not take a description, even a harmless one. The bot now says so and asks for other words, instead of
+saying that pictures are unavailable.
+
 ## 2026-12-27 — A new speaking style: Pig Latin (feature)
 
 > For everyone · bot, website · uwulock

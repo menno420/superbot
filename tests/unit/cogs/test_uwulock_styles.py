@@ -320,3 +320,11 @@ async def test_style_column_round_trip(lock_db):
         style="pirate",
     )
     assert row["style"] == "pirate"
+
+
+def test_the_command_is_speechlock_and_the_old_name_still_works():
+    from cogs.uwulock_cog import UwulockCog
+
+    typed = next(c for c in UwulockCog.__cog_commands__ if c.name == "speechlock")
+    assert "uwulock" in typed.aliases
+    assert {c.name for c in typed.commands} == {"add", "remove", "server"}

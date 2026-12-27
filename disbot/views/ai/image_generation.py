@@ -56,6 +56,10 @@ _WHY_REFUSED = {
         "to see it. Your description was fine: try again, or say it a little "
         "differently."
     ),
+    "maker": (
+        "The picture maker did not take this description. That happens with harmless "
+        "ones too. Try other words, or add a few more."
+    ),
 }
 _COUNTS_TOO = " It does count as one of your pictures today."
 
@@ -73,7 +77,7 @@ def _resets() -> str:
 def denial(result: ai_gateway.ImageResult) -> str:
     """Why there is no picture, in words for the person who asked."""
     status = result.status
-    if status == "blocked" and result.refused in _WHY_REFUSED:
+    if status != "success" and result.refused in _WHY_REFUSED:
         return _WHY_REFUSED[result.refused] + _COUNTS_TOO
     if status == "member_limit":
         most = image_budget.current().member_images

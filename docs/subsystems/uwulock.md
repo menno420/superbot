@@ -40,6 +40,9 @@ lasted, how many messages were rewritten, and the most unhinged line.
 
 ## Commands
 
+People see **speechlock** since 2026-12-28 (owner). `uwulock` stays the inner name of files, settings, table, events and stage, so
+nothing had to be moved, and `!uwulock` stays an alias. A slash command has no alias, so `/uwulock` is gone.
+
 - `/speechlock add <member> [minutes] [style]` · `!speechlock add @member [minutes] [style]`
   — lock; with no style, the server's `default_style` (uwu unless changed).
 - `/speechlock remove <member>` · `!speechlock remove @member` — end early (recap).

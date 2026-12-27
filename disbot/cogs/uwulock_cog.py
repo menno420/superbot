@@ -696,8 +696,10 @@ class UwulockCog(commands.Cog):
     @commands.guild_only()
     @commands.group(
         name="speechlock",
+        # "uwulock" was its name until 2026-12-28, when it had four styles.
         aliases=["uwulock", "speech", "speechstyles"],
         invoke_without_command=True,
+        extras={"alias_classification": "legacy_duplicate"},
     )
     async def uwulock(self, ctx: commands.Context) -> None:
         """Try a speech style, or see who is locked into one: ``!speech``."""
