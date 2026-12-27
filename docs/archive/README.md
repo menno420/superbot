@@ -36,3 +36,23 @@ when they are finished: fleet-manager's `tools/archive_move.py` rewrites the lin
 2026-12-22: files may move to a more logical place).
 
 Finished **audits** still stay in [`docs/audits/`](../audits/README.md), marked `historical`.
+
+## Fleet handoffs
+
+The July transfers explain where the records went. None authorizes a session,
+a rebuild or a scheduled run today. For current work follow the
+[Fleet Manager route](https://github.com/menno420/fleet-manager/blob/main/README.md).
+The local checker resolves Markdown files inside SuperBot. This table records
+the external destinations verified on Fleet Manager main on 28 December 2026.
+
+| Original | External record | How to read it |
+|---|---|---|
+| [builder](planning/round3-founding-package-builder-2026-07-10.md) | [registry metadata](https://github.com/menno420/fleet-manager/blob/main/projects/superbot-next/meta.md) | Merged into SuperBot 2.0 |
+| [idea](planning/round3-founding-package-idea-engine-2026-07-10.md) | [registry metadata](https://github.com/menno420/fleet-manager/blob/main/projects/idea-engine/meta.md) | Merged into Ideas Lab |
+| [product](planning/round3-founding-package-product-forge-2026-07-10.md) | [registry metadata](https://github.com/menno420/fleet-manager/blob/main/projects/product-forge/meta.md) | July package metadata only |
+| [simulator](planning/round3-founding-package-simulator-2026-07-10.md) | [registry metadata](https://github.com/menno420/fleet-manager/blob/main/projects/sim-lab/meta.md) | Merged into Ideas Lab |
+| [substrate](planning/round3-founding-package-substrate-kit-2026-07-10.md) | [registry metadata](https://github.com/menno420/fleet-manager/blob/main/projects/substrate-kit/meta.md) | Merged into Self Improvement |
+| [fleet-centralization-plan-2026-07-11](planning/fleet-centralization-plan-2026-07-11.md) | [`docs/planning/2026-07-14-central-docs-plan.md`](https://github.com/menno420/fleet-manager/blob/main/docs/planning/2026-07-14-central-docs-plan.md) | Mixed-era plan |
+| [fleet-review-2026-07-11](planning/fleet-review-2026-07-11.md) | [`docs/planning/2026-07-14-central-docs-plan.md`](https://github.com/menno420/fleet-manager/blob/main/docs/planning/2026-07-14-central-docs-plan.md) | Mixed-era plan |
+| [fleet-review-2026-07-11](planning/fleet-review-2026-07-11.md) | [`docs/fleet-triage.md`](https://github.com/menno420/fleet-manager/blob/main/docs/fleet-triage.md) | Historical register |
+| [trigger-health-order-2026-07-12](../owner/trigger-health-order-2026-07-12.md) | [`docs/trigger-health-spec.md`](https://github.com/menno420/fleet-manager/blob/main/docs/trigger-health-spec.md) | Read the era note first |

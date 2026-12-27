@@ -1,8 +1,8 @@
 # How we work — the collaboration model (read first)
 
 > **Status:** `binding` — **Audience:** *every* agent that touches this repo —
-> the Claude session that **builds**, and the ChatGPT/other agents that help
-> **plan** and **draft session prompts**. This file explains the working
+> planners, implementers and reviewers. The assignment and available tools
+> determine the role. Claude and Codex can each perform any of these roles. This file explains the working
 > relationship so we collaborate well. If a session prompt, a stop-condition, or
 > a generated instruction contradicts this file, **this file wins** — raise the
 > conflict instead of silently following the stricter text.
@@ -143,11 +143,11 @@ session, which is exactly why the Q-0089/Q-0102/Q-0104 enders are mandatory.
 3. **Documented plan** — the refined result lands in the repo as a roadmap
    (`docs/planning/*`, `docs/*-roadmap.md`) and/or an implementation guide. These
    are the durable spec.
-4. **Session prompt** — a planner agent (usually ChatGPT) drafts a prompt that
+4. **Session prompt** — a planner agent drafts a prompt that
    *structurally explains the focus for one session*. **This prompt is guidance
    and reminders — never direct orders.** It is one input, weighed against the
    source, the roadmaps, and the executor's own judgment.
-5. **Execution** — the executor agent (usually Claude) plans if needed, gets the
+5. **Execution** — the executor agent plans if needed, gets the
    plan approved, then **executes it to completion in one session**: code, tests,
    commit, push, and an end-of-session PR.
 6. **Verification** — other agents and the maintainer review. The maintainer
@@ -187,15 +187,16 @@ session, which is exactly why the Q-0089/Q-0102/Q-0104 enders are mandatory.
 
 ## For executor agents (Claude)
 
+The same steps apply to Codex when implementing. Follow the [shared start and finish](AGENT_ORIENTATION.md#shared-session-start-and-finish) for checks, limits and handoffs.
+
 - **Approved plan = execute — the planning→execute lifecycle.** A planning session
-  **stays planning until the plan is approved via ExitPlanMode.** *Before* approval the
+  **stays planning until the plan is approved via Claude’s ExitPlanMode or explicit owner direction on another host.** *Before* approval the
   executor may do read-only research **and safe local prototyping to validate the plan**
   (run a tool, test a library's feasibility — as the Grimp check did) but does **not**
   commit. *Once approved*, the executor has full authority to finish the plan **in the
   same session** — the planning context is still loaded — without re-confirming.
-  "Planning only" / "read-only session" language that appears *after* approval is
-  drafting residue and does **not** override this. (Planning sessions are real, but
-  *plan approved* means *build it*, in that same session.)
+  Distinguish stale draft wording from a new owner instruction. Respect any later
+  limit, hold or change in scope.
 - **PR size is mixed by risk.** Small, focused PRs for risky / runtime (`disbot/`)
   changes; larger end-to-end PRs are acceptable for docs, tooling, and low-risk
   refactors. Prefer custom tooling on the repo's own AST + `architecture_rules/` over

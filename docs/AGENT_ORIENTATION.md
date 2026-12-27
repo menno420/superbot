@@ -14,17 +14,11 @@
 
 ## Why this file exists
 
-SuperBot has **over 100 markdown files** in `docs/` (plus 7 ADRs and
-`.claude/CLAUDE.md`) — far more than any one session should read. A new agent that opens
-the folder and starts reading top-to-bottom will hit roadmap and audit
-material before reaching the binding contracts. This file fixes that
-by stating, up front:
-
-1. Which docs are **binding** (treat as authoritative).
-2. Which docs are **reference inventories** (consult per-task).
-3. Which docs are **historical plans** (read for context only — do
-   not treat as the current end-state).
-4. Which docs are **how-to-work-in-this-repo** material.
+Start with the shared steps below. Then jump to [your task](#reading-order-by-task).
+For facts, use [current state](current-state.md) and verify the source. For work order
+use [NEXT-TASKS](NEXT-TASKS.md). For a specific decision search its Q-number in
+[owner records](owner/README.md), including the archive. For a live incident start
+with [operations](operations/README.md). Historical evidence has a date and a scope.
 
 > **This route is part of a self-improving system, not just a map.** It exists to
 > get you productive fast *so you can spend the saved effort improving the system
@@ -89,8 +83,7 @@ older settings, restart recovery, costs and usage where relevant. For settings a
 Capture owner feedback and retest fixes. Carry an unfinished check on the existing feature row
 or linked plan in NEXT-TASKS with actor, action, expected result and evidence gap.
 
-**Parallel changes.** The claims README still carries a July retirement notice.
-The collaboration rules and Claude instructions still call for coordination.
+**Parallel changes.** Use the [claim procedure](owner/claims/README.md).
 Check open branches as well as main. Put the intended migration number, owner,
 affected paths and shared resources in the existing claim or PR description.
 Before integration compare with latest main and other active branches again.
@@ -110,44 +103,18 @@ The PR session gate checks cards when present. It cannot prove a user journey.
 
 ## Reading order by task
 
-> **Working in one area?** Start at its folio — `docs/subsystems/<area>.md`
-> (consolidates that area's rules · current state · ideas · next candidates). The
-> routes below add the binding/cross-cutting reading needed after the folio.
-
-> **Load context in layers — do not read the whole `docs/` tree by default.**
-> The default read path is short on purpose; everything else is consumed on demand.
->
-> 1. `.claude/CLAUDE.md` + `docs/collaboration-model.md` — how we work.
-> 2. `docs/current-state.md` — what is true right now.
-> 3. this file's task route → the **one** relevant `docs/subsystems/<area>.md` folio.
->    **Shortcut:** the generated context pack (`docs/agent/generated/<subsystem>.context.md`)
->    gives you folio + binding docs + source roots + do-not-create warnings + gates
->    + verification commands in one page.  Read the folio for the debug router and
->    next candidates; the pack for everything else.
-> 4. binding/deep docs (`architecture` · `ownership` · `runtime_contracts` · ADRs)
->    **only when the task touches them** — not preventively.
-> 5. `docs/owner/maintainer-question-router.md` when product/owner intent is unclear.
->
-> Everything under `docs/planning/` and `docs/audits/` is **historical context, read
-> on demand** — never a top-to-bottom read. **To tell an *active* plan from a shipped/superseded
-> one, read [`docs/planning/README.md`](planning/README.md) — the plan index** (active plans by
-> sector + a historical inventory). The doc's own `> **Status:**` badge (`plan` = act on it ·
-> `historical` = do not) is the per-file signal. When in doubt, source files win over docs.
-
 ### Any task
 
-| Order | Doc | Why |
-|---|---|---|
-| 1 | `docs/collaboration-model.md` | **How we work** (binding, all agents): the goal comes first; session prompts are guidance not orders; approved plan = execute; act-vs-ask; bugs first. Read this before treating any prompt as a command. |
-| 2 | `.claude/CLAUDE.md` | Working agreement + session workflow, CI parity rules, CodeGraph quick-reference, architecture invariants. Auto-loaded every session. |
-| 3 | `docs/current-state.md` | **What is true right now**: stability baseline, in-flight work, recently shipped, gates, off-limits. A dated snapshot — source & merged PRs win; verify in-flight PRs against live GitHub. |
-| 4 | `docs/codegraph-usage.md` | Full trust matrix behind the short CLAUDE.md rules. Skim once, refer back when CodeGraph surprises you. |
-| 5 | `docs/AGENT_ORIENTATION.md` (this file) | What to read next, based on what you are doing. |
-| 6 | `docs/repo-navigation-map.md` | Where things live in the tree. Use as a folder-to-purpose lookup. |
-| 6b | [`docs/repo-sector-map.md`](repo-sector-map.md) | **The 3-tap navigation top layer** — the 5 planning sectors (Bot · BTD6 · AI-Memory system · Documentation system · Operations), each linking down to its subsystems (folios) and cogs/ideas. Planning lens; pairs with the review-scoping `repo-review-map.md`. |
-| 7 | `docs/repo-review-map.md` (when scoping a review/refactor) | The review/refactor partition: for a given change, what is the smallest self-contained unit (subsystem slice vs. shared platform layer vs. data/tooling/docs domain). |
-| 7b | [`docs/ultracode/`](ultracode/README.md) (when scoping a **parallel** refactor / fleet run) | The parallel-safety partition: which units a fleet can build at once without colliding, the shared-held surfaces + touch policy, the collision matrix, and the worker-scope template. Operationalizes row 7 for an Ultracode fleet. |
-| 8 | `docs/owner/maintainer-question-router.md` (when needed) | Unresolved maintainer-facing questions and preserved owner intent. Unanswered questions are not approval. |
+1. Read the [working agreement](collaboration-model.md), then the [repository instructions](../.claude/CLAUDE.md)
+   for applicable checks. Automatic loading and hooks depend on the execution host.
+2. Follow the shared start above. Open the relevant [subsystem](subsystems/README.md)
+   and its task section below. Check [generated packs](agent/README.md) against the source.
+3. For file placement use [navigation](repo-navigation-map.md). For review scope use the
+   [review map](repo-review-map.md). For parallel implementation see [collision risks](ultracode/README.md).
+   Use [CodeGraph guidance](codegraph-usage.md) when using that tool.
+4. Check the [plan index](planning/README.md) for active designs and [sector map](repo-sector-map.md)
+   for older groupings. Verify each plan against code. A proposal needs its own approval.
+   Check the [question router](owner/maintainer-question-router.md) when intent is unclear.
 
 > **Dependabot PRs are yours on sight (Q-0256).** The session-start open-PR overlap scan
 > (CLAUDE.md, Q-0126) is where you'll see them: an open `dependabot/*` PR has **no merge
@@ -197,7 +164,7 @@ The PR session gate checks cards when present. It cannot prove a user journey.
 ### Touching server management
 
 1. `docs/subsystems/server-management.md` — canonical area entry point.
-2. `docs/archive/planning/server-management-status-2026-06-05.md` — authoritative shipped/remaining tracker; trust its body over older ordering.
+2. `docs/archive/planning/server-management-status-2026-06-05.md` — June delivery evidence only. Check current code and NEXT-TASKS before acting.
 3. `docs/setup-platform/resource-provisioning-overview.md` — resource-creation ownership and confirmation rules.
 4. `docs/capability-authority.md` — operator authority and callback re-check rules.
 
@@ -320,41 +287,16 @@ python3.10 -m pytest tests/unit/docs/test_agent_context_index.py -v
 
 ### Orienting on the fleet / reading sibling-repo state (cross-repo, read-only)
 
-**Don't burn turns discovering whether/how you may read the other repos — you may (owner
-directive Q-0272, 2026-07-12):** every fleet repo is public except `pokemon-mod-lab`, and
-read-only access via `raw.githubusercontent.com` / `git clone` / `git ls-remote` is
-standing-authorized for every session, no `add_repo` needed. The route:
-
-1. **One command first:** `python3.10 scripts/fleet_status.py` — per-seat heartbeat table
-   (updated/phase/health/blockers + ⚑ owner-asks), plus the manager's roster + owner-queue.
-2. **Full path** (repo map · reading tiers · truth rules — frozen-archive statuses, Q-0120
-   verify-at-HEAD, one-writer-per-file): **`docs/fleet-reading-path.md`**.
-3. Writes stay in this repo; cross-repo *work* routes via a fleet-manager inbox ORDER.
-   For deep/audit work inside a sibling, use the next route (add_repo + clone).
+Use the [Fleet Manager quick route](https://github.com/menno420/fleet-manager/blob/main/README.md)
+and confirm facts in the owning repository through authorized tools. Check access
+before assuming a checkout or connector exists. Archived EAP seat setup, heartbeat
+scripts and project registration instructions apply only to historical investigations.
 
 ### Auditing / verifying a sibling EAP Project repo (cross-repo)
 
-1. **`add_repo`** the sibling repo(s) for this session (each `add_repo` call must be run
-   one at a time, not in parallel — the git proxy caps each repo at 2 concurrent
-   smart-HTTP ops) → `git clone --depth 1` each → `register_repo_root` so its own
-   `CLAUDE.md`/skills load.
-2. **Don't assume superbot's own conventions hold in the sibling repo.** Different repos in
-   the fleet pin different Python versions (superbot = 3.10, `superbot-next` = 3.11 — check
-   each repo's own `ci.yml`/`.pre-commit-config.yaml` before running its tests), different
-   doc layouts (`docs/succession/` vs. a single combined file vs. no baseline instructions
-   file at all), and different retro filenames lane to lane. Read the sibling repo's own
-   docs before applying this file's rules to it.
-3. **Prefer first-party, live verification over trusting a completion report or another
-   lane's self-description.** For any specific claim (a PR merged, a commit fixed a bug, an
-   incident happened at time T), pull the actual PR/commit/CI run via the GitHub MCP tools
-   (or `git log`/`git show` in the clone) and compare — don't just re-read what the doc says
-   about itself. `docs/eap/fleet-winddown-audit-2026-07-09.md` is a worked example: 21
-   incidents across 7 repos were independently re-derived from live GitHub data by a second
-   agent instructed to try to refute each one, and one real inaccuracy (a false "NO ACK"
-   claim) was only caught this way.
-4. `docs/eap/` — the fleet corpus (fleet reviews, quality audits, wind-down audits) — is the
-   home for a new cross-repo finding; link it from `docs/current-state.md` so it stays
-   reachable (`check_docs --strict`).
+For historical work see the [fleet reading path](fleet-reading-path.md) and
+[wind-down audit](eap/fleet-winddown-audit-2026-07-09.md). Verify claims against
+the relevant revision and CI. Keep product changes in their owning repository.
 
 ---
 
@@ -413,9 +355,7 @@ top before trusting the contents.
 - `docs/current-state.md` — the cross-cutting "what is true right now?"
   router (read 2nd, after CLAUDE.md): stability baseline, in-flight work,
   gates, off-limits. Source code and merged PRs win over it.
-- `docs/roadmap.md` — the cross-area **plan index**: by area, with Now / Next / Later /
-  Someday horizons + gates, linking each authoritative plan + folio. Where to look for
-  which plans apply to which part of the code. Evolving; sequencing is relative, not dated.
+- `docs/roadmap.md` — planning boundaries and historical sector inventory. NEXT-TASKS sets order.
 - `docs/health/platform-consistency-ledger.md` — contract/reference shape with stale
   Phase-2 implementation-status cells; verify every cell against source + the relevant
   folio/tracker before treating it as work.
@@ -427,10 +367,7 @@ top before trusting the contents.
   surfaces. The Codex map `docs/health/bot-awareness-diagnostics-plan.md` is context only.
 - `docs/setup-platform/settings-customization-command-map.md`
 - `docs/setup-platform/operator-settings-presets.md`
-- `docs/archive/planning/server-management-status-2026-06-05.md` — live status tracker for
-  the server-management initiative. Authoritative on *what is done* + the remaining
-  queue; **trust the tracker's "Shipped" / "Remaining queue" sections over any summary
-  here** — don't restate its PR numbers (they drift). Start here before the roadmap/plan.
+- `docs/archive/planning/server-management-status-2026-06-05.md` — June record only.
 - `docs/archive/games-actionability-roadmap.md` (status: complete — historical now)
 - `docs/audits/helper-debt-inventory.md` (snapshot — companion to `helper-policy.md`)
 - `docs/audits/mutation_boundary_audit.md` — mutation boundary audit results.
@@ -489,11 +426,10 @@ cross-check the source and the consistency ledger first.
 - `docs/ai/ai-readiness-pr-notes.md`
 - `docs/ai/ai-service-integration-map.md`
 - `docs/archive/planning/server-management-roadmap-2026-06-05.md` — target architecture +
-  maintainer decisions. **PR ordering superseded after #523** — read the status
-  tracker / implementation plan for sequence.
+  maintainer decisions. **PR ordering superseded after #523** — use NEXT-TASKS for sequence.
 - `docs/planning/server-management-implementation-plan-2026-06-05.md` — per-PR scope
   detail (PR1→PR14 — **all shipped through PR14/#584 except the gated PR13 AI
-  layer**; the status tracker is authoritative). Pair with the status tracker.
+  layer** in the June tracker). Verify later setup and AI changes independently.
 - `docs/planning/superbot-ideas-lab-2026-06-05.md` — brainstorm backlog
   (advisory, **except** its §2 "operating decisions" and §6 "rejection ledger",
   which are binding "do-not-propose"). Read before proposing new

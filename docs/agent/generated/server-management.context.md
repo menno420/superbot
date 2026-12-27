@@ -1,7 +1,7 @@
 # Agent Context Pack — Server Management
 
 > **Status:** `reference` — generated orientation aid (NOT source of truth).
-> Generated: 2026-06-10 · Subsystem key: `server-management`
+> Generated: 2026-12-28 · Subsystem key: `server-management`
 
 > **NOT SOURCE OF TRUTH.** This file is generated from `docs/agent/index.yml`.
 > Canonical docs listed under *Binding docs* always win over this pack.
@@ -20,6 +20,8 @@
 
 ## Reference docs (consult on demand)
 
+- docs/planning/message-rules-words-and-styles-2026-12-27.md
+- docs/operations/member-experience.md
 - docs/archive/planning/server-management-status-2026-06-05.md
 - docs/setup-platform/resource-provisioning-overview.md
 
@@ -66,7 +68,7 @@ architectural drift in this repo.
 ## Active gates
 
 - New setup op-kind is a three-place contract (dispatcher + DB gate + migration CHECK). See server-management folio debug router.
-- PR13 AI generation layer remains gated by the AI-expansion gate in docs/current-state.md.
+- Treat June PR13 as historical scope. Verify the setup advisor, preview, consent and action-time authority separately.
 
 ## Verification commands
 

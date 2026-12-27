@@ -1,5 +1,9 @@
 # ORDER — Project Manager (fleet-manager): add a per-wake trigger-health check
 
+> **Status:** `historical` — SUPERSEDED. See the [archive routing](../archive/README.md#fleet-handoffs) for the transferred records.
+
+Original handoff, preserved as dated evidence
+
 > **Status:** `historical` — **SUPERSEDED 2026-07-14 by the fleet-manager trigger-health spec**
 > (ORDER 005 supersession stub, the #1974 `fleet-manifest.md` pattern; badge was `owner-guidance`).
 >

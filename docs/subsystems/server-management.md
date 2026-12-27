@@ -1,9 +1,17 @@
 # Server management subsystem — folio
 
-> **Status:** `living-ledger` (area index). Source + the status tracker win.
+> **Status:** `living-ledger` (area index). Use current source. The June tracker records earlier delivery.
 > **Last updated:** 2026-06-23 (reaction-role overhaul reconciled — the surface shipped to
 > Carl-bot-parity-plus, no longer "documented debt"; earlier: 2026-06-10 #671 Help Preview onto the
 > projection seam, #656 subpanels).
+
+## December entry points
+
+Start with [message rules](../planning/message-rules-words-and-styles-2026-12-27.md)
+for moderation and reposts, [member journeys](../operations/member-experience.md)
+for access and [NEXT-TASKS](../NEXT-TASKS.md) for dashboard work. For a setting,
+trace both interfaces to the same mutation and prove revocation after opening the panel.
+June priority lists below describe that release.
 
 ## What & where
 
@@ -86,10 +94,10 @@ cleanup policy, setup, and the future unified hub. Inspect first:
 
 ## Rules & approved structures (binding — link, don't restate)
 
-- `docs/archive/planning/server-management-status-2026-06-05.md` is authoritative for
-  shipped/queued status. Its body supersedes old PR ordering in the roadmap.
+- `docs/archive/planning/server-management-status-2026-06-05.md` records June delivery.
+  Use the live queue for current priorities.
 - The roadmap defines target architecture and settled decisions; the implementation
-  plan defines dependency/scoping detail. Neither overrides source or the tracker.
+  plan defines dependency/scoping detail. Verify both against current source.
 - Manual lifecycle mutations route through domain services and audit paths. Resource
   creation must preserve `docs/setup-platform/resource-provisioning-overview.md` and the
   no-silent-auto-create invariant. Authority checks follow
@@ -157,7 +165,7 @@ cleanup policy, setup, and the future unified hub. Inspect first:
 
 ## Plans / pending approval
 
-The status tracker's remaining queue is the only current sequencing authority.
+Only [NEXT-TASKS](../NEXT-TASKS.md) sets order. The following records June delivery.
 Cleanup versioning + builder/dry-run/panel diagnostics shipped 2026-06-06 (PR8+PR9,
 presets-only). **PR10 (moderation configuration) is COMPLETE**: all six slices shipped —
 config-backed behaviour (DM-on-action, ban message-purge, timeout ceiling),
