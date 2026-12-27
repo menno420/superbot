@@ -91,7 +91,7 @@ UWULOCK_SETTINGS: tuple[SettingSpec, ...] = (
         capability_required=_UWULOCK_CAPABILITY,
         hint=(
             "Lets staff lock a member into a speech style (uwu, pirate, gangster or Pig Latin) "
-            "with /uwulock add: for a set time the bot deletes that member's "
+            "with /speechlock add: for a set time the bot deletes that member's "
             "messages and reposts them in the style, under their name. Off by default; turning it off ends every running "
             "lock. The bot needs Manage Messages and Manage Webhooks in the "
             "channel."
@@ -120,7 +120,7 @@ UWULOCK_SETTINGS: tuple[SettingSpec, ...] = (
         settings_key=UWULOCK_MAX_LOCKED,
         capability_required=_UWULOCK_CAPABILITY,
         hint=(
-            "How many members can be uwulocked at the same time "
+            "How many members can be speechlocked at the same time "
             f"({MIN_MAX_LOCKED}–{MAX_MAX_LOCKED})."
         ),
         validator=_validate_max_locked,
@@ -135,7 +135,7 @@ UWULOCK_SETTINGS: tuple[SettingSpec, ...] = (
         capability_required=_UWULOCK_CAPABILITY,
         hint=(
             "How a locked member talks when no style is picked (the member "
-            "menu, or /uwulock add without a style): "
+            "menu, or /speechlock add without a style): "
             + ", ".join(f"{s.key} ({s.speak})" for s in STYLES.values())
             + "."
         ),

@@ -262,14 +262,14 @@ def test_recap_names_the_style_and_keeps_v1_wording_for_uwu():
     pirate = uwulock_service.UwuLock.from_row(
         _row(locked_at=now - timedelta(minutes=10), style="pirate"),
     )
-    assert "<@2> was uwulocked for **10 minutes**" in recap_text(
+    assert "<@2> was UwU-locked for **10 minutes**" in recap_text(
         uwu, ended_by=None, now=now
     )
     assert "<@2> was pirate-locked for **10 minutes**" in recap_text(
         pirate, ended_by=None, now=now
     )
     mod = SimpleNamespace(mention="<@3>")
-    assert "lifted <@2>'s uwulock" in recap_text(uwu, ended_by=mod, now=now)
+    assert "lifted <@2>'s uwu lock" in recap_text(uwu, ended_by=mod, now=now)
     assert "lifted <@2>'s pirate lock" in recap_text(pirate, ended_by=mod, now=now)
 
 

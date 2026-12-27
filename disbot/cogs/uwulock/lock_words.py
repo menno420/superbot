@@ -1,4 +1,4 @@
-"""Read the words typed after ``!uwulock add @member`` and ``!uwulock server``."""
+"""Read the words typed after ``!speechlock add @member`` and ``!speechlock server``."""
 
 from __future__ import annotations
 

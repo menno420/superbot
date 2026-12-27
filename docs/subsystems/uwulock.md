@@ -32,7 +32,7 @@ lasted, how many messages were rewritten, and the most unhinged line.
   if the original can't be deleted or is already gone, the repost is taken back.
 - **Panel:** `disbot/views/uwulock/panel.py` — **Try a style** (private, stores and
   locks nothing), who is locked and until when, ending a lock (staff), Settings
-  (admins). Opened by `!speech`, `!uwulock`, `/uwulock list`, Help and Community.
+  (admins). Opened by `!speech`, `!speechlock`, `/speechlock list`, Help and Community.
 - **Message stage:** `disbot/cogs/uwulock/stage.py` (`order=45`).
 - **Cog:** `disbot/cogs/uwulock_cog.py` — commands, the member menu, expiry timers,
   the switch-off listener and the boot reconcile sweep; recap wording in
@@ -40,18 +40,18 @@ lasted, how many messages were rewritten, and the most unhinged line.
 
 ## Commands
 
-- `/uwulock add <member> [minutes] [style]` · `!uwulock add @member [minutes] [style]`
+- `/speechlock add <member> [minutes] [style]` · `!speechlock add @member [minutes] [style]`
   — lock; with no style, the server's `default_style` (uwu unless changed).
-- `/uwulock remove <member>` · `!uwulock remove @member` — end early (recap).
-- `/uwulock list` · `!uwulock` · `!speech` — the panel.
+- `/speechlock remove <member>` · `!speechlock remove @member` — end early (recap).
+- `/speechlock list` · `!speechlock` · `!speech` — the panel.
 - Typed length and style go in either order (`pirate 10`, `10 pirate`, `2h uwu`);
   a word that is not understood is refused with an example, never guessed
   (`disbot/cogs/uwulock/lock_words.py`).
 - Member right-click → **Uwulock** — lock for the server's default length.
-- `/uwulock server start [minutes] [style]` · `!uwulock server [minutes] [style]` —
+- `/speechlock server start [minutes] [style]` · `!speechlock server [minutes] [style]` —
   lock the **whole server** (Manage Server and Manage Messages — Discord shows
-  `/uwulock` only to Manage Messages holders).
-- `/uwulock server stop` · `!uwulock server stop` — end it early (recap).
+  `/speechlock` only to Manage Messages holders).
+- `/speechlock server stop` · `!speechlock server stop` — end it early (recap).
 
 ## Rules & invariants (binding)
 

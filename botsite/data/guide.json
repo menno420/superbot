@@ -424,10 +424,10 @@
      "words": "member count number statistics channel name"
     },
     {
-     "command": "uwulock add",
+     "command": "speechlock add",
      "does": "Makes someone talk like a pirate, a gangster or in uwu for a while.",
-     "example": "!uwulock add @Robin 10 pirate",
-     "words": "speech funny voice pirate uwu gangster joke style"
+     "example": "!speechlock add @Robin 10 pirate",
+     "words": "speech funny voice pirate uwu gangster pig latin joke style uwulock"
     }
    ]
   },

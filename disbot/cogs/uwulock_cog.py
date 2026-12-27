@@ -8,22 +8,22 @@ it lasted, how many messages were rewritten, and the most unhinged line.
 
 Commands (Manage Messages, or the bot owner):
 
-  - ``/uwulock add <member> [minutes] [style]`` ·
-    ``!uwulock add @member [minutes] [style]`` — style is uwu, pirate,
+  - ``/speechlock add <member> [minutes] [style]`` ·
+    ``!speechlock add @member [minutes] [style]`` — style is uwu, pirate,
     gangster or piglatin (``utils/speech_styles.py``); the server's default otherwise
-  - ``/uwulock remove <member>``        · ``!uwulock remove @member``
-  - ``/uwulock list`` · ``!uwulock`` / ``!speech``: the panel, where any member
+  - ``/speechlock remove <member>``        · ``!speechlock remove @member``
+  - ``/speechlock list`` · ``!speechlock`` / ``!speech``: the panel, where any member
     can privately try a style (``views/uwulock/panel.py``)
-  - member right-click menu → **Uwulock** (the server's default length)
+  - member right-click menu → **Speechlock** (the server's default length)
 
 Whole-server lock (Manage Server **and** Manage Messages, or the bot owner —
-both, because Discord shows the whole ``/uwulock`` command only to members
+both, because Discord shows the whole ``/speechlock`` command only to members
 with Manage Messages):
 
-  - ``/uwulock server start [minutes] [style]`` ·
-    ``!uwulock server [minutes] [style]`` — every member talks in the style;
+  - ``/speechlock server start [minutes] [style]`` ·
+    ``!speechlock server [minutes] [style]`` — every member talks in the style;
     staff (Manage Messages) and bots are exempt; a member's own lock wins
-  - ``/uwulock server stop``            · ``!uwulock server stop``
+  - ``/speechlock server stop``            · ``!speechlock server stop``
 
 Off by default; a server turns it on in ``!settings`` → Speech styles. All rules
 and every write live in :mod:`services.uwulock_service`; this cog resolves
@@ -118,7 +118,9 @@ class UwulockCog(commands.Cog):
         self.webhooks = message_repost.WEBHOOKS
         self._timers: dict[tuple[int, int], asyncio.Task] = {}
         self._reconciled = False
-        self._menu = app_commands.ContextMenu(name="Uwulock", callback=self._menu_lock)
+        self._menu = app_commands.ContextMenu(
+            name="Speechlock", callback=self._menu_lock
+        )
         self._menu.guild_only = True
         self._menu.default_permissions = discord.Permissions(manage_messages=True)
         # One stable reference: the bus unsubscribes by identity.
@@ -350,7 +352,7 @@ class UwulockCog(commands.Cog):
     ) -> tuple[str | None, discord.Embed | None]:
         """Lock ``member``; return (public text, error embed)."""
         if member.bot:
-            return None, em.error("Bots can't be uwulocked.")
+            return None, em.error("Bots can't be speechlocked.")
         try:
             lock = await uwulock_service.lock(
                 guild.id,
@@ -364,7 +366,7 @@ class UwulockCog(commands.Cog):
             return None, em.error(_DISABLED_TEXT)
         except UwulockLimitError as exc:
             return None, em.error(
-                f"This server already has {exc.limit} members uwulocked — "
+                f"This server already has {exc.limit} members speechlocked — "
                 "end one first, or raise the limit: `!speech`, then **Settings**.",
             )
         except UwulockDurationError:
@@ -378,11 +380,7 @@ class UwulockCog(commands.Cog):
         self._schedule_expiry(lock)
         ends = int(lock.unlock_at.timestamp())
         chosen = get_style(lock.style)
-        what = (
-            "uwulock"
-            if chosen.key == "uwu"
-            else f"a {chosen.label.lower()} lock {chosen.emoji}"
-        )
+        what = f"a {chosen.label.lower()} lock {chosen.emoji}"
         text = (
             f"✅ {actor.mention} · Added {member.mention} to {what}. "
             f"It ends <t:{ends}:R>.\n"
@@ -406,7 +404,7 @@ class UwulockCog(commands.Cog):
         try:
             record = await self._end_lock(guild.id, member.id, ended_by=actor)
         except SelfUnlockError:
-            return None, em.error("Nice try — you can't remove your own uwulock.")
+            return None, em.error("Nice try — you can't remove your own speechlock.")
         except UwulockError as exc:
             return None, em.error(str(exc))
         except Exception:  # noqa: BLE001 — the lock stays; say so plainly
@@ -414,7 +412,7 @@ class UwulockCog(commands.Cog):
                 "uwulock: remove failed for guild=%s user=%s", guild.id, member.id
             )
             return None, em.error(
-                "I couldn't remove that uwulock just now — it is still active. Try again.",
+                "I couldn't remove that speechlock just now — it is still active. Try again.",
             )
         if record is None:
             return None, em.error("That member isn't locked any more.")
@@ -458,9 +456,9 @@ class UwulockCog(commands.Cog):
             f"{chosen.emoji} {actor.mention} · The whole server is now "
             f"{chosen.locked} until <t:{int(lock.unlock_at.timestamp())}:R>.\n"
             "-# Staff (Manage Messages) and bots talk normally; a member's own "
-            "uwulock wins. Busy channels: past "
+            "speechlock wins. Busy channels: past "
             f"{SERVER_BURST_LIMIT} messages in {int(SERVER_BURST_SECONDS)} seconds, "
-            "messages stay as written. `/uwulock server stop` ends it."
+            "messages stay as written. `/speechlock server stop` ends it."
         )
         if _missing_channel_perms(channel, guild.me):
             text += (
@@ -541,13 +539,13 @@ class UwulockCog(commands.Cog):
     # ------------------------------------------------------------ slash
 
     uwulock_app = app_commands.Group(
-        name="uwulock",
-        description="Make a member talk in uwu speak for a while.",
+        name="speechlock",
+        description="Make a member talk in a funny style for a while.",
         guild_only=True,
         default_permissions=discord.Permissions(manage_messages=True),
     )
 
-    @uwulock_app.command(name="add", description="Uwulock a member for a while.")
+    @uwulock_app.command(name="add", description="Speechlock a member for a while.")
     @app_commands.describe(
         member="Who has to talk like that.",
         minutes="How long (minutes). Leave empty for the server's default.",
@@ -585,7 +583,7 @@ class UwulockCog(commands.Cog):
             allowed_mentions=_ping_only(member.id),
         )
 
-    @uwulock_app.command(name="remove", description="End a member's uwulock early.")
+    @uwulock_app.command(name="remove", description="End a member's speechlock early.")
     @app_commands.describe(member="Who may talk normally again.")
     @app_perms_or_owner(manage_messages=True)
     async def remove_slash(
@@ -606,7 +604,7 @@ class UwulockCog(commands.Cog):
             allowed_mentions=discord.AllowedMentions.none(),
         )
 
-    @uwulock_app.command(name="list", description="Who is uwulocked right now.")
+    @uwulock_app.command(name="list", description="Who is speechlocked right now.")
     async def list_slash(self, interaction: discord.Interaction) -> None:
         if interaction.guild is None:
             return
@@ -669,12 +667,12 @@ class UwulockCog(commands.Cog):
         interaction: discord.Interaction,
         member: discord.Member,
     ) -> None:
-        """Member right-click → Uwulock (the server's default length)."""
+        """Member right-click → Speechlock (the server's default length)."""
         if interaction.guild is None:
             return
         if not member_has_perms_or_owner(interaction.user, manage_messages=True):
             await interaction.response.send_message(
-                embed=em.error("You need **Manage Messages** to uwulock someone."),
+                embed=em.error("You need **Manage Messages** to speechlock someone."),
                 ephemeral=True,
             )
             return
@@ -697,8 +695,8 @@ class UwulockCog(commands.Cog):
 
     @commands.guild_only()
     @commands.group(
-        name="uwulock",
-        aliases=["speech", "speechstyles"],
+        name="speechlock",
+        aliases=["uwulock", "speech", "speechstyles"],
         invoke_without_command=True,
     )
     async def uwulock(self, ctx: commands.Context) -> None:
@@ -714,12 +712,12 @@ class UwulockCog(commands.Cog):
         member: discord.Member,
         *words: str,
     ) -> None:
-        """Lock a member into a style: ``!uwulock add @member 10 pirate``."""
+        """Lock a member into a style: ``!speechlock add @member 10 pirate``."""
         try:
             minutes, style = read_lock_words(words)
         except ValueError as exc:
             await ctx.send(
-                embed=em.error(f"{exc} Example: `!uwulock add @Ann 10 pirate`."),
+                embed=em.error(f"{exc} Example: `!speechlock add @Ann 10 pirate`."),
                 delete_after=20,
             )
             return
@@ -736,7 +734,7 @@ class UwulockCog(commands.Cog):
     async def uwulock_remove(
         self, ctx: commands.Context, member: discord.Member
     ) -> None:
-        """End a member's uwulock early: ``!uwulock remove @member``."""
+        """End a member's speechlock early: ``!speechlock remove @member``."""
         text, error = await self._do_unlock(ctx.guild, ctx.channel, ctx.author, member)
         if error is not None:
             await ctx.send(embed=error, delete_after=10)
@@ -750,7 +748,7 @@ class UwulockCog(commands.Cog):
         ctx: commands.Context,
         *words: str,
     ) -> None:
-        """Lock the whole server into a style: ``!uwulock server 10 pirate``."""
+        """Lock the whole server into a style: ``!speechlock server 10 pirate``."""
         try:
             # "start" is what the slash command is called.
             minutes, style = read_lock_words(
@@ -758,7 +756,7 @@ class UwulockCog(commands.Cog):
             )
         except ValueError as exc:
             await ctx.send(
-                embed=em.error(f"{exc} Example: `!uwulock server 10 pirate`."),
+                embed=em.error(f"{exc} Example: `!speechlock server 10 pirate`."),
                 delete_after=20,
             )
             return
@@ -773,7 +771,7 @@ class UwulockCog(commands.Cog):
     @uwulock_server.command(name="stop")  # type: ignore[arg-type]
     @perms_or_owner(manage_guild=True, manage_messages=True)
     async def uwulock_server_stop(self, ctx: commands.Context) -> None:
-        """End the whole-server lock: ``!uwulock server stop``."""
+        """End the whole-server lock: ``!speechlock server stop``."""
         text, error = await self._do_server_unlock(ctx.guild, ctx.channel, ctx.author)
         if error is not None:
             await ctx.send(embed=error, delete_after=10)
