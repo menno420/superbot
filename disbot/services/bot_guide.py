@@ -98,19 +98,32 @@ def guide(user_tier: str, *, pictures: bool) -> str:
 
 
 async def action_guidance(bot: Any, member: Any, channel: Any) -> dict[str, str]:
-    """Project the pilot once per lookup, before ranking or truncation."""
+    """Project the pilot once per lookup, before ranking or truncation.
+
+    What the projection can't judge yet stays hidden, except for an administrator:
+    Discord lets them run it, and hiding it would say that the bot can't do it.
+    """
     from services.action_access import resolve_action_access
 
     catalog = command_descriptions.get_cached_catalog()
     allowed: dict[str, str] = {}
     if catalog is None or bot is None or member is None or channel is None:
         return allowed
+    perms = getattr(member, "guild_permissions", None)
+    is_admin = getattr(perms, "administrator", False) is True
     for entry in catalog.entries:
-        if not projected(entry) or entry.kind != "prefix":
+        if not projected(entry):
             continue
-        result = await resolve_action_access(bot, member, channel, entry.qualified_name)
-        if result.discoverable:
-            allowed[entry.display_name] = result.explanation
+        reason = "unsupported"
+        if entry.kind == "prefix":
+            result = await resolve_action_access(
+                bot, member, channel, entry.qualified_name
+            )
+            if result.discoverable:
+                allowed[entry.display_name] = result.explanation
+            reason = result.reason
+        if reason == "unsupported" and is_admin and _in_reach(entry, "administrator"):
+            allowed[entry.display_name] = ""
     return allowed
 
 
@@ -118,13 +131,20 @@ def projected(entry: command_descriptions.CommandDescription) -> bool:
     return entry.subsystem in {"moderation", "role"} or entry.display_name == "!fish"
 
 
+def _in_reach(entry: command_descriptions.CommandDescription, tier: str) -> bool:
+    needs = TIER_RANK.get(entry.visibility_tier or "")
+    return (
+        entry.subsystem is not None and needs is not None and needs <= TIER_RANK[tier]
+    )
+
+
 def _visible(
     entry: command_descriptions.CommandDescription,
     rank: int,
     actions: dict[str, str] | None = None,
 ) -> bool:
-    if projected(entry):
-        return entry.display_name in (actions or {})
+    if projected(entry) and actions is not None:
+        return entry.display_name in actions
     needs = TIER_RANK.get(entry.visibility_tier or "")
     return entry.subsystem is not None and needs is not None and needs <= rank
 
@@ -189,7 +209,7 @@ def look_up(
     query: str, user_tier: str, *, actions: dict[str, str] | None = None
 ) -> dict[str, Any]:
     """The answer of the AI's ``find_bot_command`` tool."""
-    found = search(query, user_tier, actions=actions)
+    found = search(query, user_tier, actions=actions or {})
     if found:
         return {
             "commands": [

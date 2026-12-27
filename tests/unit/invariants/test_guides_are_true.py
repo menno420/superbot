@@ -147,6 +147,19 @@ async def main():
             text = " ".join(b.text for b in blocks)
             import re
             assert bool(re.search("!" + word + r"\b", text)) == expected, (word, text)
+    # An administrator keeps every command; a member hears that it is for staff.
+    from services import bot_guide
+    of_roles = {e.display_name for e in catalog.entries if e.subsystem == "role"
+                and bot_guide._in_reach(e, "administrator")}
+    assert {"!createrole", "!rolemenu"} <= of_roles
+    actor.guild_permissions = discord.Permissions.all()
+    assert of_roles <= set(await bot_guide.action_guidance(bot, actor, room))
+    assert "!createrole" in [c["command"] for c in (await lookup({"what": "createrole"}))["commands"]]
+    actor.guild_permissions = discord.Permissions.none()
+    assert not of_roles & set(await bot_guide.action_guidance(bot, actor, room))
+    told = await lookup({"what": "createrole"})
+    assert told["commands"] == [] and "only for staff" in told["note"], told
+    actor.guild_permissions = discord.Permissions.all()
     guild.owner_id = actor.id
     assert knowledge.resolve_user_tier(actor) == "server_owner"
     assert "operator" not in knowledge._user_standing_block("server_owner").text

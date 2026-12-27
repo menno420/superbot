@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T02:28:43Z",
+    "generated_at": "2026-12-27T04:02:55Z",
     "build": {
-      "commit": "d9924d52",
-      "subject": "Start the session card for opening the control panel",
-      "committed_at": "2026-12-27T02:28:43Z"
+      "commit": "1d90bdc0",
+      "subject": "Merge remote-tracking branch 'origin/main' into codex/action-guidance-26",
+      "committed_at": "2026-12-27T04:02:55Z"
     }
   },
   "counts": {
@@ -17806,6 +17806,22 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-27",
+      "title": "The AI only sends you to commands you can use",
+      "kind": "improvement",
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "ai",
+        "moderation",
+        "role"
+      ],
+      "summary": "Ask the AI how to do something, and for moderation, roles and fishing it now checks your own permissions and the channel first. Somebody who may ban but is not an administrator hears about the ban command. Somebody who may not hears that it is for staff.",
+      "points": []
+    },
     {
       "date": "2026-12-27",
       "title": "The control panel is open",
