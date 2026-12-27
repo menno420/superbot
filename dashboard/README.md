@@ -77,13 +77,15 @@ browser remembers what was there before, to put it back.
 - `assets/channels.js` works out the same answer as the bot, for the preview and the demo.
   `tests/unit/dashboard/test_channels_page.py` compares the two; change them together.
 
+**Live since 27 December 2026** at `https://superbot-panel-production.up.railway.app`.
+
 **Dormant by default.** With nothing configured, `/admin` shows setup instructions and the read-only
 site is unchanged. To switch it on, set on this service: `DISCORD_OAUTH_CLIENT_ID`,
 `DISCORD_OAUTH_CLIENT_SECRET`, `DISCORD_OAUTH_REDIRECT_URI`
-(`https://superbot-dashboard.up.railway.app/auth/callback`), `DASHBOARD_SESSION_SECRET`,
+(`https://superbot-panel-production.up.railway.app/auth/callback`), `DASHBOARD_SESSION_SECRET`,
 `CONTROL_API_TOKEN` (+ `CONTROL_API_URL` if not the default `http://worker.railway.internal:8080`);
 and the **same** `CONTROL_API_TOKEN` on the bot worker. The login session is a small stdlib
-HMAC-signed cookie (`websession.py`) and forms are parsed with `urllib` — **no** `itsdangerous` /
+HMAC-signed cookie (`websession.py`), sent only over https when the redirect address is https, and forms are parsed with `urllib` — **no** `itsdangerous` /
 `python-multipart`, so the app stays verifiable with just fastapi + jinja2 + httpx.
 
 ## Submission moderation (owner-gated)
