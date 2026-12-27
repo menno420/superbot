@@ -134,10 +134,11 @@ def test_build_ai_review_embed_renders_header_and_counts():
         ),
     )
     embed = build_ai_review_embed(draft)
-    desc = embed.description or ""
-    assert "recommendations" in desc.lower()
-    assert "High:** 1" in desc
-    assert "Medium:** 1" in desc
+    text = str(embed.to_dict())
+    assert "2 suggestions" in (embed.title or "")
+    assert "names of your channels" in text and "Nothing changes until" in text
+    assert "🟢" in text and "fairly sure" in text
+    assert "mod_channel →" not in text and "deterministic" not in text
 
 
 def test_build_ai_review_embed_groups_by_subsystem():
@@ -149,19 +150,57 @@ def test_build_ai_review_embed_groups_by_subsystem():
     )
     embed = build_ai_review_embed(draft)
     field_names = [f.name for f in embed.fields]
-    assert "counting" in field_names
-    assert "logging" in field_names
+    assert field_names == ["Counting", "Logs"]
 
 
 def test_build_ai_review_embed_keeps_raw_diagnostics_private():
     draft = SetupPlanDraft(
-        recommendations=(),
+        recommendations=(_rec(),),
         dropped=("general.main_channel: not registered",) * 7,
     )
     embed = build_ai_review_embed(draft)
-    dropped = next(f for f in embed.fields if f.name == "Not included")
+    dropped = next(f for f in embed.fields if f.name == "Left out")
     assert "general.main_channel" not in str(embed.to_dict())
     assert "7 suggestions" in (dropped.value or "")
+
+
+def _labels(view):
+    return [item.label for item in view.children]
+
+
+@pytest.mark.parametrize("dropped", [(), ("welcome.channel: #welcome: x",)])
+@pytest.mark.asyncio
+async def test_no_suggestions_says_what_to_do_and_has_no_buttons(dropped):
+    draft = SetupPlanDraft(dropped=dropped)
+    embed = build_ai_review_embed(draft)
+    assert embed.title == "No suggestions"
+    assert "`/setup`" in (embed.description or "")
+    assert ("would not work" in (embed.description or "")) is bool(dropped)
+    assert "welcome.channel" not in str(embed.to_dict())
+    assert _labels(AIReviewPanelView(_author(), draft=draft)) == []
+
+
+@pytest.mark.asyncio
+async def test_only_buttons_that_do_something():
+    snapshot = GuildSnapshot(guild_id=1, guild_name="x", owner_id=99)
+    names = AIReviewPanelView(
+        _author(),
+        draft=SetupPlanDraft(recommendations=(_rec(confidence="low"),)),
+        snapshot=snapshot,
+    )
+    assert _labels(names) == ["One by one", "Check changes ▶"]
+    ai = AIReviewPanelView(
+        _author(),
+        draft=SetupPlanDraft(recommendations=(_rec(source="openai"),), source="openai"),
+        snapshot=snapshot,
+    )
+    assert len(_labels(ai)) == 5
+    # Without the AI's only suggestion nothing is left to press.
+    interaction = _interaction()
+    await ai._reject_ai.callback(interaction)
+    assert _labels(ai) == []
+    shown = interaction.response.edit_message.await_args.kwargs["embed"]
+    assert shown.title == "No suggestions"
 
 
 # ---------------------------------------------------------------------------
@@ -388,8 +427,10 @@ def test_per_recommendation_embed_renders_current_item():
     )
     accepted = AcceptedSet()
     embed = build_per_recommendation_embed(draft, 1, accepted)
-    assert "2 / 2" in (embed.title or "")
-    assert "audit_channel" in (embed.description or "")
+    assert "2 of 2" in (embed.title or "")
+    text = str(embed.to_dict())
+    assert "Logs · " in text and "Fairly sure" in text
+    assert "audit_channel`" not in text and "Subsystem" not in text
 
 
 @pytest.mark.asyncio

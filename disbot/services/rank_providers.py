@@ -398,7 +398,7 @@ class FarmProvider(RankProvider):
     """
 
     name = "farm"
-    display_title = "🐔 Chicken Farm Leaderboard"
+    display_title = "🐔 Chicken farm leaderboard"
     scene = "fields"
     select_label = "Farm"
     select_emoji = "🐔"
@@ -525,7 +525,7 @@ class DuelRunProvider(RunProvider):
     name = "duelruns"
     display_title = "🏃 Endless Duel Records"
     scene = "forge"
-    select_label = "Deathmatch: endless run"
+    select_label = "Duels: endless run"
     select_emoji = "🏃"
     empty_hint = "Nobody has a record yet. Press **Endless run** in `!deathmatch`."
     unit = "beaten"
@@ -596,9 +596,9 @@ class CraftingProvider(RankProvider):
 
 class DeathmatchProvider(RankProvider):
     name = "deathmatch"
-    display_title = "⚔️ Deathmatch Leaderboard"
+    display_title = "⚔️ Duels leaderboard"
     scene = "forge"
-    select_label = "Deathmatch"
+    select_label = "Duels"
     select_emoji = "⚔️"
     empty_hint = (
         "No deathmatch results yet. Start a match with `!deathmatch` to appear here."
@@ -669,8 +669,8 @@ class CountingProvider(RankProvider):
 
 class KarmaProvider(RankProvider):
     name = "karma"
-    display_title = "✨ Karma Leaderboard"
-    select_label = "Karma"
+    display_title = "✨ Thank-you points leaderboard"
+    select_label = "Thank-you points"
     select_emoji = "✨"
     empty_hint = "No karma yet. Thank a helpful member with `!thanks @user`."
     stat = score_service.KARMA

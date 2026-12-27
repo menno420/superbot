@@ -15,15 +15,18 @@
 | Root Directory / watch path | `/botsite`, `/botsite/**` | `/dashboard`, `/dashboard/**` |
 | Branch, health check, memory limit | `main`, `/healthz`, 1 GB | the same |
 | Variables set | `DASHBOARD_URL` (the panel's address) | `BOTSITE_URL` (the site's address) |
-| Still off | the `/submit` form (no `SUBMISSIONS_DB_DSN`); it points to GitHub issues | the Discord login; `/demo` works without it |
+| Still off | the `/submit` form (no `SUBMISSIONS_DB_DSN`); it points to GitHub issues | the review of visitors' reports (no `SUBMISSIONS_DB_DSN`). The Discord login is on since 27 December 2026 |
 
 A merge to `main` rebuilds a site only when its own folder changed, and never restarts the bot.
 
-**To switch the login on (owner only, these are secrets):** set `DISCORD_OAUTH_CLIENT_ID`,
+**The login (on since 27 December 2026).** To set it up again, the owner puts in the secrets. Set `DISCORD_OAUTH_CLIENT_ID`,
 `DISCORD_OAUTH_CLIENT_SECRET`, `DASHBOARD_SESSION_SECRET` (a long random text) and `CONTROL_API_TOKEN`
-(the same value the `worker` already has) on `superbot-panel`, plus `DISCORD_OAUTH_REDIRECT_URI` =
+(the reference `${{worker.CONTROL_API_TOKEN}}`, never the value) on `superbot-panel`, plus `DISCORD_OAUTH_REDIRECT_URI` =
 `https://superbot-panel-production.up.railway.app/auth/callback`. Add that same address under
-OAuth2 → Redirects of the Discord application.
+OAuth2 → Redirects of SuperBot's Discord application, which only the owner's main account can open.
+Railway's Details window of waiting changes can show secret values. The switched-off `control-plane` logs in
+through the same application: it needs the new client secret if it ever comes back.
+**To close the panel again:** remove `DISCORD_OAUTH_CLIENT_SECRET` from `superbot-panel` and deploy.
 
 **Checking the live site:** `tools/web_ux/check_web_ux.py --url <address>`.
 **Rollback:** remove the service's deployment in Railway; the bot does not notice.

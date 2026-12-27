@@ -136,7 +136,7 @@ async def _configured(key: str, guild: discord.Guild, channel: Any, bot: Any) ->
         if not policy.enabled or not policy.any_rule_enabled:
             return "Filter off. No messages will be removed by this check."
         if channel.id in policy.exempt_channel_ids:
-            return "This channel is exempt from Automod."
+            return "This channel is left out of the automatic filters."
     if key == "roles":
         return "Choose a non-managed role below mine. Each assignment is checked separately."
     if key in {"kick", "ban", "timeout"}:

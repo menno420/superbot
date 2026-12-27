@@ -10129,3 +10129,20 @@ one of his own servers, and the bot itself gets no public listing.
 - **Order:** "This doesn't all need to happen at once but these are some directions to be working towards as well."
 
 **What it means here.** The plan is `docs/planning/visual-experience-plan-2026-12-26.md`.
+
+### Q-0286 — Website, changelog, feature stages and trustworthy AI help (2026-12-26)
+
+**Status:** Answered (owner, in chat), one topic at a time. He chose each proposal; the wording is the agent's.
+
+- **Stages:** three, Ready, Trial and In the making, and "The list is right" to the first division of the 48 features.
+- **Changelog:** "One shared list", with a filter for bot and website.
+- **Explaining:** "Yes, cards and names": one card per feature, and one name for each of 14 features that had several.
+- **Managing from the website:** "Yes, all three": one clear switch per feature, history with undo, links both ways.
+- **AI on the website:** "Only after login". Visitors keep the free search. The agent had proposed opening it to everyone.
+- **Setup:** free advice at every step, AI only at the press of a button.
+- **Fixed or AI text:** agreed with the division by level. In his words at the start: "For most things we can have a static
+  message. but certain things would benefit from dynamic messages by the AI. Assuming we can make it good enough to be
+  trustworthy with these things. Which I believe we can."
+
+**What it means here.** The plan is `docs/planning/website-stages-ai-help-plan-2026-12-26.md`. He asked for the plan as a
+document only: building starts after his yes. Limits, model and cost of the AI on the website are defaults in the plan.

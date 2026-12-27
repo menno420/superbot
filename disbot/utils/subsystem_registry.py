@@ -1,6 +1,8 @@
 """Subsystem registry — immutable platform metadata manifest.
 
-This file is the single source of truth for all subsystem definitions.
+This file is the single source of truth for all subsystem definitions, except what a
+feature is called: the name, emoji and description come from its card
+(:mod:`utils.feature_cards`).
 After validate_registry() runs at startup, every structure here is deep-frozen.
 Overrides (visibility, cleanup rules) belong in governance DB, never here.
 
@@ -33,6 +35,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from types import MappingProxyType
 
+from utils import feature_cards
 from utils.ui_constants import (
     ADMIN_COLOR,
     CHANNEL_COLOR,
@@ -62,9 +65,6 @@ _HUB_GROUP_MAX_LEN = 32
 
 SUBSYSTEMS: dict[str, dict] = {
     "admin": {
-        "display_name": "Administration",
-        "description": "Bot modules, server stats, diagnostics",
-        "emoji": "⚙️",
         "color": ADMIN_COLOR.value,
         # Q-0074 (2026-06-10): administrator-visible placement, matching the
         # Admin hub's minimum_tier and the `!adminmenu` admission gate
@@ -97,9 +97,6 @@ SUBSYSTEMS: dict[str, dict] = {
     # which is a command identifier, not the subsystem key — they differ by
     # design, exactly like ``economy`` (key) vs ``economymenu`` (command).
     "server_management": {
-        "display_name": "Server Management",
-        "description": "Unified hub for moderation, channels, roles, cleanup, setup",
-        "emoji": "🧭",
         "color": ADMIN_COLOR.value,
         "visibility_tier": "administrator",
         "visibility_mode": "normal",
@@ -126,9 +123,6 @@ SUBSYSTEMS: dict[str, dict] = {
         "capabilities": ["server_management.posts.configure"],
     },
     "moderation": {
-        "display_name": "Moderation",
-        "description": "Warnings, timeouts, bans, mod logs",
-        "emoji": "🔨",
         "color": MOD_COLOR.value,
         "visibility_tier": "moderator",
         "visibility_mode": "normal",
@@ -153,9 +147,6 @@ SUBSYSTEMS: dict[str, dict] = {
         ],
     },
     "economy": {
-        "display_name": "Economy",
-        "description": "Daily coins, work, shop, balance",
-        "emoji": "💰",
         "color": ECONOMY_COLOR.value,
         "visibility_tier": "user",
         "visibility_mode": "normal",
@@ -178,9 +169,6 @@ SUBSYSTEMS: dict[str, dict] = {
         ],
     },
     "inventory": {
-        "display_name": "Inventory",
-        "description": "Item management and crafting",
-        "emoji": "🎒",
         "color": ECONOMY_COLOR.value,
         "visibility_tier": "user",
         "visibility_mode": "hidden",
@@ -211,9 +199,6 @@ SUBSYSTEMS: dict[str, dict] = {
     # (it moves coins) but declares no HARD dependency so the panel still opens
     # (read-only) when the economy subsystem is disabled.
     "treasury": {
-        "display_name": "Treasury",
-        "description": "Server-owned coin pool — contribute coins; managers disburse",
-        "emoji": "🏛️",
         "color": ECONOMY_COLOR.value,
         "visibility_tier": "user",
         "visibility_mode": "normal",
@@ -240,9 +225,6 @@ SUBSYSTEMS: dict[str, dict] = {
     # and closing posts a transcript. Homed under the Community hub (a child,
     # user tier, like xp/karma/roles), reachable via the Help hook + `!ticket`.
     "ticket": {
-        "display_name": "Support Tickets",
-        "description": "Private support tickets — open by command, panel, or the AI",
-        "emoji": "🎫",
         "color": GENERAL_COLOR.value,
         "visibility_tier": "user",
         "visibility_mode": "normal",
@@ -264,9 +246,6 @@ SUBSYSTEMS: dict[str, dict] = {
         ],
     },
     "mining": {
-        "display_name": "Mining",
-        "description": "Mining minigame and resource collection",
-        "emoji": "⛏️",
         "color": MINING_COLOR.value,
         "visibility_tier": "user",
         "visibility_mode": "normal",
@@ -295,9 +274,6 @@ SUBSYSTEMS: dict[str, dict] = {
     # (docs/planning/fishing-open-world-expansion-plan-2026-06-18.md), at which point it
     # gains parent_hub + an actionable panel (the Games actionability contract).
     "fishing": {
-        "display_name": "Fishing",
-        "description": "Fishing minigame — cast a line, build your collection",
-        "emoji": "🎣",
         "color": GAME_COLOR.value,
         "visibility_tier": "user",
         "visibility_mode": "normal",
@@ -329,9 +305,6 @@ SUBSYSTEMS: dict[str, dict] = {
     # certificate's hub-less rubric-B gap; `entry_points` now declares the full
     # command surface incl. the PvP commands (sibling creature_battle_cog).
     "creature": {
-        "display_name": "Creatures",
-        "description": "Catch original creatures and build your collection dex",
-        "emoji": "🐾",
         "color": GAME_COLOR.value,
         "visibility_tier": "user",
         "visibility_mode": "normal",
@@ -369,9 +342,6 @@ SUBSYSTEMS: dict[str, dict] = {
     # Explore world hub. Soft-depends on economy (collect pays coins) but declares
     # no HARD dependency so it isn't locked out when the economy is disabled.
     "farm": {
-        "display_name": "Chicken Farm",
-        "description": "Idle egg farm — hens lay eggs over time; collect, sell, grow",
-        "emoji": "🐔",
         "color": GAME_COLOR.value,
         "visibility_tier": "user",
         "visibility_mode": "normal",
@@ -393,9 +363,6 @@ SUBSYSTEMS: dict[str, dict] = {
         ],
     },
     "xp": {
-        "display_name": "XP & Levels",
-        "description": "Experience points, levels, and leaderboards",
-        "emoji": "⭐",
         "color": ROLE_COLOR.value,
         "visibility_tier": "user",
         "visibility_mode": "normal",
@@ -421,9 +388,6 @@ SUBSYSTEMS: dict[str, dict] = {
     # mutation seam (services/karma_service.py).  Config is editable through
     # the !settings widget via the SubsystemSchema in cogs/karma/schemas.py.
     "karma": {
-        "display_name": "Karma",
-        "description": "Peer reputation — thank helpful members with !thanks",
-        "emoji": "✨",
         "color": ROLE_COLOR.value,
         "visibility_tier": "user",
         "visibility_mode": "normal",
@@ -445,9 +409,6 @@ SUBSYSTEMS: dict[str, dict] = {
         ],
     },
     "uwulock": {
-        "display_name": "Speech styles",
-        "description": "Talk like a pirate, a gangster or in uwu (uwulock)",
-        "emoji": "🗣️",
         "color": ROLE_COLOR.value,
         "visibility_tier": "user",
         "visibility_mode": "normal",
@@ -471,9 +432,6 @@ SUBSYSTEMS: dict[str, dict] = {
     # Swear jar (2026-12-21, owner-directed). Counts swearing per member;
     # off by default; config via the !settings widget (cogs/swearjar/schemas.py).
     "swearjar": {
-        "display_name": "Swear jar",
-        "description": "Count the server's swearing, per member",
-        "emoji": "\U0001fad9",
         "color": ROLE_COLOR.value,
         "visibility_tier": "user",
         "visibility_mode": "normal",
@@ -497,9 +455,6 @@ SUBSYSTEMS: dict[str, dict] = {
     # Staff-only like the giveaways: members meet a sign-up as a message with
     # buttons, never as a panel.
     "event_signup": {
-        "display_name": "Event sign-ups",
-        "description": "Ask who joins an event, with a live count per answer",
-        "emoji": "\U0001f4cb",
         "color": GENERAL_COLOR.value,
         "visibility_tier": "staff",
         "visibility_mode": "normal",
@@ -520,9 +475,6 @@ SUBSYSTEMS: dict[str, dict] = {
         ],
     },
     "role": {
-        "display_name": "Roles",
-        "description": "Time-based and XP-based automatic role assignment",
-        "emoji": "🎭",
         "color": ROLE_COLOR.value,
         "visibility_tier": "administrator",
         "visibility_mode": "normal",
@@ -545,9 +497,6 @@ SUBSYSTEMS: dict[str, dict] = {
         ],
     },
     "channel": {
-        "display_name": "Channels",
-        "description": "Channel and category creation, deletion, and restrictions",
-        "emoji": "📐",
         "color": CHANNEL_COLOR.value,
         "visibility_tier": "administrator",
         "visibility_mode": "normal",
@@ -571,9 +520,6 @@ SUBSYSTEMS: dict[str, dict] = {
         ],
     },
     "cleanup": {
-        "display_name": "Cleanup",
-        "description": "Prohibited words, command deletion, channel hygiene",
-        "emoji": "🧹",
         "color": ADMIN_COLOR.value,
         "visibility_tier": "administrator",
         "visibility_mode": "normal",
@@ -600,9 +546,6 @@ SUBSYSTEMS: dict[str, dict] = {
     # stage, parented to the moderation hub).  Config is editable through the
     # !settings widget via the SubsystemSchema in cogs/automod/schemas.py.
     "automod": {
-        "display_name": "Automod",
-        "description": "Spam, invite links, excessive caps, and mass-mention filtering",
-        "emoji": "🛡️",
         "color": MOD_COLOR.value,
         "visibility_tier": "administrator",
         "visibility_mode": "normal",
@@ -627,9 +570,6 @@ SUBSYSTEMS: dict[str, dict] = {
     # images via OpenAI's free omni-moderation endpoint; config is editable
     # through the !settings widget via cogs/image_moderation/schemas.py.
     "image_moderation": {
-        "display_name": "Image moderation",
-        "description": "Scan uploaded images for sexual, violent, harassment, or hate content",
-        "emoji": "🖼️",
         "color": MOD_COLOR.value,
         "visibility_tier": "administrator",
         "visibility_mode": "hidden",
@@ -649,9 +589,6 @@ SUBSYSTEMS: dict[str, dict] = {
         ],
     },
     "games": {
-        "display_name": "Games",
-        "description": "Competitive games and channel activities",
-        "emoji": "🎮",
         "color": GAME_COLOR.value,
         "visibility_tier": "user",
         "visibility_mode": "normal",
@@ -677,9 +614,6 @@ SUBSYSTEMS: dict[str, dict] = {
         ],
     },
     "community": {
-        "display_name": "Community",
-        "description": "Starboard, progression, roles and community activities",
-        "emoji": "🌱",
         "color": GENERAL_COLOR.value,
         "visibility_tier": "user",
         "visibility_mode": "normal",
@@ -701,9 +635,6 @@ SUBSYSTEMS: dict[str, dict] = {
     # = "community_spotlight".  Registered via the Q-0025 scaffold lane (Q-0044):
     # a read-only live dashboard, reached as a Community-hub child.
     "community_spotlight": {
-        "display_name": "Community Spotlight",
-        "description": "Live server activity dashboard — leaders, level-ups, game stats",
-        "emoji": "🌟",
         "color": GENERAL_COLOR.value,
         "visibility_tier": "user",
         "visibility_mode": "hidden",
@@ -730,9 +661,6 @@ SUBSYSTEMS: dict[str, dict] = {
     # administrator visibility_tier keeps it hidden from the user-tier Community
     # view and surfaced only to operators, so users still see no operator config.
     "welcome": {
-        "display_name": "Welcome",
-        "description": "Member greetings, farewells, and an optional entry role",
-        "emoji": "👋",
         "color": GENERAL_COLOR.value,
         "visibility_tier": "administrator",
         "visibility_mode": "normal",
@@ -757,9 +685,6 @@ SUBSYSTEMS: dict[str, dict] = {
     # it operator-only in the Community view. Renamed channels are driven by a
     # slow periodic loop (Discord rename rate limit), never per join.
     "counters": {
-        "display_name": "Server Counters",
-        "description": "Live member-count channels (total · humans · bots)",
-        "emoji": "📊",
         "color": GENERAL_COLOR.value,
         "visibility_tier": "administrator",
         "visibility_mode": "normal",
@@ -786,9 +711,6 @@ SUBSYSTEMS: dict[str, dict] = {
     # moderation_service; the two DECLINED tiers (alt-detection / VPN blocking)
     # are deliberately absent.
     "security": {
-        "display_name": "Server Security",
-        "description": "Raid detection + account-age screening on member join",
-        "emoji": "🛡️",
         "color": GENERAL_COLOR.value,
         "visibility_tier": "administrator",
         "visibility_mode": "normal",
@@ -808,9 +730,6 @@ SUBSYSTEMS: dict[str, dict] = {
         ],
     },
     "blackjack": {
-        "display_name": "Blackjack",
-        "description": "Blackjack card game",
-        "emoji": "🃏",
         "color": GAME_COLOR.value,
         "visibility_tier": "user",
         "visibility_mode": "hidden",
@@ -833,9 +752,6 @@ SUBSYSTEMS: dict[str, dict] = {
         ],
     },
     "casino": {
-        "display_name": "Card games",
-        "description": "Blackjack, and poker with the whole table",
-        "emoji": "🃏",
         "color": GAME_COLOR.value,
         "visibility_tier": "user",
         "visibility_mode": "normal",
@@ -856,14 +772,6 @@ SUBSYSTEMS: dict[str, dict] = {
         ],
     },
     "btd6": {
-        "display_name": "BTD6 Assistant",
-        "description": (
-            "Deterministic Bloons Tower Defense 6 assistant — tower/hero/map "
-            "lookups, round threat summaries, and CHIMPS-mode guidance. "
-            "Built on validated fixtures; consumes the AI gateway only when "
-            "explicitly enabled (Module 5)."
-        ),
-        "emoji": "🐵",
         "color": GAME_COLOR.value,
         "visibility_tier": "user",
         "visibility_mode": "normal",
@@ -890,13 +798,6 @@ SUBSYSTEMS: dict[str, dict] = {
         ],
     },
     "project_moon": {
-        "display_name": "Project Moon",
-        "description": (
-            "Browsable Limbus Company knowledge — the 12 Sinners, the 7 Sins, "
-            "status keywords, damage types, and E.G.O grades. Read-only, "
-            "deterministic reference built on committed structural facts."
-        ),
-        "emoji": "🌑",
         "color": GAME_COLOR.value,
         "visibility_tier": "user",
         "visibility_mode": "hidden",
@@ -920,9 +821,6 @@ SUBSYSTEMS: dict[str, dict] = {
         ],
     },
     "deathmatch": {
-        "display_name": "Deathmatch",
-        "description": "1v1 duel battles",
-        "emoji": "⚔️",
         "color": GAME_COLOR.value,
         "visibility_tier": "user",
         "visibility_mode": "normal",
@@ -944,9 +842,6 @@ SUBSYSTEMS: dict[str, dict] = {
         ],
     },
     "rps_tournament": {
-        "display_name": "Rock Paper Scissors",
-        "description": "Rock Paper Scissors: quick play, PvP, bot matches, tournaments",
-        "emoji": "✂️",
         "color": GAME_COLOR.value,
         "visibility_tier": "user",
         "visibility_mode": "normal",
@@ -968,9 +863,6 @@ SUBSYSTEMS: dict[str, dict] = {
         ],
     },
     "quiz": {
-        "display_name": "Quiz",
-        "description": "Quizzes on many topics: alone, as a duel or with everybody",
-        "emoji": "🧠",
         "color": GAME_COLOR.value,
         "visibility_tier": "user",
         "visibility_mode": "normal",
@@ -993,9 +885,6 @@ SUBSYSTEMS: dict[str, dict] = {
         ],
     },
     "adventure": {
-        "display_name": "Adventures",
-        "description": "Stories to play together: choices, dice, fights and endings",
-        "emoji": "🏰",
         "color": GAME_COLOR.value,
         "visibility_tier": "user",
         "visibility_mode": "normal",
@@ -1018,9 +907,6 @@ SUBSYSTEMS: dict[str, dict] = {
         ],
     },
     "counting": {
-        "display_name": "Counting",
-        "description": "Collaborative counting game",
-        "emoji": "🔢",
         "color": GAME_COLOR.value,
         "visibility_tier": "user",
         "visibility_mode": "normal",
@@ -1045,9 +931,6 @@ SUBSYSTEMS: dict[str, dict] = {
         ],
     },
     "chain": {
-        "display_name": "Word Chain",
-        "description": "Word-chaining game",
-        "emoji": "🔗",
         "color": GAME_COLOR.value,
         "visibility_tier": "user",
         "visibility_mode": "normal",
@@ -1069,9 +952,6 @@ SUBSYSTEMS: dict[str, dict] = {
         ],
     },
     "leaderboard": {
-        "display_name": "Leaderboard",
-        "description": "Server leaderboards for XP, coins, and games",
-        "emoji": "🏆",
         "color": UTILITY_COLOR.value,
         "visibility_tier": "user",
         "visibility_mode": "normal",
@@ -1093,9 +973,6 @@ SUBSYSTEMS: dict[str, dict] = {
         ],
     },
     "proof_channel": {
-        "display_name": "Giveaways & Prizes",
-        "description": "Proof submission, exclusive access sessions and giveaways",
-        "emoji": "📋",
         "color": MOD_COLOR.value,
         "visibility_tier": "staff",
         "visibility_mode": "normal",
@@ -1119,9 +996,6 @@ SUBSYSTEMS: dict[str, dict] = {
         ],
     },
     "utility": {
-        "display_name": "Utility",
-        "description": "General utility commands",
-        "emoji": "🔧",
         "color": UTILITY_COLOR.value,
         "visibility_tier": "user",
         "visibility_mode": "normal",
@@ -1144,9 +1018,6 @@ SUBSYSTEMS: dict[str, dict] = {
         ],
     },
     "general": {
-        "display_name": "Fun",
-        "description": "Facts, jokes, quotes, trivia, dice and 420",
-        "emoji": "🎲",
         "color": GENERAL_COLOR.value,
         "visibility_tier": "user",
         "visibility_mode": "normal",
@@ -1167,9 +1038,6 @@ SUBSYSTEMS: dict[str, dict] = {
         ],
     },
     "four_twenty": {
-        "display_name": "420",
-        "description": "A leafy little easter-egg panel — wisdom and number trivia",
-        "emoji": "🍃",
         "color": GENERAL_COLOR.value,
         "visibility_tier": "user",
         "visibility_mode": "hidden",
@@ -1190,9 +1058,6 @@ SUBSYSTEMS: dict[str, dict] = {
         ],
     },
     "help": {
-        "display_name": "Help",
-        "description": "Interactive help menu and command discovery",
-        "emoji": "📚",
         "color": UTILITY_COLOR.value,
         "visibility_tier": "user",
         "visibility_mode": "normal",
@@ -1212,9 +1077,6 @@ SUBSYSTEMS: dict[str, dict] = {
         ],
     },
     "diagnostic": {
-        "display_name": "Diagnostics",
-        "description": "Bot health, latency, and system diagnostics",
-        "emoji": "🩺",
         "color": ADMIN_COLOR.value,
         "visibility_tier": "administrator",
         "visibility_mode": "normal",
@@ -1235,9 +1097,6 @@ SUBSYSTEMS: dict[str, dict] = {
         ],
     },
     "ux_lab": {
-        "display_name": "UX Lab",
-        "description": "Interface gallery — browse UI patterns, all fake & safe",
-        "emoji": "🧪",
         "color": ADMIN_COLOR.value,
         "visibility_tier": "administrator",
         "visibility_mode": "hidden",
@@ -1259,12 +1118,6 @@ SUBSYSTEMS: dict[str, dict] = {
         "capabilities": [],
     },
     "ai": {
-        "display_name": "AI Platform",
-        "description": (
-            "Turn AI replies on or off for this server and see which "
-            "provider answers and whether it is working."
-        ),
-        "emoji": "🤖",
         "color": ADMIN_COLOR.value,
         "visibility_tier": "administrator",
         "visibility_mode": "normal",
@@ -1293,11 +1146,6 @@ SUBSYSTEMS: dict[str, dict] = {
         ],
     },
     "settings": {
-        "display_name": "Settings Manager",
-        "description": (
-            "Change any setting, channel or role SuperBot uses, and see who changed what"
-        ),
-        "emoji": "⚙️",
         "color": ADMIN_COLOR.value,
         "visibility_tier": "administrator",
         "visibility_mode": "normal",
@@ -1317,12 +1165,6 @@ SUBSYSTEMS: dict[str, dict] = {
         ],
     },
     "logging": {
-        "display_name": "Server Logging",
-        "description": (
-            "Where SuperBot posts moderation, cleanup and server-event logs. "
-            "Keep these channels staff-only."
-        ),
-        "emoji": "📝",
         "color": ADMIN_COLOR.value,
         "visibility_tier": "administrator",
         "visibility_mode": "normal",
@@ -1344,6 +1186,17 @@ SUBSYSTEMS: dict[str, dict] = {
         ],
     },
 }
+
+# The name, emoji and text of each one come from its card. A subsystem without a card
+# fails ``validate_registry`` for want of a name.
+for _key, _card in feature_cards.cards().items():
+    if _key in SUBSYSTEMS:
+        SUBSYSTEMS[_key].update(
+            display_name=_card.menu or _card.name,
+            emoji=_card.menu_emoji or _card.emoji,
+            description=feature_cards.described(_card),
+        )
+del _key, _card
 
 # ---------------------------------------------------------------------------
 # Transitional command → subsystem map.

@@ -75,8 +75,8 @@ async def main():
     bot.is_owner = AsyncMock(return_value=False)
     for ext in config.INITIAL_EXTENSIONS:
         await bot.load_extension(ext)
-    import cogs.moderation_cog as moderation
-    moderation.can_execute_ctx = AsyncMock(return_value=False)
+    from core.runtime import ui_permissions
+    ui_permissions.can_execute_ctx = AsyncMock(return_value=False)
 
     out = {"refused": 0, "wrong_answers": {}, "vague": [], "dead_marks": []}
     out["double_answers"] = []

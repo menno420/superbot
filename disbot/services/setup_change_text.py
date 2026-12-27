@@ -51,10 +51,9 @@ def _named(name: str | None) -> str:
 
 
 def _feature(subsystem: str) -> str:
-    from utils.subsystem_registry import SUBSYSTEMS
+    from utils.feature_cards import feature_name
 
-    meta = SUBSYSTEMS.get(subsystem)
-    return str(meta["display_name"]) if meta else _named(subsystem)
+    return feature_name(subsystem)
 
 
 def _spec(op: SetupOperation) -> Any:
@@ -69,6 +68,19 @@ def _spec(op: SetupOperation) -> Any:
         else (schema.bindings, op.binding_name)
     )
     return next((spec for spec in specs if spec.name == name), None)
+
+
+def slot_words(rec: Any) -> tuple[str, str]:
+    """``("Logs", "Moderation log")`` for a suggestion, as the check screen says it."""
+    from services.resource_health import is_staff_log
+    from services.setup_operations import operations_from_recommendations
+
+    spec = _spec(operations_from_recommendations([rec])[0])
+    staff = is_staff_log(rec.subsystem, rec.binding_name)
+    return (
+        "Logs" if staff else _feature(rec.subsystem),
+        getattr(spec, "label", "") or _named(rec.binding_name),
+    )
 
 
 def _place(guild: Any, target: Any, kind: str) -> str:
@@ -226,4 +238,11 @@ async def describe_all(ops: list[SetupOperation], guild: Any) -> list[ChangeText
     return texts
 
 
-__all__ = ["CANT_TELL", "NOT_SET", "ChangeText", "describe", "describe_all"]
+__all__ = [
+    "CANT_TELL",
+    "NOT_SET",
+    "ChangeText",
+    "describe",
+    "describe_all",
+    "slot_words",
+]

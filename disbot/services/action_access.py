@@ -42,6 +42,7 @@ async def _resolve(
         command_access,
         command_descriptions,
         command_surface_ledger,
+        guild_resources,
     )
     from core.runtime.permission_checks import member_has_perms_or_owner
     from core.runtime.ui_permissions import has_moderation_access
@@ -56,8 +57,8 @@ async def _resolve(
     if (
         guild is None
         or member.guild is not guild
-        or guild.get_member(member.id) is not member
-        or guild.get_channel(channel.id) is not channel
+        or guild_resources.resolve_member(guild, member.id) is not member
+        or guild_resources.resolve_channel(guild, channel_id=channel.id) is not channel
         or bot.get_guild(guild.id) is not guild
         or command is None
         or command.qualified_name != name
@@ -143,7 +144,7 @@ async def _resolve(
             )
         if (
             target.guild is not guild
-            or guild.get_member(target.id) is not target
+            or guild_resources.resolve_member(guild, target.id) is not target
             or target.id == guild.owner_id
             or rank_refusal(guild, member, target)
         ):

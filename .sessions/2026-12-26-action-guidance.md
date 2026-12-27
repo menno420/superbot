@@ -39,6 +39,13 @@ Add a loaded comparison table for each action showing the first disagreement bet
 - **⚑ Owner manual steps:** None for testing.
 - **↪ Next:** Verify destinations, then align Help, Guides, Finder, Settings and click-time checks without granting wider execution. Setup follows per #2708.
 
+## Follow-up on 27 December (Claude · opus-5.6), after the owner's yes to merge
+
+Merged with main and corrected in review. Commands the check can't judge yet were hidden from everybody, also from the owner:
+14 of them, such as `!createrole`. Administrators keep them now. A member hears "only for staff" again, not "no command for this".
+Member lookups go through `guild_resources`, and the refusal probe replaces the capability check where it lives now. Two new
+assertions in `test_guides_are_true.py` guard both answers. Seen on the way and not changed: "create a role" ranks `!create` first.
+
 ## 📊 Telemetry
 
 | Metric | Value |

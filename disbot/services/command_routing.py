@@ -31,6 +31,7 @@ import discord
 
 from services.audit_events import emit_audit_action
 from utils.db import command_routing as db
+from utils.feature_cards import feature_name
 from utils.guild_config_accessors import TypedAccessor
 from utils.subsystem_registry import (
     COMMAND_TO_SUBSYSTEM,
@@ -356,8 +357,7 @@ async def feature_refusal(
     )
     if off is None:
         return None
-    meta = SUBSYSTEMS.get(off.feature) or SUBSYSTEMS[feature]
-    label = meta["display_name"]
+    label = feature_name(off.feature if off.feature in SUBSYSTEMS else feature)
     # Generic policy text cannot certify a route or its response audience.
     nowhere = off.scope == "guild"
     where = "in this server" if nowhere else "in this channel"
@@ -394,6 +394,7 @@ async def fishing_destination(
     ctx: Any, *, visited: frozenset[int] = frozenset()
 ) -> int | None:
     """One explicit, independently admitted public destination for a refused cast."""
+    from core.runtime import guild_resources
     from core.runtime.command_access import AccessMode
     from governance import GovernanceContext, get_visible_subsystems
     from services import fishing_workflow
@@ -404,9 +405,9 @@ async def fishing_destination(
     if (
         guild is None
         or member.guild is not guild
-        or guild.get_member(member.id) is not member
+        or guild_resources.resolve_member(guild, member.id) is not member
         or origin.guild is not guild
-        or guild.get_channel(origin.id) is not origin
+        or guild_resources.resolve_channel(guild, channel_id=origin.id) is not origin
         or ctx.bot.get_guild(guild.id) is not guild
         or ctx.bot.get_command("fish") is not ctx.command
         or feature_of_command(ctx.command) != "fishing"
@@ -443,8 +444,12 @@ async def fishing_destination(
         return None
     ready = False
     for channel_id in sorted(ids, key=lambda i: (i not in explicit, i))[:24]:
-        room = guild.get_channel(channel_id)
-        if not _public_text_channel(guild, room) or room.id != channel_id:
+        room = guild_resources.resolve_channel(guild, channel_id=channel_id)
+        if (
+            room is None
+            or room.id != channel_id
+            or not _public_text_channel(guild, room)
+        ):
             continue
         if not ready:
             ready = await fishing_workflow.can_start_cast(member.id, guild.id)
@@ -460,8 +465,8 @@ async def fishing_destination(
             return None
         # A channel can disappear or become private while the reads above await.
         if (
-            guild.get_channel(channel_id) is room
-            and guild.get_member(member.id) is member
+            guild_resources.resolve_channel(guild, channel_id=channel_id) is room
+            and guild_resources.resolve_member(guild, member.id) is member
             and ctx.bot.get_command("fish") is ctx.command
             and ctx.command.enabled
             and _public_text_channel(guild, room)

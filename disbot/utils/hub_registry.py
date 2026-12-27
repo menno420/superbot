@@ -28,6 +28,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from utils.feature_cards import feature_name
+
 
 @dataclass(frozen=True)
 class HubEntry:
@@ -122,7 +124,7 @@ HUBS: tuple[HubEntry, ...] = (
     ),
     HubEntry(
         key="btd6",
-        display_name="BTD6 Assistant",
+        display_name=feature_name("btd6"),
         emoji="🐵",
         purpose=(
             "Bloons Tower Defense 6 assistant — lookups, strategy "
@@ -134,7 +136,7 @@ HUBS: tuple[HubEntry, ...] = (
     ),
     HubEntry(
         key="project_moon",
-        display_name="Project Moon",
+        display_name=feature_name("project_moon"),
         emoji="🌑",
         purpose=(
             "Limbus Company knowledge — Sinners, Sins, status keywords, "

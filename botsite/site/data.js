@@ -29,131 +29,70 @@ const ICONS = {
 
 const AREAS = [
   {
+    "id": "server",
+    "name": "Running the server",
+    "icon": "shield",
+    "color": "var(--sky)",
+    "title": "Keep your server in order",
+    "tagline": "Welcome people, stop spam, answer questions and keep a log.",
+    "description": "Everything for the people who run the server: greetings, filters, warnings, tickets, roles, channels and settings.",
+    "points": [
+      "Administration",
+      "Automatic filters",
+      "Channels",
+      "Cleanup",
+      "Diagnostics"
+    ]
+  },
+  {
+    "id": "members",
+    "name": "Members",
+    "icon": "star",
+    "color": "var(--pink)",
+    "title": "Something for every member",
+    "tagline": "Levels, coins, thank-you points and small extras.",
+    "description": "What members do and earn: levels, coins, sign-ups, reminders and a bit of fun.",
+    "points": [
+      "420",
+      "Community",
+      "Community Spotlight",
+      "Economy",
+      "Event sign-ups"
+    ]
+  },
+  {
     "id": "games",
-    "name": "games",
+    "name": "Games",
     "icon": "gamepad",
     "color": "var(--g)",
     "title": "Games, ready to play",
-    "tagline": "Quick, replayable fun that keeps members coming back.",
-    "description": "A suite of games members can play right in chat — cards, dice, fishing, word games and more, with leaderboards and rewards.",
+    "tagline": "Play in the chat, alone or against each other.",
+    "description": "Games members can play right in chat: cards, dice, fishing, word games, stories and more, and help with games you play elsewhere.",
     "points": [
       "Adventures",
-      "BTD6 Assistant",
       "Blackjack",
-      "Card games",
-      "Chicken Farm"
+      "Bloons TD 6",
+      "Chicken farm",
+      "Counting"
     ]
   },
   {
-    "id": "moderation",
-    "name": "moderation",
-    "icon": "shield",
-    "color": "var(--sky)",
-    "title": "Keep the peace, automatically",
-    "tagline": "Keep your community healthy without the busywork.",
-    "description": "Automatic and manual moderation with a full audit trail — automod, cleanup, image moderation and server security.",
-    "points": [
-      "Automod",
-      "Cleanup",
-      "Giveaways & Prizes",
-      "Image moderation",
-      "Moderation"
-    ]
-  },
-  {
-    "id": "economy",
-    "name": "economy",
-    "icon": "coin",
-    "color": "var(--amber)",
-    "title": "A living server economy",
-    "tagline": "Currency, inventory and mining to keep members engaged.",
-    "description": "An in-server economy: earn and spend currency, manage an inventory, and dig for resources with mining.",
-    "points": [
-      "Economy",
-      "Inventory",
-      "Mining",
-      "Treasury"
-    ]
-  },
-  {
-    "id": "admin",
-    "name": "admin",
-    "icon": "cpu",
-    "color": "var(--g-bright)",
-    "title": "Run the bot with confidence",
-    "tagline": "Settings, logs and control for server owners.",
-    "description": "For administrators: every setting, the logs, and where the AI may answer.",
-    "points": [
-      "AI Platform",
-      "Administration",
-      "Diagnostics",
-      "Server Logging",
-      "Server Management"
-    ]
-  },
-  {
-    "id": "community",
-    "name": "community",
-    "icon": "comment",
-    "color": "var(--pink)",
-    "title": "Bring members together",
-    "tagline": "Welcome, spotlight and celebrate your members.",
-    "description": "Community-building tools: welcome flows, member spotlights and live server counters.",
-    "points": [
-      "Community",
-      "Community Spotlight",
-      "Event sign-ups",
-      "Server Counters",
-      "Support Tickets"
-    ]
-  },
-  {
-    "id": "progression",
-    "name": "progression",
-    "icon": "star",
+    "id": "ai",
+    "name": "AI",
+    "icon": "spark",
     "color": "var(--indigo)",
-    "title": "XP, ranks and leaderboards",
-    "tagline": "Turn activity into status with XP and ranks.",
-    "description": "Members earn XP for taking part, climb the ranks, and compete on server leaderboards.",
+    "title": "Talk to it",
+    "tagline": "Optional AI answers. Off until you switch them on.",
+    "description": "Let the bot answer questions in the channels you choose.",
     "points": [
-      "Karma",
-      "Leaderboard",
-      "XP & Levels"
-    ]
-  },
-  {
-    "id": "utility",
-    "name": "utility",
-    "icon": "wrench",
-    "color": "var(--g)",
-    "title": "The everyday toolkit",
-    "tagline": "The little tools a busy server needs every day.",
-    "description": "General-purpose quality-of-life commands and helpers, plus the help system that ties everything together.",
-    "points": [
-      "420",
-      "Fun",
-      "Help",
-      "Speech styles",
-      "Swear jar"
-    ]
-  },
-  {
-    "id": "management",
-    "name": "management",
-    "icon": "sliders",
-    "color": "var(--sky)",
-    "title": "Shape your server",
-    "tagline": "Channels and roles, managed from chat.",
-    "description": "Server-shaping commands for channels and roles — structure your space without leaving Discord.",
-    "points": [
-      "Channels",
-      "Roles",
-      "More commands grouped under this area"
+      "AI answers",
+      "More commands grouped under this area",
+      "Searchable on the Commands page"
     ]
   },
   {
     "id": "other",
-    "name": "more",
+    "name": "More",
     "icon": "spark",
     "color": "var(--g-bright)",
     "title": "Everything else",
@@ -170,7 +109,7 @@ const AREAS = [
 const COMMANDS = [
   {
     "name": "+prize",
-    "area": "moderation",
+    "area": "server",
     "feature": "proof_channel",
     "status": "finished",
     "summary": "Lets a winner into the #proof channel to post proof.",
@@ -185,7 +124,7 @@ const COMMANDS = [
   },
   {
     "name": "-prize",
-    "area": "moderation",
+    "area": "server",
     "feature": "proof_channel",
     "status": "finished",
     "summary": "Ends a winner's turn in #proof and puts the channel back as it was.",
@@ -200,7 +139,7 @@ const COMMANDS = [
   },
   {
     "name": "420",
-    "area": "utility",
+    "area": "members",
     "feature": "four_twenty",
     "status": "finished",
     "summary": "Opens the 420 page: wisdom and number facts.",
@@ -218,7 +157,7 @@ const COMMANDS = [
   },
   {
     "name": "admin",
-    "area": "admin",
+    "area": "server",
     "feature": "admin",
     "status": "in-progress",
     "summary": "Opens everything for administrators.",
@@ -233,7 +172,7 @@ const COMMANDS = [
   },
   {
     "name": "adminmenu",
-    "area": "admin",
+    "area": "server",
     "feature": "admin",
     "status": "in-progress",
     "summary": "Opens everything for administrators.",
@@ -267,7 +206,7 @@ const COMMANDS = [
   },
   {
     "name": "ai",
-    "area": "admin",
+    "area": "ai",
     "feature": "ai",
     "status": "in-progress",
     "summary": "Opens the menu for AI answers.",
@@ -282,7 +221,7 @@ const COMMANDS = [
   },
   {
     "name": "ai forget",
-    "area": "admin",
+    "area": "ai",
     "feature": "ai",
     "status": "in-progress",
     "summary": "Makes the AI forget the conversation in this channel.",
@@ -297,7 +236,7 @@ const COMMANDS = [
   },
   {
     "name": "ai policy",
-    "area": "admin",
+    "area": "ai",
     "feature": "ai",
     "status": "in-progress",
     "summary": "Shows whether the AI may answer in a channel, and which setting decides that.",
@@ -312,7 +251,7 @@ const COMMANDS = [
   },
   {
     "name": "ai settings",
-    "area": "admin",
+    "area": "ai",
     "feature": "ai",
     "status": "in-progress",
     "summary": "Opens the settings for AI answers.",
@@ -327,7 +266,7 @@ const COMMANDS = [
   },
   {
     "name": "ai status",
-    "area": "admin",
+    "area": "ai",
     "feature": "ai",
     "status": "in-progress",
     "summary": "Shows whether the AI is available and working.",
@@ -342,7 +281,7 @@ const COMMANDS = [
   },
   {
     "name": "ai usage",
-    "area": "admin",
+    "area": "ai",
     "feature": "ai",
     "status": "in-progress",
     "summary": "Bot owner only. View usage, calls and image capacity.",
@@ -357,7 +296,7 @@ const COMMANDS = [
   },
   {
     "name": "ai why-no-response",
-    "area": "admin",
+    "area": "ai",
     "feature": "ai",
     "status": "in-progress",
     "summary": "Shows why the AI did not answer lately.",
@@ -387,7 +326,7 @@ const COMMANDS = [
   },
   {
     "name": "assignroles",
-    "area": "management",
+    "area": "server",
     "feature": "role",
     "status": "in-progress",
     "summary": "Gives everyone the roles they have earned by time in the server, right now.",
@@ -402,7 +341,7 @@ const COMMANDS = [
   },
   {
     "name": "automod",
-    "area": "moderation",
+    "area": "server",
     "feature": "automod",
     "status": "in-progress",
     "summary": "Shows how the spam filters are set, with a button to change them.",
@@ -417,7 +356,7 @@ const COMMANDS = [
   },
   {
     "name": "avatar",
-    "area": "utility",
+    "area": "members",
     "feature": "utility",
     "status": "finished",
     "summary": "Shows someone's profile picture.",
@@ -450,7 +389,7 @@ const COMMANDS = [
   },
   {
     "name": "balance",
-    "area": "economy",
+    "area": "members",
     "feature": "economy",
     "status": "in-progress",
     "summary": "Shows how many coins you or another member has.",
@@ -468,7 +407,7 @@ const COMMANDS = [
   },
   {
     "name": "ban",
-    "area": "moderation",
+    "area": "server",
     "feature": "moderation",
     "status": "in-progress",
     "summary": "Bans a member from the server.",
@@ -569,7 +508,7 @@ const COMMANDS = [
   },
   {
     "name": "botinfo",
-    "area": "utility",
+    "area": "members",
     "feature": "utility",
     "status": "finished",
     "summary": "Shows how many servers the bot is in, how long it has been on, its speed and its version.",
@@ -586,7 +525,7 @@ const COMMANDS = [
   },
   {
     "name": "btd6",
-    "area": "utility",
+    "area": "games",
     "feature": "btd6",
     "status": "in-progress",
     "summary": "Opens the Bloons TD 6 menu: towers, rounds, events and your stats.",
@@ -601,7 +540,7 @@ const COMMANDS = [
   },
   {
     "name": "btd6 ask",
-    "area": "utility",
+    "area": "games",
     "feature": "btd6",
     "status": "in-progress",
     "summary": "Answers a question about Bloons TD 6.",
@@ -616,7 +555,7 @@ const COMMANDS = [
   },
   {
     "name": "btd6 ct",
-    "area": "utility",
+    "area": "games",
     "feature": "btd6",
     "status": "in-progress",
     "summary": "Shows the current Contested Territory events and their relic tiles.",
@@ -631,7 +570,7 @@ const COMMANDS = [
   },
   {
     "name": "btd6 ctteam",
-    "area": "utility",
+    "area": "games",
     "feature": "btd6",
     "status": "in-progress",
     "summary": "Shows how this server's Contested Territory team is doing. Members with Manage Server can set the team.",
@@ -646,7 +585,7 @@ const COMMANDS = [
   },
   {
     "name": "btd6 estimate",
-    "area": "utility",
+    "area": "games",
     "feature": "btd6",
     "status": "in-progress",
     "summary": "Estimates whether a tower can beat a boss, or which towers work well against it.",
@@ -661,7 +600,7 @@ const COMMANDS = [
   },
   {
     "name": "btd6 events",
-    "area": "utility",
+    "area": "games",
     "feature": "btd6",
     "status": "in-progress",
     "summary": "Shows live Bloons events and their leaderboards.",
@@ -676,7 +615,7 @@ const COMMANDS = [
   },
   {
     "name": "btd6 events event",
-    "area": "utility",
+    "area": "games",
     "feature": "btd6",
     "status": "in-progress",
     "summary": "Shows one event, with the towers you may use.",
@@ -691,7 +630,7 @@ const COMMANDS = [
   },
   {
     "name": "btd6 events leaderboard",
-    "area": "utility",
+    "area": "games",
     "feature": "btd6",
     "status": "in-progress",
     "summary": "Shows the top players of a race or boss event. The newest one, unless you pick another.",
@@ -706,7 +645,7 @@ const COMMANDS = [
   },
   {
     "name": "btd6 events live",
-    "area": "utility",
+    "area": "games",
     "feature": "btd6",
     "status": "in-progress",
     "summary": "Shows recent events: races, bosses, Contested Territory or odysseys.",
@@ -721,7 +660,7 @@ const COMMANDS = [
   },
   {
     "name": "btd6 hero",
-    "area": "utility",
+    "area": "games",
     "feature": "btd6",
     "status": "in-progress",
     "summary": "Shows a hero: price, levels and abilities.",
@@ -736,7 +675,7 @@ const COMMANDS = [
   },
   {
     "name": "btd6 income",
-    "area": "utility",
+    "area": "games",
     "feature": "btd6",
     "status": "in-progress",
     "summary": "Shows how much money a round, or a range of rounds, gives.",
@@ -751,7 +690,7 @@ const COMMANDS = [
   },
   {
     "name": "btd6 profile",
-    "area": "utility",
+    "area": "games",
     "feature": "btd6",
     "status": "in-progress",
     "summary": "Shows your own Bloons stats. You enter your key in a private form.",
@@ -766,7 +705,7 @@ const COMMANDS = [
   },
   {
     "name": "btd6 rbe",
-    "area": "utility",
+    "area": "games",
     "feature": "btd6",
     "status": "in-progress",
     "summary": "Shows how many pops it takes to clear a round, or a range of rounds.",
@@ -781,7 +720,7 @@ const COMMANDS = [
   },
   {
     "name": "btd6 relic",
-    "area": "utility",
+    "area": "games",
     "feature": "btd6",
     "status": "in-progress",
     "summary": "Shows what a Contested Territory relic does and which tile it is on. Short names work too, like SMS.",
@@ -796,7 +735,7 @@ const COMMANDS = [
   },
   {
     "name": "btd6 round",
-    "area": "utility",
+    "area": "games",
     "feature": "btd6",
     "status": "in-progress",
     "summary": "Shows what a round sends, or compares a range of rounds.",
@@ -811,7 +750,7 @@ const COMMANDS = [
   },
   {
     "name": "btd6 status",
-    "area": "utility",
+    "area": "games",
     "feature": "btd6",
     "status": "in-progress",
     "summary": "Shows which Bloons data the bot has and how new it is.",
@@ -826,7 +765,7 @@ const COMMANDS = [
   },
   {
     "name": "btd6 strat",
-    "area": "utility",
+    "area": "games",
     "feature": "btd6",
     "status": "in-progress",
     "summary": "Strategies from members: look, send in or review.",
@@ -841,7 +780,7 @@ const COMMANDS = [
   },
   {
     "name": "btd6 strat browse",
-    "area": "utility",
+    "area": "games",
     "feature": "btd6",
     "status": "in-progress",
     "summary": "Shows the strategies members have shared.",
@@ -856,7 +795,7 @@ const COMMANDS = [
   },
   {
     "name": "btd6 strat mine",
-    "area": "utility",
+    "area": "games",
     "feature": "btd6",
     "status": "in-progress",
     "summary": "Lists the strategies you sent in.",
@@ -871,7 +810,7 @@ const COMMANDS = [
   },
   {
     "name": "btd6 strat pending",
-    "area": "utility",
+    "area": "games",
     "feature": "btd6",
     "status": "in-progress",
     "summary": "Lists strategies waiting for staff.",
@@ -886,7 +825,7 @@ const COMMANDS = [
   },
   {
     "name": "btd6 strat strategies",
-    "area": "utility",
+    "area": "games",
     "feature": "btd6",
     "status": "in-progress",
     "summary": "Lists the strategies in this server.",
@@ -901,7 +840,7 @@ const COMMANDS = [
   },
   {
     "name": "btd6 strat strategy",
-    "area": "utility",
+    "area": "games",
     "feature": "btd6",
     "status": "in-progress",
     "summary": "Shows one strategy in full.",
@@ -916,7 +855,7 @@ const COMMANDS = [
   },
   {
     "name": "btd6 strat submit",
-    "area": "utility",
+    "area": "games",
     "feature": "btd6",
     "status": "in-progress",
     "summary": "Send in your own strategy.",
@@ -931,7 +870,7 @@ const COMMANDS = [
   },
   {
     "name": "btd6 tower",
-    "area": "utility",
+    "area": "games",
     "feature": "btd6",
     "status": "in-progress",
     "summary": "Shows a tower: prices, upgrades and stats.",
@@ -993,7 +932,7 @@ const COMMANDS = [
   },
   {
     "name": "bulkcreate",
-    "area": "management",
+    "area": "server",
     "feature": "channel",
     "status": "in-progress",
     "summary": "Makes several channels at once.",
@@ -1008,7 +947,7 @@ const COMMANDS = [
   },
   {
     "name": "bulkdelete",
-    "area": "management",
+    "area": "server",
     "feature": "channel",
     "status": "in-progress",
     "summary": "Deletes several channels at once, by name or by a word in their name.",
@@ -1241,7 +1180,7 @@ const COMMANDS = [
   },
   {
     "name": "channelinfo",
-    "area": "management",
+    "area": "server",
     "feature": "channel",
     "status": "in-progress",
     "summary": "Shows the details of a channel.",
@@ -1256,7 +1195,7 @@ const COMMANDS = [
   },
   {
     "name": "channelmenu",
-    "area": "management",
+    "area": "server",
     "feature": "channel",
     "status": "in-progress",
     "summary": "Opens the menu for channels.",
@@ -1320,7 +1259,7 @@ const COMMANDS = [
   },
   {
     "name": "cleanup",
-    "area": "moderation",
+    "area": "server",
     "feature": "cleanup",
     "status": "finished",
     "summary": "Opens everything for cleaning up messages.",
@@ -1335,7 +1274,7 @@ const COMMANDS = [
   },
   {
     "name": "cleanuphistory",
-    "area": "moderation",
+    "area": "server",
     "feature": "cleanup",
     "status": "finished",
     "summary": "Deletes messages of one kind from this channel, such as spam, links, attachments, old commands or messages with a certain word.",
@@ -1350,7 +1289,7 @@ const COMMANDS = [
   },
   {
     "name": "clear",
-    "area": "utility",
+    "area": "members",
     "feature": "utility",
     "status": "finished",
     "summary": "Deletes the latest messages in this channel, up to 100. Without a number, it deletes 5.",
@@ -1367,7 +1306,7 @@ const COMMANDS = [
   },
   {
     "name": "clearwarnings",
-    "area": "moderation",
+    "area": "server",
     "feature": "moderation",
     "status": "in-progress",
     "summary": "Removes all warnings of a member.",
@@ -1382,7 +1321,7 @@ const COMMANDS = [
   },
   {
     "name": "clone",
-    "area": "management",
+    "area": "server",
     "feature": "channel",
     "status": "in-progress",
     "summary": "Copies a channel under a new name.",
@@ -1397,7 +1336,7 @@ const COMMANDS = [
   },
   {
     "name": "community",
-    "area": "community",
+    "area": "members",
     "feature": "community",
     "status": "in-progress",
     "summary": "Opens the community menu: levels, roles and activities.",
@@ -1485,7 +1424,7 @@ const COMMANDS = [
   },
   {
     "name": "counterpreset",
-    "area": "community",
+    "area": "members",
     "feature": "counters",
     "status": "in-progress",
     "summary": "Picks a ready-made style for the member count channels. Without a name, you see the styles.",
@@ -1502,7 +1441,7 @@ const COMMANDS = [
   },
   {
     "name": "counters",
-    "area": "community",
+    "area": "members",
     "feature": "counters",
     "status": "in-progress",
     "summary": "Shows the member count channels and how they are set.",
@@ -1654,7 +1593,7 @@ const COMMANDS = [
   },
   {
     "name": "create",
-    "area": "management",
+    "area": "server",
     "feature": "channel",
     "status": "in-progress",
     "summary": "Makes a channel, and sets whether a role can see it.",
@@ -1669,7 +1608,7 @@ const COMMANDS = [
   },
   {
     "name": "createrole",
-    "area": "management",
+    "area": "server",
     "feature": "role",
     "status": "in-progress",
     "summary": "Makes a new role. The menu in !roles can do this too.",
@@ -1723,7 +1662,7 @@ const COMMANDS = [
   },
   {
     "name": "daily",
-    "area": "economy",
+    "area": "members",
     "feature": "economy",
     "status": "in-progress",
     "summary": "Collect your daily reward. Come back every day for better chances.",
@@ -1738,7 +1677,7 @@ const COMMANDS = [
   },
   {
     "name": "del",
-    "area": "management",
+    "area": "server",
     "feature": "channel",
     "status": "in-progress",
     "summary": "Deletes a channel.",
@@ -1753,7 +1692,7 @@ const COMMANDS = [
   },
   {
     "name": "deleterole",
-    "area": "management",
+    "area": "server",
     "feature": "role",
     "status": "in-progress",
     "summary": "Deletes a role.",
@@ -1839,8 +1778,8 @@ const COMMANDS = [
     "area": "games",
     "feature": "deathmatch",
     "status": "finished",
-    "summary": "Explains how a Deathmatch duel works.",
-    "description": "Explains how a Deathmatch duel works.",
+    "summary": "Explains how a duel works.",
+    "description": "Explains how a duel works.",
     "words": "Display help information for Deathmatch commands.",
     "usage": "!dm_help",
     "aliases": [
@@ -1874,7 +1813,7 @@ const COMMANDS = [
   },
   {
     "name": "economy",
-    "area": "economy",
+    "area": "members",
     "feature": "economy",
     "status": "in-progress",
     "summary": "Opens the coin menu: daily, work, shop and balance.",
@@ -1889,7 +1828,7 @@ const COMMANDS = [
   },
   {
     "name": "economymenu",
-    "area": "economy",
+    "area": "members",
     "feature": "economy",
     "status": "in-progress",
     "summary": "Opens the coin menu.",
@@ -1906,7 +1845,7 @@ const COMMANDS = [
   },
   {
     "name": "eightball",
-    "area": "utility",
+    "area": "members",
     "feature": "general",
     "status": "finished",
     "summary": "Ask the Magic 8-Ball a question with yes or no as the answer.",
@@ -1955,7 +1894,7 @@ const COMMANDS = [
   },
   {
     "name": "evt",
-    "area": "management",
+    "area": "server",
     "feature": "channel",
     "status": "in-progress",
     "summary": "Makes or deletes a channel for an event.",
@@ -1985,7 +1924,7 @@ const COMMANDS = [
   },
   {
     "name": "fact",
-    "area": "utility",
+    "area": "members",
     "feature": "general",
     "status": "finished",
     "summary": "Tells a random fact.",
@@ -2122,7 +2061,7 @@ const COMMANDS = [
   },
   {
     "name": "flip",
-    "area": "utility",
+    "area": "members",
     "feature": "general",
     "status": "finished",
     "summary": "Flips a coin.",
@@ -2202,7 +2141,7 @@ const COMMANDS = [
   },
   {
     "name": "generalmenu",
-    "area": "utility",
+    "area": "members",
     "feature": "general",
     "status": "finished",
     "summary": "Opens the menu with general commands.",
@@ -2311,7 +2250,7 @@ const COMMANDS = [
   },
   {
     "name": "givexp",
-    "area": "progression",
+    "area": "members",
     "feature": "xp",
     "status": "finished",
     "summary": "Gives XP to a member.",
@@ -2326,7 +2265,7 @@ const COMMANDS = [
   },
   {
     "name": "greet",
-    "area": "utility",
+    "area": "members",
     "feature": "general",
     "status": "finished",
     "summary": "The bot says hello to you.",
@@ -2341,7 +2280,7 @@ const COMMANDS = [
   },
   {
     "name": "guide",
-    "area": "utility",
+    "area": "members",
     "feature": "help",
     "status": "finished",
     "summary": "Shows how the bot works, step by step, and handy commands.",
@@ -2359,7 +2298,7 @@ const COMMANDS = [
   },
   {
     "name": "help",
-    "area": "utility",
+    "area": "members",
     "feature": "help",
     "status": "finished",
     "summary": "Shows what the bot can do. Add what you want, like: !help block a word.",
@@ -2391,7 +2330,7 @@ const COMMANDS = [
   },
   {
     "name": "imagemod",
-    "area": "moderation",
+    "area": "server",
     "feature": "image_moderation",
     "status": "in-progress",
     "summary": "Shows how the picture check is set, with buttons to change or test it.",
@@ -2406,7 +2345,7 @@ const COMMANDS = [
   },
   {
     "name": "imagine",
-    "area": "admin",
+    "area": "ai",
     "feature": "ai",
     "status": "in-progress",
     "summary": "Generate an image using Quick or Quality.",
@@ -2421,7 +2360,7 @@ const COMMANDS = [
   },
   {
     "name": "imagine quality",
-    "area": "admin",
+    "area": "ai",
     "feature": "ai",
     "status": "in-progress",
     "summary": "Generate a FLUX.2 Klein quality image.",
@@ -2436,7 +2375,7 @@ const COMMANDS = [
   },
   {
     "name": "imagine quick",
-    "area": "admin",
+    "area": "ai",
     "feature": "ai",
     "status": "in-progress",
     "summary": "Generate a quick FLUX.1 Schnell image.",
@@ -2451,7 +2390,7 @@ const COMMANDS = [
   },
   {
     "name": "imagine usage",
-    "area": "admin",
+    "area": "ai",
     "feature": "ai",
     "status": "in-progress",
     "summary": "Check your own image allowance for today.",
@@ -2466,7 +2405,7 @@ const COMMANDS = [
   },
   {
     "name": "info",
-    "area": "utility",
+    "area": "members",
     "feature": "utility",
     "status": "finished",
     "summary": "Shows information about the server or a member.",
@@ -2481,7 +2420,7 @@ const COMMANDS = [
   },
   {
     "name": "inventory",
-    "area": "economy",
+    "area": "members",
     "feature": "inventory",
     "status": "in-progress",
     "summary": "Shows everything you own.",
@@ -2498,7 +2437,7 @@ const COMMANDS = [
   },
   {
     "name": "invite",
-    "area": "utility",
+    "area": "members",
     "feature": "utility",
     "status": "finished",
     "summary": "Makes an invite link that works once.",
@@ -2513,7 +2452,7 @@ const COMMANDS = [
   },
   {
     "name": "joblist",
-    "area": "economy",
+    "area": "members",
     "feature": "economy",
     "status": "in-progress",
     "summary": "Shows all jobs, what you need for them and how good you are at each.",
@@ -2530,7 +2469,7 @@ const COMMANDS = [
   },
   {
     "name": "joke",
-    "area": "utility",
+    "area": "members",
     "feature": "general",
     "status": "finished",
     "summary": "Tells a random joke.",
@@ -2545,11 +2484,11 @@ const COMMANDS = [
   },
   {
     "name": "karma",
-    "area": "progression",
+    "area": "members",
     "feature": "karma",
     "status": "in-progress",
-    "summary": "Shows how much karma you or another member has.",
-    "description": "Shows how much karma you or another member has.",
+    "summary": "Shows how many thank-you points you or another member has.",
+    "description": "Shows how many thank-you points you or another member has.",
     "words": "Show a member's karma standing.",
     "usage": "!karma [@user]",
     "aliases": [],
@@ -2560,11 +2499,11 @@ const COMMANDS = [
   },
   {
     "name": "karma add",
-    "area": "progression",
+    "area": "members",
     "feature": "karma",
     "status": "in-progress",
-    "summary": "Gives a member a karma point, just like !thanks.",
-    "description": "Gives a member a karma point, just like !thanks.",
+    "summary": "Gives a member a thank-you point, just like !thanks.",
+    "description": "Gives a member a thank-you point, just like !thanks.",
     "words": "Give a karma point.",
     "usage": "!karma add @user [reason]",
     "aliases": [],
@@ -2577,7 +2516,7 @@ const COMMANDS = [
   },
   {
     "name": "kick",
-    "area": "moderation",
+    "area": "server",
     "feature": "moderation",
     "status": "in-progress",
     "summary": "Removes a member from the server. They can come back with a new invite.",
@@ -2592,7 +2531,7 @@ const COMMANDS = [
   },
   {
     "name": "leaderboard",
-    "area": "progression",
+    "area": "members",
     "feature": "leaderboard",
     "status": "in-progress",
     "summary": "Shows who is on top, this week, this month or ever. Pick messages, jobs, a game or the quiz.",
@@ -2619,7 +2558,7 @@ const COMMANDS = [
   },
   {
     "name": "list",
-    "area": "management",
+    "area": "server",
     "feature": "channel",
     "status": "in-progress",
     "summary": "Shows all categories and channels.",
@@ -2634,7 +2573,7 @@ const COMMANDS = [
   },
   {
     "name": "listreactroles",
-    "area": "management",
+    "area": "server",
     "feature": "role",
     "status": "in-progress",
     "summary": "Shows all messages where members get a role by reacting.",
@@ -2672,7 +2611,7 @@ const COMMANDS = [
   },
   {
     "name": "lock",
-    "area": "management",
+    "area": "server",
     "feature": "channel",
     "status": "in-progress",
     "summary": "Closes a channel: members can read, but not write.",
@@ -2687,7 +2626,7 @@ const COMMANDS = [
   },
   {
     "name": "logging",
-    "area": "admin",
+    "area": "server",
     "feature": "logging",
     "status": "in-progress",
     "summary": "Opens the menu for the logs.",
@@ -2702,7 +2641,7 @@ const COMMANDS = [
   },
   {
     "name": "logging create",
-    "area": "admin",
+    "area": "server",
     "feature": "logging",
     "status": "in-progress",
     "summary": "Makes a new log channel. You see it first and then confirm.",
@@ -2717,7 +2656,7 @@ const COMMANDS = [
   },
   {
     "name": "logging routes",
-    "area": "admin",
+    "area": "server",
     "feature": "logging",
     "status": "in-progress",
     "summary": "Shows which kind of log goes to which channel, with buttons to change it.",
@@ -2732,7 +2671,7 @@ const COMMANDS = [
   },
   {
     "name": "logging set",
-    "area": "admin",
+    "area": "server",
     "feature": "logging",
     "status": "in-progress",
     "summary": "Picks the channel for one kind of log.",
@@ -2747,7 +2686,7 @@ const COMMANDS = [
   },
   {
     "name": "logging status",
-    "area": "admin",
+    "area": "server",
     "feature": "logging",
     "status": "in-progress",
     "summary": "Shows what is written down, and where.",
@@ -2762,7 +2701,7 @@ const COMMANDS = [
   },
   {
     "name": "logging test",
-    "area": "admin",
+    "area": "server",
     "feature": "logging",
     "status": "in-progress",
     "summary": "Sends a test message to the log channel.",
@@ -2792,7 +2731,7 @@ const COMMANDS = [
   },
   {
     "name": "membercount",
-    "area": "utility",
+    "area": "members",
     "feature": "utility",
     "status": "finished",
     "summary": "Shows how many people and bots are in the server.",
@@ -2888,7 +2827,7 @@ const COMMANDS = [
   },
   {
     "name": "moderation",
-    "area": "moderation",
+    "area": "server",
     "feature": "moderation",
     "status": "in-progress",
     "summary": "Opens everything for moderators.",
@@ -2905,7 +2844,7 @@ const COMMANDS = [
   },
   {
     "name": "modlogs",
-    "area": "moderation",
+    "area": "server",
     "feature": "moderation",
     "status": "in-progress",
     "summary": "Shows the last 10 warnings, timeouts, kicks and bans of a member.",
@@ -2920,7 +2859,7 @@ const COMMANDS = [
   },
   {
     "name": "modmenu",
-    "area": "moderation",
+    "area": "server",
     "feature": "moderation",
     "status": "in-progress",
     "summary": "Opens the moderation menu.",
@@ -2937,7 +2876,7 @@ const COMMANDS = [
   },
   {
     "name": "motivate",
-    "area": "utility",
+    "area": "members",
     "feature": "general",
     "status": "finished",
     "summary": "Sends you some encouragement.",
@@ -2952,7 +2891,7 @@ const COMMANDS = [
   },
   {
     "name": "move",
-    "area": "management",
+    "area": "server",
     "feature": "channel",
     "status": "in-progress",
     "summary": "Moves a channel to another category.",
@@ -2967,7 +2906,7 @@ const COMMANDS = [
   },
   {
     "name": "myprofile",
-    "area": "utility",
+    "area": "members",
     "feature": "utility",
     "status": "finished",
     "summary": "Opens My SuperBot: where you left off, your collections, favorites and choices.",
@@ -2997,7 +2936,7 @@ const COMMANDS = [
   },
   {
     "name": "pay",
-    "area": "economy",
+    "area": "members",
     "feature": "economy",
     "status": "in-progress",
     "summary": "Sends some of your coins to another member.",
@@ -3014,7 +2953,7 @@ const COMMANDS = [
   },
   {
     "name": "permissions",
-    "area": "management",
+    "area": "server",
     "feature": "channel",
     "status": "in-progress",
     "summary": "Sets whether a role may write in a channel.",
@@ -3029,7 +2968,7 @@ const COMMANDS = [
   },
   {
     "name": "pick",
-    "area": "utility",
+    "area": "members",
     "feature": "general",
     "status": "finished",
     "summary": "Picks one of the things you name. For example: !pick pizza, soup, salad.",
@@ -3046,7 +2985,7 @@ const COMMANDS = [
   },
   {
     "name": "ping",
-    "area": "utility",
+    "area": "members",
     "feature": "utility",
     "status": "finished",
     "summary": "Shows how fast the bot reacts.",
@@ -3063,7 +3002,7 @@ const COMMANDS = [
   },
   {
     "name": "pm",
-    "area": "utility",
+    "area": "games",
     "feature": "project_moon",
     "status": "in-progress",
     "summary": "Opens the Limbus Company menu.",
@@ -3081,7 +3020,7 @@ const COMMANDS = [
   },
   {
     "name": "pm damage",
-    "area": "utility",
+    "area": "games",
     "feature": "project_moon",
     "status": "in-progress",
     "summary": "Explains a damage type: Slash, Pierce or Blunt. Without a name, you see them all.",
@@ -3098,7 +3037,7 @@ const COMMANDS = [
   },
   {
     "name": "pm ego",
-    "area": "utility",
+    "area": "games",
     "feature": "project_moon",
     "status": "in-progress",
     "summary": "Explains an E.G.O grade, from ZAYIN to ALEPH. Without a name, you see them all.",
@@ -3115,7 +3054,7 @@ const COMMANDS = [
   },
   {
     "name": "pm list",
-    "area": "utility",
+    "area": "games",
     "feature": "project_moon",
     "status": "in-progress",
     "summary": "Shows a whole list: Sinners, Sins, damage types, E.G.O grades or status effects.",
@@ -3130,7 +3069,7 @@ const COMMANDS = [
   },
   {
     "name": "pm lookup",
-    "area": "utility",
+    "area": "games",
     "feature": "project_moon",
     "status": "in-progress",
     "summary": "Looks up any Limbus Company name or word.",
@@ -3148,7 +3087,7 @@ const COMMANDS = [
   },
   {
     "name": "pm mechanic",
-    "area": "utility",
+    "area": "games",
     "feature": "project_moon",
     "status": "in-progress",
     "summary": "Explains a part of combat, such as Clash, Speed or Sanity. Without a name, you see them all.",
@@ -3166,7 +3105,7 @@ const COMMANDS = [
   },
   {
     "name": "pm origins",
-    "area": "utility",
+    "area": "games",
     "feature": "project_moon",
     "status": "in-progress",
     "summary": "Shows which book each Sinner comes from.",
@@ -3184,7 +3123,7 @@ const COMMANDS = [
   },
   {
     "name": "pm sin",
-    "area": "utility",
+    "area": "games",
     "feature": "project_moon",
     "status": "in-progress",
     "summary": "Explains one of the 7 Sins. Without a name, you see them all.",
@@ -3202,7 +3141,7 @@ const COMMANDS = [
   },
   {
     "name": "pm sinner",
-    "area": "utility",
+    "area": "games",
     "feature": "project_moon",
     "status": "in-progress",
     "summary": "Shows one of the 12 Sinners. Without a name, you see them all.",
@@ -3219,7 +3158,7 @@ const COMMANDS = [
   },
   {
     "name": "pm status",
-    "area": "utility",
+    "area": "games",
     "feature": "project_moon",
     "status": "in-progress",
     "summary": "Explains a status effect, such as Burn, Bleed or Sinking. Without a name, you see them all.",
@@ -3254,7 +3193,7 @@ const COMMANDS = [
   },
   {
     "name": "poll",
-    "area": "utility",
+    "area": "members",
     "feature": "utility",
     "status": "finished",
     "summary": "Starts a poll with 2 to 10 answers. Members vote by reacting.",
@@ -3269,7 +3208,7 @@ const COMMANDS = [
   },
   {
     "name": "posts",
-    "area": "admin",
+    "area": "server",
     "feature": "server_management",
     "status": "finished",
     "summary": "Plan messages that SuperBot sends at the time you choose, such as every morning.",
@@ -3284,7 +3223,7 @@ const COMMANDS = [
   },
   {
     "name": "prizemenu",
-    "area": "moderation",
+    "area": "server",
     "feature": "proof_channel",
     "status": "finished",
     "summary": "Opens the menu for prize channels.",
@@ -3299,7 +3238,7 @@ const COMMANDS = [
   },
   {
     "name": "prizestatus",
-    "area": "moderation",
+    "area": "server",
     "feature": "proof_channel",
     "status": "finished",
     "summary": "Shows who can see and write in #proof right now.",
@@ -3314,7 +3253,7 @@ const COMMANDS = [
   },
   {
     "name": "profile",
-    "area": "utility",
+    "area": "members",
     "feature": "utility",
     "status": "finished",
     "summary": "Shows your member card: level, server rank and how long you are here. Add a name for someone else.",
@@ -3374,7 +3313,7 @@ const COMMANDS = [
   },
   {
     "name": "quote",
-    "area": "utility",
+    "area": "members",
     "feature": "general",
     "status": "finished",
     "summary": "Sends a random famous quote.",
@@ -3389,7 +3328,7 @@ const COMMANDS = [
   },
   {
     "name": "rank",
-    "area": "progression",
+    "area": "members",
     "feature": "xp",
     "status": "finished",
     "summary": "Shows your place in XP and coins. Add a game or a member to see that instead.",
@@ -3410,7 +3349,7 @@ const COMMANDS = [
   },
   {
     "name": "reactroles",
-    "area": "management",
+    "area": "server",
     "feature": "role",
     "status": "in-progress",
     "summary": "Gives members a role when they react to a message with an emoji.",
@@ -3428,7 +3367,7 @@ const COMMANDS = [
   },
   {
     "name": "remind",
-    "area": "utility",
+    "area": "members",
     "feature": "utility",
     "status": "finished",
     "summary": "Reminds you of something after the number of minutes you choose.",
@@ -3443,7 +3382,7 @@ const COMMANDS = [
   },
   {
     "name": "removereactrole",
-    "area": "management",
+    "area": "server",
     "feature": "role",
     "status": "in-progress",
     "summary": "Stops giving a role for an emoji on a message.",
@@ -3458,7 +3397,7 @@ const COMMANDS = [
   },
   {
     "name": "rename",
-    "area": "management",
+    "area": "server",
     "feature": "channel",
     "status": "in-progress",
     "summary": "Gives a channel a new name.",
@@ -3522,7 +3461,7 @@ const COMMANDS = [
   },
   {
     "name": "resetxp",
-    "area": "progression",
+    "area": "members",
     "feature": "xp",
     "status": "finished",
     "summary": "Sets a member's XP back to zero. Their coins stay.",
@@ -3573,7 +3512,7 @@ const COMMANDS = [
   },
   {
     "name": "rolecreator",
-    "area": "management",
+    "area": "server",
     "feature": "role",
     "status": "in-progress",
     "summary": "Opens the role menu.",
@@ -3588,7 +3527,7 @@ const COMMANDS = [
   },
   {
     "name": "roleinfo",
-    "area": "management",
+    "area": "server",
     "feature": "role",
     "status": "in-progress",
     "summary": "Shows the details of a role.",
@@ -3605,7 +3544,7 @@ const COMMANDS = [
   },
   {
     "name": "rolemenu",
-    "area": "management",
+    "area": "server",
     "feature": "role",
     "status": "in-progress",
     "summary": "Makes a menu where members pick their own roles.",
@@ -3622,7 +3561,7 @@ const COMMANDS = [
   },
   {
     "name": "roles",
-    "area": "management",
+    "area": "server",
     "feature": "role",
     "status": "in-progress",
     "summary": "Opens the menu for roles.",
@@ -3637,7 +3576,7 @@ const COMMANDS = [
   },
   {
     "name": "rolesettings",
-    "area": "management",
+    "area": "server",
     "feature": "role",
     "status": "in-progress",
     "summary": "Opens the role menu.",
@@ -3652,7 +3591,7 @@ const COMMANDS = [
   },
   {
     "name": "roll",
-    "area": "utility",
+    "area": "members",
     "feature": "general",
     "status": "finished",
     "summary": "Rolls dice. For example: !roll d20, !roll 2d6+3, !roll 10-20 or !roll d20 best.",
@@ -3797,7 +3736,7 @@ const COMMANDS = [
   },
   {
     "name": "security",
-    "area": "moderation",
+    "area": "server",
     "feature": "security",
     "status": "in-progress",
     "summary": "Shows how the protection against raids and new accounts is set, with a button to change it.",
@@ -3844,7 +3783,7 @@ const COMMANDS = [
   },
   {
     "name": "server-management",
-    "area": "admin",
+    "area": "server",
     "feature": "server_management",
     "status": "finished",
     "summary": "Opens the menu for running the server.",
@@ -3859,7 +3798,7 @@ const COMMANDS = [
   },
   {
     "name": "serverinfo",
-    "area": "utility",
+    "area": "members",
     "feature": "utility",
     "status": "finished",
     "summary": "Shows information about the server, just like !info server.",
@@ -3874,7 +3813,7 @@ const COMMANDS = [
   },
   {
     "name": "servermanagement",
-    "area": "admin",
+    "area": "server",
     "feature": "server_management",
     "status": "finished",
     "summary": "Opens the menu for running the server.",
@@ -3893,7 +3832,7 @@ const COMMANDS = [
   },
   {
     "name": "serverstats",
-    "area": "admin",
+    "area": "server",
     "feature": "admin",
     "status": "in-progress",
     "summary": "Shows how many members, channels and roles the server has.",
@@ -3908,7 +3847,7 @@ const COMMANDS = [
   },
   {
     "name": "set",
-    "area": "management",
+    "area": "server",
     "feature": "channel",
     "status": "in-progress",
     "summary": "Sets whether a role can see a channel or category.",
@@ -3940,7 +3879,7 @@ const COMMANDS = [
   },
   {
     "name": "setlogchannel",
-    "area": "economy",
+    "area": "members",
     "feature": "economy",
     "status": "in-progress",
     "summary": "Picks the channel where coin changes are written down.",
@@ -3955,7 +3894,7 @@ const COMMANDS = [
   },
   {
     "name": "setrole",
-    "area": "management",
+    "area": "server",
     "feature": "role",
     "status": "in-progress",
     "summary": "Gives a role to members after a number of days in the server.",
@@ -3970,7 +3909,7 @@ const COMMANDS = [
   },
   {
     "name": "settings",
-    "area": "admin",
+    "area": "server",
     "feature": "settings",
     "status": "in-progress",
     "summary": "Opens all settings of the bot.",
@@ -3985,7 +3924,7 @@ const COMMANDS = [
   },
   {
     "name": "settings access",
-    "area": "admin",
+    "area": "server",
     "feature": "settings",
     "status": "in-progress",
     "summary": "Shows who can use which part of the bot, and where. It changes nothing.",
@@ -4226,7 +4165,7 @@ const COMMANDS = [
   },
   {
     "name": "shop",
-    "area": "economy",
+    "area": "members",
     "feature": "economy",
     "status": "in-progress",
     "summary": "Opens the shop, where you spend your coins.",
@@ -4241,7 +4180,7 @@ const COMMANDS = [
   },
   {
     "name": "signup",
-    "area": "community",
+    "area": "members",
     "feature": "event_signup",
     "status": "finished",
     "summary": "Shows the open sign-ups, or posts a new one.",
@@ -4258,7 +4197,7 @@ const COMMANDS = [
   },
   {
     "name": "signup bloons",
-    "area": "community",
+    "area": "members",
     "feature": "event_signup",
     "status": "finished",
     "summary": "Posts a sign-up for a Bloons TD 6 Social Season, with the result your team can expect.",
@@ -4273,7 +4212,7 @@ const COMMANDS = [
   },
   {
     "name": "signup close",
-    "area": "community",
+    "area": "members",
     "feature": "event_signup",
     "status": "finished",
     "summary": "Closes a sign-up now.",
@@ -4288,7 +4227,7 @@ const COMMANDS = [
   },
   {
     "name": "signup event",
-    "area": "community",
+    "area": "members",
     "feature": "event_signup",
     "status": "finished",
     "summary": "Posts a sign-up for any event, with your own answers.",
@@ -4303,7 +4242,7 @@ const COMMANDS = [
   },
   {
     "name": "signup list",
-    "area": "community",
+    "area": "members",
     "feature": "event_signup",
     "status": "finished",
     "summary": "Shows the open sign-ups in this server.",
@@ -4350,7 +4289,7 @@ const COMMANDS = [
   },
   {
     "name": "slowmode",
-    "area": "management",
+    "area": "server",
     "feature": "channel",
     "status": "in-progress",
     "summary": "Sets how long members must wait between messages in a channel.",
@@ -4367,7 +4306,7 @@ const COMMANDS = [
   },
   {
     "name": "spotlight",
-    "area": "community",
+    "area": "members",
     "feature": "community_spotlight",
     "status": "finished",
     "summary": "Shows who is active, who levelled up and who plays the most.",
@@ -4498,6 +4437,21 @@ const COMMANDS = [
     "planned": []
   },
   {
+    "name": "startsetup",
+    "area": "server",
+    "feature": "welcome",
+    "status": "in-progress",
+    "summary": "Sets up the start for new members: a button, a character and a role that opens the server.",
+    "description": "Sets up the start for new members: a button, a character and a role that opens the server.",
+    "words": "Set up the start for new members: a button, a character and a role.",
+    "usage": "!startsetup",
+    "aliases": [],
+    "permissions": "Administrators",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
     "name": "stash",
     "area": "games",
     "feature": "mining",
@@ -4516,7 +4470,7 @@ const COMMANDS = [
   },
   {
     "name": "swearjar",
-    "area": "utility",
+    "area": "members",
     "feature": "swearjar",
     "status": "finished",
     "summary": "Shows how often members have sworn. Add a member to see their count.",
@@ -4533,7 +4487,7 @@ const COMMANDS = [
   },
   {
     "name": "swearjar reset",
-    "area": "utility",
+    "area": "members",
     "feature": "swearjar",
     "status": "finished",
     "summary": "Sets the swear jar back to zero, for everyone or for one member.",
@@ -4548,7 +4502,7 @@ const COMMANDS = [
   },
   {
     "name": "swearjar show",
-    "area": "utility",
+    "area": "members",
     "feature": "swearjar",
     "status": "finished",
     "summary": "Shows how often members have sworn.",
@@ -4563,7 +4517,7 @@ const COMMANDS = [
   },
   {
     "name": "teams",
-    "area": "utility",
+    "area": "members",
     "feature": "general",
     "status": "finished",
     "summary": "Divides names into random teams. For example: !teams 2 Ann, Bo, Cas, Dee.",
@@ -4608,11 +4562,11 @@ const COMMANDS = [
   },
   {
     "name": "thanks",
-    "area": "progression",
+    "area": "members",
     "feature": "karma",
     "status": "in-progress",
-    "summary": "Thanks a helpful member with a karma point.",
-    "description": "Thanks a helpful member with a karma point.",
+    "summary": "Thanks a helpful member with a thank-you point.",
+    "description": "Thanks a helpful member with a thank-you point.",
     "words": "Give a karma point to a helpful member.",
     "usage": "!thanks @user [reason]",
     "aliases": [
@@ -4628,7 +4582,7 @@ const COMMANDS = [
   },
   {
     "name": "ticket",
-    "area": "community",
+    "area": "server",
     "feature": "ticket",
     "status": "finished",
     "summary": "Opens a private talk with staff, or shows your open tickets.",
@@ -4643,7 +4597,7 @@ const COMMANDS = [
   },
   {
     "name": "ticket add",
-    "area": "community",
+    "area": "server",
     "feature": "ticket",
     "status": "finished",
     "summary": "Lets another member into this ticket.",
@@ -4658,7 +4612,7 @@ const COMMANDS = [
   },
   {
     "name": "ticket claim",
-    "area": "community",
+    "area": "server",
     "feature": "ticket",
     "status": "finished",
     "summary": "Shows that you are handling this ticket.",
@@ -4673,7 +4627,7 @@ const COMMANDS = [
   },
   {
     "name": "ticket close",
-    "area": "community",
+    "area": "server",
     "feature": "ticket",
     "status": "finished",
     "summary": "Closes this ticket. Staff and the member who opened it can do this.",
@@ -4688,7 +4642,7 @@ const COMMANDS = [
   },
   {
     "name": "ticket new",
-    "area": "community",
+    "area": "server",
     "feature": "ticket",
     "status": "finished",
     "summary": "Opens a ticket straight away, about the subject you type.",
@@ -4708,7 +4662,7 @@ const COMMANDS = [
   },
   {
     "name": "ticket remove",
-    "area": "community",
+    "area": "server",
     "feature": "ticket",
     "status": "finished",
     "summary": "Takes a member out of this ticket.",
@@ -4723,7 +4677,7 @@ const COMMANDS = [
   },
   {
     "name": "ticketblacklist",
-    "area": "community",
+    "area": "server",
     "feature": "ticket",
     "status": "finished",
     "summary": "Decides who may not open tickets.",
@@ -4740,7 +4694,7 @@ const COMMANDS = [
   },
   {
     "name": "ticketblacklist add",
-    "area": "community",
+    "area": "server",
     "feature": "ticket",
     "status": "finished",
     "summary": "Stops a member from opening tickets.",
@@ -4755,7 +4709,7 @@ const COMMANDS = [
   },
   {
     "name": "ticketblacklist remove",
-    "area": "community",
+    "area": "server",
     "feature": "ticket",
     "status": "finished",
     "summary": "Lets a member open tickets again.",
@@ -4770,7 +4724,7 @@ const COMMANDS = [
   },
   {
     "name": "ticketlimit",
-    "area": "community",
+    "area": "server",
     "feature": "ticket",
     "status": "finished",
     "summary": "Sets how many tickets a member can have open at once, from 1 to 25.",
@@ -4785,7 +4739,7 @@ const COMMANDS = [
   },
   {
     "name": "ticketpanel",
-    "area": "community",
+    "area": "server",
     "feature": "ticket",
     "status": "finished",
     "summary": "Posts the message with the button that opens a ticket.",
@@ -4800,7 +4754,7 @@ const COMMANDS = [
   },
   {
     "name": "ticketsetup",
-    "area": "community",
+    "area": "server",
     "feature": "ticket",
     "status": "finished",
     "summary": "Opens the settings for tickets.",
@@ -4838,7 +4792,7 @@ const COMMANDS = [
   },
   {
     "name": "timedprize",
-    "area": "moderation",
+    "area": "server",
     "feature": "proof_channel",
     "status": "finished",
     "summary": "Lets a winner into #proof for a number of minutes. After that it closes by itself.",
@@ -4853,7 +4807,7 @@ const COMMANDS = [
   },
   {
     "name": "timeout",
-    "area": "moderation",
+    "area": "server",
     "feature": "moderation",
     "status": "in-progress",
     "summary": "Stops a member from writing or talking for a number of minutes.",
@@ -4917,7 +4871,7 @@ const COMMANDS = [
   },
   {
     "name": "topic",
-    "area": "management",
+    "area": "server",
     "feature": "channel",
     "status": "in-progress",
     "summary": "Sets the text at the top of a channel. Leave the text out to remove it.",
@@ -4934,7 +4888,7 @@ const COMMANDS = [
   },
   {
     "name": "treasury",
-    "area": "economy",
+    "area": "members",
     "feature": "treasury",
     "status": "finished",
     "summary": "Shows how many coins the server has together. You can add some of yours.",
@@ -4952,7 +4906,7 @@ const COMMANDS = [
   },
   {
     "name": "treasury contribute",
-    "area": "economy",
+    "area": "members",
     "feature": "treasury",
     "status": "finished",
     "summary": "Gives some of your coins to the server.",
@@ -4970,7 +4924,7 @@ const COMMANDS = [
   },
   {
     "name": "treasury grant",
-    "area": "economy",
+    "area": "members",
     "feature": "treasury",
     "status": "finished",
     "summary": "Gives coins from the server's pot to a member.",
@@ -4988,7 +4942,7 @@ const COMMANDS = [
   },
   {
     "name": "trivia",
-    "area": "utility",
+    "area": "members",
     "feature": "general",
     "status": "finished",
     "summary": "Asks everybody here a question. The first right answer gets points. Or pick a topic: !trivia norse.",
@@ -5021,7 +4975,7 @@ const COMMANDS = [
   },
   {
     "name": "unban",
-    "area": "moderation",
+    "area": "server",
     "feature": "moderation",
     "status": "in-progress",
     "summary": "Lets a banned person join again. You need their Discord user ID.",
@@ -5051,7 +5005,7 @@ const COMMANDS = [
   },
   {
     "name": "unlock",
-    "area": "management",
+    "area": "server",
     "feature": "channel",
     "status": "in-progress",
     "summary": "Opens a locked channel, so members can write again.",
@@ -5066,7 +5020,7 @@ const COMMANDS = [
   },
   {
     "name": "unsetrole",
-    "area": "management",
+    "area": "server",
     "feature": "role",
     "status": "in-progress",
     "summary": "Stops giving a role after a number of days.",
@@ -5113,7 +5067,7 @@ const COMMANDS = [
   },
   {
     "name": "userinfo",
-    "area": "utility",
+    "area": "members",
     "feature": "utility",
     "status": "finished",
     "summary": "Shows information about you or another member.",
@@ -5128,7 +5082,7 @@ const COMMANDS = [
   },
   {
     "name": "utility",
-    "area": "utility",
+    "area": "members",
     "feature": "utility",
     "status": "finished",
     "summary": "Opens the menu with server info, polls and reminders.",
@@ -5143,7 +5097,7 @@ const COMMANDS = [
   },
   {
     "name": "utilitymenu",
-    "area": "utility",
+    "area": "members",
     "feature": "utility",
     "status": "finished",
     "summary": "Opens the menu with server info, polls and reminders.",
@@ -5160,7 +5114,7 @@ const COMMANDS = [
   },
   {
     "name": "uwulock",
-    "area": "utility",
+    "area": "members",
     "feature": "uwulock",
     "status": "finished",
     "summary": "Try a funny way of talking, or see who has to talk like that now.",
@@ -5180,7 +5134,7 @@ const COMMANDS = [
   },
   {
     "name": "uwulock add",
-    "area": "utility",
+    "area": "members",
     "feature": "uwulock",
     "status": "finished",
     "summary": "Makes a member talk in a funny way for a while.",
@@ -5195,7 +5149,7 @@ const COMMANDS = [
   },
   {
     "name": "uwulock list",
-    "area": "utility",
+    "area": "members",
     "feature": "uwulock",
     "status": "finished",
     "summary": "Shows who has to talk in a funny way now.",
@@ -5210,7 +5164,7 @@ const COMMANDS = [
   },
   {
     "name": "uwulock remove",
-    "area": "utility",
+    "area": "members",
     "feature": "uwulock",
     "status": "finished",
     "summary": "Lets a member talk normally again.",
@@ -5225,7 +5179,7 @@ const COMMANDS = [
   },
   {
     "name": "uwulock server",
-    "area": "utility",
+    "area": "members",
     "feature": "uwulock",
     "status": "finished",
     "summary": "Makes the whole server talk in a funny way for a while.",
@@ -5242,7 +5196,7 @@ const COMMANDS = [
   },
   {
     "name": "uwulock server start",
-    "area": "utility",
+    "area": "members",
     "feature": "uwulock",
     "status": "finished",
     "summary": "Makes the whole server talk in a funny way.",
@@ -5257,7 +5211,7 @@ const COMMANDS = [
   },
   {
     "name": "uwulock server stop",
-    "area": "utility",
+    "area": "members",
     "feature": "uwulock",
     "status": "finished",
     "summary": "Lets the whole server talk normally again.",
@@ -5302,7 +5256,7 @@ const COMMANDS = [
   },
   {
     "name": "warn",
-    "area": "moderation",
+    "area": "server",
     "feature": "moderation",
     "status": "in-progress",
     "summary": "Gives a member a warning. After a number of warnings, a timeout follows by itself, or what you have set.",
@@ -5317,7 +5271,7 @@ const COMMANDS = [
   },
   {
     "name": "welcome",
-    "area": "community",
+    "area": "server",
     "feature": "welcome",
     "status": "in-progress",
     "summary": "Shows how the greetings are set.",
@@ -5332,7 +5286,7 @@ const COMMANDS = [
   },
   {
     "name": "whatsnew",
-    "area": "utility",
+    "area": "members",
     "feature": "utility",
     "status": "finished",
     "summary": "Shows what is new in SuperBot. Admins can also have it posted in a channel.",
@@ -5349,7 +5303,7 @@ const COMMANDS = [
   },
   {
     "name": "word",
-    "area": "moderation",
+    "area": "server",
     "feature": "cleanup",
     "status": "finished",
     "summary": "Shows the blocked words.",
@@ -5364,7 +5318,7 @@ const COMMANDS = [
   },
   {
     "name": "word add",
-    "area": "moderation",
+    "area": "server",
     "feature": "cleanup",
     "status": "finished",
     "summary": "Blocks a word. End it with * to block longer forms too.",
@@ -5379,7 +5333,7 @@ const COMMANDS = [
   },
   {
     "name": "word list",
-    "area": "moderation",
+    "area": "server",
     "feature": "cleanup",
     "status": "finished",
     "summary": "Shows all blocked words.",
@@ -5394,7 +5348,7 @@ const COMMANDS = [
   },
   {
     "name": "word remove",
-    "area": "moderation",
+    "area": "server",
     "feature": "cleanup",
     "status": "finished",
     "summary": "Allows a blocked word again.",
@@ -5409,7 +5363,7 @@ const COMMANDS = [
   },
   {
     "name": "wordmenu",
-    "area": "moderation",
+    "area": "server",
     "feature": "cleanup",
     "status": "finished",
     "summary": "Opens the menu for blocked words.",
@@ -5424,7 +5378,7 @@ const COMMANDS = [
   },
   {
     "name": "work",
-    "area": "economy",
+    "area": "members",
     "feature": "economy",
     "status": "in-progress",
     "summary": "Pick a job and earn coins and XP. You can work once an hour.",
@@ -5491,7 +5445,7 @@ const COMMANDS = [
   },
   {
     "name": "xpconfig",
-    "area": "progression",
+    "area": "members",
     "feature": "xp",
     "status": "finished",
     "summary": "Opens the settings for XP.",
@@ -5506,7 +5460,7 @@ const COMMANDS = [
   },
   {
     "name": "xpimport",
-    "area": "progression",
+    "area": "members",
     "feature": "xp",
     "status": "finished",
     "summary": "Copies members' levels from another bot, by reading its level-up messages. Nobody loses levels.",
@@ -5525,7 +5479,7 @@ const COMMANDS = [
   },
   {
     "name": "xpmenu",
-    "area": "progression",
+    "area": "members",
     "feature": "xp",
     "status": "finished",
     "summary": "Shows your level and XP.",
@@ -5613,7 +5567,7 @@ const GAMES = [
   },
   {
     "id": "deathmatch",
-    "name": "Deathmatch",
+    "name": "Duels",
     "icon": "gamepad",
     "color": "var(--indigo)",
     "command": "dm_challenge",
@@ -5641,7 +5595,7 @@ const GAMES = [
   },
   {
     "id": "farm",
-    "name": "Chicken Farm",
+    "name": "Chicken farm",
     "icon": "gamepad",
     "color": "var(--sky)",
     "command": "farm",
@@ -5697,7 +5651,7 @@ const GAMES = [
   },
   {
     "id": "chain",
-    "name": "Word Chain",
+    "name": "Word chain",
     "icon": "gamepad",
     "color": "var(--indigo)",
     "command": "chain create",
@@ -5713,10 +5667,147 @@ const GAMES = [
 
 const CHANGELOG = [
   {
+    "version": "2026.12.27",
+    "date": "Dec 27, 2026",
+    "build": "39ddd80c",
+    "title": "The AI only sends you to commands you can use",
+    "staff": false,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "ai",
+      "moderation",
+      "role"
+    ],
+    "points": [],
+    "changes": [
+      {
+        "type": "improved",
+        "text": "Ask the AI how to do something, and for moderation, roles and fishing it now checks your own permissions and the channel first. Somebody who may ban but is not an administrator hears about the ban command. Somebody who may not hears that it is for staff."
+      }
+    ]
+  },
+  {
+    "version": "2026.12.27",
+    "date": "Dec 27, 2026",
+    "build": "39ddd80c",
+    "title": "A start for new members",
+    "staff": true,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "welcome"
+    ],
+    "points": [],
+    "changes": [
+      {
+        "type": "added",
+        "text": "You can welcome newcomers with one button, Begin your adventure. They choose a character, which only they can see, and get a role that opens the channels you picked. Set it up with !startsetup, or from !welcome: a preview shows every change first, and one button puts everything back. It is off until you confirm."
+      }
+    ]
+  },
+  {
+    "version": "2026.12.27",
+    "date": "Dec 27, 2026",
+    "build": "39ddd80c",
+    "title": "The control panel is open",
+    "staff": true,
+    "where": [
+      "website"
+    ],
+    "features": [
+      "settings"
+    ],
+    "points": [],
+    "changes": [
+      {
+        "type": "added",
+        "text": "You can now log in to the control panel with Discord and change your own server's settings on the website. It shows the servers where you are an administrator. A change on the website shows in Discord right away, and the other way round. SuperBot checks your rights itself with every change, so somebody who is no longer an administrator can't change anything."
+      }
+    ]
+  },
+  {
     "version": "2026.12.26",
     "date": "Dec 26, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
+    "title": "News you can filter, and read in full",
+    "staff": false,
+    "where": [
+      "bot",
+      "website"
+    ],
+    "features": [
+      "utility"
+    ],
+    "points": [
+      "Longer news used to stop after the first paragraph, here and in /whatsnew. Now you get all of it.",
+      "The page of a feature shows its latest news."
+    ],
+    "changes": [
+      {
+        "type": "improved",
+        "text": "What's new is one list for the bot and the website. On the website you can choose which of the two you want to see, news for staff is marked, and every item leads to the feature it is about."
+      }
+    ]
+  },
+  {
+    "version": "2026.12.26",
+    "date": "Dec 26, 2026",
+    "build": "39ddd80c",
+    "title": "One name for every feature, and honest about trials",
+    "staff": false,
+    "where": [
+      "bot",
+      "website"
+    ],
+    "features": [
+      "help",
+      "settings"
+    ],
+    "points": [],
+    "changes": [
+      {
+        "type": "improved",
+        "text": "Every feature now has the same name in Discord, on the website and in the control panel. Karma is called Thank-you points, Deathmatch is Duels, and Automod is Automatic filters. All commands still work, and searching for the old name still finds it. A feature that works but is not proven yet says Trial, and the website tells you why. Nothing was switched on or off."
+      }
+    ]
+  },
+  {
+    "version": "2026.12.26",
+    "date": "Dec 26, 2026",
+    "build": "39ddd80c",
+    "title": "Setup tells you what it checked, and what the AI sees",
+    "staff": true,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "settings",
+      "ai"
+    ],
+    "points": [],
+    "changes": [
+      {
+        "type": "improved",
+        "text": "In the advanced setup, Can this work? now checks every change you prepared: is the channel still there, may SuperBot post in it, can only staff read the log. It says what will not work and what it could not check, and only calls it fine when everything was checked. With /setup-describe you first see exactly what would go to the AI. Channels are only named when you pick them, and hidden channels never are. Suggestions by channel name now find your welcome channel, and leave out channels SuperBot can't use. When it has no suggestion it says so, and what you can do next."
+      }
+    ]
+  },
+  {
+    "version": "2026.12.26",
+    "date": "Dec 26, 2026",
+    "build": "39ddd80c",
     "title": "A portrait for your card, from level 5",
+    "staff": false,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "utility"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "added",
@@ -5727,8 +5818,16 @@ const CHANGELOG = [
   {
     "version": "2026.12.26",
     "date": "Dec 26, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "My SuperBot is about you",
+    "staff": false,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "utility"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "improved",
@@ -5739,8 +5838,16 @@ const CHANGELOG = [
   {
     "version": "2026.12.26",
     "date": "Dec 26, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "A guide and handy commands",
+    "staff": false,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "help"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "added",
@@ -5751,8 +5858,16 @@ const CHANGELOG = [
   {
     "version": "2026.12.26",
     "date": "Dec 26, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "See what is new in SuperBot",
+    "staff": false,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "utility"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "added",
@@ -5763,8 +5878,16 @@ const CHANGELOG = [
   {
     "version": "2026.12.26",
     "date": "Dec 26, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "Check your server at a glance",
+    "staff": true,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "settings"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "added",
@@ -5775,8 +5898,16 @@ const CHANGELOG = [
   {
     "version": "2026.12.26",
     "date": "Dec 26, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "See what setup will change before it does",
+    "staff": true,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "settings"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "improved",
@@ -5787,8 +5918,16 @@ const CHANGELOG = [
   {
     "version": "2026.12.26",
     "date": "Dec 26, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "Setup applies exactly what you checked",
+    "staff": true,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "settings"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "fixed",
@@ -5799,8 +5938,16 @@ const CHANGELOG = [
   {
     "version": "2026.12.25",
     "date": "Dec 25, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "Plan your posts with /posts",
+    "staff": true,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "utility"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "added",
@@ -5811,8 +5958,26 @@ const CHANGELOG = [
   {
     "version": "2026.12.25",
     "date": "Dec 25, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "Setup, the AI and the control panel stop surprising you",
+    "staff": true,
+    "where": [
+      "bot",
+      "website"
+    ],
+    "features": [
+      "settings",
+      "ai",
+      "xp"
+    ],
+    "points": [
+      "A new server gets All steps as the highlighted setup button. Choosing the kind of server only fills in what you never chose: it no longer switches off a filter you had on.",
+      "In Command access, Selected channels needs a channel first, and the menu shows the channels you already chose.",
+      "XP and time rewards only offer roles the bot can give.",
+      "When the AI can't answer, you see a sign under your message: ⚠️ no answer, 🔒 your level is too low, ⏳ too soon. It also says when it can't open a video or file.",
+      "!ai forget really forgets, also when the AI may read older messages. The Behavior page has its menu again.",
+      "On the website you can put changes to the Help menu back, every field says what it takes, and a channel the bot can't write in is listed under \"Needs your attention\"."
+    ],
     "changes": [
       {
         "type": "fixed",
@@ -5823,8 +5988,16 @@ const CHANGELOG = [
   {
     "version": "2026.12.25",
     "date": "Dec 25, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "Bloons: clearer answers, readable leaderboards",
+    "staff": false,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "btd6"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "fixed",
@@ -5835,8 +6008,19 @@ const CHANGELOG = [
   {
     "version": "2026.12.25",
     "date": "Dec 25, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "Moderation, tickets and logs you can trust",
+    "staff": true,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "moderation",
+      "cleanup",
+      "ticket",
+      "logging"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "fixed",
@@ -5847,8 +6031,18 @@ const CHANGELOG = [
   {
     "version": "2026.12.25",
     "date": "Dec 25, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "Safer bets and a full inventory",
+    "staff": false,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "blackjack",
+      "rps_tournament",
+      "inventory"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "fixed",
@@ -5859,8 +6053,16 @@ const CHANGELOG = [
   {
     "version": "2026.12.25",
     "date": "Dec 25, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "Check your stats anywhere, moderate anywhere",
+    "staff": false,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "help"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "improved",
@@ -5871,8 +6073,17 @@ const CHANGELOG = [
   {
     "version": "2026.12.25",
     "date": "Dec 25, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "Set up your server on the website",
+    "staff": true,
+    "where": [
+      "website"
+    ],
+    "features": [
+      "settings",
+      "logging"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "added",
@@ -5883,8 +6094,16 @@ const CHANGELOG = [
   {
     "version": "2026.12.25",
     "date": "Dec 25, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "Give every channel its own purpose",
+    "staff": true,
+    "where": [
+      "website"
+    ],
+    "features": [
+      "channel"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "added",
@@ -5895,8 +6114,16 @@ const CHANGELOG = [
   {
     "version": "2026.12.25",
     "date": "Dec 25, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "Giveaways with requirements and tickets",
+    "staff": false,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "proof_channel"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "added",
@@ -5907,8 +6134,17 @@ const CHANGELOG = [
   {
     "version": "2026.12.24",
     "date": "Dec 24, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "The AI tells your adventure",
+    "staff": false,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "adventure",
+      "ai"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "added",
@@ -5919,8 +6155,16 @@ const CHANGELOG = [
   {
     "version": "2026.12.24",
     "date": "Dec 24, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "A new story for mixed teams",
+    "staff": false,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "adventure"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "added",
@@ -5931,8 +6175,17 @@ const CHANGELOG = [
   {
     "version": "2026.12.24",
     "date": "Dec 24, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "Skill trees",
+    "staff": false,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "adventure",
+      "deathmatch"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "added",
@@ -5943,8 +6196,17 @@ const CHANGELOG = [
   {
     "version": "2026.12.24",
     "date": "Dec 24, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "Duels and adventures fight by the same rules",
+    "staff": false,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "deathmatch",
+      "adventure"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "added",
@@ -5955,8 +6217,16 @@ const CHANGELOG = [
   {
     "version": "2026.12.24",
     "date": "Dec 24, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "Choose your character",
+    "staff": false,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "adventure"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "added",
@@ -5967,8 +6237,16 @@ const CHANGELOG = [
   {
     "version": "2026.12.24",
     "date": "Dec 24, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "A new card for your character and gear",
+    "staff": false,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "adventure"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "improved",
@@ -5979,8 +6257,16 @@ const CHANGELOG = [
   {
     "version": "2026.12.24",
     "date": "Dec 24, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "All skill points count",
+    "staff": false,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "mining"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "fixed",
@@ -5991,8 +6277,16 @@ const CHANGELOG = [
   {
     "version": "2026.12.24",
     "date": "Dec 24, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "Fair dice for everything",
+    "staff": false,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "general"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "added",
@@ -6003,8 +6297,16 @@ const CHANGELOG = [
   {
     "version": "2026.12.24",
     "date": "Dec 24, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "Combat points count in duels",
+    "staff": false,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "deathmatch"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "fixed",
@@ -6015,8 +6317,16 @@ const CHANGELOG = [
   {
     "version": "2026.12.24",
     "date": "Dec 24, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "Adventures",
+    "staff": false,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "adventure"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "added",
@@ -6027,8 +6337,16 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "Old menus stay away",
+    "staff": false,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "games"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "fixed",
@@ -6039,8 +6357,17 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "Trivia for everybody, and endless duels",
+    "staff": false,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "quiz",
+      "deathmatch"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "added",
@@ -6051,8 +6378,16 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "Endless runs in the quiz",
+    "staff": false,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "quiz"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "added",
@@ -6063,8 +6398,16 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "Easy, Normal and Hard in the quiz",
+    "staff": false,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "quiz"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "added",
@@ -6075,8 +6418,16 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "Original and English names in the Norse quiz",
+    "staff": false,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "quiz"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "added",
@@ -6087,8 +6438,16 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "Winners of the week, and /leaderboard",
+    "staff": false,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "leaderboard"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "added",
@@ -6099,8 +6458,17 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "Backgrounds for quizzes and rankings",
+    "staff": false,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "quiz",
+      "leaderboard"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "added",
@@ -6111,8 +6479,16 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "New leaderboards",
+    "staff": false,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "leaderboard"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "added",
@@ -6123,8 +6499,16 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "Hide me works",
+    "staff": false,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "leaderboard"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "fixed",
@@ -6135,8 +6519,16 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "Plan a quiz, and knockout",
+    "staff": true,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "quiz"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "added",
@@ -6147,8 +6539,16 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "Play a quiz",
+    "staff": false,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "quiz"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "added",
@@ -6159,8 +6559,17 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "Help in plain words",
+    "staff": false,
+    "where": [
+      "bot",
+      "website"
+    ],
+    "features": [
+      "help"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "improved",
@@ -6171,8 +6580,16 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "Many more Bloons answers",
+    "staff": false,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "btd6"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "added",
@@ -6183,8 +6600,16 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "The bot knows what you reply to",
+    "staff": false,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "ai"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "fixed",
@@ -6195,8 +6620,19 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "More is ready from the start",
+    "staff": true,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "welcome",
+      "proof_channel",
+      "counters",
+      "logging"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "improved",
@@ -6207,8 +6643,16 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "Sign-ups for events",
+    "staff": false,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "event_signup"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "added",
@@ -6219,8 +6663,16 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "The AI remembers 10 messages",
+    "staff": false,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "ai"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "fixed",
@@ -6231,8 +6683,16 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "The AI can look at pictures and GIFs",
+    "staff": false,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "ai"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "added",
@@ -6243,8 +6703,16 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "One answer when a feature is off",
+    "staff": true,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "settings"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "fixed",
@@ -6255,8 +6723,17 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "Readable text in every picture",
+    "staff": false,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "xp",
+      "welcome"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "fixed",
@@ -6267,8 +6744,16 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "Turning a feature off in a channel now works",
+    "staff": true,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "settings"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "fixed",
@@ -6279,8 +6764,16 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "The AI everywhere, but only when mentioned",
+    "staff": true,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "ai"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "added",
@@ -6291,8 +6784,16 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "Old buttons tell you they expired",
+    "staff": false,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "help"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "fixed",
@@ -6303,8 +6804,16 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "A rank picture you can read",
+    "staff": false,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "xp"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "improved",
@@ -6315,8 +6824,16 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "Light speech styles show too",
+    "staff": false,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "uwulock"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "improved",
@@ -6327,8 +6844,17 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "Setup names your new Staff role",
+    "staff": false,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "settings",
+      "role"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "fixed",
@@ -6339,8 +6865,16 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "A speech lock always shows",
+    "staff": false,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "uwulock"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "fixed",
@@ -6351,20 +6885,36 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "Back works on the self-roles page",
+    "staff": false,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "role"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "fixed",
-        "text": "Back works on the self-roles page"
+        "text": "Back on the self-roles page of the Role Hub always failed. It now returns to the Role Hub, like the other role pages. Settings also say \"AI\", \"XP\" and \"DM\" properly, and \"This feature is now on\" instead of \"Enabled is now on\"."
       }
     ]
   },
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "Start a giveaway from !giveaway",
+    "staff": false,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "proof_channel"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "improved",
@@ -6375,8 +6925,16 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "One switch for the AI, and an answer for the owner",
+    "staff": false,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "ai"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "fixed",
@@ -6387,8 +6945,16 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "Speech styles that sound like someone",
+    "staff": false,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "uwulock"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "improved",
@@ -6399,8 +6965,16 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "Find anything in your own words",
+    "staff": false,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "help"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "added",
@@ -6411,8 +6985,16 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "See which setting counts where you are",
+    "staff": false,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "settings"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "added",
@@ -6423,8 +7005,16 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "Setup without dead ends",
+    "staff": false,
+    "where": [
+      "bot"
+    ],
+    "features": [
+      "settings"
+    ],
+    "points": [],
     "changes": [
       {
         "type": "fixed",
@@ -6435,8 +7025,12 @@ const CHANGELOG = [
   {
     "version": "2026.06.19",
     "date": "Jun 19, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "New public bot website",
+    "staff": true,
+    "where": [],
+    "features": [],
+    "points": [],
     "changes": [
       {
         "type": "improved",
@@ -6447,8 +7041,12 @@ const CHANGELOG = [
   {
     "version": "2026.06.12",
     "date": "Jun 12, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "Owner review inbox on the dashboard",
+    "staff": true,
+    "where": [],
+    "features": [],
+    "points": [],
     "changes": [
       {
         "type": "improved",
@@ -6459,8 +7057,12 @@ const CHANGELOG = [
   {
     "version": "2026.06.08",
     "date": "Jun 08, 2026",
-    "build": "6f9211f9",
+    "build": "39ddd80c",
     "title": "Command-alias suggestions",
+    "staff": true,
+    "where": [],
+    "features": [],
+    "points": [],
     "changes": [
       {
         "type": "added",
@@ -6544,9 +7146,9 @@ const STATUS = {
       ]
     },
     {
-      "name": "Games",
-      "area": "games",
-      "desc": "Quick, replayable fun that keeps members coming back.",
+      "name": "Running The Server",
+      "area": "server",
+      "desc": "Welcome people, stop spam, answer questions and keep a log.",
       "state": "operational",
       "uptime": "99.9%",
       "latency": "35ms",
@@ -6614,9 +7216,9 @@ const STATUS = {
       ]
     },
     {
-      "name": "Moderation",
-      "area": "moderation",
-      "desc": "Keep your community healthy without the busywork.",
+      "name": "Members",
+      "area": "members",
+      "desc": "Levels, coins, thank-you points and small extras.",
       "state": "operational",
       "uptime": "99.9%",
       "latency": "42ms",
@@ -6684,9 +7286,9 @@ const STATUS = {
       ]
     },
     {
-      "name": "Economy",
-      "area": "economy",
-      "desc": "Currency, inventory and mining to keep members engaged.",
+      "name": "Games",
+      "area": "games",
+      "desc": "Play in the chat, alone or against each other.",
       "state": "operational",
       "uptime": "99.9%",
       "latency": "49ms",
@@ -6754,292 +7356,12 @@ const STATUS = {
       ]
     },
     {
-      "name": "Admin",
-      "area": "admin",
-      "desc": "Settings, logs and control for server owners.",
+      "name": "Ai",
+      "area": "ai",
+      "desc": "Optional AI answers. Off until you switch them on.",
       "state": "operational",
       "uptime": "99.9%",
       "latency": "56ms",
-      "history": [
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational"
-      ]
-    },
-    {
-      "name": "Community",
-      "area": "community",
-      "desc": "Welcome, spotlight and celebrate your members.",
-      "state": "operational",
-      "uptime": "99.9%",
-      "latency": "63ms",
-      "history": [
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational"
-      ]
-    },
-    {
-      "name": "Progression",
-      "area": "progression",
-      "desc": "Turn activity into status with XP and ranks.",
-      "state": "operational",
-      "uptime": "99.9%",
-      "latency": "70ms",
-      "history": [
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational"
-      ]
-    },
-    {
-      "name": "Utility",
-      "area": "utility",
-      "desc": "The little tools a busy server needs every day.",
-      "state": "operational",
-      "uptime": "99.9%",
-      "latency": "77ms",
-      "history": [
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational",
-        "operational"
-      ]
-    },
-    {
-      "name": "Management",
-      "area": "management",
-      "desc": "Channels and roles, managed from chat.",
-      "state": "operational",
-      "uptime": "99.9%",
-      "latency": "84ms",
       "history": [
         "operational",
         "operational",
@@ -7109,7 +7431,7 @@ const STATUS = {
       "desc": "Handy extras that round out the bot.",
       "state": "operational",
       "uptime": "99.9%",
-      "latency": "91ms",
+      "latency": "63ms",
       "history": [
         "operational",
         "operational",
@@ -7249,9 +7571,9 @@ const STATUS = {
 const FEATURES = [
   {
     "key": "ai",
-    "name": "AI Platform",
+    "name": "AI answers",
     "emoji": "🤖",
-    "area": "admin",
+    "area": "ai",
     "description": "Optional AI answers: choose where the bot may answer, and check that it works.",
     "tags": [
       "ai",
@@ -7259,201 +7581,193 @@ const FEATURES = [
       "diagnostics",
       "providers"
     ],
-    "is_game": false
-  },
-  {
-    "key": "admin",
-    "name": "Administration",
-    "emoji": "⚙️",
-    "area": "admin",
-    "description": "Bot modules, server stats, diagnostics",
-    "tags": [
-      "admin",
-      "cogs",
-      "management",
-      "diagnostics"
+    "words": "ai platform chatgpt chat bot reply artificial intelligence kunstmatige intelligentie praten antwoord",
+    "stage": "",
+    "why_trial": "",
+    "parts": [
+      "AI advice during setup"
     ],
     "is_game": false
   },
   {
-    "key": "diagnostic",
-    "name": "Diagnostics",
-    "emoji": "🩺",
-    "area": "admin",
-    "description": "Bot health, latency, and system diagnostics",
+    "key": "adventure",
+    "name": "Adventures",
+    "emoji": "🏰",
+    "area": "games",
+    "description": "Stories to play together: choices, dice, fights and endings.",
     "tags": [
-      "diagnostics",
-      "health",
-      "latency",
-      "debug"
+      "games",
+      "adventure",
+      "rpg",
+      "story",
+      "dice",
+      "coop",
+      "dungeon"
     ],
+    "words": "story rpg dungeon dice play together avontuur verhaal samen",
+    "stage": "trial",
+    "why_trial": "It has not been played with three or four people yet.",
+    "parts": [
+      "AI storyteller"
+    ],
+    "is_game": true
+  },
+  {
+    "key": "blackjack",
+    "name": "Blackjack",
+    "emoji": "🃏",
+    "area": "games",
+    "description": "Beat the bot or another member to 21, for coins.",
+    "tags": [
+      "games",
+      "blackjack",
+      "cards"
+    ],
+    "words": "cards 21 bet kaarten inzetten eenentwintig",
+    "stage": "",
+    "why_trial": "",
+    "parts": [],
+    "is_game": true
+  },
+  {
+    "key": "btd6",
+    "name": "Bloons TD 6",
+    "emoji": "🐵",
+    "area": "games",
+    "description": "Ask about towers, heroes, rounds, paragons and live events, or look at your own stats.",
+    "tags": [
+      "games",
+      "btd6",
+      "bloons",
+      "tower defense"
+    ],
+    "words": "btd6 assistant bloons tower defense towers heroes rounds apen ballonnen torens",
+    "stage": "",
+    "why_trial": "",
+    "parts": [],
     "is_game": false
   },
   {
-    "key": "logging",
-    "name": "Server Logging",
-    "emoji": "📝",
-    "area": "admin",
-    "description": "Writes down what happens in the server, in a channel for staff.",
+    "key": "farm",
+    "name": "Chicken farm",
+    "emoji": "🐔",
+    "area": "games",
+    "description": "Hens lay eggs while you are away. Sell them and buy more hens.",
     "tags": [
-      "logging",
-      "audit",
-      "moderation",
-      "cleanup"
+      "farm",
+      "idle",
+      "chickens",
+      "eggs",
+      "activities"
     ],
-    "is_game": false
+    "words": "hens eggs coop idle kippen eieren boerderij",
+    "stage": "",
+    "why_trial": "",
+    "parts": [],
+    "is_game": true
   },
   {
-    "key": "server_management",
-    "name": "Server Management",
-    "emoji": "🧭",
-    "area": "admin",
-    "description": "One menu for moderation, channels, roles, cleaning up and setup.",
+    "key": "counting",
+    "name": "Counting",
+    "emoji": "🔢",
+    "area": "games",
+    "description": "Count up together in one channel, from simple counting to number puzzles.",
     "tags": [
-      "admin",
+      "games",
+      "counting",
+      "community"
+    ],
+    "words": "count numbers puzzles tellen getallen",
+    "stage": "",
+    "why_trial": "",
+    "parts": [],
+    "is_game": true
+  },
+  {
+    "key": "creature",
+    "name": "Creatures",
+    "emoji": "🐾",
+    "area": "games",
+    "description": "Go looking for creatures, catch them and fill your collection.",
+    "tags": [
+      "creatures",
+      "minigame",
+      "activities"
+    ],
+    "words": "catch battle collection wezens vangen verzamelen",
+    "stage": "trial",
+    "why_trial": "A full battle has not been seen in a real server yet.",
+    "parts": [],
+    "is_game": true
+  },
+  {
+    "key": "deathmatch",
+    "name": "Duels",
+    "emoji": "⚔️",
+    "area": "games",
+    "description": "Challenge a member and take turns until one of you is out.",
+    "tags": [
+      "games",
+      "duel",
+      "pvp",
+      "deathmatch"
+    ],
+    "words": "deathmatch fight battle 1v1 duel vechten gevecht",
+    "stage": "",
+    "why_trial": "",
+    "parts": [],
+    "is_game": true
+  },
+  {
+    "key": "fishing",
+    "name": "Fishing",
+    "emoji": "🎣",
+    "area": "games",
+    "description": "Cast a line, react when it bites, and collect every fish.",
+    "tags": [
+      "fishing",
+      "minigame",
+      "activities"
+    ],
+    "words": "cast line catch vissen hengel vangst",
+    "stage": "",
+    "why_trial": "",
+    "parts": [],
+    "is_game": true
+  },
+  {
+    "key": "games",
+    "name": "Games",
+    "emoji": "🎮",
+    "area": "games",
+    "description": "One menu for every game in the server.",
+    "tags": [
+      "games",
       "hub",
-      "navigation",
-      "operations"
+      "activities"
     ],
+    "words": "menu play spelletjes spelen",
+    "stage": "",
+    "why_trial": "",
+    "parts": [],
     "is_game": false
   },
   {
-    "key": "settings",
-    "name": "Settings",
-    "emoji": "⚙️",
-    "area": "admin",
-    "description": "Change every setting of the bot, and see who changed what.",
+    "key": "project_moon",
+    "name": "Limbus Company",
+    "emoji": "🌑",
+    "area": "games",
+    "description": "Look up Sinners, Sins, status effects, damage types and E.G.O grades.",
     "tags": [
-      "settings",
-      "configuration",
-      "audit",
-      "platform"
+      "games",
+      "project moon",
+      "limbus",
+      "reference"
     ],
-    "is_game": false
-  },
-  {
-    "key": "ux_lab",
-    "name": "UX Lab",
-    "emoji": "🧪",
-    "area": "admin",
-    "description": "Interface gallery — browse UI patterns, all fake & safe",
-    "tags": [
-      "admin",
-      "design",
-      "gallery",
-      "patterns"
-    ],
-    "is_game": false
-  },
-  {
-    "key": "community",
-    "name": "Community",
-    "emoji": "🌱",
-    "area": "community",
-    "description": "One menu for levels, roles, the starboard and other member activities.",
-    "tags": [
-      "community",
-      "hub",
-      "progression"
-    ],
-    "is_game": false
-  },
-  {
-    "key": "community_spotlight",
-    "name": "Community Spotlight",
-    "emoji": "🌟",
-    "area": "community",
-    "description": "Shows who is active, who levelled up and who plays the most.",
-    "tags": [
-      "spotlight",
-      "activity",
-      "leaderboard",
-      "community"
-    ],
-    "is_game": false
-  },
-  {
-    "key": "event_signup",
-    "name": "Event sign-ups",
-    "emoji": "📋",
-    "area": "community",
-    "description": "Ask who joins an event. Everyone sees the count for each answer.",
-    "tags": [
-      "event",
-      "signup",
-      "rsvp",
-      "attendance",
-      "bloons"
-    ],
-    "is_game": false
-  },
-  {
-    "key": "counters",
-    "name": "Server Counters",
-    "emoji": "📊",
-    "area": "community",
-    "description": "Shows how many members, people and bots you have, in the channel list.",
-    "tags": [
-      "counters",
-      "stats",
-      "members",
-      "community"
-    ],
-    "is_game": false
-  },
-  {
-    "key": "ticket",
-    "name": "Support Tickets",
-    "emoji": "🎫",
-    "area": "community",
-    "description": "Members open a private channel with your staff, with a button.",
-    "tags": [
-      "tickets",
-      "support",
-      "help",
-      "staff"
-    ],
-    "is_game": false
-  },
-  {
-    "key": "welcome",
-    "name": "Welcome",
-    "emoji": "👋",
-    "area": "community",
-    "description": "Greets new members, says goodbye, and can give a first role.",
-    "tags": [
-      "welcome",
-      "greeting",
-      "onboarding",
-      "community"
-    ],
-    "is_game": false
-  },
-  {
-    "key": "economy",
-    "name": "Economy",
-    "emoji": "💰",
-    "area": "economy",
-    "description": "Members earn coins every day or by working, and spend them in the shop.",
-    "tags": [
-      "economy",
-      "currency",
-      "coins",
-      "progression"
-    ],
-    "is_game": false
-  },
-  {
-    "key": "inventory",
-    "name": "Inventory",
-    "emoji": "🎒",
-    "area": "economy",
-    "description": "Everything you own in one place. Combine items into new ones.",
-    "tags": [
-      "inventory",
-      "items",
-      "crafting"
-    ],
+    "words": "project moon sinners sins ego status",
+    "stage": "trial",
+    "why_trial": "Hardly anybody has used it.",
+    "parts": [],
     "is_game": false
   },
   {
@@ -7467,64 +7781,10 @@ const FEATURES = [
       "resources",
       "minigame"
     ],
-    "is_game": true
-  },
-  {
-    "key": "treasury",
-    "name": "Treasury",
-    "emoji": "🏛️",
-    "area": "economy",
-    "description": "A shared pot of coins for the server. Everyone gives, managers hand out.",
-    "tags": [
-      "treasury",
-      "economy",
-      "coins",
-      "governance"
-    ],
-    "is_game": false
-  },
-  {
-    "key": "adventure",
-    "name": "Adventures",
-    "emoji": "🏰",
-    "area": "games",
-    "description": "Stories to play together: choices, dice, fights and endings",
-    "tags": [
-      "games",
-      "adventure",
-      "rpg",
-      "story",
-      "dice",
-      "coop",
-      "dungeon"
-    ],
-    "is_game": true
-  },
-  {
-    "key": "btd6",
-    "name": "Bloons TD 6",
-    "emoji": "🐵",
-    "area": "utility",
-    "description": "Ask about towers, heroes, rounds, paragons and live events, or look at your own stats.",
-    "tags": [
-      "games",
-      "btd6",
-      "bloons",
-      "tower defense"
-    ],
-    "is_game": false
-  },
-  {
-    "key": "blackjack",
-    "name": "Blackjack",
-    "emoji": "🃏",
-    "area": "games",
-    "description": "Beat the bot or another member to 21, for coins.",
-    "tags": [
-      "games",
-      "blackjack",
-      "cards"
-    ],
+    "words": "dig ore gear craft mijn graven erts",
+    "stage": "",
+    "why_trial": "",
+    "parts": [],
     "is_game": true
   },
   {
@@ -7540,102 +7800,11 @@ const FEATURES = [
       "cards",
       "multiplayer"
     ],
+    "words": "card games casino texas holdem table kaarten pokeren",
+    "stage": "trial",
+    "why_trial": "It was rebuilt in December and only played with two people.",
+    "parts": [],
     "is_game": true
-  },
-  {
-    "key": "farm",
-    "name": "Chicken Farm",
-    "emoji": "🐔",
-    "area": "games",
-    "description": "Hens lay eggs while you are away. Sell them and buy more hens.",
-    "tags": [
-      "farm",
-      "idle",
-      "chickens",
-      "eggs",
-      "activities"
-    ],
-    "is_game": true
-  },
-  {
-    "key": "counting",
-    "name": "Counting",
-    "emoji": "🔢",
-    "area": "games",
-    "description": "Count up together in one channel, from simple counting to number puzzles.",
-    "tags": [
-      "games",
-      "counting",
-      "community"
-    ],
-    "is_game": true
-  },
-  {
-    "key": "creature",
-    "name": "Creatures",
-    "emoji": "🐾",
-    "area": "games",
-    "description": "Go looking for creatures, catch them and fill your collection.",
-    "tags": [
-      "creatures",
-      "minigame",
-      "activities"
-    ],
-    "is_game": true
-  },
-  {
-    "key": "deathmatch",
-    "name": "Deathmatch",
-    "emoji": "⚔️",
-    "area": "games",
-    "description": "Challenge a member and take turns until one of you is out.",
-    "tags": [
-      "games",
-      "duel",
-      "pvp",
-      "deathmatch"
-    ],
-    "is_game": true
-  },
-  {
-    "key": "fishing",
-    "name": "Fishing",
-    "emoji": "🎣",
-    "area": "games",
-    "description": "Cast a line, react when it bites, and collect every fish.",
-    "tags": [
-      "fishing",
-      "minigame",
-      "activities"
-    ],
-    "is_game": true
-  },
-  {
-    "key": "games",
-    "name": "Games",
-    "emoji": "🎮",
-    "area": "games",
-    "description": "Competitive games and channel activities",
-    "tags": [
-      "games",
-      "hub",
-      "activities"
-    ],
-    "is_game": false
-  },
-  {
-    "key": "project_moon",
-    "name": "Limbus Company",
-    "emoji": "🌑",
-    "area": "utility",
-    "description": "Look up Sinners, Sins, status effects, damage types and E.G.O grades.",
-    "tags": [
-      "games",
-      "project moon",
-      "limbus",
-      "reference"
-    ],
-    "is_game": false
   },
   {
     "key": "quiz",
@@ -7652,6 +7821,10 @@ const FEATURES = [
       "limbus",
       "mythology"
     ],
+    "words": "trivia questions vragen kennis",
+    "stage": "",
+    "why_trial": "",
+    "parts": [],
     "is_game": true
   },
   {
@@ -7665,11 +7838,17 @@ const FEATURES = [
       "rps",
       "tournament"
     ],
+    "words": "tournament steen papier schaar toernooi",
+    "stage": "",
+    "why_trial": "",
+    "parts": [
+      "Tournaments of several rounds"
+    ],
     "is_game": true
   },
   {
     "key": "chain",
-    "name": "Word Chain",
+    "name": "Word chain",
     "emoji": "🔗",
     "area": "games",
     "description": "A channel where only one word is allowed. Keep the chain going.",
@@ -7678,154 +7857,174 @@ const FEATURES = [
       "words",
       "chain"
     ],
+    "words": "one word chain woordketting woord",
+    "stage": "",
+    "why_trial": "",
+    "parts": [],
     "is_game": true
   },
   {
-    "key": "channel",
-    "name": "Channels",
-    "emoji": "📐",
-    "area": "management",
-    "description": "Make, copy, lock and delete channels and categories.",
+    "key": "four_twenty",
+    "name": "420",
+    "emoji": "🍃",
+    "area": "members",
+    "description": "A small joke page with 420 wisdom and number facts.",
     "tags": [
-      "channels",
-      "management",
-      "permissions"
+      "fun",
+      "easter-egg",
+      "420"
     ],
+    "words": "joke wisdom number facts grap",
+    "stage": "",
+    "why_trial": "",
+    "parts": [],
     "is_game": false
   },
   {
-    "key": "role",
-    "name": "Roles",
-    "emoji": "🎭",
-    "area": "management",
-    "description": "Gives roles automatically, by level or by time in the server.",
+    "key": "community",
+    "name": "Community",
+    "emoji": "🌱",
+    "area": "members",
+    "description": "One menu for levels, roles, the starboard and other member activities.",
     "tags": [
-      "roles",
-      "assignment",
-      "automation"
+      "community",
+      "hub",
+      "progression"
     ],
+    "words": "menu levels roles starboard gemeenschap",
+    "stage": "",
+    "why_trial": "",
+    "parts": [],
     "is_game": false
   },
   {
-    "key": "automod",
-    "name": "Automod",
-    "emoji": "🛡️",
-    "area": "moderation",
-    "description": "Removes spam, invite links, shouting in capitals and mass pings.",
+    "key": "community_spotlight",
+    "name": "Community Spotlight",
+    "emoji": "🌟",
+    "area": "members",
+    "description": "Shows who is active, who levelled up and who plays the most.",
     "tags": [
-      "automod",
-      "moderation",
-      "safety",
-      "spam",
-      "filter"
+      "spotlight",
+      "activity",
+      "leaderboard",
+      "community"
     ],
+    "words": "active leaders level-ups most played actief in de kijker",
+    "stage": "trial",
+    "why_trial": "It has hardly been used, and overlaps with Leaderboards.",
+    "parts": [],
     "is_game": false
   },
   {
-    "key": "cleanup",
-    "name": "Cleanup",
-    "emoji": "🧹",
-    "area": "moderation",
-    "description": "Blocks words you choose and tidies up old commands and messages.",
+    "key": "economy",
+    "name": "Economy",
+    "emoji": "💰",
+    "area": "members",
+    "description": "Members earn coins every day or by working, and spend them in the shop.",
     "tags": [
-      "cleanup",
-      "words",
-      "moderation",
-      "hygiene"
+      "economy",
+      "currency",
+      "coins",
+      "progression"
     ],
+    "words": "coins money work shop pay munten geld winkel",
+    "stage": "",
+    "why_trial": "",
+    "parts": [],
     "is_game": false
   },
   {
-    "key": "proof_channel",
-    "name": "Giveaways & Prizes",
+    "key": "event_signup",
+    "name": "Event sign-ups",
     "emoji": "📋",
-    "area": "moderation",
-    "description": "Run giveaways, collect proof and give winners a private channel.",
+    "area": "members",
+    "description": "Ask who joins an event. Everyone sees the count for each answer.",
     "tags": [
-      "proof",
-      "events",
-      "access",
-      "giveaway"
+      "event",
+      "signup",
+      "rsvp",
+      "attendance",
+      "bloons"
     ],
+    "words": "attend aanmelden evenement",
+    "stage": "",
+    "why_trial": "",
+    "parts": [],
     "is_game": false
   },
   {
-    "key": "image_moderation",
-    "name": "Image moderation",
-    "emoji": "🖼️",
-    "area": "moderation",
-    "description": "Checks uploaded pictures for sexual, violent or hateful content.",
+    "key": "general",
+    "name": "Fun",
+    "emoji": "🎲",
+    "area": "members",
+    "description": "Small extras, such as trivia and information about the bot.",
     "tags": [
-      "image",
-      "moderation",
-      "safety",
-      "nsfw",
-      "filter"
+      "general",
+      "info",
+      "community"
     ],
+    "words": "trivia jokes quotes dice facts grappen feitjes dobbelsteen",
+    "stage": "",
+    "why_trial": "",
+    "parts": [],
     "is_game": false
   },
   {
-    "key": "moderation",
-    "name": "Moderation",
-    "emoji": "🔨",
-    "area": "moderation",
-    "description": "Warnings, timeouts, kicks and bans, with a record for every member.",
+    "key": "help",
+    "name": "Help",
+    "emoji": "📚",
+    "area": "members",
+    "description": "Finds the right command when you say what you want to do.",
     "tags": [
-      "moderation",
-      "safety",
-      "logs",
-      "warn",
-      "ban"
+      "help",
+      "commands",
+      "discovery"
     ],
+    "words": "find command search zoeken hulp",
+    "stage": "",
+    "why_trial": "",
+    "parts": [],
     "is_game": false
   },
   {
-    "key": "security",
-    "name": "Server Security",
-    "emoji": "🛡️",
-    "area": "moderation",
-    "description": "Notices raids and brand-new accounts when people join.",
+    "key": "inventory",
+    "name": "Inventory",
+    "emoji": "🎒",
+    "area": "members",
+    "description": "Everything you own in one place. Combine items into new ones.",
     "tags": [
-      "security",
-      "raid",
-      "moderation",
-      "safety"
+      "inventory",
+      "items",
+      "crafting"
     ],
-    "is_game": false
-  },
-  {
-    "key": "karma",
-    "name": "Karma",
-    "emoji": "✨",
-    "area": "progression",
-    "description": "Thank somebody who helped you with !thanks. Everyone can see the total.",
-    "tags": [
-      "karma",
-      "reputation",
-      "thanks",
-      "progression",
-      "leaderboard"
-    ],
+    "words": "items bag own craft spullen tas",
+    "stage": "",
+    "why_trial": "",
+    "parts": [],
     "is_game": false
   },
   {
     "key": "leaderboard",
-    "name": "Leaderboard",
+    "name": "Leaderboards",
     "emoji": "🏆",
-    "area": "progression",
+    "area": "members",
     "description": "Who is on top in XP, coins and games.",
     "tags": [
       "leaderboard",
       "rankings",
       "stats"
     ],
+    "words": "ranking top scores podium ranglijst beste",
+    "stage": "",
+    "why_trial": "",
+    "parts": [],
     "is_game": false
   },
   {
     "key": "xp",
-    "name": "XP & Levels",
+    "name": "Levels",
     "emoji": "⭐",
-    "area": "progression",
+    "area": "members",
     "description": "Members earn XP by taking part, and go up in level.",
     "tags": [
       "xp",
@@ -7833,53 +8032,36 @@ const FEATURES = [
       "progression",
       "leaderboard"
     ],
+    "words": "xp levels experience points rank ervaring niveau rang",
+    "stage": "",
+    "why_trial": "",
+    "parts": [],
     "is_game": false
   },
   {
-    "key": "four_twenty",
-    "name": "420",
-    "emoji": "🍃",
-    "area": "utility",
-    "description": "A small joke page with 420 wisdom and number facts.",
+    "key": "counters",
+    "name": "Member counts",
+    "emoji": "🔢",
+    "area": "members",
+    "description": "Shows how many members, people and bots you have, in the channel list.",
     "tags": [
-      "fun",
-      "easter-egg",
-      "420"
-    ],
-    "is_game": false
-  },
-  {
-    "key": "general",
-    "name": "Fun",
-    "emoji": "🎲",
-    "area": "utility",
-    "description": "Small extras, such as trivia and information about the bot.",
-    "tags": [
-      "general",
-      "info",
+      "counters",
+      "stats",
+      "members",
       "community"
     ],
-    "is_game": false
-  },
-  {
-    "key": "help",
-    "name": "Help",
-    "emoji": "📚",
-    "area": "utility",
-    "description": "Finds the right command when you say what you want to do.",
-    "tags": [
-      "help",
-      "commands",
-      "discovery"
-    ],
+    "words": "server counters how many members channel list hoeveel leden aantal",
+    "stage": "trial",
+    "why_trial": "It has not been checked in a real server yet.",
+    "parts": [],
     "is_game": false
   },
   {
     "key": "uwulock",
     "name": "Speech styles",
     "emoji": "🗣️",
-    "area": "utility",
-    "description": "Talk like a pirate, a gangster or in uwu (uwulock)",
+    "area": "members",
+    "description": "Talk like a pirate, a gangster or in uwu.",
     "tags": [
       "uwulock",
       "speech",
@@ -7889,13 +8071,17 @@ const FEATURES = [
       "fun",
       "lock"
     ],
+    "words": "pirate gangster uwu funny talk piraat praten",
+    "stage": "",
+    "why_trial": "",
+    "parts": [],
     "is_game": false
   },
   {
     "key": "swearjar",
     "name": "Swear jar",
     "emoji": "🫙",
-    "area": "utility",
+    "area": "members",
     "description": "Counts how often members swear.",
     "tags": [
       "swearjar",
@@ -7904,31 +8090,367 @@ const FEATURES = [
       "fun",
       "leaderboard"
     ],
+    "words": "vloeken schelden pot",
+    "stage": "",
+    "why_trial": "",
+    "parts": [],
+    "is_game": false
+  },
+  {
+    "key": "karma",
+    "name": "Thank-you points",
+    "emoji": "✨",
+    "area": "members",
+    "description": "Thank somebody who helped you. Everyone can see the total.",
+    "tags": [
+      "karma",
+      "reputation",
+      "thanks",
+      "progression",
+      "leaderboard"
+    ],
+    "words": "karma thanks rep reputation helpful bedankt dank reputatie",
+    "stage": "trial",
+    "why_trial": "Only a few people have used it.",
+    "parts": [],
+    "is_game": false
+  },
+  {
+    "key": "treasury",
+    "name": "Treasury",
+    "emoji": "🏛️",
+    "area": "members",
+    "description": "A shared pot of coins for the server. Everyone gives, managers hand out.",
+    "tags": [
+      "treasury",
+      "economy",
+      "coins",
+      "governance"
+    ],
+    "words": "shared pot coins contribute schatkist gezamenlijke pot",
+    "stage": "",
+    "why_trial": "",
+    "parts": [],
     "is_game": false
   },
   {
     "key": "utility",
     "name": "Utility",
     "emoji": "🔧",
-    "area": "utility",
+    "area": "members",
     "description": "Polls, reminders and information about the server.",
     "tags": [
       "utility",
       "tools",
       "general"
     ],
+    "words": "polls reminders server info news portraits profile herinnering peiling nieuws portret",
+    "stage": "",
+    "why_trial": "",
+    "parts": [
+      "Portraits by AI"
+    ],
+    "is_game": false
+  },
+  {
+    "key": "admin",
+    "name": "Administration",
+    "emoji": "⚙️",
+    "area": "server",
+    "description": "For the people who run the bot: its modules and how it is doing.",
+    "tags": [
+      "admin",
+      "cogs",
+      "management",
+      "diagnostics"
+    ],
+    "words": "modules stats beheer",
+    "stage": "",
+    "why_trial": "",
+    "parts": [],
+    "is_game": false
+  },
+  {
+    "key": "automod",
+    "name": "Automatic filters",
+    "emoji": "🛡️",
+    "area": "server",
+    "description": "Removes spam, invite links, shouting in capitals and mass pings.",
+    "tags": [
+      "automod",
+      "moderation",
+      "safety",
+      "spam",
+      "filter"
+    ],
+    "words": "automod spam invite links capitals mass pings filter reclame blokkeren",
+    "stage": "",
+    "why_trial": "",
+    "parts": [],
+    "is_game": false
+  },
+  {
+    "key": "channel",
+    "name": "Channels",
+    "emoji": "📐",
+    "area": "server",
+    "description": "Make, copy, lock and delete channels and categories.",
+    "tags": [
+      "channels",
+      "management",
+      "permissions"
+    ],
+    "words": "kanalen kanaal",
+    "stage": "",
+    "why_trial": "",
+    "parts": [],
+    "is_game": false
+  },
+  {
+    "key": "cleanup",
+    "name": "Cleanup",
+    "emoji": "🧹",
+    "area": "server",
+    "description": "Blocks words you choose and tidies up old commands and messages.",
+    "tags": [
+      "cleanup",
+      "words",
+      "moderation",
+      "hygiene"
+    ],
+    "words": "blocked words delete old commands purge opruimen woorden verbieden",
+    "stage": "",
+    "why_trial": "",
+    "parts": [],
+    "is_game": false
+  },
+  {
+    "key": "diagnostic",
+    "name": "Diagnostics",
+    "emoji": "🩺",
+    "area": "server",
+    "description": "For the people who run the bot: health, speed and errors.",
+    "tags": [
+      "diagnostics",
+      "health",
+      "latency",
+      "debug"
+    ],
+    "words": "health latency errors",
+    "stage": "",
+    "why_trial": "",
+    "parts": [],
+    "is_game": false
+  },
+  {
+    "key": "proof_channel",
+    "name": "Giveaways",
+    "emoji": "🎉",
+    "area": "server",
+    "description": "Run giveaways, collect proof and give winners a private channel.",
+    "tags": [
+      "proof",
+      "events",
+      "access",
+      "giveaway"
+    ],
+    "words": "giveaways and prizes raffle win winner proof weggeven prijs winnaar",
+    "stage": "",
+    "why_trial": "",
+    "parts": [],
+    "is_game": false
+  },
+  {
+    "key": "moderation",
+    "name": "Moderation",
+    "emoji": "🔨",
+    "area": "server",
+    "description": "Warnings, timeouts, kicks and bans, with a record for every member.",
+    "tags": [
+      "moderation",
+      "safety",
+      "logs",
+      "warn",
+      "ban"
+    ],
+    "words": "warn timeout kick ban mute rules waarschuwen verbannen straf regels",
+    "stage": "",
+    "why_trial": "",
+    "parts": [],
+    "is_game": false
+  },
+  {
+    "key": "image_moderation",
+    "name": "Picture filter",
+    "emoji": "🖼️",
+    "area": "server",
+    "description": "Checks uploaded pictures for sexual, violent or hateful content.",
+    "tags": [
+      "image",
+      "moderation",
+      "safety",
+      "nsfw",
+      "filter"
+    ],
+    "words": "image moderation nsfw photos block plaatjes fotos blokkeren",
+    "stage": "trial",
+    "why_trial": "It has not been tried out in a real server yet.",
+    "parts": [],
+    "is_game": false
+  },
+  {
+    "key": "security",
+    "name": "Raid protection",
+    "emoji": "🚨",
+    "area": "server",
+    "description": "Notices raids and brand-new accounts when people join.",
+    "tags": [
+      "security",
+      "raid",
+      "moderation",
+      "safety"
+    ],
+    "words": "server security protection against raids attack new young accounts aanval beveiliging",
+    "stage": "trial",
+    "why_trial": "It has not been through a real raid yet.",
+    "parts": [],
+    "is_game": false
+  },
+  {
+    "key": "role",
+    "name": "Roles",
+    "emoji": "🎭",
+    "area": "server",
+    "description": "Gives roles automatically, by level or by time in the server.",
+    "tags": [
+      "roles",
+      "assignment",
+      "automation"
+    ],
+    "words": "automatic role menu level time reaction rollen",
+    "stage": "",
+    "why_trial": "",
+    "parts": [],
+    "is_game": false
+  },
+  {
+    "key": "logging",
+    "name": "Server log",
+    "emoji": "📝",
+    "area": "server",
+    "description": "Writes down what happens in the server, in a channel for staff.",
+    "tags": [
+      "logging",
+      "audit",
+      "moderation",
+      "cleanup"
+    ],
+    "words": "server logging log of what happens deleted edited history record logboek geschiedenis",
+    "stage": "",
+    "why_trial": "",
+    "parts": [],
+    "is_game": false
+  },
+  {
+    "key": "server_management",
+    "name": "Server management",
+    "emoji": "🧭",
+    "area": "server",
+    "description": "One menu for moderation, channels, roles, cleaning up and setup.",
+    "tags": [
+      "admin",
+      "hub",
+      "navigation",
+      "operations"
+    ],
+    "words": "menu moderation channels roles setup beheer",
+    "stage": "",
+    "why_trial": "",
+    "parts": [],
+    "is_game": false
+  },
+  {
+    "key": "settings",
+    "name": "Settings",
+    "emoji": "⚙️",
+    "area": "server",
+    "description": "Change every setting of the bot, and see who changed what.",
+    "tags": [
+      "settings",
+      "configuration",
+      "audit",
+      "platform"
+    ],
+    "words": "settings manager options change configure instellingen wijzigen",
+    "stage": "",
+    "why_trial": "",
+    "parts": [],
+    "is_game": false
+  },
+  {
+    "key": "ticket",
+    "name": "Tickets",
+    "emoji": "🎫",
+    "area": "server",
+    "description": "Members open a private channel with your staff, with a button.",
+    "tags": [
+      "tickets",
+      "support",
+      "help",
+      "staff"
+    ],
+    "words": "support tickets help desk private question hulp vraag",
+    "stage": "",
+    "why_trial": "",
+    "parts": [],
+    "is_game": false
+  },
+  {
+    "key": "ux_lab",
+    "name": "UX Lab",
+    "emoji": "🧪",
+    "area": "server",
+    "description": "For the people who build the bot: examples of screens.",
+    "tags": [
+      "admin",
+      "design",
+      "gallery",
+      "patterns"
+    ],
+    "words": "screen examples",
+    "stage": "",
+    "why_trial": "",
+    "parts": [],
+    "is_game": false
+  },
+  {
+    "key": "welcome",
+    "name": "Welcome",
+    "emoji": "👋",
+    "area": "server",
+    "description": "Greets new members, says goodbye, and can give a first role.",
+    "tags": [
+      "welcome",
+      "greeting",
+      "onboarding",
+      "community"
+    ],
+    "words": "greet hello new members goodbye first role welkom begroeten nieuwe leden",
+    "stage": "",
+    "why_trial": "",
+    "parts": [],
     "is_game": false
   }
 ];
 
 const BUILD = {
-  "commit": "6f9211f9",
-  "subject": "Merge pull request #2709 from menno420/claude/portrait-report-card",
-  "committed_at": "2026-12-26T17:08:54Z"
+  "commit": "39ddd80c",
+  "subject": "Administrators keep every command the AI could name; use the shared member lookup",
+  "committed_at": "2026-12-27T04:11:06Z"
 };
 
 const COUNTS = {
-  "commands": 551,
+  "commands": 552,
   "features": 48,
   "games": 12
 };
@@ -8149,7 +8671,7 @@ const GUIDE = {
           "command": "thanks",
           "does": "Thanks somebody who helped you.",
           "example": "!thanks @Robin for the tip",
-          "see": "Robin gets a karma point.",
+          "see": "Robin gets a thank-you point.",
           "words": "karma rep reputation helpful thank points"
         },
         {
@@ -8592,142 +9114,6 @@ const GUIDE = {
       "name": "Limbus Company",
       "text": "Look up Sinners, Sins, status effects, damage types and E.G.O grades."
     }
-  },
-  "features": {
-    "btd6": {
-      "name": "Bloons TD 6",
-      "area": "utility",
-      "text": "Ask about towers, heroes, rounds, paragons and live events, or look at your own stats."
-    },
-    "project_moon": {
-      "name": "Limbus Company",
-      "area": "utility",
-      "text": "Look up Sinners, Sins, status effects, damage types and E.G.O grades."
-    },
-    "mining": {
-      "area": "games",
-      "text": "Walk through a mine, dig for ore and use what you find."
-    },
-    "blackjack": {
-      "text": "Beat the bot or another member to 21, for coins."
-    },
-    "casino": {
-      "text": "A Texas Hold'em table in the channel, for several players.",
-      "name": "Poker",
-      "emoji": "♠️"
-    },
-    "farm": {
-      "text": "Hens lay eggs while you are away. Sell them and buy more hens."
-    },
-    "counting": {
-      "text": "Count up together in one channel, from simple counting to number puzzles."
-    },
-    "creature": {
-      "text": "Go looking for creatures, catch them and fill your collection."
-    },
-    "deathmatch": {
-      "text": "Challenge a member and take turns until one of you is out."
-    },
-    "fishing": {
-      "text": "Cast a line, react when it bites, and collect every fish."
-    },
-    "rps_tournament": {
-      "text": "Against the bot, a member, or the whole server in a tournament."
-    },
-    "quiz": {
-      "text": "Trivia, mythology, Bloons and Limbus questions. Play alone, against a member, or with the whole channel."
-    },
-    "chain": {
-      "text": "A channel where only one word is allowed. Keep the chain going."
-    },
-    "ai": {
-      "text": "Optional AI answers: choose where the bot may answer, and check that it works."
-    },
-    "logging": {
-      "text": "Writes down what happens in the server, in a channel for staff."
-    },
-    "server_management": {
-      "text": "One menu for moderation, channels, roles, cleaning up and setup."
-    },
-    "settings": {
-      "name": "Settings",
-      "text": "Change every setting of the bot, and see who changed what."
-    },
-    "automod": {
-      "text": "Removes spam, invite links, shouting in capitals and mass pings."
-    },
-    "cleanup": {
-      "text": "Blocks words you choose and tidies up old commands and messages."
-    },
-    "proof_channel": {
-      "text": "Run giveaways, collect proof and give winners a private channel."
-    },
-    "image_moderation": {
-      "text": "Checks uploaded pictures for sexual, violent or hateful content."
-    },
-    "moderation": {
-      "text": "Warnings, timeouts, kicks and bans, with a record for every member."
-    },
-    "security": {
-      "text": "Notices raids and brand-new accounts when people join."
-    },
-    "economy": {
-      "text": "Members earn coins every day or by working, and spend them in the shop."
-    },
-    "inventory": {
-      "text": "Everything you own in one place. Combine items into new ones."
-    },
-    "treasury": {
-      "text": "A shared pot of coins for the server. Everyone gives, managers hand out."
-    },
-    "community": {
-      "text": "One menu for levels, roles, the starboard and other member activities."
-    },
-    "community_spotlight": {
-      "text": "Shows who is active, who levelled up and who plays the most."
-    },
-    "event_signup": {
-      "text": "Ask who joins an event. Everyone sees the count for each answer."
-    },
-    "counters": {
-      "text": "Shows how many members, people and bots you have, in the channel list."
-    },
-    "ticket": {
-      "text": "Members open a private channel with your staff, with a button."
-    },
-    "welcome": {
-      "text": "Greets new members, says goodbye, and can give a first role."
-    },
-    "karma": {
-      "text": "Thank somebody who helped you with !thanks. Everyone can see the total."
-    },
-    "leaderboard": {
-      "text": "Who is on top in XP, coins and games."
-    },
-    "xp": {
-      "text": "Members earn XP by taking part, and go up in level."
-    },
-    "four_twenty": {
-      "text": "A small joke page with 420 wisdom and number facts."
-    },
-    "general": {
-      "text": "Small extras, such as trivia and information about the bot."
-    },
-    "help": {
-      "text": "Finds the right command when you say what you want to do."
-    },
-    "swearjar": {
-      "text": "Counts how often members swear."
-    },
-    "utility": {
-      "text": "Polls, reminders and information about the server."
-    },
-    "channel": {
-      "text": "Make, copy, lock and delete channels and categories."
-    },
-    "role": {
-      "text": "Gives roles automatically, by level or by time in the server."
-    }
   }
 };
 
@@ -9003,7 +9389,7 @@ const PREVIEW = {
             },
             {
               "inline": false,
-              "name": "🐵 BTD6 Assistant",
+              "name": "🐵 Bloons TD 6",
               "value": "Bloons Tower Defense 6 assistant — lookups, strategy guidance, and round breakdowns.\n→ `!btd6`"
             },
             {

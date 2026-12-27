@@ -97,77 +97,44 @@ _PALETTE = [
     "var(--indigo)",
 ]
 
-# Editorial copy per command category (the AREAS are the bot's command
-# categories, so every COMMANDS[].area resolves). ``points`` is filled
+# Editorial copy per section of the feature cards (every COMMANDS[].area resolves). ``points`` is filled
 # data-driven from the catalogue subsystems; this dict supplies the prose +
 # icon/color. Order of this dict = display order on /features.
 _AREA_COPY: dict[str, dict[str, str]] = {
+    "server": {
+        "name": "Running the server",
+        "icon": "shield",
+        "color": "var(--sky)",
+        "title": "Keep your server in order",
+        "tagline": "Welcome people, stop spam, answer questions and keep a log.",
+        "description": "Everything for the people who run the server: greetings, filters, warnings, tickets, roles, channels and settings.",
+    },
+    "members": {
+        "name": "Members",
+        "icon": "star",
+        "color": "var(--pink)",
+        "title": "Something for every member",
+        "tagline": "Levels, coins, thank-you points and small extras.",
+        "description": "What members do and earn: levels, coins, sign-ups, reminders and a bit of fun.",
+    },
     "games": {
-        "name": "games",
+        "name": "Games",
         "icon": "gamepad",
         "color": "var(--g)",
         "title": "Games, ready to play",
-        "tagline": "Quick, replayable fun that keeps members coming back.",
-        "description": "A suite of games members can play right in chat — cards, dice, fishing, word games and more, with leaderboards and rewards.",
+        "tagline": "Play in the chat, alone or against each other.",
+        "description": "Games members can play right in chat: cards, dice, fishing, word games, stories and more, and help with games you play elsewhere.",
     },
-    "moderation": {
-        "name": "moderation",
-        "icon": "shield",
-        "color": "var(--sky)",
-        "title": "Keep the peace, automatically",
-        "tagline": "Keep your community healthy without the busywork.",
-        "description": "Automatic and manual moderation with a full audit trail — automod, cleanup, image moderation and server security.",
-    },
-    "economy": {
-        "name": "economy",
-        "icon": "coin",
-        "color": "var(--amber)",
-        "title": "A living server economy",
-        "tagline": "Currency, inventory and mining to keep members engaged.",
-        "description": "An in-server economy: earn and spend currency, manage an inventory, and dig for resources with mining.",
-    },
-    "admin": {
-        "name": "admin",
-        "icon": "cpu",
-        "color": "var(--g-bright)",
-        "title": "Run the bot with confidence",
-        "tagline": "Settings, logs and control for server owners.",
-        "description": "For administrators: every setting, the logs, and where the AI may answer.",
-    },
-    "community": {
-        "name": "community",
-        "icon": "comment",
-        "color": "var(--pink)",
-        "title": "Bring members together",
-        "tagline": "Welcome, spotlight and celebrate your members.",
-        "description": "Community-building tools: welcome flows, member spotlights and live server counters.",
-    },
-    "progression": {
-        "name": "progression",
-        "icon": "star",
+    "ai": {
+        "name": "AI",
+        "icon": "spark",
         "color": "var(--indigo)",
-        "title": "XP, ranks and leaderboards",
-        "tagline": "Turn activity into status with XP and ranks.",
-        "description": "Members earn XP for taking part, climb the ranks, and compete on server leaderboards.",
-    },
-    "utility": {
-        "name": "utility",
-        "icon": "wrench",
-        "color": "var(--g)",
-        "title": "The everyday toolkit",
-        "tagline": "The little tools a busy server needs every day.",
-        "description": "General-purpose quality-of-life commands and helpers, plus the help system that ties everything together.",
-    },
-    "management": {
-        "name": "management",
-        "icon": "sliders",
-        "color": "var(--sky)",
-        "title": "Shape your server",
-        "tagline": "Channels and roles, managed from chat.",
-        "description": "Server-shaping commands for channels and roles — structure your space without leaving Discord.",
+        "title": "Talk to it",
+        "tagline": "Optional AI answers. Off until you switch them on.",
+        "description": "Let the bot answer questions in the channels you choose.",
     },
     "other": {
-        "name": "more",
+        "name": "More",
         "icon": "spark",
         "color": "var(--g-bright)",
         "title": "Everything else",
@@ -319,7 +286,7 @@ def _points_for(area_id: str, catalogue: list[dict]) -> list[str]:
     names = [
         c.get("display_name") or c.get("key")
         for c in catalogue
-        if c.get("category") == area_id
+        if c.get("section") == area_id
     ]
     names = [n for n in names if n][:5]
     if len(names) >= 3:
@@ -357,12 +324,11 @@ def build_prototype_data(site: dict[str, Any]) -> dict[str, Any]:
     * every ``icon`` is a key in ``ICONS``; every ``color`` is a real CSS var.
     """
     guide = load_guide()
-    # Plain words for visitors, over the bot's own one-line notes.
-    own = guide.get("features", {})
     catalogue = site.get("catalogue", []) or []
     raw_commands = site.get("commands", []) or []
     build = (site.get("meta", {}) or {}).get("build", {}) or {}
     commit = str(build.get("commit") or "")
+    sections = {c.get("key"): c.get("section") for c in catalogue}
 
     # --- COMMANDS (dedupe by name — the SPA keys detail pages on name; site.json
     #     legitimately repeats a name across cogs, e.g. "status"/"settings"). ---
@@ -389,9 +355,7 @@ def build_prototype_data(site: dict[str, Any]) -> dict[str, Any]:
         commands.append(
             {
                 "name": name,
-                "area": own.get(c.get("feature") or "", {}).get("area")
-                or c.get("category")
-                or "other",
+                "area": sections.get(c.get("feature")) or "other",
                 "feature": c.get("feature") or "",
                 "status": _status(c.get("status")),
                 "summary": summary,
@@ -487,25 +451,26 @@ def build_prototype_data(site: dict[str, Any]) -> dict[str, Any]:
         key = c.get("key") or ""
         if not key:
             continue
-        mine = own.get(key, {})
-        category = mine.get("area") or c.get("category")
+        section = c.get("section")
         features.append(
             {
                 "key": key,
-                "name": mine.get("name")
-                or c.get("display_name")
-                or key.replace("_", " ").title(),
-                "emoji": mine.get("emoji") or c.get("emoji") or "",
-                "area": category if category in area_ids else feature_fallback_area,
-                "description": mine.get("text")
-                or " ".join((c.get("description") or "").split()),
+                "name": c.get("display_name") or key.replace("_", " ").title(),
+                "emoji": c.get("emoji") or "",
+                "area": section if section in area_ids else feature_fallback_area,
+                "description": " ".join((c.get("description") or "").split()),
                 "tags": list(c.get("tags") or []),
+                "words": c.get("words") or "",
+                "stage": c.get("stage") or "",
+                "why_trial": c.get("why_trial") or "",
+                "parts": [part["name"] for part in c.get("parts") or []],
                 "is_game": bool(c.get("is_game")),
             },
         )
 
     # --- CHANGELOG (from the bot's user-facing changelog; CalVer, newest first). ---
     changelog: list[dict] = []
+    feature_keys = {f["key"] for f in features}
     for e in site.get("bot_changelog", []) or []:
         iso = e.get("date") or ""
         version = iso.replace("-", ".") if iso else "0.0.0"
@@ -515,6 +480,12 @@ def build_prototype_data(site: dict[str, Any]) -> dict[str, Any]:
                 "date": _fmt_date(iso),
                 "build": commit,
                 "title": e.get("title") or "Update",
+                "staff": e.get("audience") == "staff",
+                "where": list(e.get("where") or []),
+                "features": [
+                    key for key in e.get("features") or [] if key in feature_keys
+                ],
+                "points": list(e.get("points") or []),
                 "changes": [
                     {
                         "type": _CHANGE_TYPE.get(

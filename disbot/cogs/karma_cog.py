@@ -62,10 +62,12 @@ def _karma_card(
         )
     rank_line = f"#{record.rank}" if record.rank is not None else "unranked"
     embed = discord.Embed(
-        title=f"✨ Karma — {member.display_name}",
+        title=f"✨ Thank-you points · {member.display_name}",
         color=_KARMA_COLOR,
     )
-    embed.add_field(name="Karma", value=f"**{record.points}** ✨", inline=True)
+    embed.add_field(
+        name="Thank-you points", value=f"**{record.points}** ✨", inline=True
+    )
     embed.add_field(name="Rank", value=rank_line, inline=True)
     embed.add_field(
         name="Activity",
@@ -97,7 +99,9 @@ class KarmaCog(commands.Cog):
 
         if interaction.guild is None:
             return (
-                discord.Embed(description="Karma is only available in a server."),
+                discord.Embed(
+                    description="Thank-you points are only available in a server."
+                ),
                 discord.ui.View(),
             )
         record = await _record_for(
@@ -196,7 +200,7 @@ class KarmaCog(commands.Cog):
             )
         except KarmaDisabledError:
             await ctx.send(
-                embed=em.error("Karma is disabled on this server."),
+                embed=em.error("Thank-you points are off in this server."),
                 delete_after=8,
             )
         except KarmaCooldownError as exc:

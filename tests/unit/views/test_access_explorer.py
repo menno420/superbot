@@ -238,7 +238,7 @@ async def test_explain_routes_through_resolve_subsystem_state():
     _args, kwargs = interaction.response.edit_message.call_args
     embed: discord.Embed = kwargs["embed"]
     rendered = (embed.title or "") + (embed.description or "")
-    assert "Settings Manager" in rendered
+    assert "⚙️ Settings" in rendered
     assert "enabled" in rendered.lower()
 
 

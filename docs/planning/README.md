@@ -1,10 +1,16 @@
 # docs/planning — the plan index
 
-> **Status:** `living-ledger` — which plans can still be built. **Last updated:** 2026-12-26.
+> **Status:** `living-ledger` — which plans can still be built. **Last updated:** 2026-12-27.
 > The order of work is only in [`NEXT-TASKS.md`](../NEXT-TASKS.md). Source code and merged PRs win.
 
 On 2026-12-24 every plan was checked: 104 were open, 19 were left. Closed plans are marked `historical` and
 moved to [`docs/archive/planning/`](../archive/planning/README.md), never deleted.
+
+## Direction awaiting review
+
+| Plan | State |
+|---|---|
+| [Community direction and review handoff](community-direction-2026-12-27.md) | Owner goals, design options, cross-server consent cases and the next review prompt. Check current work before implementation. |
 
 ## Can be worked on now
 
@@ -13,12 +19,13 @@ moved to [`docs/archive/planning/`](../archive/planning/README.md), never delete
 | [adventure-engine-plan-2026-12-24](adventure-engine-plan-2026-12-24.md) | phases 1 and 2 built, except 2c (it directs); later phases wait for his yes |
 | [characters-and-skills-plan-2026-12-24](characters-and-skills-plan-2026-12-24.md) | built except staffs, bows and robes |
 | [cards-and-ai-controls-plan-2026-12-24](cards-and-ai-controls-plan-2026-12-24.md) | not built; member cards, own backgrounds, an AI that knows the bot |
-| [superbot-server-plan-2026-12-25](superbot-server-plan-2026-12-25.md) | SuperBot's own server: the Channels page is built; the start for new members is item 1 |
+| [superbot-server-plan-2026-12-25](superbot-server-plan-2026-12-25.md) | SuperBot's own server: the Channels page and the start for new members are built; quests are next (item 1) |
 | [owner-wishes-2026-12-25](owner-wishes-2026-12-25.md) | the owner's ten wishes, his rules, and what was found; item 0 of the list |
 | [wishes-plan-2026-12-25](wishes-plan-2026-12-25.md) | the ranked plan for those wishes: what is built, what is cut, his choices, the hosting list; the detailed [designs](wishes-designs-2026-12-25/posts-on-a-schedule.md) sit next to it |
 | [setup-wizard-restructure-plan-2026-06-24](setup-wizard-restructure-plan-2026-06-24.md) | the old advanced route is left; do it after the new-server test |
 | [visual-experience-plan-2026-12-26](visual-experience-plan-2026-12-26.md) | Rows 1–7 built. The portrait trial now covers all servers from level 5. |
 | [SuperBot Awareness](superbot-awareness-2026-12-26.md) | Owner direction recorded. Start with command guidance and safe channel links, then setup. Extends the visual plan and [AI controls](cards-and-ai-controls-plan-2026-12-24.md#3-what-the-ai-knows-about-the-bot). |
+| [website-stages-ai-help-plan-2026-12-26](website-stages-ai-help-plan-2026-12-26.md) | talked through with the owner, steps 1, 3, 4 and 5 built; feature cards, stages, one changelog, a clearer panel, AI help. Extends Awareness; building waits for his yes |
 | [test-round-plan-2026-12-24](test-round-plan-2026-12-24.md) | what was built on 2026-12-24 and nobody saw live; goes with item 2 of the list |
 
 ## Parked: not finished, and nobody is waiting for it

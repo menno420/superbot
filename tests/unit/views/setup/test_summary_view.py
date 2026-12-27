@@ -191,7 +191,7 @@ async def test_summary_view_open_settings_falls_back_when_hub_unavailable():
 def test_summary_view_has_open_settings_button():
     view = SummaryView(_author(), snapshot=SummarySnapshot())
     labels = {getattr(c, "label", None) for c in view.children}
-    assert "Open Settings Manager" in labels
+    assert "Open Settings" in labels
     assert "Close" in labels
 
 

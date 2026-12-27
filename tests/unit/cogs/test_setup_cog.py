@@ -566,7 +566,7 @@ async def test_smart_suggestions_button_allows_delegated_admin():
             return_value=MagicMock(),
         ),
         patch(
-            "services.setup_ai_advisor.build_advisor",
+            "services.setup_plan.DeterministicAdvisor",
             return_value=fake_advisor,
         ),
         patch(
@@ -622,7 +622,7 @@ async def test_smart_suggestions_opens_ai_review_for_owner():
             return_value=fake_snapshot,
         ),
         patch(
-            "services.setup_ai_advisor.build_advisor",
+            "services.setup_plan.DeterministicAdvisor",
             return_value=fake_advisor,
         ),
         patch(
@@ -2521,7 +2521,7 @@ async def test_prefix_description_never_echoes_or_analyzes_sensitive_configurati
     cog = SetupCog(MagicMock())
     ctx = _mock_ctx(_owner_member())
     with patch(
-        "cogs.setup._describe_entry._build_draft_and_note", new_callable=AsyncMock
+        "services.guild_snapshot.collect", new_callable=AsyncMock
     ) as suggest:
         await cog.setup_describe_cmd.callback(cog, ctx, description="Secret Channel")
     suggest.assert_not_awaited()
