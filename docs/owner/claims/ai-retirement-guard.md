@@ -1,1 +1,0 @@
-- ai-retirement-guard · AI compatibility and retirement · runtime AI, setup, config and unit tests · 2026-12-27
