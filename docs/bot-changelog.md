@@ -49,6 +49,12 @@ After a change run `scripts/export_dashboard_data.py`.
 
 ---
 
+## 2026-12-27 — Quick messages in one channel are no longer "spam across channels" (fix)
+
+> For staff · bot · automod
+
+The filter for spam across channels also counted messages that were all in the same channel. So it could remove a quick chat, with the wrong reason. Now it only acts when somebody writes in two or more channels. A burst in one channel is up to the spam filter. The staff log also says in which channel a message was removed.
+
 ## 2026-12-27 — Automatic filters, with your own choice per channel (feature)
 
 > For staff · bot, website · automod, image_moderation, cleanup

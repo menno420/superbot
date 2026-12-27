@@ -786,5 +786,7 @@ async def auto_delete(
         actor_id=actor_id,
         reason=reason,
         actor_type="system",
+        # Rules can differ per channel, so staff need to see where it was.
+        event_extra={"channel": f"<#{message.channel.id}>"},
     )
     return True

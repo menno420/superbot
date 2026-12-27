@@ -72,14 +72,12 @@ class SpamTracker:
     which is harmless — a fresh window is the conservative choice).
     """
 
-    # Sentinel channel-component for the cross-channel bucket. Discord channel
-    # ids are always positive 64-bit snowflakes, so a negative value can never
-    # collide with a real channel — this lets the cross-channel rule reuse the
-    # exact same sliding-window mechanics/storage as the per-channel one.
-    _CROSS_CHANNEL_KEY = -1
-
     def __init__(self) -> None:
         self._hits: dict[tuple[int, int, int], deque[float]] = defaultdict(deque)
+        # (guild, user) → when and in which channel, for the rule across channels.
+        self._across: dict[tuple[int, int], deque[tuple[float, int]]] = defaultdict(
+            deque,
+        )
 
     def record_and_count(
         self,
@@ -103,29 +101,32 @@ class SpamTracker:
             return 0
         return len(bucket)
 
-    def record_and_count_any_channel(
+    def record_across_channels(
         self,
         guild_id: int,
         user_id: int,
+        channel_id: int,
         *,
         window_seconds: float,
         now: float | None = None,
     ) -> int:
-        """Same sliding-window mechanics as :meth:`record_and_count`, but keyed
-        only on (guild, user) — catches a burst spread across multiple
-        channels, which the per-channel bucket structurally cannot see.
+        """Record a message and return how many the member sent in the window, in all
+        channels together; 0 while they are all in the same channel.
+
+        A burst in one channel is the per-channel rule's business. Counting it here too
+        removed messages where a server had switched that rule off (2026-12-27).
         """
-        return self.record_and_count(
-            guild_id,
-            user_id,
-            self._CROSS_CHANNEL_KEY,
-            window_seconds=window_seconds,
-            now=now,
-        )
+        ts = time.monotonic() if now is None else now
+        bucket = self._across[(guild_id, user_id)]
+        bucket.append((ts, channel_id))
+        while bucket[0][0] < ts - window_seconds:
+            bucket.popleft()
+        return len(bucket) if len({channel for _, channel in bucket}) > 1 else 0
 
     def reset(self) -> None:
         """Drop all tracked windows (used by tests and on a guild leave)."""
         self._hits.clear()
+        self._across.clear()
 
 
 # Module-level default tracker — one per process, shared by the stage.
@@ -328,9 +329,10 @@ def evaluate(
     # structurally cannot see (spreading across channels never accumulates in
     # any single per-channel bucket).
     if policy.cross_channel_spam_enabled:
-        cross_count = trk.record_and_count_any_channel(
+        cross_count = trk.record_across_channels(
             guild_id,
             author_id,
+            channel_id,
             window_seconds=policy.spam_window_seconds,
             now=now,
         )

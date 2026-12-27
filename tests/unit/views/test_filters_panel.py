@@ -41,7 +41,9 @@ def _channel(channel_id, name, category_id=None):
 
 @pytest.fixture
 def panel():
-    category = MagicMock(spec=discord.CategoryChannel, id=9, mention="<#9>")
+    category = MagicMock(
+        spec=discord.CategoryChannel, id=9, mention="<#9>", category_id=None
+    )
     category.name = "Games"
     channels = {
         5: _channel(5, "partners"),
@@ -62,7 +64,7 @@ async def test_the_server_page_names_every_exception(panel):
     different = embed.fields[0].value.splitlines()
     assert different[0] == "<#5> off: Invite links"
     assert different[1].startswith("<#6> off: Invite links, Spam")
-    assert different[2] == "<#9> on: Spam"
+    assert different[2] == "📁 Games on: Spam"
 
 
 @pytest.mark.parametrize(
@@ -127,7 +129,7 @@ async def test_a_press_changes_one_filter_in_one_place(panel, saves):
     panel.place, panel.picked = panel.guild.get_channel(5), "invites"
     panel._draw()
     assert _button(panel, "off").disabled  # it is off here already
-    await _button(panel, "same as above it").callback(_click())
+    await _button(panel, "same as server").callback(_click())
     assert saves.await_args.kwargs == {
         "scope_type": "channel",
         "scope_id": 5,
@@ -139,7 +141,7 @@ async def test_somebody_without_rights_changes_nothing(panel, saves):
     panel.place, panel.picked = panel.guild.get_channel(5), "invites"
     panel._draw()
     click = _click(admin=False)
-    await _button(panel, "same as above it").callback(click)
+    await _button(panel, "same as server").callback(click)
     saves.assert_not_awaited()
     assert "Only server admins" in click.response.send_message.await_args.args[0]
 
@@ -161,3 +163,10 @@ async def test_the_way_back_to_help_stays_after_a_press(panel, saves):
         await panel.refresh(_click())
         assert back in panel.children
         assert len(panel.children) == 7  # two lists, three choices, whole server, back
+
+
+@pytest.mark.parametrize(("place", "label"), [(5, "server"), (7, "category"), (9, "server")])
+async def test_the_way_back_names_what_it_goes_back_to(panel, place, label):
+    panel.place = panel.guild.get_channel(place)
+    panel._draw()
+    assert _button(panel, f"Same as {label}")

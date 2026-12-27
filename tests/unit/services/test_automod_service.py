@@ -106,29 +106,28 @@ def test_spam_tracker_separates_keys():
     assert trk.record_and_count(1, 2, 99, window_seconds=10, now=0.0) == 1
 
 
-def test_spam_tracker_cross_channel_accumulates_across_channels():
+def test_spam_tracker_counts_across_channels_once_there_are_two():
     trk = automod_service.SpamTracker()
-    # Same guild/user, three DIFFERENT channels — the per-channel bucket
-    # would see 1 in each; the cross-channel bucket must see all three.
-    counts = [
-        trk.record_and_count_any_channel(1, 2, window_seconds=10, now=float(t))
-        for t in range(3)
-    ]
-    assert counts == [1, 2, 3]
+
+    def sent(channel, now):
+        return trk.record_across_channels(1, 2, channel, window_seconds=10, now=now)
+
+    # One channel is not "across channels", however fast it goes.
+    assert [sent(100, float(t)) for t in range(3)] == [0, 0, 0]
+    # The second channel counts everything of the last ten seconds.
+    assert sent(200, 3.0) == 4
+    # Long after, it starts again.
+    assert sent(200, 30.0) == 0
 
 
-def test_spam_tracker_cross_channel_is_independent_of_per_channel_buckets():
+def test_a_burst_in_one_channel_is_left_to_the_filter_for_one_channel():
+    """Seen live on 2026-12-27: four messages in one channel were removed because the
+    member "wrote in too many channels at once"."""
     trk = automod_service.SpamTracker()
-    # Each message records into BOTH its per-channel bucket and the
-    # cross-channel bucket, mirroring how evaluate() drives the tracker.
-    trk.record_and_count(1, 2, 100, window_seconds=10, now=0.0)
-    trk.record_and_count_any_channel(1, 2, window_seconds=10, now=0.0)
-    trk.record_and_count(1, 2, 200, window_seconds=10, now=0.0)
-    trk.record_and_count_any_channel(1, 2, window_seconds=10, now=0.0)
-    # The per-channel bucket for 100 only ever saw itself + this new one = 2;
-    # the cross-channel bucket saw all three messages regardless of channel.
-    assert trk.record_and_count(1, 2, 100, window_seconds=10, now=0.0) == 2
-    assert trk.record_and_count_any_channel(1, 2, window_seconds=10, now=0.0) == 3
+    pol = _policy(cross_channel_spam_enabled=True, cross_channel_spam_count=4)
+    for t in range(9):
+        message = _msg(content=f"message {t}", channel_id=100)
+        assert automod_service.evaluate(message, pol, now=t / 2, tracker=trk) is None
 
 
 # ---------------------------------------------------------------------------

@@ -2,6 +2,20 @@
   "news": [
     {
       "date": "2026-12-27",
+      "title": "Quick messages in one channel are no longer \"spam across channels\"",
+      "kind": "fix",
+      "audience": "staff",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "automod"
+      ],
+      "summary": "The filter for spam across channels also counted messages that were all in the same channel. So it could remove a quick chat, with the wrong reason. Now it only acts when somebody writes in two or more channels. A burst in one channel is up to the spam filter. The staff log also says in which channel a message was removed.",
+      "points": []
+    },
+    {
+      "date": "2026-12-27",
       "title": "Automatic filters, with your own choice per channel",
       "kind": "feature",
       "audience": "staff",
@@ -868,21 +882,6 @@
         "uwulock"
       ],
       "summary": "At Light, Pirate, Gangster and UwU left most sentences as typed. They now add a fitting opening or closing line and leave your own words easy to read.",
-      "points": []
-    },
-    {
-      "date": "2026-12-22",
-      "title": "Setup names your new Staff role",
-      "kind": "fix",
-      "audience": "everyone",
-      "where": [
-        "bot"
-      ],
-      "features": [
-        "settings",
-        "role"
-      ],
-      "summary": "The last page of /setup could say \"Give your helpers the <@&None> role\". It now shows the Staff role that was made for you.",
       "points": []
     }
   ]
