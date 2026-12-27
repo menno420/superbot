@@ -13586,7 +13586,7 @@
           "aliases": [
             "inv"
           ],
-          "brief": "Open your inventory privately.",
+          "brief": "Show your own inventory in this channel.",
           "classification": "",
           "has_panel": false,
           "button_backed": false
