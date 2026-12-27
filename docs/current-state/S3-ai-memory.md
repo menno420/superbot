@@ -1,12 +1,12 @@
-# S3 — AI-Memory system (the mechanism) · live state
+# S3 — AI-Memory system (the mechanism) · historical snapshot
 
 > **⚠ 2026-12-24: history.** What is next is only in [`NEXT-TASKS.md`](../NEXT-TASKS.md); what is true now is in
 > [`current-state.md`](../current-state.md). The "Next" lines below are from July and August.
 
-> **Status:** `living-ledger` — per-sector live snapshot (Q-0195).
+> **Status:** `historical` — per-sector snapshot (Q-0195).
 
 > Per-sector snapshot (Q-0195). Hub: [`../current-state.md`](../current-state.md) ·
-> Forward queue: [`../roadmap.md`](../roadmap.md) § S3 · Map:
+> June sector inventory: [`../roadmap.md`](../roadmap.md) § S3 · Map:
 > [`../repo-sector-map.md`](../repo-sector-map.md).
 >
 > *The self-improving-agent engine — checkers, hooks, router, context tooling. Shippable on its

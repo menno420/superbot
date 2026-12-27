@@ -55,12 +55,12 @@ use dated session records, and check activation and owner acceptance separately.
   `check_lane_overlap.py --remote` scans Claude and bot branches only. `check_migration_collision.py`
   needs a current base. Compare other branches explicitly before integrating. Hold new hooks and CI policy
   for owner review.
-- **Session idea (Q-0089) · Preserve status through export.** Five files marked historical in source
-  appear as ideas in the committed feed at this revision. The check mark immediately after the badge
+- **Session idea (Q-0089) · Preserve status through export.** At #2751 five historical files appeared as ideas
+  in the committed feed. The 28 December export review corrected their badge separators. The check mark immediately after the badge
   fails the `_STATUS_RE` match in `scripts/export_dashboard_data.py`, and `parse_ideas` defaults to ideas.
   Check the plan homing, recently shipped trim, band PR merge status, governance file presence and BTD6
-  shorthand corpus captures. Use the standard em dash before the check mark and test badge-to-export
-  parity on the next authorized regeneration. Keep the dashboard generated.
+  shorthand corpus captures. Proposed regression test: compare each source badge with the exported status,
+  including a check mark after the standard em dash. Keep the dashboard generated.
 
 ## What lives here
 

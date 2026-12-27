@@ -1,6 +1,6 @@
 # Idea: contributor-doc / governance-files presence + freshness guard
 
-> **Status:** `historical` ✅ **SHIPPED (PR #1120)** as `scripts/check_governance_files.py` +
+> **Status:** `historical` — ✅ **SHIPPED (PR #1120)** as `scripts/check_governance_files.py` +
 > `tests/unit/scripts/test_check_governance_files.py` — presence + path-freshness guard for the root
 > governance files. Disposable (Q-0105). Original idea body kept below. Session idea (Q-0089,
 > 2026-06-19, from the repo governance/supply-chain baseline session).

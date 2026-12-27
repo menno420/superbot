@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T23:26:13Z",
+    "generated_at": "2026-12-28T00:25:51Z",
     "build": {
-      "commit": "7256efcfe",
-      "subject": "Merge step 1 and main",
-      "committed_at": "2026-12-27T23:26:13Z"
+      "commit": "b5527e9",
+      "subject": "Merge pull request #2754 from menno420/codex/docs-band-dec28",
+      "committed_at": "2026-12-28T00:25:51Z"
     }
   },
   "counts": {
@@ -5673,10 +5673,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -5721,10 +5717,6 @@
         },
         {
           "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map",
-          "status": "ideas"
-        },
-        {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
           "status": "ideas"
         },
         {
@@ -5777,10 +5769,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -5828,10 +5816,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -5876,10 +5860,6 @@
         },
         {
           "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map",
-          "status": "ideas"
-        },
-        {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
           "status": "ideas"
         },
         {
@@ -6062,10 +6042,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -6110,10 +6086,6 @@
         },
         {
           "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map",
-          "status": "ideas"
-        },
-        {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
           "status": "ideas"
         },
         {
@@ -6164,10 +6136,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -6215,10 +6183,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -6263,10 +6227,6 @@
         },
         {
           "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map",
-          "status": "ideas"
-        },
-        {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
           "status": "ideas"
         },
         {
@@ -6319,10 +6279,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -6370,10 +6326,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -6418,10 +6370,6 @@
         },
         {
           "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map",
-          "status": "ideas"
-        },
-        {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
           "status": "ideas"
         },
         {
@@ -6474,10 +6422,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -6527,10 +6471,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -6577,10 +6517,6 @@
         },
         {
           "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map",
-          "status": "ideas"
-        },
-        {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
           "status": "ideas"
         },
         {
@@ -7012,10 +6948,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -7060,10 +6992,6 @@
         },
         {
           "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map",
-          "status": "ideas"
-        },
-        {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
           "status": "ideas"
         },
         {
@@ -7114,10 +7042,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -7162,10 +7086,6 @@
         },
         {
           "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map",
-          "status": "ideas"
-        },
-        {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
           "status": "ideas"
         },
         {
@@ -7348,10 +7268,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -7396,10 +7312,6 @@
         },
         {
           "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map",
-          "status": "ideas"
-        },
-        {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
           "status": "ideas"
         },
         {
@@ -7566,10 +7478,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -7614,10 +7522,6 @@
         },
         {
           "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map",
-          "status": "ideas"
-        },
-        {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
           "status": "ideas"
         },
         {
@@ -7668,10 +7572,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -7716,10 +7616,6 @@
         },
         {
           "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map",
-          "status": "ideas"
-        },
-        {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
           "status": "ideas"
         },
         {
@@ -7772,10 +7668,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -7823,10 +7715,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -7871,10 +7759,6 @@
         },
         {
           "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map",
-          "status": "ideas"
-        },
-        {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
           "status": "ideas"
         },
         {
@@ -8163,10 +8047,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -8211,10 +8091,6 @@
         },
         {
           "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map",
-          "status": "ideas"
-        },
-        {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
           "status": "ideas"
         },
         {
@@ -8265,10 +8141,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -8316,10 +8188,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -8367,10 +8235,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -8415,10 +8279,6 @@
         },
         {
           "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map",
-          "status": "ideas"
-        },
-        {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
           "status": "ideas"
         },
         {
@@ -8469,10 +8329,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -8517,10 +8373,6 @@
         },
         {
           "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map",
-          "status": "ideas"
-        },
-        {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
           "status": "ideas"
         },
         {
@@ -8571,10 +8423,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -8619,10 +8467,6 @@
         },
         {
           "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map",
-          "status": "ideas"
-        },
-        {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
           "status": "ideas"
         },
         {
@@ -8673,10 +8517,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -8721,10 +8561,6 @@
         },
         {
           "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map",
-          "status": "ideas"
-        },
-        {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
           "status": "ideas"
         },
         {
@@ -8775,10 +8611,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -8826,10 +8658,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -8874,10 +8702,6 @@
         },
         {
           "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map",
-          "status": "ideas"
-        },
-        {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
           "status": "ideas"
         },
         {
@@ -8971,10 +8795,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -9022,10 +8842,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -9070,10 +8886,6 @@
         },
         {
           "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map",
-          "status": "ideas"
-        },
-        {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
           "status": "ideas"
         },
         {
@@ -9176,10 +8988,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -9224,10 +9032,6 @@
         },
         {
           "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map",
-          "status": "ideas"
-        },
-        {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
           "status": "ideas"
         },
         {
@@ -9278,10 +9082,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -9329,10 +9129,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -9377,10 +9173,6 @@
         },
         {
           "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map",
-          "status": "ideas"
-        },
-        {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
           "status": "ideas"
         },
         {
@@ -9457,10 +9249,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -9508,10 +9296,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -9556,10 +9340,6 @@
         },
         {
           "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map",
-          "status": "ideas"
-        },
-        {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
           "status": "ideas"
         },
         {
@@ -9679,10 +9459,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -9727,10 +9503,6 @@
         },
         {
           "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map",
-          "status": "ideas"
-        },
-        {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
           "status": "ideas"
         },
         {
@@ -9853,10 +9625,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -9901,10 +9669,6 @@
         },
         {
           "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map",
-          "status": "ideas"
-        },
-        {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
           "status": "ideas"
         },
         {
@@ -9955,10 +9719,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -10006,10 +9766,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -10054,10 +9810,6 @@
         },
         {
           "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map",
-          "status": "ideas"
-        },
-        {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
           "status": "ideas"
         },
         {
@@ -10108,10 +9860,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -10159,10 +9907,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -10207,10 +9951,6 @@
         },
         {
           "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map",
-          "status": "ideas"
-        },
-        {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
           "status": "ideas"
         },
         {
@@ -10261,10 +10001,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -10312,10 +10048,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -10363,10 +10095,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -10411,10 +10139,6 @@
         },
         {
           "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map",
-          "status": "ideas"
-        },
-        {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
           "status": "ideas"
         },
         {
@@ -10557,10 +10281,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -10608,10 +10328,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -10656,10 +10372,6 @@
         },
         {
           "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map",
-          "status": "ideas"
-        },
-        {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
           "status": "ideas"
         },
         {
@@ -10875,10 +10587,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -10926,10 +10634,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -10974,10 +10678,6 @@
         },
         {
           "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map",
-          "status": "ideas"
-        },
-        {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
           "status": "ideas"
         },
         {
@@ -11055,10 +10755,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -11106,10 +10802,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -11154,10 +10846,6 @@
         },
         {
           "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map",
-          "status": "ideas"
-        },
-        {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
           "status": "ideas"
         },
         {
@@ -11299,10 +10987,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -11347,10 +11031,6 @@
         },
         {
           "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map",
-          "status": "ideas"
-        },
-        {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
           "status": "ideas"
         },
         {
@@ -11401,10 +11081,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -11452,10 +11128,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -11503,10 +11175,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -11551,10 +11219,6 @@
         },
         {
           "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map",
-          "status": "ideas"
-        },
-        {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
           "status": "ideas"
         },
         {
@@ -11605,10 +11269,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -11653,10 +11313,6 @@
         },
         {
           "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map",
-          "status": "ideas"
-        },
-        {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
           "status": "ideas"
         },
         {
@@ -11707,10 +11363,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -11758,10 +11410,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -11809,10 +11457,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -11857,10 +11501,6 @@
         },
         {
           "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map",
-          "status": "ideas"
-        },
-        {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
           "status": "ideas"
         },
         {
@@ -11933,10 +11573,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -11981,10 +11617,6 @@
         },
         {
           "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map",
-          "status": "ideas"
-        },
-        {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
           "status": "ideas"
         },
         {
@@ -12061,10 +11693,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -12109,10 +11737,6 @@
         },
         {
           "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map",
-          "status": "ideas"
-        },
-        {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
           "status": "ideas"
         },
         {
@@ -12163,10 +11787,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -12211,10 +11831,6 @@
         },
         {
           "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map",
-          "status": "ideas"
-        },
-        {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
           "status": "ideas"
         },
         {
@@ -12265,10 +11881,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -12316,10 +11928,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -12364,10 +11972,6 @@
         },
         {
           "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map",
-          "status": "ideas"
-        },
-        {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
           "status": "ideas"
         },
         {
@@ -12418,10 +12022,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -12466,10 +12066,6 @@
         },
         {
           "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map",
-          "status": "ideas"
-        },
-        {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
           "status": "ideas"
         },
         {
@@ -12520,10 +12116,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -12568,10 +12160,6 @@
         },
         {
           "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map",
-          "status": "ideas"
-        },
-        {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
           "status": "ideas"
         },
         {
@@ -12622,10 +12210,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -12670,10 +12254,6 @@
         },
         {
           "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map",
-          "status": "ideas"
-        },
-        {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
           "status": "ideas"
         },
         {
@@ -12724,10 +12304,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -12775,10 +12351,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -12823,10 +12395,6 @@
         },
         {
           "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map",
-          "status": "ideas"
-        },
-        {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
           "status": "ideas"
         },
         {
@@ -12946,10 +12514,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -12997,10 +12561,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -13045,10 +12605,6 @@
         },
         {
           "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map",
-          "status": "ideas"
-        },
-        {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
           "status": "ideas"
         },
         {
@@ -13125,10 +12681,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -13176,10 +12728,6 @@
           "status": "ideas"
         },
         {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
-          "status": "ideas"
-        },
-        {
           "title": "Idea — a generated \"deterministic floor catalogue\" index",
           "status": "ideas"
         },
@@ -13224,10 +12772,6 @@
         },
         {
           "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map",
-          "status": "ideas"
-        },
-        {
-          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
           "status": "ideas"
         },
         {
@@ -14231,7 +13775,7 @@
       "description": "Adds a word to the prohibited words list (end it with * to also match longer forms: fuck* → fucking).",
       "use_cases": null,
       "examples": [],
-      "status": "finished",
+      "status": "in-progress",
       "linked_ideas": [],
       "notes": null
     },
@@ -14311,7 +13855,7 @@
       "description": "Open the Cleanup hub panel — overview + routing to subviews.",
       "use_cases": null,
       "examples": [],
-      "status": "finished",
+      "status": "in-progress",
       "linked_ideas": [],
       "notes": null
     },
@@ -14329,7 +13873,7 @@
       "description": "Clean channel history by keyword, commands, prohibited words, spam, embeds, links, or attachments.",
       "use_cases": null,
       "examples": [],
-      "status": "finished",
+      "status": "in-progress",
       "linked_ideas": [],
       "notes": null
     },
@@ -14444,7 +13988,7 @@
       "description": "Shows all prohibited words.",
       "use_cases": null,
       "examples": [],
-      "status": "finished",
+      "status": "in-progress",
       "linked_ideas": [],
       "notes": null
     },
@@ -14607,7 +14151,7 @@
       "description": "Removes a word from the prohibited words list.",
       "use_cases": null,
       "examples": [],
-      "status": "finished",
+      "status": "in-progress",
       "linked_ideas": [],
       "notes": null
     },
@@ -14779,7 +14323,7 @@
       "description": "Manage prohibited words. Subcommands: add, remove, list.",
       "use_cases": null,
       "examples": [],
-      "status": "finished",
+      "status": "in-progress",
       "linked_ideas": [],
       "notes": null
     },
@@ -14797,7 +14341,7 @@
       "description": "Open the interactive prohibited words management panel.",
       "use_cases": null,
       "examples": [],
-      "status": "finished",
+      "status": "in-progress",
       "linked_ideas": [],
       "notes": null
     },
@@ -17429,7 +16973,7 @@
       "description": null,
       "use_cases": null,
       "examples": [],
-      "status": "finished",
+      "status": "in-progress",
       "linked_ideas": [],
       "notes": null
     },
@@ -17447,7 +16991,7 @@
       "description": null,
       "use_cases": null,
       "examples": [],
-      "status": "finished",
+      "status": "in-progress",
       "linked_ideas": [],
       "notes": null
     },
@@ -17561,7 +17105,7 @@
       "description": null,
       "use_cases": null,
       "examples": [],
-      "status": "finished",
+      "status": "in-progress",
       "linked_ideas": [],
       "notes": null
     },
@@ -17635,7 +17179,7 @@
       "examples": [
         "!swearjar [@member]"
       ],
-      "status": "finished",
+      "status": "in-progress",
       "linked_ideas": [],
       "notes": null
     },
@@ -17655,7 +17199,7 @@
       "examples": [
         "!swearjar [@member]"
       ],
-      "status": "finished",
+      "status": "in-progress",
       "linked_ideas": [],
       "notes": null
     },
