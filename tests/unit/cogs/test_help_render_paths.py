@@ -204,7 +204,7 @@ def test_route_hub_name_shadows_same_named_subsystem():
 
 def test_route_subsystem_by_key_and_display_name():
     bot = _bot()
-    for form in ("blackjack", "xp", "XP & Levels"):
+    for form in ("blackjack", "xp", "Levels", "Duels", "Thank-you points"):
         assert resolve_route(form, bot=bot).kind == "subsystem", form
     assert resolve_route("xp", bot=bot).target == "xp"
 

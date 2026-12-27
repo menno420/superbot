@@ -254,7 +254,7 @@ def test_every_new_entry_says_who_it_is_for():
     unmarked = [
         entry.splitlines()[0]
         for entry in recent
-        if not re.search(r"(?m)^> For (everyone|staff)$", entry)
+        if not re.search(r"(?m)^> For (everyone|staff) · ", entry)
     ]
     assert recent and not unmarked
 

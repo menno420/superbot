@@ -125,3 +125,10 @@
 .v2-form .v2-radio { display: inline-flex; gap: 8px; align-items: center; margin-right: 20px; font-weight: 400; min-height: 36px; }
 .v2-form .sb-btn { justify-self: start; margin-top: 14px; }
 .sb-panel .v2-small { font-size: 13px; color: var(--sb-ink-3); margin-top: 10px; }
+
+/* news: marks, links to features */
+.v2-news-marks, .v2-news-links { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0 10px; }
+.v2-news-links { gap: 6px 14px; margin: 12px 0 0; font-size: 14px; }
+.v2-news-older { color: var(--sb-ink-3); margin-top: 24px; }
+.sb-rel .sb-bullets { margin: 8px 0 0; padding-left: 98px; }
+@media (max-width: 640px) { .sb-rel .sb-bullets { padding-left: 20px; } }

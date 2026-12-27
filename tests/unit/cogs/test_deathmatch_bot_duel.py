@@ -184,7 +184,7 @@ async def test_deathmatch_cog_build_help_menu_view_returns_panel():
     cog = Deathmatch(MagicMock())
     embed, view = await cog.build_help_menu_view(_stub_interaction(_player()))
     assert isinstance(view, DeathmatchPanelView)
-    assert "Deathmatch" in (embed.title or "")
+    assert "Duels" in (embed.title or "")
     buttons = [c for c in view.children if isinstance(c, discord.ui.Button)]
     assert len(buttons) >= 3, (
         f"Expected at least Fight Bot / Challenge Player / Rules "

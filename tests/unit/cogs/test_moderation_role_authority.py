@@ -44,11 +44,10 @@ def _predicate(capability: str, perm_attr: str):
 
 @pytest.mark.asyncio
 async def test_permission_path_admits(monkeypatch):
-    import cogs.moderation_cog as cog_mod
 
     # can_execute_ctx must NOT even be consulted when the perm is present.
     spy = AsyncMock(return_value=False)
-    monkeypatch.setattr(cog_mod, "can_execute_ctx", spy)
+    monkeypatch.setattr("core.runtime.ui_permissions.can_execute_ctx", spy)
 
     predicate = _predicate("moderation.ban.apply", "ban_members")
     assert await predicate(_ctx(ban_members=True)) is True
@@ -57,9 +56,8 @@ async def test_permission_path_admits(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_capability_path_admits_without_permission(monkeypatch):
-    import cogs.moderation_cog as cog_mod
 
-    monkeypatch.setattr(cog_mod, "can_execute_ctx", AsyncMock(return_value=True))
+    monkeypatch.setattr("core.runtime.ui_permissions.can_execute_ctx", AsyncMock(return_value=True))
 
     predicate = _predicate("moderation.ban.apply", "ban_members")
     # No ban_members permission, but the capability (role grant) allows it.
@@ -68,9 +66,8 @@ async def test_capability_path_admits_without_permission(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_neither_path_raises_missing_permissions(monkeypatch):
-    import cogs.moderation_cog as cog_mod
 
-    monkeypatch.setattr(cog_mod, "can_execute_ctx", AsyncMock(return_value=False))
+    monkeypatch.setattr("core.runtime.ui_permissions.can_execute_ctx", AsyncMock(return_value=False))
 
     predicate = _predicate("moderation.ban.apply", "ban_members")
     with pytest.raises(commands.MissingPermissions):
@@ -79,9 +76,8 @@ async def test_neither_path_raises_missing_permissions(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_outside_guild_raises_no_private_message(monkeypatch):
-    import cogs.moderation_cog as cog_mod
 
-    monkeypatch.setattr(cog_mod, "can_execute_ctx", AsyncMock(return_value=True))
+    monkeypatch.setattr("core.runtime.ui_permissions.can_execute_ctx", AsyncMock(return_value=True))
 
     predicate = _predicate("moderation.ban.apply", "ban_members")
     with pytest.raises(commands.NoPrivateMessage):

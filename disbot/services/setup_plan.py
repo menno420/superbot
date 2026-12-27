@@ -181,7 +181,6 @@ def _best_match_for_rule(
     name: str,
     rule: _Rule,
     target_id: int,
-    target_label: str,
 ) -> SetupRecommendation | None:
     """Return the highest-confidence recommendation across a rule's tokens.
 
@@ -198,8 +197,12 @@ def _best_match_for_rule(
             best = (confidence, token)
     if best is None:
         return None
-    confidence, token = best
-    reason = f"{target_label} `{name}` matches token `{token}` ({confidence})"
+    confidence, _ = best
+    reason = (
+        f"It is called #{name}."
+        if confidence == "high"
+        else f"The name #{name} sounds like it."
+    )
     return SetupRecommendation(
         subsystem=rule.subsystem,
         binding_name=rule.binding_name,
@@ -294,7 +297,6 @@ class DeterministicAdvisor:
                     name=channel.name,
                     rule=rule,
                     target_id=channel.id,
-                    target_label="channel name",
                 )
                 if rec is None:
                     continue

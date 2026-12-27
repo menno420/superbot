@@ -215,7 +215,7 @@ class _GameSelect(discord.ui.Select):
     _GAMES = [
         ("mining", "Mining", "⛏️"),
         ("rps", "Rock-Paper-Scissors", "✊"),
-        ("deathmatch", "Deathmatch", "⚔️"),
+        ("deathmatch", "Duels", "⚔️"),
         ("counting", "Counting", "🔢"),
     ]
 

@@ -128,6 +128,24 @@ class Reader:
             str(feature)
         ):
             return False
+        from types import SimpleNamespace
+
+        from core.runtime.command_descriptions import moderation_gate
+        from core.runtime.ui_permissions import has_moderation_access
+
+        if gate := moderation_gate(command):
+            source = SimpleNamespace(
+                guild=self.member.guild, author=self.member, channel=self.channel
+            )
+            try:
+                allowed = await has_moderation_access(source, *gate)
+            except Exception:
+                logging.getLogger(__name__).debug(
+                    "Guide access unavailable", exc_info=True
+                )
+                return False
+            if not allowed:
+                return False
         asked, other = permissions_asked(command)
         top = getattr(command, "root_parent", None) or command
         shown_to = getattr(top, "default_permissions", None)

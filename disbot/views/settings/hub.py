@@ -73,7 +73,7 @@ def _build_header_embed() -> discord.Embed:
     settings_total = len(registry.entries) if registry is not None else 0
 
     embed = discord.Embed(
-        title="⚙️ Settings Manager",
+        title="⚙️ Settings",
         description=(
             "**Know what you want?** Press **🔎 Find something** and say it in "
             "your own words, like “block a word”.\n"

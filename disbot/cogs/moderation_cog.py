@@ -9,7 +9,7 @@ from discord.ext import commands
 
 from core.runtime import panel_manager
 from core.runtime.permission_checks import member_has_perms_or_owner
-from core.runtime.ui_permissions import can_execute, can_execute_ctx
+from core.runtime.ui_permissions import can_execute, has_moderation_access
 from services import moderation_config, moderation_service
 from services.moderation_helpers import (
     _build_mod_panel_embed,
@@ -48,13 +48,11 @@ def _require_mod(capability: str, perm_attr: str):
     async def predicate(ctx: commands.Context) -> bool:
         if ctx.guild is None:
             raise commands.NoPrivateMessage()
-        perms = getattr(ctx.author, "guild_permissions", None)
-        if perms is not None and getattr(perms, perm_attr, False):
-            return True
-        if await can_execute_ctx(ctx, capability):
+        if await has_moderation_access(ctx, capability, perm_attr):
             return True
         raise commands.MissingPermissions([perm_attr])
 
+    predicate.moderation_gate = (capability, perm_attr)  # type: ignore[attr-defined]
     return commands.check(predicate)
 
 

@@ -201,6 +201,32 @@ def _checks_of(cmd: object) -> list[object]:
     return found
 
 
+def moderation_gate(cmd: object) -> tuple[str, str] | None:
+    """Only an isolated declared moderation guard is safe to project."""
+    checks = _checks_of(cmd)
+    if len(checks) != 1:
+        return None
+    gate = getattr(checks[0], "moderation_gate", None)
+    if (
+        isinstance(gate, tuple)
+        and len(gate) == 2
+        and all(isinstance(s, str) for s in gate)
+    ):
+        return gate[0], gate[1]
+    return None
+
+
+def declared_permissions(cmd: object) -> tuple[str, ...]:
+    """Native permissions for explanation. Alternatives still apply at runtime."""
+    gate = moderation_gate(cmd)
+    if gate:
+        return (gate[1],)
+    asked, _ = permissions_asked(cmd)
+    return tuple(
+        sorted({name for group in asked for name, value in group.items() if value})
+    )
+
+
 def tier_of_command(cmd: object, feature_tier: str) -> str:
     """Who may use ``cmd``: ``feature_tier``, or higher when its checks ask for it."""
     asked = [_tier_a_check_asks(check) for check in _checks_of(cmd)]
@@ -240,7 +266,7 @@ def _describe_prefix(
         signature=signature,
         subsystem=ledger_entry.subsystem if ledger_entry is not None else None,
         visibility_tier=_tier_of(cmd, ledger_entry),
-        requires_perms=(),
+        requires_perms=declared_permissions(cmd),
     )
 
 
@@ -261,7 +287,7 @@ def _describe_slash(
         signature=signature,
         subsystem=ledger_entry.subsystem if ledger_entry is not None else None,
         visibility_tier=_tier_of(cmd, ledger_entry),
-        requires_perms=(),
+        requires_perms=declared_permissions(cmd),
     )
 
 

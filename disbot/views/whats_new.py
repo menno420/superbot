@@ -50,13 +50,17 @@ class WhatsNewView(BaseView):
                 description="I cannot show the news right now. Try again later.",
                 color=State.UNKNOWN.color,
             )
-        embed = service.news_embed(items, title="What's new in SuperBot")
+        embed = service.news_embed(
+            items, title="What's new in SuperBot", limit=service.ON_A_PAGE
+        )
         for number, item in enumerate(items):
             field = embed.fields[number]
+            features = service.about(item)
+            line = service.when(item.date) + (f" · {features}" if features else "")
             embed.set_field_at(
                 number,
                 name=field.name,
-                value=f"-# {service.when(item.date)}\n{field.value}",
+                value=f"-# {service.short(line, 80)}\n{field.value}",
                 inline=False,
             )
         embed.set_footer(text=f"Page {self.page + 1} of {self.pages}")

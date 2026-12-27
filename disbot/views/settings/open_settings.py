@@ -88,7 +88,7 @@ class OpenSettingsPageButton(discord.ui.Button):
             return
         if not await settings_manager_enabled(interaction.guild.id):
             await interaction.response.send_message(
-                "⚙️ The Settings Manager is turned off for this server.",
+                "⚙️ Settings are switched off for this server.",
                 ephemeral=True,
             )
             return

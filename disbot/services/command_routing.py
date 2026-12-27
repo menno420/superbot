@@ -31,6 +31,7 @@ import discord
 
 from services.audit_events import emit_audit_action
 from utils.db import command_routing as db
+from utils.feature_cards import feature_name
 from utils.guild_config_accessors import TypedAccessor
 from utils.subsystem_registry import (
     COMMAND_TO_SUBSYSTEM,
@@ -356,8 +357,7 @@ async def feature_refusal(
     )
     if off is None:
         return None
-    meta = SUBSYSTEMS.get(off.feature) or SUBSYSTEMS[feature]
-    label = meta["display_name"]
+    label = feature_name(off.feature if off.feature in SUBSYSTEMS else feature)
     open_in = [
         place
         for place in (

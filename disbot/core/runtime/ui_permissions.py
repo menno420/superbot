@@ -49,6 +49,16 @@ async def can_execute(interaction: discord.Interaction, capability: str) -> bool
     return result.allowed
 
 
+async def has_moderation_access(ctx, capability: str, permission: str) -> bool:
+    """Shared prefix gate. The capability is an alternative to the native grant."""
+    if ctx.guild is None:
+        return False
+    perms = getattr(ctx.author, "guild_permissions", None)
+    if getattr(perms, permission, False):
+        return True
+    return await can_execute_ctx(ctx, capability)
+
+
 async def can_execute_ctx(ctx, capability: str) -> bool:
     """Return True if the prefix-command invoker may execute *capability*.
 

@@ -165,4 +165,4 @@ def test_review_embed_marks_create_recs():
     )
     embed = build_ai_review_embed(SetupPlanDraft(recommendations=(rec,)))
     body = " ".join(f.value or "" for f in embed.fields)
-    assert "➕ create" in body
+    assert "new channel **#mod-logs**" in body

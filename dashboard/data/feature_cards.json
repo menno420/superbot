@@ -1,0 +1,341 @@
+{
+  "_about": "Made by scripts/export_dashboard_data.py from feature_cards.json.",
+  "cards": {
+    "welcome": {
+      "name": "Welcome",
+      "emoji": "👋",
+      "section": "server",
+      "stage": "unsigned",
+      "words": "greet hello new members goodbye first role welkom begroeten nieuwe leden"
+    },
+    "moderation": {
+      "name": "Moderation",
+      "emoji": "🔨",
+      "section": "server",
+      "stage": "unsigned",
+      "words": "warn timeout kick ban mute rules waarschuwen verbannen straf regels"
+    },
+    "automod": {
+      "name": "Automatic filters",
+      "emoji": "🛡️",
+      "section": "server",
+      "stage": "unsigned",
+      "words": "automod spam invite links capitals mass pings filter reclame blokkeren"
+    },
+    "cleanup": {
+      "name": "Cleanup",
+      "emoji": "🧹",
+      "section": "server",
+      "stage": "unsigned",
+      "words": "blocked words delete old commands purge opruimen woorden verbieden"
+    },
+    "logging": {
+      "name": "Server log",
+      "emoji": "📝",
+      "section": "server",
+      "stage": "unsigned",
+      "words": "server logging log of what happens deleted edited history record logboek geschiedenis"
+    },
+    "ticket": {
+      "name": "Tickets",
+      "emoji": "🎫",
+      "section": "server",
+      "stage": "unsigned",
+      "words": "support tickets help desk private question hulp vraag"
+    },
+    "proof_channel": {
+      "name": "Giveaways",
+      "emoji": "🎉",
+      "section": "server",
+      "stage": "unsigned",
+      "words": "giveaways and prizes raffle win winner proof weggeven prijs winnaar"
+    },
+    "role": {
+      "name": "Roles",
+      "emoji": "🎭",
+      "section": "server",
+      "stage": "unsigned",
+      "words": "automatic role menu level time reaction rollen"
+    },
+    "channel": {
+      "name": "Channels",
+      "emoji": "📐",
+      "section": "server",
+      "stage": "unsigned",
+      "words": "kanalen kanaal"
+    },
+    "settings": {
+      "name": "Settings",
+      "emoji": "⚙️",
+      "section": "server",
+      "stage": "unsigned",
+      "words": "settings manager options change configure instellingen wijzigen"
+    },
+    "security": {
+      "name": "Raid protection",
+      "emoji": "🚨",
+      "section": "server",
+      "stage": "trial",
+      "words": "server security protection against raids attack new young accounts aanval beveiliging"
+    },
+    "image_moderation": {
+      "name": "Picture filter",
+      "emoji": "🖼️",
+      "section": "server",
+      "stage": "trial",
+      "words": "image moderation nsfw photos block plaatjes fotos blokkeren"
+    },
+    "server_management": {
+      "name": "Server management",
+      "emoji": "🧭",
+      "section": "server",
+      "stage": null,
+      "words": "menu moderation channels roles setup beheer"
+    },
+    "admin": {
+      "name": "Administration",
+      "emoji": "⚙️",
+      "section": "server",
+      "stage": null,
+      "words": "modules stats beheer"
+    },
+    "diagnostic": {
+      "name": "Diagnostics",
+      "emoji": "🩺",
+      "section": "server",
+      "stage": null,
+      "words": "health latency errors"
+    },
+    "ux_lab": {
+      "name": "UX Lab",
+      "emoji": "🧪",
+      "section": "server",
+      "stage": null,
+      "words": "screen examples"
+    },
+    "xp": {
+      "name": "Levels",
+      "emoji": "⭐",
+      "section": "members",
+      "stage": "unsigned",
+      "words": "xp levels experience points rank ervaring niveau rang"
+    },
+    "leaderboard": {
+      "name": "Leaderboards",
+      "emoji": "🏆",
+      "section": "members",
+      "stage": "unsigned",
+      "words": "ranking top scores podium ranglijst beste"
+    },
+    "economy": {
+      "name": "Economy",
+      "emoji": "💰",
+      "section": "members",
+      "stage": "unsigned",
+      "words": "coins money work shop pay munten geld winkel"
+    },
+    "inventory": {
+      "name": "Inventory",
+      "emoji": "🎒",
+      "section": "members",
+      "stage": "unsigned",
+      "words": "items bag own craft spullen tas"
+    },
+    "treasury": {
+      "name": "Treasury",
+      "emoji": "🏛️",
+      "section": "members",
+      "stage": "unsigned",
+      "words": "shared pot coins contribute schatkist gezamenlijke pot"
+    },
+    "event_signup": {
+      "name": "Event sign-ups",
+      "emoji": "📋",
+      "section": "members",
+      "stage": "unsigned",
+      "words": "attend aanmelden evenement"
+    },
+    "help": {
+      "name": "Help",
+      "emoji": "📚",
+      "section": "members",
+      "stage": "unsigned",
+      "words": "find command search zoeken hulp"
+    },
+    "utility": {
+      "name": "Utility",
+      "emoji": "🔧",
+      "section": "members",
+      "stage": "unsigned",
+      "words": "polls reminders server info news portraits profile herinnering peiling nieuws portret"
+    },
+    "general": {
+      "name": "Fun",
+      "emoji": "🎲",
+      "section": "members",
+      "stage": "unsigned",
+      "words": "trivia jokes quotes dice facts grappen feitjes dobbelsteen"
+    },
+    "four_twenty": {
+      "name": "420",
+      "emoji": "🍃",
+      "section": "members",
+      "stage": "unsigned",
+      "words": "joke wisdom number facts grap"
+    },
+    "uwulock": {
+      "name": "Speech styles",
+      "emoji": "🗣️",
+      "section": "members",
+      "stage": "unsigned",
+      "words": "pirate gangster uwu funny talk piraat praten"
+    },
+    "swearjar": {
+      "name": "Swear jar",
+      "emoji": "🫙",
+      "section": "members",
+      "stage": "unsigned",
+      "words": "vloeken schelden pot"
+    },
+    "counters": {
+      "name": "Member counts",
+      "emoji": "🔢",
+      "section": "members",
+      "stage": "trial",
+      "words": "server counters how many members channel list hoeveel leden aantal"
+    },
+    "karma": {
+      "name": "Thank-you points",
+      "emoji": "✨",
+      "section": "members",
+      "stage": "trial",
+      "words": "karma thanks rep reputation helpful bedankt dank reputatie"
+    },
+    "community_spotlight": {
+      "name": "Community Spotlight",
+      "emoji": "🌟",
+      "section": "members",
+      "stage": "trial",
+      "words": "active leaders level-ups most played actief in de kijker"
+    },
+    "community": {
+      "name": "Community",
+      "emoji": "🌱",
+      "section": "members",
+      "stage": null,
+      "words": "menu levels roles starboard gemeenschap"
+    },
+    "mining": {
+      "name": "Mining",
+      "emoji": "⛏️",
+      "section": "games",
+      "stage": "unsigned",
+      "words": "dig ore gear craft mijn graven erts"
+    },
+    "fishing": {
+      "name": "Fishing",
+      "emoji": "🎣",
+      "section": "games",
+      "stage": "unsigned",
+      "words": "cast line catch vissen hengel vangst"
+    },
+    "farm": {
+      "name": "Chicken farm",
+      "emoji": "🐔",
+      "section": "games",
+      "stage": "unsigned",
+      "words": "hens eggs coop idle kippen eieren boerderij"
+    },
+    "blackjack": {
+      "name": "Blackjack",
+      "emoji": "🃏",
+      "section": "games",
+      "stage": "unsigned",
+      "words": "cards 21 bet kaarten inzetten eenentwintig"
+    },
+    "rps_tournament": {
+      "name": "Rock Paper Scissors",
+      "emoji": "✂️",
+      "section": "games",
+      "stage": "unsigned",
+      "words": "tournament steen papier schaar toernooi"
+    },
+    "deathmatch": {
+      "name": "Duels",
+      "emoji": "⚔️",
+      "section": "games",
+      "stage": "unsigned",
+      "words": "deathmatch fight battle 1v1 duel vechten gevecht"
+    },
+    "quiz": {
+      "name": "Quiz",
+      "emoji": "🧠",
+      "section": "games",
+      "stage": "unsigned",
+      "words": "trivia questions vragen kennis"
+    },
+    "counting": {
+      "name": "Counting",
+      "emoji": "🔢",
+      "section": "games",
+      "stage": "unsigned",
+      "words": "count numbers puzzles tellen getallen"
+    },
+    "chain": {
+      "name": "Word chain",
+      "emoji": "🔗",
+      "section": "games",
+      "stage": "unsigned",
+      "words": "one word chain woordketting woord"
+    },
+    "btd6": {
+      "name": "Bloons TD 6",
+      "emoji": "🐵",
+      "section": "games",
+      "stage": "unsigned",
+      "words": "btd6 assistant bloons tower defense towers heroes rounds apen ballonnen torens"
+    },
+    "adventure": {
+      "name": "Adventures",
+      "emoji": "🏰",
+      "section": "games",
+      "stage": "trial",
+      "words": "story rpg dungeon dice play together avontuur verhaal samen"
+    },
+    "casino": {
+      "name": "Poker",
+      "emoji": "♠️",
+      "section": "games",
+      "stage": "trial",
+      "words": "card games casino texas holdem table kaarten pokeren"
+    },
+    "creature": {
+      "name": "Creatures",
+      "emoji": "🐾",
+      "section": "games",
+      "stage": "trial",
+      "words": "catch battle collection wezens vangen verzamelen"
+    },
+    "project_moon": {
+      "name": "Limbus Company",
+      "emoji": "🌑",
+      "section": "games",
+      "stage": "trial",
+      "words": "project moon sinners sins ego status"
+    },
+    "games": {
+      "name": "Games",
+      "emoji": "🎮",
+      "section": "games",
+      "stage": null,
+      "words": "menu play spelletjes spelen"
+    },
+    "ai": {
+      "name": "AI answers",
+      "emoji": "🤖",
+      "section": "ai",
+      "stage": "unsigned",
+      "words": "ai platform chatgpt chat bot reply artificial intelligence kunstmatige intelligentie praten antwoord"
+    }
+  }
+}

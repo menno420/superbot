@@ -726,7 +726,7 @@ class ResourceProvisioningPipeline:
         from services.setup_capabilities import Action, assess
 
         if not target_name or kind not in {"role", "channel", "category"}:
-            return "This resource cannot be created here. Choose an existing resource."
+            return "SuperBot can't make this here. Choose one you already have."
         if (
             request.category_id is not None
             and self._resolve_existing(guild, "category", request.category_id) is None
@@ -744,7 +744,8 @@ class ResourceProvisioningPipeline:
             return None
         missing = ", ".join(p.replace("_", " ").title() for p in check.missing)
         return (
-            f"Missing {missing}. Choose an existing resource instead."
+            f"SuperBot is not allowed to make a {kind} here (it needs {missing}). "
+            f"Choose a {kind} you already have, or give it that permission."
             if missing
             else check.reason
         )

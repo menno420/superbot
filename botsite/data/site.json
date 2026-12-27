@@ -1,22 +1,22 @@
 {
   "meta": {
-    "generated_at": "2026-12-26T19:58:12Z",
+    "generated_at": "2026-12-27T04:11:06Z",
     "build": {
-      "commit": "71ee38cf",
-      "subject": "Merge main into setup work",
-      "committed_at": "2026-12-26T19:58:12Z"
+      "commit": "39ddd80c",
+      "subject": "Administrators keep every command the AI could name; use the shared member lookup",
+      "committed_at": "2026-12-27T04:11:06Z"
     }
   },
   "counts": {
-    "commands": 551,
+    "commands": 552,
     "features": 48,
     "games": 12
   },
   "catalogue": [
     {
       "key": "ai",
-      "display_name": "AI Platform",
-      "description": "Turn AI replies on or off for this server and see which provider answers and whether it is working.",
+      "display_name": "AI answers",
+      "description": "Optional AI answers: choose where the bot may answer, and check that it works.",
       "emoji": "🤖",
       "category": "admin",
       "tags": [
@@ -25,285 +25,25 @@
         "diagnostics",
         "providers"
       ],
-      "badges": [
-        "admin"
-      ],
-      "is_game": false
-    },
-    {
-      "key": "admin",
-      "display_name": "Administration",
-      "description": "Bot modules, server stats, diagnostics",
-      "emoji": "⚙️",
-      "category": "admin",
-      "tags": [
-        "admin",
-        "cogs",
-        "management",
-        "diagnostics"
+      "section": "ai",
+      "stage": "",
+      "why_trial": "",
+      "words": "ai platform chatgpt chat bot reply artificial intelligence kunstmatige intelligentie praten antwoord",
+      "parts": [
+        {
+          "name": "AI advice during setup",
+          "stage": "trial"
+        }
       ],
       "badges": [
         "admin"
-      ],
-      "is_game": false
-    },
-    {
-      "key": "diagnostic",
-      "display_name": "Diagnostics",
-      "description": "Bot health, latency, and system diagnostics",
-      "emoji": "🩺",
-      "category": "admin",
-      "tags": [
-        "diagnostics",
-        "health",
-        "latency",
-        "debug"
-      ],
-      "badges": [
-        "admin"
-      ],
-      "is_game": false
-    },
-    {
-      "key": "logging",
-      "display_name": "Server Logging",
-      "description": "Where SuperBot posts moderation, cleanup and server-event logs. Keep these channels staff-only.",
-      "emoji": "📝",
-      "category": "admin",
-      "tags": [
-        "logging",
-        "audit",
-        "moderation",
-        "cleanup"
-      ],
-      "badges": [
-        "admin"
-      ],
-      "is_game": false
-    },
-    {
-      "key": "server_management",
-      "display_name": "Server Management",
-      "description": "Unified hub for moderation, channels, roles, cleanup, setup",
-      "emoji": "🧭",
-      "category": "admin",
-      "tags": [
-        "admin",
-        "hub",
-        "navigation",
-        "operations"
-      ],
-      "badges": [
-        "admin"
-      ],
-      "is_game": false
-    },
-    {
-      "key": "settings",
-      "display_name": "Settings Manager",
-      "description": "Change any setting, channel or role SuperBot uses, and see who changed what",
-      "emoji": "⚙️",
-      "category": "admin",
-      "tags": [
-        "settings",
-        "configuration",
-        "audit",
-        "platform"
-      ],
-      "badges": [
-        "admin"
-      ],
-      "is_game": false
-    },
-    {
-      "key": "ux_lab",
-      "display_name": "UX Lab",
-      "description": "Interface gallery — browse UI patterns, all fake & safe",
-      "emoji": "🧪",
-      "category": "admin",
-      "tags": [
-        "admin",
-        "design",
-        "gallery",
-        "patterns"
-      ],
-      "badges": [
-        "admin"
-      ],
-      "is_game": false
-    },
-    {
-      "key": "community",
-      "display_name": "Community",
-      "description": "Starboard, progression, roles and community activities",
-      "emoji": "🌱",
-      "category": "community",
-      "tags": [
-        "community",
-        "hub",
-        "progression"
-      ],
-      "badges": [
-        "community"
-      ],
-      "is_game": false
-    },
-    {
-      "key": "community_spotlight",
-      "display_name": "Community Spotlight",
-      "description": "Live server activity dashboard — leaders, level-ups, game stats",
-      "emoji": "🌟",
-      "category": "community",
-      "tags": [
-        "spotlight",
-        "activity",
-        "leaderboard",
-        "community"
-      ],
-      "badges": [
-        "community"
-      ],
-      "is_game": false
-    },
-    {
-      "key": "event_signup",
-      "display_name": "Event sign-ups",
-      "description": "Ask who joins an event, with a live count per answer",
-      "emoji": "📋",
-      "category": "community",
-      "tags": [
-        "event",
-        "signup",
-        "rsvp",
-        "attendance",
-        "bloons"
-      ],
-      "badges": [
-        "community"
-      ],
-      "is_game": false
-    },
-    {
-      "key": "counters",
-      "display_name": "Server Counters",
-      "description": "Live member-count channels (total · humans · bots)",
-      "emoji": "📊",
-      "category": "community",
-      "tags": [
-        "counters",
-        "stats",
-        "members",
-        "community"
-      ],
-      "badges": [
-        "community"
-      ],
-      "is_game": false
-    },
-    {
-      "key": "ticket",
-      "display_name": "Support Tickets",
-      "description": "Private support tickets — open by command, panel, or the AI",
-      "emoji": "🎫",
-      "category": "community",
-      "tags": [
-        "tickets",
-        "support",
-        "help",
-        "staff"
-      ],
-      "badges": [
-        "community"
-      ],
-      "is_game": false
-    },
-    {
-      "key": "welcome",
-      "display_name": "Welcome",
-      "description": "Member greetings, farewells, and an optional entry role",
-      "emoji": "👋",
-      "category": "community",
-      "tags": [
-        "welcome",
-        "greeting",
-        "onboarding",
-        "community"
-      ],
-      "badges": [
-        "community"
-      ],
-      "is_game": false
-    },
-    {
-      "key": "economy",
-      "display_name": "Economy",
-      "description": "Daily coins, work, shop, balance",
-      "emoji": "💰",
-      "category": "economy",
-      "tags": [
-        "economy",
-        "currency",
-        "coins",
-        "progression"
-      ],
-      "badges": [
-        "economy"
-      ],
-      "is_game": false
-    },
-    {
-      "key": "inventory",
-      "display_name": "Inventory",
-      "description": "Item management and crafting",
-      "emoji": "🎒",
-      "category": "economy",
-      "tags": [
-        "inventory",
-        "items",
-        "crafting"
-      ],
-      "badges": [
-        "economy"
-      ],
-      "is_game": false
-    },
-    {
-      "key": "mining",
-      "display_name": "Mining",
-      "description": "Mining minigame and resource collection",
-      "emoji": "⛏️",
-      "category": "economy",
-      "tags": [
-        "mining",
-        "resources",
-        "minigame"
-      ],
-      "badges": [
-        "economy"
-      ],
-      "is_game": true
-    },
-    {
-      "key": "treasury",
-      "display_name": "Treasury",
-      "description": "Server-owned coin pool — contribute coins; managers disburse",
-      "emoji": "🏛️",
-      "category": "economy",
-      "tags": [
-        "treasury",
-        "economy",
-        "coins",
-        "governance"
-      ],
-      "badges": [
-        "economy"
       ],
       "is_game": false
     },
     {
       "key": "adventure",
       "display_name": "Adventures",
-      "description": "Stories to play together: choices, dice, fights and endings",
+      "description": "Stories to play together: choices, dice, fights and endings.",
       "emoji": "🏰",
       "category": "games",
       "tags": [
@@ -315,6 +55,37 @@
         "coop",
         "dungeon"
       ],
+      "section": "games",
+      "stage": "trial",
+      "why_trial": "It has not been played with three or four people yet.",
+      "words": "story rpg dungeon dice play together avontuur verhaal samen",
+      "parts": [
+        {
+          "name": "AI storyteller",
+          "stage": "trial"
+        }
+      ],
+      "badges": [
+        "games"
+      ],
+      "is_game": true
+    },
+    {
+      "key": "blackjack",
+      "display_name": "Blackjack",
+      "description": "Beat the bot or another member to 21, for coins.",
+      "emoji": "🃏",
+      "category": "games",
+      "tags": [
+        "games",
+        "blackjack",
+        "cards"
+      ],
+      "section": "games",
+      "stage": "",
+      "why_trial": "",
+      "words": "cards 21 bet kaarten inzetten eenentwintig",
+      "parts": [],
       "badges": [
         "games"
       ],
@@ -322,8 +93,8 @@
     },
     {
       "key": "btd6",
-      "display_name": "BTD6 Assistant",
-      "description": "Deterministic Bloons Tower Defense 6 assistant — tower/hero/map lookups, round threat summaries, and CHIMPS-mode guidance. Built on validated fixtures; consumes the AI gateway only when explicitly enabled (Module 5).",
+      "display_name": "Bloons TD 6",
+      "description": "Ask about towers, heroes, rounds, paragons and live events, or look at your own stats.",
       "emoji": "🐵",
       "category": "games",
       "tags": [
@@ -332,49 +103,20 @@
         "bloons",
         "tower defense"
       ],
+      "section": "games",
+      "stage": "",
+      "why_trial": "",
+      "words": "btd6 assistant bloons tower defense towers heroes rounds apen ballonnen torens",
+      "parts": [],
       "badges": [
         "games"
       ],
       "is_game": false
     },
     {
-      "key": "blackjack",
-      "display_name": "Blackjack",
-      "description": "Blackjack card game",
-      "emoji": "🃏",
-      "category": "games",
-      "tags": [
-        "games",
-        "blackjack",
-        "cards"
-      ],
-      "badges": [
-        "games"
-      ],
-      "is_game": true
-    },
-    {
-      "key": "casino",
-      "display_name": "Card games",
-      "description": "Blackjack, and poker with the whole table",
-      "emoji": "🃏",
-      "category": "games",
-      "tags": [
-        "games",
-        "casino",
-        "poker",
-        "cards",
-        "multiplayer"
-      ],
-      "badges": [
-        "games"
-      ],
-      "is_game": true
-    },
-    {
       "key": "farm",
-      "display_name": "Chicken Farm",
-      "description": "Idle egg farm — hens lay eggs over time; collect, sell, grow",
+      "display_name": "Chicken farm",
+      "description": "Hens lay eggs while you are away. Sell them and buy more hens.",
       "emoji": "🐔",
       "category": "games",
       "tags": [
@@ -384,6 +126,11 @@
         "eggs",
         "activities"
       ],
+      "section": "games",
+      "stage": "",
+      "why_trial": "",
+      "words": "hens eggs coop idle kippen eieren boerderij",
+      "parts": [],
       "badges": [
         "games"
       ],
@@ -392,7 +139,7 @@
     {
       "key": "counting",
       "display_name": "Counting",
-      "description": "Collaborative counting game",
+      "description": "Count up together in one channel, from simple counting to number puzzles.",
       "emoji": "🔢",
       "category": "games",
       "tags": [
@@ -400,6 +147,11 @@
         "counting",
         "community"
       ],
+      "section": "games",
+      "stage": "",
+      "why_trial": "",
+      "words": "count numbers puzzles tellen getallen",
+      "parts": [],
       "badges": [
         "games"
       ],
@@ -408,7 +160,7 @@
     {
       "key": "creature",
       "display_name": "Creatures",
-      "description": "Catch original creatures and build your collection dex",
+      "description": "Go looking for creatures, catch them and fill your collection.",
       "emoji": "🐾",
       "category": "games",
       "tags": [
@@ -416,6 +168,11 @@
         "minigame",
         "activities"
       ],
+      "section": "games",
+      "stage": "trial",
+      "why_trial": "A full battle has not been seen in a real server yet.",
+      "words": "catch battle collection wezens vangen verzamelen",
+      "parts": [],
       "badges": [
         "games"
       ],
@@ -423,8 +180,8 @@
     },
     {
       "key": "deathmatch",
-      "display_name": "Deathmatch",
-      "description": "1v1 duel battles",
+      "display_name": "Duels",
+      "description": "Challenge a member and take turns until one of you is out.",
       "emoji": "⚔️",
       "category": "games",
       "tags": [
@@ -433,6 +190,11 @@
         "pvp",
         "deathmatch"
       ],
+      "section": "games",
+      "stage": "",
+      "why_trial": "",
+      "words": "deathmatch fight battle 1v1 duel vechten gevecht",
+      "parts": [],
       "badges": [
         "games"
       ],
@@ -441,7 +203,7 @@
     {
       "key": "fishing",
       "display_name": "Fishing",
-      "description": "Fishing minigame — cast a line, build your collection",
+      "description": "Cast a line, react when it bites, and collect every fish.",
       "emoji": "🎣",
       "category": "games",
       "tags": [
@@ -449,6 +211,11 @@
         "minigame",
         "activities"
       ],
+      "section": "games",
+      "stage": "",
+      "why_trial": "",
+      "words": "cast line catch vissen hengel vangst",
+      "parts": [],
       "badges": [
         "games"
       ],
@@ -457,7 +224,7 @@
     {
       "key": "games",
       "display_name": "Games",
-      "description": "Competitive games and channel activities",
+      "description": "One menu for every game in the server.",
       "emoji": "🎮",
       "category": "games",
       "tags": [
@@ -465,6 +232,11 @@
         "hub",
         "activities"
       ],
+      "section": "games",
+      "stage": "",
+      "why_trial": "",
+      "words": "menu play spelletjes spelen",
+      "parts": [],
       "badges": [
         "games"
       ],
@@ -472,8 +244,8 @@
     },
     {
       "key": "project_moon",
-      "display_name": "Project Moon",
-      "description": "Browsable Limbus Company knowledge — the 12 Sinners, the 7 Sins, status keywords, damage types, and E.G.O grades. Read-only, deterministic reference built on committed structural facts.",
+      "display_name": "Limbus Company",
+      "description": "Look up Sinners, Sins, status effects, damage types and E.G.O grades.",
       "emoji": "🌑",
       "category": "games",
       "tags": [
@@ -482,15 +254,64 @@
         "limbus",
         "reference"
       ],
+      "section": "games",
+      "stage": "trial",
+      "why_trial": "Hardly anybody has used it.",
+      "words": "project moon sinners sins ego status",
+      "parts": [],
       "badges": [
         "games"
       ],
       "is_game": false
     },
     {
+      "key": "mining",
+      "display_name": "Mining",
+      "description": "Walk through a mine, dig for ore and use what you find.",
+      "emoji": "⛏️",
+      "category": "economy",
+      "tags": [
+        "mining",
+        "resources",
+        "minigame"
+      ],
+      "section": "games",
+      "stage": "",
+      "why_trial": "",
+      "words": "dig ore gear craft mijn graven erts",
+      "parts": [],
+      "badges": [
+        "economy"
+      ],
+      "is_game": true
+    },
+    {
+      "key": "casino",
+      "display_name": "Poker",
+      "description": "A Texas Hold'em table in the channel, for several players.",
+      "emoji": "♠️",
+      "category": "games",
+      "tags": [
+        "games",
+        "casino",
+        "poker",
+        "cards",
+        "multiplayer"
+      ],
+      "section": "games",
+      "stage": "trial",
+      "why_trial": "It was rebuilt in December and only played with two people.",
+      "words": "card games casino texas holdem table kaarten pokeren",
+      "parts": [],
+      "badges": [
+        "games"
+      ],
+      "is_game": true
+    },
+    {
       "key": "quiz",
       "display_name": "Quiz",
-      "description": "Quizzes on many topics: alone, as a duel or with everybody",
+      "description": "Trivia, mythology, Bloons and Limbus questions. Play alone, against a member, or with the whole channel.",
       "emoji": "🧠",
       "category": "games",
       "tags": [
@@ -502,6 +323,11 @@
         "limbus",
         "mythology"
       ],
+      "section": "games",
+      "stage": "",
+      "why_trial": "",
+      "words": "trivia questions vragen kennis",
+      "parts": [],
       "badges": [
         "games"
       ],
@@ -510,13 +336,23 @@
     {
       "key": "rps_tournament",
       "display_name": "Rock Paper Scissors",
-      "description": "Rock Paper Scissors: quick play, PvP, bot matches, tournaments",
+      "description": "Against the bot, a member, or the whole server in a tournament.",
       "emoji": "✂️",
       "category": "games",
       "tags": [
         "games",
         "rps",
         "tournament"
+      ],
+      "section": "games",
+      "stage": "",
+      "why_trial": "",
+      "words": "tournament steen papier schaar toernooi",
+      "parts": [
+        {
+          "name": "Tournaments of several rounds",
+          "stage": "trial"
+        }
       ],
       "badges": [
         "games"
@@ -525,8 +361,8 @@
     },
     {
       "key": "chain",
-      "display_name": "Word Chain",
-      "description": "Word-chaining game",
+      "display_name": "Word chain",
+      "description": "A channel where only one word is allowed. Keep the chain going.",
       "emoji": "🔗",
       "category": "games",
       "tags": [
@@ -534,203 +370,20 @@
         "words",
         "chain"
       ],
+      "section": "games",
+      "stage": "",
+      "why_trial": "",
+      "words": "one word chain woordketting woord",
+      "parts": [],
       "badges": [
         "games"
       ],
       "is_game": true
     },
     {
-      "key": "channel",
-      "display_name": "Channels",
-      "description": "Channel and category creation, deletion, and restrictions",
-      "emoji": "📐",
-      "category": "management",
-      "tags": [
-        "channels",
-        "management",
-        "permissions"
-      ],
-      "badges": [
-        "management"
-      ],
-      "is_game": false
-    },
-    {
-      "key": "role",
-      "display_name": "Roles",
-      "description": "Time-based and XP-based automatic role assignment",
-      "emoji": "🎭",
-      "category": "management",
-      "tags": [
-        "roles",
-        "assignment",
-        "automation"
-      ],
-      "badges": [
-        "management"
-      ],
-      "is_game": false
-    },
-    {
-      "key": "automod",
-      "display_name": "Automod",
-      "description": "Spam, invite links, excessive caps, and mass-mention filtering",
-      "emoji": "🛡️",
-      "category": "moderation",
-      "tags": [
-        "automod",
-        "moderation",
-        "safety",
-        "spam",
-        "filter"
-      ],
-      "badges": [
-        "moderation"
-      ],
-      "is_game": false
-    },
-    {
-      "key": "cleanup",
-      "display_name": "Cleanup",
-      "description": "Prohibited words, command deletion, channel hygiene",
-      "emoji": "🧹",
-      "category": "moderation",
-      "tags": [
-        "cleanup",
-        "words",
-        "moderation",
-        "hygiene"
-      ],
-      "badges": [
-        "moderation"
-      ],
-      "is_game": false
-    },
-    {
-      "key": "proof_channel",
-      "display_name": "Giveaways & Prizes",
-      "description": "Proof submission, exclusive access sessions and giveaways",
-      "emoji": "📋",
-      "category": "moderation",
-      "tags": [
-        "proof",
-        "events",
-        "access",
-        "giveaway"
-      ],
-      "badges": [
-        "moderation"
-      ],
-      "is_game": false
-    },
-    {
-      "key": "image_moderation",
-      "display_name": "Image moderation",
-      "description": "Scan uploaded images for sexual, violent, harassment, or hate content",
-      "emoji": "🖼️",
-      "category": "moderation",
-      "tags": [
-        "image",
-        "moderation",
-        "safety",
-        "nsfw",
-        "filter"
-      ],
-      "badges": [
-        "moderation"
-      ],
-      "is_game": false
-    },
-    {
-      "key": "moderation",
-      "display_name": "Moderation",
-      "description": "Warnings, timeouts, bans, mod logs",
-      "emoji": "🔨",
-      "category": "moderation",
-      "tags": [
-        "moderation",
-        "safety",
-        "logs",
-        "warn",
-        "ban"
-      ],
-      "badges": [
-        "moderation"
-      ],
-      "is_game": false
-    },
-    {
-      "key": "security",
-      "display_name": "Server Security",
-      "description": "Raid detection + account-age screening on member join",
-      "emoji": "🛡️",
-      "category": "moderation",
-      "tags": [
-        "security",
-        "raid",
-        "moderation",
-        "safety"
-      ],
-      "badges": [
-        "moderation"
-      ],
-      "is_game": false
-    },
-    {
-      "key": "karma",
-      "display_name": "Karma",
-      "description": "Peer reputation — thank helpful members with !thanks",
-      "emoji": "✨",
-      "category": "progression",
-      "tags": [
-        "karma",
-        "reputation",
-        "thanks",
-        "progression",
-        "leaderboard"
-      ],
-      "badges": [
-        "progression"
-      ],
-      "is_game": false
-    },
-    {
-      "key": "leaderboard",
-      "display_name": "Leaderboard",
-      "description": "Server leaderboards for XP, coins, and games",
-      "emoji": "🏆",
-      "category": "progression",
-      "tags": [
-        "leaderboard",
-        "rankings",
-        "stats"
-      ],
-      "badges": [
-        "progression"
-      ],
-      "is_game": false
-    },
-    {
-      "key": "xp",
-      "display_name": "XP & Levels",
-      "description": "Experience points, levels, and leaderboards",
-      "emoji": "⭐",
-      "category": "progression",
-      "tags": [
-        "xp",
-        "levels",
-        "progression",
-        "leaderboard"
-      ],
-      "badges": [
-        "progression"
-      ],
-      "is_game": false
-    },
-    {
       "key": "four_twenty",
       "display_name": "420",
-      "description": "A leafy little easter-egg panel — wisdom and number trivia",
+      "description": "A small joke page with 420 wisdom and number facts.",
       "emoji": "🍃",
       "category": "utility",
       "tags": [
@@ -738,15 +391,108 @@
         "easter-egg",
         "420"
       ],
+      "section": "members",
+      "stage": "",
+      "why_trial": "",
+      "words": "joke wisdom number facts grap",
+      "parts": [],
       "badges": [
         "utility"
       ],
       "is_game": false
     },
     {
+      "key": "community",
+      "display_name": "Community",
+      "description": "One menu for levels, roles, the starboard and other member activities.",
+      "emoji": "🌱",
+      "category": "community",
+      "tags": [
+        "community",
+        "hub",
+        "progression"
+      ],
+      "section": "members",
+      "stage": "",
+      "why_trial": "",
+      "words": "menu levels roles starboard gemeenschap",
+      "parts": [],
+      "badges": [
+        "community"
+      ],
+      "is_game": false
+    },
+    {
+      "key": "community_spotlight",
+      "display_name": "Community Spotlight",
+      "description": "Shows who is active, who levelled up and who plays the most.",
+      "emoji": "🌟",
+      "category": "community",
+      "tags": [
+        "spotlight",
+        "activity",
+        "leaderboard",
+        "community"
+      ],
+      "section": "members",
+      "stage": "trial",
+      "why_trial": "It has hardly been used, and overlaps with Leaderboards.",
+      "words": "active leaders level-ups most played actief in de kijker",
+      "parts": [],
+      "badges": [
+        "community"
+      ],
+      "is_game": false
+    },
+    {
+      "key": "economy",
+      "display_name": "Economy",
+      "description": "Members earn coins every day or by working, and spend them in the shop.",
+      "emoji": "💰",
+      "category": "economy",
+      "tags": [
+        "economy",
+        "currency",
+        "coins",
+        "progression"
+      ],
+      "section": "members",
+      "stage": "",
+      "why_trial": "",
+      "words": "coins money work shop pay munten geld winkel",
+      "parts": [],
+      "badges": [
+        "economy"
+      ],
+      "is_game": false
+    },
+    {
+      "key": "event_signup",
+      "display_name": "Event sign-ups",
+      "description": "Ask who joins an event. Everyone sees the count for each answer.",
+      "emoji": "📋",
+      "category": "community",
+      "tags": [
+        "event",
+        "signup",
+        "rsvp",
+        "attendance",
+        "bloons"
+      ],
+      "section": "members",
+      "stage": "",
+      "why_trial": "",
+      "words": "attend aanmelden evenement",
+      "parts": [],
+      "badges": [
+        "community"
+      ],
+      "is_game": false
+    },
+    {
       "key": "general",
       "display_name": "Fun",
-      "description": "Facts, jokes, quotes, trivia, dice and 420",
+      "description": "Small extras, such as trivia and information about the bot.",
       "emoji": "🎲",
       "category": "utility",
       "tags": [
@@ -754,6 +500,11 @@
         "info",
         "community"
       ],
+      "section": "members",
+      "stage": "",
+      "why_trial": "",
+      "words": "trivia jokes quotes dice facts grappen feitjes dobbelsteen",
+      "parts": [],
       "badges": [
         "utility"
       ],
@@ -762,7 +513,7 @@
     {
       "key": "help",
       "display_name": "Help",
-      "description": "Interactive help menu and command discovery",
+      "description": "Finds the right command when you say what you want to do.",
       "emoji": "📚",
       "category": "utility",
       "tags": [
@@ -770,15 +521,106 @@
         "commands",
         "discovery"
       ],
+      "section": "members",
+      "stage": "",
+      "why_trial": "",
+      "words": "find command search zoeken hulp",
+      "parts": [],
       "badges": [
         "utility"
       ],
       "is_game": false
     },
     {
+      "key": "inventory",
+      "display_name": "Inventory",
+      "description": "Everything you own in one place. Combine items into new ones.",
+      "emoji": "🎒",
+      "category": "economy",
+      "tags": [
+        "inventory",
+        "items",
+        "crafting"
+      ],
+      "section": "members",
+      "stage": "",
+      "why_trial": "",
+      "words": "items bag own craft spullen tas",
+      "parts": [],
+      "badges": [
+        "economy"
+      ],
+      "is_game": false
+    },
+    {
+      "key": "leaderboard",
+      "display_name": "Leaderboards",
+      "description": "Who is on top in XP, coins and games.",
+      "emoji": "🏆",
+      "category": "progression",
+      "tags": [
+        "leaderboard",
+        "rankings",
+        "stats"
+      ],
+      "section": "members",
+      "stage": "",
+      "why_trial": "",
+      "words": "ranking top scores podium ranglijst beste",
+      "parts": [],
+      "badges": [
+        "progression"
+      ],
+      "is_game": false
+    },
+    {
+      "key": "xp",
+      "display_name": "Levels",
+      "description": "Members earn XP by taking part, and go up in level.",
+      "emoji": "⭐",
+      "category": "progression",
+      "tags": [
+        "xp",
+        "levels",
+        "progression",
+        "leaderboard"
+      ],
+      "section": "members",
+      "stage": "",
+      "why_trial": "",
+      "words": "xp levels experience points rank ervaring niveau rang",
+      "parts": [],
+      "badges": [
+        "progression"
+      ],
+      "is_game": false
+    },
+    {
+      "key": "counters",
+      "display_name": "Member counts",
+      "description": "Shows how many members, people and bots you have, in the channel list.",
+      "emoji": "🔢",
+      "category": "community",
+      "tags": [
+        "counters",
+        "stats",
+        "members",
+        "community"
+      ],
+      "section": "members",
+      "stage": "trial",
+      "why_trial": "It has not been checked in a real server yet.",
+      "words": "server counters how many members channel list hoeveel leden aantal",
+      "parts": [],
+      "badges": [
+        "community"
+      ],
+      "is_game": false
+    },
+    {
       "key": "uwulock",
       "display_name": "Speech styles",
-      "description": "Talk like a pirate, a gangster or in uwu (uwulock)",
+      "description": "Talk like a pirate, a gangster or in uwu.",
       "emoji": "🗣️",
       "category": "utility",
       "tags": [
@@ -790,6 +632,11 @@
         "fun",
         "lock"
       ],
+      "section": "members",
+      "stage": "",
+      "why_trial": "",
+      "words": "pirate gangster uwu funny talk piraat praten",
+      "parts": [],
       "badges": [
         "utility"
       ],
@@ -798,7 +645,7 @@
     {
       "key": "swearjar",
       "display_name": "Swear jar",
-      "description": "Count the server's swearing, per member",
+      "description": "Counts how often members swear.",
       "emoji": "🫙",
       "category": "utility",
       "tags": [
@@ -808,15 +655,65 @@
         "fun",
         "leaderboard"
       ],
+      "section": "members",
+      "stage": "",
+      "why_trial": "",
+      "words": "vloeken schelden pot",
+      "parts": [],
       "badges": [
         "utility"
       ],
       "is_game": false
     },
     {
+      "key": "karma",
+      "display_name": "Thank-you points",
+      "description": "Thank somebody who helped you. Everyone can see the total.",
+      "emoji": "✨",
+      "category": "progression",
+      "tags": [
+        "karma",
+        "reputation",
+        "thanks",
+        "progression",
+        "leaderboard"
+      ],
+      "section": "members",
+      "stage": "trial",
+      "why_trial": "Only a few people have used it.",
+      "words": "karma thanks rep reputation helpful bedankt dank reputatie",
+      "parts": [],
+      "badges": [
+        "progression"
+      ],
+      "is_game": false
+    },
+    {
+      "key": "treasury",
+      "display_name": "Treasury",
+      "description": "A shared pot of coins for the server. Everyone gives, managers hand out.",
+      "emoji": "🏛️",
+      "category": "economy",
+      "tags": [
+        "treasury",
+        "economy",
+        "coins",
+        "governance"
+      ],
+      "section": "members",
+      "stage": "",
+      "why_trial": "",
+      "words": "shared pot coins contribute schatkist gezamenlijke pot",
+      "parts": [],
+      "badges": [
+        "economy"
+      ],
+      "is_game": false
+    },
+    {
       "key": "utility",
       "display_name": "Utility",
-      "description": "General utility commands",
+      "description": "Polls, reminders and information about the server.",
       "emoji": "🔧",
       "category": "utility",
       "tags": [
@@ -824,8 +721,371 @@
         "tools",
         "general"
       ],
+      "section": "members",
+      "stage": "",
+      "why_trial": "",
+      "words": "polls reminders server info news portraits profile herinnering peiling nieuws portret",
+      "parts": [
+        {
+          "name": "Portraits by AI",
+          "stage": "trial"
+        }
+      ],
       "badges": [
         "utility"
+      ],
+      "is_game": false
+    },
+    {
+      "key": "admin",
+      "display_name": "Administration",
+      "description": "For the people who run the bot: its modules and how it is doing.",
+      "emoji": "⚙️",
+      "category": "admin",
+      "tags": [
+        "admin",
+        "cogs",
+        "management",
+        "diagnostics"
+      ],
+      "section": "server",
+      "stage": "",
+      "why_trial": "",
+      "words": "modules stats beheer",
+      "parts": [],
+      "badges": [
+        "admin"
+      ],
+      "is_game": false
+    },
+    {
+      "key": "automod",
+      "display_name": "Automatic filters",
+      "description": "Removes spam, invite links, shouting in capitals and mass pings.",
+      "emoji": "🛡️",
+      "category": "moderation",
+      "tags": [
+        "automod",
+        "moderation",
+        "safety",
+        "spam",
+        "filter"
+      ],
+      "section": "server",
+      "stage": "",
+      "why_trial": "",
+      "words": "automod spam invite links capitals mass pings filter reclame blokkeren",
+      "parts": [],
+      "badges": [
+        "moderation"
+      ],
+      "is_game": false
+    },
+    {
+      "key": "channel",
+      "display_name": "Channels",
+      "description": "Make, copy, lock and delete channels and categories.",
+      "emoji": "📐",
+      "category": "management",
+      "tags": [
+        "channels",
+        "management",
+        "permissions"
+      ],
+      "section": "server",
+      "stage": "",
+      "why_trial": "",
+      "words": "kanalen kanaal",
+      "parts": [],
+      "badges": [
+        "management"
+      ],
+      "is_game": false
+    },
+    {
+      "key": "cleanup",
+      "display_name": "Cleanup",
+      "description": "Blocks words you choose and tidies up old commands and messages.",
+      "emoji": "🧹",
+      "category": "moderation",
+      "tags": [
+        "cleanup",
+        "words",
+        "moderation",
+        "hygiene"
+      ],
+      "section": "server",
+      "stage": "",
+      "why_trial": "",
+      "words": "blocked words delete old commands purge opruimen woorden verbieden",
+      "parts": [],
+      "badges": [
+        "moderation"
+      ],
+      "is_game": false
+    },
+    {
+      "key": "diagnostic",
+      "display_name": "Diagnostics",
+      "description": "For the people who run the bot: health, speed and errors.",
+      "emoji": "🩺",
+      "category": "admin",
+      "tags": [
+        "diagnostics",
+        "health",
+        "latency",
+        "debug"
+      ],
+      "section": "server",
+      "stage": "",
+      "why_trial": "",
+      "words": "health latency errors",
+      "parts": [],
+      "badges": [
+        "admin"
+      ],
+      "is_game": false
+    },
+    {
+      "key": "proof_channel",
+      "display_name": "Giveaways",
+      "description": "Run giveaways, collect proof and give winners a private channel.",
+      "emoji": "🎉",
+      "category": "moderation",
+      "tags": [
+        "proof",
+        "events",
+        "access",
+        "giveaway"
+      ],
+      "section": "server",
+      "stage": "",
+      "why_trial": "",
+      "words": "giveaways and prizes raffle win winner proof weggeven prijs winnaar",
+      "parts": [],
+      "badges": [
+        "moderation"
+      ],
+      "is_game": false
+    },
+    {
+      "key": "moderation",
+      "display_name": "Moderation",
+      "description": "Warnings, timeouts, kicks and bans, with a record for every member.",
+      "emoji": "🔨",
+      "category": "moderation",
+      "tags": [
+        "moderation",
+        "safety",
+        "logs",
+        "warn",
+        "ban"
+      ],
+      "section": "server",
+      "stage": "",
+      "why_trial": "",
+      "words": "warn timeout kick ban mute rules waarschuwen verbannen straf regels",
+      "parts": [],
+      "badges": [
+        "moderation"
+      ],
+      "is_game": false
+    },
+    {
+      "key": "image_moderation",
+      "display_name": "Picture filter",
+      "description": "Checks uploaded pictures for sexual, violent or hateful content.",
+      "emoji": "🖼️",
+      "category": "moderation",
+      "tags": [
+        "image",
+        "moderation",
+        "safety",
+        "nsfw",
+        "filter"
+      ],
+      "section": "server",
+      "stage": "trial",
+      "why_trial": "It has not been tried out in a real server yet.",
+      "words": "image moderation nsfw photos block plaatjes fotos blokkeren",
+      "parts": [],
+      "badges": [
+        "moderation"
+      ],
+      "is_game": false
+    },
+    {
+      "key": "security",
+      "display_name": "Raid protection",
+      "description": "Notices raids and brand-new accounts when people join.",
+      "emoji": "🚨",
+      "category": "moderation",
+      "tags": [
+        "security",
+        "raid",
+        "moderation",
+        "safety"
+      ],
+      "section": "server",
+      "stage": "trial",
+      "why_trial": "It has not been through a real raid yet.",
+      "words": "server security protection against raids attack new young accounts aanval beveiliging",
+      "parts": [],
+      "badges": [
+        "moderation"
+      ],
+      "is_game": false
+    },
+    {
+      "key": "role",
+      "display_name": "Roles",
+      "description": "Gives roles automatically, by level or by time in the server.",
+      "emoji": "🎭",
+      "category": "management",
+      "tags": [
+        "roles",
+        "assignment",
+        "automation"
+      ],
+      "section": "server",
+      "stage": "",
+      "why_trial": "",
+      "words": "automatic role menu level time reaction rollen",
+      "parts": [],
+      "badges": [
+        "management"
+      ],
+      "is_game": false
+    },
+    {
+      "key": "logging",
+      "display_name": "Server log",
+      "description": "Writes down what happens in the server, in a channel for staff.",
+      "emoji": "📝",
+      "category": "admin",
+      "tags": [
+        "logging",
+        "audit",
+        "moderation",
+        "cleanup"
+      ],
+      "section": "server",
+      "stage": "",
+      "why_trial": "",
+      "words": "server logging log of what happens deleted edited history record logboek geschiedenis",
+      "parts": [],
+      "badges": [
+        "admin"
+      ],
+      "is_game": false
+    },
+    {
+      "key": "server_management",
+      "display_name": "Server management",
+      "description": "One menu for moderation, channels, roles, cleaning up and setup.",
+      "emoji": "🧭",
+      "category": "admin",
+      "tags": [
+        "admin",
+        "hub",
+        "navigation",
+        "operations"
+      ],
+      "section": "server",
+      "stage": "",
+      "why_trial": "",
+      "words": "menu moderation channels roles setup beheer",
+      "parts": [],
+      "badges": [
+        "admin"
+      ],
+      "is_game": false
+    },
+    {
+      "key": "settings",
+      "display_name": "Settings",
+      "description": "Change every setting of the bot, and see who changed what.",
+      "emoji": "⚙️",
+      "category": "admin",
+      "tags": [
+        "settings",
+        "configuration",
+        "audit",
+        "platform"
+      ],
+      "section": "server",
+      "stage": "",
+      "why_trial": "",
+      "words": "settings manager options change configure instellingen wijzigen",
+      "parts": [],
+      "badges": [
+        "admin"
+      ],
+      "is_game": false
+    },
+    {
+      "key": "ticket",
+      "display_name": "Tickets",
+      "description": "Members open a private channel with your staff, with a button.",
+      "emoji": "🎫",
+      "category": "community",
+      "tags": [
+        "tickets",
+        "support",
+        "help",
+        "staff"
+      ],
+      "section": "server",
+      "stage": "",
+      "why_trial": "",
+      "words": "support tickets help desk private question hulp vraag",
+      "parts": [],
+      "badges": [
+        "community"
+      ],
+      "is_game": false
+    },
+    {
+      "key": "ux_lab",
+      "display_name": "UX Lab",
+      "description": "For the people who build the bot: examples of screens.",
+      "emoji": "🧪",
+      "category": "admin",
+      "tags": [
+        "admin",
+        "design",
+        "gallery",
+        "patterns"
+      ],
+      "section": "server",
+      "stage": "",
+      "why_trial": "",
+      "words": "screen examples",
+      "parts": [],
+      "badges": [
+        "admin"
+      ],
+      "is_game": false
+    },
+    {
+      "key": "welcome",
+      "display_name": "Welcome",
+      "description": "Greets new members, says goodbye, and can give a first role.",
+      "emoji": "👋",
+      "category": "community",
+      "tags": [
+        "welcome",
+        "greeting",
+        "onboarding",
+        "community"
+      ],
+      "section": "server",
+      "stage": "",
+      "why_trial": "",
+      "words": "greet hello new members goodbye first role welkom begroeten nieuwe leden",
+      "parts": [],
+      "badges": [
+        "community"
       ],
       "is_game": false
     }
@@ -3675,6 +3935,33 @@
       "examples": [],
       "status": "finished",
       "linked_ideas": [],
+      "notes": null
+    },
+    {
+      "name": "startsetup",
+      "parent": "",
+      "type": "prefix",
+      "feature": "welcome",
+      "aliases": [],
+      "category": "community",
+      "cooldown": null,
+      "permissions": "administrator",
+      "text": "Sets up the start for new members: a button, a character and a role that opens the server.",
+      "usage": "Set up the start for new members: a button, a character and a role.",
+      "description": "Open the start's setup page (administrators only).",
+      "use_cases": null,
+      "examples": [],
+      "status": "in-progress",
+      "linked_ideas": [
+        {
+          "title": "Safety & Community — one operator landing",
+          "status": "ideas"
+        },
+        {
+          "title": "Community platform features — welcome, feeds, events, counters (2026-06-12)",
+          "status": "ideas"
+        }
+      ],
       "notes": null
     },
     {
@@ -7162,7 +7449,7 @@
       "category": "games",
       "cooldown": null,
       "permissions": "user",
-      "text": "Explains how a Deathmatch duel works.",
+      "text": "Explains how a duel works.",
       "usage": "Display help information for Deathmatch commands.",
       "description": "Display help information for Deathmatch commands.",
       "use_cases": null,
@@ -16253,7 +16540,7 @@
       "category": "progression",
       "cooldown": null,
       "permissions": "user",
-      "text": "Gives a member a karma point, just like !thanks.",
+      "text": "Gives a member a thank-you point, just like !thanks.",
       "usage": "Give a karma point: ``!karma add @user [reason]``.",
       "description": "Give a karma point: !karma add @user [reason].",
       "use_cases": null,
@@ -16296,7 +16583,7 @@
       "category": "progression",
       "cooldown": null,
       "permissions": "user",
-      "text": "Shows how much karma you or another member has.",
+      "text": "Shows how many thank-you points you or another member has.",
       "usage": "Show a member's karma standing: ``!karma [@user]``.",
       "description": null,
       "use_cases": null,
@@ -16319,7 +16606,7 @@
       "category": "progression",
       "cooldown": null,
       "permissions": "user",
-      "text": "Shows how much karma you or another member has.",
+      "text": "Shows how many thank-you points you or another member has.",
       "usage": "Show your karma (peer reputation) — or another member's.",
       "description": null,
       "use_cases": null,
@@ -16453,7 +16740,7 @@
       "category": "progression",
       "cooldown": null,
       "permissions": "user",
-      "text": "Thanks a helpful member with a karma point.",
+      "text": "Thanks a helpful member with a thank-you point.",
       "usage": "Give a karma point to a helpful member: ``!thanks @user [reason]``.",
       "description": "Give a karma point to a helpful member: !thanks @user [reason].",
       "use_cases": null,
@@ -17547,388 +17834,994 @@
   ],
   "bot_changelog": [
     {
+      "date": "2026-12-27",
+      "title": "The AI only sends you to commands you can use",
+      "kind": "improvement",
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "ai",
+        "moderation",
+        "role"
+      ],
+      "summary": "Ask the AI how to do something, and for moderation, roles and fishing it now checks your own permissions and the channel first. Somebody who may ban but is not an administrator hears about the ban command. Somebody who may not hears that it is for staff.",
+      "points": []
+    },
+    {
+      "date": "2026-12-27",
+      "title": "A start for new members",
+      "kind": "feature",
+      "audience": "staff",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "welcome"
+      ],
+      "summary": "You can welcome newcomers with one button, Begin your adventure. They choose a character, which only they can see, and get a role that opens the channels you picked. Set it up with !startsetup, or from !welcome: a preview shows every change first, and one button puts everything back. It is off until you confirm.",
+      "points": []
+    },
+    {
+      "date": "2026-12-27",
+      "title": "The control panel is open",
+      "kind": "feature",
+      "audience": "staff",
+      "where": [
+        "website"
+      ],
+      "features": [
+        "settings"
+      ],
+      "summary": "You can now log in to the control panel with Discord and change your own server's settings on the website. It shows the servers where you are an administrator. A change on the website shows in Discord right away, and the other way round. SuperBot checks your rights itself with every change, so somebody who is no longer an administrator can't change anything.",
+      "points": []
+    },
+    {
+      "date": "2026-12-26",
+      "title": "News you can filter, and read in full",
+      "kind": "improvement",
+      "audience": "everyone",
+      "where": [
+        "bot",
+        "website"
+      ],
+      "features": [
+        "utility"
+      ],
+      "summary": "What's new is one list for the bot and the website. On the website you can choose which of the two you want to see, news for staff is marked, and every item leads to the feature it is about.",
+      "points": [
+        "Longer news used to stop after the first paragraph, here and in /whatsnew. Now you get all of it.",
+        "The page of a feature shows its latest news."
+      ]
+    },
+    {
+      "date": "2026-12-26",
+      "title": "One name for every feature, and honest about trials",
+      "kind": "improvement",
+      "audience": "everyone",
+      "where": [
+        "bot",
+        "website"
+      ],
+      "features": [
+        "help",
+        "settings"
+      ],
+      "summary": "Every feature now has the same name in Discord, on the website and in the control panel. Karma is called Thank-you points, Deathmatch is Duels, and Automod is Automatic filters. All commands still work, and searching for the old name still finds it. A feature that works but is not proven yet says Trial, and the website tells you why. Nothing was switched on or off.",
+      "points": []
+    },
+    {
       "date": "2026-12-26",
       "title": "Setup tells you what it checked, and what the AI sees",
       "kind": "improvement",
-      "summary": "In the advanced setup, Can this work? now checks every change you prepared: is the channel still there, may SuperBot post in it, can only staff read the log. It says what will not work and what it could not check, and only calls it fine when everything was checked. With /setup-describe you first see exactly what would go to the AI. Channels are only named when you pick them, and hidden channels never are. Suggestions by channel name now find your welcome channel, and leave out channels SuperBot can't use."
+      "audience": "staff",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "settings",
+        "ai"
+      ],
+      "summary": "In the advanced setup, Can this work? now checks every change you prepared: is the channel still there, may SuperBot post in it, can only staff read the log. It says what will not work and what it could not check, and only calls it fine when everything was checked. With /setup-describe you first see exactly what would go to the AI. Channels are only named when you pick them, and hidden channels never are. Suggestions by channel name now find your welcome channel, and leave out channels SuperBot can't use. When it has no suggestion it says so, and what you can do next.",
+      "points": []
     },
     {
       "date": "2026-12-26",
       "title": "A portrait for your card, from level 5",
       "kind": "feature",
-      "summary": "From level 5 the AI can draw a character you made up for your SuperBot card. Press Portrait under your own /profile, describe someone, and only you see it until you use it. No real people and no characters from films or games. It is a trial, works where the server has the AI on, and server admins can switch it off."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "utility"
+      ],
+      "summary": "From level 5 the AI can draw a character you made up for your SuperBot card. Press Portrait under your own /profile, describe someone, and only you see it until you use it. No real people and no characters from films or games. It is a trial, works where the server has the AI on, and server admins can switch it off.",
+      "points": []
     },
     {
       "date": "2026-12-26",
       "title": "My SuperBot is about you",
       "kind": "improvement",
-      "summary": "/myprofile now opens with your level, the adventures you can continue, coins that are ready, your fish and creatures, and your favorites. Your settings are one press further, under My choices. Only you see this page, and what you hide from your menus stays away here too."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "utility"
+      ],
+      "summary": "/myprofile now opens with your level, the adventures you can continue, coins that are ready, your fish and creatures, and your favorites. Your settings are one press further, under My choices. Only you see this page, and what you hide from your menus stays away here too.",
+      "points": []
     },
     {
       "date": "2026-12-26",
       "title": "A guide and handy commands",
       "kind": "feature",
-      "summary": "Type /guide to read how the bot works, one page at a time: levels, coins, games and getting help. It also has a list of handy commands that Help does not show. Staff get a guide of their own, from the first set-up to when something does not work. Asking Help \"how does the bot work\" finds it too."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "help"
+      ],
+      "summary": "Type /guide to read how the bot works, one page at a time: levels, coins, games and getting help. It also has a list of handy commands that Help does not show. Staff get a guide of their own, from the first set-up to when something does not work. Asking Help \"how does the bot work\" finds it too.",
+      "points": []
     },
     {
       "date": "2026-12-26",
       "title": "See what is new in SuperBot",
       "kind": "feature",
-      "summary": "Type /whatsnew to read what changed. Server admins can also have it posted in a channel, for everyone or for staff only."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "utility"
+      ],
+      "summary": "Type /whatsnew to read what changed. Server admins can also have it posted in a channel, for everyone or for staff only.",
+      "points": []
     },
     {
       "date": "2026-12-26",
       "title": "Check your server at a glance",
       "kind": "feature",
-      "summary": "Check my setup is now a card: what you set up, what really works, and in which channels SuperBot can remove spam. It names the first thing to fix and has a button that takes you there."
+      "audience": "staff",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "settings"
+      ],
+      "summary": "Check my setup is now a card: what you set up, what really works, and in which channels SuperBot can remove spam. It names the first thing to fix and has a button that takes you there.",
+      "points": []
     },
     {
       "date": "2026-12-26",
       "title": "See what setup will change before it does",
       "kind": "improvement",
-      "summary": "The advanced setup now shows every change in plain words: how it is now, how it will be and why. Look at them one by one, leave some out, and only then apply."
+      "audience": "staff",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "settings"
+      ],
+      "summary": "The advanced setup now shows every change in plain words: how it is now, how it will be and why. Look at them one by one, leave some out, and only then apply.",
+      "points": []
     },
     {
       "date": "2026-12-26",
       "title": "Setup applies exactly what you checked",
       "kind": "fix",
-      "summary": "A change someone adds while you are checking your setup is no longer lost, and trying again repeats only what failed."
+      "audience": "staff",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "settings"
+      ],
+      "summary": "A change someone adds while you are checking your setup is no longer lost, and trying again repeats only what failed.",
+      "points": []
     },
     {
       "date": "2026-12-25",
       "title": "Plan your posts with /posts",
       "kind": "feature",
-      "summary": "Administrators can prepare messages that SuperBot sends at a time they choose: every day, on chosen days, once on a date, or every few hours. Posts do not go out yet; the page says so until this is switched on for SuperBot."
+      "audience": "staff",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "utility"
+      ],
+      "summary": "Administrators can prepare messages that SuperBot sends at a time they choose: every day, on chosen days, once on a date, or every few hours. Posts do not go out yet; the page says so until this is switched on for SuperBot.",
+      "points": []
     },
     {
       "date": "2026-12-25",
       "title": "Setup, the AI and the control panel stop surprising you",
       "kind": "fix",
-      "summary": "Pressing a setup button twice no longer makes channels or roles twice, and a setup with every question answered now counts as finished."
+      "audience": "staff",
+      "where": [
+        "bot",
+        "website"
+      ],
+      "features": [
+        "settings",
+        "ai",
+        "xp"
+      ],
+      "summary": "Pressing a setup button twice no longer makes channels or roles twice, and a setup with every question answered now counts as finished.",
+      "points": [
+        "A new server gets All steps as the highlighted setup button. Choosing the kind of server only fills in what you never chose: it no longer switches off a filter you had on.",
+        "In Command access, Selected channels needs a channel first, and the menu shows the channels you already chose.",
+        "XP and time rewards only offer roles the bot can give.",
+        "When the AI can't answer, you see a sign under your message: ⚠️ no answer, 🔒 your level is too low, ⏳ too soon. It also says when it can't open a video or file.",
+        "!ai forget really forgets, also when the AI may read older messages. The Behavior page has its menu again.",
+        "On the website you can put changes to the Help menu back, every field says what it takes, and a channel the bot can't write in is listed under \"Needs your attention\"."
+      ]
     },
     {
       "date": "2026-12-25",
       "title": "Bloons: clearer answers, readable leaderboards",
       "kind": "fix",
-      "summary": "Bloons answers no longer end in a block of code-like text, race leaderboards show times and boss leaderboards show tier, cash and time. You can send in and read strategies from the !btd6 menu, rejected strategies are gone from the lists, and every command named on a Bloons screen now works."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "btd6"
+      ],
+      "summary": "Bloons answers no longer end in a block of code-like text, race leaderboards show times and boss leaderboards show tier, cash and time. You can send in and read strategies from the !btd6 menu, rejected strategies are gone from the lists, and every command named on a Bloons screen now works.",
+      "points": []
     },
     {
       "date": "2026-12-25",
       "title": "Moderation, tickets and logs you can trust",
       "kind": "fix",
-      "summary": "A banned word can no longer slip through behind a ! or a command, and adding * as a banned word is refused. The server owner can always moderate, also without a role. SuperBot now only says it deleted, kicked, timed out or slowed something down when that really happened. Pressing twice no longer opens two tickets, long tickets keep their end, and a ticket channel stays when its conversation could not be saved. !logging is written in plain words, has a button to turn logging on, and no longer offers logs that stay empty."
+      "audience": "staff",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "moderation",
+        "cleanup",
+        "ticket",
+        "logging"
+      ],
+      "summary": "A banned word can no longer slip through behind a ! or a command, and adding * as a banned word is refused. The server owner can always moderate, also without a role. SuperBot now only says it deleted, kicked, timed out or slowed something down when that really happened. Pressing twice no longer opens two tickets, long tickets keep their end, and a ticket channel stays when its conversation could not be saved. !logging is written in plain words, has a button to turn logging on, and no longer offers logs that stay empty.",
+      "points": []
     },
     {
       "date": "2026-12-25",
       "title": "Safer bets and a full inventory",
       "kind": "fix",
-      "summary": "Two blackjack or Rock Paper Scissors bets in the same channel can no longer make coins disappear. The inventory opens again when you own every kind of item, the buttons of a finished game leave your next game alone, and the vault shows what an upgrade costs before you press."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "blackjack",
+        "rps_tournament",
+        "inventory"
+      ],
+      "summary": "Two blackjack or Rock Paper Scissors bets in the same channel can no longer make coins disappear. The inventory opens again when you own every kind of item, the buttons of a finished game leave your next game alone, and the vault shows what an upgrade costs before you press.",
+      "points": []
     },
     {
       "date": "2026-12-25",
       "title": "Check your stats anywhere, moderate anywhere",
       "kind": "improvement",
-      "summary": "Slash commands that only you can see, such as /games, /quiz, /economy and /karma, now also work in channels where commands are off. Staff commands work in every channel."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "help"
+      ],
+      "summary": "Slash commands that only you can see, such as /games, /quiz, /economy and /karma, now also work in channels where commands are off. Staff commands work in every channel.",
+      "points": []
     },
     {
       "date": "2026-12-25",
       "title": "Set up your server on the website",
       "kind": "feature",
-      "summary": "The control panel now walks you through welcome, staff, spam and a log, one step at a time. You can also choose there where the log, level-ups and prizes go."
+      "audience": "staff",
+      "where": [
+        "website"
+      ],
+      "features": [
+        "settings",
+        "logging"
+      ],
+      "summary": "The control panel now walks you through welcome, staff, spam and a log, one step at a time. You can also choose there where the log, level-ups and prizes go.",
+      "points": []
     },
     {
       "date": "2026-12-25",
       "title": "Give every channel its own purpose",
       "kind": "feature",
-      "summary": "Server administrators can choose on the website what works in each channel, with ready-made types such as Mine, Arena and Chat only."
+      "audience": "staff",
+      "where": [
+        "website"
+      ],
+      "features": [
+        "channel"
+      ],
+      "summary": "Server administrators can choose on the website what works in each channel, with ready-made types such as Mine, Arena and Chat only.",
+      "points": []
     },
     {
       "date": "2026-12-25",
       "title": "Giveaways with requirements and tickets",
       "kind": "feature",
-      "summary": "Staff can now choose who may enter a giveaway (roles, level, days in the server, a score such as creature battles won) and give loyal members more tickets. Start a giveaway in !giveaway shows a preview first. Members press My chances to see what they still need, how many tickets they have and why. Without changes, everybody has the same chance, as before."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "proof_channel"
+      ],
+      "summary": "Staff can now choose who may enter a giveaway (roles, level, days in the server, a score such as creature battles won) and give loyal members more tickets. Start a giveaway in !giveaway shows a preview first. Members press My chances to see what they still need, how many tickets they have and why. Without changes, everybody has the same chance, as before.",
+      "points": []
     },
     {
       "date": "2026-12-24",
       "title": "The AI tells your adventure",
       "kind": "feature",
-      "summary": "In a server where AI is on, the AI tells every turn of !adventure in its own words. Press Say what you do to type your action, and Invent a story to have a new story written, about anything you like. The dice, the damage and the rules stay the game's own. Staff can turn it off under !settings, Adventures."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "adventure",
+        "ai"
+      ],
+      "summary": "In a server where AI is on, the AI tells every turn of !adventure in its own words. Press Say what you do to type your action, and Invent a story to have a new story written, about anything you like. The dice, the damage and the rules stay the game's own. Staff can turn it off under !settings, Adventures.",
+      "points": []
     },
     {
       "date": "2026-12-24",
       "title": "A new story for mixed teams",
       "kind": "feature",
-      "summary": "The Sleeping Mountain is a second adventure. In some scenes everybody does a different task at the same time, so a team with different heroes gets much further than four of the same. Some enemies heal or have hard scales until you find the right way to hit them. For who has learned many skills there is a new level: Legend."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "adventure"
+      ],
+      "summary": "The Sleeping Mountain is a second adventure. In some scenes everybody does a different task at the same time, so a team with different heroes gets much further than four of the same. Some enemies heal or have hard scales until you find the right way to hit them. For who has learned many skills there is a new level: Legend.",
+      "points": []
     },
     {
       "date": "2026-12-24",
       "title": "Skill trees",
       "kind": "feature",
-      "summary": "There is now a skill tree for each of your six stats, with 36 skills to learn. Every skill helps you in a small game and in fights. Learn twelve new special moves, like Drain, Poison blade and Coin toss, and take three of them into adventures and duels with your own gear. You get points by levelling up your stats and your game level. The points you spent before came back, so start with !skills."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "adventure",
+        "deathmatch"
+      ],
+      "summary": "There is now a skill tree for each of your six stats, with 36 skills to learn. Every skill helps you in a small game and in fights. Learn twelve new special moves, like Drain, Poison blade and Coin toss, and take three of them into adventures and duels with your own gear. You get points by levelling up your stats and your game level. The points you spent before came back, so start with !skills.",
+      "points": []
     },
     {
       "date": "2026-12-24",
       "title": "Duels and adventures fight by the same rules",
       "kind": "feature",
-      "summary": "In a duel you both choose a move in secret, and then you see what happens. Attack beats Trick, Trick gets past Defend, and Defend holds an Attack and hits back. Every character also has a special move. In an equal duel everybody is just as strong, and only those count for the leaderboard. You can also fight with your own gear: better gear helps, but you can now win against it. Enemies in adventures have weak spots, and show when they raise their guard."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "deathmatch",
+        "adventure"
+      ],
+      "summary": "In a duel you both choose a move in secret, and then you see what happens. Attack beats Trick, Trick gets past Defend, and Defend holds an Attack and hits back. Every character also has a special move. In an equal duel everybody is just as strong, and only those count for the leaderboard. You can also fight with your own gear: better gear helps, but you can now win against it. Enemies in adventures have weak spots, and show when they raise their guard.",
+      "points": []
     },
     {
       "date": "2026-12-24",
       "title": "Choose your character",
       "kind": "feature",
-      "summary": "You can now be a Warrior, Scout, Mage, Healer or Wanderer, each with its own look. Six stats grow with what you play: mining trains Strength, fishing Agility, quizzes Wits. What you trained helps you in adventures and duels. Start with !characters; the first choice is free."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "adventure"
+      ],
+      "summary": "You can now be a Warrior, Scout, Mage, Healer or Wanderer, each with its own look. Six stats grow with what you play: mining trains Strength, fishing Agility, quizzes Wits. What you trained helps you in adventures and duels. Start with !characters; the first choice is free.",
+      "points": []
     },
     {
       "date": "2026-12-24",
       "title": "A new card for your character and gear",
       "kind": "improvement",
-      "summary": "!character and !gear now show your character, stats and unspent skill points in one picture."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "adventure"
+      ],
+      "summary": "!character and !gear now show your character, stats and unspent skill points in one picture.",
+      "points": []
     },
     {
       "date": "2026-12-24",
       "title": "All skill points count",
       "kind": "fix",
-      "summary": "Points in Mining, Fortune and Crafting now really give you more ore, rarer finds and more loot."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "mining"
+      ],
+      "summary": "Points in Mining, Fortune and Crafting now really give you more ore, rarer finds and more loot.",
+      "points": []
     },
     {
       "date": "2026-12-24",
       "title": "Fair dice for everything",
       "kind": "feature",
-      "summary": "You can now roll any dice with !roll d20, !roll 2d6+3 or !roll 10-20, flip a coin with !flip, choose with !pick and make random teams with !teams. Ask the AI for a roll and it uses the same dice."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "general"
+      ],
+      "summary": "You can now roll any dice with !roll d20, !roll 2d6+3 or !roll 10-20, flip a coin with !flip, choose with !pick and make random teams with !teams. Ask the AI for a roll and it uses the same dice.",
+      "points": []
     },
     {
       "date": "2026-12-24",
       "title": "Combat points count in duels",
       "kind": "fix",
-      "summary": "Skill points in Combat now really give you extra damage and health in a Deathmatch."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "deathmatch"
+      ],
+      "summary": "Skill points in Combat now really give you extra damage and health in a Deathmatch.",
+      "points": []
     },
     {
       "date": "2026-12-24",
       "title": "Adventures",
       "kind": "feature",
-      "summary": "Type !adventure or /adventure and play a story with up to four people, or alone. You pick a hero, choose together what happens, and the dice decide whether it works. What you do early changes what you can do later. In a fight, look at what the enemy is doing: attacking is not always best. Play it together in one evening, or choose Take your time and give everybody a day per turn. The first story is The Lost City of Aethermoor, with four endings."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "adventure"
+      ],
+      "summary": "Type !adventure or /adventure and play a story with up to four people, or alone. You pick a hero, choose together what happens, and the dice decide whether it works. What you do early changes what you can do later. In a fight, look at what the enemy is doing: attacking is not always best. Play it together in one evening, or choose Take your time and give everybody a day per turn. The first story is The Lost City of Aethermoor, with four endings.",
+      "points": []
     },
     {
       "date": "2026-12-23",
       "title": "Old menus stay away",
       "kind": "fix",
-      "summary": "When you opened a game from a menu, the greyed-out buttons of that menu could come back a few minutes later, in the middle of your game. That no longer happens, in any menu of the bot. In endless duels the big hit now comes at least every fourth turn, so Defend always matters."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "games"
+      ],
+      "summary": "When you opened a game from a menu, the greyed-out buttons of that menu could come back a few minutes later, in the middle of your game. That no longer happens, in any menu of the bot. In endless duels the big hit now comes at least every fourth turn, so Defend always matters.",
+      "points": []
     },
     {
       "date": "2026-12-23",
       "title": "Trivia for everybody, and endless duels",
       "kind": "feature",
-      "summary": "!trivia now asks the whole channel a question with four answers. Everybody has one try, and the first right answer gets quiz points. You can pick a topic too, like !trivia norse. And in !deathmatch there is a new Endless run: beat the bot again and again until your lives are gone. Watch out when the bot winds up for a big hit, because Defend blocks it. Choose Easy, Normal or Hard; your record goes on a new leaderboard."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "quiz",
+        "deathmatch"
+      ],
+      "summary": "!trivia now asks the whole channel a question with four answers. Everybody has one try, and the first right answer gets quiz points. You can pick a topic too, like !trivia norse. And in !deathmatch there is a new Endless run: beat the bot again and again until your lives are gone. Watch out when the bot winds up for a big hit, because Defend blocks it. Choose Easy, Normal or Hard; your record goes on a new leaderboard.",
+      "points": []
     },
     {
       "date": "2026-12-23",
       "title": "Endless runs in the quiz",
       "kind": "feature",
-      "summary": "How far do you get? In an Endless run you answer every question of a topic, and then go on with a random other one, until your lives are gone. Easy gives you three lives, Normal and Hard two. On Hard the next question comes after five seconds, ready or not. Finish a whole topic and you get a life and your helps back. The bot keeps your record per level, and there is a new leaderboard for it. Endless run replaces the old Survival mode."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "quiz"
+      ],
+      "summary": "How far do you get? In an Endless run you answer every question of a topic, and then go on with a random other one, until your lives are gone. Easy gives you three lives, Normal and Hard two. On Hard the next question comes after five seconds, ready or not. Finish a whole topic and you get a life and your helps back. The bot keeps your record per level, and there is a new leaderboard for it. Endless run replaces the old Survival mode.",
+      "points": []
     },
     {
       "date": "2026-12-23",
       "title": "Easy, Normal and Hard in the quiz",
       "kind": "feature",
-      "summary": "Pick your level when you start a quiz. Easy gives more time and help on every question, Normal gives three helps per quiz, and Hard is fast and has no help. Help means removing a wrong answer, or seeing the English names. A right answer is worth 1, 2 or 3 points on the leaderboard, and the bot remembers your level. Did you do well? Then you can go straight to the next level. Made mistakes? Press Practise my mistakes. There are 25 new easy questions about Norse mythology too."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "quiz"
+      ],
+      "summary": "Pick your level when you start a quiz. Easy gives more time and help on every question, Normal gives three helps per quiz, and Hard is fast and has no help. Help means removing a wrong answer, or seeing the English names. A right answer is worth 1, 2 or 3 points on the leaderboard, and the bot remembers your level. Did you do well? Then you can go straight to the next level. Made mistakes? Press Practise my mistakes. There are 25 new easy questions about Norse mythology too.",
+      "points": []
     },
     {
       "date": "2026-12-23",
       "title": "Original and English names in the Norse quiz",
       "kind": "feature",
-      "summary": "The Norse questions now write all names the original way, such as Óðinn and Víðarr. Do you only know the English ones? Press English names under the question. Alone, the names change on the spot; in a quiz with others you get your own private copy. After each answer you see both names."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "quiz"
+      ],
+      "summary": "The Norse questions now write all names the original way, such as Óðinn and Víðarr. Do you only know the English ones? Press English names under the question. Alone, the names change on the spot; in a quiz with others you get your own private copy. After each answer you see both names.",
+      "points": []
     },
     {
       "date": "2026-12-23",
       "title": "Winners of the week, and /leaderboard",
       "kind": "feature",
-      "summary": "SuperBot can now post the winners of the week every Monday: who was first in messages, fishing, the quiz and all other rankings, and who did best overall. Server admins turn it on by choosing a channel with Weekly winners under a leaderboard, and can look at an example first. Leaderboards also open with /leaderboard now, where you pick the ranking and the period from a list."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "leaderboard"
+      ],
+      "summary": "SuperBot can now post the winners of the week every Monday: who was first in messages, fishing, the quiz and all other rankings, and who did best overall. Server admins turn it on by choosing a channel with Weekly winners under a leaderboard, and can look at an example first. Leaderboards also open with /leaderboard now, where you pick the ranking and the period from a list.",
+      "points": []
     },
     {
       "date": "2026-12-23",
       "title": "Backgrounds for quizzes and rankings",
       "kind": "feature",
-      "summary": "Every quiz topic now has its own background, such as northern lights for Norse mythology and balloons for Bloons TD 6. The picture shows how far you are and your score, and you get a result picture at the end. Leaderboards show a podium with profile pictures and your own row. Server admins can pick one look for the whole server, or turn pictures off, with the Style button under !leaderboard."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "quiz",
+        "leaderboard"
+      ],
+      "summary": "Every quiz topic now has its own background, such as northern lights for Norse mythology and balloons for Bloons TD 6. The picture shows how far you are and your score, and you get a result picture at the end. Leaderboards show a podium with profile pictures and your own row. Server admins can pick one look for the whole server, or turn pictures off, with the Style button under !leaderboard.",
+      "points": []
     },
     {
       "date": "2026-12-23",
       "title": "New leaderboards",
       "kind": "feature",
-      "summary": "!leaderboard now shows who leads this week, this month and of all time. There are new boards for messages, jobs, the quiz and creature battles, and you can pick one fish, one ore, one job or one quiz topic. You always see your own place and how far the next one is. Mining now ranks the ore you dug up, so selling no longer costs you your place. Weeks and months start counting today."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "leaderboard"
+      ],
+      "summary": "!leaderboard now shows who leads this week, this month and of all time. There are new boards for messages, jobs, the quiz and creature battles, and you can pick one fish, one ore, one job or one quiz topic. You always see your own place and how far the next one is. Mining now ranks the ore you dug up, so selling no longer costs you your place. Weeks and months start counting today.",
+      "points": []
     },
     {
       "date": "2026-12-23",
       "title": "Hide me works",
       "kind": "fix",
-      "summary": "Hiding yourself from the leaderboards did nothing. Now it does, on every board and in !rank, and there is a Hide me button under the leaderboard. Your scores keep counting."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "leaderboard"
+      ],
+      "summary": "Hiding yourself from the leaderboards did nothing. Now it does, on every board and in !rank, and there is a Hide me button under the leaderboard. Your scores keep counting.",
+      "points": []
     },
     {
       "date": "2026-12-23",
       "title": "Plan a quiz, and knockout",
       "kind": "feature",
-      "summary": "Staff can plan a quiz for the whole channel in !quizadmin: it starts after the time you choose, once or again and again, for example every day. There is also a new way to play together: Knockout, where one wrong answer puts you out and the last one left wins."
+      "audience": "staff",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "quiz"
+      ],
+      "summary": "Staff can plan a quiz for the whole channel in !quizadmin: it starts after the time you choose, once or again and again, for example every day. There is also a new way to play together: Knockout, where one wrong answer puts you out and the last one left wins.",
+      "points": []
     },
     {
       "date": "2026-12-23",
       "title": "Play a quiz",
       "kind": "feature",
-      "summary": "Type !quiz or /quiz and pick a topic: general knowledge, Norse mythology, Bloons TD 6 or Limbus Company. Play alone, challenge a friend, or play with the whole channel. There are six ways to play, from a quiet practice round to a race to five points, and a leaderboard. The Bloons questions come from the current game data. Staff choose the topics with !quizadmin."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "quiz"
+      ],
+      "summary": "Type !quiz or /quiz and pick a topic: general knowledge, Norse mythology, Bloons TD 6 or Limbus Company. Play alone, challenge a friend, or play with the whole channel. There are six ways to play, from a quiet practice round to a race to five points, and a leaderboard. The Bloons questions come from the current game data. Staff choose the topics with !quizadmin.",
+      "points": []
     },
     {
       "date": "2026-12-23",
       "title": "Help in plain words",
       "kind": "improvement",
-      "summary": "!help now says in plain words what a command does, the same as this website. !help with the name of a command also shows its options and an example where that helps. The menu you get when you type / uses the same texts, and tells what to fill in. !help ban and 47 other commands used to answer that the command does not exist; that is fixed."
+      "audience": "everyone",
+      "where": [
+        "bot",
+        "website"
+      ],
+      "features": [
+        "help"
+      ],
+      "summary": "!help now says in plain words what a command does, the same as this website. !help with the name of a command also shows its options and an example where that helps. The menu you get when you type / uses the same texts, and tells what to fill in. !help ban and 47 other commands used to answer that the command does not exist; that is fixed.",
+      "points": []
     },
     {
       "date": "2026-12-23",
       "title": "Many more Bloons answers",
       "kind": "feature",
-      "summary": "Ask what a Banana Farm earns, how much money you get from one round to another, which rounds have a certain Bloon, what a paragon costs, or how many pops and how much cash a degree takes. The bot now answers these straight from the game data. It used to refuse some of them, and got a few wrong."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "btd6"
+      ],
+      "summary": "Ask what a Banana Farm earns, how much money you get from one round to another, which rounds have a certain Bloon, what a paragon costs, or how many pops and how much cash a degree takes. The bot now answers these straight from the game data. It used to refuse some of them, and got a few wrong.",
+      "points": []
     },
     {
       "date": "2026-12-23",
       "title": "The bot knows what you reply to",
       "kind": "fix",
-      "summary": "Press Reply on an answer and ask further, like \"and for the ninja?\". The bot now sees which message you mean, and remembers its own ready-made answers too."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "ai"
+      ],
+      "summary": "Press Reply on an answer and ask further, like \"and for the ninja?\". The bot now sees which message you mean, and remembers its own ready-made answers too.",
+      "points": []
     },
     {
       "date": "2026-12-23",
       "title": "More is ready from the start",
       "kind": "improvement",
-      "summary": "Greetings, giveaways and member counts no longer have to be switched on first. In a server the bot joins from now on, goodbyes and logs are ready too. Nothing is posted until you have picked a channel. Spam filters and AI answers stay off until you switch them on."
+      "audience": "staff",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "welcome",
+        "proof_channel",
+        "counters",
+        "logging"
+      ],
+      "summary": "Greetings, giveaways and member counts no longer have to be switched on first. In a server the bot joins from now on, goodbyes and logs are ready too. Nothing is posted until you have picked a channel. Spam filters and AI answers stay off until you switch them on.",
+      "points": []
     },
     {
       "date": "2026-12-23",
       "title": "Sign-ups for events",
       "kind": "feature",
-      "summary": "Staff can now post a message with buttons to see who joins an event, with /signup or !signup. Everybody sees how many people gave each answer; only the organiser and staff see the names. For a Bloons TD 6 Social Season the answers are ready-made, and the message shows how much of the event your team can expect to finish. For any other event you write your own answers."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "event_signup"
+      ],
+      "summary": "Staff can now post a message with buttons to see who joins an event, with /signup or !signup. Everybody sees how many people gave each answer; only the organiser and staff see the names. For a Bloons TD 6 Social Season the answers are ready-made, and the message shows how much of the event your team can expect to finish. For any other event you write your own answers.",
+      "points": []
     },
     {
       "date": "2026-12-22",
       "title": "The AI remembers 10 messages",
       "kind": "fix",
-      "summary": "In a longer conversation the AI could think that you had said what it had said itself. That happens less now: it keeps its own answers and yours apart, and remembers the last 10 messages of a channel instead of 3, so you can come back to something from a few questions ago. It can still mix up who said something."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "ai"
+      ],
+      "summary": "In a longer conversation the AI could think that you had said what it had said itself. That happens less now: it keeps its own answers and yours apart, and remembers the last 10 messages of a channel instead of 3, so you can come back to something from a few questions ago. It can still mix up who said something.",
+      "points": []
     },
     {
       "date": "2026-12-22",
       "title": "The AI can look at pictures and GIFs",
       "kind": "feature",
-      "summary": "!ai → Turn on or off → Pictures. When an admin turns it on, the bot can answer about a picture in your message or in the message you reply to. Of a GIF it sees a few moments; of one from Discord's GIF picker, one. Pictures are sent to the AI company the bot uses, the bot keeps no copy, and there is a daily limit per member and per server."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "ai"
+      ],
+      "summary": "!ai → Turn on or off → Pictures. When an admin turns it on, the bot can answer about a picture in your message or in the message you reply to. Of a GIF it sees a few moments; of one from Discord's GIF picker, one. Pictures are sent to the AI company the bot uses, the bot keeps no copy, and there is a daily limit per member and per server.",
+      "points": []
     },
     {
       "date": "2026-12-22",
       "title": "One answer when a feature is off",
       "kind": "fix",
-      "summary": "Using a command whose feature is turned off in a channel gave two messages saying the same. Now there is one."
+      "audience": "staff",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "settings"
+      ],
+      "summary": "Using a command whose feature is turned off in a channel gave two messages saying the same. Now there is one.",
+      "points": []
     },
     {
       "date": "2026-12-22",
       "title": "Readable text in every picture",
       "kind": "fix",
-      "summary": "The live bot had no font, so rank, welcome and other pictures had tiny text and names with accents could turn into boxes. The bot now brings its own font."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "xp",
+        "welcome"
+      ],
+      "summary": "The live bot had no font, so rank, welcome and other pictures had tiny text and names with accents could turn into boxes. The bot now brings its own font.",
+      "points": []
     },
     {
       "date": "2026-12-22",
       "title": "Turning a feature off in a channel now works",
       "kind": "fix",
-      "summary": "!setupadvanced → Features per channel saved your choice, but commands kept working. Now a feature that is off somewhere says so, names the channels where it does work, and disappears from Help there. Help, Settings and automatic protection always keep working."
+      "audience": "staff",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "settings"
+      ],
+      "summary": "!setupadvanced → Features per channel saved your choice, but commands kept working. Now a feature that is off somewhere says so, names the channels where it does work, and disappears from Help there. Help, Settings and automatic protection always keep working.",
+      "points": []
     },
     {
       "date": "2026-12-22",
       "title": "The AI everywhere, but only when mentioned",
       "kind": "feature",
-      "summary": "!ai → Turn on or off has a new choice: the bot answers in every channel, but only when someone mentions it."
+      "audience": "staff",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "ai"
+      ],
+      "summary": "!ai → Turn on or off has a new choice: the bot answers in every channel, but only when someone mentions it.",
+      "points": []
     },
     {
       "date": "2026-12-22",
       "title": "Old buttons tell you they expired",
       "kind": "fix",
-      "summary": "Private pages stop working after a few minutes but kept their buttons, and pressing one only gave \"interaction failed\". The bot now says the page has expired and removes the dead buttons. Game hubs, the starboard page and duels also answer a press sooner."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "help"
+      ],
+      "summary": "Private pages stop working after a few minutes but kept their buttons, and pressing one only gave \"interaction failed\". The bot now says the page has expired and removes the dead buttons. Game hubs, the starboard page and duels also answer a press sooner.",
+      "points": []
     },
     {
       "date": "2026-12-22",
       "title": "A rank picture you can read",
       "kind": "improvement",
-      "summary": "!rank now shows large numbers in the picture, and no longer repeats all of them above it."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "xp"
+      ],
+      "summary": "!rank now shows large numbers in the picture, and no longer repeats all of them above it.",
+      "points": []
     },
     {
       "date": "2026-12-22",
       "title": "Light speech styles show too",
       "kind": "improvement",
-      "summary": "At Light, Pirate, Gangster and UwU left most sentences as typed. They now add a fitting opening or closing line and leave your own words easy to read."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "uwulock"
+      ],
+      "summary": "At Light, Pirate, Gangster and UwU left most sentences as typed. They now add a fitting opening or closing line and leave your own words easy to read.",
+      "points": []
     },
     {
       "date": "2026-12-22",
       "title": "Setup names your new Staff role",
       "kind": "fix",
-      "summary": "The last page of /setup could say \"Give your helpers the <@&None> role\". It now shows the Staff role that was made for you."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "settings",
+        "role"
+      ],
+      "summary": "The last page of /setup could say \"Give your helpers the <@&None> role\". It now shows the Staff role that was made for you.",
+      "points": []
     },
     {
       "date": "2026-12-22",
       "title": "A speech lock always shows",
       "kind": "fix",
-      "summary": "Under a Pirate, Gangster or UwU lock many ordinary messages came out exactly as typed. At normal strength they now get a fitting opening or closing line when there is no word to change."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "uwulock"
+      ],
+      "summary": "Under a Pirate, Gangster or UwU lock many ordinary messages came out exactly as typed. At normal strength they now get a fitting opening or closing line when there is no word to change.",
+      "points": []
     },
     {
       "date": "2026-12-22",
       "title": "Back works on the self-roles page",
       "kind": "fix",
-      "summary": ""
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "role"
+      ],
+      "summary": "Back on the self-roles page of the Role Hub always failed. It now returns to the Role Hub, like the other role pages. Settings also say \"AI\", \"XP\" and \"DM\" properly, and \"This feature is now on\" instead of \"Enabled is now on\".",
+      "points": []
     },
     {
       "date": "2026-12-22",
       "title": "Start a giveaway from !giveaway",
       "kind": "improvement",
-      "summary": "The list of running giveaways now has a Start a giveaway button. If giveaways are still off in your server, admins can turn them on right there."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "proof_channel"
+      ],
+      "summary": "The list of running giveaways now has a Start a giveaway button. If giveaways are still off in your server, admins can turn them on right there.",
+      "points": []
     },
     {
       "date": "2026-12-22",
       "title": "One switch for the AI, and an answer for the owner",
       "kind": "fix",
-      "summary": "!ai now has Turn on or off: off, only in channels you choose, or everywhere. Server admins get an answer right away, without reaching a level first."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "ai"
+      ],
+      "summary": "!ai now has Turn on or off: off, only in channels you choose, or everywhere. Server admins get an answer right away, without reaching a level first.",
+      "points": []
     },
     {
       "date": "2026-12-22",
       "title": "Speech styles that sound like someone",
       "kind": "improvement",
-      "summary": "Pirate, Gangster and UwU now change whole phrases and keep your meaning, names and numbers. Type !speech and press Try a style to see how you would sound; only you see it."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "uwulock"
+      ],
+      "summary": "Pirate, Gangster and UwU now change whole phrases and keep your meaning, names and numbers. Type !speech and press Try a style to see how you would sound; only you see it.",
+      "points": []
     },
     {
       "date": "2026-12-22",
       "title": "Find anything in your own words",
       "kind": "feature",
-      "summary": "Type !help followed by what you want, like !help block a word, or press 🔎 in Help or Settings, and go straight to the right page."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "help"
+      ],
+      "summary": "Type !help followed by what you want, like !help block a word, or press 🔎 in Help or Settings, and go straight to the right page.",
+      "points": []
     },
     {
       "date": "2026-12-22",
       "title": "See which setting counts where you are",
       "kind": "feature",
-      "summary": "Settings that differ per channel or per person now say what applies here, why, and offer an undo."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "settings"
+      ],
+      "summary": "Settings that differ per channel or per person now say what applies here, why, and offer an undo.",
+      "points": []
     },
     {
       "date": "2026-12-22",
       "title": "Setup without dead ends",
       "kind": "fix",
-      "summary": "Start Setup answers right away, asks each thing once and no longer makes a channel you did not ask for."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "settings"
+      ],
+      "summary": "Start Setup answers right away, asks each thing once and no longer makes a channel you did not ask for.",
+      "points": []
     },
     {
       "date": "2026-06-19",
       "title": "New public bot website",
       "kind": "improvement",
-      "summary": "A brand-new public website for the bot is taking shape — a marketing + reference site (features, command reference, changelog, status) separate from the developer dashboard, plus a public form to send in bugs and suggestions. More to come as it rolls out."
+      "audience": "staff",
+      "where": [],
+      "features": [],
+      "summary": "A brand-new public website for the bot is taking shape — a marketing + reference site (features, command reference, changelog, status) separate from the developer dashboard, plus a public form to send in bugs and suggestions. More to come as it rolls out.",
+      "points": []
     },
     {
       "date": "2026-06-12",
       "title": "Owner review inbox on the dashboard",
       "kind": "improvement",
-      "summary": "The developer dashboard now surfaces an owner review inbox, so feedback and review notes have a durable home instead of getting lost in chat."
+      "audience": "staff",
+      "where": [],
+      "features": [],
+      "summary": "The developer dashboard now surfaces an owner review inbox, so feedback and review notes have a durable home instead of getting lost in chat.",
+      "points": []
     },
     {
       "date": "2026-06-08",
       "title": "Command-alias suggestions",
       "kind": "feature",
-      "summary": "You can now suggest a friendly alias for any command from the dashboard's Aliases page, with a live check that the alias doesn't collide with an existing command or synonym."
+      "audience": "staff",
+      "where": [],
+      "features": [],
+      "summary": "You can now suggest a friendly alias for any command from the dashboard's Aliases page, with a live check that the alias doesn't collide with an existing command or synonym.",
+      "points": []
     }
   ]
 }

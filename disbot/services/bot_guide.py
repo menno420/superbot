@@ -20,6 +20,7 @@ from utils import command_texts
 
 TIER_RANK: dict[str, int] = {
     "user": 0,
+    "delegated": 0,  # Only the checked actions, no general staff elevation.
     "trusted": 1,
     "staff": 2,
     "moderator": 3,
@@ -96,7 +97,54 @@ def guide(user_tier: str, *, pictures: bool) -> str:
     return "\n".join(parts)
 
 
-def _visible(entry: command_descriptions.CommandDescription, rank: int) -> bool:
+async def action_guidance(bot: Any, member: Any, channel: Any) -> dict[str, str]:
+    """Project the pilot once per lookup, before ranking or truncation.
+
+    What the projection can't judge yet stays hidden, except for an administrator:
+    Discord lets them run it, and hiding it would say that the bot can't do it.
+    """
+    from services.action_access import resolve_action_access
+
+    catalog = command_descriptions.get_cached_catalog()
+    allowed: dict[str, str] = {}
+    if catalog is None or bot is None or member is None or channel is None:
+        return allowed
+    perms = getattr(member, "guild_permissions", None)
+    is_admin = getattr(perms, "administrator", False) is True
+    for entry in catalog.entries:
+        if not projected(entry):
+            continue
+        reason = "unsupported"
+        if entry.kind == "prefix":
+            result = await resolve_action_access(
+                bot, member, channel, entry.qualified_name
+            )
+            if result.discoverable:
+                allowed[entry.display_name] = result.explanation
+            reason = result.reason
+        if reason == "unsupported" and is_admin and _in_reach(entry, "administrator"):
+            allowed[entry.display_name] = ""
+    return allowed
+
+
+def projected(entry: command_descriptions.CommandDescription) -> bool:
+    return entry.subsystem in {"moderation", "role"} or entry.display_name == "!fish"
+
+
+def _in_reach(entry: command_descriptions.CommandDescription, tier: str) -> bool:
+    needs = TIER_RANK.get(entry.visibility_tier or "")
+    return (
+        entry.subsystem is not None and needs is not None and needs <= TIER_RANK[tier]
+    )
+
+
+def _visible(
+    entry: command_descriptions.CommandDescription,
+    rank: int,
+    actions: dict[str, str] | None = None,
+) -> bool:
+    if projected(entry) and actions is not None:
+        return entry.display_name in actions
     needs = TIER_RANK.get(entry.visibility_tier or "")
     return entry.subsystem is not None and needs is not None and needs <= rank
 
@@ -106,6 +154,7 @@ def search(
     user_tier: str,
     *,
     limit: int = 8,
+    actions: dict[str, str] | None = None,
 ) -> list[command_descriptions.CommandDescription]:
     """The commands ``user_tier`` may use that fit ``query`` best, best first."""
     catalog = command_descriptions.get_cached_catalog()
@@ -127,7 +176,7 @@ def search(
             ),
         )
         for entry in catalog.entries
-        if _visible(entry, rank)
+        if _visible(entry, rank, actions)
     ]
     if asked == {"fishlog"}:
         # Never suggest a cast or a crafting action as a substitute for history.
@@ -156,11 +205,18 @@ def search(
     return [entry for _, _, entry in hits[:limit]]
 
 
-def look_up(query: str, user_tier: str) -> dict[str, Any]:
+def look_up(
+    query: str, user_tier: str, *, actions: dict[str, str] | None = None
+) -> dict[str, Any]:
     """The answer of the AI's ``find_bot_command`` tool."""
-    found = search(query, user_tier)
+    found = search(query, user_tier, actions=actions or {})
     if found:
-        return {"commands": [describe(entry) for entry in found]}
+        return {
+            "commands": [
+                describe(entry, (actions or {}).get(entry.display_name, ""))
+                for entry in found
+            ]
+        }
     if search(query, "administrator"):
         # Said without its name: "the bot can't do that" would be untrue.
         return {"commands": [], "note": "The bot can do this, but only for staff."}
@@ -192,10 +248,18 @@ def only_real_commands(answer: str, question: str = "") -> str:
     return _NAMED.sub(real, answer)
 
 
-def describe(entry: command_descriptions.CommandDescription) -> dict[str, Any]:
+def describe(
+    entry: command_descriptions.CommandDescription, condition: str = ""
+) -> dict[str, Any]:
     """One found command, as the AI's tool returns it."""
     usage = f"{entry.display_name} {entry.signature}".strip()
     found = {"command": entry.display_name, "usage": usage, "does": entry.description}
+    if condition:
+        return {
+            "command": entry.display_name,
+            "does": entry.description,
+            "restriction": condition,
+        }
     more = command_texts.more_text(entry.qualified_name)
     if more:
         found["more"] = more[:400]

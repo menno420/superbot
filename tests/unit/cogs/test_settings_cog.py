@@ -70,7 +70,7 @@ def test_settings_subsystem_registered():
 def test_settings_subsystem_emoji_and_display_name():
     meta = SUBSYSTEMS["settings"]
     assert meta["emoji"] == "⚙️"
-    assert meta["display_name"] == "Settings Manager"
+    assert meta["display_name"] == "Settings"
 
 
 # ---------------------------------------------------------------------------
@@ -121,7 +121,7 @@ async def test_settings_command_returns_disabled_embed_when_flag_off(
     await cog.settings_root.callback(cog, ctx)
     assert ctx.sent_embeds == []
     embed, _ = await ctx.launcher.build(_FakeInteraction())
-    assert "disabled" in (embed.title or "").lower()
+    assert "switched off" in (embed.title or "").lower()
 
 
 @pytest.mark.asyncio
@@ -136,7 +136,7 @@ async def test_settings_command_opens_hub_when_flag_on(monkeypatch):
     assert ctx.sent_embeds == []
     embed, _ = await ctx.launcher.build(_FakeInteraction())
     # The hub embed title is the settings emoji + name.
-    assert "Settings Manager" in (embed.title or "")
+    assert "⚙️ Settings" == embed.title
 
 
 @pytest.mark.asyncio
@@ -151,7 +151,7 @@ async def test_settings_gate_treats_flag_failure_as_off(monkeypatch):
     # Closed gate on failure — returns the disabled embed, not the hub.
     assert ctx.sent_embeds == []
     embed, _ = await ctx.launcher.build(_FakeInteraction())
-    assert "disabled" in (embed.title or "").lower()
+    assert "switched off" in (embed.title or "").lower()
 
 
 # ---------------------------------------------------------------------------
@@ -168,7 +168,7 @@ async def test_help_hook_returns_hub_when_flag_on(monkeypatch):
     cog = settings_cog.SettingsCog(bot=None)  # type: ignore[arg-type]
     interaction = _FakeInteraction()
     embed, view = await cog.build_help_menu_view(interaction)  # type: ignore[arg-type]
-    assert "Settings Manager" in (embed.title or "")
+    assert "⚙️ Settings" == embed.title
     # The hub view contains a Select for subsystems + four buttons; total >= 5.
     assert len(view.children) >= 5
 
@@ -182,7 +182,7 @@ async def test_help_hook_returns_disabled_view_when_flag_off(monkeypatch):
     cog = settings_cog.SettingsCog(bot=None)  # type: ignore[arg-type]
     interaction = _FakeInteraction()
     embed, view = await cog.build_help_menu_view(interaction)  # type: ignore[arg-type]
-    assert "disabled" in (embed.title or "").lower()
+    assert "switched off" in (embed.title or "").lower()
     # The disabled-hook view ships empty (help cog appends its back button).
     assert len(view.children) == 0
 

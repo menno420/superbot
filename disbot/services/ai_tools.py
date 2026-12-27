@@ -2447,13 +2447,16 @@ _FIND_BOT_COMMAND_SPEC = AIToolSpec(
 )
 
 
-def _make_find_bot_command(member: Any) -> ToolHandler:
+def _make_find_bot_command(
+    member: Any, bot: Any = None, channel: Any = None
+) -> ToolHandler:
     async def handler(arguments: dict[str, Any]) -> dict[str, Any]:
         from services import bot_guide, bot_knowledge_service
 
         return bot_guide.look_up(
             str(arguments.get("what") or ""),
             bot_knowledge_service.resolve_user_tier(member),
+            actions=await bot_guide.action_guidance(bot, member, channel),
         )
 
     return handler
@@ -2899,7 +2902,7 @@ def build_registry(
         (_USER_STANDING_SPEC, _make_user_standing(guild_id, actor_id, member)),
         (_SERVER_TIME_SPEC, _server_time),
         (_ROLL_DICE_SPEC, _roll_dice),
-        (_FIND_BOT_COMMAND_SPEC, _make_find_bot_command(member)),
+        (_FIND_BOT_COMMAND_SPEC, _make_find_bot_command(member, bot, channel)),
         (_BTD6_LOOKUP_SPEC, _btd6_lookup),
         (_BTD6_LIST_ROSTER_SPEC, _btd6_list_roster),
         (_BTD6_CAPABILITY_SPEC, _btd6_capability_lookup),

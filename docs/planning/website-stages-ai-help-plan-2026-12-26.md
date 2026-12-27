@@ -1,6 +1,6 @@
 # Website, changelog, feature stages and trustworthy AI help
 
-> **Status:** `plan` · Talked through with the owner on 26 December 2026 (Q-0286). Step 1 is built;
+> **Status:** `plan` · Talked through with the owner on 26 December 2026 (Q-0286). Steps 1, 3 and 4 are built;
 > the other steps wait for his yes.
 
 Extends [SuperBot Awareness](superbot-awareness-2026-12-26.md). That plan decides what a person may do in a place; this
@@ -21,7 +21,7 @@ Read at `c3556da`; both websites were opened as a visitor, on desktop and at 375
 
 | Found | Why it matters |
 |---|---|
-| **Nobody can log in to the live control panel.** `/admin` says "Login isn't set up yet"; only `/demo` works | No panel step reaches a real server before step 5 |
+| Nobody could log in to the live control panel; only `/demo` worked. Open since step 5 (27 December) | Panel steps now reach real servers |
 | 14 features have a clearly different name in the panel, the site or Discord | Somebody who reads about Karma cannot find it in the panel |
 | The panel shows two switches for some features, and they can disagree: Picture filter is Off under settings and On under features | Nobody can tell whether it works |
 | The export marks a command `in-progress` when its feature has any open idea or bug: 314 against 237 | Not an honest stage. The current site does not show it |
@@ -138,11 +138,11 @@ Each step can go live alone. S is part of a session, M one session, L several.
 
 | # | Step | What the owner sees | Size | Needs | Done when |
 |---|---|---|---|---|---|
-| 1 ✅ | **Setup is honest and private** (built in #2715; still to be pressed in Discord) | "Looks good" only after a real check; otherwise it says what could not be checked | M | – | A fake outside AI receives nothing without a preview, and only allowed fields after it. A draft with a known mistake is never praised. All ten name rules work or are gone |
+| 1 ✅ | **Setup is honest and private** (#2715, checked live) | "Looks good" only after a real check; otherwise it says what could not be checked | M | – | A fake outside AI receives nothing without a preview, and only allowed fields after it. A draft with a known mistake is never praised. All ten name rules work or are gone |
 | 2 | **Command advice** | The bot names only commands you may use here | M | review of #2711, then #2712 | Both land after his review, with their checks green |
-| 3 | **Feature cards, first version** | The same 14 names, sections and stages on the site, in Help and in the panel | M | – | One file feeds all three, and the two tests above exist |
-| 4 | **Changelog** | Filter for bot and website, staff mark, whole text, link to the feature | S | 3 | December entries have labels; older ones still show |
-| 5 | **Open the control panel** | You log in with Discord and see your server | S | an owner step of about 15 minutes, see below | On the test server a change made on the site shows in Discord and the other way round, and somebody without rights is refused |
+| 3 ✅ | **Feature cards, first version** (#2718) | The same 14 names, sections and stages on the site, in Help and in the panel | M | – | One file feeds all three, and the two tests above exist |
+| 4 ✅ | **Changelog** (#2719) | Filter for bot and website, staff mark, whole text, link to the feature | S | 3 | December entries have labels; older ones still show |
+| 5 ✅ | **Open the control panel** (#2720, checked live) | You log in with Discord and see your server | S | an owner step of about 15 minutes, see below | On the test server a change made on the site shows in Discord and the other way round, and somebody without rights is refused |
 | 6 | **One switch per feature** | On, Off, or "On, but not finished" with Fix it | M | 3 | No feature shows two answers, in the demo and on a real server |
 | 7 | **History and undo** | Who changed what, with Undo | M | 5 | Undo checks rights again and warns when somebody changed it since. Channel choices and feature switches follow as a second part |
 | 8 | **Stages do something** | Trial is a choice of the server; In the making only on the test server | M | 3, 6 | No server loses anything it uses |
