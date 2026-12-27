@@ -35,6 +35,7 @@ from core.runtime.subsystem_schema import (
     SubsystemSchema,
 )
 from services.guild_snapshot import GuildSnapshot
+from services.setup_advisor_payload import Approved, approve, build
 from services.setup_ai_advisor import (
     ANTHROPIC,
     DETERMINISTIC,
@@ -50,35 +51,18 @@ from services.setup_plan import (
 )
 
 
+def _approved() -> Approved:
+    """What a person approved, for a server without channels."""
+    snap = _snap()
+    return approve(build(snap, (), "a gaming server"), snap, actor_id=9)
+
+
 def _snap() -> GuildSnapshot:
     return GuildSnapshot(
         guild_id=1,
         guild_name="Test",
         owner_id=99,
     )
-
-
-@pytest.fixture
-def _logging_schema():
-    schemas = {
-        "logging": SubsystemSchema(
-            subsystem="logging",
-            bindings=(
-                BindingSpec(
-                    name="mod_channel",
-                    kind=BindingKind.CHANNEL,
-                    required=True,
-                    hint="",
-                    capability_required="logging.mod_channel.bind",
-                ),
-            ),
-        ),
-    }
-    with patch(
-        "core.runtime.subsystem_schema.all_schemas",
-        return_value=schemas,
-    ):
-        yield schemas
 
 
 @pytest.fixture
@@ -150,168 +134,6 @@ def test_known_providers_set():
 # ---------------------------------------------------------------------------
 
 
-def _fake_openai_response(payload: dict) -> MagicMock:
-    """Build a chat.completions response that contains ``payload`` as
-    the assistant message JSON string."""
-    message = MagicMock()
-    message.content = json.dumps(payload)
-    choice = MagicMock()
-    choice.message = message
-    response = MagicMock()
-    response.choices = [choice]
-    return response
-
-
-@pytest.mark.asyncio
-async def test_openai_advisor_emits_validated_recommendation(_logging_schema):
-    payload = {
-        "recommendations": [
-            {
-                "subsystem": "logging",
-                "binding_name": "mod_channel",
-                "target_kind": "channel",
-                "target_id": 100,
-                "target_name": "mod-log",
-                "confidence": "high",
-                "reason": "exact name match",
-            },
-        ],
-    }
-    fake_client = MagicMock()
-    fake_client.chat = MagicMock()
-    fake_client.chat.completions = MagicMock()
-    fake_client.chat.completions.create = AsyncMock(
-        return_value=_fake_openai_response(payload),
-    )
-
-    advisor = OpenAISetupAdvisor(client=fake_client, api_key="sk-test")
-    draft = await advisor.suggest(_snap())
-
-    fake_client.chat.completions.create.assert_awaited_once()
-    assert isinstance(draft, SetupPlanDraft)
-    assert len(draft.recommendations) == 1
-    rec = draft.recommendations[0]
-    assert rec.source == "openai"
-    assert rec.subsystem == "logging"
-    assert rec.binding_name == "mod_channel"
-
-
-@pytest.mark.asyncio
-async def test_openai_advisor_drops_unknown_subsystem(_logging_schema):
-    payload = {
-        "recommendations": [
-            {
-                "subsystem": "vibes",
-                "binding_name": "mod_channel",
-                "target_kind": "channel",
-                "target_id": 100,
-                "target_name": "x",
-                "confidence": "high",
-                "reason": "y",
-            },
-        ],
-    }
-    fake_client = MagicMock()
-    fake_client.chat = MagicMock()
-    fake_client.chat.completions = MagicMock()
-    fake_client.chat.completions.create = AsyncMock(
-        return_value=_fake_openai_response(payload),
-    )
-
-    advisor = OpenAISetupAdvisor(client=fake_client, api_key="sk-test")
-    draft = await advisor.suggest(_snap())
-
-    assert draft.recommendations == ()
-    assert any("not registered" in r for r in draft.dropped)
-
-
-@pytest.mark.asyncio
-async def test_openai_advisor_drops_kind_mismatch(_logging_schema):
-    payload = {
-        "recommendations": [
-            {
-                "subsystem": "logging",
-                "binding_name": "mod_channel",
-                "target_kind": "role",  # schema says CHANNEL
-                "target_id": 100,
-                "target_name": "x",
-                "confidence": "high",
-                "reason": "y",
-            },
-        ],
-    }
-    fake_client = MagicMock()
-    fake_client.chat = MagicMock()
-    fake_client.chat.completions = MagicMock()
-    fake_client.chat.completions.create = AsyncMock(
-        return_value=_fake_openai_response(payload),
-    )
-
-    advisor = OpenAISetupAdvisor(client=fake_client, api_key="sk-test")
-    draft = await advisor.suggest(_snap())
-
-    assert draft.recommendations == ()
-    assert any("AI proposed role" in r for r in draft.dropped)
-
-
-@pytest.mark.asyncio
-async def test_openai_advisor_drops_bad_confidence(_logging_schema):
-    payload = {
-        "recommendations": [
-            {
-                "subsystem": "logging",
-                "binding_name": "mod_channel",
-                "target_kind": "channel",
-                "target_id": 100,
-                "target_name": "x",
-                "confidence": "totally_made_up",
-                "reason": "y",
-            },
-        ],
-    }
-    fake_client = MagicMock()
-    fake_client.chat = MagicMock()
-    fake_client.chat.completions = MagicMock()
-    fake_client.chat.completions.create = AsyncMock(
-        return_value=_fake_openai_response(payload),
-    )
-
-    advisor = OpenAISetupAdvisor(client=fake_client, api_key="sk-test")
-    draft = await advisor.suggest(_snap())
-
-    assert draft.recommendations == ()
-    assert any("bad confidence" in r for r in draft.dropped)
-
-
-@pytest.mark.asyncio
-async def test_openai_advisor_drops_missing_field(_logging_schema):
-    payload = {
-        "recommendations": [
-            {
-                # missing target_id
-                "subsystem": "logging",
-                "binding_name": "mod_channel",
-                "target_kind": "channel",
-                "target_name": "x",
-                "confidence": "high",
-                "reason": "y",
-            },
-        ],
-    }
-    fake_client = MagicMock()
-    fake_client.chat = MagicMock()
-    fake_client.chat.completions = MagicMock()
-    fake_client.chat.completions.create = AsyncMock(
-        return_value=_fake_openai_response(payload),
-    )
-
-    advisor = OpenAISetupAdvisor(client=fake_client, api_key="sk-test")
-    draft = await advisor.suggest(_snap())
-
-    assert draft.recommendations == ()
-    assert any("KeyError" in r for r in draft.dropped)
-
-
 @pytest.mark.asyncio
 async def test_openai_advisor_handles_invalid_json():
     message = MagicMock()
@@ -327,7 +149,7 @@ async def test_openai_advisor_handles_invalid_json():
     fake_client.chat.completions.create = AsyncMock(return_value=response)
 
     advisor = OpenAISetupAdvisor(client=fake_client, api_key="sk-test")
-    draft = await advisor.suggest(_snap())
+    draft = await advisor.ask(_approved())
 
     assert draft.recommendations == ()
     assert any("invalid JSON" in r for r in draft.dropped)
@@ -343,7 +165,7 @@ async def test_openai_advisor_swallows_network_failure():
     )
 
     advisor = OpenAISetupAdvisor(client=fake_client, api_key="sk-test")
-    draft = await advisor.suggest(_snap())
+    draft = await advisor.ask(_approved())
 
     assert draft.recommendations == ()
     assert any("rate limited" in r for r in draft.dropped)
@@ -359,64 +181,10 @@ async def test_openai_advisor_handles_empty_response():
     fake_client.chat.completions.create = AsyncMock(return_value=response)
 
     advisor = OpenAISetupAdvisor(client=fake_client, api_key="sk-test")
-    draft = await advisor.suggest(_snap())
+    draft = await advisor.ask(_approved())
 
     assert draft.recommendations == ()
     assert any("empty response" in r for r in draft.dropped)
-
-
-@pytest.mark.asyncio
-async def test_suggest_with_description_folds_and_still_validates(_logging_schema):
-    """``suggest_with_description`` produces the same validated output as
-    ``suggest`` AND forwards the operator's words into the provider call."""
-    payload = {
-        "recommendations": [
-            {
-                "subsystem": "logging",
-                "binding_name": "mod_channel",
-                "target_kind": "channel",
-                "target_id": 100,
-                "target_name": "mod-log",
-                "confidence": "high",
-                "reason": "the operator said this is their moderation log",
-            },
-        ],
-    }
-    fake_client = MagicMock()
-    fake_client.chat = MagicMock()
-    fake_client.chat.completions = MagicMock()
-    fake_client.chat.completions.create = AsyncMock(
-        return_value=_fake_openai_response(payload),
-    )
-
-    advisor = OpenAISetupAdvisor(client=fake_client, api_key="sk-test")
-    draft = await advisor.suggest_with_description(
-        _snap(),
-        "this is a moderation-heavy server; mod-log is for mod actions",
-    )
-
-    assert len(draft.recommendations) == 1
-    assert draft.recommendations[0].binding_name == "mod_channel"
-    sent = str(fake_client.chat.completions.create.call_args)
-    assert "operator_description" in sent
-    assert "moderation-heavy server" in sent
-
-
-@pytest.mark.asyncio
-async def test_suggest_without_description_omits_operator_field(_logging_schema):
-    """Plain ``suggest`` must not leak an ``operator_description`` field."""
-    fake_client = MagicMock()
-    fake_client.chat = MagicMock()
-    fake_client.chat.completions = MagicMock()
-    fake_client.chat.completions.create = AsyncMock(
-        return_value=_fake_openai_response({"recommendations": []}),
-    )
-
-    advisor = OpenAISetupAdvisor(client=fake_client, api_key="sk-test")
-    await advisor.suggest(_snap())
-
-    sent = str(fake_client.chat.completions.create.call_args)
-    assert "operator_description" not in sent
 
 
 # ---------------------------------------------------------------------------

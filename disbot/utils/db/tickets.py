@@ -222,14 +222,16 @@ async def ticket_close(
     close_reason: str | None,
     closed_at: int,
     conn: asyncpg.Connection | None = None,
-) -> None:
-    """Mark a ticket closed with its closer / reason / timestamp."""
-    await pool.execute(
+) -> bool:
+    """Close an open ticket; ``False`` when somebody else closed it already."""
+    row = await pool.fetchone(
         "UPDATE tickets SET status = 'closed', closed_by = $1, "
-        "close_reason = $2, closed_at = $3 WHERE id = $4",
+        "close_reason = $2, closed_at = $3 WHERE id = $4 AND status = 'open' "
+        "RETURNING id",
         (closed_by, close_reason, closed_at, ticket_id),
         conn=conn,
     )
+    return row is not None
 
 
 # --------------------------------------------------------------------------- #

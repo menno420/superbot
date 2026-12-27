@@ -116,7 +116,7 @@ def build_games_hub_embed(
         title="🎮 Games Hub",
         description=(
             "Pick a game below to open it. "
-            "Typed shortcuts (e.g. `!blackjack`, `!mine`) still work."
+            "Typed shortcuts need a channel where SuperBot can reply."
         ),
         color=GAME_COLOR,
     )

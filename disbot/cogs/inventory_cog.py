@@ -496,7 +496,6 @@ class UnifiedInventoryView(BaseView):
             btn = discord.ui.Button(  # type: ignore[var-annotated]
                 label=f"{cat_meta['emoji']} {cat} ({count})",
                 style=discord.ButtonStyle.blurple,
-                row=0,
             )
             btn.callback = self._make_open_callback(cat)  # type: ignore[method-assign]
             self.add_item(btn)

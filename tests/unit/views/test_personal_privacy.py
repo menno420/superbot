@@ -14,8 +14,8 @@ from views.rps import solo_play
 
 
 async def test_public_launcher_never_builds_a_card(monkeypatch):
-    render = AsyncMock(return_value=(discord.Embed(title="hidden"), None))
-    monkeypatch.setattr(profile_view, "build_profile_card", render)
+    render = AsyncMock(return_value=(discord.Embed(title="hidden"), MagicMock(help_nav_card=None)))
+    monkeypatch.setattr("views.profile.home.build_home", render)
     ctx = MagicMock(author=MagicMock(id=42), guild=MagicMock(id=9), send=AsyncMock())
     await UtilityCog.myprofile.callback(None, ctx)
     render.assert_not_awaited()
@@ -34,7 +34,7 @@ async def test_public_launcher_never_builds_a_card(monkeypatch):
     interaction.guild_id = 9
     await view.open_button.callback(interaction)
     interaction.response.defer.assert_awaited_once_with(ephemeral=True, thinking=True)
-    render.assert_awaited_once_with(interaction.user, 9)
+    render.assert_awaited_once_with(interaction)
     assert interaction.edit_original_response.await_args.kwargs["embed"].title == "hidden"
     interaction.response.is_done.return_value = True
     await view.open_button.callback(interaction)

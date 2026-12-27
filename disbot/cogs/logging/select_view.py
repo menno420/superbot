@@ -117,7 +117,7 @@ class _ClearBindingButton(discord.ui.Button):
     def __init__(self, kind: str) -> None:
         self.kind = kind
         super().__init__(
-            label="Clear binding",
+            label="Clear channel",
             style=discord.ButtonStyle.secondary,
             row=1,
         )
@@ -164,6 +164,34 @@ class LogChannelSelectView(discord.ui.View):
 # ---------------------------------------------------------------------------
 
 
+async def _saved_text(guild: discord.Guild, kind: str, mention: str) -> str:
+    """Where the log goes now, and that logging itself may still be off."""
+    from services.server_logging import is_enabled
+
+    text = f"The {_label_for(kind)} goes to {mention}."
+    try:
+        on = await is_enabled(guild.id)
+    except Exception:  # noqa: BLE001 — the channel is saved; only the hint is lost
+        logger.debug("could not read whether logging is on", exc_info=True)
+        return text
+    if not on:
+        text += (
+            "\n⚠️ Logging is still **off**. Press **⚙️ Change settings** in "
+            "`!logging` to turn it on."
+        )
+    return text
+
+
+def _cleared_text(kind: str) -> str:
+    """What happens to a log that has no channel of its own any more."""
+    from services.server_logging import _ROUTE_FALLBACK
+
+    parent = _ROUTE_FALLBACK.get(kind)
+    if parent is None:
+        return f"The {_label_for(kind)} stops until you pick a new channel."
+    return f"From now on it goes to the {_label_for(parent)}, if that has a channel."
+
+
 async def _commit_selection(
     interaction: discord.Interaction,
     *,
@@ -188,7 +216,7 @@ async def _commit_selection(
     guild = interaction.guild
     if guild is None:
         await interaction.response.send_message(
-            "Binding logging channels requires a guild context.",
+            "This only works in a server.",
             ephemeral=True,
         )
         return
@@ -197,7 +225,7 @@ async def _commit_selection(
     actor = interaction.user
     if not isinstance(actor, discord.Member):
         await interaction.response.send_message(
-            "Could not resolve your guild membership for the audit row.",
+            "I could not check who you are in this server. Please try again.",
             ephemeral=True,
         )
         return
@@ -228,7 +256,7 @@ async def _commit_selection(
         return
 
     try:
-        result = await BindingMutationPipeline().set_binding(
+        await BindingMutationPipeline().set_binding(
             guild=guild,
             subsystem="logging",
             binding_name=binding_name,
@@ -246,18 +274,15 @@ async def _commit_selection(
             exc,
         )
         await interaction.response.send_message(
-            f"❌ Could not bind {_label_for(kind)} channel: "
-            f"`{type(exc).__name__}`: {exc!s:.200}",
+            f"❌ I could not save the channel for the {_label_for(kind)}. "
+            "Nothing changed; please try again.",
             ephemeral=True,
         )
         return
 
     embed = discord.Embed(
-        title=f"✅ {_label_for(kind).title()} channel bound",
-        description=(
-            f"Bound `logging.{binding_name}` → {target.mention}.\n"
-            f"Status: `{result.new_status.value}`."
-        ),
+        title=f"✅ {_label_for(kind).capitalize()} channel saved",
+        description=await _saved_text(guild, kind, target.mention),
         color=discord.Color.green(),
     )
     await interaction.response.send_message(embed=embed, ephemeral=True)
@@ -272,7 +297,7 @@ async def _commit_clear(
     guild = interaction.guild
     if guild is None:
         await interaction.response.send_message(
-            "Clearing logging bindings requires a guild context.",
+            "This only works in a server.",
             ephemeral=True,
         )
         return
@@ -281,7 +306,7 @@ async def _commit_clear(
     actor = interaction.user
     if not isinstance(actor, discord.Member):
         await interaction.response.send_message(
-            "Could not resolve your guild membership for the audit row.",
+            "I could not check who you are in this server. Please try again.",
             ephemeral=True,
         )
         return
@@ -308,19 +333,15 @@ async def _commit_clear(
             exc,
         )
         await interaction.response.send_message(
-            f"❌ Could not clear {_label_for(kind)} channel: "
-            f"`{type(exc).__name__}`: {exc!s:.200}",
+            f"❌ I could not clear the channel for the {_label_for(kind)}. "
+            "Nothing changed; please try again.",
             ephemeral=True,
         )
         return
 
     embed = discord.Embed(
-        title=f"✅ {_label_for(kind).title()} channel cleared",
-        description=(
-            f"Cleared `logging.{binding_name}`.  Falls back to "
-            "the legacy scalar key (or, for cleanup, to the mod "
-            "channel binding)."
-        ),
+        title=f"✅ {_label_for(kind).capitalize()} channel cleared",
+        description=_cleared_text(kind),
         color=discord.Color.green(),
     )
     await interaction.response.send_message(embed=embed, ephemeral=True)

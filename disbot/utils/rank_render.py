@@ -3,9 +3,7 @@
 Renders a member's rank standing (``!rank``) as a designed image — avatar
 initials disc + name/subtitle, a grid of stat panels (rank position, level,
 totals, coins…), and the level progress bar — instead of a plain text embed.
-The sibling of :mod:`utils.profile_render`: same engine, a different feature
-card.  Where the profile card is a fixed four-panel hero strip, the rank card
-lays its panels out in a **grid** (up to six) so the "both" view's
+It uses the shared card engine and lays its panels out in a **grid** (up to six) so the "both" view's
 XP-rank / level / total-XP / messages / coin-rank / coins all show at once.
 
 Contract (identical to every other renderer): pure presentation inputs in,

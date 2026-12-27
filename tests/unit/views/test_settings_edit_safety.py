@@ -185,7 +185,7 @@ async def test_modal_rejects_non_admin_actor(_isolated_state):
     assert _isolated_state["audit_log"] == []
     # Ephemeral error mentions UnauthorizedSettingsMutationError.
     last = interaction.response.sent[-1]
-    assert "Unauthorized" in (last.get("content") or "")
+    assert "not allowed" in (last.get("content") or "")
 
 
 @pytest.mark.asyncio
@@ -207,7 +207,7 @@ async def test_reset_rejects_non_admin_actor(_isolated_state):
     await reset_setting(interaction, "moderation", "warn_threshold")
     assert _isolated_state["audit_log"] == []
     last = interaction.response.sent[-1]
-    assert "Unauthorized" in (last.get("content") or "")
+    assert "not allowed" in (last.get("content") or "")
 
 
 # ---------------------------------------------------------------------------
@@ -261,7 +261,7 @@ async def test_settings_cog_blocks_edit_flow_when_flag_off(monkeypatch):
     embed, _ = await _Ctx.channel.launcher.build(
         SimpleNamespace(user=_Ctx.author, guild_id=_Ctx.guild.id)
     )
-    assert "disabled" in embed.title.lower()
+    assert "switched off" in embed.title.lower()
 
 
 # ---------------------------------------------------------------------------

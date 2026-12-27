@@ -1,6 +1,6 @@
 """Render-structure ("golden") tests for the themeable card engine.
 
-The byte-level tests in ``test_card_render.py`` / ``test_profile_render.py`` only
+The byte-level tests in ``test_card_render.py`` only
 assert "returns PNG bytes / doesn't crash" — a **layout** regression (a panel
 shifting, a bar overflowing, a theme colour swapped) passes them silently. These
 tests close that gap.
@@ -23,7 +23,6 @@ import io
 import pytest
 
 from utils.card_render import THEMES, get_theme, new_canvas
-from utils.profile_render import render_profile_card
 
 
 def _pillow_available() -> bool:
@@ -100,59 +99,3 @@ def test_progress_bar_clamps_full_and_empty():
     empty.progress_bar((10, 10, 130, 30), -1.0, fill=theme.accent)  # clamps to 0.0
     assert _open(full.to_png()).getpixel((110, 20)) == theme.accent  # all filled
     assert _open(empty.to_png()).getpixel((70, 20)) == theme.outline  # all track
-
-
-# ---------------------------------------------------------------------------
-# Profile hero card — structural layout + per-theme palette
-# ---------------------------------------------------------------------------
-
-
-def _profile(theme: str, *, progress=("Engagement", 0.6)):
-    return render_profile_card(
-        display_name="Wanderer",
-        subtitle="Demo Server profile",
-        stats=[("Features", "11"), ("Opted in", "7/11")],
-        progress=progress,
-        theme=theme,
-    )
-
-
-def test_profile_card_fixed_dimensions():
-    img = _open(_profile("midnight"))
-    assert img.size == (900, 400)
-
-
-def test_profile_card_header_accent_and_background():
-    theme = get_theme("midnight")
-    img = _open(_profile("midnight"))
-    # Header band (panel), away from the avatar disc + name text.
-    assert img.getpixel((850, 20)) == theme.panel
-    # The 4px accent underline at y = _HEADER_H - 2.
-    assert img.getpixel((450, 148)) == theme.accent
-    # Body background, bottom-right corner (below every element).
-    assert img.getpixel((890, 395)) == theme.bg
-
-
-def test_profile_card_progress_bar_position():
-    theme = get_theme("midnight")
-    img = _open(_profile("midnight"))
-    # Bar spans x 28..872 at y 322..344; fraction 0.6 → fill ends at x ≈ 534.
-    assert img.getpixel((120, 333)) == theme.accent_alt  # filled portion
-    assert img.getpixel((820, 333)) == theme.outline  # empty track
-
-
-def test_profile_card_each_theme_paints_its_palette():
-    # A new skin must actually change the pixels — the re-skin property.
-    for name in ("midnight", "ember", "verdant", "abyss"):
-        theme = get_theme(name)
-        img = _open(_profile(name, progress=None))
-        assert img.getpixel((890, 395)) == theme.bg, name
-        assert img.getpixel((850, 20)) == theme.panel, name
-        assert img.getpixel((450, 148)) == theme.accent, name
-
-
-def test_profile_card_without_progress_has_no_bar():
-    theme = get_theme("midnight")
-    img = _open(_profile("midnight", progress=None))
-    # With no progress bar, the band region is plain background.
-    assert img.getpixel((120, 333)) == theme.bg

@@ -78,7 +78,9 @@ class RoleGrantsCog(commands.Cog):
                 delete_after=10,
             )
             return
-        verdict = role_feasibility.evaluate_role(role, bot_member=ctx.guild.me)
+        verdict = role_feasibility.evaluate_role(
+            role, bot_member=ctx.guild.me, actor=ctx.author
+        )
         if not verdict.ok:
             step = role_feasibility.remedy_for(verdict.code)
             await ctx.send(

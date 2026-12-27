@@ -37,6 +37,7 @@ from __future__ import annotations
 
 import datetime
 import logging
+from collections.abc import Iterable
 from typing import Any
 
 import discord
@@ -189,6 +190,11 @@ _ROUTE_TO_BINDING: dict[str, str] = {
     "role_log": "role_channel",
 }
 
+# Nothing in the bot sends to these yet, so a channel for them would stay empty.
+# They are not offered and no channel is created for them; a server that chose
+# one earlier keeps seeing its choice. Drop a kind here when it gets a sender.
+UNUSED_ROUTES: frozenset[str] = frozenset({"debug", "info", "warning", "error"})
+
 # Server event logging v1 — maps an event category (from
 # ``services.server_logging_config``) to its per-category route kind. The
 # combined route (``events``) is selected directly when routing mode is
@@ -235,6 +241,24 @@ _ROUTE_FALLBACK: dict[str, str | None] = {
     "member_log": "events",
     "role_log": "events",
 }
+
+
+async def offered_routes(guild: discord.Guild, kinds: Iterable[str]) -> list[str]:
+    """*kinds* without the unused ones this server never chose a channel for."""
+    from core.runtime.bindings import get_binding
+
+    offered: list[str] = []
+    for kind in kinds:
+        if kind in UNUSED_ROUTES:
+            try:
+                stored = await get_binding(guild.id, "logging", _ROUTE_TO_BINDING[kind])
+            except Exception:  # noqa: BLE001 — a failed read must not hide a choice
+                logger.debug("offered_routes: binding read failed", exc_info=True)
+            else:
+                if stored.target_id is None:
+                    continue
+        offered.append(kind)
+    return offered
 
 
 async def resolve_log_channel(

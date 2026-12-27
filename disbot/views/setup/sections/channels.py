@@ -33,9 +33,12 @@ from typing import TYPE_CHECKING, Any
 
 import discord
 
-from services import setup_draft, setup_session
+from services import setup_access, setup_draft, setup_session
 from services.guild_snapshot import GuildSnapshot
+from services.resource_health import is_staff_log
+from services.setup_capabilities import Action, assess
 from services.setup_operations import SetupOperation
+from services.setup_progress import RECOMMENDED
 from services.setup_sections import REGISTRY, SetupSection
 from views.base import BaseView
 from views.paginated_select import attach_windowed_select
@@ -167,7 +170,7 @@ def build_channels_embed(snapshot: GuildSnapshot | None) -> discord.Embed:
         description=(
             "Bind a channel for each subsystem's declared channel slot.  "
             "Each pick stages a `bind_channel` operation in the draft — "
-            "nothing applies until Final review."
+            "nothing applies until Check changes."
         ),
         color=discord.Color.blurple(),
     )
@@ -243,7 +246,42 @@ class _ChannelPickSelect(discord.ui.ChannelSelect):
                 ephemeral=True,
             )
             return
-        picked = self.values[0]
+        guild = interaction.guild
+        member = interaction.user
+        if not (
+            guild
+            and isinstance(member, discord.Member)
+            and member.guild.id == guild.id
+            and setup_access.can_apply_setup(
+                member, await setup_session.resume_session(guild.id)
+            )
+        ):
+            await interaction.response.send_message(
+                "Only the owner or a delegated setup admin can change this draft.",
+                ephemeral=True,
+            )
+            return
+        picked = guild.get_channel(self.values[0].id)
+        if (
+            not isinstance(picked, discord.TextChannel)
+            or not picked.permissions_for(member).view_channel
+        ):
+            await interaction.response.send_message(
+                "Channel unavailable. Choose a visible text channel.", ephemeral=True
+            )
+            return
+        if is_staff_log(self.subsystem, self.binding_name):
+            from services import server_logging
+
+            roles = await server_logging.log_staff_roles(guild)
+            if not assess(
+                Action.PRIVATE_LOG, guild, channel=picked, staff_roles=roles
+            ).available:
+                await interaction.response.send_message(
+                    "Choose a private staff channel where I can post and embed links.",
+                    ephemeral=True,
+                )
+                return
         await _stage_channel_binding(
             interaction,
             subsystem=self.subsystem,
@@ -352,6 +390,22 @@ def _attach_binding_select(
     )
 
 
+def preset_channel_picker(
+    author: discord.Member | discord.User, slots: set[tuple[str, str]]
+) -> tuple[BaseView | None, int]:
+    """Reuse the manual picker for just the preset's registered destinations."""
+    bindings = [
+        (sub, spec)
+        for sub, spec in _all_channel_bindings()
+        if (sub, spec.name) in slots
+    ]
+    if not bindings:
+        return None, 0
+    view = BaseView(author, public=False, timeout=300)
+    _attach_binding_select(view, bindings, None)
+    return view, len(bindings)
+
+
 class ChannelsSectionView(BaseView):
     """Entry view: lists bindings, hosts the picker dropdown."""
 
@@ -447,7 +501,7 @@ async def _stage_channel_binding(
 
     await interaction.response.send_message(
         (
-            f"✅ Staged for Final review: `{subsystem}.{binding_name}` → {target_name}.  "
+            f"✅ Staged for Check changes: `{subsystem}.{binding_name}` → {target_name}.  "
             f"Pending operations: **{pending}**."
         ),
         ephemeral=True,
@@ -531,6 +585,10 @@ async def _recommended_channel_ops(
                 target_id=pick.channel_id,
                 target_name=pick.channel_name,
                 target_kind="channel",
+                metadata={
+                    "source": RECOMMENDED,
+                    "reason": "The name fits, and I can post there.",
+                },
             ),
         )
     return ops
@@ -547,7 +605,7 @@ async def run(interaction: discord.Interaction, hub: SetupHubView) -> None:
 
     detected = (
         "Channel-binding recommendations are computed live from the "
-        "guild snapshot. Apply Recommended only stages high-confidence "
+        "guild snapshot. Use suggestion only stages high-confidence "
         "picks; use Customize to choose manually."
     )
     # ``recommended_ops_builder`` is read from the registered

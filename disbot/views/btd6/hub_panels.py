@@ -22,6 +22,7 @@ from collections.abc import Awaitable, Callable
 import discord
 
 from core.runtime.interaction_helpers import safe_defer, safe_followup
+from utils.discord_permissions import is_staff_member
 from views.base import BaseView
 
 _Handler = Callable[[discord.Interaction], Awaitable[None]]
@@ -98,19 +99,32 @@ async def _show_status(interaction: discord.Interaction) -> None:
 
     if not await safe_defer(interaction, ephemeral=True):
         return
-    await safe_followup(interaction, embed=await build_status_embed(), ephemeral=True)
+    embed = await build_status_embed(staff=is_staff_member(interaction.user))
+    await safe_followup(interaction, embed=embed, ephemeral=True)
 
 
 async def _show_strategy(interaction: discord.Interaction) -> None:
-    from views.btd6 import strategy_browse
+    from views.btd6.strategy_browse import open_browser
+
+    await open_browser(interaction)
+
+
+async def _submit_strategy(interaction: discord.Interaction) -> None:
+    from views.btd6.strategy_submit import StrategySubmitModal
+
+    await interaction.response.send_modal(StrategySubmitModal())
+
+
+async def _show_my_strategies(interaction: discord.Interaction) -> None:
+    from views.btd6.strategy_browse import build_mine_embed
 
     if not await safe_defer(interaction, ephemeral=True):
         return
-    await safe_followup(
-        interaction,
-        embed=await strategy_browse.build_browse_embed(limit=10),
-        ephemeral=True,
-    )
+    if interaction.guild_id is None:
+        await safe_followup(interaction, "Open this inside a server.", ephemeral=True)
+        return
+    embed = await build_mine_embed(interaction.guild_id, interaction.user.id)
+    await safe_followup(interaction, embed=embed, ephemeral=True)
 
 
 # ---------------------------------------------------------------------------
@@ -278,9 +292,11 @@ _CATEGORIES: dict[
     "strategy": (
         "📋",
         "Strategy",
-        "Community strategy memory — published strategies.",
+        "Read what other players shared, or send in your own. Staff look at it first.",
         [
-            ("📋", "Browse strategies", _S, _show_strategy),
+            ("📋", "Browse strategies", _P, _show_strategy),
+            ("✍️", "Send in a strategy", _S, _submit_strategy),
+            ("👤", "My strategies", _S, _show_my_strategies),
         ],
     ),
     "profile": (
@@ -306,7 +322,7 @@ _CATEGORIES: dict[
     "status": (
         "📊",
         "Status",
-        "Assistant status & dataset health.",
+        "Game version and live event data.",
         [
             ("📊", "Status", _S, _show_status),
         ],

@@ -34,8 +34,10 @@ import logging
 
 import discord
 
+from config import is_platform_owner
 from core.runtime.interaction_helpers import safe_defer, safe_edit
 from core.runtime.persistent_views import PersistentView, register
+from services.scheduled_posts import clock_state
 from services.server_management_hub import HubStatus, collect_hub_status
 from utils.ui_constants import ADMIN_COLOR
 from views.base import interaction_is_admin
@@ -84,6 +86,7 @@ def build_hub_embed(status: HubStatus) -> discord.Embed:
 
 async def build_server_management_hub(
     guild: discord.Guild,
+    viewer_id: int | None = None,
 ) -> tuple[discord.Embed, ServerManagementHubView]:
     """Single source of truth for opening the hub: compose status → (embed, view).
 
@@ -91,7 +94,7 @@ async def build_server_management_hub(
     slash, and the per-manager "Back to Server Management" button.
     """
     status = await collect_hub_status(guild)
-    return build_hub_embed(status), ServerManagementHubView()
+    return build_hub_embed(status), ServerManagementHubView.for_viewer(viewer_id)
 
 
 def _attach_back_to_hub(view: discord.ui.View) -> None:
@@ -103,7 +106,7 @@ def _attach_back_to_hub(view: discord.ui.View) -> None:
         guild = interaction.guild
         if guild is None:  # hub is guild-only; attach_back_button surfaces this
             raise RuntimeError("Server Management hub requires a guild")
-        return await build_server_management_hub(guild)
+        return await build_server_management_hub(guild, interaction.user.id)
 
     attach_back_button(
         view,
@@ -123,6 +126,14 @@ class ServerManagementHubView(PersistentView):
     """
 
     SUBSYSTEM = "server_management"
+
+    @classmethod
+    def for_viewer(cls, viewer_id: int | None) -> ServerManagementHubView:
+        """Without 📣 Posts while posts do not go out; the bot's owner sees it."""
+        view = cls()
+        if clock_state() == "off" and not is_platform_owner(viewer_id):
+            view.remove_item(view.posts_btn)
+        return view
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction_is_admin(interaction):
@@ -242,6 +253,21 @@ class ServerManagementHubView(PersistentView):
         from cogs.setup._wizard_entry import open_wizard_from_slash
 
         await open_wizard_from_slash(interaction)
+
+    @discord.ui.button(
+        label="📣 Posts",
+        style=discord.ButtonStyle.secondary,
+        row=1,
+        custom_id="server_management:posts",
+    )
+    async def posts_btn(
+        self,
+        interaction: discord.Interaction,
+        _: discord.ui.Button,
+    ) -> None:
+        from views.server_management.posts import open_posts
+
+        await open_posts(interaction)
 
     @discord.ui.button(
         label="🔓 Access Map",
@@ -367,4 +393,8 @@ class ServerManagementHubView(PersistentView):
         if not await safe_defer(interaction):
             return
         status = await collect_hub_status(interaction.guild)
-        await safe_edit(interaction, embed=build_hub_embed(status), view=self)
+        await safe_edit(
+            interaction,
+            embed=build_hub_embed(status),
+            view=self.for_viewer(interaction.user.id),
+        )

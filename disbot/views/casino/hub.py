@@ -6,6 +6,7 @@ import logging
 
 import discord
 
+from services import command_reach
 from utils.ui_constants import GAME_COLOR
 from views.base import HubView
 from views.casino import poker_table
@@ -74,6 +75,12 @@ class CasinoHubView(HubView):
                 "Poker tables can only be opened in a server text channel.",
                 ephemeral=True,
             )
+            return
+        refusal = await command_reach.public_refusal(
+            "casino", channel, interaction.user
+        )
+        if refusal:
+            await interaction.response.send_message(refusal, ephemeral=True)
             return
         existing = poker_table.get_table(interaction.channel_id or 0)
         if existing is not None and not existing.ended:

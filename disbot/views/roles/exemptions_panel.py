@@ -18,10 +18,11 @@ from utils import db
 from utils.ui_constants import ROLE_COLOR
 from views.base import BaseView
 from views.navigation import attach_back_button, back_to
+from views.roles._helpers import RoleAutomationPanel
 from views.selectors import attach_multi_role_select
 
 
-class RoleExemptionsPanel(BaseView):
+class RoleExemptionsPanel(RoleAutomationPanel):
     """Per-role automation exemptions + the two tier-stacking toggles."""
 
     def __init__(self, ctx: commands.Context, parent: BaseView | None = None) -> None:

@@ -330,6 +330,20 @@ async def _notify_target(
         )
 
 
+def _bot_can_remove(guild: discord.Guild, target: Any, permission: str) -> bool:
+    """Whether Discord will let the bot kick/ban *target*.
+
+    Asked before the farewell DM, so nobody is told they were removed when they
+    were not. The removal itself is still tried: Discord has the last word.
+    """
+    me = guild.me
+    if me is None or not getattr(me.guild_permissions, permission):
+        return False
+    if not isinstance(target, discord.Member):
+        return True
+    return target.id != guild.owner_id and target.top_role < me.top_role
+
+
 async def _run_post_action_cleanup(
     channel: discord.abc.Messageable | None,
     *,
@@ -484,6 +498,16 @@ async def warn(
     )
 
 
+async def allowed_timeout_minutes(guild_id: int, minutes: int) -> int:
+    """*minutes*, or the server's longest timeout when that is shorter.
+
+    A surface asks this first, so that its reply and the stored reason name the
+    time that is really applied.
+    """
+    policy = await moderation_config.load_policy(guild_id)
+    return min(minutes, policy.effective_max_timeout_minutes)
+
+
 async def timeout(
     member: discord.Member,
     *,
@@ -543,13 +567,14 @@ async def kick(
     policy = await moderation_config.load_policy(guild_id)
     reason = _resolve_reason(reason, policy, action="kick")
     # DM before removal — a kicked member is no longer DM-reachable.
-    await _notify_target(
-        member,
-        action="kick",
-        guild_name=member.guild.name,
-        reason=reason,
-        policy=policy,
-    )
+    if _bot_can_remove(member.guild, member, "kick_members"):
+        await _notify_target(
+            member,
+            action="kick",
+            guild_name=member.guild.name,
+            reason=reason,
+            policy=policy,
+        )
     await member.kick(reason=reason)
     await _record_action(
         guild_id=guild_id,
@@ -596,13 +621,14 @@ async def ban(
     reason = _resolve_reason(reason, policy, action="ban")
     # DM before the ban — a banned user no longer shares the guild and is
     # not DM-reachable afterward.
-    await _notify_target(
-        user,
-        action="ban",
-        guild_name=guild.name,
-        reason=reason,
-        policy=policy,
-    )
+    if _bot_can_remove(guild, user, "ban_members"):
+        await _notify_target(
+            user,
+            action="ban",
+            guild_name=guild.name,
+            reason=reason,
+            policy=policy,
+        )
     delete_seconds = policy.ban_delete_message_seconds
     if delete_seconds > 0:
         await guild.ban(user, reason=reason, delete_message_seconds=delete_seconds)

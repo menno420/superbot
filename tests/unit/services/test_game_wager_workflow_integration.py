@@ -25,6 +25,7 @@ within that private band.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 
@@ -131,6 +132,35 @@ async def test_open_pvp_wager_escrows_both_stakes_atomically(wager_db):
     assert await _balance(g, p2) == 60
     rows = await _escrow_rows(g, _SUB)
     assert {r["user_id"] for r in rows} == {p1, p2}
+
+
+@pytest.mark.asyncio
+async def test_two_bets_at_once_never_lose_coins(wager_db):
+    """Two accepted bets in one channel: one plays, the other gives the coins back."""
+    g = _next_guild()
+    for player in (1, 2, 3):
+        await _set_balance(g, player, 100)
+
+    def bet(other: int):
+        return game_wager_workflow.open_pvp_wager(
+            guild_id=g,
+            channel_id=5,
+            subsystem=_SUB,
+            version=1,
+            p1_id=1,
+            p2_id=other,
+            stake=40,
+            reason="t:escrow",
+        )
+
+    results = await asyncio.gather(bet(2), bet(3), return_exceptions=True)
+    refused = [
+        r for r in results if isinstance(r, game_wager_workflow.WagerAlreadyOpenError)
+    ]
+    assert len(refused) == 1, results
+    coins = sum([await _balance(g, player) for player in (1, 2, 3)])
+    staked = sum(r["state"]["bet"] for r in await _escrow_rows(g, _SUB))
+    assert (coins, staked) == (220, 80)
 
 
 @pytest.mark.asyncio

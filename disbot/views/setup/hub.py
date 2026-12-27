@@ -50,7 +50,7 @@ _HUB_TITLE = "🛰 SuperBot setup wizard"
 _HUB_DESCRIPTION = (
     "Step through the sections to wire SuperBot up. Each section's "
     "actions go through audited mutation pipelines; nothing applies "
-    "until **Final review** confirms it."
+    "until **Check changes** confirms it."
 )
 
 
@@ -80,8 +80,7 @@ def _hub_sections_value(
         glyph = badge_for(progress.status)
         line = f"{glyph} {idx}. {section.label}"
         if progress.pending_ops:
-            suffix = "op" if progress.pending_ops == 1 else "ops"
-            line += f" · {progress.pending_ops} pending {suffix}"
+            line += f" · {progress.pending_ops} ready"
         lines.append(line)
     return "\n".join(lines)
 
@@ -119,16 +118,16 @@ def _next_step_hint(
     ]
 
     if has_pending and not not_started:
-        return "🚀 Every section has staged ops. Open **Final Review** to apply."
+        return "📝 Every step has changes ready. Open **Check changes** to apply them."
     if has_pending:
         return (
-            f"📝 **{pending_ops}** op(s) staged. Either open more sections "
-            f"or go to **Final Review**."
+            f"📝 **{pending_ops}** ready, not applied yet. Open more steps, or "
+            f"go to **Check changes**."
         )
     if has_recommended_path and not_started:
         return (
-            "💡 Open the wizard (↩ Back to wizard) and hit **Apply all "
-            "recommended** for a one-click start, or open sections "
+            "💡 Open the wizard (↩ Back to wizard) and press **Use all "
+            "suggestions** for a quick start, or open sections "
             "individually."
         )
     return "👉 Pick a section to begin."
@@ -175,7 +174,7 @@ def build_hub_embed(
             if "**Status:**" not in description
             else description + " · "
         )
-        description = f"{prefix}**Pending operations:** `{pending_ops}`"
+        description = f"{prefix}**{pending_ops}** ready, not applied yet"
 
     sections = REGISTRY.all()
     progress_by_slug: dict[str, SectionProgress] | None
@@ -204,7 +203,7 @@ def build_hub_embed(
         embed.add_field(name="Next step", value=hint, inline=False)
     embed.set_footer(
         text=(
-            "Owner-gated. No mutation runs until Final review confirms. "
+            "Owner-gated. No mutation runs until Check changes confirms. "
             "Tip: /setup-status for a read-only peek · /setup-reset to "
             "clear staged ops."
         ),

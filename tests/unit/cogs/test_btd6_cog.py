@@ -150,7 +150,7 @@ async def test_panel_embed_includes_reference_and_active_blocks(monkeypatch):
     embed = await build_btd6_panel_embed()
     assert isinstance(embed, discord.Embed)
     field_names = {field.name for field in embed.fields}
-    assert any("Reference" in n for n in field_names)
+    assert any("What I know" in n for n in field_names)
     assert any("Currently active" in n for n in field_names)
 
 

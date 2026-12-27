@@ -13,10 +13,13 @@ from cogs.help.route import HUB_PANEL_BUILDERS as _HUB_PANEL_BUILDERS
 from cogs.help.route import (
     HelpOpener,
     HelpRoute,
+    reply_restriction,
+    restricted_description,
 )
 from cogs.help.route import discovery_label as _discovery_label
 from cogs.help.route import open_route as _open_route
 from cogs.help.route import resolve_route as _resolve_route
+from core.runtime.interaction_helpers import safe_defer
 from services import governance_service, help_overlay
 from services.governance_service import GovernanceContext
 from services.help_projection import HelpProjection, is_command_displayable
@@ -94,6 +97,7 @@ def build_cog_embed(
     subsystem_name: str | None = None,
     *,
     projection: HelpProjection | None = None,
+    restriction: str | None = None,
 ) -> discord.Embed:
     """Build a detail embed for one cog/subsystem.
 
@@ -117,8 +121,15 @@ def build_cog_embed(
 
     _FIELD_CAP = 24  # Discord limit is 25; reserve 1 for overflow note
     embed = discord.Embed(title=f"{emoji} {display}", color=color)
+    if restriction:
+        embed.description = restriction
     cmds = _get_visible_commands(cog)
     for cmd in cmds[:_FIELD_CAP]:
+        if restriction:
+            embed.add_field(
+                name=cmd.name, value=restricted_description(cmd), inline=False
+            )
+            continue
         aliases = f"  *(aliases: {', '.join(cmd.aliases)})*" if cmd.aliases else ""
         sig = f" {cmd.signature}".rstrip() if cmd.signature else ""
         label = _discovery_label(cmd)
@@ -132,7 +143,9 @@ def build_cog_embed(
         overflow = len(cmds) - _FIELD_CAP
         embed.add_field(
             name=f"… {overflow} more command(s)",
-            value=f"Use `{prefix}help {display.lower()}` for the full list.",
+            value="Use `/help` → **Find something**."
+            if restriction
+            else f"Use `{prefix}help {display.lower()}` for the full list.",
             inline=False,
         )
     if not embed.fields:
@@ -174,7 +187,7 @@ def _attach_back_to_help_button(view: discord.ui.View) -> None:
     async def _build_help_parent(
         interaction: discord.Interaction,
     ) -> tuple[discord.Embed, discord.ui.View]:
-        return await build_help_home(GovernanceContext.from_interaction(interaction))
+        return await resolve_help_panel_state(interaction)
 
     attach_back_button(
         view,
@@ -202,6 +215,7 @@ def build_categories_overview_embed(
     *,
     projection: HelpProjection | None = None,
     compact: bool = False,
+    show_prefix: bool = True,
 ) -> discord.Embed:
     """Build the top-level Help embed showing mother-hub categories.
 
@@ -237,23 +251,44 @@ def build_categories_overview_embed(
         color=discord.Color(color),
     )
 
+    hint = "Text commands can’t get a reply here. Pick a category or use **Find something**."
     if compact and projection.visible_hubs():
-        embed.description = "\n".join(
-            f"{hub.emoji} **{hub.display_name}** · `{hub.entry_command}`"
-            for hub in projection.visible_hubs()
-        )
+        lines = [] if show_prefix else [hint]
+        for hub in projection.visible_hubs():
+            shortcut = f" · `{hub.entry_command}`" if show_prefix else ""
+            lines.append(f"{hub.emoji} **{hub.display_name}**{shortcut}")
+        embed.description = "\n".join(lines)
         return embed
 
     for hub in projection.visible_hubs():
         embed.add_field(
             name=f"{hub.emoji} {hub.display_name}",
-            value=f"{hub.purpose}\n→ `{hub.entry_command}`",
+            value=f"{hub.purpose}\n→ `{hub.entry_command}`"
+            if show_prefix
+            else hub.purpose,
             inline=False,
         )
 
     if not embed.fields:
         embed.description = "No commands are available in this channel."
+    elif not show_prefix:
+        embed.set_footer(text=hint.replace("**", ""))
     return embed
+
+
+def _can_reply_here(
+    gctx: GovernanceContext, app_permissions: discord.Permissions | None = None
+) -> bool:
+    """Hide shortcuts on a Discord interaction or cached channel denial."""
+    guild = getattr(gctx.member, "guild", None)
+    if guild is None:
+        flag = "send_messages_in_threads" if gctx.thread_id else "send_messages"
+        return not gctx.guild_id or getattr(app_permissions, flag, None) is not False
+    channel = guild.get_channel_or_thread(gctx.thread_id or gctx.channel_id or 0)
+    return (
+        reply_restriction(guild, channel, app_permissions, thread=bool(gctx.thread_id))
+        is None
+    )
 
 
 async def build_help_home(
@@ -261,6 +296,7 @@ async def build_help_home(
     projection: HelpProjection | None = None,
     *,
     shared: bool = False,
+    app_permissions: discord.Permissions | None = None,
 ) -> tuple[discord.Embed, HelpCategoryView]:
     """The Help home for one person: what they may see, the way they like it."""
     from cogs.help.schemas import HELP_LOOK
@@ -274,9 +310,13 @@ async def build_help_home(
     embed = build_categories_overview_embed(
         projection=projection,
         compact=look == "compact",
+        show_prefix=_can_reply_here(gctx, app_permissions),
     )
     view = HelpCategoryView(projection=projection)
-    if look != "compact":
+    if (
+        look != "compact"
+        and getattr(app_permissions, "attach_files", None) is not False
+    ):
         view.help_nav_card = await _banner(gctx)
     return embed, view
 
@@ -316,7 +356,10 @@ async def resolve_help_panel_state(
     callers are responsible for catching to fall back to an in-place
     error embed.
     """
-    return await build_help_home(GovernanceContext.from_interaction(interaction))
+    return await build_help_home(
+        GovernanceContext.from_interaction(interaction),
+        app_permissions=getattr(interaction, "app_permissions", None),
+    )
 
 
 class HelpCog(commands.Cog):
@@ -342,9 +385,20 @@ class HelpCog(commands.Cog):
 
             if route.kind == "unknown":
                 # Not a name we know: treat it as a question in plain words.
-                from views.finder import FindResultsView, build_results_embed, find_for
+                from views.finder import (
+                    FindResultsView,
+                    build_results_embed,
+                    find_for,
+                    private_result,
+                    search_builder,
+                )
 
                 results = await find_for(ctx, category, projection)
+                if ctx.guild and any(private_result(entry) for entry in results):
+                    await launch_private(
+                        ctx, search_builder(category, ctx.author.id), permission=None
+                    )
+                    return
                 find_view = FindResultsView(ctx.author, category, results)
                 find_view.message = await ctx.send(
                     embed=build_results_embed(category, results),
@@ -542,6 +596,44 @@ class HelpCog(commands.Cog):
             ephemeral=True,
             **help_nav_send_kwargs(view),
         )
+
+    @commands.cooldown(rate=3, per=10, type=commands.BucketType.user)
+    @commands.command(name="guide", aliases=["guides", "cheatsheet"])
+    @commands.guild_only()
+    async def guide(self, ctx: commands.Context) -> None:
+        """How the bot works, from start to finish, and handy commands."""
+        from services import guides
+        from views.guide import build_guide
+
+        which = guides.HANDY if ctx.invoked_with == "cheatsheet" else guides.MEMBER
+
+        async def build(
+            interaction: discord.Interaction,
+        ) -> tuple[discord.Embed, discord.ui.View]:
+            return await build_guide(interaction, which)
+
+        await launch_private(ctx, build, permission=None)
+
+    @app_commands.command(
+        name="guide",
+        description="Shows how the bot works, step by step, and handy commands.",
+    )
+    @app_commands.describe(part="Which guide? Without one, you get the one for members")
+    @app_commands.choices(
+        part=[
+            app_commands.Choice(name="For members", value="member"),
+            app_commands.Choice(name="For owners and staff", value="staff"),
+            app_commands.Choice(name="Handy commands", value="handy"),
+        ]
+    )
+    async def guide_slash(
+        self, interaction: discord.Interaction, part: str = "member"
+    ) -> None:
+        """A private page; what it shows follows the reader's rights."""
+        from views.guide import open_guide
+
+        if await safe_defer(interaction, ephemeral=True, thinking=True):
+            await open_guide(interaction, part)
 
 
 async def setup(bot: commands.Bot):

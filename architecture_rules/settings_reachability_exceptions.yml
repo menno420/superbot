@@ -22,3 +22,5 @@
 exceptions:
   - subsystem: channel
     reason: "`channel.visibility.configure` is an administrator *action* (restrict/unrestrict a channel via the Channels panel), not stored guild configuration — there is no persistent 'channel settings' to surface in the !settings hub. The Channels admin panel is reached via the Server & Admin hub."
+  - subsystem: server_management
+    reason: "`server_management.posts.configure` is the right to make and pause posts on a schedule (services/scheduled_posts.py). The posts are rows in automation_rules, not settings; the one stored value, the server's time zone, is chosen on the posts screen because changing it moves every planned post."

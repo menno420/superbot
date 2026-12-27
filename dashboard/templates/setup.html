@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% from "_control.html" import control %}
+{% block title %}Set up {{ guild.name }} — SuperBot control panel{% endblock %}
+{% set field = "w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm" %}
+{% set save = "rounded-lg bg-sky-600 px-4 py-2.5 text-sm font-medium hover:bg-sky-500" %}
+{% set quiet = "rounded-lg border border-slate-700 px-4 py-2.5 text-sm hover:bg-slate-800" %}
+{% set home = '/demo' if demo else '/admin/' ~ guild.id %}
+{% macro data(s) %}data-subsystem="{{ s.group }}" data-name="{{ s.name }}" {% if s.slot %}data-slot{% endif %}{% endmacro %}
+{% block content %}
+<a href="{{ home }}" class="inline-block py-1 text-sm text-slate-300 hover:text-sky-300">← {{ guild.name }}</a>
+<h1 class="mb-1 mt-1 text-3xl font-bold">Set up your server</h1>
+<p class="mb-5 text-slate-300">A few choices, one at a time. {% if demo %}This is a made-up server, so nothing is saved.{% else %}Each step works as soon as you save it, and you can skip any of them.{% endif %}</p>
+{% include "_flash.html" %}
+{% set readable = current.reads_ok %}
+{% include "_server_state.html" %}
+
+{% if current.reads_ok and steps %}
+<noscript><p class="mb-6 rounded-xl border border-amber-900/60 bg-amber-950/30 px-4 py-3 text-sm text-amber-200">This page needs JavaScript. <a class="underline" href="{{ home }}">The settings</a> also work without it.</p></noscript>
+<div id="setup" {% if demo %}data-demo{% endif %} data-save="/admin/{{ guild.id }}/settings" data-csrf="{{ csrf_token }}">
+  <ol class="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Steps">
+    {% for step in steps %}
+      <li><button type="button" class="step w-full rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2.5 text-left text-sm hover:border-sky-600" data-step="{{ loop.index0 }}" {% if step.done %}data-done{% endif %}>
+        <span class="block font-medium">{{ step.title }}</span><span class="state block text-xs text-slate-300">{{ 'Done' if step.done else 'Not yet' }}</span></button></li>
+    {% endfor %}
+  </ol>
+
+  {% for step in steps %}
+    <form class="card rounded-2xl border border-slate-800 bg-slate-900/70 p-4 sm:p-6" data-needs="{{ step.needs|join(' ') }}" data-missing="{{ step.missing }}" aria-labelledby="title-{{ step.key }}" hidden>
+      <h2 id="title-{{ step.key }}" tabindex="-1" class="text-xl font-semibold">{{ step.title }}</h2>
+      <p class="mb-2 text-sm text-slate-300">{{ step.about }}{% if step.done %} This is how it is set up now.{% endif %}</p>
+      <div class="divide-y divide-slate-800">
+        {% for s in step.fields %}
+          <div class="field py-4 {{ '' if s.kind == 'switch' else 'grid items-start gap-3 sm:grid-cols-[1fr_18rem]' }}" id="{{ s.id }}" {{ data(s) }} {% if s.id in step.get('same_as', {}) %}data-same-as="{{ step.same_as[s.id] }}"{% endif %} data-saved="{{ (s.value|lower if s.kind == 'switch' else s.value) if s.value is not none else '' }}">
+            {% if s.kind == 'switch' %}
+              <label class="flex cursor-pointer items-start gap-3"><input type="checkbox" class="mt-1 shrink-0" {{ 'checked' if s.value or s.suggested }} />
+                <span><span class="block font-medium">{{ s.label }}</span>{% if s.help %}<span class="block text-sm text-slate-400">{{ s.help }}</span>{% endif %}</span></label>
+            {% else %}
+              <div><div class="font-medium">{{ s.label }}</div>{% if s.help %}<div class="text-sm text-slate-400">{{ s.help }}</div>{% endif %}</div>
+              <div>{{ control(s, field) }}</div>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+      {% for s in step.turn_on %}<span class="turn-on" {{ data(s) }} data-saved="{{ s.value|lower }}" hidden></span>{% endfor %}
+      <p class="said min-h-6 text-sm" role="status"></p>
+      <div class="mt-2 flex flex-wrap items-center gap-2">
+        <button type="submit" class="{{ save }}">Save and continue</button>
+        <button type="button" class="skip {{ quiet }}">Skip</button>
+        {% if not loop.first %}<button type="button" class="back {{ quiet }}">Back</button>{% endif %}
+      </div>
+    </form>
+  {% endfor %}
+
+  <section id="finish" class="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 sm:p-6" aria-labelledby="title-finish" hidden>
+    <h2 id="title-finish" tabindex="-1" class="text-xl font-semibold">What you can do next</h2>
+    <p id="summary" class="mb-4 text-sm text-slate-300"></p>
+    <ul class="space-y-3 text-sm">
+      <li><a class="font-medium text-sky-300 underline" href="{{ home }}/channels">Choose what works in each channel</a><br /><span class="text-slate-300">Games in one place, quiet talking in another.</span></li>
+      <li><a class="font-medium text-sky-300 underline" href="{{ home }}">See all settings</a><br /><span class="text-slate-300">Levels, giveaways, AI and everything else.</span></li>
+      <li><span class="font-medium">Want a help desk?</span><br /><span class="text-slate-300">Type <code>!setup</code> in Discord. The bot makes its private channels for you there.</span></li>
+    </ul>
+  </section>
+</div>
+<script>
+(() => {
+  const root = document.getElementById("setup");
+  const demo = "demo" in root.dataset;
+  const tabs = [...root.querySelectorAll(".step")];
+  const cards = [...root.querySelectorAll(".card")];
+  const finish = document.getElementById("finish");
+  let busy = false;
+
+  const open = (n, focus = true) => {
+    cards.forEach((card, i) => { card.hidden = i !== n; });
+    tabs.forEach((tab, i) => { if (i === n) tab.setAttribute("aria-current", "step"); else tab.removeAttribute("aria-current"); });
+    finish.hidden = n < cards.length;
+    if (n >= cards.length) {
+      const done = tabs.filter((t) => "done" in t.dataset).length;
+      document.getElementById("summary").textContent = done === tabs.length ? "Everything is set up." : `${done} of ${tabs.length} steps are done. You can come back for the rest.`;
+    }
+    const title = (cards[n] || finish).querySelector("h2");
+    if (focus) { title.focus({ preventScroll: true }); root.scrollIntoView({ block: "start" }); }
+  };
+  const valueOf = (el) => {
+    if (el.classList.contains("turn-on")) return "true";
+    const box = el.querySelector("input[type=checkbox]");
+    return box ? String(box.checked) : el.querySelector("[name=value]").value.trim();
+  };
+  const say = (card, ok, text) => {
+    const out = card.querySelector(".said");
+    out.textContent = text;
+    out.className = `said min-h-6 text-sm ${ok ? "text-sky-300" : "text-rose-300"}`;
+  };
+  const send = async (el, value) => {
+    if (demo) return { ok: true };
+    const body = new URLSearchParams({ csrf_token: root.dataset.csrf, subsystem: el.dataset.subsystem, name: el.dataset.name, value });
+    if ("slot" in el.dataset) body.set("slot", "1");
+    try {
+      const r = await fetch(root.dataset.save, { method: "POST", body, headers: { Accept: "application/json" } });
+      // A lost sign-in answers with the sign-in page instead.
+      return r.redirected ? { ok: false, message: "You are signed out. Reload the page and sign in again." } : await r.json();
+    } catch { return { ok: false, message: "That did not arrive. Check your connection and try again." }; }
+  };
+
+  cards.forEach((card, n) => {
+    card.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (busy) return;
+      const needs = card.dataset.needs.split(" ").map((id) => document.getElementById(id));
+      if (!needs.some((el) => !["", "false"].includes(valueOf(el)))) return say(card, false, card.dataset.missing);
+      // Left empty means the same place as the other one; show that before it is saved.
+      for (const el of card.querySelectorAll("[data-same-as]")) {
+        const list = el.querySelector("[name=value]");
+        if (list.value && list.value !== el.dataset.copied) continue;
+        el.dataset.copied = list.value = valueOf(document.getElementById(el.dataset.sameAs));
+      }
+      const button = card.querySelector("[type=submit]");
+      busy = true;
+      button.setAttribute("aria-busy", "true");
+      say(card, true, "Saving…");
+      // One at a time and the main switch last: what fails stops the step before it is on.
+      let refused = null;
+      for (const el of card.querySelectorAll(".field, .turn-on")) {
+        const value = valueOf(el);
+        if (value === el.dataset.saved) continue;
+        const answer = await send(el, value);
+        if (!answer.ok) { refused = answer.message; break; }
+        el.dataset.saved = value;
+      }
+      busy = false;
+      button.removeAttribute("aria-busy");
+      if (refused) return say(card, false, refused);
+      say(card, true, "");
+      tabs[n].dataset.done = "";
+      tabs[n].querySelector(".state").textContent = "Done";
+      open(n + 1);
+    });
+    card.querySelector(".skip").addEventListener("click", () => { if (!busy) open(n + 1); });
+    const back = card.querySelector(".back");
+    if (back) back.addEventListener("click", () => { if (!busy) open(n - 1); });
+  });
+  tabs.forEach((tab, n) => tab.addEventListener("click", () => { if (!busy) open(n); }));
+  const first = tabs.findIndex((t) => !("done" in t.dataset));
+  open(first < 0 ? 0 : first, false);
+})();
+</script>
+{% endif %}
+{% endblock %}

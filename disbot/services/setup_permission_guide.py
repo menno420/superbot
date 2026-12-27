@@ -13,10 +13,11 @@ from dataclasses import dataclass
 _CHANNEL = "Limit it to one channel in Edit Channel → Permissions → SuperBot."
 _PARENT = "Use Edit Channel → Permissions → SuperBot on the parent channel."
 _SERVER = "Server-wide only. Check Server Settings → Roles → SuperBot."
-_CREATE = (
-    "For creation, check Server Settings → Roles → SuperBot. "
-    "For edits, check the target channel’s permissions."
+_BOT_ROLE = (
+    "Server Settings → Roles → SuperBot. If missing, create a role with just "
+    "this permission and assign it only to SuperBot."
 )
+_CREATE = _BOT_ROLE + " For edits, check the channel’s permissions."
 
 
 @dataclass(frozen=True, slots=True)
@@ -106,9 +107,8 @@ PERMISSIONS: dict[str, PermissionInfo] = {
     ),
     "manage_channels": PermissionInfo(
         "Manage Channels",
-        "Lets SuperBot create a setup workspace, categories and log channels. "
-        "It also allows editing and deleting channels. Needed for creation, "
-        "and again for each private ticket channel it opens or removes.",
+        "Lets SuperBot create a setup workspace, categories and logs, edit or "
+        "delete channels, and open or remove private ticket channels.",
         "Use private setup and select existing channels for logs. Keep private tickets off "
         "until access is ready.",
         _CREATE,
@@ -118,8 +118,7 @@ PERMISSIONS: dict[str, PermissionInfo] = {
         "Lets SuperBot create, edit, delete and assign ordinary roles below its top role. "
         "Needed for each automatic assignment. It also lets the bot edit channel access.",
         "Choose existing roles for reference or assign them manually.",
-        "For roles use Server Settings → Roles → SuperBot. In one channel, "
-        "Manage Permissions only controls access there.",
+        _BOT_ROLE + " In one channel, Manage Permissions only controls access there.",
     ),
     "manage_messages": PermissionInfo(
         "Manage Messages",

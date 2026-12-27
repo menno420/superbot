@@ -160,8 +160,7 @@ def test_wizard_step_embed_shows_step_counter():
         total_steps=len(sections),
         draft_rows=[],
     )
-    title = embed.title or ""
-    assert "Step 1/2" in title
+    assert "▰▱ Step 1 of 2" in (embed.description or "")
     assert "Cleanup" in (embed.description or "")
 
 
@@ -175,7 +174,7 @@ def test_wizard_step_embed_indicates_no_recommended_when_builder_missing():
         draft_rows=[],
     )
     fields = {(f.name or "").lower(): (f.value or "") for f in embed.fields}
-    assert "no recommended" in fields["recommended action"].lower()
+    assert "none for this step" in fields["suggestion"].lower()
 
 
 def test_wizard_step_embed_renders_skip_impact():
@@ -216,7 +215,8 @@ def test_wizard_step_embed_surfaces_staged_op_count():
         draft_rows=[row],
     )
     fields = {(f.name or "").lower(): (f.value or "") for f in embed.fields}
-    assert "1 recommended" in fields["current state"]
+    assert "1 change ready, not applied yet" in fields["prepared"]
+    assert "✅" not in "".join([embed.description or "", *fields.values()])
 
 
 # ---------------------------------------------------------------------------
@@ -321,7 +321,7 @@ def test_view_has_apply_all_recommended_button_when_builder_present():
         None,
     )
     assert btn is not None
-    assert btn.label == "Apply all recommended"
+    assert btn.label == "Use all suggestions"
     assert btn.row == 3
 
 
@@ -468,7 +468,7 @@ def test_view_continue_button_label_is_final_review_on_last_step():
         for c in view.children
         if isinstance(c, discord.ui.Button) and c.custom_id == "setup_wizard:continue"
     )
-    assert "Final" in (cont.label or "")
+    assert cont.label == "Check changes"
 
 
 def test_view_continue_label_is_continue_when_not_last_step():
@@ -671,7 +671,7 @@ async def test_continue_on_last_step_opens_final_review():
     interaction = _interaction(_owner_member())
 
     with patch(
-        "views.setup.wizard.setup_draft.list_ops",
+        "views.setup.wizard.setup_draft.list_rows",
         new_callable=AsyncMock,
         return_value=[],
     ):
@@ -926,6 +926,8 @@ async def test_open_workspace_edits_existing_anchor_in_place():
 
     assert reason == "ok"
     existing_msg.edit.assert_awaited_once()
+    # An old access hint above the card goes away with the same edit.
+    assert existing_msg.edit.await_args.kwargs["content"] is None
     # No new id persisted — the message was edited in place.
     set_id_mock.assert_not_awaited()
     channel.send.assert_not_awaited()
@@ -1565,3 +1567,13 @@ async def test_resume_picks_session_current_step():
     finally:
         REGISTRY.unregister("zz_one")
         REGISTRY.unregister("zz_two")
+
+
+def test_final_step_points_to_review_instead_of_disabled_customize():
+    embed = build_wizard_step_embed(
+        session=_session(), section=_section("final_review", op_kinds=frozenset(), builder=None),
+        step_index=9, total_steps=10, draft_rows=[],
+    )
+    fields = {f.name: f.value for f in embed.fields}
+    assert "Check changes" in fields["Suggestion"]
+    assert "Customize" not in fields["Suggestion"]

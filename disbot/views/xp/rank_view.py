@@ -79,6 +79,7 @@ class _RankSelect(discord.ui.Select):
         if self._rank_view.member.id in await score_service.hidden_members(
             self._rank_view.guild.id, "xp"
         ):
+            self._rank_view.stop()  # or its timer puts the menu back
             await interaction.response.edit_message(
                 embed=discord.Embed(description="This rank is private."),
                 view=None,

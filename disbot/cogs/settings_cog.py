@@ -54,7 +54,7 @@ def _disabled_embed() -> discord.Embed:
     discoverability gap can be closed in one step.
     """
     embed = discord.Embed(
-        title="⚙️ Settings Manager — disabled",
+        title="⚙️ Settings are switched off",
         description=(
             "The Settings Manager cog is registered for discoverability, "
             "but its runtime behaviour has been kill-switched via the "

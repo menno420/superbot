@@ -26,6 +26,8 @@ from services.automation_templates import (
     ReuseCandidate,
     ServerPreset,
     get_preset,
+    get_template,
+    is_installable_template,
     known_preset_slugs,
     preview_preset,
 )
@@ -162,15 +164,14 @@ def test_minimal_preset_binds_rules_and_mod_log_only():
     assert binding_targets == {"rules_channel", "mod_channel"}
 
 
-def test_community_preset_includes_welcome_and_role_rules():
-    preset = get_preset("community")
-    assert preset is not None
-    add_rule_slugs = {
-        op.payload["template_slug"]
-        for op in preset.operations_of_kind("add_rule")
-    }
-    assert "welcome-message" in add_rule_slugs
-    assert "new-member-role" in add_rule_slugs
+def test_no_preset_adds_a_rule_that_nothing_starts():
+    """Joining members are greeted by the welcome feature, not by an automation rule."""
+    for slug in known_preset_slugs():
+        preset = get_preset(slug)
+        assert preset is not None
+        for op in preset.operations_of_kind("add_rule"):
+            template = get_template(op.payload["template_slug"])
+            assert template is not None and is_installable_template(template)
 
 
 def test_moderation_heavy_includes_audit_and_cleanup_channels():

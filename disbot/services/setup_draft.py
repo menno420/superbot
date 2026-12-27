@@ -341,6 +341,18 @@ async def delete_by_seqs(guild_id: int, seqs: list[int]) -> int:
     return n
 
 
+async def discard(guild_id: int, rows: list[DraftOperationRow]) -> int:
+    """Delete exactly these versions of these rows; return how many went.
+
+    A row that was staged again in the meantime has a new ``seq`` and stays.
+    """
+    return await db.delete_exact(
+        guild_id,
+        [row.id for row in rows],
+        [row.seq for row in rows],
+    )
+
+
 async def clear(guild_id: int) -> int:
     """Delete every draft for ``guild_id``; return the row count."""
     n = await db.clear(guild_id)
@@ -599,6 +611,7 @@ __all__ = [
     "count",
     "delete_by_ids",
     "delete_by_seqs",
+    "discard",
     "list_by_section",
     "list_ops",
     "list_raw_rows",

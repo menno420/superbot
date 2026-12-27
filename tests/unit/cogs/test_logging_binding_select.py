@@ -177,7 +177,7 @@ async def test_select_callback_rejects_dm_invocation():
     await _commit_selection(interaction, kind="mod", target=_text_channel())
     interaction.response.send_message.assert_awaited_once()
     msg = interaction.response.send_message.await_args.args[0]
-    assert "guild context" in msg
+    assert "in a server" in msg
 
 
 @pytest.mark.asyncio
@@ -208,7 +208,7 @@ async def test_select_callback_surfaces_pipeline_error_ephemerally():
     sent = interaction.response.send_message.await_args
     assert sent.kwargs.get("ephemeral") is True
     msg = sent.args[0]
-    assert "BindingMutationError" in msg
+    assert "could not save" in msg and "Nothing changed" in msg
 
 
 # ---------------------------------------------------------------------------
@@ -252,7 +252,7 @@ async def test_clear_callback_rejects_dm_invocation():
     await _commit_clear(interaction, kind="mod")
     interaction.response.send_message.assert_awaited_once()
     msg = interaction.response.send_message.await_args.args[0]
-    assert "guild context" in msg
+    assert "in a server" in msg
 
 
 # ---------------------------------------------------------------------------

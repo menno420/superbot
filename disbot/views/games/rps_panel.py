@@ -15,6 +15,7 @@ import logging
 import discord
 
 from core.runtime.interaction_helpers import safe_defer, safe_followup
+from services import command_reach
 from utils.rps_rules import (
     DEFAULT_VARIATION,
     VARIATIONS,
@@ -370,6 +371,12 @@ class _RpsOpponentSelect(discord.ui.UserSelect):
             )
             return
         challenger = interaction.user
+        refusal = await command_reach.public_refusal(
+            "rps_tournament", interaction.channel, challenger
+        )
+        if refusal:
+            await interaction.response.send_message(refusal, ephemeral=True)
+            return
         bet = 0  # PvP bet picker deferred to a future PR
         challenge_view = _RpsPvpChallengeView(
             challenger,  # type: ignore[arg-type]

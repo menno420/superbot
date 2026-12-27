@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import datetime as dt
 import logging
 import re
@@ -20,6 +21,7 @@ from core.runtime.permission_checks import (
     perms_or_owner,
 )
 from services import (
+    command_reach,
     governance_service,
     moderation_service,
     prohibited_words_service,
@@ -27,6 +29,7 @@ from services import (
 from services.governance_service import GovernanceContext
 from services.history_cleanup import (
     HISTORY_CLEANUP_MODES,
+    _extract_command_name,
     build_history_cleanup_plan,
 )
 from utils import db
@@ -42,19 +45,6 @@ CLEANUP_STAGE_NAME = "cleanup"
 CLEANUP_STAGE_ORDER = 10
 MAX_CLEANUP_HISTORY_LIMIT = 1000
 HELPER_DELETE_DELAY_SECONDS = 3
-
-
-def _extract_command_name(content: str, prefixes: list[str]) -> str | None:
-    """Extract the bare command name from a prefixed message."""
-    for prefix in prefixes:
-        if content.startswith(prefix):
-            rest = (
-                content[len(prefix) :].split()[0]
-                if content[len(prefix) :].strip()
-                else ""
-            )
-            return rest.lower() if rest else None
-    return None
 
 
 _DURATION_UNIT_SECONDS = {"s": 1, "m": 60, "h": 3600, "d": 86400}
@@ -171,7 +161,12 @@ class Cleanup(commands.Cog):
             await self._load_guild(guild_id)
         return self._strict_cache[guild_id]
 
-    async def _delete_if_command_blocked(self, message, command_name: str) -> bool:
+    async def _delete_if_command_blocked(
+        self,
+        message,
+        command_name: str,
+        reach: str | None = None,
+    ) -> bool:
         """Delete a command-style message when Command Access denies it here.
 
         Opt-in per guild via the ``delete_blocked_commands`` toggle on the
@@ -201,6 +196,7 @@ class Cleanup(commands.Cog):
             message,
             command_name,
             bot=self.bot,
+            reach=reach,
         )
         decision = await command_access.resolve_command_access(ctx)
         if decision.allowed:
@@ -224,21 +220,36 @@ class Cleanup(commands.Cog):
         Deletions route through :func:`moderation_service.auto_delete` so the
         ``mod_logs`` audit table and ``EVT_MOD_ACTION`` event bus see them all.
         """
-        if message.author.bot:
+        # A DM has no word list and no channel policy, and nothing there can be deleted.
+        if message.author.bot or message.guild is None:
             return False
+
+        # First the words: a "!" in front, or a command that is refused here,
+        # must not carry a banned word past the filter.
+        if await self._check_prohibited(message):
+            return True
 
         if self.command_pattern.match(message.content):
             command_name = _extract_command_name(
                 message.content.strip(),
                 self.command_prefixes,
             )
-            if message.guild and command_name:
+            if command_name:
                 # Opt-in per guild: delete commands on sight where Command
                 # Access does not allow them.
-                if await self._delete_if_command_blocked(message, command_name):
+                reach = await command_reach.reach_of(
+                    self.bot.get_command(command_name),
+                    message.author,
+                    slash=False,
+                )
+                if await self._delete_if_command_blocked(message, command_name, reach):
                     return True
                 # Route through governance_service for policy-driven decision
                 gctx = GovernanceContext.from_message(message)
+                if reach is not None:  # staff: only choices for the whole server count
+                    gctx = dataclasses.replace(
+                        gctx, channel_id=None, category_id=None, thread_id=None
+                    )
                 policy = await governance_service.resolve_command_policy(
                     gctx,
                     command_name,
@@ -253,19 +264,18 @@ class Cleanup(commands.Cog):
                     # Only clean up here. The command still runs into its own
                     # gates, and those say why it is refused.
                     return True
-                return False
-            # No guild or an unparseable command name: no policy decision, so no
-            # auto-delete. Exempt a channel by setting its cleanup policy to Off.
-            return False
-
-        return await self._check_prohibited(message)
+        # Exempt a channel by setting its cleanup policy to Off.
+        return False
 
     async def _check_prohibited(self, message) -> bool:
         """Delete *message* if it contains a prohibited word; return whether it did."""
-        guild_id = message.guild.id if message.guild else 0
+        guild_id = message.guild.id
         patterns = await self._get_patterns(guild_id)  # also loads strict + words
-        if word_filter.is_prohibited(
-            message.content,
+        if not patterns:
+            return False
+        text = await word_filter.text_to_check(self.bot, message)
+        if text is not None and word_filter.is_prohibited(
+            text,
             patterns,
             strict=self._strict_cache.get(guild_id, False),
             words=self._word_cache.get(guild_id) or [],
@@ -280,8 +290,6 @@ class Cleanup(commands.Cog):
         """
         if not word_filter.edit_changed_content(payload):
             return
-        if self.command_pattern.match(payload.message.content):
-            return  # same command exemption as the create path
         try:
             await self._check_prohibited(payload.message)
         except Exception:  # noqa: BLE001 — never crash the listener
@@ -475,12 +483,15 @@ class Cleanup(commands.Cog):
     @admin_or_owner()
     async def word_add(self, ctx, *, word: str):
         """Adds a word to the prohibited words list (end it with * to also match longer forms: fuck* → fucking)."""
-        word = word.lower()
-        added = await prohibited_words_service.add_prohibited_word(
-            ctx.guild.id,
-            word,
-            actor_id=ctx.author.id,
-        )
+        try:
+            added = await prohibited_words_service.add_prohibited_word(
+                ctx.guild.id,
+                word.lower(),
+                actor_id=ctx.author.id,
+            )
+        except prohibited_words_service.WordTooBroadError as exc:
+            await ctx.send(f"❌ {exc}", delete_after=15)
+            return
         if added:
             await self._load_guild(ctx.guild.id)
             await ctx.send(
@@ -587,11 +598,15 @@ class _AddWordModal(discord.ui.Modal, title="Add Prohibited Word"):  # type: ign
         if not await _word_access(interaction):
             return
         word = self.word_input.value.lower().strip()
-        added = await prohibited_words_service.add_prohibited_word(
-            interaction.guild_id,
-            word,
-            actor_id=interaction.user.id,
-        )
+        try:
+            added = await prohibited_words_service.add_prohibited_word(
+                interaction.guild_id,
+                word,
+                actor_id=interaction.user.id,
+            )
+        except prohibited_words_service.WordTooBroadError as exc:
+            await interaction.response.send_message(f"❌ {exc}", ephemeral=True)
+            return
         if added:
             await self.cog._load_guild(interaction.guild_id)
             await interaction.response.send_message(

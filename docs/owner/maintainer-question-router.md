@@ -10111,3 +10111,38 @@ know the bot, open menus, and change some settings for somebody who may do that 
 **What it means here.** The plan is `docs/planning/superbot-server-plan-2026-12-25.md`, and the start is item 1 of
 `docs/NEXT-TASKS.md`. Ideas not chosen: `docs/ideas/superbot-server-ideas-2026-12-25.md`. Q-0282 still holds: this is
 one of his own servers, and the bot itself gets no public listing.
+
+### Q-0285 — A bot that shows what it does, What's new, guides and portraits (2026-12-26)
+
+**Status:** Direction given (owner, in chat). Four design choices are open; defaults are in the plan.
+
+- **Visuals:** SuperBot must become much more visual and explain itself, for owners and members: what it does, why, what
+  is only prepared, what works, what is missing and what comes next. Progress indicators have high priority, and he
+  enjoys the new graphs. No big redesign before he has seen the direction.
+- **What's new:** "something like a changelog for the bot that lists changes and improvements [...] posted to a bot info
+  channel that server owners can set either for themselves or for the whole server to see."
+- **Guides:** "a good help guide both for server owners/admins and normal users. both finable in the help command and
+  through natural language", with "a cheatcheet of a few usefull commands that aren't displayed on the help menu",
+  mostly for admins.
+- **Portraits:** "we could experiment with letting users create their avatar with the intergrated image API, tho for
+  that we do need some testing and saveguards."
+- **Order:** "This doesn't all need to happen at once but these are some directions to be working towards as well."
+
+**What it means here.** The plan is `docs/planning/visual-experience-plan-2026-12-26.md`.
+
+### Q-0286 — Website, changelog, feature stages and trustworthy AI help (2026-12-26)
+
+**Status:** Answered (owner, in chat), one topic at a time. He chose each proposal; the wording is the agent's.
+
+- **Stages:** three, Ready, Trial and In the making, and "The list is right" to the first division of the 48 features.
+- **Changelog:** "One shared list", with a filter for bot and website.
+- **Explaining:** "Yes, cards and names": one card per feature, and one name for each of 14 features that had several.
+- **Managing from the website:** "Yes, all three": one clear switch per feature, history with undo, links both ways.
+- **AI on the website:** "Only after login". Visitors keep the free search. The agent had proposed opening it to everyone.
+- **Setup:** free advice at every step, AI only at the press of a button.
+- **Fixed or AI text:** agreed with the division by level. In his words at the start: "For most things we can have a static
+  message. but certain things would benefit from dynamic messages by the AI. Assuming we can make it good enough to be
+  trustworthy with these things. Which I believe we can."
+
+**What it means here.** The plan is `docs/planning/website-stages-ai-help-plan-2026-12-26.md`. He asked for the plan as a
+document only: building starts after his yes. Limits, model and cost of the AI on the website are defaults in the plan.

@@ -96,6 +96,8 @@ class BindingSpec:
         the operator must hold to bind the slot.  Validated against
         :data:`utils.subsystem_registry.SUBSYSTEMS` at registry
         validation time.
+    label:
+        What a server owner calls it ("Moderation log"). Empty: the name.
     """
 
     name: str
@@ -103,6 +105,7 @@ class BindingSpec:
     required: bool
     hint: str
     capability_required: str
+    label: str = ""
 
 
 @dataclass(frozen=True)
@@ -177,6 +180,9 @@ class SettingSpec:
         Optional async ``(guild_id, new_value) -> str | None``. Settings asks
         it just before a toggle or reset is saved and adds its text to the
         confirmation: what the change does to things that are already running.
+    label:
+        What a server owner calls it ("Tell members the reason"). Empty:
+        the name.
     """
 
     name: str
@@ -191,6 +197,7 @@ class SettingSpec:
     presets: tuple[Any, ...] = ()
     unset_label: Callable[[], str] | None = None
     change_note: Callable[[int, Any], Awaitable[str | None]] | None = None
+    label: str = ""
 
 
 @dataclass(frozen=True)

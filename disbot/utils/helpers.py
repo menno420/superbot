@@ -16,7 +16,11 @@ from discord.ext import commands
 
 
 def _parse_member(guild: discord.Guild, text: str) -> discord.Member | None:
-    """Resolve a member from a mention, ID, or username/display-name string."""
+    """Resolve a member from a mention, ID, or username/display-name string.
+
+    A typed ``@John`` counts as ``John``. Capitals only matter when several members
+    would match otherwise: then nobody is returned, never a guess.
+    """
     from core.runtime import guild_resources
 
     text = text.strip()
@@ -25,10 +29,20 @@ def _parse_member(guild: discord.Guild, text: str) -> discord.Member | None:
         return guild_resources.resolve_member(guild, mention_match.group(1))
     if text.isdigit():
         return guild_resources.resolve_member(guild, text)
-    return discord.utils.find(
-        lambda m: m.name == text or m.display_name == text,
-        guild.members,
-    )
+    bare = text.removeprefix("@").strip()
+    if not bare:
+        return None
+    for spelled in (text, bare):
+        for m in guild.members:
+            if spelled in (m.name, m.display_name):
+                return m
+    wanted = bare.casefold()
+    alike = [
+        m
+        for m in guild.members
+        if wanted in (m.name.casefold(), m.display_name.casefold())
+    ]
+    return alike[0] if len(alike) == 1 else None
 
 
 _CUSTOM_EMOJI_RE = re.compile(r"<a?:(\w+):(\d+)>")

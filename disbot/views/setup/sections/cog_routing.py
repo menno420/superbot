@@ -133,7 +133,7 @@ def build_cog_routing_embed() -> discord.Embed:
             "disappears from Help. Turning off **Games**, **Community** or "
             "**Utility** covers everything in that group. Automatic protection "
             "against bad messages keeps working everywhere.\n\n"
-            "Nothing changes until you confirm in Final review."
+            "Nothing changes until you confirm in Check changes."
         ),
         color=discord.Color.blurple(),
     )
@@ -455,7 +455,7 @@ class _RoutingProfileSelect(discord.ui.Select):
         word = "change" if staged == 1 else "changes"
         await interaction.response.send_message(
             f"✅ **{profile.display_name}**: {staged} {word} ready. "
-            f"Confirm in Final review ({pending} waiting).",
+            f"Confirm in Check changes ({pending} waiting).",
             ephemeral=True,
         )
 
@@ -548,7 +548,7 @@ async def _stage_cog_routing(
         pending = 0
 
     await interaction.response.send_message(
-        f"✅ {label}. Confirm in Final review ({pending} waiting).",
+        f"✅ {label}. Confirm in Check changes ({pending} waiting).",
         ephemeral=True,
     )
 

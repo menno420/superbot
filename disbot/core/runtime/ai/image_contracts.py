@@ -30,6 +30,9 @@ class ImageRequest:
     user_id: int
     profile: ImageProfile
     prompt: str = field(repr=False)
+    #: For a portrait: the member's own words. Set, they must describe a clearly
+    #: invented character, or nothing is made.
+    character: str = field(default="", repr=False)
 
 
 @dataclass(frozen=True)
@@ -65,5 +68,5 @@ class ImageResult:
     status: str
     image: GeneratedImage | None = None
     latency_ms: int | None = None
-    #: Why a request was ``blocked``: ``description``, ``fight`` or ``picture``.
+    #: Why a request was ``blocked``: ``description``, ``fight``, ``person`` or ``picture``.
     refused: str | None = None

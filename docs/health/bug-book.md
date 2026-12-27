@@ -23,6 +23,48 @@
 > later empty-fire dispatch run can pick them up instead of them sitting un-promoted (the
 > trap BUG-0018 hit). Advisory by default; `--strict` exits 1 on a non-empty backlog.
 
+## BUG-0039 — "Apply all recommended" could never finish: its own log channel was in the way — FIXED (root)
+
+- **Reported:** 2026-12-26 (found while building the before and after screen, not seen live)
+- **Surface:** advanced setup · suggested logs · presets with one shared channel
+- **Symptom:** the plan puts three logs in one new `#bot-logs`. The first creates it, the next two are refused because
+  the name is taken. The result is "partially applied", and trying again never helps.
+- **Root cause:** provisioning rightly refuses to pick up an existing log channel by name, since it may be public. The
+  section assumed it would be reused, and the review said "create or reuse".
+- **Fix (root):** `_reusable_log` (`services/setup_operations.py`) passes an existing channel by ID only when it is
+  verified private to staff. The review names it. A public channel of that name is still refused, with the reason.
+- **Stays-fixed guard:** `tests/unit/services/test_shared_log_channel.py`.
+- **Status:** FIXED (root) 2026-12-26
+
+## BUG-0038 — trying a setup draft again repeats what already worked — FIXED (root)
+
+- **Reported:** 2026-12-26 (code review with a mocked run, not seen live)
+- **Surface:** advanced setup · Final Review · Retry
+- **Symptom:** after a partly failed apply, Retry runs every operation again. The footer says it re-runs only the
+  failed or skipped ones. Opening Final Review again does the same, since the draft keeps the finished rows.
+- **Root cause:** `PartialApplyRecoveryView._retry` gets the full list, and nothing records which rows succeeded.
+  Settings, bindings and named channels survive a second run. `create_managed_role` and `add_automation_rule` have no
+  check for an existing one, so a second role or rule follows from the code.
+- **Fix (root):** a row leaves the draft right after it succeeded, before the next one starts. Retry and a second
+  open review only find what is left.
+- **Stays-fixed guard:** `test_retry_runs_only_what_did_not_work` and
+  `test_a_second_open_review_cannot_apply_the_same_rows_again` (`tests/unit/views/setup/test_apply_exact_rows.py`).
+- **Status:** FIXED (root) 2026-12-26
+
+## BUG-0037 — a setup change added after opening Final Review disappears without a word — FIXED (root)
+
+- **Reported:** 2026-12-26 (code review with a mocked run, not seen live)
+- **Surface:** advanced setup · Final Review · Apply
+- **Symptom:** the owner opens Final Review, a second setup admin or another panel stages one more change, and the
+  owner applies. The new change is not applied, is gone from the draft, and the screen says "Setup complete".
+- **Root cause:** the view applies the list it was opened with, then `setup_draft.clear` and
+  `setup_session.mark_complete` delete every row of the server.
+- **Fix (root):** Final Review applies the rows it showed and removes only those, by `id` and `seq` together (staging a
+  slot again keeps the `id`). Newer rows stay and are mentioned. When a shown row was edited or removed, nothing runs
+  and the current draft is shown. `mark_complete` no longer clears the draft.
+- **Stays-fixed guard:** `tests/unit/views/setup/test_apply_exact_rows.py`.
+- **Status:** FIXED (root) 2026-12-26
+
 ## BUG-0036 — one maths message in a counting channel could freeze the whole bot — FIXED (root)
 
 - **Symptom (found by inspection, never seen live):** the parser capped the exponent and the factorial, but

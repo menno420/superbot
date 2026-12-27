@@ -32,28 +32,31 @@ def _admin(user: Any) -> bool:
     return member_is_admin(user)
 
 
+def preset_name(key: str) -> str:
+    """``helpful_channel`` as people read it: "Helpful channel"."""
+    words = key.replace("_", " ").replace("btd6", "Bloons TD 6")
+    return words[0].upper() + words[1:]
+
+
 async def build_preset_picker_embed(*, scope_label: str) -> discord.Embed:
     """Read the catalog and produce the picker embed."""
     from services import ai_behavior_profile_service as svc
 
     presets = await svc.list_presets()
     embed = discord.Embed(
-        title="Pick a Behavior preset",
+        title="How should the AI behave here?",
         description=(
-            f"Selecting a preset binds it to **{scope_label}** and "
-            "writes through the existing policy chokepoint. Existing "
-            "min_level / cooldown overrides for that scope are "
-            "preserved."
+            f"Pick one in the menu for **{scope_label}**. It works right away. "
+            "The level and waiting time set here stay as they are."
         ),
         color=discord.Color.blurple(),
     )
     for preset in presets[:_MAX_OPTIONS]:
         embed.add_field(
-            name=f"`{preset.key}` · mode=`{preset.recommended_mode}`",
+            name=preset_name(preset.key),
             value=preset.headline,
             inline=False,
         )
-    embed.set_footer(text="Submit to apply · ephemeral follow-up.")
     return embed
 
 
@@ -85,13 +88,13 @@ class _PresetSelect(discord.ui.Select):
         preset_id = self._preset_lookup.get(chosen_key)
         if preset_id is None:
             await interaction.response.send_message(
-                f"❌ Unknown preset `{chosen_key}`.",
+                "❌ That preset no longer exists. Open the page again.",
                 ephemeral=True,
             )
             return
         if interaction.guild is None:
             await interaction.response.send_message(
-                "❌ Apply requires a guild context.",
+                "❌ Open this inside a server.",
                 ephemeral=True,
             )
             return
@@ -103,13 +106,13 @@ class _PresetSelect(discord.ui.Select):
                 preset_id=preset_id,
                 actor=interaction.user,
             )
-        except svc.BehaviorPresetError as exc:
+        except svc.BehaviorPresetError:
             await interaction.response.send_message(
-                f"❌ {type(exc).__name__}: {exc}",
+                "❌ Not saved: this preset can't be used here. Open the page again.",
                 ephemeral=True,
             )
             return
-        except Exception as exc:  # noqa: BLE001 — defensive
+        except Exception:  # noqa: BLE001 — defensive
             logger.exception(
                 "PresetPicker: apply failed scope=%s target=%s preset=%s",
                 self._scope,
@@ -117,16 +120,13 @@ class _PresetSelect(discord.ui.Select):
                 chosen_key,
             )
             await interaction.response.send_message(
-                f"❌ Unexpected error: {type(exc).__name__}: {exc}",
+                "❌ Not saved: something went wrong on my side. Try again in a minute.",
                 ephemeral=True,
             )
             return
 
         await interaction.response.send_message(
-            f"✅ Bound preset `{result.preset_key}` "
-            f"(mode `{result.recommended_mode}`) to "
-            f"{self._scope} **{self._target_label}**. "
-            f"mutation_id=`{result.policy_mutation_id}`.",
+            f"✅ {self._target_label} now uses **{preset_name(result.preset_key)}**.",
             ephemeral=True,
         )
 
@@ -134,20 +134,23 @@ class _PresetSelect(discord.ui.Select):
 class PresetPickerView(discord.ui.View):
     """Wrap a :class:`_PresetSelect` for one scope + target.
 
-    The select options are loaded lazily in :meth:`prepare` so the
-    view can call the async catalog read. ``__init__`` is sync — call
-    sites should construct then ``send_message`` after a separate
-    ``build_preset_picker_embed`` call (which loads the catalog).
-    Construction is cheap; the lazy load happens when the dropdown
-    is opened.
+    Open it with :meth:`create`. The menu has to be there when the message is
+    sent: Discord only calls the view once somebody presses something in it.
     """
+
+    @classmethod
+    async def create(
+        cls, *, scope: str, target_id: int, target_label: str
+    ) -> PresetPickerView:
+        view = cls(scope=scope, target_id=target_id, target_label=target_label)
+        await view._load_options()
+        return view
 
     def __init__(self, *, scope: str, target_id: int, target_label: str) -> None:
         super().__init__(timeout=_TIMEOUT_SECONDS)
         self._scope = scope
         self._target_id = target_id
         self._target_label = target_label
-        self._loaded = False
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if not _admin(interaction.user):
@@ -156,8 +159,6 @@ class PresetPickerView(discord.ui.View):
                 ephemeral=True,
             )
             return False
-        if not self._loaded:
-            await self._load_options()
         return True
 
     async def _load_options(self) -> None:
@@ -169,12 +170,14 @@ class PresetPickerView(discord.ui.View):
         for preset in presets[:_MAX_OPTIONS]:
             options.append(
                 discord.SelectOption(
-                    label=preset.key,
+                    label=preset_name(preset.key)[:100],
                     description=preset.headline[:100],
                     value=preset.key,
                 ),
             )
             lookup[preset.key] = preset.preset_id
+        if not options:
+            return
         select = _PresetSelect(
             scope=self._scope,
             target_id=self._target_id,
@@ -183,7 +186,6 @@ class PresetPickerView(discord.ui.View):
             preset_lookup=lookup,
         )
         self.add_item(select)
-        self._loaded = True
 
 
 __all__ = ["PresetPickerView", "build_preset_picker_embed"]

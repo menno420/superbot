@@ -129,6 +129,14 @@ def scan_access(registry: Path = DEFAULT_REGISTRY) -> dict:
         tree = None
     subsystems = _find_subsystems_dict(tree) if tree is not None else None
 
+    # The name and emoji are on the feature's card, next to the registry.
+    cards_file = registry.parents[1] / "data" / "json" / "feature_cards.json"
+    cards = (
+        json.loads(cards_file.read_text(encoding="utf-8"))["cards"]
+        if cards_file.exists()
+        else {}
+    )
+
     if subsystems is not None:
         for key_node, val_node in zip(subsystems.keys, subsystems.values, strict=False):
             key = _literal(key_node) if key_node is not None else None
@@ -144,9 +152,13 @@ def scan_access(registry: Path = DEFAULT_REGISTRY) -> dict:
             by_tier[tier].append(
                 {
                     "key": key,
-                    "display_name": _subsystem_field(val_node, "display_name") or key,
+                    "display_name": cards.get(key, {}).get("name")
+                    or _subsystem_field(val_node, "display_name")
+                    or key,
                     "category": _subsystem_field(val_node, "category") or "other",
-                    "emoji": _subsystem_field(val_node, "emoji") or "",
+                    "emoji": cards.get(key, {}).get("emoji")
+                    or _subsystem_field(val_node, "emoji")
+                    or "",
                 },
             )
             total_visible += 1

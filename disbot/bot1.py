@@ -989,6 +989,16 @@ async def _drive_close_on_lifecycle_request() -> None:
         # teardown steps — it is the next-replica handoff signal, not local
         # cleanup like db/reporter close — so it (and only it) is dropped
         # here; everything else stays owned by main()'s finally.
+        #
+        # The clock for planned posts stops before that: from the release on, the
+        # next bot does that work, and a message this bot begins now would be cut
+        # off by its own bot.close().
+        from services import automation_scheduler
+
+        try:
+            await automation_scheduler.stop_clock()
+        except Exception:
+            logger.exception("Stopping the automation scheduler failed")
         _heartbeat_stop.set()
         await _runtime.release_lock_best_effort()
         if reporter is not None and pending is not None:

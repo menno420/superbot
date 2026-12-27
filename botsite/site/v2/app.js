@@ -83,12 +83,17 @@
   const typed = (c) => (/^[+-]/.test(c.name) ? c.name : (c.usage[0] === "/" ? "/" : "!") + c.name);
   const shortWho = (c) => (/^Admin/.test(c.permissions) ? "Admins" : "Staff");
 
+  /* A trial works, but something about it is not proven yet. */
+  const trialBadge = (f) => (f.stage === "trial" ? ' <span class="sb-badge sb-badge-warn">Trial</span>' : "");
+  /* The areas before the sections of December 2026; old links still work. */
+  const OLD_AREAS = { moderation: "server", admin: "server", management: "server", economy: "members", community: "members", progression: "members", utility: "members" };
+
   const featCard = (f) => {
     const a = D.byArea(f.area);
     const color = a ? a.color : "var(--sb-brand)";
     return `<a class="sb-card sb-card-hover sb-feat v2-feature-card" href="#/feature/${encodeURIComponent(f.key)}" style="--c:${color}">
       <span class="corner" aria-hidden="true"></span>
-      <div class="sb-feat-top"><span class="sb-tile"><span class="emoji" aria-hidden="true">${esc(f.emoji || "✨")}</span></span><span class="sb-feat-cat">${esc(a ? a.name : f.area)}</span></div>
+      <div class="sb-feat-top"><span class="sb-tile"><span class="emoji" aria-hidden="true">${esc(f.emoji || "✨")}</span></span><span class="sb-feat-cat">${esc(a ? a.name : f.area)}</span>${trialBadge(f)}</div>
       <h3>${esc(f.name)}</h3>
       <p>${esc(clip(f.description, 110))}</p>
       <div class="meta"><span class="go">Open →</span></div>
@@ -259,7 +264,7 @@
     return FEATURES.filter((f) => {
       if (fstate.area && f.area !== fstate.area) return false;
       if (!q) return true;
-      return `${f.name} ${f.key} ${f.description} ${f.tags.join(" ")}`.toLowerCase().includes(q);
+      return `${f.name} ${f.key} ${f.description} ${f.tags.join(" ")} ${f.words || ""}`.toLowerCase().includes(q);
     });
   }
   function featureCount() {
@@ -322,7 +327,7 @@
     const f = byFeature(key);
     if (!f) {
       /* back-compat: v1-style #/feature/<areaId> links land on the area hub */
-      if (D.byArea(key)) return viewArea(key);
+      if (D.byArea(key) || OLD_AREAS[key]) return viewArea(key);
       return notFound("That feature doesn't exist.");
     }
     const a = D.byArea(f.area);
@@ -330,17 +335,21 @@
     const game = f.is_game ? D.byGame(f.key) : null;
     const helper = HELPERS.find((h) => h.id === f.key);
     const cmds = D.COMMANDS.filter((c) => c.feature === f.key);
+    const news = D.CHANGELOG.filter((n) => n.features.includes(f.key)).slice(0, 3);
     const main = cmds.filter((c) => guided.has(c.name));
     const list = main.concat(cmds.filter((c) => !guided.has(c.name)));
     return `<div class="sb-view"><section class="sb-section"><div class="sb-wrap-narrow">
       ${crumb([{ label: "Home", href: "#/" }, { label: "What it does", href: "#/features" }, { label: f.name }])}
       <div class="sb-card sb-detail-head" style="--c:${color}">
         <div class="sb-glow glow" aria-hidden="true"></div>
-        <div class="row"><span class="sb-tile sb-tile-lg"><span class="emoji" style="font-size:26px" aria-hidden="true">${esc(f.emoji || "✨")}</span></span><h1>${esc(f.name)}</h1></div>
+        <div class="row"><span class="sb-tile sb-tile-lg"><span class="emoji" style="font-size:26px" aria-hidden="true">${esc(f.emoji || "✨")}</span></span><h1>${esc(f.name)}</h1>${trialBadge(f)}</div>
         <p class="tagline">${esc(f.description)}</p>
       </div>
+      ${f.stage === "trial" ? `<div class="sb-panel"><h2>This is a trial</h2><p>It works, but it is not proven yet. ${esc(f.why_trial || "")}</p></div>` : ""}
+      ${(f.parts || []).length ? `<div class="sb-panel"><h2>Still a trial</h2><ul class="sb-bullets">${f.parts.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
       ${game ? `<div class="sb-panel"><h2>How to play</h2><ol class="sb-bullets">${game.howTo.map((x) => `<li>${esc(x)}</li>`).join("")}</ol></div>` : ""}
       ${helper ? `<div class="sb-panel"><h2>How it works</h2><ol class="sb-bullets">${helper.how_to.map((x) => `<li>${esc(x)}</li>`).join("")}</ol></div>` : ""}
+      ${news.length ? `<div class="sb-panel"><h2>Latest news</h2><ul class="sb-bullets">${news.map((n) => `<li>${esc(n.date)}: ${esc(n.title)}</li>`).join("")}</ul><p><a href="#/changelog">All news →</a></p></div>` : ""}
       ${list.length ? `<div class="sb-panel"><h2>Commands</h2><div class="sb-cmdlist">${list.map(cmdRow).join("")}</div></div>` : ""}
       ${MANAGE_URL ? `<p><a class="sb-btn sb-btn-ghost sb-btn-sm" href="${esc(MANAGE_URL)}/demo">See its settings in the demo server</a></p>` : ""}
       ${suggestCta("feature:" + f.key)}
@@ -349,6 +358,7 @@
 
   /* ── area hub ────────────────────────────────────────────── */
   function viewArea(id) {
+    id = OLD_AREAS[id] || id;
     const a = D.byArea(id);
     if (!a) return notFound("That area doesn't exist.");
     const cmds = D.commandsInArea(id);
@@ -524,16 +534,11 @@
   }
 
   /* ── changelog ───────────────────────────────────────────── */
-  const lstate = { kind: "" };
-  function changelogEntries() {
-    const rels = D.CHANGELOG
-      .map((rel) => ({ ...rel, changes: lstate.kind ? rel.changes.filter((c) => c.type === lstate.kind) : rel.changes }))
-      .filter((rel) => rel.changes.length);
-    if (!rels.length) return `<div class="sb-empty"><span class="ico">${icon("doc", "currentColor", 20)}</span><h4>No entries of this type yet</h4><div class="act"><button class="sb-btn sb-btn-ghost sb-btn-sm" data-clear-filters>Show everything</button></div></div>`;
-    /* no per-release build link: the data layer only carries the CURRENT
-       deploy's commit, and stamping it on every historical release would be
-       false provenance */
-    return `<div class="sb-timeline">${rels.map((rel) => `
+  const lstate = { kind: "", where: "" };
+  const inPlace = (rel, where) => !where || rel.where.includes(where);
+  const newsLinks = (rel) => rel.features.map(byFeature).filter(Boolean)
+    .map((f) => `<a href="#/feature/${encodeURIComponent(f.key)}">${esc(f.emoji)} ${esc(f.name)}</a>${trialBadge(f)}`).join(" ");
+  const newsItem = (rel) => `
       <div class="sb-rel">
         <div class="sb-rel-aside">
           <span class="when">${esc(rel.date)}</span>
@@ -541,33 +546,52 @@
         <div class="sb-rel-body">
           <span class="sb-rel-node" aria-hidden="true"></span>
           <h2>${esc(rel.title)}</h2>
+          <p class="v2-news-marks">${rel.staff ? '<span class="sb-badge sb-badge-info">For staff</span>' : ""}${rel.where.map((w) => `<span class="sb-badge sb-badge-neutral">${w === "bot" ? "Bot" : "Website"}</span>`).join("")}</p>
           <ul class="sb-changes">${rel.changes.map((c) => `<li class="sb-ch sb-ch-${c.type}"><span class="sb-ch-tag">${c.type}</span><span>${esc(c.text)}</span></li>`).join("")}</ul>
+          ${rel.points.length ? `<ul class="sb-bullets">${rel.points.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+          ${rel.features.length ? `<p class="v2-news-links">${newsLinks(rel)}</p>` : ""}
         </div>
-      </div>`).join("")}</div>`;
+      </div>`;
+  function changelogEntries() {
+    const rels = D.CHANGELOG
+      .filter((rel) => inPlace(rel, lstate.where) && (!lstate.kind || rel.changes.some((c) => c.type === lstate.kind)));
+    /* no per-release build link: the data layer only carries the CURRENT
+       deploy's commit, and stamping it on every historical release would be
+       false provenance */
+    const none = `<div class="sb-empty"><span class="ico">${icon("doc", "currentColor", 20)}</span><h4>No news of this kind yet</h4><div class="act"><button class="sb-btn sb-btn-ghost sb-btn-sm" data-clear-filters>Show everything</button></div></div>`;
+    /* before December 2026 the news did not say whether it was about the bot or the site */
+    const older = lstate.where ? `<p class="v2-news-older">News from before December 2026 does not say this. Choose Everything to read it.</p>` : "";
+    return (rels.length ? `<div class="sb-timeline">${rels.map(newsItem).join("")}</div>` : none) + older;
   }
   function viewChangelog() {
     const kinds = ["added", "improved", "fixed", "removed"]
       .filter((k) => D.CHANGELOG.some((rel) => rel.changes.some((c) => c.type === k)));
+    const pill = (group, value, label) => `<button class="sb-pill" data-${group}="${value}" aria-pressed="${lstate[group] === value}">${label}</button>`;
     return `<div class="sb-view"><section class="sb-section sb-section-top"><div class="sb-dots" aria-hidden="true"></div><div class="sb-wrap-narrow">
       ${crumb([{ label: "Home", href: "#/" }, { label: "What's new" }])}
-      ${pageHero("", "What's new", "The latest changes, newest first.")}
-      <div class="sb-filterbar" role="group" aria-label="Filter by change type">
-        <button class="sb-pill" data-k="" aria-pressed="${lstate.kind === ""}">All</button>
-        ${kinds.map((k) => `<button class="sb-pill" data-k="${k}" aria-pressed="${lstate.kind === k}">${cap(k)}</button>`).join("")}
+      ${pageHero("", "What's new", "The bot and the website in one list, newest first.")}
+      <div class="sb-filterbar" role="group" aria-label="Bot or website">
+        ${pill("where", "", "Everything")}${pill("where", "bot", "Bot")}${pill("where", "website", "Website")}
+      </div>
+      <div class="sb-filterbar" role="group" aria-label="Kind of change">
+        ${pill("kind", "", "All")}${kinds.map((k) => pill("kind", k, cap(k))).join("")}
       </div>
       <div data-results>${changelogEntries()}</div>
     </div></section>${footer}</div>`;
   }
   function wireChangelog(root) {
     const res = root.querySelector("[data-results]");
-    const clearAll = () => { lstate.kind = ""; render(); };
-    root.querySelectorAll("[data-k]").forEach((b) =>
-      b.addEventListener("click", () => {
-        lstate.kind = b.getAttribute("data-k");
-        root.querySelectorAll("[data-k]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-        res.innerHTML = changelogEntries();
-        wireClear(root, clearAll);
-      }));
+    const clearAll = () => { lstate.kind = ""; lstate.where = ""; render(); };
+    ["where", "kind"].forEach((group) => {
+      const pills = root.querySelectorAll(`button[data-${group}]`);
+      pills.forEach((b) =>
+        b.addEventListener("click", () => {
+          lstate[group] = b.getAttribute(`data-${group}`);
+          pills.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+          res.innerHTML = changelogEntries();
+          wireClear(root, clearAll);
+        }));
+    });
     wireClear(root, clearAll);
   }
 
@@ -592,7 +616,7 @@
      ["Manage my server", "#/manage"], ["What's new", "#/changelog"], ["Is it online?", "#/status"], ["Report a problem", "/submit"]]
       .forEach(([label, href]) => items.push({ group: "Pages", label, href, sub: "page" }));
     GUIDE.goals.forEach((g) => items.push({ group: "I want to", label: g.title, sub: "", href: "#/do/" + g.id, keywords: g.commands.map((c) => c.words || "").join(" ") }));
-    FEATURES.forEach((f) => items.push({ group: "Features", label: f.name, sub: f.area, href: "#/feature/" + encodeURIComponent(f.key), keywords: f.tags.join(" ") }));
+    FEATURES.forEach((f) => items.push({ group: "Features", label: f.name, sub: f.area, href: "#/feature/" + encodeURIComponent(f.key), keywords: `${f.tags.join(" ")} ${f.words || ""}` }));
     D.GAMES.forEach((g) => items.push({ group: "Games", label: g.name, sub: "!" + g.command, href: "#/game/" + encodeURIComponent(g.id) }));
     D.COMMANDS.forEach((c) => items.push({ group: "Commands", code: typed(c), label: clip((guided.get(c.name) || {}).does || c.summary, 60), sub: "", href: "#/command/" + encodeURIComponent(c.name), keywords: `${c.aliases.join(" ")} ${(guided.get(c.name) || {}).words || ""}` }));
     S.palette.register(items);

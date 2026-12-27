@@ -15,33 +15,33 @@ point. Owns:
 
 Per-action handlers are intentionally minimal in this PR:
 
-* ``send_message`` — :meth:`channel.send`.
+* ``send_message`` — the message of :func:`services.scheduled_posts.prepare`.
 * ``assign_role`` / ``remove_role`` — :meth:`member.add_roles` /
   :meth:`member.remove_roles`.
 * ``post_readiness_summary`` — builds the existing readiness embed
   and sends it.
-* ``post_leaderboard_summary`` — placeholder result describing
-  what *would* be posted; concrete leaderboard builder lands with
-  Track 7 PR 22.
+* ``post_leaderboard_summary`` — not built yet, so it fails.
 * ``bind_channel`` / ``create_channel`` — owner-only; route through
   the existing :mod:`services.binding_mutation` and
   :mod:`services.resource_provisioning` pipelines.
 * ``notify_owner`` — DM the guild owner.
 
 Failure isolation: every handler call is wrapped in a try/except.
-A failing handler bumps the rule's ``failure_count`` and surfaces
-the exception text in ``result_summary['error']``; it never
-propagates into the scheduler loop.
+The exception goes back in ``AutomationRunResult.exc``: only the scheduler
+decides whether it means refused, unknown or not sent. A handler that did
+nothing (``skipped``) is a failure too, never a success.
 """
 
 from __future__ import annotations
 
 import logging
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any
 
 import discord
 
+from services import scheduled_posts
 from services.automation_registry import (
     KNOWN_ACTION_KINDS,
     get_action,
@@ -62,6 +62,7 @@ class AutomationRunResult:
     dry_run: bool
     result_summary: dict[str, Any] = field(default_factory=dict)
     error: str | None = None
+    exc: Exception | None = None
 
     @property
     def succeeded(self) -> bool:
@@ -80,6 +81,8 @@ async def execute_rule(
     bot: Any | None = None,
     guild: discord.Guild | None = None,
     actor_id: int | None = None,
+    prepared: scheduled_posts.Prepared | None = None,
+    nonce: str | None = None,
 ) -> AutomationRunResult:
     """Dispatch ``rule`` to its action handler.
 
@@ -90,6 +93,9 @@ async def execute_rule(
     Discord-side context. ``actor_id`` is the operator id recorded
     on the rule (``rule['created_by']``) and is used for owner-gated
     actions.
+
+    ``prepared`` is a ``send_message`` that was checked already, and ``nonce``
+    lets Discord drop a second copy of the same message.
     """
     rule_id = int(rule["id"])
     guild_id = int(rule["guild_id"])
@@ -146,6 +152,19 @@ async def execute_rule(
                 ),
             )
 
+    if guild is None and not dry_run:
+        return AutomationRunResult(
+            rule_id=rule_id,
+            guild_id=guild_id,
+            action_kind=action_kind,
+            status="failure",
+            dry_run=dry_run,
+            error="the server is not available",
+        )
+
+    ready: dict[str, Any] = (
+        {"prepared": prepared, "nonce": nonce} if action_kind == "send_message" else {}
+    )
     try:
         summary = await handler(
             rule=rule,
@@ -154,6 +173,7 @@ async def execute_rule(
             bot=bot,
             guild=guild,
             actor_id=actor_id,
+            **ready,
         )
     except Exception as exc:  # noqa: BLE001 — handler boundary
         logger.exception(
@@ -168,6 +188,18 @@ async def execute_rule(
             status="failure",
             dry_run=dry_run,
             error=f"{type(exc).__name__}: {exc}",
+            exc=exc,
+        )
+
+    if summary and summary.get("skipped"):
+        return AutomationRunResult(
+            rule_id=rule_id,
+            guild_id=guild_id,
+            action_kind=action_kind,
+            status="failure",
+            dry_run=dry_run,
+            result_summary=summary,
+            error=str(summary.get("reason") or "nothing was done"),
         )
 
     return AutomationRunResult(
@@ -193,32 +225,19 @@ async def _handle_send_message(
     bot: Any | None,
     guild: discord.Guild | None,
     actor_id: int | None,
+    prepared: scheduled_posts.Prepared | None,
+    nonce: str | None,
 ) -> dict[str, Any]:
-    del rule, actor_id
-    channel_id = int(config["channel_id"])
-    template = str(config["template"])
+    del actor_id, bot
     if dry_run or guild is None:
         return {
-            "would_send_to": channel_id,
-            "rendered_length": len(template),
+            "would_send_to": int(config["channel_id"]),
+            "rendered_length": len(str(config["template"])),
             "dry_run": dry_run,
         }
-    channel = guild.get_channel(channel_id)
-    if channel is None:
-        return {
-            "skipped": True,
-            "reason": f"channel {channel_id} not in cache",
-        }
-    if not isinstance(
-        channel,
-        (discord.TextChannel, discord.VoiceChannel, discord.StageChannel),
-    ):
-        return {
-            "skipped": True,
-            "reason": f"channel {channel_id} is not a sendable text/voice/stage channel",
-        }
-    await channel.send(template)
-    return {"sent_to": channel_id, "rendered_length": len(template)}
+    ready = prepared or await scheduled_posts.prepare(rule, guild)
+    message = await ready.channel.send(**ready.message, nonce=nonce)
+    return {"sent_to": ready.channel.id, "message_id": message.id}
 
 
 async def _handle_assign_role(
@@ -233,7 +252,7 @@ async def _handle_assign_role(
     del bot, actor_id
     role_id = int(config["role_id"])
     member_id = int(rule.get("trigger_config", {}).get("member_id", 0))
-    if dry_run or guild is None or member_id == 0:
+    if dry_run or guild is None:
         return {
             "would_assign_role": role_id,
             "to_member": member_id,
@@ -264,7 +283,7 @@ async def _handle_remove_role(
     del bot, actor_id
     role_id = int(config["role_id"])
     member_id = int(rule.get("trigger_config", {}).get("member_id", 0))
-    if dry_run or guild is None or member_id == 0:
+    if dry_run or guild is None:
         return {
             "would_remove_role": role_id,
             "from_member": member_id,
@@ -326,8 +345,10 @@ async def _handle_post_leaderboard_summary(
     guild: discord.Guild | None,
     actor_id: int | None,
 ) -> dict[str, Any]:
-    """Placeholder; concrete leaderboard builder lands in Track 7 PR 22."""
+    """Nothing is built behind this action yet."""
     del rule, bot, actor_id, guild
+    if not dry_run:
+        return {"skipped": True, "reason": "not built yet"}
     return {
         "placeholder": True,
         "would_post_to": int(config["channel_id"]),
@@ -448,12 +469,14 @@ async def _handle_notify_owner(
 ) -> dict[str, Any]:
     del rule, bot, actor_id
     template = str(config["template"])
-    if dry_run or guild is None or guild.owner is None:
+    if dry_run or guild is None:
         return {
             "would_dm_owner": True,
             "rendered_length": len(template),
             "dry_run": dry_run,
         }
+    if guild.owner is None:
+        return {"skipped": True, "reason": "the server's owner is not known"}
     try:
         await guild.owner.send(template)
     except Exception as exc:  # noqa: BLE001 — DM may be closed
@@ -464,7 +487,7 @@ async def _handle_notify_owner(
     return {"dm_sent_to": guild.owner.id}
 
 
-_HANDLERS = {
+_HANDLERS: dict[str, Callable[..., Awaitable[dict[str, Any]]]] = {
     "send_message": _handle_send_message,
     "assign_role": _handle_assign_role,
     "remove_role": _handle_remove_role,

@@ -38,6 +38,9 @@ def fake_db(monkeypatch):
     monkeypatch.setattr(economy_service, "credit_in_txn", credit)
     monkeypatch.setattr(wf.game_state_service, "save", save)
     monkeypatch.setattr(wf.game_state_service, "clear", clear)
+    monkeypatch.setattr(
+        wf.game_state_service, "fetch_rows_for_update", AsyncMock(return_value=[])
+    )
     monkeypatch.setattr(wf.bus, "emit", AsyncMock())
     return {
         "conn": conn,

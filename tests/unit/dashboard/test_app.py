@@ -685,3 +685,262 @@ def test_a_background_made_for_the_server_is_shown_as_chosen(app_module):
     assert [p["value"] for p in picks if p["chosen"]] == ["own:9"]
     picks = app_module.plain._picks({"allowed_values": ["auto", "sky"], "value": "sky"}, "choice", {}, {})
     assert [p["value"] for p in picks] == ["auto", "sky"]
+
+
+# ---------------------------------------------------------------------------
+# The first setup, and the channels a feature posts in
+# ---------------------------------------------------------------------------
+
+
+def test_the_setup_shows_every_step_and_opens_in_the_demo(client):
+    page = client.get("/demo/setup")
+    assert page.status_code == 200
+    for title in ("Greet new members", "Your staff", "Stop spam", "Keep a log for staff"):
+        assert title in page.text
+    assert 'data-name="mod_channel" data-slot' in page.text
+    assert "/demo/setup" in client.get("/demo").text
+
+
+def test_setup_steps_know_what_is_done(app_module, demo):
+    steps = {
+        s["key"]: s
+        for s in app_module.plain.setup_steps(app_module.plain.setting_groups(demo))
+    }
+    assert [k for k, s in steps.items() if s["done"]] == ["welcome", "spam"]
+    ticked = {f["id"] for f in steps["log"]["fields"] if f["suggested"]}
+    # Reading deleted messages is a privacy choice, so nobody gets it by default.
+    assert "logging-messages_enabled" not in ticked
+    assert "logging-members_enabled" in ticked
+    # What an owner switched off stays off when they come back.
+    assert not any(f["suggested"] for f in steps["spam"]["fields"])
+    assert app_module.plain.setup_steps([]) == []
+
+
+def test_every_setup_step_names_settings_that_exist(app_module, demo):
+    ids = {r["id"] for g in app_module.plain.setting_groups(demo) for r in g["rows"]}
+    for step in app_module.plain._SETUP:
+        named = {*step["fields"], *step["needs"], *step["suggest"], *step["turn_on"]}
+        assert named <= ids, step["key"]
+
+
+def test_a_log_without_a_channel_needs_attention(app_module):
+    log = [
+        {"name": "enabled", "value": True, "valid": True, "provenance": "legacy_kv"},
+        {"name": "mod_channel", "value": "", "valid": True, "input_hint": "channel"},
+    ]
+    found = app_module.plain.attention({"settings": {"logging": log}})
+    assert [a["id"] for a in found] == ["logging-mod_channel"]
+    log[1]["value"] = "104"
+    assert app_module.plain.attention({"settings": {"logging": log}}) == []
+    # Who joined goes to a channel of its own, never to the one for punishments.
+    log.append({"name": "members_enabled", "value": True, "valid": True})
+    log.append({"name": "events_channel", "value": "", "valid": True})
+    found = app_module.plain.attention({"settings": {"logging": log}})
+    assert [a["id"] for a in found] == ["logging-events_channel"]
+
+
+def test_a_channel_the_bot_can_not_write_in_says_so(app_module):
+    item = {"name": "channel", "value": "", "input_hint": "channel", "value_type": "str"}
+    current = {
+        "settings": {"welcome": [item]},
+        "channels": [{"id": "1", "name": "news", "kind": "text", "posts": False}],
+    }
+    (row,) = app_module.plain.setting_groups(current)[0]["rows"]
+    assert row["picks"][0]["label"] == "# news (SuperBot can not post here)"
+
+
+@pytest.mark.parametrize(
+    ("slot", "asked"),
+    [("&slot=1", "/control/channel"), ("", "/control/settings")],
+)
+def test_a_channel_slot_goes_to_its_own_address(client, monkeypatch, demo, slot, asked):
+    posted = []
+    _live(monkeypatch, demo, posted)
+    token, cookies = _csrf_of(client)
+    client.post(
+        "/admin/111/settings",
+        content=f"csrf_token={token}&subsystem=logging&name=mod_channel&value=104{slot}",
+        headers={
+            "Content-Type": "application/x-www-form-urlencoded",
+            "Accept": "application/json",
+        },
+        cookies=cookies,
+    )
+    ((path, payload),) = posted
+    assert path == asked
+    assert (payload["name"], payload["value"]) == ("mod_channel", "104")
+
+
+def test_the_setup_of_a_real_server_needs_a_login(client, monkeypatch, demo):
+    away = client.get("/admin/111/setup", follow_redirects=False)
+    assert away.headers["location"] == "/admin"
+    _live(monkeypatch, demo, [])
+    page = client.get("/admin/111/setup", cookies=_login_cookie())
+    assert 'data-save="/admin/111/settings"' in page.text
+
+
+def _send(client, monkeypatch, path, data, answer=(200, {"ok": True})):
+    """One form sent by the page's own script; returns (what the bot got, answer)."""
+    from unittest.mock import AsyncMock
+
+    import control_client
+
+    post = AsyncMock(return_value=answer)
+    monkeypatch.setattr(control_client, "post", post)
+    resp = client.post(
+        path,
+        data={**data, "csrf_token": _TEST_CSRF},
+        headers={"Accept": "application/json"},
+        cookies=_login_cookie(),
+    )
+    sent = [(call.args[0], dict(call.args[1])) for call in post.await_args_list]
+    for _, payload in sent:
+        payload.pop("user_id"), payload.pop("guild_id")
+    return sent, resp.json()
+
+
+def test_emptying_the_first_help_page_asks_for_the_usual_text(client, monkeypatch):
+    sent, answer = _send(
+        client, monkeypatch, "/admin/111/help/home", {"title": " ", "body": "Hi"}
+    )
+    assert sent == [("/control/help/home", {"title": None, "body": "Hi"})]
+    assert answer["ok"]
+
+
+def test_a_help_part_can_be_put_back(client, monkeypatch):
+    sent, _ = _send(
+        client, monkeypatch, "/admin/111/help/overlay", {"entity": "hub:games", "undo": "1"}
+    )
+    assert sent == [
+        (
+            "/control/help/overlay",
+            {
+                "entity_kind": "hub", "entity_key": "games",
+                "display_hidden": None, "display_name": None, "description": None,
+            },
+        )
+    ]
+    sent, _ = _send(client, monkeypatch, "/admin/111/help/reset", {})
+    assert sent == [("/control/help/reset", {})]
+
+
+def test_an_empty_help_form_does_not_say_saved(client, monkeypatch):
+    sent, answer = _send(
+        client,
+        monkeypatch,
+        "/admin/111/help/overlay",
+        {"entity": "hub:games", "visible": "", "display_name": "", "description": ""},
+    )
+    assert sent == []
+    assert not answer["ok"] and "Nothing to save" in answer["message"]
+
+
+def test_putting_everything_back_needs_the_page_token(client, monkeypatch):
+    from unittest.mock import AsyncMock
+
+    import control_client
+
+    post = AsyncMock()
+    monkeypatch.setattr(control_client, "post", post)
+    client.post(
+        "/admin/111/help/reset", data={}, cookies=_login_cookie(), follow_redirects=False
+    )
+    post.assert_not_awaited()
+
+
+def test_the_page_offers_to_put_each_change_back(client, monkeypatch, demo):
+    import control_client
+
+    posted = []
+    _live(monkeypatch, demo, posted)
+    live = control_client.get
+    rows = [
+        {
+            "entity_kind": "hub", "entity_key": key, "display_hidden": None,
+            "display_name": "Fun", "description": None,
+        }
+        for key in ("games", "economy")
+    ]
+
+    async def get(path, params=None):
+        if path == "/control/help/overlay":
+            return 200, {"ok": True, "rows": rows, "home": None}
+        return await live(path, params)
+
+    monkeypatch.setattr(control_client, "get", get)
+    page = client.get("/admin/111", cookies=_login_cookie()).text
+    assert page.count('name="undo"') == 2
+    assert 'action="/admin/111/help/reset"' in page
+    # The page's script renews these two parts after a save.
+    assert 'id="help-changes"' in page and 'id="setup-card"' in page
+
+
+@pytest.mark.parametrize(
+    ("name", "error", "message"),
+    [
+        (
+            "spam_count",
+            "that value is not allowed for this setting",
+            "Not saved: that value is not allowed for this setting. From 2 to 50.",
+        ),
+        (
+            "spam_count",
+            "you are not allowed to change this here",
+            "Not saved: you are not allowed to change this here",
+        ),
+        (
+            "exempt_roles",
+            "that value is not allowed for this setting",
+            "Not saved: that value is not allowed for this setting",
+        ),
+    ],
+)
+def test_a_refused_value_names_its_limit(client, monkeypatch, name, error, message):
+    _, answer = _send(
+        client,
+        monkeypatch,
+        "/admin/111/settings",
+        {"subsystem": "automod", "name": name, "value": "1000"},
+        answer=(400, {"error": error}),
+    )
+    assert answer["message"] == message
+
+
+@pytest.mark.parametrize(
+    ("key", "extra", "name"),
+    [
+        ("welcome", {"enabled": True, "join_enabled": True}, "channel"),
+        ("security", {"enabled": True}, "alert_channel"),
+        ("moderation", {"public_log_actions": "bans"}, "public_log_channel"),
+        ("counters", {"enabled": True}, "total_channel"),  # only renames its channel
+    ],
+)
+def test_a_chosen_channel_that_was_closed_needs_attention(app_module, key, extra, name):
+    def lines(posts, **values):
+        items = [{"name": n, "value": v} for n, v in {**values, name: "1"}.items()]
+        channels = [{"id": "1", "name": "news", "kind": "text", "posts": posts}]
+        current = {"settings": {key: items}, "channels": channels}
+        return [a["text"] for a in app_module.plain.attention(current)]
+
+    assert lines(True, **extra) == []
+    assert lines(False) == []  # not switched on: nothing to fix
+    found = lines(False, **extra)
+    assert len(found) == (0 if key == "counters" else 1)
+    assert all("can not post in #news" in text for text in found)
+
+
+def test_fixed_lists_are_ticked_not_typed(app_module, demo):
+    rows = {
+        r["id"]: r for g in app_module.plain.setting_groups(demo) for r in g["rows"]
+    }
+    several = {i for i, r in rows.items() if r["kind"] == "several"}
+    assert several == {"moderation-dm_actions", "quiz-topics_off"}
+    assert [p["label"] for p in rows["quiz-topics_off"]["picks"]][0] == "General knowledge"
+
+
+def test_an_unfinished_sign_in_and_an_unlisted_server_say_so(client):
+    back = client.get("/auth/callback?error=access_denied&state=x")
+    assert "Sign-in was not finished" in back.text
+    client.cookies.clear()
+    away = client.get("/admin/999", cookies=_login_cookie())
+    assert "not in your list" in away.text

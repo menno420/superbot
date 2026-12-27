@@ -11,7 +11,9 @@ no secrets, so their addresses still open). Its first design:
 |---|---|
 | `/` | Front door: sign in, or look around in the demo |
 | `/admin`, `/admin/{server}` | Your servers, and everything you can change in one |
-| `/demo` | The same page for a made-up server (`data/demo.json`, from `scripts/export_site_preview.py`). No login; the page keeps changes to itself. |
+| `/admin/{server}/setup`, `/demo/setup` | The first setup, one step at a time: welcome, staff, spam, a log ([below](#the-first-setup)) |
+| `/admin/{server}/channels` | What works in each channel, and choosing it ([below](#the-channels-page)) |
+| `/demo`, `/demo/channels` | The same pages for a made-up server (`data/demo.json`, from `scripts/export_site_preview.py`). No login; the page keeps changes to itself. |
 | `/functions` | Bot-function catalogue (from the subsystem registry) |
 | `/commands` | **Cog & command explorer** — every cog's commands, each badged prefix/slash and whether it's button-backed (a panel action or opens a view); live search + filters (`scripts/scan_commands.py`). |
 | `/aliases` | **Suggest a command alias** — pick a command, propose an alias, get a live collision check against every command/alias/synonym, a prefilled GitHub issue, and a paste-ready `synonyms.py` snippet (`scripts/scan_synonyms.py`). Client-side; no backend yet. |
@@ -52,13 +54,38 @@ each setting the name, the explanation and the search words a server owner uses,
 two. A test fails when the bot has a setting without them. Channels and roles are picked by name. "Needs
 your attention" lists what is switched on but can not work (raid protection without a staff channel).
 
+### The first setup
+
+The same steps as `!setup` in Discord, as far as the website can save them (`plain.py`, `_SETUP`). A step saves only what
+changed, one setting at a time and its main switch last, so a refusal halfway never leaves something on without its channel.
+The help desk is not here: the bot makes private channels for that, in Discord.
+
+Where a feature posts (the log, level-ups, prizes) is not a setting in the bot but a binding. `disbot/services/channel_slots.py`
+says which ones an owner may choose, and refuses a log channel that members can read. The page gets them between the
+settings, marked `slot`, and they are saved through `/control/channel`.
+
+### The Channels page
+
+See each channel and category, what works there and through whose choice, and switch a feature on, off or back to the
+same as above. Ready-made types (`disbot/services/channel_types.py`) show what they change before they are used, and the
+browser remembers what was there before, to put it back.
+
+- The page reads `/control/routing/places` and writes one place at a time to `/control/routing/place`. The bot keeps
+  only what differs, in one transaction with one audit line.
+- **Protection can not be switched off for a channel.** The bot refuses it and the page does not offer it.
+- AI answers have their own choice (`/control/ai/place`); a type never changes it.
+- `assets/channels.js` works out the same answer as the bot, for the preview and the demo.
+  `tests/unit/dashboard/test_channels_page.py` compares the two; change them together.
+
+**Live since 27 December 2026** at `https://superbot-panel-production.up.railway.app`.
+
 **Dormant by default.** With nothing configured, `/admin` shows setup instructions and the read-only
 site is unchanged. To switch it on, set on this service: `DISCORD_OAUTH_CLIENT_ID`,
 `DISCORD_OAUTH_CLIENT_SECRET`, `DISCORD_OAUTH_REDIRECT_URI`
-(`https://superbot-dashboard.up.railway.app/auth/callback`), `DASHBOARD_SESSION_SECRET`,
+(`https://superbot-panel-production.up.railway.app/auth/callback`), `DASHBOARD_SESSION_SECRET`,
 `CONTROL_API_TOKEN` (+ `CONTROL_API_URL` if not the default `http://worker.railway.internal:8080`);
 and the **same** `CONTROL_API_TOKEN` on the bot worker. The login session is a small stdlib
-HMAC-signed cookie (`websession.py`) and forms are parsed with `urllib` — **no** `itsdangerous` /
+HMAC-signed cookie (`websession.py`), sent only over https when the redirect address is https, and forms are parsed with `urllib` — **no** `itsdangerous` /
 `python-multipart`, so the app stays verifiable with just fastapi + jinja2 + httpx.
 
 ## Submission moderation (owner-gated)

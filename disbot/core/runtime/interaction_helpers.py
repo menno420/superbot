@@ -353,9 +353,10 @@ async def safe_edit(
 
     ``top`` is an extra embed above ``embed`` (a picture, for example).
 
-    Before acknowledgement use ``response.edit_message``. An ephemeral
-    component deferred as an update must edit ``@original`` with the current
-    interaction token. A thinking defer creates a separate response, so in
+    Before acknowledgement use ``response.edit_message``. For a deferred component
+    update on an ephemeral or ordinary bot message, edit ``@original`` with the
+    current token. A prefix reply is not a followup webhook message.
+    A thinking defer creates a separate response, so in
     that case keep targeting the source message by ID.
 
     ``attachments`` controls the message's files **in place**, so a panel
@@ -393,10 +394,13 @@ async def safe_edit(
                 getattr(interaction, "type", None) is discord.InteractionType.component
                 and getattr(interaction.response, "type", None)
                 is discord.InteractionResponseType.deferred_message_update
-                and getattr(
-                    getattr(interaction.message, "flags", None), "ephemeral", False
+                and (
+                    getattr(interaction.message, "webhook_id", ...) is None
+                    or getattr(
+                        getattr(interaction.message, "flags", None), "ephemeral", False
+                    )
+                    is True
                 )
-                is True
             ):
                 await interaction.edit_original_response(**kwargs)
             else:

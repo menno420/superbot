@@ -35,18 +35,18 @@ from services.giveaway_config import (
     MIN_WINNERS,
     load_policy,
 )
+from services.giveaway_rules import NO_RULES, GiveawayRules
 from services.giveaway_service import Giveaway, GiveawayError
 from utils.discord_retry import CONNECTION_ERRORS, DISCORD_ERRORS, retry_connection
 from utils.duration import format_duration, parse_duration
 from utils.ui_constants import ECONOMY_COLOR
+from views.giveaway_builder import GiveawayListView
 from views.giveaways import (
     GiveawayEntryView,
-    can_enter,
     cancelled_embed,
     ended_embed,
     running_embed,
 )
-from views.proof_channel import GiveawayListView
 
 logger = logging.getLogger("bot.cogs.proof_channel.giveaways")
 
@@ -215,6 +215,7 @@ class GiveawayCommandsMixin(_MixinBase):
         duration_text: str,
         winners: int,
         required_role: discord.Role | None,
+        rules: GiveawayRules = NO_RULES,
     ) -> str:
         """Post a giveaway; return the confirmation (raises GiveawayError)."""
         policy = await load_policy(guild.id)
@@ -246,11 +247,12 @@ class GiveawayCommandsMixin(_MixinBase):
             winners=winners,
             duration_seconds=seconds,
             required_role_id=required_role.id if required_role else None,
+            rules=rules,
         )
         try:
             message = await channel.send(
                 embed=running_embed(giveaway, 0),
-                view=GiveawayEntryView(),
+                view=GiveawayEntryView(giveaway),
                 allowed_mentions=discord.AllowedMentions.none(),
             )
         except CONNECTION_ERRORS as exc:
@@ -266,15 +268,6 @@ class GiveawayCommandsMixin(_MixinBase):
             f"{GIVEAWAY_EMOJI} Giveaway #{giveaway.id} started in {channel.mention} — "
             f"{format_duration(seconds)}, {winners} winner(s). {message.jump_url}"
         )
-
-    def _eligible(self, guild: discord.Guild, giveaway: Giveaway):
-        """Who can still win: in the server, not a bot, holds the role."""
-
-        def check(user_id: int) -> bool:
-            member = resources.resolve_member(guild, user_id)
-            return member is not None and can_enter(member, giveaway)
-
-        return check
 
     async def _end_giveaway(
         self,
@@ -304,7 +297,7 @@ class GiveawayCommandsMixin(_MixinBase):
             try:
                 result = await giveaway_service.end_and_draw(
                     giveaway_id,
-                    eligible=self._eligible(guild, current),
+                    member_of=lambda uid: resources.resolve_member(guild, uid),
                     actor_id=actor_id,
                 )
             except Exception:
@@ -354,11 +347,15 @@ class GiveawayCommandsMixin(_MixinBase):
         if guild is None:
             raise GiveawayError("I'm not in that server any more.")
         entrants = await giveaway_service.entry_ids(giveaway.id)
-        winner_ids = giveaway_service.draw(
+        weights = await giveaway_service.weigh(
+            giveaway,
             entrants,
+            lambda uid: resources.resolve_member(guild, uid),
+        )
+        winner_ids = giveaway_service.draw(
+            weights,
             count,
             exclude=giveaway.winner_ids,
-            eligible=self._eligible(guild, giveaway),
         )
         if not winner_ids:
             raise GiveawayError(

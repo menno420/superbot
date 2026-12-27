@@ -1,4 +1,4 @@
-"""CRUD primitives for ``giveaways`` / ``giveaway_entries`` (migration 108).
+"""CRUD primitives for ``giveaways`` / ``giveaway_entries`` (migrations 108, 133).
 
 See ``services/giveaway_service.py`` (the write boundary). Pure SQL — no
 business logic.
@@ -14,7 +14,7 @@ from utils.db import pool
 
 _COLUMNS = (
     "id, guild_id, channel_id, message_id, host_id, prize, winners_count, "
-    "required_role_id, ends_at, status, winner_ids, created_at, ended_at"
+    "required_role_id, ends_at, status, winner_ids, created_at, ended_at, rules"
 )
 
 
@@ -27,14 +27,15 @@ async def create(
     winners_count: int,
     required_role_id: int | None,
     ends_at: Any,
+    rules: dict[str, Any],
 ) -> dict[str, Any]:
     """Insert a running giveaway (no message yet); return the new row."""
     row = await pool.fetchone(
         f"""
         INSERT INTO giveaways
             (guild_id, channel_id, host_id, prize, winners_count,
-             required_role_id, ends_at)
-        VALUES ($1, $2, $3, $4, $5, $6, $7)
+             required_role_id, ends_at, rules)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb)
         RETURNING {_COLUMNS}
         """,
         (
@@ -45,6 +46,7 @@ async def create(
             winners_count,
             required_role_id,
             ends_at,
+            rules,
         ),
     )
     if row is None:  # INSERT … RETURNING always yields a row
@@ -129,9 +131,15 @@ async def add_winners(
     *,
     conn: asyncpg.Connection | None = None,
 ) -> None:
-    """Append drawn members to the giveaway's winners."""
+    """Append drawn members to the giveaway's winners, with the moment."""
     await pool.execute(
-        "UPDATE giveaways SET winner_ids = winner_ids || $2::bigint[] WHERE id=$1",
+        """
+        WITH won AS (
+            UPDATE giveaway_entries SET won_at = NOW()
+             WHERE giveaway_id=$1 AND user_id = ANY($2::bigint[])
+        )
+        UPDATE giveaways SET winner_ids = winner_ids || $2::bigint[] WHERE id=$1
+        """,
         (giveaway_id, winner_ids),
         conn=conn,
     )
@@ -197,6 +205,66 @@ async def entry_ids(
         conn=conn,
     )
     return [int(r["user_id"]) for r in rows]
+
+
+async def is_entered(giveaway_id: int, user_id: int) -> bool:
+    """Whether a member has an entry."""
+    row = await pool.fetchone(
+        "SELECT 1 AS found FROM giveaway_entries WHERE giveaway_id=$1 AND user_id=$2",
+        (giveaway_id, user_id),
+    )
+    return row is not None
+
+
+async def history(
+    guild_id: int,
+    user_ids: list[int],
+    *,
+    before_id: int,
+    conn: asyncpg.Connection | None = None,
+) -> dict[int, tuple[int, Any]]:
+    """``{user_id: (entries since the last win, when that win was)}``.
+
+    Read from this server's earlier giveaways that ended with a draw; a
+    cancelled one counts for nothing. A reroll counts as won on its own day. Members without any are left out.
+    """
+    rows = await pool.fetchall(
+        """
+        WITH past AS (
+            SELECT e.user_id, g.ended_at,
+                   CASE WHEN e.user_id = ANY(g.winner_ids)
+                        THEN COALESCE(e.won_at, g.ended_at) END AS won_at
+              FROM giveaway_entries e
+              JOIN giveaways g ON g.id = e.giveaway_id
+             WHERE g.guild_id=$1 AND g.status='ended' AND g.id <> $3
+               AND e.user_id = ANY($2::bigint[])
+        ), last_win AS (
+            SELECT user_id, MAX(won_at) AS won_at FROM past GROUP BY user_id
+        )
+        SELECT w.user_id, w.won_at,
+               COUNT(*) FILTER (
+                   WHERE w.won_at IS NULL OR p.ended_at > w.won_at
+               ) AS losses
+          FROM last_win w JOIN past p ON p.user_id = w.user_id
+         GROUP BY w.user_id, w.won_at
+        """,
+        (guild_id, user_ids, before_id),
+        conn=conn,
+    )
+    return {int(r["user_id"]): (int(r["losses"]), r["won_at"]) for r in rows}
+
+
+async def latest_rules(guild_id: int) -> dict[str, Any] | None:
+    """The rules of this server's newest giveaway that had any."""
+    row = await pool.fetchone(
+        """
+        SELECT rules FROM giveaways
+         WHERE guild_id=$1 AND rules <> '{}'::jsonb
+         ORDER BY id DESC LIMIT 1
+        """,
+        (guild_id,),
+    )
+    return row["rules"] if row else None
 
 
 async def entry_count(giveaway_id: int) -> int:

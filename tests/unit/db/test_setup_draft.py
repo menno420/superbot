@@ -582,3 +582,18 @@ async def test_delete_by_seqs_noop_on_empty(_mock_pool):
     n = await draft_db.delete_by_seqs(1, [])
     assert n == 0
     _mock_pool.fetchrow.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_delete_exact_needs_both_the_row_and_its_version(_mock_pool):
+    _mock_pool.fetchrow.return_value = {"n": 2}
+    assert await draft_db.delete_exact(1, [11, 12], [3, 7]) == 2
+    sql, *args = _mock_pool.fetchrow.await_args.args
+    assert "(id, seq) IN" in sql
+    assert args == [1, [11, 12], [3, 7]]
+
+
+@pytest.mark.asyncio
+async def test_delete_exact_without_rows_asks_nothing(_mock_pool):
+    assert await draft_db.delete_exact(1, [], []) == 0
+    _mock_pool.fetchrow.assert_not_awaited()

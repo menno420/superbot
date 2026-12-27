@@ -1,6 +1,6 @@
 # The start for new members — folio
 
-> **Status:** `living-ledger` (area index). Source wins. Built on 2026-12-25 (Q-0284).
+> **Status:** `living-ledger` (area index). Source wins. Built on 2026-12-25, live since 2026-12-27 (Q-0284).
 > Why it is as it is: [the plan](../planning/superbot-server-plan-2026-12-25.md#the-start-in-detail).
 
 A public button, **Begin your adventure**, opens the character choice privately. Choosing gives a role, and that role
@@ -24,7 +24,7 @@ A channel made later is open to newcomers until staff add it. The preview lists 
 |---|---|
 | What would change, pure | `disbot/services/adventurer_start_plan.py` |
 | The only writer: choices, permissions, role, undo | `disbot/services/adventurer_start.py` |
-| Rows (migration 134) | `disbot/utils/db/adventurer_start.py` |
+| Rows (migration 137) | `disbot/utils/db/adventurer_start.py` |
 | The button and its message; the staff pages | `disbot/views/adventurer_start/` |
 | The choice itself, with `starting=True` | `disbot/views/mining/character_choice.py` |
 | Command, joining, the button under the greeting | `disbot/cogs/welcome_cog.py` |

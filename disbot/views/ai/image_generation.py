@@ -21,6 +21,7 @@ _STATUS_MESSAGES = {
     "guild_restricted": "Image generation is not available in this server.",
     "invalid_request": "This image request is not valid.",
     "guild_ai_off": "AI is switched off in this server.",
+    "low_level": "Portraits are for members from level 5 in this server.",
     "invalid_prompt": "Please describe an image in 1–2048 characters.",
     "duplicate": "This request was already received. No second image was generated.",
     "busy": "The image queue is full or busy. Please try again in a moment.",
@@ -43,6 +44,12 @@ _WHY_REFUSED = {
         "The safety check refused this description, so no picture was made. It reads "
         "like violence between real people. A fantasy fight without blood is fine: "
         "say who fights, like a knight and a dragon."
+    ),
+    "person": (
+        "I only draw characters that are clearly made up, so no picture was made. Not "
+        "real people (also not you or a friend), not characters from films, games or "
+        "books, and no children. Describe someone of your own, like a fox with a "
+        "green cape."
     ),
     "picture": (
         "The picture was made, but it did not pass the safety check, so nobody gets "

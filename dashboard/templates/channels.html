@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Channels of {{ guild.name }} — SuperBot control panel{% endblock %}
+{% set save = "rounded-lg bg-sky-600 px-4 py-2.5 text-sm font-medium hover:bg-sky-500" %}
+{% set quiet = "rounded-lg border border-slate-700 px-4 py-2.5 text-sm font-medium hover:border-sky-600" %}
+{% set card = "rounded-xl border border-slate-800 bg-slate-900/70" %}
+{% set marks = {'voice': '🔊', 'forum': '💬'} %}
+{% macro feature(f, extra=false) %}
+  <div class="feature flex flex-wrap items-center gap-x-4 gap-y-2 py-3" data-feature="{{ f.key }}" {% if extra %}hidden{% endif %}>
+    <div class="min-w-0 flex-1 basis-48">
+      <div class="text-sm font-medium"><span aria-hidden="true">{{ f.emoji }}</span> {{ f.name }}{% if f.key in server.groups %} menu{% endif %}</div>
+      <div class="why text-xs text-slate-400"></div>
+    </div>
+    <div class="choice" role="group" aria-label="{{ f.name }}">
+      {% if not extra %}<button type="button" data-choose="on">On</button><button type="button" data-choose="off">Off</button>{% endif %}
+      <button type="button" data-choose="same"></button>
+    </div>
+  </div>
+{% endmacro %}
+{% block content %}
+{% if demo %}
+  <div class="mb-6 rounded-2xl border border-sky-700 bg-sky-950 px-4 py-3 text-sm"><strong>This is a made-up server.</strong> Try anything you like: nothing is saved, and no real server changes.</div>
+{% endif %}
+<a href="{{ '/demo' if demo else '/admin/' ~ guild.id }}" class="inline-block py-1 text-sm text-slate-300 hover:text-sky-300">← {{ guild.name }}</a>
+<h1 class="mb-1 mt-1 text-3xl font-bold">Channels</h1>
+<p class="mb-5 text-sm text-slate-300">Give every channel its own purpose. A choice for a channel wins over its category, and that wins over the server. A thread follows its channel.</p>
+{% set readable = server is not none %}
+{% include "_server_state.html" %}
+{% if server %}
+<noscript><p class="mb-4 text-sm text-amber-200">This page needs JavaScript.</p></noscript>
+<div id="channels" class="items-start gap-6 md:grid md:grid-cols-[16rem_minmax(0,1fr)]" data-server="{{ guild.id }}" data-csrf="{{ csrf_token }}" {% if demo %}data-demo{% endif %}>
+  <nav aria-label="Channels" class="list {{ card }} p-2 md:sticky md:top-20 md:max-h-[calc(100vh-6rem)] md:overflow-y-auto">
+    {% for group in server.places %}
+      {% if group.id %}
+        <button type="button" class="place mt-2" data-place="category:{{ group.id }}" data-name="{{ group.name }}" data-count="{{ group.channels|length }}"><span class="name font-semibold">📁 {{ group.name }}</span><span class="mark"></span></button>
+      {% endif %}
+      {% for c in group.channels %}
+        <button type="button" class="place {{ 'inner' if group.id }}" data-place="channel:{{ c.id }}" data-name="{{ c.name }}" data-kind="{{ c.kind }}" {% if group.id %}data-category="{{ group.id }}" data-category-name="{{ group.name }}"{% endif %} {% if c.quiet %}data-quiet="{{ c.quiet }}"{% endif %}><span class="name">{{ marks.get(c.kind, '#') }} {{ c.name }}</span><span class="mark"></span></button>
+      {% endfor %}
+    {% endfor %}
+  </nav>
+  <section id="place" aria-labelledby="place-name" hidden>
+    <button type="button" id="back" class="mb-3 py-2 text-sm text-sky-300 md:hidden">← All channels</button>
+    <h2 id="place-name" tabindex="-1" class="text-2xl font-semibold"></h2>
+    <p id="place-says" class="mb-3 mt-1 text-sm text-slate-300"></p>
+    <p id="place-quiet" class="mb-3 rounded-xl border border-amber-900/60 bg-amber-950/30 px-4 py-3 text-sm text-amber-200" hidden></p>
+    <div id="parts"></div>
+    <div class="mb-4 flex min-h-6 flex-wrap items-center gap-3">
+      <p id="said" role="status" class="text-sm"></p>
+      <button type="button" id="undo" class="{{ quiet }}" hidden></button>
+    </div>
+
+    <h3 class="mb-1 text-lg font-semibold">Ready-made types</h3>
+    <p class="mb-3 text-sm text-slate-300">Press one to see what it changes. Nothing happens until you say so.</p>
+    <div class="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+      {% for t in server.types %}
+        <button type="button" class="type {{ card }} px-3 py-2.5 text-left hover:border-sky-600" data-type="{{ t.slug }}" aria-pressed="false"><span class="block text-sm font-medium"><span aria-hidden="true">{{ t.emoji }}</span> {{ t.name }}</span><span class="block text-xs text-slate-400">{{ t.about }}</span></button>
+      {% endfor %}
+      <button type="button" class="type {{ card }} px-3 py-2.5 text-left hover:border-sky-600" data-type="same" aria-pressed="false"><span class="block text-sm font-medium"><span aria-hidden="true">↩️</span> <span id="same-name"></span></span><span class="block text-xs text-slate-400">Without choices of its own.</span></button>
+    </div>
+    <div id="preview" class="mb-3 rounded-xl border border-sky-700 bg-sky-950 p-4 text-sm" hidden>
+      <p id="preview-title" tabindex="-1" class="font-semibold"></p>
+      <p id="turns-on" class="mt-2"></p>
+      <p id="turns-off" class="mt-2"></p>
+      <p id="preview-note" class="mt-2 text-slate-300"></p>
+      <div class="mt-3 flex flex-wrap gap-2"><button type="button" id="use" class="{{ save }}"></button><button type="button" id="cancel" class="{{ quiet }}">Cancel</button></div>
+    </div>
+    <p class="mb-6 text-xs text-slate-400">A type leaves levels, thank-you points, tickets, giveaways, sign-ups and AI answers as they are.</p>
+
+    <h3 class="mb-3 text-lg font-semibold">What works here</h3>
+    {% for g in groups %}
+      <h4 class="mb-1 text-sm font-semibold text-slate-300">{{ g.title }}</h4>
+      <div class="mb-4 divide-y divide-slate-800 {{ card }} px-4">{% for f in g.rows %}{{ feature(f) }}{% endfor %}</div>
+    {% endfor %}
+    <div id="extras" hidden>
+      <h4 class="mb-1 text-sm font-semibold text-slate-300">Also chosen here, in Discord</h4>
+      <div class="mb-4 divide-y divide-slate-800 {{ card }} px-4">{% for f in server.features if not f.choose %}{{ feature(f, true) }}{% endfor %}</div>
+    </div>
+    <p class="mb-6 text-sm text-slate-400">Always on, in every channel: Help, Settings, Administration, and protection such as filters, moderation and raid protection.</p>
+
+    <h3 class="mb-1 text-lg font-semibold">🤖 AI answers</h3>
+    <p class="mb-3 text-sm text-slate-300">The AI has a choice of its own. A type or a switch above does not change it.</p>
+    <div class="{{ card }} mb-6 p-4">
+      <p id="ai-says" class="mb-3 text-sm"></p>
+      <div id="ai" class="choice wide" role="group" aria-label="AI answers">
+        <button type="button" data-ai="always_reply">Answers by itself</button><button type="button" data-ai="mention_only">Only when mentioned</button><button type="button" data-ai="disabled">Stays quiet</button><button type="button" data-ai="inherit"></button>
+      </div>
+    </div>
+  </section>
+</div>
+<script id="places-data" type="application/json">{{ server|tojson }}</script>
+<script src="/assets/channels.js?v={{ script_version }}"></script>
+{% endif %}
+{% endblock %}

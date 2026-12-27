@@ -47,7 +47,14 @@ GATES: dict[str, tuple[tuple[str, str], ...]] = {
         ("core/runtime/ai/gateway.py::_guild_ai_is_off", "enabled"),
         (_AI_REPLY, "enabled"),
     ),
-    "ai.ai_natural_language_enabled": ((_AI_REPLY, "nl_enabled"),),
+    # ``resolve`` and the Channels page both ask this one function.
+    "ai.ai_natural_language_enabled": (
+        (
+            "services/ai_natural_language_policy.py::_server_mode",
+            "natural_language_enabled",
+        ),
+        (_AI_REPLY, "effective"),
+    ),
     "ai.ai_memory_channel_scan_enabled": (
         ("services/ai_memory_service.py::gather_recent_turns", "scan_enabled"),
     ),

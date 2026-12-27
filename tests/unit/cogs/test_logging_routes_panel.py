@@ -140,6 +140,9 @@ def test_select_view_constructs_for_every_route(kind: str):
 
 @pytest.mark.asyncio
 async def test_routes_embed_lists_every_route():
+    """Every log this server may see, by its name (unreadable choices included)."""
+    from cogs.logging.select_view import _label_for
+
     guild = _guild()
     with patch(
         "services.server_logging.resolve_log_channel",
@@ -147,9 +150,9 @@ async def test_routes_embed_lists_every_route():
         return_value=None,
     ):
         embed = await build_routes_embed(guild)
-    routes_field = next(f for f in embed.fields if f.name == "Routes")
+    routes_field = next(f for f in embed.fields if f.name == "Logs")
     for kind in _ROUTE_DISPLAY_ORDER:
-        assert f"`{kind}`" in routes_field.value
+        assert _label_for(kind).capitalize() in routes_field.value
 
 
 @pytest.mark.asyncio
@@ -161,15 +164,15 @@ async def test_routes_embed_marks_unset_routes():
         return_value=None,
     ):
         embed = await build_routes_embed(guild)
-    routes_field = next(f for f in embed.fields if f.name == "Routes")
-    assert "unset" in routes_field.value
+    routes_field = next(f for f in embed.fields if f.name == "Logs")
+    assert "not set" in routes_field.value
 
 
 @pytest.mark.asyncio
 async def test_routes_embed_when_no_guild_context():
     embed = await build_routes_embed(None)
     field_names = [f.name for f in embed.fields]
-    assert "No guild context" in field_names
+    assert "Not in a server" in field_names
 
 
 # ---------------------------------------------------------------------------
@@ -178,7 +181,7 @@ async def test_routes_embed_when_no_guild_context():
 
 
 def test_view_has_one_select_and_four_buttons():
-    view = LoggingRoutesView(_author())
+    view = LoggingRoutesView(_author(), _ROUTE_DISPLAY_ORDER)
     selects = [c for c in view.children if isinstance(c, discord.ui.Select)]
     buttons = [c for c in view.children if isinstance(c, discord.ui.Button)]
     assert len(selects) == 1
@@ -186,7 +189,7 @@ def test_view_has_one_select_and_four_buttons():
 
 
 def test_view_button_custom_ids():
-    view = LoggingRoutesView(_author())
+    view = LoggingRoutesView(_author(), _ROUTE_DISPLAY_ORDER)
     custom_ids = {
         c.custom_id  # type: ignore[attr-defined]
         for c in view.children
@@ -201,7 +204,7 @@ def test_view_button_custom_ids():
 
 
 def test_view_initial_state_no_route_selected():
-    view = LoggingRoutesView(_author())
+    view = LoggingRoutesView(_author(), _ROUTE_DISPLAY_ORDER)
     assert view.selected_kind is None
 
 
@@ -212,7 +215,7 @@ def test_view_initial_state_no_route_selected():
 
 @pytest.mark.asyncio
 async def test_set_without_route_selected_sends_ephemeral():
-    view = LoggingRoutesView(_author())
+    view = LoggingRoutesView(_author(), _ROUTE_DISPLAY_ORDER)
     interaction = _interaction()
     btn = next(
         c
@@ -225,7 +228,7 @@ async def test_set_without_route_selected_sends_ephemeral():
 
 @pytest.mark.asyncio
 async def test_create_without_route_selected_sends_ephemeral():
-    view = LoggingRoutesView(_author())
+    view = LoggingRoutesView(_author(), _ROUTE_DISPLAY_ORDER)
     interaction = _interaction()
     btn = next(
         c
@@ -238,7 +241,7 @@ async def test_create_without_route_selected_sends_ephemeral():
 
 @pytest.mark.asyncio
 async def test_set_delegates_to_open_select_with_chosen_kind():
-    view = LoggingRoutesView(_author())
+    view = LoggingRoutesView(_author(), _ROUTE_DISPLAY_ORDER)
     view.selected_kind = "error"
     interaction = _interaction()
     btn = next(
@@ -255,7 +258,7 @@ async def test_set_delegates_to_open_select_with_chosen_kind():
 
 @pytest.mark.asyncio
 async def test_create_delegates_to_open_provision_with_chosen_kind():
-    view = LoggingRoutesView(_author())
+    view = LoggingRoutesView(_author(), _ROUTE_DISPLAY_ORDER)
     view.selected_kind = "audit"
     interaction = _interaction()
     btn = next(
@@ -274,7 +277,7 @@ async def test_create_delegates_to_open_provision_with_chosen_kind():
 
 @pytest.mark.asyncio
 async def test_back_button_returns_to_logging_panel():
-    view = LoggingRoutesView(_author())
+    view = LoggingRoutesView(_author(), _ROUTE_DISPLAY_ORDER)
     interaction = _interaction()
     btn = next(
         c
@@ -341,9 +344,9 @@ def test_logging_set_source_references_route_table():
     from cogs.logging_cog import LoggingCog
 
     src = inspect.getsource(LoggingCog.logging_set.callback)
-    # The set subcommand reads ``_ROUTE_TO_BINDING`` rather than
-    # hard-coding ``("mod", "cleanup")`` — pin the indirection.
-    assert "_ROUTE_TO_BINDING" in src
+    # The set subcommand asks ``offered_kinds`` (the route table minus the unused
+    # kinds) rather than hard-coding ``("mod", "cleanup")`` — pin the indirection.
+    assert "offered_kinds" in src
 
 
 def test_logging_create_source_references_route_table():

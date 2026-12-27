@@ -1,4 +1,4 @@
-"""CRUD for the start for new members (migration 134).
+"""CRUD for the start for new members (migration 137).
 
 Written only through ``services/adventurer_start.py``.
 """

@@ -354,12 +354,38 @@ async def delete_by_seqs(guild_id: int, seqs: list[int]) -> int:
     return int(row["n"]) if row else 0
 
 
+async def delete_exact(guild_id: int, ids: list[int], seqs: list[int]) -> int:
+    """Delete rows whose ``id`` and ``seq`` both match, pairwise; return the count.
+
+    Staging a slot again keeps the row's ``id`` and gives it a new ``seq``, so
+    the pair names one version of a row. A newer version is left alone.
+    """
+    if not ids:
+        return 0
+    row = await pool.get().fetchrow(
+        """
+        WITH deleted AS (
+            DELETE FROM setup_draft_operations
+             WHERE guild_id = $1
+               AND (id, seq) IN (
+                   SELECT * FROM unnest($2::BIGINT[], $3::INT[])
+               )
+             RETURNING 1
+        )
+        SELECT COUNT(*) AS n FROM deleted
+        """,
+        guild_id,
+        ids,
+        seqs,
+    )
+    return int(row["n"]) if row else 0
+
+
 async def clear(guild_id: int) -> int:
     """Delete every draft row for ``guild_id``; return the row count.
 
-    Invoked by Final Review on successful apply and by
-    ``setup_session.mark_complete`` / ``dismiss``.  No-op when the
-    guild has no drafts.
+    Invoked by ``/setup-reset`` and ``setup_session.dismiss``. Final Review
+    uses :func:`delete_exact`.  No-op when the guild has no drafts.
     """
     row = await pool.get().fetchrow(
         """
@@ -389,6 +415,7 @@ __all__ = [
     "count",
     "delete_by_ids",
     "delete_by_seqs",
+    "delete_exact",
     "insert",
     "list_by_section",
     "list_rows",

@@ -135,7 +135,7 @@ async def test_embed_for_disabled_mode_includes_recovery_field():
         new=AsyncMock(return_value=_snapshot("disabled_except_bootstrap")),
     ):
         embed = await build_command_access_embed(guild_id=10)
-    recovery_fields = [f for f in embed.fields if f.name == "Recovery"]
+    recovery_fields = [f for f in embed.fields if f.name == "Switch commands on again"]
     assert len(recovery_fields) == 1
     assert "!setup" in recovery_fields[0].value
 
@@ -146,7 +146,7 @@ async def test_embed_handles_missing_guild_context():
     rather than crashing the panel builder.
     """
     embed = await build_command_access_embed(guild_id=None)
-    assert "Guild context" in " ".join(f.value for f in embed.fields)
+    assert "inside a server" in " ".join(f.value for f in embed.fields)
 
 
 @pytest.mark.asyncio
@@ -328,7 +328,7 @@ async def test_apply_mode_surfaces_service_errors_ephemerally():
 
     interaction.response.send_message.assert_awaited_once()
     msg = interaction.response.send_message.await_args.args[0]
-    assert "InvalidCommandAccessModeError" in msg
+    assert "Not saved" in msg and "Error" not in msg
 
 
 # ---------------------------------------------------------------------------
@@ -389,6 +389,96 @@ async def test_channel_select_rejects_non_admin():
 
     mock_replace.assert_not_awaited()
     interaction.response.send_message.assert_awaited_once()
+
+
+def _button(view: CommandAccessView, name: str) -> discord.ui.Item:
+    return next(c for c in view.children if type(c).__name__ == name)
+
+
+def _said(interaction) -> str:
+    calls = [
+        *interaction.response.send_message.await_args_list,
+        *interaction.followup.send.await_args_list,
+    ]
+    return " ".join(call.args[0] for call in calls)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("stored", [(), (404,)])
+async def test_selected_channels_is_refused_without_a_channel(stored):
+    """An empty (or only deleted) list switched every member command off."""
+    interaction = _make_interaction()
+    interaction.guild = SimpleNamespace(get_channel=lambda cid: None)
+    view = CommandAccessView(interaction.user)
+    with (
+        patch(
+            "services.command_access_service.get_policy_snapshot",
+            new=AsyncMock(return_value=_snapshot("all_channels", *stored)),
+        ),
+        patch("services.command_access_service.set_mode", new=AsyncMock()) as set_mode,
+    ):
+        await _button(view, "_SelectedChannelsButton").callback(interaction)
+    set_mode.assert_not_awaited()
+    assert "Not changed" in _said(interaction)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("mode", "picked", "writes", "says"),
+    [
+        ("selected_channels", (), False, "Not changed"),
+        ("selected_channels", (100,), True, "Saved: 1 channel."),
+        ("all_channels", (100,), True, "not in use yet"),
+        ("all_channels", (), True, "empty now"),
+    ],
+)
+async def test_picking_channels_says_what_it_does(mode, picked, writes, says):
+    interaction = _make_interaction()
+    view = CommandAccessView(interaction.user)
+    select = _button(view, "_ChannelAllowlistSelect")
+    with (
+        patch.object(
+            _ChannelAllowlistSelect,
+            "values",
+            new=[SimpleNamespace(id=cid) for cid in picked],
+        ),
+        patch(
+            "services.command_access_service.get_policy_snapshot",
+            new=AsyncMock(return_value=_snapshot(mode, 100, 200)),
+        ),
+        patch(
+            "services.command_access_service.replace_allowed_channels", new=AsyncMock()
+        ) as replace,
+    ):
+        await select.callback(interaction)
+    assert replace.await_count == int(writes)
+    assert says in _said(interaction)
+
+
+@pytest.mark.asyncio
+async def test_the_channel_menu_opens_on_the_stored_list():
+    """It started empty, so adding one channel removed the others."""
+    from views.settings.edit_command_access import open_command_access
+
+    interaction = _make_interaction()
+    interaction.guild = SimpleNamespace(
+        get_channel=lambda cid: None if cid == 404 else object()
+    )
+    with patch(
+        "services.command_access_service.get_policy_snapshot",
+        new=AsyncMock(return_value=_snapshot("selected_channels", 100, 200, 404)),
+    ):
+        _, view = await open_command_access(interaction)
+    select = _button(view, "_ChannelAllowlistSelect")
+    assert [d.id for d in select.default_values] == [100, 200]
+
+    with patch(
+        "services.command_access_service.get_policy_snapshot",
+        new=AsyncMock(return_value=_snapshot("selected_channels", *range(1, 30))),
+    ):
+        _, view = await open_command_access(interaction)
+    select = _button(view, "_ChannelAllowlistSelect")
+    assert not select.default_values and "replaces" in select.placeholder
 
 
 # ---------------------------------------------------------------------------

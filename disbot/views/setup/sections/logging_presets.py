@@ -8,8 +8,7 @@ channels:
   ``resource_name`` share the channel via
   :func:`core.runtime.guild_resources.ensure_channel` (name-based
   reuse — see the Phase 5 plan for the dispatcher-contract analysis).
-* **Balanced** — ``bot-logs`` for general logs (debug / info / warning /
-  error / audit / cleanup / economy) and ``mod-logs`` for moderation
+* **Balanced** — ``bot-logs`` for general logs (audit / cleanup / economy) and ``mod-logs`` for moderation
   events.  Two channels; every supported binding bound to one or the
   other.
 * **Detailed** — one channel per logging binding.  Maximum separation
@@ -46,6 +45,7 @@ import discord
 
 from services import setup_access, setup_draft, setup_session
 from services.setup_operations import SetupOperation
+from services.setup_progress import RECOMMENDED
 from services.setup_sections import REGISTRY, SetupSection
 from views.base import BaseView
 
@@ -83,6 +83,8 @@ class LoggingBinding:
     detailed_channel_name: str  # used by the Detailed preset
 
 
+# Only logs that really receive something: the kinds in
+# ``services.server_logging.UNUSED_ROUTES`` would give a server empty channels.
 _LOGGING_BINDINGS: tuple[LoggingBinding, ...] = (
     LoggingBinding(
         subsystem="moderation",
@@ -95,30 +97,6 @@ _LOGGING_BINDINGS: tuple[LoggingBinding, ...] = (
         binding_name="cleanup_channel",
         intent="general_logs",
         detailed_channel_name="cleanup-logs",
-    ),
-    LoggingBinding(
-        subsystem="logging",
-        binding_name="debug_channel",
-        intent="general_logs",
-        detailed_channel_name="debug-logs",
-    ),
-    LoggingBinding(
-        subsystem="logging",
-        binding_name="info_channel",
-        intent="general_logs",
-        detailed_channel_name="info-logs",
-    ),
-    LoggingBinding(
-        subsystem="logging",
-        binding_name="warning_channel",
-        intent="general_logs",
-        detailed_channel_name="warning-logs",
-    ),
-    LoggingBinding(
-        subsystem="logging",
-        binding_name="error_channel",
-        intent="general_logs",
-        detailed_channel_name="error-logs",
     ),
     LoggingBinding(
         subsystem="logging",
@@ -202,6 +180,10 @@ def _build_create_op(
         resource_name=resource_name,
         resource_mode="create",
         target_kind="channel",
+        metadata={
+            "source": RECOMMENDED,
+            "reason": "Staff can look back at what happened. Members cannot read it.",
+        },
     )
 
 
@@ -330,7 +312,7 @@ def build_logging_presets_embed(
         name=("✅ Detailed" if current_preset == "detailed" else "Detailed"),
         value=(
             f"One channel per slot — **{binding_count}** purpose-built "
-            "channels (`#audit-logs`, `#mod-logs`, `#debug-logs`, …)."
+            "channels (`#audit-logs`, `#mod-logs`, `#cleanup-logs`, …)."
         ),
         inline=False,
     )
@@ -362,7 +344,7 @@ def build_logging_presets_embed(
 
     embed.set_footer(
         text=(
-            "Nothing applies until Final Review.  Switching presets "
+            "Nothing applies until Check changes.  Switching presets "
             "replaces the prior pick — your staged custom bindings "
             "stay intact."
         ),
@@ -595,7 +577,7 @@ class LoggingPresetsView(BaseView):
                 )
             await interaction.followup.send(
                 f"✅ Staged **{staged} {noun}** for the **{preset_key}** "
-                f"preset.  Open Final Review to apply.{extra}",
+                f"preset.  Open Check changes to apply.{extra}",
                 ephemeral=True,
             )
 
@@ -673,8 +655,8 @@ async def run(interaction: discord.Interaction, hub: SetupHubView) -> None:
     from views.setup.section_card import show
 
     detected = (
-        "Logging presets stage create_channel ops only; Final Review "
-        "confirms before any channel is touched.  Apply Recommended "
+        "Logging presets stage create_channel ops only; Check changes "
+        "confirms before any channel is touched.  Use suggestion "
         "stages the **Balanced** preset (one general log channel + "
         "one mod log channel).  Customize opens the picker so you "
         "can choose Single / Balanced / Detailed / Custom."

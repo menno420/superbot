@@ -91,7 +91,11 @@ def build_menu_embed(
         "unique": "Pick one — choosing another swaps it.",
         "verify": "Tap to claim — this menu only ever adds a role.",
     }.get(mode)
-    if not hint and max_roles:
+    if mode == "normal" and menu.get("style", "dropdown") != "button":
+        hint = "Select every role you want to keep. Unselected roles on this menu are removed."
+        if max_roles:
+            hint += f" Choose up to {max_roles}."
+    elif not hint and max_roles:
         hint = f"You can hold up to {max_roles} of these roles."
     footer = hint or theme.footer or "Pick the roles you want."
     if show_counts:

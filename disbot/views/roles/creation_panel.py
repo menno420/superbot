@@ -14,7 +14,12 @@ from utils.guild_config_accessors import invalidate_xp_threshold_roles
 from utils.ui_constants import ROLE_COLOR
 from views.base import BaseView
 from views.navigation import attach_back_button, back_to
-from views.roles._helpers import _COLOR_OPTIONS, ROLE_PRESETS, _parse_color
+from views.roles._helpers import (
+    _COLOR_OPTIONS,
+    ROLE_PRESETS,
+    _parse_color,
+    require_role_access,
+)
 
 logger = logging.getLogger("bot")
 
@@ -149,6 +154,8 @@ class RoleCreatePanel(BaseView):
         interaction: discord.Interaction,
         _: discord.ui.Button,
     ) -> None:
+        if not await require_role_access(interaction):
+            return
         await interaction.response.send_modal(RoleCreateModal(self.ctx))
 
     @discord.ui.button(
@@ -186,6 +193,8 @@ class RoleCreatePanel(BaseView):
         interaction: discord.Interaction,
         _: discord.ui.Button,
     ) -> None:
+        if not await require_role_access(interaction):
+            return
         if not self.pending_name:
             await interaction.response.send_message(
                 "Pick a preset name first, or use **✏️ Custom…** to type your own.",
@@ -210,18 +219,13 @@ class RoleCreatePanel(BaseView):
                 ephemeral=True,
             )
             return
-        role_name = result.steps[0].target_name
-        role_id = result.steps[0].target_id
-        automation_view = RoleAutomationView(self.ctx, role_name, role_id)
-        await interaction.response.edit_message(
-            content=(
-                f"✅ Created role **{role_name}**.\n"
-                "Would you like to configure XP-based auto-assignment for this role?"
-            ),
-            embed=None,
-            view=automation_view,
+        await _created(
+            interaction,
+            self.ctx,
+            result.steps[0].target_name,
+            result.steps[0].target_id,
+            replace=True,
         )
-        automation_view.message = interaction.message
         self.stop()
 
 
@@ -251,6 +255,8 @@ class RoleCreateModal(discord.ui.Modal, title="Create Role"):  # type: ignore[ca
         self.ctx = ctx
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
+        if not await require_role_access(interaction):
+            return
         col = discord.Color.default()
         if self.color.value.strip():
             try:
@@ -283,19 +289,38 @@ class RoleCreateModal(discord.ui.Modal, title="Create Role"):  # type: ignore[ca
                 ephemeral=True,
             )
             return
-        role_name = result.steps[0].target_name
-        # Capture the freshly-created role id so the XP-automation companion
-        # writes through the audited seam id-first (rename-safe), like every
-        # other threshold panel — instead of the old name-only write.
-        role_id = result.steps[0].target_id
-        automation_view = RoleAutomationView(self.ctx, role_name, role_id)
-        await interaction.response.send_message(
-            f"✅ Created role **{role_name}**.\n"
-            "Would you like to configure XP-based auto-assignment for this role?",
-            ephemeral=True,
-            view=automation_view,
+        await _created(
+            interaction,
+            self.ctx,
+            result.steps[0].target_name,
+            result.steps[0].target_id,
+            replace=False,
         )
-        automation_view.message = await interaction.original_response()
+
+
+async def _created(
+    interaction: discord.Interaction,
+    ctx: commands.Context,
+    name: str,
+    role_id: int | None,
+    *,
+    replace: bool,
+) -> None:
+    """Both creation routes offer automation only to the same audience as the hub."""
+    text = f"✅ Created role **{discord.utils.escape_markdown(name)}**."
+    view = None
+    if member_has_perms_or_owner(interaction.user, administrator=True):
+        view = RoleAutomationView(ctx, name, role_id)
+        text += "\nWould you like to configure XP-based auto-assignment for this role?"
+    if replace:
+        await interaction.response.edit_message(content=text, embed=None, view=view)
+        if view:
+            view.message = interaction.message
+    elif view:
+        await interaction.response.send_message(text, ephemeral=True, view=view)
+        view.message = await interaction.original_response()
+    else:
+        await interaction.response.send_message(text, ephemeral=True)
 
 
 class RoleAutomationView(BaseView):
@@ -322,6 +347,8 @@ class RoleAutomationView(BaseView):
         interaction: discord.Interaction,
         _: discord.ui.Button,
     ) -> None:
+        if not await require_role_access(interaction, automation=True):
+            return
         await interaction.response.send_modal(
             RoleAutomationModal(self.ctx, self.role_name, self, role_id=self.role_id),
         )
@@ -373,6 +400,8 @@ class RoleAutomationModal(
         self._parent_view = parent_view
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
+        if not await require_role_access(interaction, automation=True):
+            return
         try:
             level = int(self.level_threshold.value.strip())
             if level < 0:

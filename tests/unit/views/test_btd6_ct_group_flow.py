@@ -186,3 +186,30 @@ async def test_preview_survives_live_fetch_failure(_service):
 
     preview = next(f for f in embed.fields if f.name == "Preview")
     assert "still confirm" in preview.value
+
+
+@pytest.mark.asyncio
+async def test_the_form_is_answered_before_the_slow_preview(_service):
+    from views.btd6.ct_group_flow import CTGroupFlowModal
+
+    interaction = _interaction()
+    interaction.response.is_done = MagicMock(return_value=False)
+    interaction.response.defer = AsyncMock(
+        side_effect=lambda **_: interaction.response.is_done.configure_mock(
+            return_value=True
+        ),
+    )
+    interaction.followup.send = AsyncMock()
+
+    async def slow_fetch(_group_id):
+        interaction.response.defer.assert_awaited_once()
+        return MagicMock(ct_id=None)
+
+    _service.get_ct_bracket.side_effect = slow_fetch
+    form = CTGroupFlowModal()
+    form.raw._value = "abc123"
+    await form.on_submit(interaction)
+
+    _service.get_ct_bracket.assert_awaited_once()
+    assert interaction.followup.send.await_args.kwargs["view"] is not None
+    interaction.response.send_message.assert_not_called()

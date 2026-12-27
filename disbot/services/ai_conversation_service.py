@@ -120,6 +120,16 @@ def append(
     )
 
 
+def merge(guild_id: int, channel_id: int, turns: list[ConversationTurn]) -> None:
+    """Put older ``turns`` with the remembered ones: each once, in time order."""
+    buf = _buffer_for(guild_id, channel_id)
+    known = {(t.user_id, t.role, t.text) for t in buf}
+    fresh = [t for t in turns if (t.user_id, t.role, t.text) not in known]
+    ordered = sorted([*fresh, *buf], key=lambda turn: turn.ts)
+    buf.clear()
+    buf.extend(ordered)
+
+
 def recent_turns(
     guild_id: int,
     channel_id: int,
@@ -220,6 +230,7 @@ __all__ = [
     "channel_stats",
     "forget_channel",
     "forget_guild",
+    "merge",
     "recent_turns",
     "stats",
 ]

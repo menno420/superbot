@@ -92,7 +92,7 @@ async def test_submit_requires_guild_context():
     await modal.on_submit(interaction)
     interaction.response.send_message.assert_awaited_once()
     msg = interaction.response.send_message.await_args.args[0]
-    assert "guild context" in msg
+    assert "inside a server" in msg
     # No defer happened — the validation refused before any I/O.
     interaction.response.defer.assert_not_awaited()
     interaction.followup.send.assert_not_awaited()

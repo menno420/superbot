@@ -399,7 +399,7 @@ async def test_change_settings_button_honours_the_kill_switch():
     ) as build:
         await OpenSettingsPageButton("security").callback(interaction)
     build.assert_not_awaited()
-    assert "turned off" in interaction.response.send_message.await_args.args[0]
+    assert "switched off" in interaction.response.send_message.await_args.args[0]
 
 
 def test_kill_switch_flag_matches_settings_cog():

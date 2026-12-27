@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Callable
+
 import discord
 from discord.ext import commands
 
@@ -8,10 +10,16 @@ from core.runtime.interaction_helpers import safe_defer
 from services import role_automation
 from utils import db
 from utils.guild_config_accessors import invalidate_xp_threshold_roles
+from utils.role_feasibility import (
+    evaluate_role,
+    manageable_roles,
+    summarize_exclusions,
+)
 from utils.ui_constants import ROLE_COLOR
 from views.base import BaseView
 from views.navigation import attach_back_button, back_to
 from views.paginated_select import PaginatedSelectView
+from views.roles._helpers import RoleAutomationPanel, require_role_access
 from views.selectors import attach_role_select
 
 
@@ -28,6 +36,43 @@ def _row_is_stale(guild: discord.Guild, row: dict) -> bool:
     return resources.resolve_role(guild, name=row["role_name"]) is None
 
 
+def _never_given(guild: discord.Guild, row: dict) -> str:
+    """Why the bot cannot give this row's role, or ``""`` when it can."""
+    role = resources.resolve_role(
+        guild, role_id=row.get("role_id"), name=row["role_name"]
+    )
+    if role is None or guild.me is None:
+        return ""
+    return evaluate_role(role, bot_member=guild.me).reason
+
+
+async def send_reward_role_picker(
+    interaction: discord.Interaction,
+    text: str,
+    build: Callable[[list[discord.Role]], discord.ui.View],
+) -> None:
+    """Offer only the roles the bot can give, and say what was left out."""
+    guild = interaction.guild
+    roles, excluded = manageable_roles(
+        [role for role in guild.roles if not role.is_default()],
+        bot_member=guild.me,
+    )
+    left_out = summarize_exclusions(excluded)
+    if not roles:
+        await interaction.response.send_message(
+            "There is no role I can give. I need **Manage Roles**, and my own role "
+            "must be above the reward role in Server Settings."
+            + (f"\n-# {left_out}" if left_out else ""),
+            ephemeral=True,
+        )
+        return
+    await interaction.response.send_message(
+        text + (f"\n-# I can't give every role. {left_out}" if left_out else ""),
+        view=build(roles),
+        ephemeral=True,
+    )
+
+
 def _days(count: int) -> str:
     return "1 day" if count == 1 else f"{count} days"
 
@@ -42,7 +87,7 @@ def _time_rule(row: dict) -> str:
     return f"{days} (its level {row['level_required']} reward is paused)"
 
 
-class TimeRolesPanel(BaseView):
+class TimeRolesPanel(RoleAutomationPanel):
     """Days-in-server threshold management panel."""
 
     def __init__(self, ctx: commands.Context, parent: BaseView | None = None) -> None:
@@ -73,8 +118,11 @@ class TimeRolesPanel(BaseView):
             for r in thresholds:
                 stale = _row_is_stale(self.ctx.guild, r)
                 stale_any = stale_any or stale
-                marker = "⚠️ " if stale else ""
+                blocked = "" if stale else _never_given(self.ctx.guild, r)
+                marker = "⚠️ " if stale or blocked else ""
                 suffix = "  — *role missing*" if stale else ""
+                if blocked:
+                    suffix = f"  — *I can't give it: {blocked}*"
                 lines.append(
                     f"{marker}**{r['role_name']}** — {_time_rule(r)}{suffix}",
                 )
@@ -104,17 +152,10 @@ class TimeRolesPanel(BaseView):
         interaction: discord.Interaction,
         _: discord.ui.Button,
     ) -> None:
-        roles = [r for r in interaction.guild.roles if not r.is_default()]
-        if not roles:
-            await interaction.response.send_message(
-                "No assignable roles in this server.",
-                ephemeral=True,
-            )
-            return
-        await interaction.response.send_message(
-            "Pick the role to give a time threshold:",
-            view=_TimeRolePickView(self, roles),
-            ephemeral=True,
+        await send_reward_role_picker(
+            interaction,
+            "Pick the role to give after some days:",
+            lambda roles: _TimeRolePickView(self, roles),
         )
 
     @discord.ui.button(label="➖ Remove", style=discord.ButtonStyle.red, row=0)
@@ -154,6 +195,8 @@ class TimeRolesPanel(BaseView):
         interaction: discord.Interaction,
         values: list[str],
     ) -> None:
+        if not await require_role_access(interaction, automation=True):
+            return
         role_name = values[0]
         # Audited seam: the field-specific clear (preserves any XP config on the
         # row; drops it only when no automation remains) + audit emit live in
@@ -177,6 +220,8 @@ class TimeRolesPanel(BaseView):
         interaction: discord.Interaction,
         _: discord.ui.Button,
     ) -> None:
+        if not await require_role_access(interaction, automation=True):
+            return
         # Roles are loaded dynamically from the server now (no hardcoded
         # defaults).  A threshold whose role no longer resolves is a phantom row
         # — it can never assign anything and shows as "missing" in diagnostics.
@@ -214,6 +259,8 @@ class TimeRolesPanel(BaseView):
         interaction: discord.Interaction,
         _: discord.ui.Button,
     ) -> None:
+        if not await require_role_access(interaction, automation=True):
+            return
         if not await safe_defer(interaction, ephemeral=True):
             return
         cog = interaction.client.get_cog("RoleCog")  # type: ignore[attr-defined]
@@ -300,6 +347,8 @@ class _TimeRolePickView(BaseView):
         interaction: discord.Interaction,
         role_id: int,
     ) -> None:
+        if not await require_role_access(interaction, automation=True):
+            return
         role = resources.resolve_role(interaction.guild, role_id=role_id)
         if role is None:
             await interaction.response.send_message(
@@ -331,6 +380,8 @@ class TimeDaysModal(discord.ui.Modal, title="Set Day Threshold"):  # type: ignor
             self.days.default = str(stored["days_required"])
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
+        if not await require_role_access(interaction, automation=True):
+            return
         try:
             d = int(self.days.value)
             if d < 0:

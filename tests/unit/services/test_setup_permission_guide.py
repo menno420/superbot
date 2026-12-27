@@ -7,6 +7,12 @@ from core.runtime.refusals import permission_names
 from services.setup_permission_guide import PERMISSIONS
 
 
+@pytest.mark.parametrize("flag", ["manage_roles", "manage_channels"])
+def test_zero_permission_install_without_a_managed_role(flag):
+    scope = PERMISSIONS[flag].scope
+    assert "create a role" in scope and "only to SuperBot" in scope
+
+
 def test_guide_covers_the_supported_discord_flags_without_alias_duplicates():
     required = """
         view_channel send_messages embed_links attach_files read_message_history

@@ -155,8 +155,25 @@ async def test_a_picture_without_words_or_mention_is_left_alone(chat):
 
 
 @pytest.mark.parametrize("content", ["", "<@7>"])
-async def test_switched_off_a_picture_without_words_gets_no_answer(chat, content):
-    assert await chat(_with_picture(content), sees=False) == []
+async def test_switched_off_a_picture_without_words_is_explained(chat, content):
+    message = _with_picture(content)
+    assert await chat(message, sees=False) == []
+    said = message.channel.send.await_args.args[0]
+    assert "switched off in this server" in said
+
+
+@pytest.mark.parametrize("content", ["", "<@7>"])
+@pytest.mark.parametrize("sees", [True, False])
+async def test_only_a_video_is_explained(chat, content, sees):
+    message = _with_picture(content)
+    message.attachments = [SimpleNamespace(content_type="video/mp4", filename="a.mp4")]
+    assert await chat(message, sees=sees) == []
+    assert "can't open a video" in message.channel.send.await_args.args[0]
+
+    message = _with_picture("", mentioned=False)
+    message.attachments = [SimpleNamespace(content_type="video/mp4", filename="a.mp4")]
+    assert await chat(message, sees=sees) == []
+    message.channel.send.assert_not_awaited()
 
 
 async def test_a_model_that_takes_no_pictures_still_answers_the_words(chat):

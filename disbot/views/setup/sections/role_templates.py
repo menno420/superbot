@@ -96,7 +96,7 @@ def build_role_templates_embed() -> discord.Embed:
         description=(
             "Pick a built-in template below to preview a set of roles, then "
             "stage the ones you don't have yet. **Staging creates nothing** — "
-            "**Final review** applies the draft.\n\n"
+            "**Check changes** applies the draft.\n\n"
             "Templates only *create roles* (for an existing server); they never "
             "grant permissions — set those up separately."
         ),
@@ -111,7 +111,7 @@ def build_role_templates_embed() -> discord.Embed:
             inline=False,
         )
     embed.set_footer(
-        text="Pick a template to preview · Final review applies staged roles.",
+        text="Pick a template to preview · Check changes applies staged roles.",
     )
     return embed
 
@@ -161,7 +161,7 @@ def build_template_preview_embed(
             inline=False,
         )
     embed.set_footer(
-        text="“Stage new roles” adds them to the draft · Final review creates them.",
+        text="“Stage new roles” adds them to the draft · Check changes creates them.",
     )
     return embed
 
@@ -266,7 +266,7 @@ async def _stage_creations(
 
     await interaction.response.send_message(
         f"✅ Staged **{staged}** new role(s) from **{template.display_name}** for "
-        f"Final review. Pending operations: **{pending}**. Nothing is created "
+        f"Check changes. Pending operations: **{pending}**. Nothing is created "
         "until you apply.",
         ephemeral=True,
     )
@@ -420,7 +420,7 @@ async def run(interaction: discord.Interaction, hub: SetupHubView) -> None:
     detected = (
         "Built-in role bundles (community hierarchy, moderation team, time/XP "
         "progression, …). Click Customize to preview a template and stage the "
-        "roles you don't have yet — Final review creates them. No permissions "
+        "roles you don't have yet — Check changes creates them. No permissions "
         "are ever granted."
     )
     await show(

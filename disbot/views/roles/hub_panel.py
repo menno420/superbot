@@ -65,8 +65,45 @@ class RoleHubPanelView(PersistentView):
     # when the anchor (ownership) cannot be verified, rather than allow any user.
     FAIL_CLOSED_ON_MISSING_ANCHOR = True
 
+    @classmethod
+    def for_actor(cls, actor: discord.Member | discord.User) -> RoleHubPanelView:
+        """Filter this render only. Restart registration still needs every handler."""
+        view = cls()
+        manage = member_has_perms_or_owner(actor, manage_roles=True)
+        admin = member_has_perms_or_owner(actor, administrator=True)
+        for item in list(view.children):
+            key = getattr(item, "custom_id", None)
+            if not key or not key.startswith("role:") or "help" in key:
+                continue
+            admin_only = key in {
+                "role:time",
+                "role:xp",
+                "role:diagnostics",
+                "role:exemptions",
+            }
+            if not (admin if admin_only else manage):
+                view.remove_item(item)
+        return view
+
     def build_embed(self) -> discord.Embed:
-        return _build_role_hub_embed()
+        embed = _build_role_hub_embed()
+        total = len(embed.fields)
+        labels = {getattr(item, "label", None) for item in self.children}
+        for index, field in reversed(list(enumerate(embed.fields))):
+            if field.name not in labels:
+                embed.remove_field(index)
+        if not embed.fields:
+            embed.description = (
+                "**Looking for a role?** Use the server’s role menu or reaction post. "
+                "If you can’t find one, ask a moderator where to pick roles.\n\n"
+                "Check an existing role with `!roleinfo Role Name`."
+            )
+            embed.set_footer(text="Creating or changing roles requires Manage Roles.")
+        elif len(embed.fields) < total:
+            embed.set_footer(
+                text="You and SuperBot can manage only roles below your highest roles."
+            )
+        return embed
 
     @discord.ui.button(
         label="📝 Create",
@@ -81,7 +118,7 @@ class RoleHubPanelView(PersistentView):
     ) -> None:
         if not member_has_perms_or_owner(interaction.user, manage_roles=True):
             await interaction.response.send_message(
-                "❌ You need **Manage Roles** permission.",
+                "❌ You need **Manage Roles**. Reopen `!roles` for your current options.",
                 ephemeral=True,
             )
             return
@@ -107,7 +144,7 @@ class RoleHubPanelView(PersistentView):
     ) -> None:
         if not member_has_perms_or_owner(interaction.user, manage_roles=True):
             await interaction.response.send_message(
-                "❌ You need **Manage Roles** permission.",
+                "❌ You need **Manage Roles**. Reopen `!roles` for your current options.",
                 ephemeral=True,
             )
             return
@@ -129,7 +166,7 @@ class RoleHubPanelView(PersistentView):
     ) -> None:
         if not member_has_perms_or_owner(interaction.user, administrator=True):
             await interaction.response.send_message(
-                "❌ You need **Administrator** permission.",
+                "❌ You need **Administrator**. Reopen `!roles` for your current options.",
                 ephemeral=True,
             )
             return
@@ -151,7 +188,7 @@ class RoleHubPanelView(PersistentView):
     ) -> None:
         if not member_has_perms_or_owner(interaction.user, administrator=True):
             await interaction.response.send_message(
-                "❌ You need **Administrator** permission.",
+                "❌ You need **Administrator**. Reopen `!roles` for your current options.",
                 ephemeral=True,
             )
             return
@@ -173,7 +210,8 @@ class RoleHubPanelView(PersistentView):
     ) -> None:
         if not member_has_perms_or_owner(interaction.user, manage_roles=True):
             await interaction.response.send_message(
-                "You need **Manage Roles** permission.", ephemeral=True
+                "You need **Manage Roles**. Reopen `!roles` for your current options.",
+                ephemeral=True,
             )
             return
         from views.roles.reaction_panel import ReactionRolesPanel
@@ -194,7 +232,7 @@ class RoleHubPanelView(PersistentView):
     ) -> None:
         if not member_has_perms_or_owner(interaction.user, administrator=True):
             await interaction.response.send_message(
-                "❌ You need **Administrator** permission.",
+                "❌ You need **Administrator**. Reopen `!roles` for your current options.",
                 ephemeral=True,
             )
             return
@@ -216,7 +254,7 @@ class RoleHubPanelView(PersistentView):
     ) -> None:
         if not member_has_perms_or_owner(interaction.user, manage_roles=True):
             await interaction.response.send_message(
-                "❌ You need **Manage Roles** permission.",
+                "❌ You need **Manage Roles**. Reopen `!roles` for your current options.",
                 ephemeral=True,
             )
             return
@@ -244,7 +282,7 @@ class RoleHubPanelView(PersistentView):
     ) -> None:
         if not member_has_perms_or_owner(interaction.user, manage_roles=True):
             await interaction.response.send_message(
-                "❌ You need **Manage Roles** permission.",
+                "❌ You need **Manage Roles**. Reopen `!roles` for your current options.",
                 ephemeral=True,
             )
             return
@@ -277,7 +315,7 @@ class RoleHubPanelView(PersistentView):
     ) -> None:
         if not member_has_perms_or_owner(interaction.user, administrator=True):
             await interaction.response.send_message(
-                "❌ You need **Administrator** permission.",
+                "❌ You need **Administrator**. Reopen `!roles` for your current options.",
                 ephemeral=True,
             )
             return

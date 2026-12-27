@@ -68,6 +68,8 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import TYPE_CHECKING
 
+from utils.ux_patterns.states import State
+
 if TYPE_CHECKING:
     from services.setup_draft import DraftOperationRow
     from services.setup_operations import SetupOperation
@@ -99,22 +101,24 @@ class SectionProgress:
     pending_ops: int
 
 
-_BADGE_BY_STATUS: dict[SectionStatus, str] = {
-    SectionStatus.NOT_STARTED: "⬜",
-    SectionStatus.RECOMMENDED: "✅",
-    SectionStatus.CUSTOMIZED: "🟡",
-    SectionStatus.SKIPPED: "⚠️",
-    SectionStatus.NEEDS_ATTENTION: "❗",
-    SectionStatus.APPLIED: "✅",
+_STATE_BY_STATUS: dict[SectionStatus, State | None] = {
+    SectionStatus.NOT_STARTED: None,
+    SectionStatus.RECOMMENDED: State.PREPARED,
+    SectionStatus.CUSTOMIZED: State.PREPARED,
+    SectionStatus.SKIPPED: State.OFF,
+    SectionStatus.NEEDS_ATTENTION: State.NEEDS_YOU,
+    SectionStatus.APPLIED: State.WORKING,
 }
 
 
 def badge_for(status: SectionStatus) -> str:
     """Return the emoji glyph shown next to a section label on the hub."""
-    return _BADGE_BY_STATUS.get(status, "⬜")
+    state = _STATE_BY_STATUS.get(status)
+    return state.sign if state is not None else "⬜"
 
 
-_RECOMMENDED_SOURCE = "setup_ux:recommended"
+#: ``metadata["source"]`` of a change SuperBot suggested itself.
+RECOMMENDED = "setup_ux:recommended"
 
 
 def _is_typed_row(entry: object) -> bool:
@@ -174,10 +178,10 @@ def _entry_is_recommended(entry: SetupOperation | DraftOperationRow) -> bool:
             return entry.staging_kind == "recommended"
         # Null-staging row → fall back to op metadata.
         metadata = entry.op.metadata or {}
-        return metadata.get("source") == _RECOMMENDED_SOURCE
+        return metadata.get("source") == RECOMMENDED
 
     metadata = (entry.metadata or {}) if entry.metadata else {}
-    return metadata.get("source") == _RECOMMENDED_SOURCE
+    return metadata.get("source") == RECOMMENDED
 
 
 def compute_section_status(
@@ -198,7 +202,7 @@ def compute_section_status(
 
     1. ``SKIPPED`` if the section slug is in
        :attr:`SetupSession.skipped_sections`.
-    2. ``APPLIED`` if the session is ``complete``, or if the section
+    2. ``APPLIED`` if the session is ``complete`` and nothing waits, or if the section
        has no staging path and the session has acknowledged the
        section's slug via :func:`services.setup_session.ack_section`.
     3. ``RECOMMENDED`` if every matching entry was staged as
@@ -216,7 +220,8 @@ def compute_section_status(
     matching = [entry for entry in draft_ops if _entry_matches_section(entry, section)]
     pending = len(matching)
 
-    if session is not None and session.setup_status == "complete":
+    # Changes that wait are prepared, also after an earlier setup finished.
+    if not matching and session is not None and session.setup_status == "complete":
         return SectionProgress(
             slug=section.slug,
             status=SectionStatus.APPLIED,
@@ -278,6 +283,7 @@ def compute_all(
 
 
 __all__ = [
+    "RECOMMENDED",
     "SectionProgress",
     "SectionStatus",
     "badge_for",

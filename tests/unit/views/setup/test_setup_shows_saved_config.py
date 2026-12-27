@@ -355,11 +355,11 @@ async def test_the_spam_step_shows_the_filters_that_are_on(on):
 
 
 @pytest.mark.asyncio
-async def test_the_starter_set_step_says_it_replaces_choices():
+async def test_the_starter_set_step_says_it_keeps_choices():
     policy = AutomodPolicy(enabled=True)
     with patch("services.automod_config.load_policy", new=AsyncMock(return_value=policy)):
         view = await _flow(TYPE_STEP, _guild()).prepared_view()
-    assert "replaces" in _fields(view)["Your server is already set up"]
+    assert "stay as they are" in _fields(view)["Your server is already set up"]
 
 
 @pytest.mark.asyncio

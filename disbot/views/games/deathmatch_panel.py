@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 import discord
 
 from core.runtime.interaction_helpers import safe_defer, safe_edit
-from services import character_service
+from services import character_service, command_reach
 from services.fights import minds
 from services.fights.duel import Duel, DuelError, Duelist
 from utils.characters import CHARACTERS
@@ -43,7 +43,7 @@ logger = logging.getLogger("bot.views.games.deathmatch_panel")
 
 def build_deathmatch_overview_embed() -> discord.Embed:
     embed = discord.Embed(
-        title="⚔️ Deathmatch",
+        title="⚔️ Duels",
         description=(
             "You both choose a move in secret. Then you see what happens.\n\n"
             "🤖 **Fight Bot:** one duel, just for fun.\n"
@@ -60,7 +60,7 @@ def build_deathmatch_overview_embed() -> discord.Embed:
 
 def build_deathmatch_rules_embed() -> discord.Embed:
     embed = discord.Embed(
-        title="⚔️ Deathmatch — Rules",
+        title="⚔️ Duels — Rules",
         description=(
             "You both choose a move in secret. When both chose, the round is "
             "played. Who has no health left loses.\n\n" + rules_text()
@@ -152,7 +152,7 @@ async def start_bot_duel(interaction: discord.Interaction) -> None:
 
 def build_deathmatch_challenge_picker_embed() -> discord.Embed:
     return discord.Embed(
-        title="⚔️ Deathmatch — Challenge Player",
+        title="⚔️ Duels — Challenge Player",
         description=(
             "Pick the player you want to challenge. They'll see an "
             "Accept / Decline prompt with 30 seconds to respond."
@@ -170,7 +170,7 @@ def build_deathmatch_challenge_embed(
     can't drift between them.
     """
     embed = discord.Embed(
-        title="⚔️ Deathmatch Challenge",
+        title="⚔️ Duel challenge",
         description=(
             f"{challenger.mention} has challenged {opponent.mention} to a "
             "duel!\n\n"
@@ -436,7 +436,7 @@ class _DeathmatchOpponentSelect(discord.ui.UserSelect):
         cog = _resolve_deathmatch_cog(interaction)
         if cog is None:
             await interaction.response.send_message(
-                "Deathmatch cog is not loaded.",
+                "Duels are not available right now.",
                 ephemeral=True,
             )
             return
@@ -453,6 +453,12 @@ class _DeathmatchOpponentSelect(discord.ui.UserSelect):
             await interaction.response.send_message(
                 "This player is unavailable for challenges.", ephemeral=True
             )
+            return
+        refusal = await command_reach.public_refusal(
+            "deathmatch", interaction.channel, challenger
+        )
+        if refusal:
+            await interaction.response.send_message(refusal, ephemeral=True)
             return
         challenge_view = _ChallengeView(cog, challenger, opponent, duel_key)
         await interaction.response.send_message(
@@ -479,12 +485,12 @@ def _resolve_deathmatch_cog(
 
 
 def _make_deathmatch_back_button() -> BackToPanelButton:
-    """Return a fresh "◀ Back to Deathmatch" button for any Deathmatch
+    """Return a fresh "◀ Back to Duels" button for any Deathmatch
     sub-view. Follow-up to PR 7 — Deathmatch now uses the shared
     helper from ``views.games.common`` alongside RPS and Blackjack.
     """
     return BackToPanelButton(
-        label="◀ Back to Deathmatch",
+        label="◀ Back to Duels",
         custom_id="deathmatch_panel:back",
         panel_builder=DeathmatchPanelView,
         overview_builder=build_deathmatch_overview_embed,

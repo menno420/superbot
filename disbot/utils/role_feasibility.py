@@ -61,7 +61,8 @@ _REMEDIES: dict[str, str] = {
         "(drag it higher in the list)."
     ),
     BOT_MISSING_MANAGE_ROLES: (
-        "Give SuperBot the Manage Roles permission in Server Settings → Roles."
+        "In Server Settings → Roles, give SuperBot a role with Manage Roles "
+        "and drag it above the target role. Then retry here."
     ),
     ABOVE_ACTOR: (
         "Ask the server owner, or someone whose highest role is above it, to do this."

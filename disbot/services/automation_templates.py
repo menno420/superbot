@@ -31,6 +31,7 @@ from typing import Any
 from services.automation_registry import (
     KNOWN_ACTION_KINDS,
     KNOWN_TRIGGER_KINDS,
+    UNSUPPORTED_INSTALLABLE_ACTION_KINDS,
     UNSUPPORTED_INSTALLABLE_TRIGGER_KINDS,
     validate_action_config,
     validate_trigger_config,
@@ -224,7 +225,11 @@ _SERVER_PULSE_TEMPLATES: tuple[AutomationTemplate, ...] = (
         ),
         trigger_kind="scheduled_time",
         action_kind="post_readiness_summary",
-        default_trigger_config={"quiet_hours": [22, 6]},
+        default_trigger_config={
+            "repeat": "daily",
+            "time": "12:00",
+            "quiet_hours": [22, 6],
+        },
         default_action_config={"channel_id": 0},
         required_overrides=("channel_id",),
         category="server_pulse",
@@ -261,6 +266,7 @@ _SERVER_PULSE_TEMPLATES: tuple[AutomationTemplate, ...] = (
         ),
         trigger_kind="scheduled_time",
         action_kind="send_message",
+        default_trigger_config={"repeat": "daily", "time": "12:00"},
         default_action_config={
             "channel_id": 0,
             "template": "🎲 Daily game time — drop into the games channel!",
@@ -350,16 +356,21 @@ _ALL_TEMPLATES: tuple[AutomationTemplate, ...] = (
 
 
 def is_installable_template(template: AutomationTemplate) -> bool:
-    """Return True if the template's trigger kind is currently installable.
+    """Return True if a rule made from this template would really run.
 
-    Templates whose trigger kind lands in
-    :data:`services.automation_registry.UNSUPPORTED_INSTALLABLE_TRIGGER_KINDS`
-    stay in :data:`_ALL_TEMPLATES` (so :func:`get_template` and the
-    future cron-parser PR can still find them) but are hidden from the
-    operator picker. Re-enabling them is a one-line change in the
-    registry once the underlying scheduler support ships.
+    A template stays in :data:`_ALL_TEMPLATES` (so :func:`get_template` finds
+    it) but is hidden from the operator picker when nothing starts its trigger,
+    nothing is built behind its action, or it has no time of its own (a
+    tournament reminder: the picker can not ask for a date).
     """
-    return template.trigger_kind not in UNSUPPORTED_INSTALLABLE_TRIGGER_KINDS
+    return (
+        template.trigger_kind not in UNSUPPORTED_INSTALLABLE_TRIGGER_KINDS
+        and template.action_kind not in UNSUPPORTED_INSTALLABLE_ACTION_KINDS
+        and not validate_trigger_config(
+            template.trigger_kind,
+            template.default_trigger_config,
+        )
+    )
 
 
 TEMPLATES: tuple[AutomationTemplate, ...] = tuple(
@@ -475,8 +486,8 @@ _SERVER_PRESETS: tuple[ServerPreset, ...] = (
         slug="community",
         display_name="Community",
         description=(
-            "Welcome flow + general / off-topic channel bindings + "
-            "moderation log + new-member role."
+            "Welcome, rules and moderation log channel bindings, and a name "
+            "for the new-member role."
         ),
         suggested_categories=("Community",),
         suggested_log_channels=("bot-mod-log",),
@@ -506,16 +517,6 @@ _SERVER_PRESETS: tuple[ServerPreset, ...] = (
                     "subsystem": "logging",
                     "binding_name": "mod_channel",
                 },
-            ),
-            PresetOperation(
-                kind="add_rule",
-                description="Welcome message on member join.",
-                payload={"template_slug": "welcome-message"},
-            ),
-            PresetOperation(
-                kind="add_rule",
-                description="Auto-assign New Member role on join.",
-                payload={"template_slug": "new-member-role"},
             ),
         ),
     ),
@@ -552,11 +553,6 @@ _SERVER_PRESETS: tuple[ServerPreset, ...] = (
                     "subsystem": "counting",
                     "binding_name": "channel",
                 },
-            ),
-            PresetOperation(
-                kind="add_rule",
-                description="Notify staff when a new member joins.",
-                payload={"template_slug": "notify-staff-on-join"},
             ),
         ),
     ),
@@ -616,7 +612,7 @@ _SERVER_PRESETS: tuple[ServerPreset, ...] = (
     ServerPreset(
         slug="economy",
         display_name="Economy",
-        description=("Bind economy + shop channels and seed the welcome message."),
+        description="Bind the economy and moderation log channels.",
         suggested_categories=("Economy",),
         operations=(
             PresetOperation(
@@ -634,11 +630,6 @@ _SERVER_PRESETS: tuple[ServerPreset, ...] = (
                     "subsystem": "logging",
                     "binding_name": "mod_channel",
                 },
-            ),
-            PresetOperation(
-                kind="add_rule",
-                description="Welcome message on member join.",
-                payload={"template_slug": "welcome-message"},
             ),
         ),
     ),

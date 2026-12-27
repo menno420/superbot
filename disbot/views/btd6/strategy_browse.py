@@ -7,6 +7,7 @@ Read-only renderers. All writes still flow through
 Renderers:
 
 * :func:`build_browse_embed` — published strategies catalog.
+* :func:`open_browser` — the same catalog with a menu to open one.
 * :func:`build_mine_embed` — caller's own submissions for the guild.
 * :func:`build_detail_embed` — single-strategy drill-down with
   provenance labels.
@@ -19,6 +20,9 @@ from typing import Any
 
 import discord
 
+from core.runtime.interaction_helpers import safe_defer, safe_followup
+from views.base import BaseView
+
 _DEFAULT_PAGE_SIZE = 10
 _MAX_PAGE_SIZE = 25
 
@@ -28,27 +32,37 @@ def _clamp(limit: int) -> int:
 
 
 def _visibility_badge(row: dict[str, Any]) -> str:
-    return "📦 published" if row.get("visibility") == "published" else "🛡️ guild"
+    return "📦 published" if row.get("visibility") == "published" else "🛡️ this server"
+
+
+_STATUS_LABELS = {
+    "draft": "waiting for staff",
+    "pending": "waiting for staff",
+    "rejected": "rejected",
+    "unpublished": "no longer published",
+}
 
 
 def _approval_label(row: dict[str, Any]) -> str:
     status = row.get("approval_status", "draft")
-    approved_by = row.get("approved_by")
-    if approved_by == "ai":
-        return f"`{status}` · approved_by=ai"
-    if approved_by == "staff":
-        return f"`{status}` · approved_by=staff"
-    return f"`{status}`"
+    if status == "approved":
+        by = {"ai": " by AI", "staff": " by staff"}.get(row.get("approved_by") or "")
+        return f"approved{by or ''}"
+    return _STATUS_LABELS.get(status, status)
 
 
-def _summarize_row(row: dict[str, Any]) -> str:
-    badge = _visibility_badge(row)
-    approval = _approval_label(row)
-    title = row.get("title") or "(untitled)"
-    summary = (row.get("summary") or "").strip()
-    if len(summary) > 100:
-        summary = summary[:99] + "…"
-    return f"{badge} · {approval} · **{title}** — {summary}"
+def _cut(text: str, limit: int) -> str:
+    text = " ".join(text.split())
+    return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
+def summarize_row(row: dict[str, Any]) -> str:
+    """One strategy on one line, short enough for ten in a message, 25 in an embed."""
+    title = _cut(row.get("title") or "(untitled)", 60)
+    summary = _cut(row.get("summary") or "", 70)
+    return (
+        f"{_visibility_badge(row)} · {_approval_label(row)} · **{title}** — {summary}"
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -59,12 +73,15 @@ def _summarize_row(row: dict[str, Any]) -> str:
 async def build_browse_embed(*, limit: int = _DEFAULT_PAGE_SIZE) -> discord.Embed:
     from services import btd6_strategy_service
 
-    rows = await btd6_strategy_service.list_published(limit=_clamp(limit))
+    return _browse_embed(
+        await btd6_strategy_service.list_published(limit=_clamp(limit)),
+    )
+
+
+def _browse_embed(rows: list[dict[str, Any]]) -> discord.Embed:
     embed = discord.Embed(
         title="🐵 BTD6 — Published strategies",
-        description=(
-            f"Showing {len(rows)} published strategies (max {_MAX_PAGE_SIZE} per page)."
-        ),
+        description="Newest first.",
         color=discord.Color.green(),
     )
     if not rows:
@@ -72,14 +89,60 @@ async def build_browse_embed(*, limit: int = _DEFAULT_PAGE_SIZE) -> discord.Embe
         return embed
     for row in rows:
         embed.add_field(
-            name=f"#{row['id']} · {_visibility_badge(row)}",
-            value=_summarize_row(row),
+            name=f"#{row['id']}",
+            value=summarize_row(row),
             inline=False,
         )
-    embed.set_footer(
-        text="!btd6 strategy <id> for detail · staff-only commands gate writes.",
-    )
+    embed.set_footer(text="Read one with !btd6 strat strategy <number>")
     return embed
+
+
+class _StrategySelect(discord.ui.Select):
+    """Open one strategy from the list above it."""
+
+    def __init__(self, rows: list[dict[str, Any]]) -> None:
+        super().__init__(
+            placeholder="Read a strategy…",
+            options=[
+                discord.SelectOption(
+                    label=_cut(f"#{row['id']} {row.get('title') or '(untitled)'}", 100),
+                    value=str(row["id"]),
+                )
+                for row in rows[:_MAX_PAGE_SIZE]
+            ],
+        )
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        if not await safe_defer(interaction, ephemeral=True):
+            return
+        payload = await build_detail_embed(
+            int(self.values[0]),
+            viewer_guild_id=interaction.guild_id,
+            viewer=interaction.user,
+        )
+        if isinstance(payload, str):
+            await safe_followup(interaction, payload, ephemeral=True)
+        else:
+            await safe_followup(interaction, embed=payload, ephemeral=True)
+
+
+async def open_browser(interaction: discord.Interaction) -> None:
+    """The published strategies, privately, with a menu to read one."""
+    from services import btd6_strategy_service
+
+    if not await safe_defer(interaction, ephemeral=True):
+        return
+    rows = await btd6_strategy_service.list_published(limit=_DEFAULT_PAGE_SIZE)
+    view = None
+    if rows:
+        view = BaseView(interaction.user, timeout=300)
+        view.add_item(_StrategySelect(rows))
+    await safe_followup(
+        interaction,
+        embed=_browse_embed(rows),
+        view=view,
+        ephemeral=True,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -102,19 +165,16 @@ async def build_mine_embed(
     )
     embed = discord.Embed(
         title="🐵 BTD6 — My strategy submissions",
-        description=(
-            f"Showing {len(rows)} of your submissions in this guild "
-            f"(max {_MAX_PAGE_SIZE})."
-        ),
+        description="What you sent in on this server, newest first.",
         color=discord.Color.green(),
     )
     if not rows:
-        embed.description = "You have not submitted any strategies in this guild."
+        embed.description = "You have not sent in any strategies on this server."
         return embed
     for row in rows:
         embed.add_field(
-            name=f"#{row['id']} · {_visibility_badge(row)}",
-            value=_summarize_row(row),
+            name=f"#{row['id']}",
+            value=summarize_row(row),
             inline=False,
         )
     return embed
@@ -129,14 +189,15 @@ async def build_detail_embed(
     strategy_id: int,
     *,
     viewer_guild_id: int | None = None,
+    viewer: Any = None,
 ) -> discord.Embed | str:
     """Render the detail for one strategy.
 
     Returns ``str`` when:
 
     * The strategy does not exist.
-    * The strategy is guild-local and the viewer is in a different
-      guild (cross-guild leakage prevention).
+    * ``viewer`` may not see it: it belongs to another server, or it was
+      rejected or still waits for staff (``btd6_strategy_service.may_view``).
     """
     from services import btd6_strategy_service
 
@@ -144,17 +205,8 @@ async def build_detail_embed(
     if row is None:
         return f"Strategy #{strategy_id} not found."
 
-    # Cross-guild visibility check: published rows are world-visible;
-    # guild rows are visible only to their origin or current guild.
-    visibility = row.get("visibility")
-    if visibility != "published" and viewer_guild_id is not None:
-        origin = row.get("origin_guild_id")
-        current = row.get("current_guild_id")
-        if viewer_guild_id not in {origin, current}:
-            return (
-                f"Strategy #{strategy_id} is guild-local; it is not "
-                "visible from this guild."
-            )
+    if not btd6_strategy_service.may_view(row, guild_id=viewer_guild_id, viewer=viewer):
+        return f"Strategy #{strategy_id} is not visible here."
 
     embed = discord.Embed(
         title=f"🐵 BTD6 — Strategy #{row['id']}: {row.get('title') or '(untitled)'}",
@@ -182,13 +234,8 @@ async def build_detail_embed(
     if row.get("steps"):
         steps_str = "\n".join(f"• {s}" for s in row["steps"][:6])
         embed.add_field(name="Steps", value=steps_str or "—", inline=False)
-    embed.set_footer(
-        text=(
-            f"origin_guild={row.get('origin_guild_id') or '—'} · "
-            f"current_guild={row.get('current_guild_id') or '—'} · "
-            f"submitted_by={row.get('submitted_by') or '—'}"
-        ),
-    )
+    here = viewer_guild_id in {row.get("origin_guild_id"), row.get("current_guild_id")}
+    embed.set_footer(text="From this server" if here else "From another server")
     return embed
 
 
@@ -237,4 +284,6 @@ __all__ = [
     "build_browse_embed",
     "build_detail_embed",
     "build_mine_embed",
+    "open_browser",
+    "summarize_row",
 ]

@@ -26,10 +26,11 @@ from utils.text_obfuscation import compile_word_pattern
 
 def _make_cog():
     """Construct a Cleanup cog with isolated caches and a stub command pattern."""
-    cog = Cleanup(bot=MagicMock())
-    # Fresh per-test caches — avoid cross-test bleed.
-    cog._word_cache = {}
-    cog._pattern_cache = {}
+    cog = Cleanup(bot=MagicMock(get_prefix=AsyncMock(return_value="!")))
+    # Fresh per-test caches — avoid cross-test bleed. No banned words.
+    cog._word_cache = {99: []}
+    cog._pattern_cache = {99: []}
+    cog._strict_cache = {99: False}
     return cog
 
 
@@ -478,9 +479,15 @@ class TestEditedMessagesAreRechecked:
 
     @pytest.mark.asyncio
     async def test_edited_command_keeps_create_path_exemption(self):
-        cog = _make_cog()
-        cog._check_prohibited = AsyncMock()
-        await cog.on_raw_message_edit(
-            self._payload(before="!word add tiktok", after="!word add tiktok "),
-        )
-        cog._check_prohibited.assert_not_awaited()
+        """An administrator's ``!word add``, and nobody else's."""
+        for admin in (True, False):
+            cog = _make_cog()
+            cog.bot.get_command.return_value.name = "word"
+            cog._pattern_cache[99] = [compile_word_pattern("tiktok")]
+            payload = self._payload(before="!word add tiktok", after="!word add tiktok ")
+            payload.message.author.guild_permissions.administrator = admin
+            with patch(
+                "cogs.cleanup_cog.moderation_service.auto_delete", AsyncMock()
+            ) as auto_delete:
+                await cog.on_raw_message_edit(payload)
+            assert auto_delete.await_count == int(not admin)

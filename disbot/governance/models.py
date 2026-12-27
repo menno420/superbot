@@ -79,6 +79,19 @@ class PolicySource(Enum):
 # ---------------------------------------------------------------------------
 
 
+def _nobody_else_sees(interaction: discord.Interaction) -> bool:
+    """A command that works in every channel, or a press in a private message.
+
+    A channel where features are off should stay readable. What only the member sees does
+    not change that, so there only the choices for the whole server count.
+    """
+    extras = getattr(interaction, "extras", None)
+    if isinstance(extras, dict) and extras.get("works_everywhere") is True:
+        return True
+    flags = getattr(getattr(interaction, "message", None), "flags", None)
+    return getattr(flags, "ephemeral", False) is True
+
+
 @dataclass
 class GovernanceContext:
     """Carries all context needed for governance resolution.
@@ -107,7 +120,10 @@ class GovernanceContext:
 
     @classmethod
     def from_ctx(cls, ctx) -> GovernanceContext:
-        channel = ctx.channel
+        # A staff command: only choices for the whole server count.
+        channel = (
+            None if getattr(ctx, "works_everywhere", None) is True else ctx.channel
+        )
         thread_id = None
         if isinstance(channel, discord.Thread):
             thread_id = channel.id
@@ -127,8 +143,14 @@ class GovernanceContext:
         )
 
     @classmethod
-    def from_interaction(cls, interaction: discord.Interaction) -> GovernanceContext:
-        channel = interaction.channel
+    def from_interaction(
+        cls, interaction: discord.Interaction, *, respect_channel: bool = False
+    ) -> GovernanceContext:
+        channel = (
+            None
+            if not respect_channel and _nobody_else_sees(interaction)
+            else interaction.channel
+        )
         thread_id = None
         if isinstance(channel, discord.Thread):
             thread_id = channel.id

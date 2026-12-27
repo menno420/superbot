@@ -497,7 +497,11 @@ def test_help_cog_back_button_rebuilds_category_view_via_governance():
 
     from cogs import help_cog
 
-    assert "build_help_home" in inspect.getsource(help_cog._attach_back_to_help_button)
+    back = inspect.getsource(help_cog._attach_back_to_help_button)
+    assert "resolve_help_panel_state(interaction)" in back
+    resolver = inspect.getsource(help_cog.resolve_help_panel_state)
+    assert "build_help_home" in resolver
+    assert "app_permissions" in resolver
     # Every way to the Help home uses this one builder.
     src = inspect.getsource(help_cog.build_help_home)
     # The audience is still resolved at click time — via the projection seam.

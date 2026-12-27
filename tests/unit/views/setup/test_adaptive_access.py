@@ -8,6 +8,7 @@ import pytest
 
 from core.runtime import usage
 from services import setup_session
+from services.server_check import ServerCheck
 from services.setup_capabilities import Action, Status, assess, private_channel
 from services.setup_review import DEFAULTS, FEATURES, review
 from views.setup.access import AccessView, open_access
@@ -156,6 +157,35 @@ async def test_read_only_off_and_unknown_never_claim_complete(policy):
 
 
 @pytest.mark.asyncio
+async def test_direct_check_is_private_read_only_and_rechecks_revoked_access():
+    guild, channel, user = environment()
+    user.id = 40
+    user.guild_permissions.administrator = True
+    report = await review(guild, channel, None, DEFAULTS)
+    panel = AccessView(user, None, report, DEFAULTS)
+    button = next(b for b in panel.children if getattr(b, "label", "") == "Check my setup")
+    with (
+        patch.object(setup_session, "resume_session", return_value=None),
+        patch(
+            "views.setup.server_check.collect",
+            new=AsyncMock(return_value=ServerCheck(())),
+        ) as build,
+        patch("views.setup.server_check.load_style", new=AsyncMock(return_value="off")),
+        patch.object(panel, "_begin") as begin,
+    ):
+        first = click(user, channel)
+        await button.callback(first)
+        assert first.followup.send.await_args.kwargs["ephemeral"]
+        assert not panel.used
+        user.guild_permissions.administrator = False
+        stale = click(user, channel, 9001)
+        await button.callback(stale)
+        assert "embed" not in stale.followup.send.await_args.kwargs
+        build.assert_awaited_once_with(guild, user)
+        begin.assert_not_called()
+
+
+@pytest.mark.asyncio
 async def test_open_then_revoke_admin_and_storage_unavailable():
     guild, channel, user = environment()
     user.id = 40
@@ -274,7 +304,7 @@ async def test_quick_setup_never_discards_advanced_draft():
 @pytest.mark.asyncio
 async def test_failed_workspace_and_blocked_features_leave_review_and_saved_step_usable():
     guild, channel, member = environment()
-    session = SimpleNamespace(essential_step=4, setup_channel_id=None)
+    session = SimpleNamespace(setup_status="in_progress", essential_step=4, setup_channel_id=None)
     selected = frozenset({"ticket"})
     report = await review(guild, channel, None, selected)
     panel = AccessView(member, session, report, selected)
@@ -327,7 +357,7 @@ async def test_log_prefill_failure_blocks_automatic_creation():
 @pytest.mark.asyncio
 async def test_reuse_private_workspace_without_creation_permission():
     guild, channel, member = environment(embed_links=True)
-    session = SimpleNamespace(essential_step=4, setup_channel_id=8)
+    session = SimpleNamespace(setup_status="in_progress", essential_step=4, setup_channel_id=8)
     with patch("services.setup_channel.workspace_is_private", return_value=True):
         result = await review(
             guild, channel, None, frozenset({"workspace"}), session=session
@@ -394,7 +424,7 @@ async def test_resume_restores_single_selected_step_even_from_a_different_review
     assert (gid, message, cursor) == (1, None, 7)
     assert payload == {"version": 1, "steps": [7], "skipped": [], "manual": True}
     session = SimpleNamespace(
-        essential_step=cursor,
+        setup_status="in_progress", essential_step=cursor,
         essential_progress=setup_session.EssentialProgress.parse(payload),
     )
     selected = frozenset({"logging"})
@@ -436,7 +466,7 @@ async def test_resume_rechecks_permissions_keeps_skips_and_never_grants_creation
     flow.advance()
     assert flow.step_counter() == "Step 2 of 3"
     session = SimpleNamespace(
-        essential_step=flow.index, essential_progress=flow.progress()
+        setup_status="in_progress", essential_step=flow.index, essential_progress=flow.progress()
     )
     channel.permissions_for.return_value.manage_messages = False
     resumed = EssentialFlow(member, guild)
@@ -448,7 +478,7 @@ async def test_resume_rechecks_permissions_keeps_skips_and_never_grants_creation
     again = EssentialFlow(member, guild)
     again.restore(
         SimpleNamespace(
-            essential_step=resumed.index, essential_progress=resumed.progress()
+            setup_status="in_progress", essential_step=resumed.index, essential_progress=resumed.progress()
         )
     )
     assert again.step_counter() == "Step 3 of 3"
@@ -468,7 +498,7 @@ async def test_resume_rechecks_permissions_keeps_skips_and_never_grants_creation
 async def test_stale_resume_cannot_restart_or_expand_saved_setup(progress):
     guild, channel, member = environment()
     session = SimpleNamespace(
-        essential_step=7,
+        setup_status="in_progress", essential_step=7,
         essential_progress=setup_session.EssentialProgress.parse(progress),
     )
     panel = AccessView(
@@ -494,7 +524,7 @@ async def test_revoked_delegate_with_discord_admin_cannot_resume_from_stale_revi
     guild, channel, member = environment()
     member.id = 77
     member.guild_permissions.administrator = True
-    session = SimpleNamespace(essential_step=4, delegated_admins=(77,))
+    session = SimpleNamespace(setup_status="in_progress", essential_step=4, delegated_admins=(77,))
     panel = AccessView(
         member, session, await review(guild, channel, None, DEFAULTS), DEFAULTS
     )

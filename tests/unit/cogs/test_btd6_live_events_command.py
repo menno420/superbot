@@ -129,7 +129,7 @@ async def test_build_live_events_embed_empty_shows_hint(monkeypatch):
     monkeypatch.setattr(btd6_db, "search_facts", _empty)
     embed = await build_live_events_embed("btd6_race")
     desc = embed.description or ""
-    assert "No race facts" in desc
+    assert "No race data" in desc
     assert "refresh-source nk_btd6_races" in desc
 
 
@@ -476,8 +476,8 @@ def test_response_to_embed_renders_live_facts():
     )
     embed = response_to_embed(response)
     names = [f.name for f in embed.fields]
-    assert "Live data" in names
-    value = next(f.value for f in embed.fields if f.name == "Live data")
+    assert "More details" in names
+    value = next(f.value for f in embed.fields if f.name == "More details")
     assert "Race #1" in (value or "")
     assert "Race #2" in (value or "")
 
@@ -489,7 +489,7 @@ def test_response_to_embed_no_live_field_when_empty():
     response = BTD6Response(title="Test", short_answer="Body")
     embed = response_to_embed(response)
     names = [f.name for f in embed.fields]
-    assert "Live data" not in names
+    assert "More details" not in names
 
 
 def test_augmentation_payload_includes_live_facts():

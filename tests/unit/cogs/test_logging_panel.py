@@ -77,12 +77,13 @@ def test_panel_view_has_its_actions_plus_durable_nav():
         "Test",
         "Routes",
         "Overview",
+        "Change settings",
     ):
         assert any(expected in lbl for lbl in labels), f"missing action: {expected}"
     nav_ids = {b.custom_id for b in buttons if b.custom_id}
     assert "nav:help" in nav_ids, "expected the universal 📚 Help back button"
     assert "nav:hub:moderation" in nav_ids, "expected the ↩ Moderation hub back"
-    assert len(buttons) == 10  # 8 actions + Help + hub-back
+    assert len(buttons) == 11  # 8 actions + settings + Help + hub-back
     rows = sorted({b.row for b in buttons})
     assert rows == [0, 1, 2, 3, 4]
 
@@ -221,7 +222,7 @@ async def test_set_button_rejects_dm_invocation():
     await btn.callback(interaction)
 
     msg = interaction.response.send_message.await_args.args[0]
-    assert "guild context" in msg
+    assert "in a server" in msg
 
 
 # ---------------------------------------------------------------------------
@@ -326,7 +327,7 @@ async def test_test_button_rejects_dm_invocation():
     await btn.callback(interaction)
 
     msg = interaction.response.send_message.await_args.args[0]
-    assert "guild context" in msg
+    assert "in a server" in msg
 
 
 # ---------------------------------------------------------------------------

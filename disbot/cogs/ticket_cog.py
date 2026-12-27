@@ -204,12 +204,14 @@ class TicketCog(commands.Cog):
             await ctx.send("Only staff or the ticket opener can close this ticket.")
             return
         await ctx.send("🔒 Closing this ticket…")
-        await ticket_mutation.close_ticket(
+        result = await ticket_mutation.close_ticket(
             ctx.channel,
             ticket,
             ctx.author,
             reason=reason or None,
         )
+        if result.channel_kept or not result.success:
+            await ctx.send(result.message)
 
     @ticket.command(name="claim")  # type: ignore[arg-type]
     async def ticket_claim(self, ctx: commands.Context) -> None:

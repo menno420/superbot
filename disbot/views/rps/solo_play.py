@@ -24,6 +24,7 @@ from utils.rps_rules import (
     variation,
 )
 from utils.ui_constants import ERROR_COLOR, GAME_COLOR, SUCCESS_COLOR
+from views.base import LeavesNewScreensAlone
 from views.rps._helpers import _FREE_WIN
 from views.rps.move_picker import add_move_buttons
 
@@ -141,7 +142,7 @@ class _RpsView(discord.ui.View):
             pass
 
 
-class _RpsSoloResultView(discord.ui.View):
+class _RpsSoloResultView(LeavesNewScreensAlone, discord.ui.View):
     """Terminal-state view shown after a solo RPS round resolves.
 
     Replaces the live ``_RpsView`` once ``_play`` settles so that Play
@@ -192,7 +193,7 @@ class _RpsSoloResultView(discord.ui.View):
         return True
 
     async def on_timeout(self) -> None:
-        if self.message is None:
+        if self.message is None or self.lost_message(self.message):
             return
         for item in self.children:
             item.disabled = True  # type: ignore[attr-defined]

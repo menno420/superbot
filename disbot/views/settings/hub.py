@@ -73,7 +73,7 @@ def _build_header_embed() -> discord.Embed:
     settings_total = len(registry.entries) if registry is not None else 0
 
     embed = discord.Embed(
-        title="⚙️ Settings Manager",
+        title="⚙️ Settings",
         description=(
             "**Know what you want?** Press **🔎 Find something** and say it in "
             "your own words, like “block a word”.\n"
@@ -294,13 +294,9 @@ class _OpenCommandAccess(discord.ui.Button):
         )
 
     async def callback(self, interaction: discord.Interaction) -> None:
-        from views.settings.edit_command_access import (
-            CommandAccessView,
-            build_command_access_embed,
-        )
+        from views.settings.edit_command_access import open_command_access
 
-        view = CommandAccessView(interaction.user)
-        embed = await build_command_access_embed(interaction.guild_id)
+        embed, view = await open_command_access(interaction)
         await interaction.response.edit_message(embed=embed, view=view)
 
 

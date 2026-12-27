@@ -214,11 +214,11 @@ def test_compute_all_materialises_generator_once():
     ("status", "expected"),
     [
         (SectionStatus.NOT_STARTED, "⬜"),
-        (SectionStatus.RECOMMENDED, "✅"),
-        (SectionStatus.CUSTOMIZED, "🟡"),
-        (SectionStatus.SKIPPED, "⚠️"),
+        (SectionStatus.RECOMMENDED, "📝"),
+        (SectionStatus.CUSTOMIZED, "📝"),
+        (SectionStatus.SKIPPED, "➖"),
         (SectionStatus.APPLIED, "✅"),
-        (SectionStatus.NEEDS_ATTENTION, "❗"),
+        (SectionStatus.NEEDS_ATTENTION, "🔧"),
     ],
 )
 def test_badge_for_returns_expected_glyph(status, expected):
@@ -480,3 +480,13 @@ def test_progress_mixed_legacy_and_typed_rows():
     )
     assert progress.status is SectionStatus.RECOMMENDED
     assert progress.pending_ops == 2
+
+
+def test_waiting_changes_are_not_called_done_after_an_earlier_setup():
+    """Prepared is not applied, whatever happened before."""
+    progress = compute_section_status(
+        _section("channels", op_kinds={"bind_channel"}),
+        session=_session(status="complete"),
+        draft_ops=[_op("bind_channel")],
+    )
+    assert progress.status is SectionStatus.CUSTOMIZED

@@ -166,6 +166,17 @@ class RoundXpEntry:
 
 
 @dataclass(frozen=True)
+class SuperCeramicStats:
+    """The bloon that takes the place of every Ceramic from ``start_round`` on."""
+
+    start_round: int
+    health: int
+    health_fortified: int
+    rbe: int
+    rbe_fortified: int
+
+
+@dataclass(frozen=True)
 class HealthScalingBracket:
     """One piece of the MOAB-class late-game/freeplay health-multiplier curve.
 
@@ -373,6 +384,8 @@ class BTD6DataSet:
     # ``bloon_rbe_at_round`` to recompute MOAB-class trees. 0 when absent.
     freeplay_superceramic_rbe: int = 0
     freeplay_superceramic_rbe_fortified: int = 0
+    # The same block as a player looks it up; ``None`` when it is incomplete.
+    super_ceramic: SuperCeramicStats | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -704,6 +717,19 @@ def _parse_health_bracket(raw: dict[str, Any]) -> HealthScalingBracket:
             f"bloon_scaling bracket {raw!r}: min_round > max_round",
         )
     return bracket
+
+
+def _parse_super_ceramic(freeplay: dict[str, Any]) -> SuperCeramicStats | None:
+    try:
+        return SuperCeramicStats(
+            start_round=int(freeplay["start_round"]),
+            health=int(freeplay["superceramic_health"]),
+            health_fortified=int(freeplay["superceramic_health_fortified"]),
+            rbe=int(freeplay["superceramic_rbe"]),
+            rbe_fortified=int(freeplay["superceramic_rbe_fortified"]),
+        )
+    except (KeyError, TypeError, ValueError):
+        return None
 
 
 def _parse_bloon(raw: dict[str, Any]) -> BloonEntry:
@@ -1276,6 +1302,7 @@ def _load_dataset() -> BTD6DataSet:
     freeplay_superceramic_rbe_fortified = int(
         freeplay_block.get("superceramic_rbe_fortified", 0) or 0,
     )
+    super_ceramic = _parse_super_ceramic(freeplay_block)
     bloons = (
         tuple(_parse_bloon(b) for b in bloons_raw.get("bloons", []))
         if bloons_raw is not None
@@ -1449,6 +1476,7 @@ def _load_dataset() -> BTD6DataSet:
         moab_health_start_round=moab_health_start_round,
         freeplay_superceramic_rbe=freeplay_superceramic_rbe,
         freeplay_superceramic_rbe_fortified=freeplay_superceramic_rbe_fortified,
+        super_ceramic=super_ceramic,
     )
 
 

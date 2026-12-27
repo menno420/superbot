@@ -36,7 +36,7 @@ _PANEL_COLOR = discord.Color.green()
 # ---------------------------------------------------------------------------
 
 
-class BTD6AskModal(discord.ui.Modal, title="Ask BTD6 Assistant"):
+class BTD6AskModal(discord.ui.Modal, title="Ask about Bloons TD 6"):
     """Modal that takes a free-form BTD6 question and renders a deterministic answer."""
 
     question: discord.ui.TextInput = discord.ui.TextInput(
@@ -98,7 +98,7 @@ async def build_btd6_panel_embed() -> discord.Embed:
 
     Two information blocks:
 
-    * Reference (seed) — data/game version + entity counts; what the
+    * What I know — game version + entity counts; what the
       deterministic resolver answers from.
     * Currently active — the latest race/boss/CT/odyssey/event by name
       from ``btd6_facts``, prefixed with a per-kind freshness badge so
@@ -112,7 +112,7 @@ async def build_btd6_panel_embed() -> discord.Embed:
     vm = await build_hub_view_model()
 
     embed = discord.Embed(
-        title="🐵 BTD6 Assistant",
+        title="🐵 Bloons TD 6",
         description=(
             "Ask BTD6 questions or browse tower / hero / round / event "
             "info by category. **👤 My Stats** shows your own game progress."
@@ -120,10 +120,9 @@ async def build_btd6_panel_embed() -> discord.Embed:
         color=_PANEL_COLOR,
     )
     embed.add_field(
-        name="📚 Reference (seed)",
+        name="📚 What I know",
         value=(
-            f"Data version: `{vm.data_version}` · "
-            f"Game version: `{vm.game_version}`\n"
+            f"Game version **{vm.game_version}**\n"
             f"{vm.tower_count} towers • "
             f"{vm.hero_count} heroes • "
             f"{vm.map_count} maps • "
@@ -140,7 +139,7 @@ async def build_btd6_panel_embed() -> discord.Embed:
     embed.set_footer(
         text=(
             "!btd6 ask <q> · !btd6 tower <n> · !btd6 round <N> · "
-            "!btd6 leaderboard <race|boss> · !btd6 status"
+            "!btd6 events leaderboard <race|boss> · !btd6 status"
         ),
     )
 
@@ -154,7 +153,7 @@ async def build_btd6_panel_embed() -> discord.Embed:
 
 @register
 class BTD6PanelView(PersistentView):
-    """BTD6 Assistant panel — Layout B (category hub).
+    """Bloons TD 6 panel — Layout B (category hub).
 
     Nine subdivision buttons; **Ask** opens a modal, the rest open an
     ephemeral :class:`views.btd6.hub_panels.BTD6CategoryView` sub-panel via

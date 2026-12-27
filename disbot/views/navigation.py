@@ -188,6 +188,7 @@ def attach_back_button(
     label: str,
     custom_id: str,
     parent_builder: ParentBuilder,
+    private: bool = False,
     row: int = 4,
     style: discord.ButtonStyle = discord.ButtonStyle.secondary,
     error_message: str = "That page could not be opened. Run the command again to start over.",
@@ -204,6 +205,7 @@ def attach_back_button(
             function receives the click-time ``Interaction`` so it can
             inspect ``interaction.guild`` / ``.user`` and re-resolve
             anything that changed since the view was rendered.
+        private: reopen personal results privately from a shared message.
         row: Discord row index for the button (default 4 — bottom row).
         style: Discord button style (default secondary).
         error_message: ephemeral text surfaced if ``parent_builder``
@@ -284,7 +286,7 @@ def attach_back_button(
                     )
                 observed.outcome = "error"
                 return
-            if private_hub and not getattr(
+            if (private or private_hub) and not getattr(
                 getattr(interaction.message, "flags", None), "ephemeral", False
             ):
                 await private_response(interaction, embed, parent_view)

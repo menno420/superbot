@@ -13,10 +13,20 @@ from __future__ import annotations
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import discord
 import pytest
 
 from core.runtime.subsystem_schema import BindingKind
 from views.setup import essential_setup as es
+
+
+@pytest.fixture(autouse=True)
+def nothing_chosen_yet():
+    """A server that never saved a setting of its own."""
+    with patch(
+        "services.settings_resolution.resolve_setting", new=AsyncMock(return_value=None)
+    ) as mock:
+        yield mock
 
 
 def _member(admin: bool = True):
@@ -202,6 +212,7 @@ async def test_skip_records_step_for_summary():
     summary = es.EssentialSummaryView(flow).render()
     blob = (summary.description or "") + " ".join(f.value for f in summary.fields)
     assert "Greet new members" in blob
+    assert any("Left unchanged" in field.name for field in summary.fields)
 
 
 # ---------------------------------------------------------------------------
@@ -235,7 +246,7 @@ async def test_server_type_community_applies_bundle_and_xp_rate(pipeline):
     }
     # The curated automod + moderation bundle is applied verbatim.
     assert settings[("automod", "enabled")] is True
-    assert settings[("automod", "caps_enabled")] is False  # community: caps allowed
+    assert ("automod", "caps_enabled") not in settings  # community: caps allowed
     assert settings[("moderation", "dm_on_action")] is True
     # The "standard" XP rate triplet is applied (resolved from _XP_RATES).
     rate = es._XP_RATES["standard"]
@@ -277,8 +288,9 @@ async def test_server_type_gaming_allows_invites(pipeline):
     settings = {
         (c.args[1], c.args[2]): c.args[3] for c in pipeline.set_value.await_args_list
     }
-    # Gaming servers share invite links → that filter is off; mass-ping on.
-    assert settings[("automod", "invites_enabled")] is False
+    # Gaming servers share invite links: that filter is not switched on, and a
+    # server that chose it keeps it.
+    assert ("automod", "invites_enabled") not in settings
     assert settings[("automod", "mentions_enabled")] is True
     assert flow.index == 1
 
@@ -1052,59 +1064,6 @@ async def test_extras_back_returns_to_summary():
     interaction.response.edit_message.assert_awaited_once()
     new_view = interaction.response.edit_message.await_args.kwargs["view"]
     assert isinstance(new_view, es.EssentialSummaryView)
-
-
-def _readiness_report(configured: set[str]):
-    """A ``ReadinessReport`` double: subsystems in ``configured`` read as set up."""
-    per = [
-        SimpleNamespace(
-            subsystem=key,
-            bindings_bound=1 if key in configured else 0,
-            settings_configured=0,
-        )
-        for key, _label in es._CHECK_ESSENTIALS
-    ]
-    return SimpleNamespace(per_subsystem=tuple(per))
-
-
-@pytest.mark.asyncio
-async def test_check_setup_embed_marks_configured_and_unconfigured():
-    report = _readiness_report({"welcome", "moderation"})
-    with patch("services.setup_readiness.collect", new=AsyncMock(return_value=report)):
-        embed = await es.build_check_setup_embed(_guild())
-
-    blob = (embed.description or "") + " ".join(f.value for f in embed.fields)
-    # Two of six essentials configured → the partial headline + per-line marks.
-    assert "2 of 6" in blob
-    assert "✅ Greeting new members" in blob
-    assert "➖ Help desk" in blob
-
-
-@pytest.mark.asyncio
-async def test_check_setup_embed_all_configured_celebrates():
-    report = _readiness_report({key for key, _ in es._CHECK_ESSENTIALS})
-    with patch("services.setup_readiness.collect", new=AsyncMock(return_value=report)):
-        embed = await es.build_check_setup_embed(_guild())
-    assert "Everything essential is set up" in (embed.description or "")
-    # Nothing left → no "want to finish the rest?" prompt.
-    assert not any("finish the rest" in f.name.lower() for f in embed.fields)
-
-
-@pytest.mark.asyncio
-async def test_check_setup_button_sends_ephemeral_health_embed():
-    flow = es.EssentialFlow(_member(), _guild())
-    summary = es.EssentialSummaryView(flow)
-    button = _find(summary, es._CheckSetupButton)
-    interaction = _interaction()
-    interaction.guild = _guild()
-    report = _readiness_report(set())
-
-    with patch("services.setup_readiness.collect", new=AsyncMock(return_value=report)):
-        await button.callback(interaction)
-
-    interaction.response.defer.assert_awaited_once()
-    interaction.followup.send.assert_awaited_once()
-    assert interaction.followup.send.await_args.kwargs["ephemeral"] is True
 
 
 @pytest.mark.asyncio

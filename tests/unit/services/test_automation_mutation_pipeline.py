@@ -61,7 +61,10 @@ def _mock_db():
             return_value=True,
         ) as emit_audit,
         patch("core.events.bus.emit", new_callable=AsyncMock) as bus_emit,
+        patch("services.automation_mutation.database.transaction") as transaction,
     ):
+        transaction.return_value.__aenter__ = AsyncMock()
+        transaction.return_value.__aexit__ = AsyncMock(return_value=False)
         yield {
             "insert_rule": insert_rule,
             "get_rule": get_rule,
@@ -121,22 +124,28 @@ async def test_create_rejects_missing_required_config_key(pipeline, _mock_db):
 
 
 @pytest.mark.asyncio
-async def test_create_rule_rejects_scheduled_time(pipeline, _mock_db):
-    # scheduled_time is a registered trigger kind but installation is
-    # gated until the cron parser ships. The rejection MUST happen at
-    # the service boundary, before any DB write, so operators see a
-    # clear validation error rather than a rule that silently misfires.
-    with pytest.raises(
-        InvalidAutomationConfigError,
-        match="not installable",
-    ):
+@pytest.mark.parametrize(
+    ("trigger", "action"),
+    [
+        ("member_join", "notify_owner"),
+        ("btd6_event", "notify_owner"),
+        ("manual", "post_leaderboard_summary"),
+        ("manual", "post_btd6_event"),
+    ],
+)
+async def test_create_rule_rejects_what_would_never_run(
+    pipeline, _mock_db, trigger, action
+):
+    """Nothing starts these, or nothing is built behind them. The refusal comes before
+    any write, so nobody gets a rule that silently does nothing."""
+    with pytest.raises(InvalidAutomationConfigError, match="not (installable|built)"):
         await pipeline.create_rule(
             guild_id=1,
             guild_owner_id=99,
             name="x",
-            trigger_kind="scheduled_time",
-            action_kind="send_message",
-            action_config={"channel_id": 555, "template": "hi"},
+            trigger_kind=trigger,
+            action_kind=action,
+            action_config={"channel_id": 555, "template": "hi", "subsystem": "xp"},
             actor_id=99,
         )
     _mock_db["insert_rule"].assert_not_awaited()
@@ -210,7 +219,7 @@ async def test_create_emits_rule_changed_and_audit(pipeline, _mock_db):
         guild_id=1,
         guild_owner_id=99,
         name="welcome",
-        trigger_kind="member_join",
+        trigger_kind="manual",
         action_kind="send_message",
         action_config={"channel_id": 1, "template": "hi"},
         actor_id=99,
@@ -226,7 +235,7 @@ async def test_create_emits_rule_changed_and_audit(pipeline, _mock_db):
     assert audit_kwargs["subsystem"] == "automation"
     assert audit_kwargs["mutation_type"] == "create_rule"
     assert audit_kwargs["target"] == "rule:welcome"
-    assert audit_kwargs["new_value"] == "member_join->send_message"
+    assert audit_kwargs["new_value"] == "manual->send_message"
     assert audit_kwargs["actor_id"] == 99
 
 
@@ -247,7 +256,8 @@ async def test_set_enabled_emits_when_state_changes(pipeline, _mock_db):
         enabled=True,
         actor_id=99,
     )
-    _mock_db["set_enabled"].assert_awaited_once_with(7, True)
+    _mock_db["set_enabled"].assert_awaited_once()
+    assert _mock_db["set_enabled"].await_args.args == (7, 1, True)
     assert result.event_emitted is True
     assert result.prev_enabled is False
     assert result.new_enabled is True
@@ -296,7 +306,7 @@ async def test_delete_emits_audit_with_old_value(pipeline, _mock_db):
         rule_id=7,
         actor_id=99,
     )
-    _mock_db["delete_rule"].assert_awaited_once_with(7)
+    _mock_db["delete_rule"].assert_awaited_once_with(7, 1)
     audit_kwargs = _mock_db["emit_audit"].await_args.kwargs
     assert audit_kwargs["mutation_type"] == "delete_rule"
     assert audit_kwargs["prev_value"] == "member_join->send_message"

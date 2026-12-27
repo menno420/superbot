@@ -18,6 +18,22 @@ from datetime import datetime, timezone
 
 from services.audit_events import emit_audit_action
 from utils import db
+from utils.text_obfuscation import STEM_MARKER
+
+
+class WordTooBroadError(ValueError):
+    """The entry would match (nearly) every message, so it is refused."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            "That would remove nearly every message. "
+            "Type a word, with at least two letters before a `*`.",
+        )
+
+
+def _too_broad(word: str) -> bool:
+    stem = word.strip(f"{STEM_MARKER} ")
+    return len(stem) < (2 if STEM_MARKER in word else 1)
 
 
 async def add_prohibited_word(
@@ -30,8 +46,11 @@ async def add_prohibited_word(
     """Add *word* to the guild's prohibited list; audit the add.
 
     Returns ``True`` if the word was newly added (``False`` if it already
-    existed — no audit is emitted for a no-op).
+    existed — no audit is emitted for a no-op). Raises
+    :class:`WordTooBroadError` for ``*`` and other entries that match everything.
     """
+    if _too_broad(word):
+        raise WordTooBroadError
     added = await db.add_prohibited_word(guild_id, word)
     if added:
         await emit_audit_action(

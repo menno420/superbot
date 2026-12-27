@@ -133,3 +133,64 @@ My adventures. No game started. On cd67cfef the Toolkit persisted privately.
 Remaining live checks include an actual level transition, rematch refusal,
 a paused game with permission loss, phone layouts and a naturally due weekly
 post. Check the missing reply preview on invitations from private pickers.
+
+### Fresh QA follow-up, 2026-12-25
+
+A2 — Race menu failed twice with duplicate event IDs. Boss listed events.
+Direct race lookup worked. [Evidence and remaining checks](../../.sessions/2026-12-25-fresh-race-menu.md).
+Verified Race → Moonvasion → Back → Boss on 3c5b9019. Lych63 contradicted its scores.
+Fixed in #2657 and verified in Chrome on 1addab2f, including the empty Race case.
+
+### Global acceptance · 25 December
+
+[Live cases, coverage matrix, fixture results and next checks](../audits/acceptance-2026-12-25.md).
+Fresh install, delegation and revocation, private Help, a channel send denial and recovery, and a
+temporary Manage Messages grant were exercised. Overrides and delegation restored. No preset saved.
+Keep the existing server for restart and permission tests. Prioritize a quiet level change, real weekly
+delivery, transaction races in disposable Postgres, role hierarchy, tickets and interrupted activities.
+Use the [continuation](../../.sessions/2026-12-25-global-acceptance.md) for the next round.
+
+### Community discovery round
+
+**26 December, second pass.** [Cleanup, authority and Help results](../audits/discovery-2026-12-26.md#role-cleanup-delegation-and-recovery--26-december). No QA roles remain. Reproduce delegation only with an isolated, temporary Manage Roles grant. Test the task result and an already-open Edit control after revocation. The catalogue remains administrator-only. Compare #2675 scoped search against !roles, including a disabled channel, Help hide and stale click.
+
+**26 December follow-up.** [Discord evidence, separate tool checks and remaining cases](../audits/discovery-2026-12-26.md). D1–D5 passed on the indicated releases. Preserve the two catches. Repeat the filtered searches when changing Help, governance or the task registry.
+
+Follow the [owner directive](../operations/member-experience.md#community-experience-directive). Keep the [first matrix](../audits/acceptance-2026-12-25.csv) as dated evidence. Use the same keys for future rounds.
+
+**25 December, 23:35–23:37 CET.** Worker `053efaac`, MennoTest420 in Chrome, SuperBot Acceptance 2026-12-25 #general, ordinary member, inherited permissions. Opened private /help (1586150421049905433) → Find something. Expect a private route to the saved catches without starting another cast.
+
+| Case | Input or action | Actual and evidence | Result |
+|---|---|---|---|
+| D1 | Ik wil mijn gevangen vissen bekijken | Nothing found, Search again, 1586150513362341949 | Miss |
+| D2 | Search again → I want to see the fish I caught | Nothing found, Search again, 1586150620362969109 | Miss |
+| D3 | Search again → fishing | Play a game and Fishing, 1586150704723263608 | Found |
+| D4 | Fishing → Fishdex → Back to results | Private log showed two Minnows and best 0.26 kg, then the original choices on 1586150733307453513 | Completed without a cast |
+| D5 | My SuperBot → Customize | Guided displayed on personal card. Pins, hiding, All features and reset under Customize, no layout control there, 1586150797706526760 | Discovery gap, no settings changed |
+
+These are private message identifiers for correlation. Each search retry added a private card. Returning from the log left two visible copies of the results. Prefer editing or clearly retiring obsolete controls where Discord allows. The keyboard search path required Find something, typing and submission, Fishing and Fishdex even with the right keyword.
+
+**Offline comparison.** The modal uses `disbot/views/finder.py` and `disbot/services/task_finder.py`, separate from AI chat. The finder scores weighted tokens and drops rows below half the query weight matched. Test vocabulary and ranking before changing that threshold. Direct `find` with its default unfiltered predicate reproduced D1–D3. It also missed `fishdex`, `vissen`, `change help layout`, `mijn saldo`, `verberg mijn rang` and `spelletje spelen`. The English controls `show my fishing log`, `show my balance`, `hide my rank` and `play a game` all returned candidates. A match does not prove access or completion. No model was evaluated.
+
+**Permission comparison.** Ran 11 queries through `find_for` for each of the user, moderator and administrator registry defaults, with a synthetic interaction and no live grants. No admin-only destination appeared for either non-admin profile. All three missed D1, D2 and `fishdex`. For `block a word` the administrator saw blocked-word settings first, while both non-admin profiles got the word-chain game. For `role when someone joins` the moderator got event signup. These are misleading alternatives even when the access check succeeds. Add negative relevance tests after permission filtering. If no good accessible match remains, explain the limit or ask for clarification without disclosing restricted resources. These fixtures do not establish actual delegated Discord rights.
+
+**Next workday, 26 December.** Pair each investigation with a small fix and retest. Spend roughly half the time on each. Stop for any privacy or permission regression.
+
+1. Member. Add paired phrases and unrelated negative controls in `tests/unit/services/test_task_finder.py` and permission-filtered cases in `tests/unit/views/test_finder.py`. Check for an existing curated destination before extending synonyms. A clear catch-history request should offer Fishing or the private log ahead of generic games. Never cast or disclose stats from search. For ambiguity offer choices. Retry D1–D5 with AI off. Compare Help, prefix, slash and AI-opened destinations separately with a stubbed tool call, denied channels and revoked access. Do not silently send Help text to a provider.
+2. Moderator. Test a real limited role in QA, distinct from setup delegation. Locate a disabled command, compare private alternatives with public shortcuts, then revoke access while a panel remains open. Check refusal, recovery and no duplicate reply. Recheck restricted Help case H2 and expired buttons before adding templates.
+3. Owner. Use existing channels and roles in a populated QA fixture. Compare the setup advisor and manual path. Preview reuse and move, cancel, repeat and verify unchanged resources. Test hierarchy and missing permissions. Defer real-server changes until agreed.
+4. Across all three, check phone layouts, Guided and Compact, and a route to layout from Customize. Compare names and visibility with actual outcomes. Keep quiet XP transitions, weekly privacy, invitation and interrupted-activity checks from the first round open.
+
+**Regression process.** Diff existing registry keys after each release. Mark changed routes and their consuming panels for retest. Retain the last verified SHA. Record role, channel rights, route, expected and actual outcome, evidence, completion versus open, and blocked reason. Run cheap permission, navigation and language fixtures first, then smoke-test changed paths after worker verification. Rotate a subsystem each time. Use seven complete UTC days of the existing meter, separating people from jobs. Compare opens, completions where instrumented, retries, denials, provider failures and repeat participation. Mark missing signals unknown. Keep private questions out of telemetry. Low use alone is no reason to remove anything.
+
+### Cloud regression follow-up, 26 December 2026
+
+These are synthetic checks and a local retest queue. Historical Discord observations above remain unchanged.
+
+- Compare a member, the owner and Manage Roles alone on all five role searches. Test an old result, an open edit form and a confirmation after revocation. Check role hierarchy and the bot's own permissions separately. Only admins should see automation setup after creation. With Manage Channels alone, check discovery and refresh of giveaway and event signup panels without publishing.
+- Open private Help in Guided and Compact. Compare a named command and alias with Send Messages denied, then repeat in a thread with Send Messages in Threads denied. Expect the appropriate permission name and a private search route. Check the banner disappears without Attach Files and normal examples return after restoration.
+- Compare channel info against the category and bot-member overwrite. Inspect only. With AI still off, use a stub for AI suggestions in automated tests. Check a fresh Search again form and an expired one across a naturally occurring restart. Expect one private reopen hint for expired marked forms. Older unmarked modals may still require a fresh /help.
+
+**Returning owners · 26 December.** Compare private channel reports by name and ID, check the other account's refusal, then compare effective access with the Help shortcuts. [Evidence and fixture limits](../audits/discovery-2026-12-26.md#cloud-follow-up--report-identity-and-delivery).
+
+**26 December showcase.** [Observed journeys, ratings and outstanding checks](../audits/showcase-2026-12-26.md). Preserve this server. Retry setup with mixed channel access and compare retained settings, duplicate counts and permission coverage. Use only disposable resources for recovery tests.

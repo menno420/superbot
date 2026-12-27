@@ -1,36 +1,33 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T15:37:11Z",
+    "generated_at": "2026-12-27T02:28:43Z",
     "build": {
-      "commit": "b2a13a73",
-      "subject": "Merge pull request #2636 from menno420/claude/tidy-menus",
-      "committed_at": "2026-12-25T15:37:11Z"
+      "commit": "d9924d52",
+      "subject": "Start the session card for opening the control panel",
+      "committed_at": "2026-12-27T02:28:43Z"
     },
     "schema_version": 1,
     "counts": {
       "functions": 48,
-      "ideas": 256,
-      "bugs": 36,
+      "ideas": 258,
+      "bugs": 39,
       "reviews": 0,
       "reviews_open": 0,
       "updates": 60,
       "env_vars": 49,
       "cogs": 60,
-      "commands": 545,
-      "setting_keys": 143,
-      "setting_domains": 23,
-      "typed_settings": 123,
+      "commands": 551,
+      "setting_keys": 147,
+      "setting_domains": 26,
+      "typed_settings": 125,
       "visible_subsystems": 48,
       "synonyms": 90,
-      "bot_changelog": 47
+      "bot_changelog": 67
     }
   },
   "catalogue": [
     {
       "key": "ai",
-      "display_name": "AI Platform",
-      "description": "Turn AI replies on or off for this server and see which provider answers and whether it is working.",
-      "emoji": "🤖",
       "visibility_tier": "administrator",
       "visibility_mode": "normal",
       "category": "admin",
@@ -55,428 +52,23 @@
         "ai.routing.view",
         "ai.settings.configure",
         "ai.settings.view"
-      ]
-    },
-    {
-      "key": "admin",
-      "display_name": "Administration",
-      "description": "Bot modules, server stats, diagnostics",
-      "emoji": "⚙️",
-      "visibility_tier": "administrator",
-      "visibility_mode": "normal",
-      "category": "admin",
-      "tags": [
-        "admin",
-        "cogs",
-        "management",
-        "diagnostics"
       ],
-      "entry_points": [
-        "adminmenu"
-      ],
-      "related_subsystems": [
-        "diagnostic"
-      ],
-      "capabilities": [
-        "admin.cog.load",
-        "admin.cog.unload",
-        "admin.cog.reload",
-        "admin.server.stats"
-      ]
-    },
-    {
-      "key": "diagnostic",
-      "display_name": "Diagnostics",
-      "description": "Bot health, latency, and system diagnostics",
-      "emoji": "🩺",
-      "visibility_tier": "administrator",
-      "visibility_mode": "normal",
-      "category": "admin",
-      "tags": [
-        "diagnostics",
-        "health",
-        "latency",
-        "debug"
-      ],
-      "entry_points": [
-        "diagnostics",
-        "latency",
-        "platform"
-      ],
-      "related_subsystems": [
-        "admin"
-      ],
-      "capabilities": [
-        "diagnostic.health.view",
-        "diagnostic.latency.check"
-      ]
-    },
-    {
-      "key": "logging",
-      "display_name": "Server Logging",
-      "description": "Where SuperBot posts moderation, cleanup and server-event logs. Keep these channels staff-only.",
-      "emoji": "📝",
-      "visibility_tier": "administrator",
-      "visibility_mode": "normal",
-      "category": "admin",
-      "tags": [
-        "logging",
-        "audit",
-        "moderation",
-        "cleanup"
-      ],
-      "entry_points": [
-        "logging"
-      ],
-      "related_subsystems": [
-        "moderation",
-        "cleanup",
-        "admin"
-      ],
-      "capabilities": [
-        "logging.settings.configure",
-        "logging.channel.bind",
-        "logging.channel.create"
-      ]
-    },
-    {
-      "key": "server_management",
-      "display_name": "Server Management",
-      "description": "Unified hub for moderation, channels, roles, cleanup, setup",
-      "emoji": "🧭",
-      "visibility_tier": "administrator",
-      "visibility_mode": "normal",
-      "category": "admin",
-      "tags": [
-        "admin",
-        "hub",
-        "navigation",
-        "operations"
-      ],
-      "entry_points": [
-        "servermanagement"
-      ],
-      "related_subsystems": [
-        "moderation",
-        "cleanup"
-      ],
-      "capabilities": []
-    },
-    {
-      "key": "settings",
-      "display_name": "Settings Manager",
-      "description": "Change any setting, channel or role SuperBot uses, and see who changed what",
-      "emoji": "⚙️",
-      "visibility_tier": "administrator",
-      "visibility_mode": "normal",
-      "category": "admin",
-      "tags": [
-        "settings",
-        "configuration",
-        "audit",
-        "platform"
-      ],
-      "entry_points": [
-        "settings"
-      ],
-      "related_subsystems": [
-        "admin",
-        "diagnostic"
-      ],
-      "capabilities": [
-        "settings.manager.view"
-      ]
-    },
-    {
-      "key": "ux_lab",
-      "display_name": "UX Lab",
-      "description": "Interface gallery — browse UI patterns, all fake & safe",
-      "emoji": "🧪",
-      "visibility_tier": "administrator",
-      "visibility_mode": "hidden",
-      "category": "admin",
-      "tags": [
-        "admin",
-        "design",
-        "gallery",
-        "patterns"
-      ],
-      "entry_points": [
-        "uxlab"
-      ],
-      "related_subsystems": [],
-      "capabilities": []
-    },
-    {
-      "key": "community",
-      "display_name": "Community",
-      "description": "Starboard, progression, roles and community activities",
-      "emoji": "🌱",
-      "visibility_tier": "user",
-      "visibility_mode": "normal",
-      "category": "community",
-      "tags": [
-        "community",
-        "hub",
-        "progression"
-      ],
-      "entry_points": [
-        "community"
-      ],
-      "related_subsystems": [
-        "xp",
-        "role",
-        "counting",
-        "chain",
-        "leaderboard"
-      ],
-      "capabilities": [
-        "community.hub.view"
-      ]
-    },
-    {
-      "key": "community_spotlight",
-      "display_name": "Community Spotlight",
-      "description": "Live server activity dashboard — leaders, level-ups, game stats",
-      "emoji": "🌟",
-      "visibility_tier": "user",
-      "visibility_mode": "hidden",
-      "category": "community",
-      "tags": [
-        "spotlight",
-        "activity",
-        "leaderboard",
-        "community"
-      ],
-      "entry_points": [
-        "spotlight"
-      ],
-      "related_subsystems": [
-        "xp",
-        "economy",
-        "leaderboard"
-      ],
-      "capabilities": [
-        "community_spotlight.dashboard.view"
-      ]
-    },
-    {
-      "key": "event_signup",
-      "display_name": "Event sign-ups",
-      "description": "Ask who joins an event, with a live count per answer",
-      "emoji": "📋",
-      "visibility_tier": "staff",
-      "visibility_mode": "normal",
-      "category": "community",
-      "tags": [
-        "event",
-        "signup",
-        "rsvp",
-        "attendance",
-        "bloons"
-      ],
-      "entry_points": [
-        "signup"
-      ],
-      "related_subsystems": [
-        "proof_channel",
-        "btd6"
-      ],
-      "capabilities": [
-        "event_signup.signup.open",
-        "event_signup.signup.close"
-      ]
-    },
-    {
-      "key": "counters",
-      "display_name": "Server Counters",
-      "description": "Live member-count channels (total · humans · bots)",
-      "emoji": "📊",
-      "visibility_tier": "administrator",
-      "visibility_mode": "normal",
-      "category": "community",
-      "tags": [
-        "counters",
-        "stats",
-        "members",
-        "community"
-      ],
-      "entry_points": [
-        "counters"
-      ],
-      "related_subsystems": [
-        "community_spotlight",
-        "welcome"
-      ],
-      "capabilities": [
-        "counters.settings.configure"
-      ]
-    },
-    {
-      "key": "ticket",
-      "display_name": "Support Tickets",
-      "description": "Private support tickets — open by command, panel, or the AI",
-      "emoji": "🎫",
-      "visibility_tier": "user",
-      "visibility_mode": "normal",
-      "category": "community",
-      "tags": [
-        "tickets",
-        "support",
-        "help",
-        "staff"
-      ],
-      "entry_points": [
-        "ticket"
-      ],
-      "related_subsystems": [],
-      "capabilities": [
-        "ticket.ticket.open",
-        "ticket.ticket.manage",
-        "ticket.config.update"
-      ]
-    },
-    {
-      "key": "welcome",
-      "display_name": "Welcome",
-      "description": "Member greetings, farewells, and an optional entry role",
-      "emoji": "👋",
-      "visibility_tier": "administrator",
-      "visibility_mode": "normal",
-      "category": "community",
-      "tags": [
-        "welcome",
-        "greeting",
-        "onboarding",
-        "community"
-      ],
-      "entry_points": [
-        "welcome"
-      ],
-      "related_subsystems": [
-        "role",
-        "logging"
-      ],
-      "capabilities": [
-        "welcome.settings.configure"
-      ]
-    },
-    {
-      "key": "economy",
-      "display_name": "Economy",
-      "description": "Daily coins, work, shop, balance",
-      "emoji": "💰",
-      "visibility_tier": "user",
-      "visibility_mode": "normal",
-      "category": "economy",
-      "tags": [
-        "economy",
-        "currency",
-        "coins",
-        "progression"
-      ],
-      "entry_points": [
-        "economymenu",
-        "daily",
-        "work",
-        "balance"
-      ],
-      "related_subsystems": [
-        "inventory",
-        "mining"
-      ],
-      "capabilities": [
-        "economy.currency.view",
-        "economy.currency.earn",
-        "economy.shop.browse",
-        "economy.shop.buy",
-        "economy.settings.configure"
-      ]
-    },
-    {
-      "key": "inventory",
-      "display_name": "Inventory",
-      "description": "Item management and crafting",
-      "emoji": "🎒",
-      "visibility_tier": "user",
-      "visibility_mode": "hidden",
-      "category": "economy",
-      "tags": [
-        "inventory",
-        "items",
-        "crafting"
-      ],
-      "entry_points": [
-        "inventory"
-      ],
-      "related_subsystems": [
-        "economy",
-        "mining"
-      ],
-      "capabilities": [
-        "inventory.item.view",
-        "inventory.item.use",
-        "inventory.craft.recipe"
-      ]
-    },
-    {
-      "key": "mining",
-      "display_name": "Mining",
-      "description": "Mining minigame and resource collection",
-      "emoji": "⛏️",
-      "visibility_tier": "user",
-      "visibility_mode": "normal",
-      "category": "economy",
-      "tags": [
-        "mining",
-        "resources",
-        "minigame"
-      ],
-      "entry_points": [
-        "minemenu",
-        "mine"
-      ],
-      "related_subsystems": [
-        "economy",
-        "inventory"
-      ],
-      "capabilities": [
-        "mining.resource.mine",
-        "mining.resource.view"
-      ]
-    },
-    {
-      "key": "treasury",
-      "display_name": "Treasury",
-      "description": "Server-owned coin pool — contribute coins; managers disburse",
-      "emoji": "🏛️",
-      "visibility_tier": "user",
-      "visibility_mode": "normal",
-      "category": "economy",
-      "tags": [
-        "treasury",
-        "economy",
-        "coins",
-        "governance"
-      ],
-      "entry_points": [
-        "treasury"
-      ],
-      "related_subsystems": [
-        "economy",
-        "inventory"
-      ],
-      "capabilities": [
-        "treasury.pool.view",
-        "treasury.pool.contribute",
-        "treasury.pool.disburse"
+      "display_name": "AI answers",
+      "emoji": "🤖",
+      "description": "Optional AI answers: choose where the bot may answer, and check that it works.",
+      "section": "ai",
+      "stage": "unsigned",
+      "why_trial": "",
+      "words": "ai platform chatgpt chat bot reply artificial intelligence kunstmatige intelligentie praten antwoord",
+      "parts": [
+        {
+          "name": "AI advice during setup",
+          "stage": "trial"
+        }
       ]
     },
     {
       "key": "adventure",
-      "display_name": "Adventures",
-      "description": "Stories to play together: choices, dice, fights and endings",
-      "emoji": "🏰",
       "visibility_tier": "user",
       "visibility_mode": "normal",
       "category": "games",
@@ -501,13 +93,54 @@
         "adventure.game.play",
         "adventure.game.host",
         "adventure.settings.configure"
+      ],
+      "display_name": "Adventures",
+      "emoji": "🏰",
+      "description": "Stories to play together: choices, dice, fights and endings.",
+      "section": "games",
+      "stage": "trial",
+      "why_trial": "It has not been played with three or four people yet.",
+      "words": "story rpg dungeon dice play together avontuur verhaal samen",
+      "parts": [
+        {
+          "name": "AI storyteller",
+          "stage": "trial"
+        }
       ]
     },
     {
+      "key": "blackjack",
+      "visibility_tier": "user",
+      "visibility_mode": "hidden",
+      "category": "games",
+      "tags": [
+        "games",
+        "blackjack",
+        "cards"
+      ],
+      "entry_points": [
+        "blackjack",
+        "bj"
+      ],
+      "related_subsystems": [
+        "economy",
+        "deathmatch"
+      ],
+      "capabilities": [
+        "blackjack.game.play",
+        "blackjack.tournament.manage"
+      ],
+      "display_name": "Blackjack",
+      "emoji": "🃏",
+      "description": "Beat the bot or another member to 21, for coins.",
+      "section": "games",
+      "stage": "unsigned",
+      "why_trial": "",
+      "words": "cards 21 bet kaarten inzetten eenentwintig",
+      "parts": []
+    },
+    {
       "key": "btd6",
-      "display_name": "BTD6 Assistant",
-      "description": "Deterministic Bloons Tower Defense 6 assistant — tower/hero/map lookups, round threat summaries, and CHIMPS-mode guidance. Built on validated fixtures; consumes the AI gateway only when explicitly enabled (Module 5).",
-      "emoji": "🐵",
       "visibility_tier": "user",
       "visibility_mode": "normal",
       "category": "games",
@@ -529,66 +162,18 @@
         "btd6.strategy.view",
         "btd6.diagnostics.view",
         "btd6.settings.configure"
-      ]
-    },
-    {
-      "key": "blackjack",
-      "display_name": "Blackjack",
-      "description": "Blackjack card game",
-      "emoji": "🃏",
-      "visibility_tier": "user",
-      "visibility_mode": "hidden",
-      "category": "games",
-      "tags": [
-        "games",
-        "blackjack",
-        "cards"
       ],
-      "entry_points": [
-        "blackjack",
-        "bj"
-      ],
-      "related_subsystems": [
-        "economy",
-        "deathmatch"
-      ],
-      "capabilities": [
-        "blackjack.game.play",
-        "blackjack.tournament.manage"
-      ]
-    },
-    {
-      "key": "casino",
-      "display_name": "Card games",
-      "description": "Blackjack, and poker with the whole table",
-      "emoji": "🃏",
-      "visibility_tier": "user",
-      "visibility_mode": "normal",
-      "category": "games",
-      "tags": [
-        "games",
-        "casino",
-        "poker",
-        "cards",
-        "multiplayer"
-      ],
-      "entry_points": [
-        "casino",
-        "poker",
-        "holdem"
-      ],
-      "related_subsystems": [
-        "blackjack"
-      ],
-      "capabilities": [
-        "casino.game.play"
-      ]
+      "display_name": "Bloons TD 6",
+      "emoji": "🐵",
+      "description": "Ask about towers, heroes, rounds, paragons and live events, or look at your own stats.",
+      "section": "games",
+      "stage": "unsigned",
+      "why_trial": "",
+      "words": "btd6 assistant bloons tower defense towers heroes rounds apen ballonnen torens",
+      "parts": []
     },
     {
       "key": "farm",
-      "display_name": "Chicken Farm",
-      "description": "Idle egg farm — hens lay eggs over time; collect, sell, grow",
-      "emoji": "🐔",
       "visibility_tier": "user",
       "visibility_mode": "normal",
       "category": "games",
@@ -610,13 +195,18 @@
       "capabilities": [
         "farm.egg.collect",
         "farm.coop.manage"
-      ]
+      ],
+      "display_name": "Chicken farm",
+      "emoji": "🐔",
+      "description": "Hens lay eggs while you are away. Sell them and buy more hens.",
+      "section": "games",
+      "stage": "unsigned",
+      "why_trial": "",
+      "words": "hens eggs coop idle kippen eieren boerderij",
+      "parts": []
     },
     {
       "key": "counting",
-      "display_name": "Counting",
-      "description": "Collaborative counting game",
-      "emoji": "🔢",
       "visibility_tier": "user",
       "visibility_mode": "normal",
       "category": "games",
@@ -634,13 +224,18 @@
       "capabilities": [
         "counting.game.play",
         "counting.game.configure"
-      ]
+      ],
+      "display_name": "Counting",
+      "emoji": "🔢",
+      "description": "Count up together in one channel, from simple counting to number puzzles.",
+      "section": "games",
+      "stage": "unsigned",
+      "why_trial": "",
+      "words": "count numbers puzzles tellen getallen",
+      "parts": []
     },
     {
       "key": "creature",
-      "display_name": "Creatures",
-      "description": "Catch original creatures and build your collection dex",
-      "emoji": "🐾",
       "visibility_tier": "user",
       "visibility_mode": "normal",
       "category": "games",
@@ -664,13 +259,18 @@
       "capabilities": [
         "creature.catch.creature",
         "creature.collection.view"
-      ]
+      ],
+      "display_name": "Creatures",
+      "emoji": "🐾",
+      "description": "Go looking for creatures, catch them and fill your collection.",
+      "section": "games",
+      "stage": "trial",
+      "why_trial": "A full battle has not been seen in a real server yet.",
+      "words": "catch battle collection wezens vangen verzamelen",
+      "parts": []
     },
     {
       "key": "deathmatch",
-      "display_name": "Deathmatch",
-      "description": "1v1 duel battles",
-      "emoji": "⚔️",
       "visibility_tier": "user",
       "visibility_mode": "normal",
       "category": "games",
@@ -691,13 +291,18 @@
       "capabilities": [
         "deathmatch.game.challenge",
         "deathmatch.stat.view"
-      ]
+      ],
+      "display_name": "Duels",
+      "emoji": "⚔️",
+      "description": "Challenge a member and take turns until one of you is out.",
+      "section": "games",
+      "stage": "unsigned",
+      "why_trial": "",
+      "words": "deathmatch fight battle 1v1 duel vechten gevecht",
+      "parts": []
     },
     {
       "key": "fishing",
-      "display_name": "Fishing",
-      "description": "Fishing minigame — cast a line, build your collection",
-      "emoji": "🎣",
       "visibility_tier": "user",
       "visibility_mode": "normal",
       "category": "games",
@@ -716,13 +321,18 @@
       "capabilities": [
         "fishing.catch.fish",
         "fishing.collection.view"
-      ]
+      ],
+      "display_name": "Fishing",
+      "emoji": "🎣",
+      "description": "Cast a line, react when it bites, and collect every fish.",
+      "section": "games",
+      "stage": "unsigned",
+      "why_trial": "",
+      "words": "cast line catch vissen hengel vangst",
+      "parts": []
     },
     {
       "key": "games",
-      "display_name": "Games",
-      "description": "Competitive games and channel activities",
-      "emoji": "🎮",
       "visibility_tier": "user",
       "visibility_mode": "normal",
       "category": "games",
@@ -744,13 +354,18 @@
       ],
       "capabilities": [
         "games.hub.view"
-      ]
+      ],
+      "display_name": "Games",
+      "emoji": "🎮",
+      "description": "One menu for every game in the server.",
+      "section": "games",
+      "stage": "",
+      "why_trial": "",
+      "words": "menu play spelletjes spelen",
+      "parts": []
     },
     {
       "key": "project_moon",
-      "display_name": "Project Moon",
-      "description": "Browsable Limbus Company knowledge — the 12 Sinners, the 7 Sins, status keywords, damage types, and E.G.O grades. Read-only, deterministic reference built on committed structural facts.",
-      "emoji": "🌑",
       "visibility_tier": "user",
       "visibility_mode": "hidden",
       "category": "games",
@@ -770,13 +385,81 @@
       ],
       "capabilities": [
         "project_moon.lookup.view"
-      ]
+      ],
+      "display_name": "Limbus Company",
+      "emoji": "🌑",
+      "description": "Look up Sinners, Sins, status effects, damage types and E.G.O grades.",
+      "section": "games",
+      "stage": "trial",
+      "why_trial": "Hardly anybody has used it.",
+      "words": "project moon sinners sins ego status",
+      "parts": []
+    },
+    {
+      "key": "mining",
+      "visibility_tier": "user",
+      "visibility_mode": "normal",
+      "category": "economy",
+      "tags": [
+        "mining",
+        "resources",
+        "minigame"
+      ],
+      "entry_points": [
+        "minemenu",
+        "mine"
+      ],
+      "related_subsystems": [
+        "economy",
+        "inventory"
+      ],
+      "capabilities": [
+        "mining.resource.mine",
+        "mining.resource.view"
+      ],
+      "display_name": "Mining",
+      "emoji": "⛏️",
+      "description": "Walk through a mine, dig for ore and use what you find.",
+      "section": "games",
+      "stage": "unsigned",
+      "why_trial": "",
+      "words": "dig ore gear craft mijn graven erts",
+      "parts": []
+    },
+    {
+      "key": "casino",
+      "visibility_tier": "user",
+      "visibility_mode": "normal",
+      "category": "games",
+      "tags": [
+        "games",
+        "casino",
+        "poker",
+        "cards",
+        "multiplayer"
+      ],
+      "entry_points": [
+        "casino",
+        "poker",
+        "holdem"
+      ],
+      "related_subsystems": [
+        "blackjack"
+      ],
+      "capabilities": [
+        "casino.game.play"
+      ],
+      "display_name": "Poker",
+      "emoji": "♠️",
+      "description": "A Texas Hold'em table in the channel, for several players.",
+      "section": "games",
+      "stage": "trial",
+      "why_trial": "It was rebuilt in December and only played with two people.",
+      "words": "card games casino texas holdem table kaarten pokeren",
+      "parts": []
     },
     {
       "key": "quiz",
-      "display_name": "Quiz",
-      "description": "Quizzes on many topics: alone, as a duel or with everybody",
-      "emoji": "🧠",
       "visibility_tier": "user",
       "visibility_mode": "normal",
       "category": "games",
@@ -802,13 +485,18 @@
         "quiz.game.play",
         "quiz.game.host",
         "quiz.settings.configure"
-      ]
+      ],
+      "display_name": "Quiz",
+      "emoji": "🧠",
+      "description": "Trivia, mythology, Bloons and Limbus questions. Play alone, against a member, or with the whole channel.",
+      "section": "games",
+      "stage": "unsigned",
+      "why_trial": "",
+      "words": "trivia questions vragen kennis",
+      "parts": []
     },
     {
       "key": "rps_tournament",
-      "display_name": "Rock Paper Scissors",
-      "description": "Rock Paper Scissors: quick play, PvP, bot matches, tournaments",
-      "emoji": "✂️",
       "visibility_tier": "user",
       "visibility_mode": "normal",
       "category": "games",
@@ -824,13 +512,23 @@
       "capabilities": [
         "rps_tournament.game.join",
         "rps_tournament.tournament.manage"
+      ],
+      "display_name": "Rock Paper Scissors",
+      "emoji": "✂️",
+      "description": "Against the bot, a member, or the whole server in a tournament.",
+      "section": "games",
+      "stage": "unsigned",
+      "why_trial": "",
+      "words": "tournament steen papier schaar toernooi",
+      "parts": [
+        {
+          "name": "Tournaments of several rounds",
+          "stage": "trial"
+        }
       ]
     },
     {
       "key": "chain",
-      "display_name": "Word Chain",
-      "description": "Word-chaining game",
-      "emoji": "🔗",
       "visibility_tier": "user",
       "visibility_mode": "normal",
       "category": "games",
@@ -847,64 +545,572 @@
       "capabilities": [
         "chain.game.play",
         "chain.game.configure"
-      ]
+      ],
+      "display_name": "Word chain",
+      "emoji": "🔗",
+      "description": "A channel where only one word is allowed. Keep the chain going.",
+      "section": "games",
+      "stage": "unsigned",
+      "why_trial": "",
+      "words": "one word chain woordketting woord",
+      "parts": []
     },
     {
-      "key": "channel",
-      "display_name": "Channels",
-      "description": "Channel and category creation, deletion, and restrictions",
-      "emoji": "📐",
-      "visibility_tier": "administrator",
-      "visibility_mode": "normal",
-      "category": "management",
+      "key": "four_twenty",
+      "visibility_tier": "user",
+      "visibility_mode": "hidden",
+      "category": "utility",
       "tags": [
-        "channels",
-        "management",
-        "permissions"
+        "fun",
+        "easter-egg",
+        "420"
       ],
       "entry_points": [
-        "channelmenu"
+        "420",
+        "fourtwenty"
+      ],
+      "related_subsystems": [
+        "general"
+      ],
+      "capabilities": [
+        "four_twenty.panel.view"
+      ],
+      "display_name": "420",
+      "emoji": "🍃",
+      "description": "A small joke page with 420 wisdom and number facts.",
+      "section": "members",
+      "stage": "unsigned",
+      "why_trial": "",
+      "words": "joke wisdom number facts grap",
+      "parts": []
+    },
+    {
+      "key": "community",
+      "visibility_tier": "user",
+      "visibility_mode": "normal",
+      "category": "community",
+      "tags": [
+        "community",
+        "hub",
+        "progression"
+      ],
+      "entry_points": [
+        "community"
+      ],
+      "related_subsystems": [
+        "xp",
+        "role",
+        "counting",
+        "chain",
+        "leaderboard"
+      ],
+      "capabilities": [
+        "community.hub.view"
+      ],
+      "display_name": "Community",
+      "emoji": "🌱",
+      "description": "One menu for levels, roles, the starboard and other member activities.",
+      "section": "members",
+      "stage": "",
+      "why_trial": "",
+      "words": "menu levels roles starboard gemeenschap",
+      "parts": []
+    },
+    {
+      "key": "community_spotlight",
+      "visibility_tier": "user",
+      "visibility_mode": "hidden",
+      "category": "community",
+      "tags": [
+        "spotlight",
+        "activity",
+        "leaderboard",
+        "community"
+      ],
+      "entry_points": [
+        "spotlight"
+      ],
+      "related_subsystems": [
+        "xp",
+        "economy",
+        "leaderboard"
+      ],
+      "capabilities": [
+        "community_spotlight.dashboard.view"
+      ],
+      "display_name": "Community Spotlight",
+      "emoji": "🌟",
+      "description": "Shows who is active, who levelled up and who plays the most.",
+      "section": "members",
+      "stage": "trial",
+      "why_trial": "It has hardly been used, and overlaps with Leaderboards.",
+      "words": "active leaders level-ups most played actief in de kijker",
+      "parts": []
+    },
+    {
+      "key": "economy",
+      "visibility_tier": "user",
+      "visibility_mode": "normal",
+      "category": "economy",
+      "tags": [
+        "economy",
+        "currency",
+        "coins",
+        "progression"
+      ],
+      "entry_points": [
+        "economymenu",
+        "daily",
+        "work",
+        "balance"
+      ],
+      "related_subsystems": [
+        "inventory",
+        "mining"
+      ],
+      "capabilities": [
+        "economy.currency.view",
+        "economy.currency.earn",
+        "economy.shop.browse",
+        "economy.shop.buy",
+        "economy.settings.configure"
+      ],
+      "display_name": "Economy",
+      "emoji": "💰",
+      "description": "Members earn coins every day or by working, and spend them in the shop.",
+      "section": "members",
+      "stage": "unsigned",
+      "why_trial": "",
+      "words": "coins money work shop pay munten geld winkel",
+      "parts": []
+    },
+    {
+      "key": "event_signup",
+      "visibility_tier": "staff",
+      "visibility_mode": "normal",
+      "category": "community",
+      "tags": [
+        "event",
+        "signup",
+        "rsvp",
+        "attendance",
+        "bloons"
+      ],
+      "entry_points": [
+        "signup"
+      ],
+      "related_subsystems": [
+        "proof_channel",
+        "btd6"
+      ],
+      "capabilities": [
+        "event_signup.signup.open",
+        "event_signup.signup.close"
+      ],
+      "display_name": "Event sign-ups",
+      "emoji": "📋",
+      "description": "Ask who joins an event. Everyone sees the count for each answer.",
+      "section": "members",
+      "stage": "unsigned",
+      "why_trial": "",
+      "words": "attend aanmelden evenement",
+      "parts": []
+    },
+    {
+      "key": "general",
+      "visibility_tier": "user",
+      "visibility_mode": "normal",
+      "category": "utility",
+      "tags": [
+        "general",
+        "info",
+        "community"
+      ],
+      "entry_points": [
+        "generalmenu"
+      ],
+      "related_subsystems": [
+        "utility"
+      ],
+      "capabilities": [
+        "general.info.view",
+        "general.community.interact"
+      ],
+      "display_name": "Fun",
+      "emoji": "🎲",
+      "description": "Small extras, such as trivia and information about the bot.",
+      "section": "members",
+      "stage": "unsigned",
+      "why_trial": "",
+      "words": "trivia jokes quotes dice facts grappen feitjes dobbelsteen",
+      "parts": []
+    },
+    {
+      "key": "help",
+      "visibility_tier": "user",
+      "visibility_mode": "normal",
+      "category": "utility",
+      "tags": [
+        "help",
+        "commands",
+        "discovery"
+      ],
+      "entry_points": [
+        "help",
+        "guide"
       ],
       "related_subsystems": [],
       "capabilities": [
-        "channel.create.text",
-        "channel.create.voice",
-        "channel.delete.any",
-        "channel.restrict.apply",
-        "channel.visibility.configure"
+        "help.menu.view",
+        "help.settings.configure"
+      ],
+      "display_name": "Help",
+      "emoji": "📚",
+      "description": "Finds the right command when you say what you want to do.",
+      "section": "members",
+      "stage": "unsigned",
+      "why_trial": "",
+      "words": "find command search zoeken hulp",
+      "parts": []
+    },
+    {
+      "key": "inventory",
+      "visibility_tier": "user",
+      "visibility_mode": "hidden",
+      "category": "economy",
+      "tags": [
+        "inventory",
+        "items",
+        "crafting"
+      ],
+      "entry_points": [
+        "inventory"
+      ],
+      "related_subsystems": [
+        "economy",
+        "mining"
+      ],
+      "capabilities": [
+        "inventory.item.view",
+        "inventory.item.use",
+        "inventory.craft.recipe"
+      ],
+      "display_name": "Inventory",
+      "emoji": "🎒",
+      "description": "Everything you own in one place. Combine items into new ones.",
+      "section": "members",
+      "stage": "unsigned",
+      "why_trial": "",
+      "words": "items bag own craft spullen tas",
+      "parts": []
+    },
+    {
+      "key": "leaderboard",
+      "visibility_tier": "user",
+      "visibility_mode": "normal",
+      "category": "progression",
+      "tags": [
+        "leaderboard",
+        "rankings",
+        "stats"
+      ],
+      "entry_points": [
+        "leaderboard",
+        "lb"
+      ],
+      "related_subsystems": [
+        "xp",
+        "economy"
+      ],
+      "capabilities": [
+        "leaderboard.xp.view",
+        "leaderboard.economy.view",
+        "leaderboard.settings.configure"
+      ],
+      "display_name": "Leaderboards",
+      "emoji": "🏆",
+      "description": "Who is on top in XP, coins and games.",
+      "section": "members",
+      "stage": "unsigned",
+      "why_trial": "",
+      "words": "ranking top scores podium ranglijst beste",
+      "parts": []
+    },
+    {
+      "key": "xp",
+      "visibility_tier": "user",
+      "visibility_mode": "normal",
+      "category": "progression",
+      "tags": [
+        "xp",
+        "levels",
+        "progression",
+        "leaderboard"
+      ],
+      "entry_points": [
+        "xpmenu",
+        "rank"
+      ],
+      "related_subsystems": [
+        "role",
+        "leaderboard"
+      ],
+      "capabilities": [
+        "xp.rank.view",
+        "xp.leaderboard.view",
+        "xp.settings.configure"
+      ],
+      "display_name": "Levels",
+      "emoji": "⭐",
+      "description": "Members earn XP by taking part, and go up in level.",
+      "section": "members",
+      "stage": "unsigned",
+      "why_trial": "",
+      "words": "xp levels experience points rank ervaring niveau rang",
+      "parts": []
+    },
+    {
+      "key": "counters",
+      "visibility_tier": "administrator",
+      "visibility_mode": "normal",
+      "category": "community",
+      "tags": [
+        "counters",
+        "stats",
+        "members",
+        "community"
+      ],
+      "entry_points": [
+        "counters"
+      ],
+      "related_subsystems": [
+        "community_spotlight",
+        "welcome"
+      ],
+      "capabilities": [
+        "counters.settings.configure"
+      ],
+      "display_name": "Member counts",
+      "emoji": "🔢",
+      "description": "Shows how many members, people and bots you have, in the channel list.",
+      "section": "members",
+      "stage": "trial",
+      "why_trial": "It has not been checked in a real server yet.",
+      "words": "server counters how many members channel list hoeveel leden aantal",
+      "parts": []
+    },
+    {
+      "key": "uwulock",
+      "visibility_tier": "user",
+      "visibility_mode": "normal",
+      "category": "utility",
+      "tags": [
+        "uwulock",
+        "speech",
+        "pirate",
+        "gangster",
+        "uwu",
+        "fun",
+        "lock"
+      ],
+      "entry_points": [
+        "uwulock"
+      ],
+      "related_subsystems": [
+        "moderation"
+      ],
+      "capabilities": [
+        "uwulock.list.view",
+        "uwulock.lock.manage",
+        "uwulock.settings.configure"
+      ],
+      "display_name": "Speech styles",
+      "emoji": "🗣️",
+      "description": "Talk like a pirate, a gangster or in uwu.",
+      "section": "members",
+      "stage": "unsigned",
+      "why_trial": "",
+      "words": "pirate gangster uwu funny talk piraat praten",
+      "parts": []
+    },
+    {
+      "key": "swearjar",
+      "visibility_tier": "user",
+      "visibility_mode": "normal",
+      "category": "utility",
+      "tags": [
+        "swearjar",
+        "swear",
+        "jar",
+        "fun",
+        "leaderboard"
+      ],
+      "entry_points": [
+        "swearjar"
+      ],
+      "related_subsystems": [
+        "economy",
+        "cleanup"
+      ],
+      "capabilities": [
+        "swearjar.jar.view",
+        "swearjar.jar.reset",
+        "swearjar.settings.configure"
+      ],
+      "display_name": "Swear jar",
+      "emoji": "🫙",
+      "description": "Counts how often members swear.",
+      "section": "members",
+      "stage": "unsigned",
+      "why_trial": "",
+      "words": "vloeken schelden pot",
+      "parts": []
+    },
+    {
+      "key": "karma",
+      "visibility_tier": "user",
+      "visibility_mode": "normal",
+      "category": "progression",
+      "tags": [
+        "karma",
+        "reputation",
+        "thanks",
+        "progression",
+        "leaderboard"
+      ],
+      "entry_points": [
+        "thanks",
+        "karma"
+      ],
+      "related_subsystems": [
+        "xp",
+        "leaderboard"
+      ],
+      "capabilities": [
+        "karma.card.view",
+        "karma.grant.give",
+        "karma.settings.configure"
+      ],
+      "display_name": "Thank-you points",
+      "emoji": "✨",
+      "description": "Thank somebody who helped you. Everyone can see the total.",
+      "section": "members",
+      "stage": "trial",
+      "why_trial": "Only a few people have used it.",
+      "words": "karma thanks rep reputation helpful bedankt dank reputatie",
+      "parts": []
+    },
+    {
+      "key": "treasury",
+      "visibility_tier": "user",
+      "visibility_mode": "normal",
+      "category": "economy",
+      "tags": [
+        "treasury",
+        "economy",
+        "coins",
+        "governance"
+      ],
+      "entry_points": [
+        "treasury"
+      ],
+      "related_subsystems": [
+        "economy",
+        "inventory"
+      ],
+      "capabilities": [
+        "treasury.pool.view",
+        "treasury.pool.contribute",
+        "treasury.pool.disburse"
+      ],
+      "display_name": "Treasury",
+      "emoji": "🏛️",
+      "description": "A shared pot of coins for the server. Everyone gives, managers hand out.",
+      "section": "members",
+      "stage": "unsigned",
+      "why_trial": "",
+      "words": "shared pot coins contribute schatkist gezamenlijke pot",
+      "parts": []
+    },
+    {
+      "key": "utility",
+      "visibility_tier": "user",
+      "visibility_mode": "normal",
+      "category": "utility",
+      "tags": [
+        "utility",
+        "tools",
+        "general"
+      ],
+      "entry_points": [
+        "utilitymenu",
+        "myprofile",
+        "avatar",
+        "serverinfo",
+        "ping"
+      ],
+      "related_subsystems": [
+        "general"
+      ],
+      "capabilities": [
+        "utility.info.server",
+        "utility.info.user",
+        "utility.tool.ping",
+        "utility.news.configure",
+        "utility.portraits.configure"
+      ],
+      "display_name": "Utility",
+      "emoji": "🔧",
+      "description": "Polls, reminders and information about the server.",
+      "section": "members",
+      "stage": "unsigned",
+      "why_trial": "",
+      "words": "polls reminders server info news portraits profile herinnering peiling nieuws portret",
+      "parts": [
+        {
+          "name": "Portraits by AI",
+          "stage": "trial"
+        },
+        {
+          "name": "Planned posts (/posts)",
+          "stage": "making"
+        }
       ]
     },
     {
-      "key": "role",
-      "display_name": "Roles",
-      "description": "Time-based and XP-based automatic role assignment",
-      "emoji": "🎭",
+      "key": "admin",
       "visibility_tier": "administrator",
       "visibility_mode": "normal",
-      "category": "management",
+      "category": "admin",
       "tags": [
-        "roles",
-        "assignment",
-        "automation"
+        "admin",
+        "cogs",
+        "management",
+        "diagnostics"
       ],
       "entry_points": [
-        "rolemenu"
+        "adminmenu"
       ],
       "related_subsystems": [
-        "xp"
+        "diagnostic"
       ],
       "capabilities": [
-        "role.settings.configure",
-        "role.threshold.configure",
-        "role.assignment.manage",
-        "role.reaction.manage"
-      ]
+        "admin.cog.load",
+        "admin.cog.unload",
+        "admin.cog.reload",
+        "admin.server.stats"
+      ],
+      "display_name": "Administration",
+      "emoji": "⚙️",
+      "description": "For the people who run the bot: its modules and how it is doing.",
+      "section": "server",
+      "stage": "",
+      "why_trial": "",
+      "words": "modules stats beheer",
+      "parts": []
     },
     {
       "key": "automod",
-      "display_name": "Automod",
-      "description": "Spam, invite links, excessive caps, and mass-mention filtering",
-      "emoji": "🛡️",
       "visibility_tier": "administrator",
       "visibility_mode": "normal",
       "category": "moderation",
@@ -924,13 +1130,48 @@
       ],
       "capabilities": [
         "automod.settings.configure"
-      ]
+      ],
+      "display_name": "Automatic filters",
+      "emoji": "🛡️",
+      "description": "Removes spam, invite links, shouting in capitals and mass pings.",
+      "section": "server",
+      "stage": "unsigned",
+      "why_trial": "",
+      "words": "automod spam invite links capitals mass pings filter reclame blokkeren",
+      "parts": []
+    },
+    {
+      "key": "channel",
+      "visibility_tier": "administrator",
+      "visibility_mode": "normal",
+      "category": "management",
+      "tags": [
+        "channels",
+        "management",
+        "permissions"
+      ],
+      "entry_points": [
+        "channelmenu"
+      ],
+      "related_subsystems": [],
+      "capabilities": [
+        "channel.create.text",
+        "channel.create.voice",
+        "channel.delete.any",
+        "channel.restrict.apply",
+        "channel.visibility.configure"
+      ],
+      "display_name": "Channels",
+      "emoji": "📐",
+      "description": "Make, copy, lock and delete channels and categories.",
+      "section": "server",
+      "stage": "unsigned",
+      "why_trial": "",
+      "words": "kanalen kanaal",
+      "parts": []
     },
     {
       "key": "cleanup",
-      "display_name": "Cleanup",
-      "description": "Prohibited words, command deletion, channel hygiene",
-      "emoji": "🧹",
       "visibility_tier": "administrator",
       "visibility_mode": "normal",
       "category": "moderation",
@@ -953,13 +1194,50 @@
         "cleanup.word.remove",
         "cleanup.history.scan",
         "cleanup.policy.configure"
-      ]
+      ],
+      "display_name": "Cleanup",
+      "emoji": "🧹",
+      "description": "Blocks words you choose and tidies up old commands and messages.",
+      "section": "server",
+      "stage": "unsigned",
+      "why_trial": "",
+      "words": "blocked words delete old commands purge opruimen woorden verbieden",
+      "parts": []
+    },
+    {
+      "key": "diagnostic",
+      "visibility_tier": "administrator",
+      "visibility_mode": "normal",
+      "category": "admin",
+      "tags": [
+        "diagnostics",
+        "health",
+        "latency",
+        "debug"
+      ],
+      "entry_points": [
+        "diagnostics",
+        "latency",
+        "platform"
+      ],
+      "related_subsystems": [
+        "admin"
+      ],
+      "capabilities": [
+        "diagnostic.health.view",
+        "diagnostic.latency.check"
+      ],
+      "display_name": "Diagnostics",
+      "emoji": "🩺",
+      "description": "For the people who run the bot: health, speed and errors.",
+      "section": "server",
+      "stage": "",
+      "why_trial": "",
+      "words": "health latency errors",
+      "parts": []
     },
     {
       "key": "proof_channel",
-      "display_name": "Giveaways & Prizes",
-      "description": "Proof submission, exclusive access sessions and giveaways",
-      "emoji": "📋",
       "visibility_tier": "staff",
       "visibility_mode": "normal",
       "category": "moderation",
@@ -984,39 +1262,18 @@
         "proof_channel.access.timed",
         "proof_channel.giveaway.host",
         "proof_channel.settings.configure"
-      ]
-    },
-    {
-      "key": "image_moderation",
-      "display_name": "Image moderation",
-      "description": "Scan uploaded images for sexual, violent, harassment, or hate content",
-      "emoji": "🖼️",
-      "visibility_tier": "administrator",
-      "visibility_mode": "hidden",
-      "category": "moderation",
-      "tags": [
-        "image",
-        "moderation",
-        "safety",
-        "nsfw",
-        "filter"
       ],
-      "entry_points": [
-        "imagemod"
-      ],
-      "related_subsystems": [
-        "moderation",
-        "automod"
-      ],
-      "capabilities": [
-        "image_moderation.settings.configure"
-      ]
+      "display_name": "Giveaways",
+      "emoji": "🎉",
+      "description": "Run giveaways, collect proof and give winners a private channel.",
+      "section": "server",
+      "stage": "unsigned",
+      "why_trial": "",
+      "words": "giveaways and prizes raffle win winner proof weggeven prijs winnaar",
+      "parts": []
     },
     {
       "key": "moderation",
-      "display_name": "Moderation",
-      "description": "Warnings, timeouts, bans, mod logs",
-      "emoji": "🔨",
       "visibility_tier": "moderator",
       "visibility_mode": "normal",
       "category": "moderation",
@@ -1046,13 +1303,49 @@
         "moderation.ban.remove",
         "moderation.log.view",
         "moderation.settings.configure"
-      ]
+      ],
+      "display_name": "Moderation",
+      "emoji": "🔨",
+      "description": "Warnings, timeouts, kicks and bans, with a record for every member.",
+      "section": "server",
+      "stage": "unsigned",
+      "why_trial": "",
+      "words": "warn timeout kick ban mute rules waarschuwen verbannen straf regels",
+      "parts": []
+    },
+    {
+      "key": "image_moderation",
+      "visibility_tier": "administrator",
+      "visibility_mode": "hidden",
+      "category": "moderation",
+      "tags": [
+        "image",
+        "moderation",
+        "safety",
+        "nsfw",
+        "filter"
+      ],
+      "entry_points": [
+        "imagemod"
+      ],
+      "related_subsystems": [
+        "moderation",
+        "automod"
+      ],
+      "capabilities": [
+        "image_moderation.settings.configure"
+      ],
+      "display_name": "Picture filter",
+      "emoji": "🖼️",
+      "description": "Checks uploaded pictures for sexual, violent or hateful content.",
+      "section": "server",
+      "stage": "trial",
+      "why_trial": "It has not been tried out in a real server yet.",
+      "words": "image moderation nsfw photos block plaatjes fotos blokkeren",
+      "parts": []
     },
     {
       "key": "security",
-      "display_name": "Server Security",
-      "description": "Raid detection + account-age screening on member join",
-      "emoji": "🛡️",
       "visibility_tier": "administrator",
       "visibility_mode": "normal",
       "category": "moderation",
@@ -1072,250 +1365,250 @@
       ],
       "capabilities": [
         "security.settings.configure"
-      ]
+      ],
+      "display_name": "Raid protection",
+      "emoji": "🚨",
+      "description": "Notices raids and brand-new accounts when people join.",
+      "section": "server",
+      "stage": "trial",
+      "why_trial": "It has not been through a real raid yet.",
+      "words": "server security protection against raids attack new young accounts aanval beveiliging",
+      "parts": []
     },
     {
-      "key": "karma",
-      "display_name": "Karma",
-      "description": "Peer reputation — thank helpful members with !thanks",
-      "emoji": "✨",
-      "visibility_tier": "user",
+      "key": "role",
+      "visibility_tier": "administrator",
       "visibility_mode": "normal",
-      "category": "progression",
+      "category": "management",
       "tags": [
-        "karma",
-        "reputation",
-        "thanks",
-        "progression",
-        "leaderboard"
+        "roles",
+        "assignment",
+        "automation"
       ],
       "entry_points": [
-        "thanks",
-        "karma"
+        "rolemenu"
       ],
       "related_subsystems": [
-        "xp",
-        "leaderboard"
+        "xp"
       ],
       "capabilities": [
-        "karma.card.view",
-        "karma.grant.give",
-        "karma.settings.configure"
-      ]
+        "role.settings.configure",
+        "role.threshold.configure",
+        "role.assignment.manage",
+        "role.reaction.manage"
+      ],
+      "display_name": "Roles",
+      "emoji": "🎭",
+      "description": "Gives roles automatically, by level or by time in the server.",
+      "section": "server",
+      "stage": "unsigned",
+      "why_trial": "",
+      "words": "automatic role menu level time reaction rollen",
+      "parts": []
     },
     {
-      "key": "leaderboard",
-      "display_name": "Leaderboard",
-      "description": "Server leaderboards for XP, coins, and games",
-      "emoji": "🏆",
-      "visibility_tier": "user",
+      "key": "logging",
+      "visibility_tier": "administrator",
       "visibility_mode": "normal",
-      "category": "progression",
+      "category": "admin",
       "tags": [
-        "leaderboard",
-        "rankings",
-        "stats"
+        "logging",
+        "audit",
+        "moderation",
+        "cleanup"
       ],
       "entry_points": [
-        "leaderboard",
-        "lb"
+        "logging"
       ],
       "related_subsystems": [
-        "xp",
-        "economy"
+        "moderation",
+        "cleanup",
+        "admin"
       ],
       "capabilities": [
-        "leaderboard.xp.view",
-        "leaderboard.economy.view",
-        "leaderboard.settings.configure"
-      ]
+        "logging.settings.configure",
+        "logging.channel.bind",
+        "logging.channel.create"
+      ],
+      "display_name": "Server log",
+      "emoji": "📝",
+      "description": "Writes down what happens in the server, in a channel for staff.",
+      "section": "server",
+      "stage": "unsigned",
+      "why_trial": "",
+      "words": "server logging log of what happens deleted edited history record logboek geschiedenis",
+      "parts": []
     },
     {
-      "key": "xp",
-      "display_name": "XP & Levels",
-      "description": "Experience points, levels, and leaderboards",
-      "emoji": "⭐",
-      "visibility_tier": "user",
+      "key": "server_management",
+      "visibility_tier": "administrator",
       "visibility_mode": "normal",
-      "category": "progression",
+      "category": "admin",
       "tags": [
-        "xp",
-        "levels",
-        "progression",
-        "leaderboard"
+        "admin",
+        "hub",
+        "navigation",
+        "operations"
       ],
       "entry_points": [
-        "xpmenu",
-        "rank"
+        "servermanagement"
       ],
       "related_subsystems": [
-        "role",
-        "leaderboard"
-      ],
-      "capabilities": [
-        "xp.rank.view",
-        "xp.leaderboard.view",
-        "xp.settings.configure"
-      ]
-    },
-    {
-      "key": "four_twenty",
-      "display_name": "420",
-      "description": "A leafy little easter-egg panel — wisdom and number trivia",
-      "emoji": "🍃",
-      "visibility_tier": "user",
-      "visibility_mode": "hidden",
-      "category": "utility",
-      "tags": [
-        "fun",
-        "easter-egg",
-        "420"
-      ],
-      "entry_points": [
-        "420",
-        "fourtwenty"
-      ],
-      "related_subsystems": [
-        "general"
-      ],
-      "capabilities": [
-        "four_twenty.panel.view"
-      ]
-    },
-    {
-      "key": "general",
-      "display_name": "Fun",
-      "description": "Facts, jokes, quotes, trivia, dice and 420",
-      "emoji": "🎲",
-      "visibility_tier": "user",
-      "visibility_mode": "normal",
-      "category": "utility",
-      "tags": [
-        "general",
-        "info",
-        "community"
-      ],
-      "entry_points": [
-        "generalmenu"
-      ],
-      "related_subsystems": [
-        "utility"
-      ],
-      "capabilities": [
-        "general.info.view",
-        "general.community.interact"
-      ]
-    },
-    {
-      "key": "help",
-      "display_name": "Help",
-      "description": "Interactive help menu and command discovery",
-      "emoji": "📚",
-      "visibility_tier": "user",
-      "visibility_mode": "normal",
-      "category": "utility",
-      "tags": [
-        "help",
-        "commands",
-        "discovery"
-      ],
-      "entry_points": [
-        "help"
-      ],
-      "related_subsystems": [],
-      "capabilities": [
-        "help.menu.view",
-        "help.settings.configure"
-      ]
-    },
-    {
-      "key": "uwulock",
-      "display_name": "Speech styles",
-      "description": "Talk like a pirate, a gangster or in uwu (uwulock)",
-      "emoji": "🗣️",
-      "visibility_tier": "user",
-      "visibility_mode": "normal",
-      "category": "utility",
-      "tags": [
-        "uwulock",
-        "speech",
-        "pirate",
-        "gangster",
-        "uwu",
-        "fun",
-        "lock"
-      ],
-      "entry_points": [
-        "uwulock"
-      ],
-      "related_subsystems": [
-        "moderation"
-      ],
-      "capabilities": [
-        "uwulock.list.view",
-        "uwulock.lock.manage",
-        "uwulock.settings.configure"
-      ]
-    },
-    {
-      "key": "swearjar",
-      "display_name": "Swear jar",
-      "description": "Count the server's swearing, per member",
-      "emoji": "🫙",
-      "visibility_tier": "user",
-      "visibility_mode": "normal",
-      "category": "utility",
-      "tags": [
-        "swearjar",
-        "swear",
-        "jar",
-        "fun",
-        "leaderboard"
-      ],
-      "entry_points": [
-        "swearjar"
-      ],
-      "related_subsystems": [
-        "economy",
+        "moderation",
         "cleanup"
       ],
       "capabilities": [
-        "swearjar.jar.view",
-        "swearjar.jar.reset",
-        "swearjar.settings.configure"
-      ]
+        "server_management.posts.configure"
+      ],
+      "display_name": "Server management",
+      "emoji": "🧭",
+      "description": "One menu for moderation, channels, roles, cleaning up and setup.",
+      "section": "server",
+      "stage": "",
+      "why_trial": "",
+      "words": "menu moderation channels roles setup beheer",
+      "parts": []
     },
     {
-      "key": "utility",
-      "display_name": "Utility",
-      "description": "General utility commands",
-      "emoji": "🔧",
-      "visibility_tier": "user",
+      "key": "settings",
+      "visibility_tier": "administrator",
       "visibility_mode": "normal",
-      "category": "utility",
+      "category": "admin",
       "tags": [
-        "utility",
-        "tools",
-        "general"
+        "settings",
+        "configuration",
+        "audit",
+        "platform"
       ],
       "entry_points": [
-        "utilitymenu",
-        "myprofile",
-        "avatar",
-        "serverinfo",
-        "ping"
+        "settings"
       ],
       "related_subsystems": [
-        "general"
+        "admin",
+        "diagnostic"
       ],
       "capabilities": [
-        "utility.info.server",
-        "utility.info.user",
-        "utility.tool.ping"
+        "settings.manager.view"
+      ],
+      "display_name": "Settings",
+      "emoji": "⚙️",
+      "description": "Change every setting of the bot, and see who changed what.",
+      "section": "server",
+      "stage": "unsigned",
+      "why_trial": "",
+      "words": "settings manager options change configure instellingen wijzigen",
+      "parts": []
+    },
+    {
+      "key": "ticket",
+      "visibility_tier": "user",
+      "visibility_mode": "normal",
+      "category": "community",
+      "tags": [
+        "tickets",
+        "support",
+        "help",
+        "staff"
+      ],
+      "entry_points": [
+        "ticket"
+      ],
+      "related_subsystems": [],
+      "capabilities": [
+        "ticket.ticket.open",
+        "ticket.ticket.manage",
+        "ticket.config.update"
+      ],
+      "display_name": "Tickets",
+      "emoji": "🎫",
+      "description": "Members open a private channel with your staff, with a button.",
+      "section": "server",
+      "stage": "unsigned",
+      "why_trial": "",
+      "words": "support tickets help desk private question hulp vraag",
+      "parts": []
+    },
+    {
+      "key": "ux_lab",
+      "visibility_tier": "administrator",
+      "visibility_mode": "hidden",
+      "category": "admin",
+      "tags": [
+        "admin",
+        "design",
+        "gallery",
+        "patterns"
+      ],
+      "entry_points": [
+        "uxlab"
+      ],
+      "related_subsystems": [],
+      "capabilities": [],
+      "display_name": "UX Lab",
+      "emoji": "🧪",
+      "description": "For the people who build the bot: examples of screens.",
+      "section": "server",
+      "stage": "",
+      "why_trial": "",
+      "words": "screen examples",
+      "parts": []
+    },
+    {
+      "key": "welcome",
+      "visibility_tier": "administrator",
+      "visibility_mode": "normal",
+      "category": "community",
+      "tags": [
+        "welcome",
+        "greeting",
+        "onboarding",
+        "community"
+      ],
+      "entry_points": [
+        "welcome"
+      ],
+      "related_subsystems": [
+        "role",
+        "logging"
+      ],
+      "capabilities": [
+        "welcome.settings.configure"
+      ],
+      "display_name": "Welcome",
+      "emoji": "👋",
+      "description": "Greets new members, says goodbye, and can give a first role.",
+      "section": "server",
+      "stage": "unsigned",
+      "why_trial": "",
+      "words": "greet hello new members goodbye first role welkom begroeten nieuwe leden",
+      "parts": [
+        {
+          "name": "A start for new members",
+          "stage": "making"
+        }
       ]
     }
   ],
   "ideas": [
+    {
+      "file": "leaderboard-bloons-step-2-2026-12-25.md",
+      "title": "Leaderboard step 2: Bloons numbers within a server",
+      "status": "ideas",
+      "date": "2026-12-25",
+      "summary": "Members compare their Bloons numbers within one server, and each member says yes first. The full plan stays in",
+      "subsystems": [
+        "leaderboard",
+        "btd6"
+      ]
+    },
+    {
+      "file": "superbot-server-ideas-2026-12-25.md",
+      "title": "Ideas for SuperBot's own server (2026-12-25)",
+      "status": "ideas",
+      "date": "2026-12-25",
+      "summary": "least if it's not too complicated\". Advice: let them pick from a few ready-made types (Bloons, adventure, chat)",
+      "subsystems": []
+    },
     {
       "file": "reconcile-tooling-idea-cluster-consolidation-2026-08-10.md",
       "title": "Idea — cap & consolidate the reconcile-tooling idea *cluster* (producer-side backlog hygiene)",
@@ -3447,6 +3740,24 @@
   ],
   "bugs": [
     {
+      "id": "BUG-0039",
+      "title": "\"Apply all recommended\" could never finish: its own log channel was in the way — FIXED (root)",
+      "status": "FIXED",
+      "summary": "the plan puts three logs in one new #bot-logs. The first creates it, the next two are refused because the name is taken. The result is \"partially applied\", and trying again never helps."
+    },
+    {
+      "id": "BUG-0038",
+      "title": "trying a setup draft again repeats what already worked — FIXED (root)",
+      "status": "FIXED",
+      "summary": "after a partly failed apply, Retry runs every operation again. The footer says it re-runs only the failed or skipped ones. Opening Final Review again does the same, since the draft keeps the finished rows."
+    },
+    {
+      "id": "BUG-0037",
+      "title": "a setup change added after opening Final Review disappears without a word — FIXED (root)",
+      "status": "FIXED",
+      "summary": "the owner opens Final Review, a second setup admin or another panel stages one more change, and the owner applies. The new change is not applied, is gone from the draft, and the screen says \"Setup complete\"."
+    },
+    {
       "id": "BUG-0036",
       "title": "one maths message in a counting channel could freeze the whole bot — FIXED (root)",
       "status": "FIXED",
@@ -3666,6 +3977,278 @@
   "reviews": [],
   "updates": [
     {
+      "file": "2026-12-27-open-control-panel.md",
+      "date": "2026-12-27",
+      "title": "2026-12-27 — The live control panel is open",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-whats-new.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — What's new in Discord",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-website-stages-plan.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — Plan: website, changelog, feature stages and trustworthy AI help",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-visual-experience-plan.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — review of #2690–#2697 and a plan for clearer screens",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-showcase.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — Community Showcase acceptance",
+      "status": "ready",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-showcase-followup.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — Community Showcase follow-up",
+      "status": "ready",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-setup-plain-words.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — Plain words for setup suggestions",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-setup-honest-private.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — Setup that is honest and private",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-setup-applies-exactly.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — setup applies exactly what was checked",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-server-check-live.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — the new setup screens, seen live",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-server-check-card.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — the server check as a card",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-role-review-identity.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — Check the reviewed role at confirmation",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-role-form-access.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — Authority on role forms",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-role-access-retest.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — Role access and restricted Help retest",
+      "status": "final",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-recovery-diagnostics.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — Private recovery and permission diagnosis",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-readable-changes.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — setup changes in plain words",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-private-search-results.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — Search result privacy and cloud handoff",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-private-delivery.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — Private delivery checks",
+      "status": "final",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-portraits-everywhere.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — Portraits everywhere, from level 5",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": true
+    },
+    {
+      "file": "2026-12-26-portrait-trial.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — Portrait trial",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-portrait-live-test.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — Portrait trial, seen live",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-portrait-ai-off.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — Say beforehand that the AI is off",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-one-changelog.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — One changelog for the bot and the website",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-my-superbot.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — My SuperBot is about you",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-help-details.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — Restricted Help details",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-guides.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — Guides and handy commands",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-feature-cards.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — Feature cards, first version",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-discovery-parity.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — Keep Help and delegated controls in agreement",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-delegated-finder.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — Delegated task discovery",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-community-discovery.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — Finding catches and recovering from lost access",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": true
+    },
+    {
+      "file": "2026-12-26-cloud-round.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — Private channel report identity and release review",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-bot-first-roles.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — Bot-first role cleanup and Help",
+      "status": "final",
+      "run_type": "manual",
+      "self_initiated": true
+    },
+    {
+      "file": "2026-12-26-awareness-plan.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — SuperBot Awareness",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-25-wishes-plan.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — Audit and plan for the owner's wishes",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-25-two-player-games.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — games with two players",
@@ -3706,6 +4289,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-25-superbot-server-plan.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — a plan for SuperBot's own server",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-25-small-cards-and-help-picture.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — small member cards on rankings, and a picture above Help",
@@ -3717,6 +4308,14 @@
       "file": "2026-12-25-sheep-drawing.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — The sheep on the wall is a chalk drawing",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-25-setup-ai-panel-fixes.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — Setup, AI and website panel: the confirmed bugs",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -3754,9 +4353,33 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-25-posts-screens.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — Posts on a schedule: the screens in Discord",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-25-posts-clock.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — Posts on a schedule, part 1a: a clock that never sends twice",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-25-picture-limit.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — The missing pictures were the daily limit, not the text",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-25-panel-setup.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — Set up your server on the website",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -3794,6 +4417,22 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-25-moderation-fixes.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — Repairs in moderation, tickets and logging",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-25-member-visibility.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 - Private member panels and score visibility",
+      "status": "ready",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-25-member-usage.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — Member journeys and direct usage",
@@ -3816,1321 +4455,971 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-game-outcomes-privacy.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 - Gameplay outcomes, private reports and reduced permissions",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-game-menu-pictures.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 — a picture above every game menu",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-farm-worth-playing.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 — a chicken farm that is worth playing",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": true
-    },
-    {
-      "file": "2026-12-25-card-backgrounds.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 — your own background on the member card",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-back-to-the-right-menu.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 — Back to the right menu",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-ai-opens-menus.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 — the AI opens menus and proposes settings",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-ai-knows-the-bot.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 — the AI knows its own bot",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-adaptive-setup.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 - Permission-adaptive setup",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-usage-meter.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 - Persistent usage meter",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-usage-display.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 - Readable Discord usage reports",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-usage-charts.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 - Graphical usage reports",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-stock-take-and-one-plan.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — stock-take of the live bot and one ranked plan",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-skill-trees.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — skill trees",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-resetxp-keeps-coins.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — !resetxp leaves the coins alone",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-quiz-review-live-checks.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — quiz review: the live checks",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-quiz-review-hardening.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — quiz review: the code nobody had reviewed",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-quiz-review-fixes.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — quiz and leaderboard review: three known bugs",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-picture-records.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — records of the picture work",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-no-double-payouts.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — the test round, part A: no double payouts",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-monitor-followups.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 - Owner monitoring follow-ups",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-mixed-teams.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — mixed teams",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-mixed-teams-live-test.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — mixed teams tested live",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-library-updates.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — the waiting library updates",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-image-fair-budget.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — fair and visible image budget",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-fight-engine.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — one fight engine",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-fight-engine-live-test.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — fight engine tested live",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-fantasy-fight-pictures.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — pictures of fantasy fights",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": true
-    },
-    {
-      "file": "2026-12-24-fair-dice.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — fair dice, and Combat points that count",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-exploration-games-mobile.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — Exploration games: simpler, and good on a phone",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-dual-image-generation.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — dual Cloudflare image generation",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-day-close-out.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — closing the day: one test list and two new wishes",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-daily-chart-spacing.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 - Daily chart spacing",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-coin-board-earned.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — the coin board shows coins earned",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-close-out-plan.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — the plan after a full day",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-characters.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — characters, stats and the new card",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-ai-makes-pictures.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — asking the AI for a picture",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-adventure-storyteller-tells.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — the AI storyteller, step 1: it tells",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-adventure-storyteller-listens.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — the AI storyteller, step 2: it listens",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-adventure-storyteller-invents.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — the AI storyteller, step 3: it invents",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-adventure-river-picture.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — a picture for the flooded passage",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-adventure-pictures.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — pictures in the adventure game",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
     {
+      "date": "2026-12-27",
+      "title": "The control panel is open",
+      "kind": "feature",
+      "audience": "staff",
+      "where": [
+        "website"
+      ],
+      "features": [
+        "settings"
+      ],
+      "summary": "You can now log in to the control panel with Discord and change your own server's settings on the website. It shows the servers where you are an administrator. A change on the website shows in Discord right away, and the other way round. SuperBot checks your rights itself with every change, so somebody who is no longer an administrator can't change anything.",
+      "points": []
+    },
+    {
+      "date": "2026-12-26",
+      "title": "News you can filter, and read in full",
+      "kind": "improvement",
+      "audience": "everyone",
+      "where": [
+        "bot",
+        "website"
+      ],
+      "features": [
+        "utility"
+      ],
+      "summary": "What's new is one list for the bot and the website. On the website you can choose which of the two you want to see, news for staff is marked, and every item leads to the feature it is about.",
+      "points": [
+        "Longer news used to stop after the first paragraph, here and in /whatsnew. Now you get all of it.",
+        "The page of a feature shows its latest news."
+      ]
+    },
+    {
+      "date": "2026-12-26",
+      "title": "One name for every feature, and honest about trials",
+      "kind": "improvement",
+      "audience": "everyone",
+      "where": [
+        "bot",
+        "website"
+      ],
+      "features": [
+        "help",
+        "settings"
+      ],
+      "summary": "Every feature now has the same name in Discord, on the website and in the control panel. Karma is called Thank-you points, Deathmatch is Duels, and Automod is Automatic filters. All commands still work, and searching for the old name still finds it. A feature that works but is not proven yet says Trial, and the website tells you why. Nothing was switched on or off.",
+      "points": []
+    },
+    {
+      "date": "2026-12-26",
+      "title": "Setup tells you what it checked, and what the AI sees",
+      "kind": "improvement",
+      "audience": "staff",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "settings",
+        "ai"
+      ],
+      "summary": "In the advanced setup, Can this work? now checks every change you prepared: is the channel still there, may SuperBot post in it, can only staff read the log. It says what will not work and what it could not check, and only calls it fine when everything was checked. With /setup-describe you first see exactly what would go to the AI. Channels are only named when you pick them, and hidden channels never are. Suggestions by channel name now find your welcome channel, and leave out channels SuperBot can't use. When it has no suggestion it says so, and what you can do next.",
+      "points": []
+    },
+    {
+      "date": "2026-12-26",
+      "title": "A portrait for your card, from level 5",
+      "kind": "feature",
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "utility"
+      ],
+      "summary": "From level 5 the AI can draw a character you made up for your SuperBot card. Press Portrait under your own /profile, describe someone, and only you see it until you use it. No real people and no characters from films or games. It is a trial, works where the server has the AI on, and server admins can switch it off.",
+      "points": []
+    },
+    {
+      "date": "2026-12-26",
+      "title": "My SuperBot is about you",
+      "kind": "improvement",
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "utility"
+      ],
+      "summary": "/myprofile now opens with your level, the adventures you can continue, coins that are ready, your fish and creatures, and your favorites. Your settings are one press further, under My choices. Only you see this page, and what you hide from your menus stays away here too.",
+      "points": []
+    },
+    {
+      "date": "2026-12-26",
+      "title": "A guide and handy commands",
+      "kind": "feature",
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "help"
+      ],
+      "summary": "Type /guide to read how the bot works, one page at a time: levels, coins, games and getting help. It also has a list of handy commands that Help does not show. Staff get a guide of their own, from the first set-up to when something does not work. Asking Help \"how does the bot work\" finds it too.",
+      "points": []
+    },
+    {
+      "date": "2026-12-26",
+      "title": "See what is new in SuperBot",
+      "kind": "feature",
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "utility"
+      ],
+      "summary": "Type /whatsnew to read what changed. Server admins can also have it posted in a channel, for everyone or for staff only.",
+      "points": []
+    },
+    {
+      "date": "2026-12-26",
+      "title": "Check your server at a glance",
+      "kind": "feature",
+      "audience": "staff",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "settings"
+      ],
+      "summary": "Check my setup is now a card: what you set up, what really works, and in which channels SuperBot can remove spam. It names the first thing to fix and has a button that takes you there.",
+      "points": []
+    },
+    {
+      "date": "2026-12-26",
+      "title": "See what setup will change before it does",
+      "kind": "improvement",
+      "audience": "staff",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "settings"
+      ],
+      "summary": "The advanced setup now shows every change in plain words: how it is now, how it will be and why. Look at them one by one, leave some out, and only then apply.",
+      "points": []
+    },
+    {
+      "date": "2026-12-26",
+      "title": "Setup applies exactly what you checked",
+      "kind": "fix",
+      "audience": "staff",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "settings"
+      ],
+      "summary": "A change someone adds while you are checking your setup is no longer lost, and trying again repeats only what failed.",
+      "points": []
+    },
+    {
+      "date": "2026-12-25",
+      "title": "Plan your posts with /posts",
+      "kind": "feature",
+      "audience": "staff",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "utility"
+      ],
+      "summary": "Administrators can prepare messages that SuperBot sends at a time they choose: every day, on chosen days, once on a date, or every few hours. Posts do not go out yet; the page says so until this is switched on for SuperBot.",
+      "points": []
+    },
+    {
+      "date": "2026-12-25",
+      "title": "Setup, the AI and the control panel stop surprising you",
+      "kind": "fix",
+      "audience": "staff",
+      "where": [
+        "bot",
+        "website"
+      ],
+      "features": [
+        "settings",
+        "ai",
+        "xp"
+      ],
+      "summary": "Pressing a setup button twice no longer makes channels or roles twice, and a setup with every question answered now counts as finished.",
+      "points": [
+        "A new server gets All steps as the highlighted setup button. Choosing the kind of server only fills in what you never chose: it no longer switches off a filter you had on.",
+        "In Command access, Selected channels needs a channel first, and the menu shows the channels you already chose.",
+        "XP and time rewards only offer roles the bot can give.",
+        "When the AI can't answer, you see a sign under your message: ⚠️ no answer, 🔒 your level is too low, ⏳ too soon. It also says when it can't open a video or file.",
+        "!ai forget really forgets, also when the AI may read older messages. The Behavior page has its menu again.",
+        "On the website you can put changes to the Help menu back, every field says what it takes, and a channel the bot can't write in is listed under \"Needs your attention\"."
+      ]
+    },
+    {
+      "date": "2026-12-25",
+      "title": "Bloons: clearer answers, readable leaderboards",
+      "kind": "fix",
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "btd6"
+      ],
+      "summary": "Bloons answers no longer end in a block of code-like text, race leaderboards show times and boss leaderboards show tier, cash and time. You can send in and read strategies from the !btd6 menu, rejected strategies are gone from the lists, and every command named on a Bloons screen now works.",
+      "points": []
+    },
+    {
+      "date": "2026-12-25",
+      "title": "Moderation, tickets and logs you can trust",
+      "kind": "fix",
+      "audience": "staff",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "moderation",
+        "cleanup",
+        "ticket",
+        "logging"
+      ],
+      "summary": "A banned word can no longer slip through behind a ! or a command, and adding * as a banned word is refused. The server owner can always moderate, also without a role. SuperBot now only says it deleted, kicked, timed out or slowed something down when that really happened. Pressing twice no longer opens two tickets, long tickets keep their end, and a ticket channel stays when its conversation could not be saved. !logging is written in plain words, has a button to turn logging on, and no longer offers logs that stay empty.",
+      "points": []
+    },
+    {
+      "date": "2026-12-25",
+      "title": "Safer bets and a full inventory",
+      "kind": "fix",
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "blackjack",
+        "rps_tournament",
+        "inventory"
+      ],
+      "summary": "Two blackjack or Rock Paper Scissors bets in the same channel can no longer make coins disappear. The inventory opens again when you own every kind of item, the buttons of a finished game leave your next game alone, and the vault shows what an upgrade costs before you press.",
+      "points": []
+    },
+    {
+      "date": "2026-12-25",
+      "title": "Check your stats anywhere, moderate anywhere",
+      "kind": "improvement",
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "help"
+      ],
+      "summary": "Slash commands that only you can see, such as /games, /quiz, /economy and /karma, now also work in channels where commands are off. Staff commands work in every channel.",
+      "points": []
+    },
+    {
+      "date": "2026-12-25",
+      "title": "Set up your server on the website",
+      "kind": "feature",
+      "audience": "staff",
+      "where": [
+        "website"
+      ],
+      "features": [
+        "settings",
+        "logging"
+      ],
+      "summary": "The control panel now walks you through welcome, staff, spam and a log, one step at a time. You can also choose there where the log, level-ups and prizes go.",
+      "points": []
+    },
+    {
+      "date": "2026-12-25",
+      "title": "Give every channel its own purpose",
+      "kind": "feature",
+      "audience": "staff",
+      "where": [
+        "website"
+      ],
+      "features": [
+        "channel"
+      ],
+      "summary": "Server administrators can choose on the website what works in each channel, with ready-made types such as Mine, Arena and Chat only.",
+      "points": []
+    },
+    {
+      "date": "2026-12-25",
+      "title": "Giveaways with requirements and tickets",
+      "kind": "feature",
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "proof_channel"
+      ],
+      "summary": "Staff can now choose who may enter a giveaway (roles, level, days in the server, a score such as creature battles won) and give loyal members more tickets. Start a giveaway in !giveaway shows a preview first. Members press My chances to see what they still need, how many tickets they have and why. Without changes, everybody has the same chance, as before.",
+      "points": []
+    },
+    {
       "date": "2026-12-24",
       "title": "The AI tells your adventure",
       "kind": "feature",
-      "summary": "In a server where AI is on, the AI tells every turn of !adventure in its own words. Press Say what you do to type your action, and Invent a story to have a new story written, about anything you like. The dice, the damage and the rules stay the game's own. Staff can turn it off under !settings, Adventures."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "adventure",
+        "ai"
+      ],
+      "summary": "In a server where AI is on, the AI tells every turn of !adventure in its own words. Press Say what you do to type your action, and Invent a story to have a new story written, about anything you like. The dice, the damage and the rules stay the game's own. Staff can turn it off under !settings, Adventures.",
+      "points": []
     },
     {
       "date": "2026-12-24",
       "title": "A new story for mixed teams",
       "kind": "feature",
-      "summary": "The Sleeping Mountain is a second adventure. In some scenes everybody does a different task at the same time, so a team with different heroes gets much further than four of the same. Some enemies heal or have hard scales until you find the right way to hit them. For who has learned many skills there is a new level: Legend."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "adventure"
+      ],
+      "summary": "The Sleeping Mountain is a second adventure. In some scenes everybody does a different task at the same time, so a team with different heroes gets much further than four of the same. Some enemies heal or have hard scales until you find the right way to hit them. For who has learned many skills there is a new level: Legend.",
+      "points": []
     },
     {
       "date": "2026-12-24",
       "title": "Skill trees",
       "kind": "feature",
-      "summary": "There is now a skill tree for each of your six stats, with 36 skills to learn. Every skill helps you in a small game and in fights. Learn twelve new special moves, like Drain, Poison blade and Coin toss, and take three of them into adventures and duels with your own gear. You get points by levelling up your stats and your game level. The points you spent before came back, so start with !skills."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "adventure",
+        "deathmatch"
+      ],
+      "summary": "There is now a skill tree for each of your six stats, with 36 skills to learn. Every skill helps you in a small game and in fights. Learn twelve new special moves, like Drain, Poison blade and Coin toss, and take three of them into adventures and duels with your own gear. You get points by levelling up your stats and your game level. The points you spent before came back, so start with !skills.",
+      "points": []
     },
     {
       "date": "2026-12-24",
       "title": "Duels and adventures fight by the same rules",
       "kind": "feature",
-      "summary": "In a duel you both choose a move in secret, and then you see what happens. Attack beats Trick, Trick gets past Defend, and Defend holds an Attack and hits back. Every character also has a special move. In an equal duel everybody is just as strong, and only those count for the leaderboard. You can also fight with your own gear: better gear helps, but you can now win against it. Enemies in adventures have weak spots, and show when they raise their guard."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "deathmatch",
+        "adventure"
+      ],
+      "summary": "In a duel you both choose a move in secret, and then you see what happens. Attack beats Trick, Trick gets past Defend, and Defend holds an Attack and hits back. Every character also has a special move. In an equal duel everybody is just as strong, and only those count for the leaderboard. You can also fight with your own gear: better gear helps, but you can now win against it. Enemies in adventures have weak spots, and show when they raise their guard.",
+      "points": []
     },
     {
       "date": "2026-12-24",
       "title": "Choose your character",
       "kind": "feature",
-      "summary": "You can now be a Warrior, Scout, Mage, Healer or Wanderer, each with its own look. Six stats grow with what you play: mining trains Strength, fishing Agility, quizzes Wits. What you trained helps you in adventures and duels. Start with !characters; the first choice is free."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "adventure"
+      ],
+      "summary": "You can now be a Warrior, Scout, Mage, Healer or Wanderer, each with its own look. Six stats grow with what you play: mining trains Strength, fishing Agility, quizzes Wits. What you trained helps you in adventures and duels. Start with !characters; the first choice is free.",
+      "points": []
     },
     {
       "date": "2026-12-24",
       "title": "A new card for your character and gear",
       "kind": "improvement",
-      "summary": "!character and !gear now show your character, stats and unspent skill points in one picture."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "adventure"
+      ],
+      "summary": "!character and !gear now show your character, stats and unspent skill points in one picture.",
+      "points": []
     },
     {
       "date": "2026-12-24",
       "title": "All skill points count",
       "kind": "fix",
-      "summary": "Points in Mining, Fortune and Crafting now really give you more ore, rarer finds and more loot."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "mining"
+      ],
+      "summary": "Points in Mining, Fortune and Crafting now really give you more ore, rarer finds and more loot.",
+      "points": []
     },
     {
       "date": "2026-12-24",
       "title": "Fair dice for everything",
       "kind": "feature",
-      "summary": "You can now roll any dice with !roll d20, !roll 2d6+3 or !roll 10-20, flip a coin with !flip, choose with !pick and make random teams with !teams. Ask the AI for a roll and it uses the same dice."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "general"
+      ],
+      "summary": "You can now roll any dice with !roll d20, !roll 2d6+3 or !roll 10-20, flip a coin with !flip, choose with !pick and make random teams with !teams. Ask the AI for a roll and it uses the same dice.",
+      "points": []
     },
     {
       "date": "2026-12-24",
       "title": "Combat points count in duels",
       "kind": "fix",
-      "summary": "Skill points in Combat now really give you extra damage and health in a Deathmatch."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "deathmatch"
+      ],
+      "summary": "Skill points in Combat now really give you extra damage and health in a Deathmatch.",
+      "points": []
     },
     {
       "date": "2026-12-24",
       "title": "Adventures",
       "kind": "feature",
-      "summary": "Type !adventure or /adventure and play a story with up to four people, or alone. You pick a hero, choose together what happens, and the dice decide whether it works. What you do early changes what you can do later. In a fight, look at what the enemy is doing: attacking is not always best. Play it together in one evening, or choose Take your time and give everybody a day per turn. The first story is The Lost City of Aethermoor, with four endings."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "adventure"
+      ],
+      "summary": "Type !adventure or /adventure and play a story with up to four people, or alone. You pick a hero, choose together what happens, and the dice decide whether it works. What you do early changes what you can do later. In a fight, look at what the enemy is doing: attacking is not always best. Play it together in one evening, or choose Take your time and give everybody a day per turn. The first story is The Lost City of Aethermoor, with four endings.",
+      "points": []
     },
     {
       "date": "2026-12-23",
       "title": "Old menus stay away",
       "kind": "fix",
-      "summary": "When you opened a game from a menu, the greyed-out buttons of that menu could come back a few minutes later, in the middle of your game. That no longer happens, in any menu of the bot. In endless duels the big hit now comes at least every fourth turn, so Defend always matters."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "games"
+      ],
+      "summary": "When you opened a game from a menu, the greyed-out buttons of that menu could come back a few minutes later, in the middle of your game. That no longer happens, in any menu of the bot. In endless duels the big hit now comes at least every fourth turn, so Defend always matters.",
+      "points": []
     },
     {
       "date": "2026-12-23",
       "title": "Trivia for everybody, and endless duels",
       "kind": "feature",
-      "summary": "!trivia now asks the whole channel a question with four answers. Everybody has one try, and the first right answer gets quiz points. You can pick a topic too, like !trivia norse. And in !deathmatch there is a new Endless run: beat the bot again and again until your lives are gone. Watch out when the bot winds up for a big hit, because Defend blocks it. Choose Easy, Normal or Hard; your record goes on a new leaderboard."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "quiz",
+        "deathmatch"
+      ],
+      "summary": "!trivia now asks the whole channel a question with four answers. Everybody has one try, and the first right answer gets quiz points. You can pick a topic too, like !trivia norse. And in !deathmatch there is a new Endless run: beat the bot again and again until your lives are gone. Watch out when the bot winds up for a big hit, because Defend blocks it. Choose Easy, Normal or Hard; your record goes on a new leaderboard.",
+      "points": []
     },
     {
       "date": "2026-12-23",
       "title": "Endless runs in the quiz",
       "kind": "feature",
-      "summary": "How far do you get? In an Endless run you answer every question of a topic, and then go on with a random other one, until your lives are gone. Easy gives you three lives, Normal and Hard two. On Hard the next question comes after five seconds, ready or not. Finish a whole topic and you get a life and your helps back. The bot keeps your record per level, and there is a new leaderboard for it. Endless run replaces the old Survival mode."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "quiz"
+      ],
+      "summary": "How far do you get? In an Endless run you answer every question of a topic, and then go on with a random other one, until your lives are gone. Easy gives you three lives, Normal and Hard two. On Hard the next question comes after five seconds, ready or not. Finish a whole topic and you get a life and your helps back. The bot keeps your record per level, and there is a new leaderboard for it. Endless run replaces the old Survival mode.",
+      "points": []
     },
     {
       "date": "2026-12-23",
       "title": "Easy, Normal and Hard in the quiz",
       "kind": "feature",
-      "summary": "Pick your level when you start a quiz. Easy gives more time and help on every question, Normal gives three helps per quiz, and Hard is fast and has no help. Help means removing a wrong answer, or seeing the English names. A right answer is worth 1, 2 or 3 points on the leaderboard, and the bot remembers your level. Did you do well? Then you can go straight to the next level. Made mistakes? Press Practise my mistakes. There are 25 new easy questions about Norse mythology too."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "quiz"
+      ],
+      "summary": "Pick your level when you start a quiz. Easy gives more time and help on every question, Normal gives three helps per quiz, and Hard is fast and has no help. Help means removing a wrong answer, or seeing the English names. A right answer is worth 1, 2 or 3 points on the leaderboard, and the bot remembers your level. Did you do well? Then you can go straight to the next level. Made mistakes? Press Practise my mistakes. There are 25 new easy questions about Norse mythology too.",
+      "points": []
     },
     {
       "date": "2026-12-23",
       "title": "Original and English names in the Norse quiz",
       "kind": "feature",
-      "summary": "The Norse questions now write all names the original way, such as Óðinn and Víðarr. Do you only know the English ones? Press English names under the question. Alone, the names change on the spot; in a quiz with others you get your own private copy. After each answer you see both names."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "quiz"
+      ],
+      "summary": "The Norse questions now write all names the original way, such as Óðinn and Víðarr. Do you only know the English ones? Press English names under the question. Alone, the names change on the spot; in a quiz with others you get your own private copy. After each answer you see both names.",
+      "points": []
     },
     {
       "date": "2026-12-23",
       "title": "Winners of the week, and /leaderboard",
       "kind": "feature",
-      "summary": "SuperBot can now post the winners of the week every Monday: who was first in messages, fishing, the quiz and all other rankings, and who did best overall. Server admins turn it on by choosing a channel with Weekly winners under a leaderboard, and can look at an example first. Leaderboards also open with /leaderboard now, where you pick the ranking and the period from a list."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "leaderboard"
+      ],
+      "summary": "SuperBot can now post the winners of the week every Monday: who was first in messages, fishing, the quiz and all other rankings, and who did best overall. Server admins turn it on by choosing a channel with Weekly winners under a leaderboard, and can look at an example first. Leaderboards also open with /leaderboard now, where you pick the ranking and the period from a list.",
+      "points": []
     },
     {
       "date": "2026-12-23",
       "title": "Backgrounds for quizzes and rankings",
       "kind": "feature",
-      "summary": "Every quiz topic now has its own background, such as northern lights for Norse mythology and balloons for Bloons TD 6. The picture shows how far you are and your score, and you get a result picture at the end. Leaderboards show a podium with profile pictures and your own row. Server admins can pick one look for the whole server, or turn pictures off, with the Style button under !leaderboard."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "quiz",
+        "leaderboard"
+      ],
+      "summary": "Every quiz topic now has its own background, such as northern lights for Norse mythology and balloons for Bloons TD 6. The picture shows how far you are and your score, and you get a result picture at the end. Leaderboards show a podium with profile pictures and your own row. Server admins can pick one look for the whole server, or turn pictures off, with the Style button under !leaderboard.",
+      "points": []
     },
     {
       "date": "2026-12-23",
       "title": "New leaderboards",
       "kind": "feature",
-      "summary": "!leaderboard now shows who leads this week, this month and of all time. There are new boards for messages, jobs, the quiz and creature battles, and you can pick one fish, one ore, one job or one quiz topic. You always see your own place and how far the next one is. Mining now ranks the ore you dug up, so selling no longer costs you your place. Weeks and months start counting today."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "leaderboard"
+      ],
+      "summary": "!leaderboard now shows who leads this week, this month and of all time. There are new boards for messages, jobs, the quiz and creature battles, and you can pick one fish, one ore, one job or one quiz topic. You always see your own place and how far the next one is. Mining now ranks the ore you dug up, so selling no longer costs you your place. Weeks and months start counting today.",
+      "points": []
     },
     {
       "date": "2026-12-23",
       "title": "Hide me works",
       "kind": "fix",
-      "summary": "Hiding yourself from the leaderboards did nothing. Now it does, on every board and in !rank, and there is a Hide me button under the leaderboard. Your scores keep counting."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "leaderboard"
+      ],
+      "summary": "Hiding yourself from the leaderboards did nothing. Now it does, on every board and in !rank, and there is a Hide me button under the leaderboard. Your scores keep counting.",
+      "points": []
     },
     {
       "date": "2026-12-23",
       "title": "Plan a quiz, and knockout",
       "kind": "feature",
-      "summary": "Staff can plan a quiz for the whole channel in !quizadmin: it starts after the time you choose, once or again and again, for example every day. There is also a new way to play together: Knockout, where one wrong answer puts you out and the last one left wins."
+      "audience": "staff",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "quiz"
+      ],
+      "summary": "Staff can plan a quiz for the whole channel in !quizadmin: it starts after the time you choose, once or again and again, for example every day. There is also a new way to play together: Knockout, where one wrong answer puts you out and the last one left wins.",
+      "points": []
     },
     {
       "date": "2026-12-23",
       "title": "Play a quiz",
       "kind": "feature",
-      "summary": "Type !quiz or /quiz and pick a topic: general knowledge, Norse mythology, Bloons TD 6 or Limbus Company. Play alone, challenge a friend, or play with the whole channel. There are six ways to play, from a quiet practice round to a race to five points, and a leaderboard. The Bloons questions come from the current game data. Staff choose the topics with !quizadmin."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "quiz"
+      ],
+      "summary": "Type !quiz or /quiz and pick a topic: general knowledge, Norse mythology, Bloons TD 6 or Limbus Company. Play alone, challenge a friend, or play with the whole channel. There are six ways to play, from a quiet practice round to a race to five points, and a leaderboard. The Bloons questions come from the current game data. Staff choose the topics with !quizadmin.",
+      "points": []
     },
     {
       "date": "2026-12-23",
       "title": "Help in plain words",
       "kind": "improvement",
-      "summary": "!help now says in plain words what a command does, the same as this website. !help with the name of a command also shows its options and an example where that helps. The menu you get when you type / uses the same texts, and tells what to fill in. !help ban and 47 other commands used to answer that the command does not exist; that is fixed."
+      "audience": "everyone",
+      "where": [
+        "bot",
+        "website"
+      ],
+      "features": [
+        "help"
+      ],
+      "summary": "!help now says in plain words what a command does, the same as this website. !help with the name of a command also shows its options and an example where that helps. The menu you get when you type / uses the same texts, and tells what to fill in. !help ban and 47 other commands used to answer that the command does not exist; that is fixed.",
+      "points": []
     },
     {
       "date": "2026-12-23",
       "title": "Many more Bloons answers",
       "kind": "feature",
-      "summary": "Ask what a Banana Farm earns, how much money you get from one round to another, which rounds have a certain Bloon, what a paragon costs, or how many pops and how much cash a degree takes. The bot now answers these straight from the game data. It used to refuse some of them, and got a few wrong."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "btd6"
+      ],
+      "summary": "Ask what a Banana Farm earns, how much money you get from one round to another, which rounds have a certain Bloon, what a paragon costs, or how many pops and how much cash a degree takes. The bot now answers these straight from the game data. It used to refuse some of them, and got a few wrong.",
+      "points": []
     },
     {
       "date": "2026-12-23",
       "title": "The bot knows what you reply to",
       "kind": "fix",
-      "summary": "Press Reply on an answer and ask further, like \"and for the ninja?\". The bot now sees which message you mean, and remembers its own ready-made answers too."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "ai"
+      ],
+      "summary": "Press Reply on an answer and ask further, like \"and for the ninja?\". The bot now sees which message you mean, and remembers its own ready-made answers too.",
+      "points": []
     },
     {
       "date": "2026-12-23",
       "title": "More is ready from the start",
       "kind": "improvement",
-      "summary": "Greetings, giveaways and member counts no longer have to be switched on first. In a server the bot joins from now on, goodbyes and logs are ready too. Nothing is posted until you have picked a channel. Spam filters and AI answers stay off until you switch them on."
+      "audience": "staff",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "welcome",
+        "proof_channel",
+        "counters",
+        "logging"
+      ],
+      "summary": "Greetings, giveaways and member counts no longer have to be switched on first. In a server the bot joins from now on, goodbyes and logs are ready too. Nothing is posted until you have picked a channel. Spam filters and AI answers stay off until you switch them on.",
+      "points": []
     },
     {
       "date": "2026-12-23",
       "title": "Sign-ups for events",
       "kind": "feature",
-      "summary": "Staff can now post a message with buttons to see who joins an event, with /signup or !signup. Everybody sees how many people gave each answer; only the organiser and staff see the names. For a Bloons TD 6 Social Season the answers are ready-made, and the message shows how much of the event your team can expect to finish. For any other event you write your own answers."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "event_signup"
+      ],
+      "summary": "Staff can now post a message with buttons to see who joins an event, with /signup or !signup. Everybody sees how many people gave each answer; only the organiser and staff see the names. For a Bloons TD 6 Social Season the answers are ready-made, and the message shows how much of the event your team can expect to finish. For any other event you write your own answers.",
+      "points": []
     },
     {
       "date": "2026-12-22",
       "title": "The AI remembers 10 messages",
       "kind": "fix",
-      "summary": "In a longer conversation the AI could think that you had said what it had said itself. That happens less now: it keeps its own answers and yours apart, and remembers the last 10 messages of a channel instead of 3, so you can come back to something from a few questions ago. It can still mix up who said something."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "ai"
+      ],
+      "summary": "In a longer conversation the AI could think that you had said what it had said itself. That happens less now: it keeps its own answers and yours apart, and remembers the last 10 messages of a channel instead of 3, so you can come back to something from a few questions ago. It can still mix up who said something.",
+      "points": []
     },
     {
       "date": "2026-12-22",
       "title": "The AI can look at pictures and GIFs",
       "kind": "feature",
-      "summary": "!ai → Turn on or off → Pictures. When an admin turns it on, the bot can answer about a picture in your message or in the message you reply to. Of a GIF it sees a few moments; of one from Discord's GIF picker, one. Pictures are sent to the AI company the bot uses, the bot keeps no copy, and there is a daily limit per member and per server."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "ai"
+      ],
+      "summary": "!ai → Turn on or off → Pictures. When an admin turns it on, the bot can answer about a picture in your message or in the message you reply to. Of a GIF it sees a few moments; of one from Discord's GIF picker, one. Pictures are sent to the AI company the bot uses, the bot keeps no copy, and there is a daily limit per member and per server.",
+      "points": []
     },
     {
       "date": "2026-12-22",
       "title": "One answer when a feature is off",
       "kind": "fix",
-      "summary": "Using a command whose feature is turned off in a channel gave two messages saying the same. Now there is one."
+      "audience": "staff",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "settings"
+      ],
+      "summary": "Using a command whose feature is turned off in a channel gave two messages saying the same. Now there is one.",
+      "points": []
     },
     {
       "date": "2026-12-22",
       "title": "Readable text in every picture",
       "kind": "fix",
-      "summary": "The live bot had no font, so rank, welcome and other pictures had tiny text and names with accents could turn into boxes. The bot now brings its own font."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "xp",
+        "welcome"
+      ],
+      "summary": "The live bot had no font, so rank, welcome and other pictures had tiny text and names with accents could turn into boxes. The bot now brings its own font.",
+      "points": []
     },
     {
       "date": "2026-12-22",
       "title": "Turning a feature off in a channel now works",
       "kind": "fix",
-      "summary": "!setupadvanced → Features per channel saved your choice, but commands kept working. Now a feature that is off somewhere says so, names the channels where it does work, and disappears from Help there. Help, Settings and automatic protection always keep working."
+      "audience": "staff",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "settings"
+      ],
+      "summary": "!setupadvanced → Features per channel saved your choice, but commands kept working. Now a feature that is off somewhere says so, names the channels where it does work, and disappears from Help there. Help, Settings and automatic protection always keep working.",
+      "points": []
     },
     {
       "date": "2026-12-22",
       "title": "The AI everywhere, but only when mentioned",
       "kind": "feature",
-      "summary": "!ai → Turn on or off has a new choice: the bot answers in every channel, but only when someone mentions it."
+      "audience": "staff",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "ai"
+      ],
+      "summary": "!ai → Turn on or off has a new choice: the bot answers in every channel, but only when someone mentions it.",
+      "points": []
     },
     {
       "date": "2026-12-22",
       "title": "Old buttons tell you they expired",
       "kind": "fix",
-      "summary": "Private pages stop working after a few minutes but kept their buttons, and pressing one only gave \"interaction failed\". The bot now says the page has expired and removes the dead buttons. Game hubs, the starboard page and duels also answer a press sooner."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "help"
+      ],
+      "summary": "Private pages stop working after a few minutes but kept their buttons, and pressing one only gave \"interaction failed\". The bot now says the page has expired and removes the dead buttons. Game hubs, the starboard page and duels also answer a press sooner.",
+      "points": []
     },
     {
       "date": "2026-12-22",
       "title": "A rank picture you can read",
       "kind": "improvement",
-      "summary": "!rank now shows large numbers in the picture, and no longer repeats all of them above it."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "xp"
+      ],
+      "summary": "!rank now shows large numbers in the picture, and no longer repeats all of them above it.",
+      "points": []
     },
     {
       "date": "2026-12-22",
       "title": "Light speech styles show too",
       "kind": "improvement",
-      "summary": "At Light, Pirate, Gangster and UwU left most sentences as typed. They now add a fitting opening or closing line and leave your own words easy to read."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "uwulock"
+      ],
+      "summary": "At Light, Pirate, Gangster and UwU left most sentences as typed. They now add a fitting opening or closing line and leave your own words easy to read.",
+      "points": []
     },
     {
       "date": "2026-12-22",
       "title": "Setup names your new Staff role",
       "kind": "fix",
-      "summary": "The last page of /setup could say \"Give your helpers the <@&None> role\". It now shows the Staff role that was made for you."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "settings",
+        "role"
+      ],
+      "summary": "The last page of /setup could say \"Give your helpers the <@&None> role\". It now shows the Staff role that was made for you.",
+      "points": []
     },
     {
       "date": "2026-12-22",
       "title": "A speech lock always shows",
       "kind": "fix",
-      "summary": "Under a Pirate, Gangster or UwU lock many ordinary messages came out exactly as typed. At normal strength they now get a fitting opening or closing line when there is no word to change."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "uwulock"
+      ],
+      "summary": "Under a Pirate, Gangster or UwU lock many ordinary messages came out exactly as typed. At normal strength they now get a fitting opening or closing line when there is no word to change.",
+      "points": []
     },
     {
       "date": "2026-12-22",
       "title": "Back works on the self-roles page",
       "kind": "fix",
-      "summary": ""
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "role"
+      ],
+      "summary": "Back on the self-roles page of the Role Hub always failed. It now returns to the Role Hub, like the other role pages. Settings also say \"AI\", \"XP\" and \"DM\" properly, and \"This feature is now on\" instead of \"Enabled is now on\".",
+      "points": []
     },
     {
       "date": "2026-12-22",
       "title": "Start a giveaway from !giveaway",
       "kind": "improvement",
-      "summary": "The list of running giveaways now has a Start a giveaway button. If giveaways are still off in your server, admins can turn them on right there."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "proof_channel"
+      ],
+      "summary": "The list of running giveaways now has a Start a giveaway button. If giveaways are still off in your server, admins can turn them on right there.",
+      "points": []
     },
     {
       "date": "2026-12-22",
       "title": "One switch for the AI, and an answer for the owner",
       "kind": "fix",
-      "summary": "!ai now has Turn on or off: off, only in channels you choose, or everywhere. Server admins get an answer right away, without reaching a level first."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "ai"
+      ],
+      "summary": "!ai now has Turn on or off: off, only in channels you choose, or everywhere. Server admins get an answer right away, without reaching a level first.",
+      "points": []
     },
     {
       "date": "2026-12-22",
       "title": "Speech styles that sound like someone",
       "kind": "improvement",
-      "summary": "Pirate, Gangster and UwU now change whole phrases and keep your meaning, names and numbers. Type !speech and press Try a style to see how you would sound; only you see it."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "uwulock"
+      ],
+      "summary": "Pirate, Gangster and UwU now change whole phrases and keep your meaning, names and numbers. Type !speech and press Try a style to see how you would sound; only you see it.",
+      "points": []
     },
     {
       "date": "2026-12-22",
       "title": "Find anything in your own words",
       "kind": "feature",
-      "summary": "Type !help followed by what you want, like !help block a word, or press 🔎 in Help or Settings, and go straight to the right page."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "help"
+      ],
+      "summary": "Type !help followed by what you want, like !help block a word, or press 🔎 in Help or Settings, and go straight to the right page.",
+      "points": []
     },
     {
       "date": "2026-12-22",
       "title": "See which setting counts where you are",
       "kind": "feature",
-      "summary": "Settings that differ per channel or per person now say what applies here, why, and offer an undo."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "settings"
+      ],
+      "summary": "Settings that differ per channel or per person now say what applies here, why, and offer an undo.",
+      "points": []
     },
     {
       "date": "2026-12-22",
       "title": "Setup without dead ends",
       "kind": "fix",
-      "summary": "Start Setup answers right away, asks each thing once and no longer makes a channel you did not ask for."
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "settings"
+      ],
+      "summary": "Start Setup answers right away, asks each thing once and no longer makes a channel you did not ask for.",
+      "points": []
     },
     {
       "date": "2026-06-19",
       "title": "New public bot website",
       "kind": "improvement",
-      "summary": "A brand-new public website for the bot is taking shape — a marketing + reference site (features, command reference, changelog, status) separate from the developer dashboard, plus a public form to send in bugs and suggestions. More to come as it rolls out."
+      "audience": "staff",
+      "where": [],
+      "features": [],
+      "summary": "A brand-new public website for the bot is taking shape — a marketing + reference site (features, command reference, changelog, status) separate from the developer dashboard, plus a public form to send in bugs and suggestions. More to come as it rolls out.",
+      "points": []
     },
     {
       "date": "2026-06-12",
       "title": "Owner review inbox on the dashboard",
       "kind": "improvement",
-      "summary": "The developer dashboard now surfaces an owner review inbox, so feedback and review notes have a durable home instead of getting lost in chat."
+      "audience": "staff",
+      "where": [],
+      "features": [],
+      "summary": "The developer dashboard now surfaces an owner review inbox, so feedback and review notes have a durable home instead of getting lost in chat.",
+      "points": []
     },
     {
       "date": "2026-06-08",
       "title": "Command-alias suggestions",
       "kind": "feature",
-      "summary": "You can now suggest a friendly alias for any command from the dashboard's Aliases page, with a live check that the alias doesn't collide with an existing command or synonym."
+      "audience": "staff",
+      "where": [],
+      "features": [],
+      "summary": "You can now suggest a friendly alias for any command from the dashboard's Aliases page, with a live check that the alias doesn't collide with an existing command or synonym.",
+      "points": []
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-11-fleet-merge-continuation",
-      "date": "2026-07-11",
-      "model": "opus-4.8",
-      "effort": "medium",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-11-fleet-dispatch-prompts",
-      "date": "2026-07-11",
-      "model": "opus-4.8",
-      "effort": "medium",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-11-reconcile-band2010",
-      "date": "2026-07-11",
-      "model": "opus-4.8",
-      "effort": "medium",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-12-projects-overnight-review",
-      "date": "2026-07-12",
-      "model": "fable-5",
-      "effort": "medium",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-12-email-finalization-staged",
-      "date": "2026-07-12",
-      "model": "opus-4.8",
-      "effort": "medium",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-12-fleet-drive-and-websites",
-      "date": "2026-07-12",
-      "model": "opus-4.8",
-      "effort": "medium",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-12-reconcile-band2040",
-      "date": "2026-07-12",
-      "model": "opus-4.8",
-      "effort": "medium",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-12-owner-queue-execution",
-      "date": "2026-07-12",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-12-owner-live-part2-mineverse-signin",
-      "date": "2026-07-12",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-12-fleet-rearm-pack",
-      "date": "2026-07-12",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-12-hub-upkeep",
-      "date": "2026-07-12",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-13-hub-upkeep-codex-p2",
-      "date": "2026-07-13",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-13-mineverse-flag-1",
-      "date": "2026-07-13",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "runtime-feature",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-13-multi-repo-orientation-review",
-      "date": "2026-07-13",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-13-session-ender-v3-4",
-      "date": "2026-07-13",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-13-websites-data-plane-design",
-      "date": "2026-07-13",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-13-friend-onboarding-prompt",
-      "date": "2026-07-13",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-13-control-plane-live-review",
-      "date": "2026-07-13",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-13-dashboard-conflict-recipe",
-      "date": "2026-07-13",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "tooling",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-13-eap-email3-and-owner-batch",
-      "date": "2026-07-13",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-13-reconcile-band2070",
-      "date": "2026-07-13",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-13-i1b-disposition-relay",
-      "date": "2026-07-13",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-13-owner-live-review-and-cross-repo-merge",
-      "date": "2026-07-13",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-13-fleet-repo-audit-pr-cleanup",
-      "date": "2026-07-13",
-      "model": "sonnet-5",
-      "effort": "high",
-      "task_class": "ci-fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-13-eap-night-order",
-      "date": "2026-07-13",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-13-mining-command-breakage",
-      "date": "2026-07-13",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "runtime bugfix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-14-fm-dispatch-relay",
-      "date": "2026-07-14",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-14-fm-eap-final-dispatch",
-      "date": "2026-07-14",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-14-reconcile-band2100",
-      "date": "2026-07-14",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-14-eap-docs-closeout",
-      "date": "2026-07-14",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-14-fleet-final-sweep",
-      "date": "2026-07-14",
-      "model": "sonnet-5",
-      "effort": "high",
-      "task_class": "review/verify",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-15-order-005-supersede-stubs",
-      "date": "2026-07-15",
-      "model": "fable-5",
-      "effort": "medium",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-15-decline-owner-review-scrub",
-      "date": "2026-07-15",
-      "model": "sonnet-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-17-reconcile-band2130",
-      "date": "2026-07-17",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": "check_session_gate telemetry-row (fixed in-PR)",
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-18-eap-dewall-evidence",
-      "date": "2026-07-18",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": "check_docs badge/reachable + check_session_gate telemetry-row (fixed in-PR)",
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-18-triggers-ender-eap",
-      "date": "2026-07-18",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": "check_session_gate telemetry-row (fixed in-PR)",
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-19-reconcile",
-      "date": "2026-07-19",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": "check_session_gate telemetry-row (fixed in-PR)",
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-21-reconcile",
-      "date": "2026-07-21",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": "check_session_gate telemetry-row (fixed in-PR)",
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-25-reconcile",
-      "date": "2026-07-25",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": "check_session_gate telemetry-row (fixed in-PR)",
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-27-reconcile",
-      "date": "2026-07-27",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": "check_session_gate telemetry-row (fixed in-PR)",
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-31-reconcile",
-      "date": "2026-07-31",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": "check_session_gate telemetry-row (fixed in-PR)",
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-08-03-reconcile",
-      "date": "2026-08-03",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": "check_session_gate telemetry-row (fixed in-PR)",
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-08-05-reconcile",
-      "date": "2026-08-05",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": "check_session_gate telemetry-row (fixed in-PR)",
-        "merged_pr": 2344,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-08-10-reconcile",
-      "date": "2026-08-10",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": "check_session_gate telemetry-row (fixed in-PR)",
-        "merged_pr": 2395,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-08-13-substrate-kit-v1-21-0",
-      "date": "2026-08-13",
-      "model": "opus-5",
-      "effort": "high",
-      "task_class": "mechanical refactor",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": "check_session_gate born-red hold + telemetry-row (fixed in-PR); kit check --strict 16 findings -> 2 (14 false-wall dispositioned; orientation-budget + enforcement-unwired flagged out-of-scope under the oracle freeze)",
-        "merged_pr": 2436,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-16-btd6-data-v58-1",
-      "date": "2026-12-16",
-      "model": "opus-5",
-      "effort": "medium",
-      "task_class": "feature build",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": "born-red hold only; Codex clean at 1a0ac4f9",
-        "merged_pr": 2470,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-16-btd6-prices-routing",
-      "date": "2026-12-16",
-      "model": "opus-5",
-      "effort": "medium",
-      "task_class": "runtime bugfix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-16-btd6-version-facts",
-      "date": "2026-12-16",
-      "model": "opus-5",
-      "effort": "medium",
-      "task_class": "runtime bugfix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-16-ai-followup-meta-route",
-      "date": "2026-12-16",
-      "model": "opus-5",
-      "effort": "medium",
-      "task_class": "runtime bugfix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-16-followup-meta-narrow",
-      "date": "2026-12-16",
-      "model": "opus-5",
-      "effort": "medium",
-      "task_class": "runtime bugfix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-17-paragon-degree-v58",
       "date": "2026-12-17",
@@ -7204,6 +7493,20 @@
       }
     },
     {
+      "session": "2026-12-25-member-visibility",
+      "date": "2026-12-25",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
       "session": "2026-12-25-tidy-menus",
       "date": "2026-12-25",
       "model": "opus-5.6",
@@ -7228,6 +7531,692 @@
         "ci_green_first_push": null,
         "checker_findings": null,
         "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-creature-invitations",
+      "date": "2026-12-25",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-giveaway-requirements",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-superbot-server-plan",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "docs-only",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-channels-page",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-panel-setup",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-commands-everywhere",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-wishes-plan",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "planning",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-bet-and-inventory-fixes",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-moderation-fixes",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-bloons-fixes",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-setup-ai-panel-fixes",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-posts-clock",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-posts-screens",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-fresh-race-menu",
+      "date": "2026-12-25",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-global-acceptance",
+      "date": "2026-12-25",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-community-ux",
+      "date": "2026-12-25",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "planning",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-community-discovery",
+      "date": "2026-12-26",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-private-delivery",
+      "date": "2026-12-26",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-bot-first-roles",
+      "date": "2026-12-26",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-role-access-retest",
+      "date": "2026-12-26",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-help-details",
+      "date": "2026-12-26",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-recovery-diagnostics",
+      "date": "2026-12-26",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-delegated-finder",
+      "date": "2026-12-26",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-role-form-access",
+      "date": "2026-12-26",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-private-search-results",
+      "date": "2026-12-26",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-cloud-round",
+      "date": "2026-12-26",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-role-review-identity",
+      "date": "2026-12-26",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-discovery-parity",
+      "date": "2026-12-26",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-showcase",
+      "date": "2026-12-26",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": true,
+        "checker_findings": null,
+        "merged_pr": 2686,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-showcase-followup",
+      "date": "2026-12-26",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": 2690,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-visual-experience-plan",
+      "date": "2026-12-26",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "docs-only",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-setup-applies-exactly",
+      "date": "2026-12-26",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-readable-changes",
+      "date": "2026-12-26",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-server-check-card",
+      "date": "2026-12-26",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-server-check-live",
+      "date": "2026-12-26",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-whats-new",
+      "date": "2026-12-26",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-guides",
+      "date": "2026-12-26",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-my-superbot",
+      "date": "2026-12-26",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-portrait-trial",
+      "date": "2026-12-26",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-portrait-ai-off",
+      "date": "2026-12-26",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-portrait-live-test",
+      "date": "2026-12-26",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-portraits-everywhere",
+      "date": "2026-12-26",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-awareness-plan",
+      "date": "2026-12-26",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "kernel/architecture design",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-website-stages-plan",
+      "date": "2026-12-26",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "kernel/architecture design",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-setup-honest-private",
+      "date": "2026-12-26",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-setup-plain-words",
+      "date": "2026-12-26",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-feature-cards",
+      "date": "2026-12-26",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-one-changelog",
+      "date": "2026-12-26",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-27-open-control-panel",
+      "date": "2026-12-27",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": 2720,
         "reverted_within_window": null
       }
     }
@@ -7348,7 +8337,7 @@
         },
         {
           "file": "disbot/core/runtime/ai/feature_flags.py",
-          "line": 71,
+          "line": 72,
           "layer": "core",
           "has_default": true
         }
@@ -7380,7 +8369,7 @@
       "usages": [
         {
           "file": "disbot/core/runtime/ai/routing.py",
-          "line": 138,
+          "line": 140,
           "layer": "core",
           "has_default": true
         }
@@ -7531,7 +8520,7 @@
       "usages": [
         {
           "file": "disbot/services/automation_scheduler.py",
-          "line": 404,
+          "line": 569,
           "layer": "services",
           "has_default": true
         }
@@ -7819,7 +8808,7 @@
       "usages": [
         {
           "file": "disbot/control_api.py",
-          "line": 111,
+          "line": 115,
           "layer": "control_api",
           "has_default": true
         }
@@ -7967,13 +8956,13 @@
         },
         {
           "file": "disbot/services/setup_ai_advisor.py",
-          "line": 206,
+          "line": 201,
           "layer": "services",
           "has_default": true
         },
         {
           "file": "disbot/services/setup_ai_advisor.py",
-          "line": 490,
+          "line": 407,
           "layer": "services",
           "has_default": true
         }
@@ -8058,7 +9047,7 @@
         },
         {
           "file": "disbot/services/setup_ai_advisor.py",
-          "line": 204,
+          "line": 199,
           "layer": "services",
           "has_default": true
         }
@@ -8082,13 +9071,13 @@
         },
         {
           "file": "disbot/core/runtime/ai/feature_flags.py",
-          "line": 147,
+          "line": 159,
           "layer": "core",
           "has_default": true
         },
         {
           "file": "disbot/services/setup_ai_advisor.py",
-          "line": 477,
+          "line": 394,
           "layer": "services",
           "has_default": true
         }
@@ -8953,7 +9942,7 @@
           "parent": "strat",
           "access": "",
           "aliases": [],
-          "brief": "List strategy memory entries available in this guild.",
+          "brief": "List the strategies of this server.",
           "classification": "",
           "has_panel": false,
           "button_backed": false
@@ -11078,8 +12067,8 @@
           ],
           "brief": "Open the interactive Creatures panel — catch, browse your dex, battle.",
           "classification": "",
-          "has_panel": true,
-          "button_backed": true
+          "has_panel": false,
+          "button_backed": false
         },
         {
           "name": "dex",
@@ -11455,8 +12444,8 @@
           "aliases": [],
           "brief": "Open the job selector and earn coins + XP (1 h cooldown).",
           "classification": "",
-          "has_panel": true,
-          "button_backed": true
+          "has_panel": false,
+          "button_backed": false
         }
       ]
     },
@@ -11570,8 +12559,8 @@
           ],
           "brief": "Open your idle chicken farm — collect eggs, grow your flock and coop.",
           "classification": "",
-          "has_panel": true,
-          "button_backed": true
+          "has_panel": false,
+          "button_backed": false
         }
       ]
     },
@@ -11750,8 +12739,8 @@
           ],
           "brief": "Open the interactive fishing menu — cast, upgrade your rod, browse the dex.",
           "classification": "",
-          "has_panel": true,
-          "button_backed": true
+          "has_panel": false,
+          "button_backed": false
         },
         {
           "name": "fishlog",
@@ -11823,8 +12812,8 @@
           ],
           "brief": "Browse every fish→rod recipe and your live progress toward each tier.",
           "classification": "",
-          "has_panel": true,
-          "button_backed": true
+          "has_panel": false,
+          "button_backed": false
         },
         {
           "name": "sail",
@@ -12286,6 +13275,33 @@
       "is_cog": true,
       "commands": [
         {
+          "name": "guide",
+          "type": "prefix",
+          "is_group": false,
+          "parent": null,
+          "access": "",
+          "aliases": [
+            "guides",
+            "cheatsheet"
+          ],
+          "brief": "How the bot works, from start to finish, and handy commands.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
+          "name": "guide",
+          "type": "slash",
+          "is_group": false,
+          "parent": null,
+          "access": "",
+          "aliases": [],
+          "brief": "Shows how the bot works, step by step, and handy commands.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
           "name": "help",
           "type": "prefix",
           "is_group": false,
@@ -12382,8 +13398,8 @@
           ],
           "brief": "Open your inventory privately.",
           "classification": "",
-          "has_panel": true,
-          "button_backed": true
+          "has_panel": false,
+          "button_backed": false
         }
       ]
     },
@@ -12515,7 +13531,7 @@
           "parent": "logging",
           "access": "administrator",
           "aliases": [],
-          "brief": "Preview + create a new log channel for any registered route.",
+          "brief": "Make a new channel for one kind of log.",
           "classification": "",
           "has_panel": true,
           "button_backed": true
@@ -12527,7 +13543,7 @@
           "parent": "logging",
           "access": "administrator",
           "aliases": [],
-          "brief": "Open the Phase 9b Routes subpage directly.",
+          "brief": "Show which log goes to which channel, and change it.",
           "classification": "",
           "has_panel": true,
           "button_backed": true
@@ -12539,7 +13555,7 @@
           "parent": "logging",
           "access": "administrator",
           "aliases": [],
-          "brief": "Open the channel-select view for ``mod`` or ``cleanup`` binding.",
+          "brief": "Pick the channel for one kind of log, such as mod or cleanup.",
           "classification": "",
           "has_panel": true,
           "button_backed": true
@@ -12551,7 +13567,7 @@
           "parent": "logging",
           "access": "administrator",
           "aliases": [],
-          "brief": "Show this guild's server-logging configuration + counters.",
+          "brief": "Show whether logging is on and which channels it uses.",
           "classification": "",
           "has_panel": false,
           "button_backed": false
@@ -12563,7 +13579,7 @@
           "parent": "logging",
           "access": "administrator",
           "aliases": [],
-          "brief": "Send a synthetic warn embed to the configured log channel.",
+          "brief": "Post a test message in your log channel.",
           "classification": "",
           "has_panel": false,
           "button_backed": false
@@ -12663,7 +13679,7 @@
           ],
           "brief": "Choose who you are: Warrior, Scout, Mage, Healer or Wanderer.",
           "classification": "panel_action",
-          "has_panel": true,
+          "has_panel": false,
           "button_backed": true
         },
         {
@@ -12759,8 +13775,8 @@
           "aliases": [],
           "brief": "Show your equipped gear, its condition, and the stats it grants.",
           "classification": "hidden",
-          "has_panel": true,
-          "button_backed": true
+          "has_panel": false,
+          "button_backed": false
         },
         {
           "name": "home",
@@ -12835,8 +13851,8 @@
           "aliases": [],
           "brief": "Open the mining hub panel.",
           "classification": "",
-          "has_panel": true,
-          "button_backed": true
+          "has_panel": false,
+          "button_backed": false
         },
         {
           "name": "minestats",
@@ -12883,7 +13899,7 @@
           "aliases": [],
           "brief": "Repair a worn gear item for coins (e.g. `!repair pickaxe`).",
           "classification": "panel_action",
-          "has_panel": true,
+          "has_panel": false,
           "button_backed": true
         },
         {
@@ -12943,7 +13959,7 @@
           "aliases": [],
           "brief": "Open your skill trees.",
           "classification": "panel_action",
-          "has_panel": true,
+          "has_panel": false,
           "button_backed": true
         },
         {
@@ -12967,7 +13983,7 @@
           "aliases": [],
           "brief": "Open your titles — equip an earned title on your Character card.",
           "classification": "panel_action",
-          "has_panel": true,
+          "has_panel": false,
           "button_backed": true
         },
         {
@@ -13015,7 +14031,7 @@
           "aliases": [],
           "brief": "Open your vault — a safe stash separate from your mining pack.",
           "classification": "panel_action",
-          "has_panel": true,
+          "has_panel": false,
           "button_backed": true
         },
         {
@@ -14347,6 +15363,30 @@
       "is_cog": true,
       "commands": [
         {
+          "name": "posts",
+          "type": "prefix",
+          "is_group": false,
+          "parent": null,
+          "access": "administrator",
+          "aliases": [],
+          "brief": "Plan messages that SuperBot sends at the time you choose.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
+          "name": "posts",
+          "type": "slash",
+          "is_group": false,
+          "parent": null,
+          "access": "administrator",
+          "aliases": [],
+          "brief": "Plan messages that SuperBot sends at the time you choose.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
           "name": "server-management",
           "type": "slash",
           "is_group": false,
@@ -14912,8 +15952,8 @@
           ],
           "brief": "Open the server treasury — view the pool and contribute coins.",
           "classification": "",
-          "has_panel": true,
-          "button_backed": true
+          "has_panel": false,
+          "button_backed": false
         },
         {
           "name": "contribute",
@@ -15164,6 +16204,32 @@
           "classification": "",
           "has_panel": true,
           "button_backed": true
+        },
+        {
+          "name": "whatsnew",
+          "type": "prefix",
+          "is_group": false,
+          "parent": null,
+          "access": "",
+          "aliases": [
+            "changelog"
+          ],
+          "brief": "Show what is new in SuperBot.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
+          "name": "whatsnew",
+          "type": "slash",
+          "is_group": false,
+          "parent": null,
+          "access": "",
+          "aliases": [],
+          "brief": "See what is new in SuperBot.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
         }
       ]
     },
@@ -15451,8 +16517,8 @@
           "aliases": [],
           "brief": "Open the XP panel showing your rank and quick admin actions.",
           "classification": "",
-          "has_panel": true,
-          "button_backed": true
+          "has_panel": false,
+          "button_backed": false
         }
       ]
     }
@@ -15567,6 +16633,10 @@
           "hint": "When ON, the bot may scan recent channel history via Discord's API to backfill its memory cache when the in-process buffer holds fewer messages than the configured window requires. OFF means memory is limited to messages the bot observed since process start.",
           "allowed_values": [],
           "default": false
+        },
+        {
+          "constant": "AI_MEMORY_FORGOTTEN",
+          "key": "ai_memory_forgotten"
         },
         {
           "constant": "AI_REVIEW_CHANNEL",
@@ -16114,7 +17184,7 @@
           "constant": "MOD_DM_ON_ACTION",
           "key": "moderation_dm_on_action",
           "type": "bool",
-          "hint": "Master switch for notifying members by DM.  When on, the actions listed in 'dm_actions' DM the affected member a notice (the action + reason) — when off, no moderation DM is ever sent.  Best-effort: silently skipped when the member has DMs closed.",
+          "hint": "I send members a DM with what happened and why when staff warn, time out, kick or ban them. Members who closed their DMs do not get it.",
           "allowed_values": [],
           "default": false
         },
@@ -16137,7 +17207,7 @@
           "constant": "MOD_REQUIRE_REASON",
           "key": "moderation_require_reason",
           "type": "bool",
-          "hint": "Require a non-empty reason for warn / kick / ban.  When on, the action is rejected (at the moderation_service seam) if no reason is given.  Timeout is exempt — its reason carries the duration.",
+          "hint": "Staff can only warn, kick or ban with a reason. A time-out does not need one.",
           "allowed_values": [],
           "default": false
         },
@@ -16195,6 +17265,30 @@
           "hint": "Which actions are announced in the public moderation log: 'none' (default, off), 'bans', 'removals' (kick + ban), or 'all' (warn + timeout + kick + ban).  The acting moderator is never shown publicly.  Requires public_log_channel to be set.",
           "allowed_values": [],
           "default": "none"
+        }
+      ]
+    },
+    {
+      "domain": "portraits",
+      "purpose": "Settings key owned by AI portraits (services.portrait_service).",
+      "keys": [
+        {
+          "constant": "PORTRAITS_ENABLED",
+          "key": "portraits_enabled",
+          "type": "bool",
+          "hint": "",
+          "allowed_values": [],
+          "default": true
+        }
+      ]
+    },
+    {
+      "domain": "posts",
+      "purpose": "Settings keys owned by posts on a schedule (services.scheduled_posts).",
+      "keys": [
+        {
+          "constant": "SERVER_TIME_ZONE",
+          "key": "server_time_zone"
         }
       ]
     },
@@ -16580,6 +17674,20 @@
       ]
     },
     {
+      "domain": "whats_new",
+      "purpose": "Settings key owned by news about SuperBot (services.whats_new_service).",
+      "keys": [
+        {
+          "constant": "WHATS_NEW_FOR",
+          "key": "whats_new_for",
+          "type": "str",
+          "hint": "Who the news about SuperBot is for: off, staff (also setup and moderation), or everyone (only what members can use). Choose the channel with /whatsnew.",
+          "allowed_values": [],
+          "default": "off"
+        }
+      ]
+    },
+    {
       "domain": "xp",
       "purpose": "Settings keys owned by the XP subsystem (cogs.xp_cog).",
       "keys": [
@@ -16634,7 +17742,7 @@
           },
           {
             "key": "ticket",
-            "display_name": "Support Tickets",
+            "display_name": "Tickets",
             "category": "community",
             "emoji": "🎫"
           },
@@ -16669,26 +17777,20 @@
             "emoji": "🏰"
           },
           {
-            "key": "btd6",
-            "display_name": "BTD6 Assistant",
-            "category": "games",
-            "emoji": "🐵"
-          },
-          {
             "key": "blackjack",
             "display_name": "Blackjack",
             "category": "games",
             "emoji": "🃏"
           },
           {
-            "key": "casino",
-            "display_name": "Card games",
+            "key": "btd6",
+            "display_name": "Bloons TD 6",
             "category": "games",
-            "emoji": "🃏"
+            "emoji": "🐵"
           },
           {
             "key": "farm",
-            "display_name": "Chicken Farm",
+            "display_name": "Chicken farm",
             "category": "games",
             "emoji": "🐔"
           },
@@ -16706,7 +17808,7 @@
           },
           {
             "key": "deathmatch",
-            "display_name": "Deathmatch",
+            "display_name": "Duels",
             "category": "games",
             "emoji": "⚔️"
           },
@@ -16724,9 +17826,15 @@
           },
           {
             "key": "project_moon",
-            "display_name": "Project Moon",
+            "display_name": "Limbus Company",
             "category": "games",
             "emoji": "🌑"
+          },
+          {
+            "key": "casino",
+            "display_name": "Poker",
+            "category": "games",
+            "emoji": "♠️"
           },
           {
             "key": "quiz",
@@ -16742,27 +17850,27 @@
           },
           {
             "key": "chain",
-            "display_name": "Word Chain",
+            "display_name": "Word chain",
             "category": "games",
             "emoji": "🔗"
           },
           {
-            "key": "karma",
-            "display_name": "Karma",
-            "category": "progression",
-            "emoji": "✨"
-          },
-          {
             "key": "leaderboard",
-            "display_name": "Leaderboard",
+            "display_name": "Leaderboards",
             "category": "progression",
             "emoji": "🏆"
           },
           {
             "key": "xp",
-            "display_name": "XP & Levels",
+            "display_name": "Levels",
             "category": "progression",
             "emoji": "⭐"
+          },
+          {
+            "key": "karma",
+            "display_name": "Thank-you points",
+            "category": "progression",
+            "emoji": "✨"
           },
           {
             "key": "four_twenty",
@@ -16819,9 +17927,9 @@
           },
           {
             "key": "proof_channel",
-            "display_name": "Giveaways & Prizes",
+            "display_name": "Giveaways",
             "category": "moderation",
-            "emoji": "📋"
+            "emoji": "🎉"
           }
         ]
       },
@@ -16843,7 +17951,7 @@
         "subsystems": [
           {
             "key": "ai",
-            "display_name": "AI Platform",
+            "display_name": "AI answers",
             "category": "admin",
             "emoji": "🤖"
           },
@@ -16861,19 +17969,19 @@
           },
           {
             "key": "logging",
-            "display_name": "Server Logging",
+            "display_name": "Server log",
             "category": "admin",
             "emoji": "📝"
           },
           {
             "key": "server_management",
-            "display_name": "Server Management",
+            "display_name": "Server management",
             "category": "admin",
             "emoji": "🧭"
           },
           {
             "key": "settings",
-            "display_name": "Settings Manager",
+            "display_name": "Settings",
             "category": "admin",
             "emoji": "⚙️"
           },
@@ -16885,9 +17993,9 @@
           },
           {
             "key": "counters",
-            "display_name": "Server Counters",
+            "display_name": "Member counts",
             "category": "community",
-            "emoji": "📊"
+            "emoji": "🔢"
           },
           {
             "key": "welcome",
@@ -16909,7 +18017,7 @@
           },
           {
             "key": "automod",
-            "display_name": "Automod",
+            "display_name": "Automatic filters",
             "category": "moderation",
             "emoji": "🛡️"
           },
@@ -16921,15 +18029,15 @@
           },
           {
             "key": "image_moderation",
-            "display_name": "Image moderation",
+            "display_name": "Picture filter",
             "category": "moderation",
             "emoji": "🖼️"
           },
           {
             "key": "security",
-            "display_name": "Server Security",
+            "display_name": "Raid protection",
             "category": "moderation",
-            "emoji": "🛡️"
+            "emoji": "🚨"
           }
         ]
       },

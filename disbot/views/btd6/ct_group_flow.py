@@ -21,6 +21,7 @@ import logging
 
 import discord
 
+from core.runtime.interaction_helpers import safe_defer, safe_followup
 from views.base import BaseView
 
 logger = logging.getLogger("bot.views.btd6.ct_group_flow")
@@ -185,13 +186,12 @@ class CTGroupFlowModal(discord.ui.Modal, title="Set CT team"):
                 ephemeral=True,
             )
             return
+        # The preview asks Ninja Kiwi, which can take longer than Discord waits.
+        if not await safe_defer(interaction, ephemeral=True):
+            return
         embed = await build_ct_preview_embed(interaction.guild.id, group_id)
         view = CTGroupConfirmView(interaction.user, group_id)
-        await interaction.response.send_message(
-            embed=embed,
-            view=view,
-            ephemeral=True,
-        )
+        await safe_followup(interaction, embed=embed, view=view, ephemeral=True)
 
 
 class CTGroupSetButton(discord.ui.Button):

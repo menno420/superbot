@@ -146,6 +146,17 @@ async def inspect(guild: discord.Guild) -> tuple[ResourceHealthFinding, ...]:
     return tuple(findings)
 
 
+def inspect_choice(
+    guild: discord.Guild,
+    subsystem: str,
+    spec: BindingSpec,
+    target_id: int,
+    staff_roles: Iterable[discord.Role],
+) -> ResourceHealthFinding:
+    """The verdict for a choice that is not saved yet, such as a prepared change."""
+    return _inspect_one(guild, subsystem, spec, {"target_id": target_id}, staff_roles)
+
+
 # ---------------------------------------------------------------------------
 # Internals
 # ---------------------------------------------------------------------------

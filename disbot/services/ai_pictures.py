@@ -17,7 +17,7 @@ import io
 import logging
 import re
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -172,11 +172,45 @@ def any_in(message: Any) -> bool:
     )
 
 
+def _other_files(message: Any) -> list[str]:
+    """What else was uploaded with this one message: videos, sound, files."""
+    kinds = []
+    for attachment in getattr(message, "attachments", None) or ():
+        if _is_picture(attachment):
+            continue
+        kind = str(getattr(attachment, "content_type", None) or "").split("/")[0]
+        kinds.append({"video": "video", "audio": "sound recording"}.get(kind, "file"))
+    return kinds
+
+
+def file_in(message: Any) -> str:
+    """The kind of upload that can never be opened, here or in the replied-to one."""
+    for place in (message, replied_to(message)):
+        if place is not None and (kinds := _other_files(place)):
+            return kinds[0]
+    return ""
+
+
+def cannot_look(message: Any) -> str:
+    """The answer to somebody who sent only an upload the bot can not look at."""
+    kind = file_in(message)
+    if any_in(message):
+        return (
+            "Looking at pictures is switched off in this server. "
+            "An admin can switch it on with `!ai`."
+        )
+    if kind:
+        return f"I can't open a {kind}. Tell me in words what it is about."
+    return ""
+
+
 def words_with_mark(message: Any, text: str) -> str:
-    """The text to remember, saying that a picture came with it."""
-    if not _sources(message) and not _awaits_embed(message):
-        return text
-    return f"{text} [a picture came with this message]"
+    """The text to remember, saying that a picture or file came with it."""
+    if _sources(message) or _awaits_embed(message):
+        text = f"{text} [a picture came with this message]"
+    if kinds := _other_files(message):
+        text = f"{text} [a {kinds[0]} came with this message]"
+    return text
 
 
 def _awaits_embed(message: Any) -> bool:
@@ -248,10 +282,18 @@ async def _open(source: _Source, number: int) -> list[AIImage]:
 async def look(message: Any, *, allowed: bool, guild_id: int, user_id: int) -> Pictures:
     """Everything the model gets about the pictures here. Never raises."""
     try:
-        return await _look(message, allowed, guild_id, user_id)
+        pictures = await _look(message, allowed, guild_id, user_id)
     except Exception:  # noqa: BLE001 — a picture must never cost the answer
         logger.warning("ai_pictures: could not look", exc_info=True)
-        return unseen()
+        pictures = unseen()
+    if kind := file_in(message):
+        note = (
+            f"A member uploaded a {kind} that you can not open. Never guess what is "
+            "in it. If the question is about it, say this in one short sentence; "
+            "otherwise just answer the text."
+        )
+        pictures = replace(pictures, note=f"{pictures.note} {note}".strip())
+    return pictures
 
 
 async def _look(message: Any, allowed: bool, guild_id: int, user_id: int) -> Pictures:
@@ -311,6 +353,8 @@ __all__ = [
     "NOTHING",
     "Pictures",
     "any_in",
+    "cannot_look",
+    "file_in",
     "look",
     "replied_to",
     "unseen",

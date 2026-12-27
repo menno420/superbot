@@ -21,7 +21,7 @@ import discord
 import pytest
 
 from views.setup import final_review
-from views.setup.final_review import ApplySummary, SetupCompleteView
+from views.setup.final_review import SetupCompleteView
 
 
 def _interaction() -> MagicMock:
@@ -60,17 +60,14 @@ async def test_delete_defers_before_destructive_delete(monkeypatch):
         return SimpleNamespace(reason="ok", detail="")
 
     monkeypatch.setattr(final_review, "_gate_apply", fake_gate)
-    monkeypatch.setattr("core.runtime.interaction_helpers.safe_defer", fake_defer)
+    monkeypatch.setattr(final_review, "safe_defer", fake_defer)
     monkeypatch.setattr("services.setup_session.resume_session", fake_resume)
     monkeypatch.setattr(
         "services.setup_channel.cleanup_setup_channel_after_completion",
         fake_cleanup,
     )
 
-    view = SetupCompleteView(
-        MagicMock(spec=discord.Member),
-        summary=ApplySummary(applied=["x"]),
-    )
+    view = SetupCompleteView(MagicMock(spec=discord.Member))
     interaction = _interaction()
 
     await view._on_delete(interaction)

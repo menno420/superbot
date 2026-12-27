@@ -13,8 +13,8 @@ Flow:
 3. A select lists each preset's slug + display name.
 4. On pick, the section shows a preview embed listing the staged ops
    from the preset (read-only — nothing in the draft yet).
-5. On confirm, every adapted ``SetupOperation`` lands in the draft
-   with ``metadata.source = f"preset:{slug}"``.
+5. Templates missing channel IDs use the registered manual picker.
+   Only concrete bundles can be staged together.
 6. Final Review applies the staged ops in the canonical order
    (PR 11).
 """
@@ -26,7 +26,7 @@ from typing import TYPE_CHECKING
 
 import discord
 
-from services import setup_draft, setup_session
+from services import setup_access, setup_draft, setup_session
 from services.automation_templates import (
     SERVER_PRESETS,
     get_preset,
@@ -68,11 +68,9 @@ def build_preset_embed() -> discord.Embed:
     embed = discord.Embed(
         title="🎛 Load a preset",
         description=(
-            "Pick a preset to stage every operation it ships with in one "
-            "go.  Nothing applies — Final review confirms before any "
-            "mutation runs.  All preset-staged ops carry "
-            "`metadata.source = 'preset:<slug>'` so the Final review "
-            "embed can group them."
+            "Choose a server preset to preview its changes. Adding it to your "
+            "draft can replace draft choices for the same settings. "
+            "Nothing changes on the server until you confirm in Check changes."
         ),
         color=discord.Color.blurple(),
     )
@@ -84,6 +82,17 @@ def build_preset_embed() -> discord.Embed:
         )
     embed.set_footer(text="Picking a preset opens a preview before staging.")
     return embed
+
+
+def _needs_channels(slug: str) -> bool:
+    preset = get_preset(slug)
+    return bool(
+        preset
+        and any(
+            op.kind == "bind_channel" and not op.payload.get("target_id")
+            for op in preset.operations
+        )
+    )
 
 
 def build_preview_embed(preset_slug: str) -> discord.Embed:
@@ -98,8 +107,14 @@ def build_preview_embed(preset_slug: str) -> discord.Embed:
     embed = discord.Embed(
         title=f"🎛 {preset.display_name} · preview",
         description=(
-            f"**{preview.operation_count}** operation(s) would be staged.  "
-            "Confirm to add them to the draft; nothing applies yet."
+            f"**{preview.operation_count}** suggestions. "
+            + (
+                "Choose channels individually. Only supported destinations can be staged."
+                if _needs_channels(preset_slug)
+                else "Review before adding to the draft."
+                if preview.operations
+                else "Custom starts empty. Choose individual sections in the wizard."
+            )
         ),
         color=discord.Color.blurple(),
     )
@@ -120,7 +135,7 @@ def build_preview_embed(preset_slug: str) -> discord.Embed:
             value="\n".join(f"• {w}" for w in preview.warnings),
             inline=False,
         )
-    embed.set_footer(text="Confirm below to stage every op in the draft.")
+    embed.set_footer(text="Nothing applies until you confirm in Check changes.")
     return embed
 
 
@@ -141,9 +156,11 @@ class _ConfirmPresetView(BaseView):
     ) -> None:
         super().__init__(author, public=False, timeout=timeout)
         self.preset_slug = preset_slug
+        if _needs_channels(preset_slug):
+            self._confirm.label = "Choose channels"
 
     @discord.ui.button(
-        label="Stage every op",
+        label="Add to draft",
         style=discord.ButtonStyle.success,
         emoji="📥",
     )
@@ -153,7 +170,55 @@ class _ConfirmPresetView(BaseView):
         button: discord.ui.Button,
     ) -> None:
         del button
-        await _stage_preset(interaction, self.preset_slug)
+        guild = interaction.guild
+        member = interaction.user
+        if not (
+            guild
+            and isinstance(member, discord.Member)
+            and member.guild.id == guild.id
+            and setup_access.can_apply_setup(
+                member, await setup_session.resume_session(guild.id)
+            )
+        ):
+            await interaction.response.send_message(
+                "Only the owner or a delegated setup admin can change this draft.",
+                ephemeral=True,
+            )
+            return
+        if self.is_finished():
+            await interaction.response.send_message(
+                "Already reviewed. Reopen Load preset to start again.", ephemeral=True
+            )
+            return
+        self.stop()
+        preset = get_preset(self.preset_slug)
+        if preset and _needs_channels(self.preset_slug):
+            from views.setup.sections.channels import preset_channel_picker
+
+            slots = {
+                (str(op.payload.get("subsystem")), str(op.payload.get("binding_name")))
+                for op in preset.operations
+                if op.kind == "bind_channel"
+            }
+            picker, count = preset_channel_picker(member, slots)
+            guidance = (
+                "Pick a destination, then a channel. Each choice replaces that slot in the draft. "
+                "Return here for another destination. Use a private staff channel for logs."
+                if count
+                else "Use individual setup sections to configure these features."
+            )
+            await interaction.response.edit_message(
+                content=f"**{preset.display_name}** · {count} available destinations. "
+                f"{len(preset.operations) - count} unsupported suggestions excluded. "
+                f"Nothing staged yet. {guidance} Review before applying.",
+                embed=None,
+                view=picker,
+            )
+            return
+        await interaction.response.edit_message(
+            content="Adding to the draft…", view=None
+        )
+        await _stage_preset(interaction, self.preset_slug, acknowledged=True)
 
     @discord.ui.button(
         label="Cancel",
@@ -194,6 +259,10 @@ class _PresetPickSelect(discord.ui.Select):
             )
             return
         embed = build_preview_embed(slug)
+        preset = get_preset(slug)
+        if not preset or not preset.operations:
+            await interaction.response.send_message(embed=embed, ephemeral=True)
+            return
         view = _ConfirmPresetView(interaction.user, preset_slug=slug)
         await interaction.response.send_message(
             embed=embed,
@@ -223,6 +292,8 @@ class PresetSectionView(BaseView):
 async def _stage_preset(
     interaction: discord.Interaction,
     preset_slug: str,
+    *,
+    acknowledged: bool = False,
 ) -> None:
     guild = interaction.guild
     if guild is None:
@@ -265,6 +336,8 @@ async def _stage_preset(
                 guild_id=guild.id,
                 actor_id=interaction.user.id,
                 label=label,
+                staging_kind="preset",
+                section_slug=SLUG,
             )
             staged += 1
         except Exception:
@@ -292,6 +365,11 @@ async def _stage_preset(
     ]
     if failed:
         summary_lines.append(f"⚠️ Failed to stage **{len(failed)}** op(s) — see logs.")
+    if acknowledged:
+        await interaction.edit_original_response(
+            content="\n".join(summary_lines), view=None
+        )
+        return
     await interaction.response.send_message(
         "\n".join(summary_lines),
         ephemeral=True,
@@ -328,6 +406,7 @@ REGISTRY.register(
         label="Load preset",
         style=discord.ButtonStyle.success,
         run=run,
+        customize=run,
         emoji="🎛",
         order=25,
         description_if_skipped=(

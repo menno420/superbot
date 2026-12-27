@@ -52,6 +52,12 @@ async def build_vault_embed(
     over_cap_nudge = capacity.vault_warning(status)
     if over_cap_nudge:
         lines.append(over_cap_nudge)
+    price = capacity.vault_upgrade_cost(level)
+    if price is not None:
+        lines.append(
+            f"⬆️ An upgrade costs **{price:,}** 🪙 and makes room for "
+            f"{capacity.vault_capacity(level + 1)} kinds.",
+        )
     embed = discord.Embed(
         title="🏦 Vault",
         description="\n".join(lines),

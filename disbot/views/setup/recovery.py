@@ -134,7 +134,7 @@ def build_recovery_embed(context: RecoveryContext) -> discord.Embed:
     )
     embed.set_footer(
         text=(
-            "Recovery only — Final Review still owns the apply path.  "
+            "Recovery only — Check changes still owns the apply path.  "
             "Nothing on this view stages or applies operations."
         ),
     )

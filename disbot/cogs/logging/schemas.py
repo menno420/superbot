@@ -295,20 +295,22 @@ LOGGING_BINDINGS: tuple[BindingSpec, ...] = (
         kind=BindingKind.CHANNEL,
         required=False,
         hint=(
-            "Channel where non-cleanup moderation events (warn, timeout, "
-            "kick, ban) are posted.  Nothing is posted when this is not set."
+            "Where warnings, time-outs, kicks and bans are noted. Without a "
+            "channel they are not noted anywhere."
         ),
         capability_required="logging.settings.configure",
+        label="Moderation log",
     ),
     BindingSpec(
         name="cleanup_channel",
         kind=BindingKind.CHANNEL,
         required=False,
         hint=(
-            "Channel where cleanup auto-delete events are posted.  "
-            "Falls back to the Mod channel when this is not set."
+            "Where I note messages I removed. Without its own channel this goes "
+            "to the moderation log."
         ),
         capability_required="logging.settings.configure",
+        label="Removed messages log",
     ),
     # Phase 9a — severity/source channel slots. All optional. Unset
     # slots fall through to `the Mod channel` per
@@ -325,6 +327,7 @@ LOGGING_BINDINGS: tuple[BindingSpec, ...] = (
             "the Mod channel when this is not set."
         ),
         capability_required="logging.settings.configure",
+        label="Debug log",
     ),
     BindingSpec(
         name="info_channel",
@@ -334,6 +337,7 @@ LOGGING_BINDINGS: tuple[BindingSpec, ...] = (
             "Channel for info-level events.  Falls back to the Mod channel when this is not set."
         ),
         capability_required="logging.settings.configure",
+        label="Info log",
     ),
     BindingSpec(
         name="warning_channel",
@@ -344,6 +348,7 @@ LOGGING_BINDINGS: tuple[BindingSpec, ...] = (
             "the Mod channel when this is not set."
         ),
         capability_required="logging.settings.configure",
+        label="Warnings log",
     ),
     BindingSpec(
         name="error_channel",
@@ -353,16 +358,18 @@ LOGGING_BINDINGS: tuple[BindingSpec, ...] = (
             "Channel for error-level events.  Falls back to the Mod channel when this is not set."
         ),
         capability_required="logging.settings.configure",
+        label="Errors log",
     ),
     BindingSpec(
         name="audit_channel",
         kind=BindingKind.CHANNEL,
         required=False,
         hint=(
-            "Channel for audit-trail records (governance/settings/binding "
-            "mutations).  Falls back to the Mod channel when this is not set."
+            "Where I note who changed which setting. Without its own channel "
+            "this goes to the moderation log."
         ),
         capability_required="logging.settings.configure",
+        label="Settings changes log",
     ),
     # Server event logging v1 (Q-0109) — passive-event channel slots.
     # `the Events channel` is the combined "everything" destination; the
@@ -378,6 +385,7 @@ LOGGING_BINDINGS: tuple[BindingSpec, ...] = (
             "the per-category fallback when events go to separate channels."
         ),
         capability_required="logging.settings.configure",
+        label="Server events log",
     ),
     BindingSpec(
         name="message_channel",
@@ -388,6 +396,7 @@ LOGGING_BINDINGS: tuple[BindingSpec, ...] = (
             "Falls back to the Events channel when this is not set."
         ),
         capability_required="logging.settings.configure",
+        label="Edited messages log",
     ),
     BindingSpec(
         name="member_channel",
@@ -398,6 +407,7 @@ LOGGING_BINDINGS: tuple[BindingSpec, ...] = (
             "Falls back to the Events channel when this is not set."
         ),
         capability_required="logging.settings.configure",
+        label="Joins and leaves log",
     ),
     BindingSpec(
         name="role_channel",
@@ -408,6 +418,7 @@ LOGGING_BINDINGS: tuple[BindingSpec, ...] = (
             "Falls back to the Events channel when this is not set."
         ),
         capability_required="logging.settings.configure",
+        label="Role changes log",
     ),
 )
 

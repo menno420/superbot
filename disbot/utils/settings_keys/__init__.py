@@ -25,6 +25,7 @@ from utils.settings_keys.ai import (
     AI_FRESH_USER_MENTION_ALLOWANCE,
     AI_GUILD_INSTRUCTION_PROFILE,
     AI_MEMORY_CHANNEL_SCAN_ENABLED,
+    AI_MEMORY_FORGOTTEN,
     AI_MEMORY_WINDOW_MINUTES,
     AI_MINIMUM_LEVEL_DEFAULT,
     AI_NATURAL_LANGUAGE_ENABLED,
@@ -135,6 +136,8 @@ from utils.settings_keys.moderation import (
     WARN_THRESHOLD,
     WARN_TIMEOUT_MINS,
 )
+from utils.settings_keys.portraits import PORTRAITS_ENABLED
+from utils.settings_keys.posts import SERVER_TIME_ZONE
 from utils.settings_keys.proof_channel import (
     GIVEAWAY_GRANT_PROOF,
     GIVEAWAY_PROOF_MINUTES,
@@ -192,6 +195,7 @@ from utils.settings_keys.welcome import (
     WELCOME_LEAVE_MESSAGE,
     WELCOME_MIN_ACCOUNT_AGE_DAYS,
 )
+from utils.settings_keys.whats_new import WHATS_NEW_FOR
 from utils.settings_keys.xp import (
     XP_ANNOUNCE_CHANNEL,
     XP_COOLDOWN,
@@ -210,6 +214,7 @@ __all__ = [
     "AI_FRESH_USER_MENTION_ALLOWANCE",
     "AI_GUILD_INSTRUCTION_PROFILE",
     "AI_MEMORY_CHANNEL_SCAN_ENABLED",
+    "AI_MEMORY_FORGOTTEN",
     "AI_MEMORY_WINDOW_MINUTES",
     "AI_MINIMUM_LEVEL_DEFAULT",
     "AI_NATURAL_LANGUAGE_ENABLED",
@@ -320,6 +325,9 @@ __all__ = [
     "SECURITY_RAID_SLOWMODE_CHANNEL",
     "SECURITY_RAID_SLOWMODE_SECONDS",
     "SECURITY_RAID_WINDOW_SECONDS",
+    "SERVER_TIME_ZONE",
+    "WHATS_NEW_FOR",
+    "PORTRAITS_ENABLED",
     "REACTION_ROLES_ENABLED",
     "SKIP_ROLES",
     "TIME_ROLES_STACK",

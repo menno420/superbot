@@ -12,7 +12,9 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock
 
+import discord
 import pytest
+from discord.ext import commands
 
 from cogs import help_cog
 
@@ -175,3 +177,26 @@ def test_unknown_name_resolves_to_unknown():
 def test_empty_name_resolves_to_unknown():
     route = help_cog._resolve_route("", bot=_bot())
     assert route.kind == "unknown"
+
+
+def test_task_phrases_do_not_resolve_to_the_first_command():
+    bot = commands.Bot(
+        command_prefix="!", intents=discord.Intents.none(), help_command=None
+    )
+
+    @bot.command(aliases=["retitle"])
+    async def rename(ctx):
+        pass
+
+    @bot.group(aliases=["tickets"])
+    async def ticket(ctx):
+        pass
+
+    @ticket.command(aliases=["invite"])
+    async def add(ctx):
+        pass
+
+    for phrase in ("rename a role", "retitle a role", "rename   role"):
+        assert help_cog._resolve_route(phrase, bot=bot).kind == "unknown"
+    assert help_cog._resolve_route("retitle", bot=bot).target == "rename"
+    assert help_cog._resolve_route("tickets  invite", bot=bot).target == "ticket add"

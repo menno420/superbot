@@ -76,6 +76,11 @@ async def test_help_shows_it_except_in_the_short_look(monkeypatch):
     embed, view = await help_cog.build_help_home(gctx, projection)
     assert isinstance(view.help_nav_card, discord.File)
     assert embed.image.url is None  # not named, so Discord puts it above the text
+    _, view = await help_cog.build_help_home(
+        gctx, projection, app_permissions=discord.Permissions(send_messages=True, attach_files=False)
+    )
+    assert view.help_nav_card is None
+    assert view.children
     look.return_value = "compact"
     _, view = await help_cog.build_help_home(gctx, projection)
     assert view.help_nav_card is None

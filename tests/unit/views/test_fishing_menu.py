@@ -112,7 +112,7 @@ async def test_cast_button_launches_the_minigame_in_place():
 
     prep.assert_awaited_once_with(1, 99)
     interaction.response.edit_message.assert_awaited_once()  # took over the panel
-    cast_view.start.assert_called_once()  # the bite task was spawned
+    cast_view.start.assert_called_once_with(interaction)
 
 
 @pytest.mark.asyncio

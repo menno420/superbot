@@ -73,7 +73,7 @@ def build_preview_embed(
         text=(
             "Apply saves this change. Cancel leaves your settings unchanged."
             if preview.allowed
-            else "No changes made. Cancel and choose an existing resource or recheck access."
+            else "No changes made. Cancel, then choose one you already have or give SuperBot the permission."
         ),
     )
     return embed

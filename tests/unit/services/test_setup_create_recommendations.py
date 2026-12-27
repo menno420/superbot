@@ -1,8 +1,7 @@
 """Tests for the create-and-bind setup recommendation path.
 
 Covers the full thread of the "propose resource creation from a description"
-feature: the model's ``mode`` validation, the AI payload parser building create
-recs, the op adapter mapping a create rec to a ``create_<kind>`` provisioning
+feature: the model's ``mode`` validation, the op adapter mapping a create rec to a ``create_<kind>`` provisioning
 op, and the review embed marking creates distinctly.
 """
 
@@ -22,10 +21,6 @@ from services.guild_snapshot import GuildSnapshot
 from services.setup_ai_advisor import OpenAISetupAdvisor
 from services.setup_operations import operations_from_recommendations
 from services.setup_plan import SetupPlanDraft, SetupRecommendation
-
-
-def _snap() -> GuildSnapshot:
-    return GuildSnapshot(guild_id=1, guild_name="Test", owner_id=9)
 
 
 # ---------------------------------------------------------------------------
@@ -152,121 +147,6 @@ def test_bind_rec_still_maps_to_bind_op():
 
 
 # ---------------------------------------------------------------------------
-# AI payload parsing
-# ---------------------------------------------------------------------------
-
-
-@pytest.fixture
-def _logging_schema():
-    schemas = {
-        "logging": SubsystemSchema(
-            subsystem="logging",
-            bindings=(
-                BindingSpec(
-                    name="mod_channel",
-                    kind=BindingKind.CHANNEL,
-                    required=True,
-                    hint="",
-                    capability_required="logging.mod_channel.bind",
-                ),
-            ),
-        ),
-    }
-    with patch(
-        "core.runtime.subsystem_schema.all_schemas",
-        return_value=schemas,
-    ):
-        yield schemas
-
-
-def _fake_client(payload: dict) -> MagicMock:
-    message = MagicMock()
-    message.content = json.dumps(payload)
-    choice = MagicMock()
-    choice.message = message
-    response = MagicMock()
-    response.choices = [choice]
-    client = MagicMock()
-    client.chat = MagicMock()
-    client.chat.completions = MagicMock()
-    client.chat.completions.create = AsyncMock(return_value=response)
-    return client
-
-
-@pytest.mark.asyncio
-async def test_ai_create_recommendation_parsed(_logging_schema):
-    payload = {
-        "recommendations": [
-            {
-                "subsystem": "logging",
-                "binding_name": "mod_channel",
-                "target_kind": "channel",
-                "mode": "create",
-                "target_id": None,
-                "target_name": "mod-logs",
-                "confidence": "high",
-                "reason": "no moderation log channel exists",
-            },
-        ],
-    }
-    advisor = OpenAISetupAdvisor(client=_fake_client(payload), api_key="sk-test")
-    draft = await advisor.suggest(_snap())
-
-    assert len(draft.recommendations) == 1
-    rec = draft.recommendations[0]
-    assert rec.mode == "create"
-    assert rec.target_id is None
-    assert rec.target_name == "mod-logs"
-
-
-@pytest.mark.asyncio
-async def test_ai_create_of_noncreatable_kind_dropped(_logging_schema):
-    payload = {
-        "recommendations": [
-            {
-                "subsystem": "logging",
-                "binding_name": "mod_channel",
-                "target_kind": "member",  # members are never created
-                "mode": "create",
-                "target_id": None,
-                "target_name": "x",
-                "confidence": "high",
-                "reason": "y",
-            },
-        ],
-    }
-    advisor = OpenAISetupAdvisor(client=_fake_client(payload), api_key="sk-test")
-    draft = await advisor.suggest(_snap())
-
-    assert draft.recommendations == ()
-    assert any("cannot create" in d for d in draft.dropped)
-
-
-@pytest.mark.asyncio
-async def test_ai_bind_with_explicit_mode_still_validates(_logging_schema):
-    payload = {
-        "recommendations": [
-            {
-                "subsystem": "logging",
-                "binding_name": "mod_channel",
-                "target_kind": "channel",
-                "mode": "bind",
-                "target_id": 555,
-                "target_name": "mod-log",
-                "confidence": "high",
-                "reason": "exact match",
-            },
-        ],
-    }
-    advisor = OpenAISetupAdvisor(client=_fake_client(payload), api_key="sk-test")
-    draft = await advisor.suggest(_snap())
-
-    assert len(draft.recommendations) == 1
-    assert draft.recommendations[0].mode == "bind"
-    assert draft.recommendations[0].target_id == 555
-
-
-# ---------------------------------------------------------------------------
 # Review rendering
 # ---------------------------------------------------------------------------
 
@@ -285,4 +165,4 @@ def test_review_embed_marks_create_recs():
     )
     embed = build_ai_review_embed(SetupPlanDraft(recommendations=(rec,)))
     body = " ".join(f.value or "" for f in embed.fields)
-    assert "➕ create" in body
+    assert "new channel **#mod-logs**" in body

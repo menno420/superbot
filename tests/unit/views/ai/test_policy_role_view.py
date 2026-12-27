@@ -249,3 +249,11 @@ async def test_chooser_role_button_opens_real_select_view():
     await view.role_btn.callback(interaction)
     _, kwargs = interaction.response.edit_message.call_args
     assert isinstance(kwargs["view"], RolePolicySelectView)
+
+
+@pytest.mark.parametrize("length", [4, 33, 100])
+def test_the_form_opens_for_a_role_with_a_long_name(length):
+    """Discord refuses a pop-up whose title is over 45 letters."""
+    role = MagicMock(id=1)
+    role.name = "x" * length
+    assert len(RolePolicyModal(role).title) <= 45

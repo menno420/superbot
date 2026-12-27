@@ -75,6 +75,11 @@ class Review:
         return "\n".join(result)
 
 
+async def limitation(key: str, guild: discord.Guild) -> str:
+    """Why a feature that is set up does not work; empty when it does."""
+    return await _configured(key, guild, None, None)
+
+
 async def _configured(key: str, guild: discord.Guild, channel: Any, bot: Any) -> str:
     """Return a limitation, or an empty string after a positive check."""
     if key == "ai":
@@ -127,8 +132,11 @@ async def _configured(key: str, guild: discord.Guild, channel: Any, bot: Any) ->
     if key == "automod":
         from services.automod_config import load_policy as spam_policy
 
-        if not (await spam_policy(guild.id)).enabled:
+        policy = await spam_policy(guild.id)
+        if not policy.enabled or not policy.any_rule_enabled:
             return "Filter off. No messages will be removed by this check."
+        if channel.id in policy.exempt_channel_ids:
+            return "This channel is left out of the automatic filters."
     if key == "roles":
         return "Choose a non-managed role below mine. Each assignment is checked separately."
     if key in {"kick", "ban", "timeout"}:

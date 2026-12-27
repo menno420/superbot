@@ -80,24 +80,6 @@ async def test_probe_failures_read_as_not_set_up_and_never_raise():
 
 
 @pytest.mark.asyncio
-async def test_check_my_setup_uses_the_shared_checklist():
-    from views.setup import essential_setup as es
-
-    cfg = SimpleNamespace(is_set_up=True)
-    guild = SimpleNamespace(id=1)
-    with (
-        patch(
-            "services.setup_readiness.collect",
-            new=AsyncMock(return_value=_report(_FIVE)),
-        ),
-        patch("services.ticket_service.get_config", new=AsyncMock(return_value=cfg)),
-    ):
-        embed = await es.build_check_setup_embed(guild)
-    assert "Everything essential is set up" in embed.description
-    assert "✅ Help desk" in embed.fields[0].value
-
-
-@pytest.mark.asyncio
 async def test_setup_status_shows_the_same_essentials_count():
     from cogs.setup._helpers import setup_status_reply
 
@@ -129,3 +111,28 @@ async def test_setup_status_shows_the_same_essentials_count():
         text, embed = await setup_status_reply(guild, member)
     field = next(f for f in embed.fields if f.name == "Essentials")
     assert "5 of 6 essentials set up" in field.value
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("has_channel", [True, False])
+async def test_a_switch_that_is_on_without_its_channel_is_not_done(has_channel):
+    """A new server read "Greeting new members" and "Activity logging" as done."""
+    report = SimpleNamespace(
+        per_subsystem=tuple(
+            SimpleNamespace(subsystem=key, bindings_bound=0, settings_configured=1)
+            for key in ("welcome", "logging", "automod")
+        )
+    )
+    policy = SimpleNamespace(channel_id=5 if has_channel else None)
+    with (
+        patch("services.setup_readiness.collect", new=AsyncMock(return_value=report)),
+        patch("services.ticket_service.get_config", new=AsyncMock(return_value=None)),
+        patch("services.welcome_config.load_policy", new=AsyncMock(return_value=policy)),
+        patch(
+            "utils.guild_config_accessors.get_setting_value",
+            new=AsyncMock(return_value="5" if has_channel else ""),
+        ),
+    ):
+        status = await setup_essentials.collect(1)
+    done = {item.key for item in status.items if item.done}
+    assert done == ({"welcome", "logging", "automod"} if has_channel else {"automod"})

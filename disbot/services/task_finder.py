@@ -38,6 +38,7 @@ class Entry:
     words: str = ""  # other ways to say it
     detail: str = ""  # one plain line shown under the title
     emoji: str = ""
+    panel_permission: str = ""  # specific action inside a broader staff panel
 
 
 def _task(
@@ -47,12 +48,38 @@ def _task(
     words: str,
     detail: str = "",
     emoji: str = "",
+    *,
+    panel_permission: str = "",
 ) -> Entry:
-    return Entry(title, destination, subsystem, words, detail, emoji)
+    return Entry(title, destination, subsystem, words, detail, emoji, panel_permission)
 
 
 #: Jobs by the words people use. One destination each; keep titles as "do this".
 TASKS: tuple[Entry, ...] = (
+    _task(
+        "Guide: how the bot works",
+        "member:guide",
+        "help",
+        "guide manual tutorial beginner getting started explain basics learn members handleiding uitleg gids beginnen hoe werkt",
+        "How the bot works, step by step. Or use `/guide`.",
+        "📖",
+    ),
+    _task(
+        "Read the guide for owners and staff",
+        "member:guide.staff",
+        "moderation",
+        "guide manual tutorial admin administrator moderator owner server beheerder eigenaar handleiding uitleg gids",
+        "From the first set-up to when something does not work.",
+        "🛡️",
+    ),
+    _task(
+        "See handy commands",
+        "member:guide.handy",
+        "help",
+        "cheat sheet cheatsheet useful commands list of commands shortcuts tips tricks hidden commands spiekbriefje handige commando commandos lijst",
+        "Useful commands that Help does not list, with an example of each.",
+        "⚡",
+    ),
     _task(
         "Look something up in Bloons TD 6",
         "panel:btd6",
@@ -61,12 +88,36 @@ TASKS: tuple[Entry, ...] = (
         "Towers, heroes, rounds, live events and your own stats.",
         "🐵",
     ),
+    _task(
+        "Check channel permissions",
+        "panel:channel",
+        "channel",
+        "channel info details check permissions access kanaal info rechten controleren kanaalrechten",
+        "For a private report, type `!channelinfo #channel` with the channel mention or ID.",
+        panel_permission="administrator",
+    ),
+    _task(
+        "Rename a channel",
+        "panel:channel",
+        "channel",
+        "rename channel change name kanaal hernoemen naam wijzigen",
+        "Use `!rename <channel ID> <new-name>`. Check the ID first. This changes the name immediately.",
+        panel_permission="administrator",
+    ),
+    _task(
+        "Create a category",
+        "panel:channel",
+        "channel",
+        "create channel channels categories category make add categorie maken aanmaken kanalen",
+        "Create Channel → Custom names. Add a new category or pick an existing one. New categories use server defaults.",
+        panel_permission="administrator",
+    ),
     # --- keeping the server tidy
     _task(
         "Block words",
         "config:blocked_words",
         "cleanup",
-        "block ban forbid stop a word bad words blacklist profanity filter slur prohibited list",
+        "block ban forbid stop a word bad words blacklist profanity swear filter slur prohibited list",
         "Messages with these words are removed.",
         "🚫",
     ),
@@ -129,6 +180,15 @@ TASKS: tuple[Entry, ...] = (
     ),
     # --- people arriving, roles
     _task(
+        "Rename or delete a role",
+        "panel:role",
+        "role",
+        "manage roles rename edit recolour delete role rol verwijderen hernoemen",
+        "Open Manage to review the role. Deletion requires confirmation and cannot be undone.",
+        "🗂️",
+        panel_permission="manage_roles",
+    ),
+    _task(
         "Give a role when someone joins",
         "settings:welcome",
         "welcome",
@@ -151,6 +211,7 @@ TASKS: tuple[Entry, ...] = (
         "self roles reaction roles role menu colour color buttons dropdown make create choose",
         "Make a menu members click.",
         "🎭",
+        panel_permission="manage_roles",
     ),
     _task(
         "Give a role for a level or for time in the server",
@@ -182,9 +243,10 @@ TASKS: tuple[Entry, ...] = (
         "Run a giveaway",
         "panel:proof_channel",
         "proof_channel",
-        "start giveaway raffle prize draw winner contest",
-        "Press Start a giveaway.",
+        "start giveaway raffle prize draw winner contest requirements chances tickets",
+        "Press Start a giveaway. You see it first, and choose who can enter.",
         "🎉",
+        panel_permission="manage_channels",
     ),
     _task(
         "Change how giveaways work",
@@ -202,6 +264,7 @@ TASKS: tuple[Entry, ...] = (
         "event sign up signup rsvp attendance who plays bloons social season team percent",
         "Press Bloons Social Season or Another event.",
         "📋",
+        panel_permission="manage_channels",
     ),
     # --- xp, economy, games
     _task(
@@ -229,10 +292,18 @@ TASKS: tuple[Entry, ...] = (
         "🏆",
     ),
     _task(
+        "Fishing",
+        "panel:fishing",
+        "fishing",
+        "fishlog fishdex vissen vangsten",
+        "Open Fishdex to see your catches privately. No cast needed.",
+        "🎣",
+    ),
+    _task(
         "Play a game",
         "panel:games",
         "games",
-        "play games something fun bored minigame blackjack fishing mining rps duel",
+        "play games something fun bored minigame blackjack mining rps duel",
         "",
         "🎮",
     ),
@@ -265,15 +336,23 @@ TASKS: tuple[Entry, ...] = (
         "Change my preferences",
         "member:preferences",
         "utility",
-        "my settings preferences opt out hide me leaderboard notifications profile privacy compact help",
-        "Only for you, only in this server.",
+        "my superbot personal settings mijn persoonlijke instellingen voorkeuren privacy preferences opt out hide me leaderboard notifications profile privacy compact help",
+        "Open My SuperBot privately, or use `/myprofile`.",
         "👤",
+    ),
+    _task(
+        "See what is new",
+        "member:news",
+        "utility",
+        "whats new news changelog updates improvements release notes nieuws wat is er nieuw verbeteringen",
+        "Read it privately, or use `/whatsnew`. Admins choose a channel for it there.",
+        "🆕",
     ),
     _task(
         "Make Help shorter for me",
         "member:help.home_look",
         "help",
-        "help compact short simple look long smaller style my help",
+        "help layout guided compact short simple look long smaller style my help",
         "Only changes what you see.",
         "👤",
     ),
@@ -548,6 +627,19 @@ def _tokens(text: str) -> list[str]:
     )
 
 
+def search_terms(text: str) -> list[str]:
+    """Normalize a request for a collection without rewriting other fish questions."""
+    words = _tokens(text)
+    terms = set(words) - {"ik", "wil", "mijn", "bekijken", "zien", "heb", "welke"}
+    fish = {"fish", "vissen", "vis"}
+    history = {"caught", "gevangen", "log", "collection", "history"}
+    if terms & fish and terms & history and terms <= fish | history:
+        return ["fishlog"]
+    if terms in ({"fishdex"}, {"vangsten"}, {"catch", "history"}, {_fold("catches")}):
+        return ["fishlog"]
+    return words
+
+
 def tokens(text: str) -> list[str]:
     """The same folding of words, for other plain-words searches."""
     return _tokens(text)
@@ -566,13 +658,18 @@ def only_filler(text: str) -> bool:
 def _declared_entries() -> list[Entry]:
     """Features and settings as the bot itself declares them."""
     from core.runtime.subsystem_schema import all_schemas
+    from utils.feature_cards import cards
     from utils.subsystem_registry import SUBSYSTEMS
 
     entries = []
     for key, meta in SUBSYSTEMS.items():
         display = str(meta.get("display_name") or key)
         commands = " ".join(
-            [*(meta.get("entry_points") or ()), *(meta.get("tags") or ())],
+            [
+                *(meta.get("entry_points") or ()),
+                *(meta.get("tags") or ()),
+                cards()[key].words if key in cards() else "",
+            ],
         )
         entries.append(
             Entry(
@@ -674,7 +771,7 @@ def find(
     raw = _raw_tokens(query[:200])
     subject = [w for w in raw if w not in _KIND]
     about = bool(subject) and not all(w in _STOP for w in subject)
-    asked = _tokens(" ".join(subject) if about else query[:200])
+    asked = search_terms(" ".join(subject) if about else query[:200])
     if not asked:
         return []
     wants_settings = about and not _SETTINGS.isdisjoint(raw)
@@ -682,7 +779,15 @@ def find(
     rare = max(weight.values(), default=1.0)
     total = sum(weight.get(w, rare) for w in asked)
     scored: list[tuple[float, int, Entry]] = []
+    # A complete curated match should not fall back to a game sharing one
+    # noun when the intended task is unavailable in this channel.
+    terms = set(asked)
+    complete = len(terms) > 1 and any(
+        row.curated and terms <= row.title | row.words for row in rows
+    )
     for order, row in enumerate(rows):
+        if complete and not terms <= row.title | row.words:
+            continue
         hit = matched = 0.0
         for word in asked:
             value = weight.get(word, rare)
@@ -712,4 +817,12 @@ def find(
     return list(found.values())
 
 
-__all__ = ["MAX_RESULTS", "TASKS", "Entry", "find", "only_filler", "tokens"]
+__all__ = [
+    "MAX_RESULTS",
+    "TASKS",
+    "Entry",
+    "find",
+    "only_filler",
+    "search_terms",
+    "tokens",
+]

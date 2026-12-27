@@ -30,8 +30,7 @@ from utils.user_config_accessors import (
 )
 from utils.user_config_accessors import preference_key
 from views.profile import (
-    ProfileHomeView,
-    build_profile_embed,
+    build_choices_embed,
 )
 
 _PV = "views.profile.profile_view"
@@ -99,13 +98,13 @@ def test_preference_key_namespaces_by_subsystem():
 
 
 # ---------------------------------------------------------------------------
-# build_profile_embed
+# build_choices_embed
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
 async def test_empty_registry_renders_honest_empty_state():
-    embed = await build_profile_embed(_fake_user(), guild_id=99)
+    embed = await build_choices_embed(_fake_user(), guild_id=99)
     assert len(embed.fields) == 1
     assert "No participation-aware features" in embed.fields[0].name
 
@@ -127,7 +126,7 @@ async def test_card_composes_one_section_per_subsystem():
             f"{_PV}.get_visibility", new=AsyncMock(return_value=VisibilityState.HIDDEN),
         ),
     ):
-        embed = await build_profile_embed(_fake_user(), guild_id=99)
+        embed = await build_choices_embed(_fake_user(), guild_id=99)
 
     assert len(embed.fields) == 1  # one subsystem
     body = embed.fields[0].value
@@ -159,7 +158,7 @@ async def test_unset_values_show_defaults_not_explicit():
             f"{_PV}.get_visibility", new=AsyncMock(return_value=VisibilityState.DEFAULT),
         ),
     ):
-        embed = await build_profile_embed(_fake_user(), guild_id=99)
+        embed = await build_choices_embed(_fake_user(), guild_id=99)
 
     body = embed.fields[0].value
     assert "not set (default)" in body
@@ -189,7 +188,7 @@ async def test_subscription_effective_default_passed_to_accessor():
             f"{_PV}.get_visibility", new=AsyncMock(return_value=VisibilityState.DEFAULT),
         ),
     ):
-        await build_profile_embed(_fake_user(), guild_id=99)
+        await build_choices_embed(_fake_user(), guild_id=99)
 
     defaults = {c.args[3]: c.kwargs["default"] for c in spy.await_args_list}
     assert defaults["participation"] is True  # opt-out → default on
@@ -197,59 +196,13 @@ async def test_subscription_effective_default_passed_to_accessor():
 
 
 # ---------------------------------------------------------------------------
-# ProfileHomeView — owner lock
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.asyncio
-async def test_view_is_owner_locked():
-    author = _fake_user(user_id=1)
-    view = ProfileHomeView(author, guild_id=99)
-
-    # Same user passes the lock.
-    ok = SimpleNamespace(user=SimpleNamespace(id=1), response=AsyncMock())
-    assert await view.interaction_check(ok) is True
-
-    # A different user is rejected.
-    intruder = SimpleNamespace(
-        user=SimpleNamespace(id=2),
-        response=SimpleNamespace(send_message=AsyncMock()),
-    )
-    assert await view.interaction_check(intruder) is False
-
-
-# ---------------------------------------------------------------------------
-# Card ↔ editor navigation — hero-image attachment hygiene
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.asyncio
-async def test_manage_clears_the_hero_card_when_opening_the_editor():
-    """Opening the (image-less) editor must drop the card, not strand it.
-
-    Discord keeps the prior attachment when ``attachments`` is omitted on an
-    edit, so the profile hero image would linger as a stray image under the
-    settings panel. ``manage`` passes ``attachments=[]`` to clear it.
-    """
-    view = ProfileHomeView(_fake_user(user_id=1), guild_id=99)
-    interaction = SimpleNamespace(
-        user=SimpleNamespace(id=1),
-        response=SimpleNamespace(edit_message=AsyncMock()),
-    )
-
-    await view.manage.callback(interaction)
-
-    interaction.response.edit_message.assert_awaited_once()
-    assert interaction.response.edit_message.await_args.kwargs["attachments"] == []
-
-
-# ---------------------------------------------------------------------------
 # Read-only invariant — no mutation pipeline import (AST pin)
 # ---------------------------------------------------------------------------
 
 
-def test_profile_view_imports_no_mutation_pipeline():
-    src = pathlib.Path("disbot/views/profile/profile_view.py").read_text()
+@pytest.mark.parametrize("name", ["profile_view", "home"])
+def test_profile_view_imports_no_mutation_pipeline(name):
+    src = pathlib.Path(f"disbot/views/profile/{name}.py").read_text(encoding="utf-8")
     tree = ast.parse(src)
     imported: list[str] = []
     for node in ast.walk(tree):

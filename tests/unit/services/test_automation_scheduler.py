@@ -1,141 +1,43 @@
-"""Phase 9g / Track 6 PR 18 — automation scheduler tests.
+"""The clock without a database: how errors are read, when it stops, the off switch.
 
-Pins:
-
-* ``tick`` polls for due rules, claims via ``claim_run``, runs the
-  executor, finishes the run with the result, and arms the next
-  fire time.
-* Quiet hours: a rule inside its ``quiet_hours`` window is
-  skipped + re-armed, never executed.
-* Idempotency collisions: ``claim_run`` returning None bumps the
-  collision counter; the executor is not invoked.
-* Auto-disable: a rule whose ``failure_count`` reaches the
-  threshold gets ``set_enabled(False)``.
-* Manual rules are not auto-rearmed.
-* Diagnostics snapshot exposes counters + running state.
+What the clock does with real rows, and that nothing goes out twice, is in
+``test_scheduled_posts_integration.py`` (needs a Postgres).
 """
 
 from __future__ import annotations
 
+import asyncio
 from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import aiohttp
+import discord
 import pytest
 
+from services import automation_scheduler, scheduled_posts
 from services.automation_scheduler import (
     AutomationScheduler,
     SchedulerCounters,
-    _compute_next_run_at,
-    _idempotency_key,
     _in_quiet_hours,
+    _meaning,
+    _refusal,
     register_diagnostics,
 )
+from tests.support.posts_world import FakeBot, http_error, make_guild
 
 
-def _rule(
-    *,
-    rule_id=7,
-    guild_id=1,
-    trigger_kind="interval",
-    trigger_config=None,
-    action_kind="notify_owner",
-    action_config=None,
-    next_run_at=None,
-    enabled=True,
-    failure_count=0,
-):
-    if trigger_config is None:
-        trigger_config = {"interval_minutes": 5}
-    if action_config is None:
-        action_config = {"template": "hi"}
+def _rule(**more):
     return {
-        "id": rule_id,
-        "guild_id": guild_id,
+        "id": 7,
+        "guild_id": 1,
         "name": "x",
-        "enabled": enabled,
-        "trigger_kind": trigger_kind,
-        "trigger_config": trigger_config,
-        "action_kind": action_kind,
-        "action_config": action_config,
-        "schedule": None,
-        "timezone": "UTC",
-        "last_run_at": None,
-        "next_run_at": next_run_at,
-        "failure_count": failure_count,
-        "last_error": None,
-        "created_by": 99,
-        "created_at": None,
-        "updated_at": None,
+        "enabled": True,
+        "trigger_kind": "interval",
+        "trigger_config": {"interval_minutes": 5},
+        "action_kind": "notify_owner",
+        "action_config": {"template": "hi"},
+        **more,
     }
-
-
-@pytest.fixture
-def _mock_db():
-    with (
-        patch(
-            "services.automation_scheduler.db.claim_run",
-            new_callable=AsyncMock,
-        ) as claim_run,
-        patch(
-            "services.automation_scheduler.db.mark_running",
-            new_callable=AsyncMock,
-        ) as mark_running,
-        patch(
-            "services.automation_scheduler.db.finish_run",
-            new_callable=AsyncMock,
-        ) as finish_run,
-        patch(
-            "services.automation_scheduler.db.set_enabled",
-            new_callable=AsyncMock,
-        ) as set_enabled,
-        patch(
-            "services.automation_scheduler.db.record_failure",
-            new_callable=AsyncMock,
-        ) as record_failure,
-        patch(
-            "services.automation_scheduler.db.reset_failure_count",
-            new_callable=AsyncMock,
-        ) as reset_failure,
-        patch(
-            "services.automation_scheduler.db.update_schedule_state",
-            new_callable=AsyncMock,
-        ) as update_state,
-        patch(
-            "services.automation_scheduler.execute_rule",
-            new_callable=AsyncMock,
-        ) as execute,
-    ):
-        yield {
-            "claim_run": claim_run,
-            "mark_running": mark_running,
-            "finish_run": finish_run,
-            "set_enabled": set_enabled,
-            "record_failure": record_failure,
-            "reset_failure_count": reset_failure,
-            "update_schedule_state": update_state,
-            "execute_rule": execute,
-        }
-
-
-def _success_result():
-    return MagicMock(
-        status="success",
-        result_summary={"sent": 1},
-        error=None,
-    )
-
-
-def _failure_result(error="boom"):
-    return MagicMock(
-        status="failure",
-        result_summary={},
-        error=error,
-    )
-
-
-# ---------------------------------------------------------------------------
-# Helpers
-# ---------------------------------------------------------------------------
 
 
 def test_quiet_hours_simple_window():
@@ -172,123 +74,99 @@ def test_quiet_hours_absent_returns_false():
     assert _in_quiet_hours(_rule()) is False
 
 
-def test_idempotency_key_includes_rule_and_next_run_epoch():
-    when = datetime(2026, 5, 20, 12, 0, tzinfo=timezone.utc)
-    rule = _rule(next_run_at=when)
-    key = _idempotency_key(rule)
-    assert key.startswith(f"rule:7:tick:{int(when.timestamp())}:")
-
-
-def test_compute_next_run_at_for_interval():
-    rule = _rule(trigger_kind="interval", trigger_config={"interval_minutes": 30})
-    when = _compute_next_run_at(rule)
-    assert when is not None
-    delta = when - datetime.now(timezone.utc)
-    assert timedelta(minutes=29) < delta < timedelta(minutes=31)
-
-
-def test_compute_next_run_at_for_manual_returns_none():
-    rule = _rule(trigger_kind="manual")
-    assert _compute_next_run_at(rule) is None
-
-
 # ---------------------------------------------------------------------------
-# tick — happy paths
+# What an error during sending means
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.asyncio
-async def test_tick_dispatches_due_rule_success(_mock_db):
-    scheduler = AutomationScheduler()
-    rule = _rule()
-    with patch.object(scheduler, "_fetch_due_rules", new=AsyncMock(return_value=[rule])):
-        _mock_db["claim_run"].return_value = 42
-        _mock_db["execute_rule"].return_value = _success_result()
+@pytest.mark.parametrize(
+    ("error", "seconds", "meaning"),
+    [
+        (http_error(400), 0, "refused"),
+        (http_error(403), 0, "refused"),
+        (http_error(404), 0, "refused"),
+        (http_error(429), 0, "not_sent"),
+        (discord.RateLimited(5.0), 0, "not_sent"),
+        (http_error(503), 0, "unknown"),
+        (aiohttp.ServerDisconnectedError(), 0, "unknown"),
+        (ConnectionResetError(), 0, "unknown"),
+        (asyncio.TimeoutError(), 0, "unknown"),
+        (RuntimeError("Session is closed"), 0.1, "not_sent"),
+        # An earlier try may have reached Discord by now.
+        (RuntimeError("Session is closed"), 1.5, "unknown"),
+        (ValueError("a mistake of ours"), 0, "refused"),
+        (None, 0, "refused"),
+    ],
+)
+def test_what_an_error_means(error, seconds, meaning):
+    assert _meaning(error, seconds) == meaning
+
+
+def test_a_channel_that_disappears_during_sending_is_gone():
+    assert _refusal(http_error(404, 10003))[0] == "channel_gone"
+    assert _refusal(http_error(403))[0] == "not_allowed"
+    assert _refusal(http_error(400))[0] == "failed"
+
+
+# ---------------------------------------------------------------------------
+# Not ready, stopping, stopped
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("state", ["not ready", "closed", "stopped", "no bot"])
+async def test_the_clock_touches_nothing(state):
+    bot = None if state == "no bot" else FakeBot(make_guild())
+    scheduler = AutomationScheduler(bot=bot)
+    if state == "not ready":
+        bot.ready = False
+    elif state == "closed":
+        bot.closed = True
+    elif state == "stopped":
+        await scheduler.stop()
+    with patch("services.automation_scheduler.db", new=MagicMock()) as db:
         await scheduler.tick()
-
-    _mock_db["claim_run"].assert_awaited_once()
-    _mock_db["mark_running"].assert_awaited_once_with(42)
-    _mock_db["execute_rule"].assert_awaited_once()
-    _mock_db["finish_run"].assert_awaited_once()
-    _mock_db["reset_failure_count"].assert_awaited_once_with(7)
-    # Re-armed via update_schedule_state.
-    _mock_db["update_schedule_state"].assert_awaited()
-    assert scheduler.counters.rules_claimed == 1
-    assert scheduler.counters.rules_succeeded == 1
+    assert db.mock_calls == []
 
 
-@pytest.mark.asyncio
-async def test_tick_records_failure_and_increments_counter(_mock_db):
-    scheduler = AutomationScheduler()
-    rule = _rule()
-    with patch.object(scheduler, "_fetch_due_rules", new=AsyncMock(return_value=[rule])):
-        _mock_db["claim_run"].return_value = 42
-        _mock_db["execute_rule"].return_value = _failure_result()
-        _mock_db["record_failure"].return_value = 1
-        await scheduler.tick()
-
-    _mock_db["record_failure"].assert_awaited_once_with(7, "boom")
-    _mock_db["set_enabled"].assert_not_awaited()
-    assert scheduler.counters.rules_failed == 1
+async def test_stop_does_not_wait_forever():
+    scheduler = AutomationScheduler(bot=FakeBot())
+    async with scheduler._hand:
+        await asyncio.wait_for(scheduler.stop(wait=0.01), timeout=2)
 
 
-@pytest.mark.asyncio
-async def test_tick_auto_disables_after_threshold(_mock_db):
-    scheduler = AutomationScheduler(failure_threshold=3)
-    rule = _rule(failure_count=2)
-    with patch.object(scheduler, "_fetch_due_rules", new=AsyncMock(return_value=[rule])):
-        _mock_db["claim_run"].return_value = 42
-        _mock_db["execute_rule"].return_value = _failure_result()
-        _mock_db["record_failure"].return_value = 3  # crosses threshold
-        await scheduler.tick()
+async def test_a_message_that_never_ends_does_not_hold_up_the_others(monkeypatch):
+    guild = make_guild()
+    rule = _rule(guild_id=guild.id, updated_at=None, created_by=None)
+    now = datetime.now(timezone.utc)
+    run = {"id": 1, "rule_id": 7, "guild_id": guild.id, "scheduled_for": now}
+    monkeypatch.setattr(automation_scheduler, "_SEND_SECONDS", 0.01)
 
-    _mock_db["set_enabled"].assert_awaited_once_with(7, False)
-    assert scheduler.counters.rules_auto_disabled == 1
+    async def hangs(*_, **__):
+        await asyncio.sleep(60)
 
-
-@pytest.mark.asyncio
-async def test_tick_skips_quiet_hours_without_running_executor(_mock_db):
-    scheduler = AutomationScheduler()
-    rule = _rule(trigger_config={"interval_minutes": 5, "quiet_hours": [0, 23]})
-    with (
-        patch.object(scheduler, "_fetch_due_rules", new=AsyncMock(return_value=[rule])),
-        patch(
-            "services.automation_scheduler._now_utc",
-            return_value=datetime(2026, 5, 20, 10, 0, tzinfo=timezone.utc),
-        ),
-    ):
-        await scheduler.tick()
-
-    _mock_db["execute_rule"].assert_not_awaited()
-    _mock_db["claim_run"].assert_not_awaited()
-    _mock_db["update_schedule_state"].assert_awaited()
-    assert scheduler.counters.rules_skipped_quiet_hours == 1
+    monkeypatch.setattr(automation_scheduler, "execute_rule", hangs)
+    db = MagicMock(
+        get_rule=AsyncMock(return_value=rule),
+        begin_sending=AsyncMock(return_value=True),
+        finish_run=AsyncMock(return_value=True),
+    )
+    monkeypatch.setattr(automation_scheduler, "db", db)
+    await asyncio.wait_for(AutomationScheduler(bot=FakeBot(guild))._send(run), 5)
+    assert db.finish_run.await_args.kwargs["status"] == "unknown"
 
 
-@pytest.mark.asyncio
-async def test_tick_skips_idempotency_collision_without_executing(_mock_db):
-    scheduler = AutomationScheduler()
-    rule = _rule()
-    with patch.object(scheduler, "_fetch_due_rules", new=AsyncMock(return_value=[rule])):
-        _mock_db["claim_run"].return_value = None  # another scheduler beat us
-        await scheduler.tick()
-
-    _mock_db["execute_rule"].assert_not_awaited()
-    _mock_db["mark_running"].assert_not_awaited()
-    assert scheduler.counters.rules_skipped_collision == 1
-
-
-@pytest.mark.asyncio
-async def test_tick_manual_rule_does_not_rearm_next_run_at(_mock_db):
-    scheduler = AutomationScheduler()
-    rule = _rule(trigger_kind="manual", trigger_config={})
-    with patch.object(scheduler, "_fetch_due_rules", new=AsyncMock(return_value=[rule])):
-        _mock_db["claim_run"].return_value = 42
-        _mock_db["execute_rule"].return_value = _success_result()
-        await scheduler.tick()
-
-    call = _mock_db["update_schedule_state"].await_args
-    assert call.kwargs["next_run_at"] is None
+def test_clock_state(monkeypatch):
+    monkeypatch.setattr(automation_scheduler, "_INSTANCE", None)
+    assert scheduled_posts.clock_state() == "off"
+    clock = AutomationScheduler()
+    monkeypatch.setattr(automation_scheduler, "_INSTANCE", clock)
+    assert scheduled_posts.clock_state() == "off"
+    now = datetime.now(timezone.utc)
+    clock.started_at = now - timedelta(days=1)
+    clock.counters.last_poll_at = now
+    assert scheduled_posts.clock_state() == "running"
+    clock.counters.last_poll_at = now - timedelta(minutes=4)
+    assert scheduled_posts.clock_state() == "stuck"
 
 
 # ---------------------------------------------------------------------------
@@ -309,10 +187,10 @@ def test_counters_snapshot_serialises_datetimes():
 def test_register_diagnostics_calls_diagnostics_service():
     from services import automation_scheduler as mod
 
-    mod._INSTANCE = AutomationScheduler()  # fresh
-    with patch(
-        "services.diagnostics_service.register",
-    ) as reg_mock:
+    with (
+        patch.object(mod, "_INSTANCE", AutomationScheduler()),
+        patch("services.diagnostics_service.register") as reg_mock,
+    ):
         register_diagnostics()
     reg_mock.assert_called_once()
     args = reg_mock.call_args.args

@@ -498,15 +498,21 @@ async def build_event_list_view_model(
     rows = await btd6_db.search_facts(entity_kind=entity_kind, limit=max(max_items, 25))
     items: list[EventListItem] = []
     latest_fetched: datetime | None = None
-    for row in rows[:max_items]:
-        body = coerce_body(row.get("body_json"))
+    # Facts arrive newest first. Discord rejects the whole menu if two
+    # options use the same event ID. Count distinct events before paging.
+    seen: set[str] = set()
+    for row in rows:
         entity_key = str(row.get("entity_key") or "")
-        if not entity_key:
+        if not entity_key or entity_key in seen:
             continue
         try:
             ctx = make_context_handle(context_type, entity_key)
         except ValueError:
             continue
+        seen.add(entity_key)
+        if len(items) >= max_items:
+            continue
+        body = coerce_body(row.get("body_json"))
         items.append(
             EventListItem(
                 entity_kind=entity_kind,
@@ -526,7 +532,7 @@ async def build_event_list_view_model(
         kind=short,
         entity_kind=entity_kind,
         items=tuple(items),
-        total_count=len(rows),
+        total_count=len(seen),
         freshness=freshness,
         context=make_context_handle(context_type, "list"),
     )
@@ -1109,7 +1115,7 @@ async def build_leaderboard_detail_view_model(
 
     event_name = active.name if active and active.entity_key == event_id else None
     freshness = _freshness_from_fetched_at(
-        active.fetched_at if active else None,
+        live.leaderboard_fetched_at(rows),
         source_key=source_key,
     )
     return LeaderboardDetailViewModel(

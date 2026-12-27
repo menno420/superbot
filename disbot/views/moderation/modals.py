@@ -32,20 +32,63 @@ from datetime import timedelta
 import discord
 
 from core.runtime.interaction_helpers import safe_defer, safe_followup
+from core.runtime.ui_permissions import can_execute
 from services import moderation_service
 from services.moderation_helpers import (
     _can_act_on_interaction,
     _sweepable_channel,
+    build_mod_logs_embed,
     render_cleanup_outcome_line,
+    render_timeout_line,
     render_warn_outcome_lines,
 )
 from services.moderation_service import ReasonRequiredError
 from utils import db
 from utils.helpers import _parse_member
-from utils.ui_constants import MOD_COLOR
+from utils.moderation_feasibility import evaluate_moderation_readiness
 
 
-class _WarnModal(discord.ui.Modal, title="Warn Member"):  # type: ignore[call-arg]
+class _ModerationModal(discord.ui.Modal):
+    """Use the command's permission or role grant at open and again at submit."""
+
+    permission: str
+    capability: str
+    bot_requirement: tuple[str, str] | None = None
+
+    async def open_for(self, interaction: discord.Interaction) -> None:
+        if await self.interaction_check(interaction):
+            await interaction.response.send_modal(self)
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        guild = interaction.guild
+        perms = getattr(interaction.user, "guild_permissions", None)
+        if guild is None or not (
+            getattr(perms, self.permission, False)
+            or await can_execute(interaction, self.capability)
+        ):
+            self.stop()
+            await interaction.response.send_message(
+                "You don't have access to this action. Open `/help` for available options.",
+                ephemeral=True,
+            )
+            return False
+        if self.bot_requirement:
+            flag, label = self.bot_requirement
+            if not getattr(evaluate_moderation_readiness(guild), flag):
+                self.stop()
+                await interaction.response.send_message(
+                    f"I need **{label}** for this action. Ask an admin to review "
+                    "my permissions or choose another action.",
+                    ephemeral=True,
+                )
+                return False
+        return True
+
+
+class _WarnModal(_ModerationModal, title="Warn Member"):  # type: ignore[call-arg]
+    permission = "moderate_members"
+    capability = "moderation.warn.apply"
+
     member_input = discord.ui.TextInput(  # type: ignore[var-annotated]
         label="User (mention, ID, or name)",
         max_length=100,
@@ -92,7 +135,11 @@ class _WarnModal(discord.ui.Modal, title="Warn Member"):  # type: ignore[call-ar
             await safe_followup(interaction, line)
 
 
-class _TimeoutModal(discord.ui.Modal, title="Timeout Member"):  # type: ignore[call-arg]
+class _TimeoutModal(_ModerationModal, title="Timeout Member"):  # type: ignore[call-arg]
+    permission = "moderate_members"
+    capability = "moderation.timeout.apply"
+    bot_requirement = ("can_timeout", "Timeout Members")
+
     member_input = discord.ui.TextInput(  # type: ignore[var-annotated]
         label="User (mention, ID, or name)",
         max_length=100,
@@ -136,18 +183,21 @@ class _TimeoutModal(discord.ui.Modal, title="Timeout Member"):  # type: ignore[c
         if not await safe_defer(interaction):
             return
         try:
-            until = discord.utils.utcnow() + timedelta(minutes=duration)
+            minutes = await moderation_service.allowed_timeout_minutes(
+                interaction.guild_id, duration
+            )
+            until = discord.utils.utcnow() + timedelta(minutes=minutes)
             # Preserve the surface's historical mod_logs reason shape
             # ("30m: reason") until moderation config models duration.
             await moderation_service.timeout(
                 member,
                 until=until,
-                reason=f"{duration}m: {reason}",
+                reason=f"{minutes}m: {reason}",
                 actor_id=interaction.user.id,
             )
             await safe_followup(
                 interaction,
-                f"⏳ {member.mention} timed out for {duration} minute(s).",
+                render_timeout_line(member.mention, duration, minutes),
             )
         except discord.Forbidden:
             await safe_followup(
@@ -157,7 +207,11 @@ class _TimeoutModal(discord.ui.Modal, title="Timeout Member"):  # type: ignore[c
             )
 
 
-class _KickModal(discord.ui.Modal, title="Kick Member"):  # type: ignore[call-arg]
+class _KickModal(_ModerationModal, title="Kick Member"):  # type: ignore[call-arg]
+    permission = "kick_members"
+    capability = "moderation.kick.apply"
+    bot_requirement = ("can_kick", "Kick Members")
+
     member_input = discord.ui.TextInput(  # type: ignore[var-annotated]
         label="User (mention, ID, or name)",
         max_length=100,
@@ -212,7 +266,11 @@ class _KickModal(discord.ui.Modal, title="Kick Member"):  # type: ignore[call-ar
             )
 
 
-class _BanModal(discord.ui.Modal, title="Ban Member"):  # type: ignore[call-arg]
+class _BanModal(_ModerationModal, title="Ban Member"):  # type: ignore[call-arg]
+    permission = "ban_members"
+    capability = "moderation.ban.apply"
+    bot_requirement = ("can_ban", "Ban Members")
+
     member_input = discord.ui.TextInput(  # type: ignore[var-annotated]
         label="User (mention, ID, or name)",
         max_length=100,
@@ -268,7 +326,11 @@ class _BanModal(discord.ui.Modal, title="Ban Member"):  # type: ignore[call-arg]
             )
 
 
-class _UnbanModal(discord.ui.Modal, title="Unban Member"):  # type: ignore[call-arg]
+class _UnbanModal(_ModerationModal, title="Unban Member"):  # type: ignore[call-arg]
+    permission = "ban_members"
+    capability = "moderation.ban.remove"
+    bot_requirement = ("can_ban", "Ban Members")
+
     user_id_input = discord.ui.TextInput(  # type: ignore[var-annotated]
         label="User ID",
         placeholder="Right-click user → Copy ID",
@@ -310,7 +372,10 @@ class _UnbanModal(discord.ui.Modal, title="Unban Member"):  # type: ignore[call-
             await interaction.followup.send(f"❌ Failed to unban: {e}")
 
 
-class _ModLogsModal(discord.ui.Modal, title="View Mod Logs"):  # type: ignore[call-arg]
+class _ModLogsModal(_ModerationModal, title="View Mod Logs"):  # type: ignore[call-arg]
+    permission = "manage_roles"
+    capability = "moderation.log.view"
+
     member_input = discord.ui.TextInput(  # type: ignore[var-annotated]
         label="User (mention, ID, or name)",
         max_length=100,
@@ -330,23 +395,17 @@ class _ModLogsModal(discord.ui.Modal, title="View Mod Logs"):  # type: ignore[ca
         if not await safe_defer(interaction, ephemeral=True):
             return
         logs = await db.get_mod_logs(member.id, interaction.guild_id, limit=10)
-        embed = discord.Embed(
-            title=f"📋 Mod Logs — {member.display_name}",
-            color=MOD_COLOR,
+        await safe_followup(
+            interaction,
+            embed=build_mod_logs_embed(member, logs),
+            ephemeral=True,
         )
-        if not logs:
-            embed.description = "No moderation history found."
-        else:
-            for entry in logs:
-                embed.add_field(
-                    name=f"{entry['action'].upper()} — {entry['timestamp']}",
-                    value=f"By <@{entry['moderator_id']}> | {entry['reason']}",
-                    inline=False,
-                )
-        await safe_followup(interaction, embed=embed, ephemeral=True)
 
 
-class _ClearWarningsModal(discord.ui.Modal, title="Clear Warnings"):  # type: ignore[call-arg]
+class _ClearWarningsModal(_ModerationModal, title="Clear Warnings"):  # type: ignore[call-arg]
+    permission = "manage_roles"
+    capability = "moderation.warn.apply"
+
     member_input = discord.ui.TextInput(  # type: ignore[var-annotated]
         label="User (mention, ID, or name)",
         max_length=100,

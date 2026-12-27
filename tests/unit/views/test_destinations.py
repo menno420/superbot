@@ -35,6 +35,27 @@ async def test_admin_panels_read_the_permission_at_the_click(dest):
 
 
 @pytest.mark.asyncio
+async def test_preferences_land_on_the_clickers_private_home():
+    from services.my_superbot import Home
+    from views.profile import MyHomeView
+
+    i = _interaction(admin=False)
+    i.user = MagicMock(spec=discord.Member, id=5, display_name="Ada", guild=i.guild)
+    with (
+        patch("services.my_superbot.gather", AsyncMock(return_value=Home())) as read,
+        patch("views.profile.home.catalog", AsyncMock(return_value={})),
+    ):
+        _, view = await d.open_destination(i, "member:preferences")
+    read.assert_awaited_once_with(i.user, {})
+    assert isinstance(view, MyHomeView)
+    labels = {getattr(child, "label", None) for child in view.children}
+    assert {"Privacy & Data", "Customize", "My menu"} <= labels
+    i.guild = None
+    with pytest.raises(d.DestinationError):
+        await d.open_destination(i, "member:preferences")
+
+
+@pytest.mark.asyncio
 async def test_member_panel_opens_without_admin(monkeypatch):
     monkeypatch.setattr(
         "services.governance_service.resolve_visibility",

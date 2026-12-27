@@ -25,6 +25,15 @@ from views.setup.launcher import (
 )
 
 
+@pytest.fixture(autouse=True)
+def nothing_chosen_yet():
+    """A server that never saved a setting of its own."""
+    with patch(
+        "services.settings_resolution.resolve_setting", new=AsyncMock(return_value=None)
+    ) as mock:
+        yield mock
+
+
 def _flow() -> es.EssentialFlow:
     guild = SimpleNamespace(
         id=1, name="Test", default_role=MagicMock(), me=None,

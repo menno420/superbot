@@ -39,7 +39,9 @@ async def test_personal_economy_navigation(target, state, monkeypatch):
     interaction.response.defer.assert_awaited_once_with(ephemeral=True, thinking=True)
     view = interaction.edit_original_response.await_args.kwargs["view"]
     assert view.message is interaction.edit_original_response.return_value
-    assert "economy:back" in [c.custom_id for c in view.children]
+    # Exactly one way back to Economy: the treasury brings its own.
+    backs = {"economy:back", "nav:hub:economy"} & {c.custom_id for c in view.children}
+    assert backs == {"nav:hub:economy" if target == "treasury" else "economy:back"}
 
 
 @pytest.mark.asyncio

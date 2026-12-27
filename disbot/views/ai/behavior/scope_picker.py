@@ -59,7 +59,7 @@ class _BehaviorChannelSelect(discord.ui.ChannelSelect):
             build_preset_picker_embed,
         )
 
-        view = PresetPickerView(
+        view = await PresetPickerView.create(
             scope="channel",
             target_id=picked.id,
             target_label=getattr(picked, "mention", f"<#{picked.id}>"),
@@ -113,7 +113,7 @@ class _BehaviorCategorySelect(discord.ui.ChannelSelect):
             build_preset_picker_embed,
         )
 
-        view = PresetPickerView(
+        view = await PresetPickerView.create(
             scope="category",
             target_id=picked.id,
             target_label=label,

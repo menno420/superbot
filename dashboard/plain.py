@@ -17,6 +17,11 @@ from typing import Any
 PLAIN_FILE = Path(__file__).resolve().parent / "data" / "plain_settings.json"
 PLAIN: dict[str, Any] = json.loads(PLAIN_FILE.read_text(encoding="utf-8"))
 
+#: Every feature's name, emoji, stage and search words, the same as in the bot.
+CARDS: dict[str, Any] = json.loads(
+    (PLAIN_FILE.parent / "feature_cards.json").read_text(encoding="utf-8")
+)["cards"]
+
 #: What a server owner looks for first; everything else follows by name.
 _FIRST = ("welcome", "moderation", "automod", "security", "logging", "xp", "role", "ai")
 
@@ -36,12 +41,29 @@ _LONG_TEXT = ("_message", "_template", "instruction_profile")
 
 
 def feature_name(key: str) -> str:
-    """A feature's plain name without its emoji, or "" when it has no settings."""
-    return str(PLAIN.get(key, {}).get("title", "")).partition(" ")[2]
+    """What the feature is called, or "" for one without a card."""
+    return str(CARDS.get(key, {}).get("name", ""))
 
 
-def _kind(item: dict[str, Any]) -> str:
-    """Which control fits: switch, choice, channel, role, channels, roles, number…"""
+def on_trial(key: str) -> bool:
+    """Whether the feature works but is not proven yet."""
+    return CARDS.get(key, {}).get("stage") == "trial"
+
+
+def limit(key: str, name: str) -> str:
+    """What a value has to be, in one sentence, or "" when anything goes.
+
+    The bot itself decides; ``tests/unit/dashboard/test_plain_limits.py`` compares.
+    """
+    return str(PLAIN.get(key, {}).get("limits", {}).get(name, ""))
+
+
+def _kind(item: dict[str, Any], names: dict[str, Any]) -> str:
+    """Which control fits: switch, choice, channel, role, channels, roles, number…
+
+    ``names`` are plain words for the values. With those and no fixed choice of the
+    bot, several can be ticked.
+    """
     name = str(item.get("name") or "")
     if item.get("value_type") == "bool":
         return "switch"
@@ -49,6 +71,8 @@ def _kind(item: dict[str, Any]) -> str:
         return "choice"
     if item.get("input_hint") in ("channel", "role"):
         return str(item["input_hint"])
+    if names:
+        return "several"
     if name.endswith(("_channels", "_roles")):
         return name.rsplit("_", 1)[1]
     if item.get("value_type") in ("int", "float"):
@@ -87,7 +111,9 @@ def _picks(
         found = [
             {
                 "value": c["id"],
-                "label": ("🔊 " if c.get("kind") == "voice" else "# ") + c["name"],
+                "label": ("🔊 " if c.get("kind") == "voice" else "# ")
+                + c["name"]
+                + ("" if c.get("posts", True) else " (SuperBot can not post here)"),
             }
             for c in current.get("channels") or []
             if voice or c.get("kind") != "voice"
@@ -96,6 +122,8 @@ def _picks(
         found = [
             {"value": r["id"], "label": r["name"]} for r in current.get("roles") or []
         ]
+    elif kind == "several":
+        found = [{"value": v, "label": label} for v, label in names.items()]
     else:
         return []
     known = {p["value"] for p in found}
@@ -110,7 +138,12 @@ def setting_groups(current: dict[str, Any]) -> list[dict[str, Any]]:
     groups = []
     for key, items in (current.get("settings") or {}).items():
         plain = PLAIN.get(key, {})
-        title = plain.get("title") or key.replace("_", " ").capitalize()
+        card = CARDS.get(key, {})
+        title = (
+            f"{card['emoji']} {card['name']}"
+            if card
+            else key.replace("_", " ").capitalize()
+        )
         rows = []
         for item in items:
             name = str(item.get("name") or "")
@@ -118,7 +151,8 @@ def setting_groups(current: dict[str, Any]) -> list[dict[str, Any]]:
                 name,
                 [name.replace("_", " ").capitalize(), item.get("hint") or ""],
             )
-            kind = _kind(item)
+            names = rest[1] if len(rest) > 1 else {}
+            kind = _kind(item, names)
             rows.append(
                 {
                     **item,
@@ -126,12 +160,8 @@ def setting_groups(current: dict[str, Any]) -> list[dict[str, Any]]:
                     "label": label,
                     "help": rest[0] if rest else "",
                     "kind": kind,
-                    "picks": _picks(
-                        item,
-                        kind,
-                        rest[1] if len(rest) > 1 else {},
-                        current,
-                    ),
+                    "limit": limit(key, name),
+                    "picks": _picks(item, kind, names, current),
                     "changed": item.get("provenance") not in (None, "", "default"),
                 },
             )
@@ -143,7 +173,8 @@ def setting_groups(current: dict[str, Any]) -> list[dict[str, Any]]:
             {
                 "key": key,
                 "title": title,
-                "words": plain.get("words", ""),
+                "words": f"{plain.get('words', '')} {card.get('words', '')}".strip(),
+                "trial": on_trial(key),
                 "rows": rows,
                 "on": bool(main["value"]) if main else None,
             },
@@ -214,6 +245,37 @@ def attention(current: dict[str, Any]) -> list[dict[str, str]]:
             "public_log_channel",
             "Punishments are shown to everyone, but no channel is chosen.",
         )
+    if on("logging", "enabled") and not (
+        value.get(("logging", "mod_channel"))
+        or value.get(("logging", "auto_create_channels"))
+    ):
+        say(
+            "logging",
+            "mod_channel",
+            "The log is on, but has no channel for staff.",
+        )
+    if (
+        on("logging", "enabled")
+        and any(
+            value.get(("logging", f"{what}_enabled"))
+            for what in ("messages", "members", "roles", "moderation", "voice")
+        )
+        and not any(
+            value.get(("logging", name))
+            for name in (
+                "events_channel",
+                "message_channel",
+                "member_channel",
+                "role_channel",
+                "auto_create_channels",
+            )
+        )
+    ):
+        say(
+            "logging",
+            "events_channel",
+            "The log should keep what happens in the server, but has no channel for it.",
+        )
     if on("counters", "enabled") and not any(
         value.get(("counters", f"{who}_channel")) for who in ("total", "humans", "bots")
     ):
@@ -222,6 +284,30 @@ def attention(current: dict[str, Any]) -> list[dict[str, str]]:
             "total_channel",
             "Member counts are on, but no channel is chosen.",
         )
+    # A permission can be lost after the channel was chosen. A counter only renames
+    # its channel, so that one does not have to be written in.
+    closed = {
+        str(c["id"]): c["name"]
+        for c in current.get("channels") or []
+        if not c.get("posts", True)
+    }
+    greets = on("welcome", "enabled", "join_enabled") or on(
+        "welcome", "enabled", "leave_enabled"
+    )
+    shows = value.get(("moderation", "public_log_actions")) not in (None, "", "none")
+    for key, name, used, what in (
+        ("welcome", "channel", greets, "nobody is greeted"),
+        ("security", "alert_channel", on("security", "enabled"), "staff is not warned"),
+        ("moderation", "public_log_channel", shows, "punishments are not shown"),
+    ):
+        channel = closed.get(str(value.get((key, name)) or ""))
+        if used and channel:
+            say(
+                key,
+                name,
+                f"SuperBot can not post in #{channel}, so {what}. "
+                "Allow it there in Discord, or choose another channel.",
+            )
     for group in setting_groups(current):
         for row in group["rows"]:
             if not row.get("valid", True):
@@ -233,3 +319,108 @@ def attention(current: dict[str, Any]) -> list[dict[str, str]]:
                     },
                 )
     return out
+
+
+#: The first setup, one step at a time, as ``!setup`` does it in Discord. ``needs`` is what
+#: a step can not do without: one chosen channel or role, or at least one switch.
+#: ``suggest`` is ticked beforehand while a step was never saved; ``turn_on`` is switched
+#: on last, so a step that stops halfway never leaves something on without its channel.
+_SETUP: tuple[dict[str, Any], ...] = (
+    {
+        "key": "welcome",
+        "title": "👋 Greet new members",
+        "about": "A friendly message when somebody joins.",
+        "fields": ("welcome-channel", "welcome-join_message", "welcome-card_enabled"),
+        "needs": ("welcome-channel",),
+        "missing": "Choose a channel first, or skip this step.",
+        "suggest": (),
+        "turn_on": ("welcome-join_enabled", "welcome-enabled"),
+    },
+    {
+        "key": "staff",
+        "title": "🔨 Your staff",
+        "about": "Who may warn members, give a timeout and remove people.",
+        "fields": (
+            "moderation-moderator_role",
+            "moderation-dm_on_action",
+            "moderation-warn_threshold",
+        ),
+        "needs": ("moderation-moderator_role",),
+        "missing": "Choose a role first, or skip this step.",
+        "suggest": ("moderation-dm_on_action",),
+        "turn_on": (),
+    },
+    {
+        "key": "spam",
+        "title": "🧹 Stop spam",
+        "about": "The bot removes these messages by itself and warns the sender.",
+        "fields": (
+            "automod-spam_enabled",
+            "automod-invites_enabled",
+            "automod-mentions_enabled",
+            "automod-caps_enabled",
+        ),
+        "needs": (
+            "automod-spam_enabled",
+            "automod-invites_enabled",
+            "automod-mentions_enabled",
+            "automod-caps_enabled",
+        ),
+        "missing": "Tick at least one, or skip this step.",
+        "suggest": (
+            "automod-spam_enabled",
+            "automod-invites_enabled",
+            "automod-mentions_enabled",
+            "automod-caps_enabled",
+        ),
+        "turn_on": ("automod-enabled",),
+    },
+    {
+        "key": "log",
+        "title": "🗒️ Keep a log for staff",
+        "about": "So your staff can look back at what happened. Members should not see it.",
+        "fields": (
+            "logging-mod_channel",
+            "logging-events_channel",
+            "logging-members_enabled",
+            "logging-roles_enabled",
+            "logging-moderation_enabled",
+            "logging-messages_enabled",
+        ),
+        "needs": ("logging-mod_channel",),
+        "missing": "Choose a channel for staff first, or skip this step.",
+        # The bot never falls back from the one to the other by itself.
+        "same_as": {"logging-events_channel": "logging-mod_channel"},
+        "suggest": (
+            "logging-members_enabled",
+            "logging-roles_enabled",
+            "logging-moderation_enabled",
+        ),
+        "turn_on": ("logging-enabled",),
+    },
+)
+
+
+def setup_steps(groups: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The first setup with this server's own values; a step it can not do is left out."""
+    rows = {r["id"]: {**r, "group": g["key"]} for g in groups for r in g["rows"]}
+    steps = []
+    for step in _SETUP:
+        if any(i not in rows for i in (*step["needs"], *step["turn_on"])):
+            continue
+        done = any(rows[i]["value"] for i in step["needs"]) and all(
+            rows[i]["value"] for i in step["turn_on"]
+        )
+        steps.append(
+            {
+                **step,
+                "done": done,
+                "fields": [
+                    {**rows[i], "suggested": not done and i in step["suggest"]}
+                    for i in step["fields"]
+                    if i in rows
+                ],
+                "turn_on": [rows[i] for i in step["turn_on"]],
+            },
+        )
+    return steps

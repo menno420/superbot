@@ -6,7 +6,8 @@ import pytest
 from cogs.xp_cog import XpCog
 from services import member_menu, score_service
 from views.xp.rank_view import _RankView
-from views.profile.profile_view import ProfileHomeView
+from services.my_superbot import Home
+from views.profile.home import MyHomeView
 from views.private_panel import privileged
 
 
@@ -37,13 +38,10 @@ async def test_duel_choices_are_separate_and_fail_closed(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_tour_and_adventure_access(monkeypatch):
-    view = ProfileHomeView(MagicMock(id=1), 2)
+async def test_adventure_access_is_read_at_the_press(monkeypatch):
+    view = MyHomeView(MagicMock(id=1), Home())
     press = MagicMock(response=AsyncMock(), user=MagicMock(id=1), guild_id=2)
-    press.message.flags.ephemeral = True
-    await view.tour.callback(press)
-    assert press.response.edit_message.await_args.kwargs["attachments"] == []
-    monkeypatch.setattr("views.profile.menu.catalog", AsyncMock(return_value={}))
+    monkeypatch.setattr("views.profile.home.catalog", AsyncMock(return_value={}))
     read = AsyncMock()
     monkeypatch.setattr("services.adventure_service.mine", read)
     await view.adventures.callback(press)

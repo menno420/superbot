@@ -178,20 +178,17 @@ async def finish_essential(guild_id: int) -> None:
 
 
 async def mark_complete(guild_id: int) -> None:
-    """Move the row to ``complete``; clears any in-flight step token,
-    drops pending draft operations, and clears the skipped- and
-    acknowledged-section sets.
+    """Move the row to ``complete``; clears any in-flight step token and
+    the skipped- and acknowledged-section sets.
 
-    Final Review calls this after a successful apply, so the draft
-    is empty by that point.  Clearing here is defence-in-depth — if
-    something staged a draft after Final Review somehow, the next
-    setup run starts clean.
+    The draft is left alone. Final Review removes each change as it is
+    applied, and calls this only when nothing is left; a change staged in
+    between must survive (BUG-0037).
     """
     await db.set_status(guild_id, "complete")
     await db.set_step(guild_id, None)
     await db.clear_skipped_sections(guild_id)
     await db.clear_acknowledged_sections(guild_id)
-    await _clear_draft(guild_id)
     await _emit_session_audit(
         guild_id=guild_id,
         mutation_type="setup.session.completed",

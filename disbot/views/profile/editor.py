@@ -165,7 +165,7 @@ class ProfileEditorHomeView(BaseView):
 
     def build_embed(self) -> discord.Embed:
         embed = discord.Embed(
-            title="⚙️ Manage your profile",
+            title="⚙️ Change a choice",
             description=(
                 "Pick a feature below to opt in or out, toggle subscriptions and "
                 "visibility, or change preferences. Every change is yours alone."
@@ -184,26 +184,15 @@ class ProfileEditorHomeView(BaseView):
         embed.set_footer(text=_FOOTER)
         return embed
 
-    @discord.ui.button(label="◀ Back to card", style=discord.ButtonStyle.secondary)
+    @discord.ui.button(label="◀ My choices", style=discord.ButtonStyle.secondary)
     async def back_to_card(
         self,
         interaction: discord.Interaction,
         _button: discord.ui.Button,
     ) -> None:
-        from views.profile.profile_view import ProfileHomeView, build_profile_card
+        from views.profile.profile_view import show_choices
 
-        card = ProfileHomeView(self._author, self._guild_id)
-        # Re-render the full hero card and re-attach it, mirroring
-        # ``ProfileHomeView.refresh`` — going back to the card must restore its
-        # designed image, not return a plain embed (and never leave a stray
-        # attachment). ``build_profile_card`` returns ``file is None`` on a
-        # Pillow-less host, where ``attachments=[]`` keeps the embed-only state.
-        embed, file = await build_profile_card(self._author, self._guild_id)
-        await interaction.response.edit_message(
-            embed=embed,
-            view=card,
-            attachments=[file] if file is not None else [],
-        )
+        await show_choices(interaction)
 
 
 # ---------------------------------------------------------------------------
@@ -306,7 +295,7 @@ class ProfileSubsystemEditorView(BaseView):
 
     async def build_embed(self) -> discord.Embed:
         """One subsystem's current state — reuses the read-only card section."""
-        section, _state = await _subsystem_section(
+        section = await _subsystem_section(
             self._author.id,
             self._guild_id,
             self._subsystem,

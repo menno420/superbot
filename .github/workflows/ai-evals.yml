@@ -30,6 +30,7 @@ on:
           - golden          # the standard capability golden set
           - btd6            # ONLY the BTD6 QA-accuracy corpus (real grounding)
           - golden+btd6     # both
+          - portraits       # ONLY the two checks for a portrait; no pictures
         default: golden+btd6
       threshold:
         description: Pass-rate threshold (0-1), informational only
@@ -51,7 +52,16 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      - name: Measure the portrait checks
+        if: inputs.suite == 'portraits'
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          set -o pipefail
+          python scripts/measure_portrait_check.py | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Run evals
+        if: inputs.suite != 'portraits'
         env:
           RUN_EVALS: "1"
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}

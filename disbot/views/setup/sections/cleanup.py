@@ -25,6 +25,7 @@ from services import setup_draft, setup_session
 from services.cleanup_levels import LEVELS
 from services.cleanup_levels import columns_for_level as level_metadata
 from services.setup_operations import SetupOperation
+from services.setup_progress import RECOMMENDED
 from services.setup_sections import REGISTRY, SetupSection
 from views.base import BaseView
 
@@ -86,7 +87,7 @@ def build_cleanup_embed() -> discord.Embed:
             "walks **thread → channel → category → server → default**, so "
             "channel overrides win over category overrides which win "
             "over the server default.  Each pick stages a "
-            "`set_cleanup_policy` operation — Final review applies "
+            "`set_cleanup_policy` operation — Check changes applies "
             "them all in order."
         ),
         color=discord.Color.blurple(),
@@ -476,7 +477,9 @@ async def _stage_cleanup_policy(
         pending = 0
 
     await interaction.response.send_message(
-        (f"✅ Staged for Final review: `{label}`.  Pending operations: **{pending}**."),
+        (
+            f"✅ Staged for Check changes: `{label}`.  Pending operations: **{pending}**."
+        ),
         ephemeral=True,
     )
 
@@ -527,6 +530,10 @@ async def _recommended_cleanup_ops(
             target_name=guild.name,
             target_kind="guild",
             value="Light",
+            metadata={
+                "source": RECOMMENDED,
+                "reason": "Keeps chat tidy, with time to read what went wrong.",
+            },
         ),
     ]
 

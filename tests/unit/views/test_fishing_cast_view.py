@@ -678,3 +678,43 @@ async def test_a_fish_that_got_away_leaves_a_button_to_cast_again():
     assert not buttons["fishing_done:cast_again"].disabled
     assert not buttons["fishing_done:menu"].disabled
     assert done._author.id == 1  # still only for the one who cast
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("private", [True, False])
+async def test_timed_cast_edits_use_the_right_anchor_through_recast(private):
+    interaction = _interaction()
+    interaction.message.flags.ephemeral = private
+    interaction.message.edit = AsyncMock()
+    interaction.edit_original_response = AsyncMock()
+    edit, unused = interaction.edit_original_response, interaction.message.edit
+    if not private:
+        edit, unused = unused, edit
+    view = _make_view()
+    with patch("views.fishing.cast_view.tasks.spawn", lambda _, task: task.close()):
+        view.start(interaction)
+    await view._arm("Bite!", 0, "Reel")
+    assert edit.await_args.kwargs["view"] is view
+    await view._fail("Escaped")
+    assert edit.await_count == 2
+    unused.assert_not_awaited()
+    done = edit.await_args.kwargs["view"]
+    again = _interaction()
+    again.message.flags.ephemeral = private
+    again.response.edit_message = AsyncMock()
+    again.edit_original_response = AsyncMock()
+    again.message.edit = AsyncMock()
+    fresh = _make_view()
+    with (
+        patch(
+            "views.fishing.cast_view.prepare_cast",
+            AsyncMock(return_value=(MagicMock(), fresh)),
+        ),
+        patch("views.fishing.cast_view.tasks.spawn", lambda _, task: task.close()),
+    ):
+        await done.cast_again.callback(again)
+    await fresh.on_timeout()
+    next_edit = again.edit_original_response if private else again.message.edit
+    next_edit.assert_awaited_once_with(view=fresh)
+    assert edit.await_count == 2
+    assert (1, 99) not in active_casts

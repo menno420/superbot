@@ -168,6 +168,11 @@ async def _role_grants_tier(
     return role_id is not None and role_id in role_ids
 
 
+async def resolve_member_tier(ctx: GovernanceContext) -> str:
+    """The member's tier: Discord permissions, raised by the server's chosen roles."""
+    return await _resolve_member_tier(ctx)
+
+
 async def _resolve_member_tier(ctx: GovernanceContext) -> str:
     """Resolve the member's effective tier, applying configured-role grants.
 
@@ -421,6 +426,32 @@ async def resolve_visibility(ctx: GovernanceContext) -> VisibilityResult:
         _cache_set(cache_key, result)
 
     return result
+
+
+async def action_in_scope(
+    ctx: GovernanceContext, subsystem: str, permission: str
+) -> bool:
+    """Check one permission-gated action without changing the cached tier audience."""
+    from core.runtime.permission_checks import member_has_perms_or_owner
+
+    meta = SUBSYSTEMS.get(subsystem)
+    if (
+        not meta
+        or meta.get("hidden")
+        or ctx.member_tier is not None
+        or ctx.member is None
+        or ctx.member.guild.id != ctx.guild_id
+        or not permission
+        or not member_has_perms_or_owner(ctx.member, **{permission: True})
+    ):
+        return False
+    # Only this action can substitute its native gate for the registry tier.
+    # Dependencies still require the actor's real tier and all scope checks.
+    accessible = set(get_subsystems_for_tier(await _resolve_member_tier(ctx)))
+    accessible.add(subsystem)
+    states, traces, sources = await _resolve_visibility_overrides(ctx, accessible)
+    _apply_dependency_rules(states, traces, sources)
+    return states.get(subsystem) is SubsystemState.ENABLED
 
 
 async def get_visible_subsystems(ctx: GovernanceContext) -> set[str]:

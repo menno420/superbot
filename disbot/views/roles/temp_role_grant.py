@@ -13,8 +13,9 @@ import discord
 from core.runtime import resources
 from services import role_grants_service
 from utils.duration import format_duration
-from utils.role_feasibility import manageable_roles
+from utils.role_feasibility import evaluate_role, manageable_roles, remedy_for
 from views.base import BaseView
+from views.roles._helpers import require_role_access
 from views.selectors import attach_role_select
 
 # (label, seconds) — the common cases; the command still takes any duration.
@@ -139,6 +140,8 @@ class TempRoleGrantView(BaseView):
         interaction: discord.Interaction,
         _: discord.ui.Button,
     ) -> None:
+        if not await require_role_access(interaction):
+            return
         member, role, seconds = self.member, self.role, self.seconds
         if member is None or role is None or not seconds:
             missing = [
@@ -153,6 +156,21 @@ class TempRoleGrantView(BaseView):
             await interaction.response.send_message(
                 "Pick " + ", ".join(missing) + " first.",
                 ephemeral=True,
+            )
+            return
+        role = resources.resolve_role(interaction.guild, role_id=role.id)
+        if role is None:
+            await interaction.response.send_message(
+                "That role no longer exists. Reopen `!roles` and choose another.",
+                ephemeral=True,
+            )
+            return
+        verdict = evaluate_role(
+            role, bot_member=interaction.guild.me, actor=interaction.user
+        )
+        if not verdict.ok:
+            await interaction.response.send_message(
+                f"{verdict.reason}. {remedy_for(verdict.code)}", ephemeral=True
             )
             return
         try:

@@ -2,17 +2,11 @@
 
 Aggregate view over a :class:`SetupPlanDraft`:
 
-* Lists counts per confidence tier (high/medium/low).
-* Lists subsystems with at least one recommendation.
-* Offers four buttons:
-  * **Accept all high-confidence** — adds every high-confidence
-    recommendation to :class:`AcceptedSet`.
-  * **Review one-by-one** — transitions to
-    :class:`PerRecommendationView`.
-  * **Reject all AI suggestions** — clears AI recommendations from
-    the draft so only deterministic ones remain.
-  * **Rerun deterministic-only** — re-runs the deterministic
-    advisor and replaces the draft in place.
+* Lists the suggestions per feature, with how sure each one is.
+* Offers only the buttons that do something for this draft: take the sure
+  ones, go through them one by one, drop the AI's, use the names of the
+  channels instead, and on to Check changes.
+* Without suggestions there are no buttons, only what to do next.
 
 No DB writes, no Discord resource creation. The panel only mutates
 the in-memory :class:`AcceptedSet` and the in-memory
@@ -28,7 +22,9 @@ from typing import TYPE_CHECKING
 
 import discord
 
+from core.runtime.interaction_helpers import safe_defer, safe_edit
 from services.guild_snapshot import GuildSnapshot
+from services.setup_change_text import slot_words
 from services.setup_plan import (
     DeterministicAdvisor,
     SetupPlanDraft,
@@ -41,7 +37,15 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger("bot.views.setup.ai_review.main_panel")
 
-_REVIEW_HEADER = "Smart suggestions are recommendations. Review before applying."
+FROM_NAMES = "These come from the names of your channels."
+FROM_AI = "An AI suggested these from what you sent. It can be wrong."
+NOTHING_YET = "Nothing changes until you check and apply them."
+#: How sure a suggestion is: its sign and its word.
+SURE = {
+    "high": ("🟢", "sure"),
+    "medium": ("🟡", "fairly sure"),
+    "low": ("⚪", "not sure"),
+}
 
 
 @dataclass
@@ -93,71 +97,71 @@ class AcceptedSet:
         return len(self.recommendations)
 
 
+def target_words(rec: SetupRecommendation) -> str:
+    sign = {"channel": "#", "role": "@"}.get(rec.target_kind, "")
+    if rec.mode == "create":
+        return f"new {rec.target_kind} **{sign}{rec.target_name}**"
+    return f"**{sign}{rec.target_name}**"
+
+
+def _empty_embed(draft: SetupPlanDraft) -> discord.Embed:
+    """No suggestions: why, and what to do now."""
+    if draft.dropped:
+        why = (
+            "Some channels look right by their name, but would not work: I can't post "
+            "there, or members can read a log that is for staff."
+        )
+    else:
+        why = "I can't tell from your channels what each one is for."
+    return discord.Embed(
+        title="No suggestions",
+        description=(
+            f"{why}\n\n**What now?** Type `/setup`. It takes you through welcome "
+            "messages, the spam filter, logs and more, and you choose the channels."
+        ),
+        color=discord.Color.dark_grey(),
+    )
+
+
 def build_ai_review_embed(draft: SetupPlanDraft) -> discord.Embed:
     """Render the aggregate review embed for a draft."""
-    high = draft.by_confidence("high")
-    medium = draft.by_confidence("medium")
-    low = draft.by_confidence("low")
-
-    description = (
-        f"_{_REVIEW_HEADER}_\n\n"
-        f"**High:** {len(high)} · **Medium:** {len(medium)} · "
-        f"**Low:** {len(low)} · **Source:** `{draft.source}`"
-    )
-    color = (
-        discord.Color.green()
-        if high
-        else discord.Color.gold()
-        if medium
-        else discord.Color.dark_grey()
-    )
+    if not draft.recommendations:
+        return _empty_embed(draft)
+    count = len(draft.recommendations)
+    by_ai = any(rec.source == "openai" for rec in draft.recommendations)
     embed = discord.Embed(
-        title="🤖 Smart suggestions",
-        description=description,
-        color=color,
+        title=f"💡 {count} suggestion{'' if count == 1 else 's'} for your server",
+        description=f"{FROM_AI if by_ai else FROM_NAMES} {NOTHING_YET}",
+        color=(
+            discord.Color.green()
+            if draft.by_confidence("high")
+            else discord.Color.gold()
+        ),
     )
 
-    # Group by subsystem for the field section.
-    by_sub: dict[str, list[SetupRecommendation]] = {}
+    groups: dict[str, list[str]] = {}
     for rec in draft.recommendations:
-        by_sub.setdefault(rec.subsystem, []).append(rec)
-    for subsystem in sorted(by_sub):
-        lines = []
-        for rec in by_sub[subsystem]:
-            icon = _CONFIDENCE_ICON[rec.confidence]
-            # A "create" rec proposes making a new resource (➕); a "bind" rec
-            # wires an existing one (→).
-            arrow = "→ ➕ create" if getattr(rec, "mode", "bind") == "create" else "→"
-            lines.append(
-                f"{icon} `{rec.binding_name}` {arrow} `{rec.target_name}` — {rec.reason}",
-            )
-        value = "\n".join(lines)
+        group, what = slot_words(rec)
+        sign, sure = SURE[rec.confidence]
+        groups.setdefault(group, []).append(
+            f"{sign} {what} → {target_words(rec)} · {sure}\n{rec.reason}",
+        )
+    for group in sorted(groups):
+        value = "\n".join(groups[group])
         if len(value) > 1000:
             value = value[:997] + "..."
+        embed.add_field(name=group, value=value, inline=False)
+
+    if left_out := len(draft.dropped):
         embed.add_field(
-            name=f"{subsystem}",
-            value=value,
+            name="Left out",
+            value=(
+                f"{left_out} suggestion{'' if left_out == 1 else 's'} that would not "
+                "work here, or that I could not check."
+            ),
             inline=False,
         )
-
-    if draft.dropped:
-        dropped_value = "\n".join(f"• {d}" for d in draft.dropped[:5])
-        if len(draft.dropped) > 5:
-            dropped_value += f"\n_+{len(draft.dropped) - 5} more not shown_"
-        embed.add_field(
-            name="Dropped",
-            value=dropped_value,
-            inline=False,
-        )
-
     return embed
-
-
-_CONFIDENCE_ICON = {
-    "high": "🟢",
-    "medium": "🟡",
-    "low": "⚪",
-}
 
 
 class AIReviewPanelView(BaseView):
@@ -184,6 +188,22 @@ class AIReviewPanelView(BaseView):
         self.snapshot = snapshot
         self.accepted = accepted if accepted is not None else AcceptedSet()
         self.last_status: str | None = None  # last action label for embed
+        self._offer()
+
+    def _offer(self) -> None:
+        """Show only the buttons that do something for this draft."""
+        recs = self.draft.recommendations
+        by_ai = any(rec.source == "openai" for rec in recs)
+        for button, useful in (
+            (self._accept_high, bool(self.draft.by_confidence("high"))),
+            (self._review_each, bool(recs)),
+            (self._reject_ai, by_ai),
+            (self._rerun_deterministic, by_ai and self.snapshot is not None),
+            (self._stage_final, bool(recs)),
+        ):
+            self.remove_item(button)
+            if useful:
+                self.add_item(button)
 
     def _refresh_embed(self) -> discord.Embed:
         embed = build_ai_review_embed(self.draft)
@@ -192,6 +212,7 @@ class AIReviewPanelView(BaseView):
         return embed
 
     async def _rerender(self, interaction: discord.Interaction) -> None:
+        self._offer()
         try:
             await interaction.response.edit_message(
                 embed=self._refresh_embed(),
@@ -203,7 +224,7 @@ class AIReviewPanelView(BaseView):
             )
 
     @discord.ui.button(
-        label="Accept all high-confidence",
+        label="Accept the sure ones",
         style=discord.ButtonStyle.success,
     )
     async def _accept_high(
@@ -215,13 +236,13 @@ class AIReviewPanelView(BaseView):
         high = self.draft.by_confidence("high")
         added = self.accepted.add_many(high)
         self.last_status = (
-            f"Accepted {added} high-confidence recommendation(s); "
-            f"total accepted: {self.accepted.count}."
+            f"{added} accepted now, {self.accepted.count} in total. "
+            "Next: Check changes."
         )
         await self._rerender(interaction)
 
     @discord.ui.button(
-        label="Review one-by-one",
+        label="One by one",
         style=discord.ButtonStyle.primary,
     )
     async def _review_each(
@@ -232,7 +253,7 @@ class AIReviewPanelView(BaseView):
         del button
         if not self.draft.recommendations:
             await interaction.response.send_message(
-                "Nothing to review — the draft is empty.",
+                "There are no suggestions to go through; the list is empty.",
                 ephemeral=True,
             )
             return
@@ -256,7 +277,7 @@ class AIReviewPanelView(BaseView):
         )
 
     @discord.ui.button(
-        label="Reject all AI suggestions",
+        label="Remove the AI's",
         style=discord.ButtonStyle.danger,
     )
     async def _reject_ai(
@@ -277,13 +298,12 @@ class AIReviewPanelView(BaseView):
             r for r in self.accepted.recommendations if r.source != "openai"
         ]
         self.last_status = (
-            f"Rejected {removed} AI suggestion(s); accepted set "
-            f"refreshed to {self.accepted.count}."
+            f"{removed} from the AI removed. {self.accepted.count} accepted."
         )
         await self._rerender(interaction)
 
     @discord.ui.button(
-        label="Rerun deterministic-only",
+        label="Use channel names only",
         style=discord.ButtonStyle.secondary,
     )
     async def _rerun_deterministic(
@@ -294,7 +314,7 @@ class AIReviewPanelView(BaseView):
         del button
         if self.snapshot is None:
             await interaction.response.send_message(
-                "Cannot rerun deterministic-only: no snapshot stored on this panel.",
+                "There is no snapshot of your channels here. Open the suggestions again.",
                 ephemeral=True,
             )
             return
@@ -306,7 +326,7 @@ class AIReviewPanelView(BaseView):
                 "AIReviewPanelView._rerun_deterministic: advisor.suggest failed",
             )
             await interaction.response.send_message(
-                "Deterministic rerun failed; the draft is unchanged.",
+                "That didn't work. Your suggestions are still the same.",
                 ephemeral=True,
             )
             return
@@ -316,14 +336,12 @@ class AIReviewPanelView(BaseView):
             r for r in self.accepted.recommendations if r.source != "openai"
         ]
         self.last_status = (
-            f"Deterministic advisor rerun: "
-            f"{len(self.draft.recommendations)} recommendation(s); "
-            f"accepted set: {self.accepted.count}."
+            f"Now from channel names only. {self.accepted.count} accepted."
         )
         await self._rerender(interaction)
 
     @discord.ui.button(
-        label="Stage & open Final review",
+        label="Check changes ▶",
         style=discord.ButtonStyle.success,
         row=1,
     )
@@ -355,8 +373,8 @@ class AIReviewPanelView(BaseView):
             return
         if not self.accepted.recommendations:
             await interaction.response.send_message(
-                "Accept at least one suggestion first — use **Accept all "
-                "high-confidence** or **Review one-by-one**.",
+                "Accept at least one suggestion first, with **Accept the sure ones** "
+                "or **One by one**.",
                 ephemeral=True,
             )
             return
@@ -371,8 +389,8 @@ class AIReviewPanelView(BaseView):
             session = None
         if not setup_access.can_apply_setup(member, session):
             await interaction.response.send_message(
-                "Only the server owner or a delegated setup admin can stage "
-                "setup operations. Ask the owner to grant you `/setup-delegate`.",
+                "Only the server owner, or an admin the owner chose with "
+                "`/setup-delegate`, can change this server's setup.",
                 ephemeral=True,
             )
             return
@@ -392,30 +410,22 @@ class AIReviewPanelView(BaseView):
         except Exception:
             logger.exception("AIReviewPanelView._stage_final: staging failed")
             await interaction.response.send_message(
-                "Could not stage the accepted suggestions — see logs.",
+                "I could not save what you accepted. Nothing was changed; try again.",
                 ephemeral=True,
             )
             return
 
-        from views.setup.final_review import (
-            FinalReviewView,
-            build_final_review_embed,
-        )
+        from views.setup.final_review import load_final_review
 
-        try:
-            draft_ops = await setup_draft.list_ops(guild_id)
-        except Exception:
-            logger.exception("AIReviewPanelView._stage_final: list_ops failed")
-            draft_ops = ops
-        final = FinalReviewView(member, ops=draft_ops)
-        await interaction.response.edit_message(
-            embed=build_final_review_embed(final.ops),
-            view=final,
-        )
+        if interaction.guild is None or not await safe_defer(interaction):
+            return
+        embed, final = await load_final_review(member, interaction.guild)
+        await safe_edit(interaction, embed=embed, view=final)
 
 
 __all__ = [
     "AIReviewPanelView",
     "AcceptedSet",
     "build_ai_review_embed",
+    "target_words",
 ]

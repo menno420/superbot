@@ -269,6 +269,7 @@ async def test_timeout_modal_happy_path_defers_before_discord_api():
         patch("views.moderation.modals.safe_followup", tracker.followup()),
         patch("views.moderation.modals.moderation_service") as mock_svc,
     ):
+        mock_svc.allowed_timeout_minutes = AsyncMock(side_effect=lambda _g, m: m)
         mock_svc.timeout = tracker.slow("svc.timeout")
         await modal.on_submit(interaction)
 
@@ -302,6 +303,7 @@ async def test_timeout_modal_forbidden_replies_via_followup():
         patch("views.moderation.modals.safe_followup", safe_followup),
         patch("views.moderation.modals.moderation_service") as mock_svc,
     ):
+        mock_svc.allowed_timeout_minutes = AsyncMock(side_effect=lambda _g, m: m)
         mock_svc.timeout = AsyncMock(
             side_effect=discord.Forbidden(MagicMock(), "nope"),
         )
@@ -427,3 +429,41 @@ async def test_clearwarnings_modal_defers_ephemeral_before_db_write():
     assert tracker.calls.index("defer") < tracker.calls.index("svc.clear_warnings")
     assert "followup" in tracker.calls
     interaction.response.send_message.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "name", ["Warn", "Timeout", "Kick", "Ban", "Unban", "ModLogs", "ClearWarnings"]
+)
+async def test_moderation_forms_recheck_revocation_before_submit(name):
+    from views.moderation import modals
+
+    interaction = _interaction()
+    interaction.response.send_modal = AsyncMock()
+    interaction.user.guild_permissions = discord.Permissions.none()
+    modal = getattr(modals, f"_{name}Modal")()
+    with patch.object(modals, "can_execute", AsyncMock(side_effect=[True, False])) as gate:
+        await modal.open_for(interaction)
+        interaction.response.send_modal.assert_awaited_once_with(modal)
+        assert not await modal.interaction_check(interaction)
+        assert modal.is_finished()
+        assert gate.await_count == 2
+    interaction.response.send_message.assert_awaited_once()
+    assert interaction.response.send_message.await_args.kwargs["ephemeral"]
+
+
+@pytest.mark.parametrize(
+    "name,label", [("Ban", "Ban Members"), ("Unban", "Ban Members"),
+                   ("Kick", "Kick Members"), ("Timeout", "Timeout Members")]
+)
+async def test_missing_bot_right_refuses_before_target_prompt(name, label):
+    from views.moderation import modals
+
+    interaction = _interaction()
+    interaction.response.send_modal = AsyncMock()
+    interaction.user.guild_permissions = discord.Permissions.all()
+    interaction.guild.me.guild_permissions = discord.Permissions.none()
+    await getattr(modals, f"_{name}Modal")().open_for(interaction)
+    interaction.response.send_modal.assert_not_awaited()
+    interaction.response.send_message.assert_awaited_once()
+    assert label in interaction.response.send_message.await_args.args[0]
+    assert interaction.response.send_message.await_args.kwargs["ephemeral"]

@@ -10,6 +10,7 @@ import discord
 from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
 from core.runtime.permission_checks import member_has_perms_or_owner
 from services import adventure_service as service
+from services import command_reach
 from services.adventure import inventor, library
 from services.adventure.config import (
     AI_STORY_TRIES_A_DAY,
@@ -53,6 +54,9 @@ async def post_lobby(
         raise AdventureError("Do this in a channel of a server.")
     if not (is_staff(host) or await members_can_start(guild.id)):
         raise AdventureError("In this server only staff can start an adventure.")
+    refusal = await command_reach.public_refusal("adventure", channel, host)
+    if refusal:
+        raise AdventureError(refusal)
     mine = channel.permissions_for(guild.me)
     can_send = (
         mine.send_messages_in_threads
@@ -490,19 +494,23 @@ def _link(game: Game) -> str:
     return f"[{label}](https://discord.com/channels/{game.guild_id}/{place}/{message})"
 
 
+def in_progress(game: Game) -> str:
+    """One adventure in a line: where it is, and the way back to it."""
+    title = game.story.title if game.story else "A story that is gone"
+    state = {service.LOBBY: "gathering players", service.PAUSED: "paused"}.get(
+        game.status,
+        f"turn {game.state.turn}" if game.state else "",
+    )
+    return f"{game.level.emoji} {title} · {state} · {_link(game)}"
+
+
 def mine_embed(
     games: list[Game],
     found: dict[str, dict[str, int]],
     invented: Sequence[Story] = (),
 ) -> discord.Embed:
     lines = ["**In progress**"]
-    for game in games:
-        title = game.story.title if game.story else "A story that is gone"
-        state = {service.LOBBY: "gathering players", service.PAUSED: "paused"}.get(
-            game.status,
-            f"turn {game.state.turn}" if game.state else "",
-        )
-        lines.append(f"{game.level.emoji} {title} · {state} · {_link(game)}")
+    lines += [in_progress(game) for game in games]
     if not games:
         lines.append("No active games here. Choose Adventures below to start one.")
     # Of the AI's stories only the ones this member finished, or it is a long list.
@@ -535,6 +543,7 @@ __all__ = [
     "MineView",
     "SetupView",
     "home_embed",
+    "in_progress",
     "is_staff",
     "mine_embed",
     "post_lobby",

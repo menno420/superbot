@@ -25,7 +25,7 @@ def _provenance() -> str:
 def build_overview_embed() -> discord.Embed:
     """The browse landing card: what this domain knows, with counts."""
     embed = discord.Embed(
-        title="🌑 Project Moon — Limbus knowledge",
+        title="🌑 Limbus Company",
         description=(
             "A browsable reference for *Limbus Company*. Pick a category below, "
             "or use `!pm <category> <name>` (e.g. `!pm mechanic clash`, "

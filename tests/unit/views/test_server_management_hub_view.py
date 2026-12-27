@@ -38,6 +38,7 @@ _BUTTON_IDS = {
     "server_management:roles",
     "server_management:cleanup",
     "server_management:setup",
+    "server_management:posts",
     "server_management:access_map",
     "server_management:help_preview",
     "server_management:help_editor",
@@ -286,7 +287,7 @@ async def test_refresh_recomposes_in_place():
         await _button(view, "server_management:refresh").callback(interaction)
     mock_edit.assert_awaited_once()
     _args, kwargs = mock_edit.call_args
-    assert kwargs["view"] is view
+    assert isinstance(kwargs["view"], ServerManagementHubView)
 
 
 @pytest.mark.asyncio

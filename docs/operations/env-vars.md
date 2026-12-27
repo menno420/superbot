@@ -29,9 +29,9 @@ only — never a value**; the values live in Railway service variables
 
 | Variable | Layers | Usages |
 |---|---|---|
-| `AI_DEFAULT_PROVIDER` | config, core | `disbot/config.py:241` *(default)*<br>`disbot/core/runtime/ai/feature_flags.py:71` *(default)* |
+| `AI_DEFAULT_PROVIDER` | config, core | `disbot/config.py:241` *(default)*<br>`disbot/core/runtime/ai/feature_flags.py:72` *(default)* |
 | `AI_ENABLED` | config | `disbot/config.py:240` *(default)* |
-| `AI_FALLBACK_PROVIDER` | core | `disbot/core/runtime/ai/routing.py:138` *(default)* |
+| `AI_FALLBACK_PROVIDER` | core | `disbot/core/runtime/ai/routing.py:140` *(default)* |
 | `AI_IMAGE_ADVENTURE_DAILY_NEURONS` | core | `disbot/core/runtime/ai/image_budget.py:94` *(default)* |
 | `AI_IMAGE_DAILY_NEURONS` | core | `disbot/core/runtime/ai/image_budget.py:80` *(default)* |
 | `AI_IMAGE_GENERATION_TEST_GUILD_ID` | core | `disbot/core/runtime/ai/image_gateway.py:72` *(default)* |
@@ -40,7 +40,7 @@ only — never a value**; the values live in Railway service variables
 | `AI_IMAGE_MONTHLY_NEURONS` | core | `disbot/core/runtime/ai/image_budget.py:101` *(default)* |
 | `AI_IMAGE_SERVER_SHARE_PERCENT` | core | `disbot/core/runtime/ai/image_budget.py:115` *(default)* |
 | `ANTHROPIC_API_KEY` | config, core | `disbot/config.py:224` *(default)*<br>`disbot/core/runtime/ai/providers/anthropic_provider.py:97` *(default)* |
-| `AUTOMATION_SCHEDULER_ENABLED` | services | `disbot/services/automation_scheduler.py:404` *(default)* |
+| `AUTOMATION_SCHEDULER_ENABLED` | services | `disbot/services/automation_scheduler.py:569` *(default)* |
 | `AUTO_SYNC_COMMANDS` | config | `disbot/config.py:287` *(default)* |
 | `BOT_OWNER_USER_ID` | config | `disbot/config.py:40` *(default)* |
 | `BOT_PREFIX` | config | `disbot/config.py:28` *(default)* |
@@ -58,7 +58,7 @@ only — never a value**; the values live in Railway service variables
 | `CLAUDE_ROUTINE_FIRE_URL` | cogs | `disbot/cogs/hermes_cog.py:50` *(default)* |
 | `CLAUDE_ROUTINE_TOKEN` | cogs | `disbot/cogs/hermes_cog.py:51` *(default)* |
 | `CLAUDE_ROUTINE_VERSION` | cogs | `disbot/cogs/hermes_cog.py:53` *(default)* |
-| `CONTROL_API_TOKEN` | control_api | `disbot/control_api.py:111` *(default)* |
+| `CONTROL_API_TOKEN` | control_api | `disbot/control_api.py:115` *(default)* |
 | `DISCORD_WEBHOOK_URL` | config | `disbot/config.py:186` *(default)* |
 | `EXTRA_OWNER_USER_IDS` | config | `disbot/config.py:70` *(default)* |
 | `HEALTH_GROUPED_FINDINGS` | services | `disbot/services/health_snapshot_service.py:268` *(default)* |
@@ -66,12 +66,12 @@ only — never a value**; the values live in Railway service variables
 | `HEALTH_PORT` | healthserver | `disbot/healthserver.py:64` *(default)* |
 | `IDENTITY_CONTRACT_STRICT` | bot1 | `disbot/bot1.py:244` *(default)* |
 | `LOG_LEVEL` | config | `disbot/config.py:187` *(default)* |
-| `OPENAI_API_KEY` | config, core, services | `disbot/config.py:223` *(default)*<br>`disbot/core/runtime/ai/providers/openai_moderation.py:82` *(default)*<br>`disbot/core/runtime/ai/providers/openai_provider.py:78` *(default)*<br>`disbot/services/setup_ai_advisor.py:206` *(default)*<br>`disbot/services/setup_ai_advisor.py:490` *(default)* |
+| `OPENAI_API_KEY` | config, core, services | `disbot/config.py:223` *(default)*<br>`disbot/core/runtime/ai/providers/openai_moderation.py:82` *(default)*<br>`disbot/core/runtime/ai/providers/openai_provider.py:78` *(default)*<br>`disbot/services/setup_ai_advisor.py:201` *(default)*<br>`disbot/services/setup_ai_advisor.py:407` *(default)* |
 | `PARAGON_API_BASE_URL` | config, services | `disbot/config.py:250` *(default)*<br>`disbot/services/paragon_service.py:50` *(default)* |
 | `PARAGON_API_KEY` | config, services | `disbot/config.py:254` *(default)*<br>`disbot/services/paragon_service.py:51` *(default)* |
 | `RAILWAY_GIT_COMMIT_SHA` | core | `disbot/core/runtime/command_manifest.py:243` *(default)* |
-| `SETUP_ADVISOR_OPENAI_MODEL` | config, services | `disbot/config.py:222` *(default)*<br>`disbot/services/setup_ai_advisor.py:204` *(default)* |
-| `SETUP_ADVISOR_PROVIDER` | config, core, services | `disbot/config.py:221` *(default)*<br>`disbot/core/runtime/ai/feature_flags.py:147` *(default)*<br>`disbot/services/setup_ai_advisor.py:477` *(default)* |
+| `SETUP_ADVISOR_OPENAI_MODEL` | config, services | `disbot/config.py:222` *(default)*<br>`disbot/services/setup_ai_advisor.py:199` *(default)* |
+| `SETUP_ADVISOR_PROVIDER` | config, core, services | `disbot/config.py:221` *(default)*<br>`disbot/core/runtime/ai/feature_flags.py:159` *(default)*<br>`disbot/services/setup_ai_advisor.py:394` *(default)* |
 | `STRICT_DISABLED` | bot1 | `disbot/bot1.py:241` *(default)* |
 
 <!-- END GENERATED — everything below is hand-maintained (web-tier env vars the disbot scanner can't see); the scanner preserves it across --write-doc. -->

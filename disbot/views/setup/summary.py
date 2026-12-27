@@ -74,7 +74,7 @@ def build_summary_embed(snapshot: SummarySnapshot) -> discord.Embed:
             title="🛰 Setup summary",
             description=(
                 "Setup finished without recording any applied changes. "
-                "Run **Smart suggestions** → **Final review** to apply "
+                "Run **Smart suggestions** → **Check changes** to apply "
                 "recommendations."
             ),
             color=color,
@@ -262,7 +262,7 @@ class SummaryView(BaseView):
             self.add_item(_build_delete_channel_button(session.setup_channel_id))
 
     @discord.ui.button(
-        label="Open Settings Manager",
+        label="Open Settings",
         style=discord.ButtonStyle.success,
     )
     async def _open_settings(
@@ -283,7 +283,7 @@ class SummaryView(BaseView):
                 "summary._open_settings: SettingsHubView import failed",
             )
             await interaction.response.send_message(
-                "Settings Manager is unavailable right now. Run `!settings` "
+                "Settings are unavailable right now. Run `!settings` "
                 "to open it directly.",
                 ephemeral=True,
             )
@@ -300,7 +300,7 @@ class SummaryView(BaseView):
                 "summary._open_settings: SettingsHubView build failed",
             )
             await interaction.response.send_message(
-                "Could not open the Settings Manager. Run `!settings` instead.",
+                "Could not open Settings. Run `!settings` instead.",
                 ephemeral=True,
             )
             return

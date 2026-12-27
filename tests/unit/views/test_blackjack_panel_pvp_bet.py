@@ -29,6 +29,13 @@ from views.games.blackjack_panel import (
 )
 
 
+@pytest.fixture(autouse=True)
+def _everybody_plays(monkeypatch):
+    monkeypatch.setattr(
+        blackjack_panel.member_menu, "allows_challenges", AsyncMock(return_value=True)
+    )
+
+
 def _member(id_: int, *, bot: bool = False) -> MagicMock:
     m = MagicMock(spec=discord.Member)
     m.id = id_

@@ -13,7 +13,8 @@ from services.settings_mutation import (
     SettingsMutationPipeline,
     UnauthorizedSettingsMutationError,
 )
-from views.proof_channel import GiveawayListView, GiveawayModal
+from views import giveaway_builder
+from views.giveaway_builder import GiveawayListView, GiveawayModal
 
 
 def _interaction(*, allowed: bool = True) -> MagicMock:
@@ -38,15 +39,23 @@ def _modal(winners: str = "2", start=None) -> GiveawayModal:
     return modal
 
 
+@pytest.fixture(autouse=True)
+def no_earlier_rules(monkeypatch):
+    monkeypatch.setattr(
+        giveaway_builder.giveaway_service, "latest_rules", AsyncMock(return_value=None)
+    )
+
+
 @pytest.mark.asyncio
-async def test_it_starts_through_the_one_start_path():
-    start = AsyncMock(return_value="started")
+async def test_the_form_opens_a_private_preview_and_posts_nothing():
+    start = AsyncMock()
     i = _interaction()
     await _modal(start=start).on_submit(i)
-    assert start.await_args.kwargs == {
-        "prize": "A game", "duration_text": "1d", "winners": 2, "required_role": None,
-    }
-    assert i.followup.send.await_args.kwargs["content"] == "started"
+    start.assert_not_awaited()
+    sent = i.followup.send.await_args.kwargs
+    assert sent["ephemeral"] is True
+    assert "A game" in sent["embed"].description
+    assert isinstance(sent["view"], giveaway_builder.BuilderView)
 
 
 @pytest.mark.asyncio
@@ -67,10 +76,15 @@ async def test_permission_is_read_again_when_the_form_is_sent():
 
 
 @pytest.mark.asyncio
-async def test_a_refusal_is_shown():
+async def test_a_refusal_is_shown_and_the_page_stays():
     i = _interaction()
+    i.edit_original_response = AsyncMock()
     await _modal(start=AsyncMock(side_effect=GiveawayError("off here"))).on_submit(i)
+    page = i.followup.send.await_args.kwargs["view"]
+    i.response.is_done.return_value = False
+    await page.post.callback(i)
     assert "off here" in i.followup.send.await_args.kwargs["content"]
+    i.edit_original_response.assert_not_awaited()
 
 
 def _list(*, enabled):

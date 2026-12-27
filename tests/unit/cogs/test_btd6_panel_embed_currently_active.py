@@ -136,8 +136,8 @@ async def test_panel_embed_keeps_seed_reference_block(monkeypatch):
 
     embed = await build_btd6_panel_embed()
     names = [f.name for f in embed.fields]
-    assert any("Reference" in (n or "") for n in names)
-    ref_field = next(f for f in embed.fields if "Reference" in (f.name or ""))
+    assert any("What I know" in (n or "") for n in names)
+    ref_field = next(f for f in embed.fields if "What I know" in (f.name or ""))
     value = ref_field.value or ""
     assert "towers" in value.lower()
     assert "heroes" in value.lower()

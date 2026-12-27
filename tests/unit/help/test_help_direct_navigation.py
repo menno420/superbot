@@ -286,7 +286,7 @@ async def test_deathmatch_build_help_menu_view_returns_embed_and_view():
     embed, view = await cog.build_help_menu_view(_stub_interaction())
     assert isinstance(embed, discord.Embed)
     assert isinstance(view, discord.ui.View)
-    assert embed.title == "⚔️ Deathmatch"
+    assert embed.title == "⚔️ Duels"
 
 
 @pytest.mark.asyncio

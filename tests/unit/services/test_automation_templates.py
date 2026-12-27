@@ -42,11 +42,8 @@ from services.automation_templates import (
 def test_onboarding_slugs_match_documented_set():
     onboarding_slugs = {t.slug for t in list_templates_by_category("onboarding")}
     assert onboarding_slugs == {
-        "welcome-message",
         "rules-channel-binding",
-        "new-member-role",
         "delayed-followup-message",
-        "notify-staff-on-join",
     }
 
 
@@ -62,12 +59,11 @@ def test_get_template_returns_none_for_unknown_slug():
 
 def test_get_template_can_still_find_hidden_unsupported_template():
     """Templates whose trigger kind isn't installable yet stay in the
-    source catalog so internal callers (preset preview, future
-    cron-parser PR) can still resolve them by slug. They're only
+    source catalog so internal callers (preset preview) can still resolve them by slug. They're only
     hidden from the operator picker / ``TEMPLATES`` listing.
     """
-    # ``daily-readiness-reminder`` ships with trigger_kind=scheduled_time.
-    tmpl = get_template("daily-readiness-reminder")
+    # Nothing starts a ``member_join`` rule.
+    tmpl = get_template("welcome-message")
     assert tmpl is not None
     assert not is_installable_template(tmpl)
     # Picker-facing listing excludes it.
@@ -102,11 +98,8 @@ def test_server_presets_do_not_reference_unsupported_templates():
 def test_list_templates_by_category_filters():
     items = list_templates_by_category("onboarding")
     onboarding_slugs = {
-        "welcome-message",
         "rules-channel-binding",
-        "new-member-role",
         "delayed-followup-message",
-        "notify-staff-on-join",
     }
     assert {t.slug for t in items} == onboarding_slugs
     assert list_templates_by_category("uncategorized") == ()
@@ -191,7 +184,7 @@ async def test_template_apply_round_trip_via_pipeline(slug):
 
 @pytest.mark.asyncio
 async def test_template_apply_without_required_override_raises():
-    tmpl = get_template("welcome-message")
+    tmpl = get_template("moderation-digest")
     assert tmpl is not None
     with (
         patch(

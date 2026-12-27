@@ -38,6 +38,8 @@ def _first(query: str) -> str:
     [
         # What an owner asks
         ("block a word", "config:blocked_words"),
+        ("delete a role", "panel:role"),
+        ("rol verwijderen", "panel:role"),
         ("give a role when someone joins", "settings:welcome"),
         ("where do deleted messages go?", "settings:logging"),
         ("let staff answer tickets", "config:help_desk"),
@@ -48,6 +50,12 @@ def _first(query: str) -> str:
         ("play a game", "panel:games"),
         ("ask for support", "panel:ticket"),
         ("change my preferences", "member:preferences"),
+        ("Ik wil mijn gevangen vissen bekijken", "panel:fishing"),
+        ("I want to see the fish I caught", "panel:fishing"),
+        ("fishdex", "panel:fishing"),
+        ("show my fishing log", "panel:fishing"),
+        ("fishing", "panel:fishing"),
+        ("change help layout", "member:help.home_look"),
         # Other words for the same things
         ("ban swear words", "config:blocked_words"),
         ("autorole", "settings:welcome"),
@@ -115,6 +123,23 @@ def test_every_task_goes_somewhere_real():
             assert schema and (schema.settings or schema.bindings), task
 
 
+@pytest.mark.parametrize("phrase", ["personal settings", "my superbot", "mijn superbot", "persoonlijke instellingen"])
+def test_private_preferences(phrase):
+    assert _first(phrase) == "member:preferences"
+
+
+@pytest.mark.parametrize("phrase, hint", [
+    ("channel info", "!channelinfo"), ("check channel permissions", "!channelinfo"),
+    ("kanaalrechten controleren", "!channelinfo"), ("rename a channel", "!rename"),
+    ("kanaal hernoemen", "!rename"), ("create a category", "Custom names"), ("categorie maken", "Custom names"),
+])
+def test_channel_discovery(phrase, hint):
+    top = tf.find(phrase)[0]
+    assert top.destination == "panel:channel" and hint in top.detail
+    assert top.panel_permission == "administrator"
+    assert not tf.find(phrase, allowed=lambda e: not e.panel_permission)
+
+
 def test_task_titles_are_plain():
     for task in tf.TASKS:
         shown = f"{task.title} {task.detail}"
@@ -129,3 +154,16 @@ def test_task_titles_are_plain():
 ])
 def test_the_word_menu_or_settings_does_not_decide_what_is_meant(words, destination):
     assert tf.find(words)[0].destination == destination
+
+
+@pytest.mark.parametrize("query", ["play a game", "block a word", "sell fish", "fish bait"])
+def test_other_requests_are_not_rewritten_as_history(query):
+    assert tf.search_terms(query) == tf.tokens(query)
+
+
+def test_fishing_unavailable_does_not_offer_a_cast_or_game():
+    assert tf.find("fish I caught", allowed=lambda e: e.subsystem != "fishing") == []
+
+
+def test_unavailable_role_delete_never_suggests_message_purges():
+    assert not tf.find("delete a role", allowed=lambda entry: entry.subsystem != "role")

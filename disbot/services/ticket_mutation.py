@@ -26,12 +26,14 @@ AI-natural-language open paths on one UI seam.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
 import time
 import uuid
 from dataclasses import dataclass
 from typing import Any
+from weakref import WeakValueDictionary
 
 import discord
 
@@ -51,6 +53,10 @@ _SUBSYSTEM = "ticket"
 _MAX_SUBJECT_LEN = 200
 _CHANNEL_SLUG_RE = re.compile(r"[^a-z0-9]+")
 
+# One opening at a time per (server, member): two quick presses would otherwise
+# both pass the limit check. An entry disappears once nobody holds its lock.
+_OPENING: WeakValueDictionary[tuple[int, int], asyncio.Lock] = WeakValueDictionary()
+
 
 @dataclass(frozen=True)
 class TicketOpenResult:
@@ -65,10 +71,15 @@ class TicketOpenResult:
 
 @dataclass(frozen=True)
 class TicketActionResult:
-    """Outcome of a claim / close / add / remove / config write."""
+    """Outcome of a claim / close / add / remove / config write.
+
+    ``channel_kept`` is set by a close that left the channel standing, so the
+    closer must be told why.
+    """
 
     success: bool
     message: str = ""
+    channel_kept: bool = False
 
 
 def _now() -> int:
@@ -106,8 +117,26 @@ async def open_ticket(
     identically. On success, emits ``ticket.opened`` for ``cogs.ticket_cog`` to
     render the welcome + control panel.
     """
-    subject = _clean_subject(subject)
+    lock = _OPENING.setdefault((guild.id, opener.id), asyncio.Lock())
+    async with lock:
+        return await _open_ticket(
+            guild,
+            opener,
+            _clean_subject(subject),
+            source=source,
+            actor_type=actor_type,
+        )
 
+
+async def _open_ticket(
+    guild: discord.Guild,
+    opener: discord.Member,
+    subject: str,
+    *,
+    source: str,
+    actor_type: str,
+) -> TicketOpenResult:
+    """:func:`open_ticket` while this member's opening lock is held."""
     eligibility = await ticket_service.check_open_eligibility(guild.id, opener.id)
     if not eligibility.allowed:
         return TicketOpenResult(
@@ -320,7 +349,12 @@ async def close_ticket(
     reason: str | None = None,
     delete_after: bool = True,
 ) -> TicketActionResult:
-    """Close a ticket: persist, post + DM a transcript, then tear the channel down."""
+    """Close a ticket: persist, post + DM a transcript, then tear the channel down.
+
+    The database decides who closes: of two people closing at once, the second is
+    told it is closed already. When the server keeps a transcript log and the
+    conversation could not be saved anywhere, the channel stays.
+    """
     if ticket.get("status") != "open":
         return TicketActionResult(False, "This ticket is already closed.")
 
@@ -331,13 +365,15 @@ async def close_ticket(
     transcript = await ticket_service.build_transcript(channel)
 
     async with db.transaction() as conn:
-        await db.ticket_close(
+        closed = await db.ticket_close(
             ticket_id,
             closed_by=closer.id,
             close_reason=reason,
             closed_at=_now(),
             conn=conn,
         )
+    if not closed:
+        return TicketActionResult(False, "This ticket is already closed.")
 
     await _emit_audit(
         guild_id=guild.id,
@@ -355,7 +391,22 @@ async def close_ticket(
         closed_by=closer.id,
     )
 
-    await _deliver_transcript(guild, cfg, ticket, transcript, closer, reason)
+    delivered = await _deliver_transcript(
+        guild, cfg, ticket, transcript.text, closer, reason
+    )
+    keeps_log = cfg is not None and cfg.log_channel_id is not None
+    if delete_after and keeps_log and not (delivered and transcript.complete):
+        logger.warning(
+            "ticket close: transcript not saved; channel %s kept", channel.id
+        )
+        return TicketActionResult(
+            True,
+            f"🔒 Ticket #{ticket_id} is closed, but I could not save the conversation, "
+            "so this channel stays. Staff: check the transcript channel in "
+            "`!ticketsetup`, and delete this channel yourself when it is no longer "
+            "needed.",
+            channel_kept=True,
+        )
 
     if delete_after:
         try:
@@ -373,8 +424,12 @@ async def _deliver_transcript(
     transcript: str,
     closer: discord.Member,
     reason: str | None,
-) -> None:
-    """Post the transcript to the log channel and DM the opener (best-effort)."""
+) -> bool:
+    """Post the transcript to the log channel and DM the opener (best-effort).
+
+    Returns whether at least one of the two arrived.
+    """
+    delivered = False
     ticket_id = int(ticket["id"])
     opener_id = int(ticket["opener_id"])
     subject = ticket.get("subject", "")
@@ -410,6 +465,7 @@ async def _deliver_transcript(
         else:
             try:
                 await log_channel.send(embed=embed, file=_file())
+                delivered = True
             except Exception:  # pragma: no cover — best-effort
                 logger.exception("ticket close: log post failed")
 
@@ -423,8 +479,10 @@ async def _deliver_transcript(
                 ),
                 file=_file(),
             )
+            delivered = True
         except Exception:  # pragma: no cover — DMs may be closed
             logger.debug("ticket close: opener DM failed (DMs closed?)")
+    return delivered
 
 
 async def add_participant(

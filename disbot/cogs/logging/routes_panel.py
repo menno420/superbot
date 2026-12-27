@@ -1,9 +1,8 @@
 """Phase 9b — LoggingPanelView Routes subpage.
 
-Adds a dense routes view showing all seven logging channel routes
-(``mod`` / ``cleanup`` / ``debug`` / ``info`` / ``warning`` / ``error``
-/ ``audit``), their current binding state, and per-route Set / Create
-controls. Reuses the existing :class:`cogs.logging.select_view.
+Adds a dense routes view showing the logging channel routes, their
+current binding state, and per-route Set / Create controls. Kinds nothing
+sends to yet only show when the server chose a channel for them earlier. Reuses the existing :class:`cogs.logging.select_view.
 LogChannelSelectView` and :class:`cogs.logging.provision_view.
 LogChannelProvisionView` — those views already accept arbitrary ``kind``
 tokens after the Phase 9b table extension.
@@ -18,6 +17,7 @@ until Phase 9c when actual severity events flow.
 from __future__ import annotations
 
 import logging
+from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
 import discord
@@ -54,6 +54,15 @@ _ROUTE_DISPLAY_ORDER: tuple[str, ...] = (
     "member_log",
     "role_log",
 )
+
+
+async def offered_kinds(guild: discord.Guild | None) -> list[str]:
+    """The log kinds to show for *guild*, in display order."""
+    from services.server_logging import UNUSED_ROUTES, offered_routes
+
+    if guild is None:
+        return [k for k in _ROUTE_DISPLAY_ORDER if k not in UNUSED_ROUTES]
+    return await offered_routes(guild, _ROUTE_DISPLAY_ORDER)
 
 
 async def _resolve_route_state(
@@ -128,35 +137,32 @@ async def _resolve_route_state(
 async def build_routes_embed(guild: discord.Guild | None) -> discord.Embed:
     """Build the read-only Routes overview embed."""
     embed = discord.Embed(
-        title="🗺️ Logging Routes",
+        title="🗺️ Which log goes where",
         description=(
-            "**Quick start:** set the top two — **`mod`** and **`events`** — "
-            "and every route is delivered somewhere (the rest fall back to "
-            "them). Split out any route below only when you want it in its own "
-            "channel.\n\n"
-            "Each row shows a route, its binding, and where it resolves today. "
-            "Pick one, then **Set Channel** (bind an existing channel) or "
-            "**Create Channel** — both route through `BindingMutationPipeline` "
-            "/ `ResourceProvisioningPipeline` and record an audit row."
+            "**Quick start:** choose a channel for the top two and every log has "
+            "a place. Give another log its own channel only when you want it "
+            "apart.\n\n"
+            "Pick a log below, then press **Set Channel** for a channel you have, "
+            "or **Create Channel** for a new one."
         ),
         color=ADMIN_COLOR,
     )
     if guild is None:
         embed.add_field(
-            name="No guild context",
-            value="This view requires a guild context to resolve channels.",
+            name="Not in a server",
+            value="Open this in a server to see its log channels.",
             inline=False,
         )
         return embed
 
-    from services.server_logging import _ROUTE_FALLBACK
+    from cogs.logging.select_view import _label_for
+    from services.server_logging import _ROUTE_FALLBACK, UNUSED_ROUTES
 
     lines: list[str] = []
-    for kind in _ROUTE_DISPLAY_ORDER:
+    for kind in await offered_kinds(guild):
         state = await _resolve_route_state(guild, kind)
         ch = state["channel"]
         source = state["source"]
-        binding = state["binding_name"]
         mention = getattr(ch, "mention", None) if ch is not None else None
         if source == "binding" and mention is not None:
             marker = f"→ {mention}"
@@ -164,42 +170,45 @@ async def build_routes_embed(guild: discord.Guild | None) -> discord.Embed:
             # Name the actual fallback target — event routes fall back to
             # the combined `events` channel, not `mod`.
             target = _ROUTE_FALLBACK.get(kind) or "mod"
-            marker = f"↪ {mention} *(via {target} fallback)*"
+            marker = f"↪ {mention} *(same as the {_label_for(target)})*"
         elif source == "error":
-            marker = "⚠️ *(resolution error — see logs)*"
+            marker = "⚠️ *(could not be read, try again)*"
         else:
-            marker = "*(unset)*"
-        lines.append(f"**`{kind}`** ・ `logging.{binding}` {marker}")
+            marker = "*(not set)*"
+        if kind in UNUSED_ROUTES:
+            marker += " · *nothing is sent here yet*"
+        lines.append(f"**{_label_for(kind).capitalize()}** {marker}")
     embed.add_field(
-        name="Routes",
+        name="Logs",
         value="\n".join(lines),
         inline=False,
     )
     embed.set_footer(
         text=(
-            "Pick a route below, then Set Channel or Create Channel. "
-            "Routes without their own binding fall back along their "
-            "fallback chain (severity/audit → mod; event routes → events)."
+            "A log without its own channel goes to the moderation log; "
+            "message, member and role logs go to the server event log."
         ),
     )
     return embed
 
 
 class _RouteSelect(discord.ui.Select):
-    """Single-select listing all seven routes."""
+    """Single-select listing the offered logs."""
 
-    def __init__(self, selected: str | None) -> None:
+    def __init__(self, selected: str | None, kinds: Sequence[str]) -> None:
+        from cogs.logging.select_view import _label_for
+
         options: list[discord.SelectOption] = []
-        for kind in _ROUTE_DISPLAY_ORDER:
+        for kind in kinds:
             options.append(
                 discord.SelectOption(
-                    label=kind,
+                    label=_label_for(kind).capitalize(),
                     value=kind,
                     default=(kind == selected),
                 ),
             )
         super().__init__(
-            placeholder="Choose a route…",
+            placeholder="Choose a log…",
             min_values=1,
             max_values=1,
             options=options,
@@ -225,10 +234,15 @@ class LoggingRoutesView(HubView):
 
     SUBSYSTEM = "logging"
 
-    def __init__(self, author: discord.Member | discord.User) -> None:
+    def __init__(
+        self,
+        author: discord.Member | discord.User,
+        kinds: Sequence[str],
+    ) -> None:
         super().__init__(author)
+        self.kinds = kinds  # from :func:`offered_kinds`
         self.selected_kind: str | None = None
-        self.add_item(_RouteSelect(self.selected_kind))
+        self.add_item(_RouteSelect(self.selected_kind, kinds))
 
     def _rebuild_select(self) -> None:
         """Re-add the select so its ``default=`` tracks current state."""
@@ -237,7 +251,7 @@ class LoggingRoutesView(HubView):
                 "logging_routes.select"
             ):
                 self.remove_item(child)
-        self.add_item(_RouteSelect(self.selected_kind))
+        self.add_item(_RouteSelect(self.selected_kind, self.kinds))
 
     async def _require_route(
         self,
@@ -245,7 +259,7 @@ class LoggingRoutesView(HubView):
     ) -> str | None:
         if self.selected_kind is None:
             await interaction.response.send_message(
-                "Pick a route from the dropdown first.",
+                "Pick a log from the list first.",
                 ephemeral=True,
             )
             return None

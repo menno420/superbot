@@ -23,7 +23,11 @@ from core.runtime.ai.contracts import (
     AITask,
 )
 from core.runtime.ai.feature_flags import task_enabled
-from core.runtime.ai.gateway import AIGateway, get_default_gateway
+from core.runtime.ai.gateway import (
+    AIGateway,
+    _guild_ai_is_off,
+    get_default_gateway,
+)
 from core.runtime.ai.image_contracts import (
     MAX_PROMPT_CHARS,
     AdventureImageRequest,
@@ -67,7 +71,16 @@ __all__ = [
     "image_usage_report",
     "story_text_allowed",
     "task_enabled",
+    "would_answer",
 ]
+
+
+async def would_answer(task: AITask, guild_id: int) -> bool:
+    """Whether a request for this server would reach an AI at all.
+
+    For asking before somebody types or approves something. The gateway checks again.
+    """
+    return task_enabled(task) and not await _guild_ai_is_off(guild_id)
 
 
 async def execute_image(request: ImageRequest) -> ImageResult:

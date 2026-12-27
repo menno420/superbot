@@ -221,6 +221,8 @@ class CommandAccessContext:
     is_guild_operator: bool
     is_bot_owner: bool
     is_dm: bool
+    #: Set by ``services.command_reach``: a staff command, or an answer only the member sees.
+    reach: str | None = None
 
 
 @dataclass(frozen=True)
@@ -384,6 +386,19 @@ async def _decide(ctx: CommandAccessContext) -> CommandAccessDecision:
             feedback=None,
         )
 
+    # Staff work everywhere, also with commands off. A private answer spoils no channel,
+    # but an owner who turned every command off meant those too.
+    if ctx.reach == "staff" or (
+        ctx.reach == "private" and mode is AccessMode.SELECTED_CHANNELS
+    ):
+        return CommandAccessDecision(
+            allowed=True,
+            reason=DecisionReason.ALLOWED,
+            source=DecisionSource.DB_POLICY,
+            mode=mode,
+            feedback=None,
+        )
+
     if mode is AccessMode.DISABLED_EXCEPT_BOOTSTRAP:
         # Bootstrap commands by authorized operators were already
         # admitted at step 3.  Anything reaching here is either a
@@ -438,7 +453,11 @@ def _first_bootstrap_name(ctx: commands.Context) -> str | None:
     return canonical
 
 
-async def from_prefix_ctx(ctx: commands.Context) -> CommandAccessContext:
+async def from_prefix_ctx(
+    ctx: commands.Context,
+    *,
+    reach: str | None = None,
+) -> CommandAccessContext:
     """Build a :class:`CommandAccessContext` from a ``commands.Context``.
 
     Async because the bot-owner check is async — kept in the adapter
@@ -456,11 +475,14 @@ async def from_prefix_ctx(ctx: commands.Context) -> CommandAccessContext:
         is_guild_operator=bool(guild and _is_guild_operator(author, guild)),
         is_bot_owner=await _is_bot_owner_from_ctx(ctx),
         is_dm=guild is None,
+        reach=reach,
     )
 
 
 async def from_interaction(
     interaction: discord.Interaction,
+    *,
+    reach: str | None = None,
 ) -> CommandAccessContext:
     """Build a :class:`CommandAccessContext` from a ``discord.Interaction``.
 
@@ -500,6 +522,7 @@ async def from_interaction(
         is_guild_operator=is_operator,
         is_bot_owner=bot_owner,
         is_dm=guild is None,
+        reach=reach,
     )
 
 
@@ -508,6 +531,7 @@ async def from_message(
     command_name: str | None,
     *,
     bot: Any | None = None,
+    reach: str | None = None,
 ) -> CommandAccessContext:
     """Build a :class:`CommandAccessContext` from a raw ``discord.Message``.
 
@@ -538,6 +562,7 @@ async def from_message(
         is_guild_operator=bool(guild and _is_guild_operator(author, guild)),
         is_bot_owner=is_bot_owner,
         is_dm=guild is None,
+        reach=reach,
     )
 
 

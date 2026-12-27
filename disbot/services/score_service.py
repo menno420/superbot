@@ -125,6 +125,19 @@ async def ranking(
     return await db.ranking(guild_id, stat, detail, since(period), until(period))
 
 
+async def amounts(
+    guild_id: int,
+    stat: str,
+    user_ids: list[int],
+    since: date,
+    *,
+    detail: str | None = None,
+    conn: asyncpg.Connection | None = None,
+) -> dict[int, int]:
+    """``{user_id: amount}`` for these members, from a day on (UTC)."""
+    return await db.amounts(guild_id, stat, detail, user_ids, since, conn=conn)
+
+
 async def details(guild_id: int, stat: str) -> list[str]:
     """The details of a stat that somebody here has scored on."""
     return await db.details(guild_id, stat, _MAX_DETAILS)
@@ -188,6 +201,7 @@ __all__ = [
     "WEEK",
     "XP",
     "add",
+    "amounts",
     "details",
     "forget_old_days",
     "hidden_members",

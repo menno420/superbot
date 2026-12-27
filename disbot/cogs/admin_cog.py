@@ -472,15 +472,21 @@ class _AdminPanelView(HubView):
         super().__init__(ctx.author)
         self.ctx = ctx
         self.cog = cog
+        # These two act on the whole bot, so only its owner sees them.
+        self._bot_owner = is_platform_owner(ctx.author.id)
+        if not self._bot_owner:
+            self.remove_item(self.reload_btn)
+            self.remove_item(self.loglevel_btn)
 
     def build_embed(self) -> discord.Embed:
         loaded_count = len(self.cog.bot.extensions)
+        owner_tools = " · 🔄 Reload All · 📝 Log Level" if self._bot_owner else ""
         embed = discord.Embed(
             title="⚙️ Server & Admin",
             description=(
                 f"Loaded cogs: **{loaded_count}**\n\n"
                 "**Tools**\n"
-                "📊 Server Stats · 📋 Cog List · 🔄 Reload All · 📝 Log Level\n\n"
+                f"📊 Server Stats · 📋 Cog List{owner_tools}\n\n"
                 "**Configure & Operate**\n"
                 "🛠 Settings · 🧭 Server Management · 📐 Channels · 🤖 AI\n\n"
                 "**Diagnostics**\n"

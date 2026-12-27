@@ -9,7 +9,7 @@ import discord
 from core.runtime import usage
 from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
 from services import setup_access, setup_channel, setup_session
-from services.setup_capabilities import Action, assess
+from services.setup_capabilities import Action, assess, can_clean_up_anywhere
 from services.setup_permission_guide import PERMISSIONS
 from services.setup_review import DEFAULTS, FEATURES, Review, review
 from views.base import BaseView
@@ -26,6 +26,10 @@ _UNAVAILABLE = (
 _READ_ONLY = (
     "Read-only review. Only the owner or a delegated setup admin can save changes."
 )
+
+
+def _never_finished(session: SetupSession | None) -> bool:
+    return session is None or session.setup_status != "complete"
 
 
 async def open_access(interaction: discord.Interaction, bot: Any) -> None:
@@ -117,17 +121,28 @@ class AccessView(BaseView):
         self.report = report
         self.guide = guide
         self.writable = setup_access.can_apply_setup(member, session)
+        self.first_setup = _never_finished(session)
         self.add_item(_Choice(selected, guide is not None))
         if guide is not None:
             self.add_item(_Button("Back", "home", 1))
         else:
             self.add_item(_Button("Use as is", "close", 1))
             self.add_item(_Button("Review permissions", "guide", 1))
-            self.add_item(_Button("Check again", "refresh", 1))
+            self.add_item(_Button("Recheck access", "refresh", 1))
+            self.add_item(_Button("Check my setup", "health", 3))
             if self.writable:
-                self.add_item(_Button("Set up privately", "continue", 2, primary=True))
-                self.add_item(_Button("Use existing only", "manual", 2))
-                self.add_item(_Button("All steps", "all", 2))
+                # The default ticks open one question. A server that never
+                # finished setup needs all of them, so those come first there.
+                first = self.first_setup
+                buttons = [
+                    _Button("Set up privately", "continue", 2, primary=not first),
+                    _Button("Use existing only", "manual", 2),
+                ]
+                buttons.insert(
+                    0 if first else 2, _Button("All steps", "all", 2, primary=first)
+                )
+                for button in buttons:
+                    self.add_item(button)
                 if session and session.essential_step is not None:
                     self.add_item(_Button("Resume setup", "resume", 3))
                 if "workspace" in selected and (
@@ -158,6 +173,16 @@ class AccessView(BaseView):
             if self.writable
             else _READ_ONLY
         )
+        if self.first_setup and self.writable:
+            starter = (
+                "Start by choosing what kind of server you run. Spam cleanup only "
+                "works where SuperBot can manage messages."
+                if can_clean_up_anywhere(self.member.guild)
+                else "You can continue without starter sets or spam cleanup. To include "
+                "them, allow Manage Messages for SuperBot in a text channel it can "
+                "read and write in, then press **Recheck access**."
+            )
+            note = f"New here? **All steps** walks through the available sections. {starter}\n{note}"
         if "workspace" in self.selected and self.writable:
             note += " The separate workspace button posts setup for the owner, admins and delegates."
         if any(
@@ -206,6 +231,12 @@ class AccessView(BaseView):
             if not setup_access.can_view_setup(member, session):
                 observation.outcome = "denied"
                 await safe_followup(interaction, _DENIED, ephemeral=True)
+                return
+            if action == "health":
+                from views.setup.server_check import send_server_check
+
+                if not await send_server_check(interaction):
+                    observation.outcome = "denied"
                 return
             if action in ("close", "cancel"):
                 await interaction.edit_original_response(
@@ -308,6 +339,7 @@ class AccessView(BaseView):
                 frozenset() if action == "all" else self.selected,
                 manual=action == "manual",
                 resume=None,
+                first_setup=action == "continue" and _never_finished(session),
             )
         if flow.done:
             observation.outcome = "blocked"

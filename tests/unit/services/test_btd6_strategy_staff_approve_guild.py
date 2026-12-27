@@ -92,7 +92,8 @@ async def test_staff_approve_guild_writes_state_and_audit(monkeypatch):
     # Audit row recorded with the staff actor.
     assert audit_calls[0]["actor_kind"] == "staff"
     assert audit_calls[0]["actor_id"] == 42
-    assert audit_calls[0]["action"] == "staff_approved_guild"
+    # Must be a name the CHECK on btd6_strategy_audit.action allows (migration 041).
+    assert audit_calls[0]["action"] == "staff_approved"
 
 
 async def test_staff_approve_guild_admin_is_also_staff(monkeypatch):
