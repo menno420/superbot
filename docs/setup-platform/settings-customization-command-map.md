@@ -284,7 +284,7 @@ through `moderation_service` (no parallel audit path).
    `cross_channel_spam_enabled`, `duplicate_enabled`, `spam_count`,
    `spam_window_seconds`, `caps_percent`, `mentions_count`,
    `cross_channel_spam_count`, `duplicate_count`, `exempt_roles`,
-   `exempt_channels` (`disbot/cogs/automod/schemas.py`). All flags default OFF;
+   `exempt_channels`, `skip_staff` (`disbot/cogs/automod/schemas.py`). All flags default OFF;
    defaults + bounds are the single source of truth in
    `disbot/services/automod_config.py`. The cross-channel-spam and
    duplicate-content rules were added 2026-07-07 (owner-raised gap: the
@@ -294,7 +294,7 @@ through `moderation_service` (no parallel audit path).
     `AUTOMOD_CROSS_CHANNEL_SPAM_ENABLED`, `AUTOMOD_DUPLICATE_ENABLED`,
     `AUTOMOD_SPAM_COUNT`, `AUTOMOD_SPAM_WINDOW_SECONDS`, `AUTOMOD_CAPS_PERCENT`,
     `AUTOMOD_MENTIONS_COUNT`, `AUTOMOD_CROSS_CHANNEL_SPAM_COUNT`,
-    `AUTOMOD_DUPLICATE_COUNT`, `AUTOMOD_EXEMPT_ROLES`, `AUTOMOD_EXEMPT_CHANNELS`
+    `AUTOMOD_DUPLICATE_COUNT`, `AUTOMOD_EXEMPT_ROLES`, `AUTOMOD_EXEMPT_CHANNELS`, `AUTOMOD_SKIP_STAFF`
     (`disbot/utils/settings_keys/automod.py`). Stored as scalar guild settings —
     **no migration**.
 11. **existing_BindingSpec_entries**: none.
@@ -1063,13 +1063,13 @@ chokepoint); actions route through `moderation_service` (no parallel audit path)
 6. **help_menu_discoverable**: Yes.
 7. **dedicated_panel_command**: `none`.
 8. **help_menu_direct_navigation_hook**: `none`.
-9. **existing_SettingSpec_declarations**: `spam_window_seconds` — the
+9. **existing_SettingSpec_declarations**: `words_enabled` (blocked words on or off) and `spam_window_seconds` — the
     `!cleanuphistory` spam-duplicate detection window, a scalar with a
     `numeric_presets` config-input widget (completion-cert punch #4,
     `disbot/cogs/cleanup/schemas.py`; default 15s, bounds 1..300, capability
     `cleanup.policy.configure`). Governance still owns cleanup_policies; the
     deeper cleanup-level scalars stay roadmap work in S8 v2/v3.
-10. **existing_settings_keys**: `CLEANUP_SPAM_WINDOW_SECONDS`
+10. **existing_settings_keys**: `CLEANUP_SPAM_WINDOW_SECONDS`, `CLEANUP_WORDS_ENABLED`
     (`disbot/utils/settings_keys/cleanup.py`) — a scalar guild setting, **no
     migration**. The legacy `CLEANUP_WHITELIST_CHANNELS` env list was removed
     (channel exemption is now a per-channel cleanup policy set to `Off`); only
