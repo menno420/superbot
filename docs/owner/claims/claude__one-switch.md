@@ -1,1 +1,0 @@
-- `claude/one-switch` · **website plan step 6: one switch per feature** — one list on the server page, On / Off / On but not finished, one place in the bot that decides and saves it · `dashboard/app.py` `dashboard/plain.py` `dashboard/templates/admin_guild.html` `disbot/control_api.py` `disbot/services/feature_switch.py` · 2026-12-27 · PR open

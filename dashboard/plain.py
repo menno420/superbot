@@ -11,6 +11,7 @@ A setting without plain words still shows, with the bot's own name and hint.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -18,9 +19,14 @@ PLAIN_FILE = Path(__file__).resolve().parent / "data" / "plain_settings.json"
 PLAIN: dict[str, Any] = json.loads(PLAIN_FILE.read_text(encoding="utf-8"))
 
 #: Every feature's name, emoji, stage and search words, the same as in the bot.
-CARDS: dict[str, Any] = json.loads(
+_CARD_FILE = json.loads(
     (PLAIN_FILE.parent / "feature_cards.json").read_text(encoding="utf-8")
-)["cards"]
+)
+CARDS: dict[str, Any] = _CARD_FILE["cards"]
+SECTIONS: dict[str, Any] = _CARD_FILE["sections"]
+
+#: Tools for the people who build the bot, not a choice for a server.
+_BOT_MAINTENANCE = frozenset({"diagnostic", "ux_lab"})
 
 #: What a server owner looks for first; everything else follows by name.
 _FIRST = ("welcome", "moderation", "automod", "security", "logging", "xp", "role", "ai")
@@ -168,7 +174,6 @@ def setting_groups(current: dict[str, Any]) -> list[dict[str, Any]]:
         # In the order the plain words tell it: the main switch, then the rest.
         order = {name: n for n, name in enumerate(plain.get("settings", {}))}
         rows.sort(key=lambda r: order.get(r["name"], len(order)))
-        main = next((r for r in rows if r["name"] in ("enabled", "ai_enabled")), None)
         groups.append(
             {
                 "key": key,
@@ -176,7 +181,6 @@ def setting_groups(current: dict[str, Any]) -> list[dict[str, Any]]:
                 "words": f"{plain.get('words', '')} {card.get('words', '')}".strip(),
                 "trial": on_trial(key),
                 "rows": rows,
-                "on": bool(main["value"]) if main else None,
             },
         )
     rank = {key: n for n, key in enumerate(_FIRST)}
@@ -196,8 +200,16 @@ def popular(groups: list[dict[str, Any]]) -> list[dict[str, Any]]:
     ]
 
 
-def attention(current: dict[str, Any]) -> list[dict[str, str]]:
-    """What is switched on but can not work, or can not be read. One line each."""
+def attention(
+    current: dict[str, Any],
+    *,
+    all_of_it: bool = False,
+) -> list[dict[str, str]]:
+    """What is switched on but can not work, or can not be read. One line each.
+
+    ``all_of_it`` also names a feature nobody has touched yet: next to its own switch
+    that is the truth, in a list of things to do it is noise.
+    """
     settings = current.get("settings") or {}
     value = {
         (key, item.get("name")): item.get("value")
@@ -211,6 +223,7 @@ def attention(current: dict[str, Any]) -> list[dict[str, str]]:
         for key, items in settings.items()
         for item in items
         if item.get("name") == "enabled" and item.get("provenance") == "default"
+        if not all_of_it
     }
 
     def on(key: str, *names: str) -> bool:
@@ -424,3 +437,99 @@ def setup_steps(groups: list[dict[str, Any]]) -> list[dict[str, Any]]:
             },
         )
     return steps
+
+
+def _what_is_missing(text: str) -> str:
+    """The line of :func:`attention` without "X is on, but", which the row says itself."""
+    short = re.sub(r"^[^.:]*? (?:is|are) on, but ", "", text)
+    if short.startswith("has "):
+        short = f"it {short}"
+    return short[0].upper() + short[1:]
+
+
+def features(
+    catalogue: list[dict[str, Any]],
+    current: dict[str, Any],
+    groups: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Every feature once, by section: its one switch, what is missing, its settings.
+
+    The bot says which setting is a feature's switch (``switches``). Without one, its
+    commands are what goes on and off.
+    """
+    routing = current.get("routing") or {}
+    off = dict(routing.get("off") or {})
+    fixed, menus, runs = (
+        set(routing.get(k) or ())
+        for k in ("always_on", "groups", "runs_without_commands")
+    )
+    switches = dict(routing.get("switches") or {})
+    by_key = {g["key"]: g for g in groups}
+    missing = {}
+    for item in attention(current, all_of_it=True):
+        missing.setdefault(
+            item["id"].split("-")[0],
+            {"id": item["id"], "text": _what_is_missing(item["text"])},
+        )
+    known = {
+        e["key"]: e
+        for e in catalogue
+        if e.get("visibility_mode", "normal") != "internal"
+        and e["key"] not in fixed | _BOT_MAINTENANCE
+    }
+
+    def name_of(key: str) -> str:
+        entry = known.get(key, {})
+        return feature_name(key) or entry.get("display_name") or key.replace("_", " ")
+
+    found = []
+    for key in [*known, *(k for k in by_key if k not in known)]:
+        group = by_key.get(key, {})
+        rows = list(group.get("rows", []))
+        own = next((r for r in rows if r["name"] == switches.get(key)), None)
+        by = off.get(key)  # the feature whose choice keeps the commands of this one off
+        works = by is None or (own is not None and key in runs)
+        on = works and (own is None or bool(own["value"]))
+        fix = missing.get(key) if on else None
+        if on and by is not None:
+            fix = {"id": "", "text": "It works, but its commands are off."}
+        note = ""
+        if by is not None and by != key and not on:
+            note = f"Off because {name_of(by)} is off."
+        elif key == "cleanup" and by is not None:
+            note = "Words on the blocked list are still removed."
+        found.append(
+            {
+                "key": key,
+                "name": name_of(key),
+                "emoji": CARDS.get(key, {}).get("emoji")
+                or known.get(key, {}).get("emoji")
+                or "",
+                "section": CARDS.get(key, {}).get("section") or "server",
+                "words": f"{group.get('words', '')} {CARDS.get(key, {}).get('words', '')}",
+                "trial": on_trial(key),
+                "is_menu": key in menus,
+                # Nothing to switch here: it always works, or has no commands of its own.
+                "switch": own is not None or key in known,
+                "switch_id": own["id"] if own else f"feature-{key}",
+                "on": on,
+                # Only a menu's choice can be overruled for one feature.
+                "locked": by is not None and by not in menus | {key},
+                "fix": fix,
+                "note": note,
+                "rows": [r for r in rows if r is not own],
+            },
+        )
+    rank = {key: n for n, key in enumerate(_FIRST)}
+    found.sort(
+        key=lambda f: (
+            not f["is_menu"],
+            rank.get(f["key"], len(rank)),
+            f["name"].lower(),
+        ),
+    )
+    sections = [
+        {**about, "key": key, "features": [f for f in found if f["section"] == key]}
+        for key, about in SECTIONS.items()
+    ]
+    return [s for s in sections if s["features"]]
