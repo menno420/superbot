@@ -55,7 +55,7 @@ def test_admin_tier_sees_all_hubs():
     # Platform / Server Management are now Server & Admin children, not hubs.
     for label in (
         "Games",
-        "BTD6",
+        "Bloons TD 6",
         "Economy",
         "Moderation",
         "Community",

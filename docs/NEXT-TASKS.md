@@ -15,6 +15,8 @@ Check wallet and inventory disclosures across games, expired panels, mobile layo
 
 **Owner direction · 26 December.** [SuperBot Awareness](planning/superbot-awareness-2026-12-26.md) starts with command guidance and safe channel links, then setup. Limit optional external setup advice to previewed public structure and selected names. Exclude private areas.
 
+**Proposed next, after his yes · 26 December.** The [plan for the website, feature stages and AI help](planning/website-stages-ai-help-plan-2026-12-26.md) (Q-0286), 13 steps that each go live alone. Its steps 1 and 2 are the setup and command advice of Awareness, so they come first; feature cards and the changelog follow. Steps 5 and later mix with the list below.
+
 **Direction (owner, 2026-12-24).** The bot is first for his own servers. It is used in about 5 servers now and he
 expects slow growth, "not beyond 10-20. so plan around that for now". So a new server and an ordinary member come
 early, and work for hundreds of servers is not on the list. The work is a careful mix: test what exists, finish

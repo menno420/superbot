@@ -29,6 +29,9 @@ POST_AFTER_HOUR = 17
 #: Older news is not posted any more: after a break nobody wants it all at once.
 _DAYS = 3
 _MOST = 8
+#: Characters of one item: short in a channel, all of it on a page of one's own.
+_IN_A_POST = 400
+ON_A_PAGE = 930
 _KINDS = {"feature": "🆕", "improvement": "✨", "fix": "🔧"}
 
 
@@ -107,15 +110,26 @@ def when(day: str) -> str:
     return f"{parsed.day} {parsed:%B}"
 
 
-def news_embed(items: Sequence[News], *, title: str) -> discord.Embed:
+def short(text: str, limit: int) -> str:
+    return text if len(text) <= limit else text[: limit - 1].rsplit(" ", 1)[0] + "…"
+
+
+def about(item: News) -> str:
+    """``Duels, Levels``: the features it is about, by the names people know."""
+    from utils.feature_cards import cards
+
+    known = cards()
+    return ", ".join(known[key].name for key in item.features if key in known)
+
+
+def news_embed(
+    items: Sequence[News], *, title: str, limit: int = _IN_A_POST
+) -> discord.Embed:
     embed = discord.Embed(title=title, color=discord.Color.blurple())
     for item in items:
-        words = item.summary
-        if len(words) > 400:
-            words = words[:400].rsplit(" ", 1)[0] + "…"
         embed.add_field(
             name=f"{_KINDS.get(item.kind, '🆕')} {item.title}"[:256],
-            value=words or "…",
+            value=short(item.text, limit) or "…",
             inline=False,
         )
     return embed
@@ -127,7 +141,8 @@ def post_embed(items: Sequence[News]) -> discord.Embed:
     embed = news_embed(shown, title=f"New in SuperBot · {when(items[0].date)}")
     more = len(items) - len(shown)
     embed.set_footer(
-        text=(f"And {more} more. " if more else "") + "/whatsnew shows older news."
+        text=(f"And {more} more. " if more else "")
+        + "/whatsnew shows everything, older news too."
     )
     return embed
 
@@ -195,14 +210,17 @@ async def send_due(bot: Any, now: datetime | None = None) -> int:
 __all__ = [
     "EVERYONE",
     "OFF",
+    "ON_A_PAGE",
     "POST_AFTER_HOUR",
     "STAFF",
     "Choice",
+    "about",
     "choice",
     "news_embed",
     "post_embed",
     "problem",
     "save",
     "send_due",
+    "short",
     "when",
 ]

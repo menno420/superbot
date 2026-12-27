@@ -224,7 +224,16 @@ SITE_META_BUILD_FIELDS: tuple[str, ...] = (
     "subject",
 )
 SITE_COUNTS_FIELDS: tuple[str, ...] = ("commands", "features", "games")
-SITE_CHANGELOG_FIELDS: tuple[str, ...] = ("date", "kind", "summary", "title")
+SITE_CHANGELOG_FIELDS: tuple[str, ...] = (
+    "audience",
+    "date",
+    "features",
+    "kind",
+    "points",
+    "summary",
+    "title",
+    "where",
+)
 # Public catalogue record contract: the entry-sourced fields the projector keeps
 # (:data:`SITE_CATALOGUE_ENTRY_FIELDS`, used by :func:`_site_catalogue` below) plus the
 # two derived output fields the projector always adds (``badges``, ``is_game``).
@@ -235,6 +244,12 @@ SITE_CATALOGUE_ENTRY_FIELDS: tuple[str, ...] = (
     "emoji",
     "category",
     "tags",
+    # From the feature's card (``feature_cards.json``).
+    "section",
+    "stage",
+    "why_trial",
+    "words",
+    "parts",
 )
 SITE_CATALOGUE_FIELDS: tuple[str, ...] = SITE_CATALOGUE_ENTRY_FIELDS + (
     "badges",
@@ -541,6 +556,57 @@ def parse_catalogue(source: str) -> list[dict]:
     return entries
 
 
+#: What a visitor may know about a stage. "Waiting for the owner's signature" and
+#: "being built" stay inside.
+_PUBLIC_STAGES: frozenset[str] = frozenset({"ready", "trial"})
+
+
+def load_feature_cards(repo_root: Path) -> dict:
+    """The feature cards the bot reads too, or ``{}`` where there are none."""
+    path = repo_root / "disbot" / "data" / "json" / "feature_cards.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def add_cards(catalogue: list[dict], cards: dict[str, dict]) -> list[dict]:
+    """Give each feature the name, section, stage and text of its card."""
+    out = []
+    for entry in catalogue:
+        card = cards.get(entry["key"])
+        if card is not None:
+            entry = {
+                **entry,
+                "display_name": card["name"],
+                "emoji": card["emoji"],
+                "description": card["text"],
+                "section": card["section"],
+                "stage": card["stage"] or "",
+                "why_trial": card.get("why_trial", ""),
+                "words": card["words"],
+                "parts": card.get("parts", []),
+            }
+        out.append(entry)
+    out.sort(
+        key=lambda e: (
+            e.get("section") or e.get("category") or "",
+            e.get("display_name") or e["key"],
+        ),
+    )
+    return out
+
+
+def panel_cards(repo_root: Path) -> dict:
+    """What the control panel needs of the cards, in a file of its own."""
+    loaded = load_feature_cards(repo_root)
+    keep = ("name", "emoji", "section", "stage", "words")
+    return {
+        "_about": "Made by scripts/export_dashboard_data.py from feature_cards.json.",
+        "cards": {
+            key: {field: card[field] for field in keep}
+            for key, card in loaded.get("cards", {}).items()
+        },
+    }
+
+
 def parse_ideas(ideas_dir: Path) -> list[dict]:
     """Parse ``docs/ideas/*.md`` into title/status/date/summary records."""
     ideas: list[dict] = []
@@ -777,7 +843,8 @@ def parse_bot_changelog(text: str) -> list[dict]:
                 "date": date,
                 "title": _strip_md(title),
                 "kind": kind if kind in _VALID_CHANGELOG_KINDS else "",
-                "summary": _truncate(_changelog_summary(lines, index), 900),
+                **_changelog_label(lines, index),
+                **_changelog_body(lines, index),
             },
         )
     entries.sort(key=lambda e: e["date"], reverse=True)
@@ -787,46 +854,68 @@ def parse_bot_changelog(text: str) -> list[dict]:
 #: Read by the bot itself (``utils/whats_new.py``).
 NEWS_OUTPUT = REPO_ROOT / "disbot" / "data" / "json" / "whats_new.json"
 
+#: Read by the control panel (``dashboard/plain.py``), which never imports the bot.
+PANEL_CARDS_OUTPUT = REPO_ROOT / "dashboard" / "data" / "feature_cards.json"
+
 
 def parse_bot_news(text: str) -> list[dict]:
-    """The changelog for the bot itself, with who each entry is for.
+    """The changelog for the bot itself. Read by ``disbot/utils/whats_new.py``.
 
-    ``> For everyone`` directly under a heading marks what every member can use.
-    Without it an entry is for staff, so nothing technical reaches members by
-    accident. Read by ``disbot/utils/whats_new.py``.
+    News for everyone that is only about the website stays there: in Discord there is
+    nothing to do with it.
     """
-    everyone: set[tuple[str, str]] = set()
-    lines = text.splitlines()
-    for index, line in enumerate(lines):
-        head = _CHANGELOG_HEAD_RE.match(line)
-        below = next((ln for ln in lines[index + 1 : index + 4] if ln.strip()), "")
-        if head and below.strip().lower() == "> for everyone":
-            title = _CHANGELOG_KIND_RE.sub("", head.group(2)).strip()
-            everyone.add((head.group(1), _strip_md(title)))
     return [
-        {
-            **entry,
-            "audience": (
-                "everyone" if (entry["date"], entry["title"]) in everyone else "staff"
-            ),
-        }
-        for entry in parse_bot_changelog(text)[:60]
-    ]
+        entry
+        for entry in parse_bot_changelog(text)
+        if entry["audience"] == "staff" or entry["where"] != ["website"]
+    ][:60]
 
 
-def _changelog_summary(lines: list[str], start: int) -> str:
-    """Return the first body paragraph beneath a changelog heading."""
-    paragraph: list[str] = []
-    for line in lines[start + 1 : start + 30]:
+_WHERE = ("bot", "website")
+
+
+def _changelog_label(lines: list[str], start: int) -> dict:
+    """Who an entry is for, where it is, and about which features.
+
+    ``> For everyone · bot, website · quiz`` under the heading. Without a mark for
+    everyone an entry is for staff, so nothing technical reaches members by accident.
+    """
+    below = next((ln for ln in lines[start + 1 : start + 4] if ln.strip()), "").strip()
+    who, *rest = (
+        [part.strip() for part in below[1:].split("·")]
+        if below.lower().startswith("> for ")
+        else [""]
+    )
+    where, features = (
+        [word.strip() for word in part.split(",") if word.strip()]
+        for part in (*rest, "", "")[:2]
+    )
+    return {
+        "audience": "everyone" if who.lower() == "for everyone" else "staff",
+        "where": [place for place in _WHERE if place in where],
+        "features": features,
+    }
+
+
+def _changelog_body(lines: list[str], start: int) -> dict:
+    """The first paragraph as ``summary``, and all that follows as ``points``."""
+    blocks: list[str] = []
+    fresh = True
+    for line in lines[start + 1 :]:
         if line.startswith("## "):
             break
         stripped = line.strip()
-        if not stripped or stripped[0] in "#>-*":
-            if paragraph:
-                break
+        if not stripped or stripped[0] in "#>" or set(stripped) == {"-"}:
+            fresh = True
             continue
-        paragraph.append(stripped)
-    return _strip_md(" ".join(paragraph))
+        bullet = stripped.startswith(("- ", "* "))
+        if fresh or bullet:
+            blocks.append(stripped[2:] if bullet else stripped)
+        else:
+            blocks[-1] += f" {stripped}"
+        fresh = False
+    summary, *points = [_strip_md(block) for block in blocks] or [""]
+    return {"summary": summary, "points": points}
 
 
 def _git_meta(repo_root: Path) -> dict[str, str]:
@@ -883,6 +972,7 @@ def build_data(repo_root: Path = REPO_ROOT) -> dict:
         if registry.exists()
         else []
     )
+    catalogue = add_cards(catalogue, load_feature_cards(repo_root).get("cards", {}))
     ideas = parse_ideas(ideas_dir) if ideas_dir.is_dir() else []
     bugs = parse_bugs(bug_book.read_text(encoding="utf-8")) if bug_book.exists() else []
     reviews = (
@@ -1035,6 +1125,12 @@ def _site_catalogue(catalogue: list[dict]) -> list[dict]:
     out: list[dict] = []
     for entry in catalogue:
         projected = {f: entry.get(f) for f in SITE_CATALOGUE_ENTRY_FIELDS if f in entry}
+        if projected.get("stage", "") not in _PUBLIC_STAGES:
+            projected["stage"] = ""
+        if "parts" in projected:
+            projected["parts"] = [
+                part for part in projected["parts"] if part["stage"] in _PUBLIC_STAGES
+            ]
         category = entry.get("category")
         projected["badges"] = [category] if category else []
         key = entry.get("key")
@@ -1493,7 +1589,10 @@ def build_console_subset(data: dict) -> dict:
             "open_count": len(all_open),
             "open": open_bugs,
         },
-        "bot_changelog": data.get("bot_changelog", []),
+        "bot_changelog": [
+            {field: entry[field] for field in ("date", "kind", "summary", "title")}
+            for entry in data.get("bot_changelog", [])
+        ],
         # The declared "Model & spend telemetry" lane's feed (kit-lab plan §7.3):
         # already field-whitelisted by parse_telemetry — repo-development metadata
         # only, never per-guild/user values.
@@ -1600,6 +1699,7 @@ def main(argv: list[str] | None = None) -> int:
         # Only on a normal run: tests send every output somewhere else.
         text = (REPO_ROOT / "docs" / "bot-changelog.md").read_text(encoding="utf-8")
         news = {"news": parse_bot_news(text)}
+        _write_json(PANEL_CARDS_OUTPUT, panel_cards(REPO_ROOT))
         rel = _write_json(NEWS_OUTPUT, news)
         print(f"wrote {rel} — news for the bot ({len(news['news'])})")
     return 0

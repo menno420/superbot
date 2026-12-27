@@ -24,9 +24,10 @@ import pytest
 from core.runtime.subsystem_schema import (
     BindingKind,
     BindingSpec,
+    SettingSpec,
     SubsystemSchema,
 )
-from services.guild_snapshot import CategoryMeta, ChannelMeta, GuildSnapshot
+from services.guild_snapshot import ChannelMeta, GuildSnapshot
 from services.setup_plan import (
     DeterministicAdvisor,
     SetupPlanDraft,
@@ -49,20 +50,16 @@ def _channel(*, id, name, kind="text"):
         bot_can_view=True,
         bot_can_send=True,
         bot_can_embed=True,
+        private_log=True,
     )
 
 
-def _category(*, id, name):
-    return CategoryMeta(id=id, name=name, position=0, bot_can_manage=True)
-
-
-def _snapshot(*, channels=(), categories=()):
+def _snapshot(*, channels=()):
     return GuildSnapshot(
         guild_id=1,
         guild_name="Test",
         owner_id=99,
         channels=tuple(channels),
-        categories=tuple(categories),
     )
 
 
@@ -78,41 +75,28 @@ def _spec(name: str, kind: BindingKind) -> BindingSpec:
 
 @pytest.fixture
 def _full_schemas():
-    """A schema dict that satisfies every rule's (subsystem,
-    binding) so validation passes."""
+    """The slots the rules use. ``test_setup_name_rules`` has the real ones."""
     schemas = {
         "logging": SubsystemSchema(
             subsystem="logging",
             bindings=(
-                _spec("rules_channel", BindingKind.CHANNEL),
                 _spec("mod_channel", BindingKind.CHANNEL),
                 _spec("cleanup_channel", BindingKind.CHANNEL),
                 _spec("audit_channel", BindingKind.CHANNEL),
             ),
         ),
-        "onboarding": SubsystemSchema(
-            subsystem="onboarding",
-            bindings=(_spec("welcome_channel", BindingKind.CHANNEL),),
-        ),
-        "general": SubsystemSchema(
-            subsystem="general",
-            bindings=(_spec("main_channel", BindingKind.CHANNEL),),
-        ),
-        "commands": SubsystemSchema(
-            subsystem="commands",
-            bindings=(_spec("bot_channel", BindingKind.CHANNEL),),
-        ),
-        "counting": SubsystemSchema(
-            subsystem="counting",
-            bindings=(_spec("channel", BindingKind.CHANNEL),),
-        ),
-        "economy": SubsystemSchema(
-            subsystem="economy",
-            bindings=(_spec("announce_channel", BindingKind.CHANNEL),),
-        ),
-        "moderation": SubsystemSchema(
-            subsystem="moderation",
-            bindings=(_spec("staff_category", BindingKind.CATEGORY),),
+        "welcome": SubsystemSchema(
+            subsystem="welcome",
+            settings=(
+                SettingSpec(
+                    name="channel",
+                    value_type=str,
+                    default="",
+                    settings_key="welcome_channel",
+                    capability_required="welcome.settings.configure",
+                    input_hint="channel",
+                ),
+            ),
         ),
     }
     with patch(
@@ -202,24 +186,23 @@ async def test_exact_channel_match_is_high_confidence(_full_schemas):
 @pytest.mark.asyncio
 async def test_prefix_match_is_medium_confidence(_full_schemas):
     advisor = DeterministicAdvisor()
-    snap = _snapshot(channels=[_channel(id=100, name="general-chat")])
+    snap = _snapshot(channels=[_channel(id=100, name="welcome-hall")])
     draft = await advisor.suggest(snap)
     assert len(draft.recommendations) == 1
     rec = draft.recommendations[0]
-    # "general" is the first token, channel "general-chat" starts with it.
-    assert rec.subsystem == "general"
+    assert rec.subsystem == "welcome"
     assert rec.confidence == "medium"
 
 
 @pytest.mark.asyncio
 async def test_substring_match_is_low_confidence(_full_schemas):
     advisor = DeterministicAdvisor()
-    snap = _snapshot(channels=[_channel(id=100, name="public-shop-feed")])
+    snap = _snapshot(channels=[_channel(id=100, name="the-lobby-room")])
     draft = await advisor.suggest(snap)
     assert len(draft.recommendations) == 1
     rec = draft.recommendations[0]
-    # "shop" appears inside the name, not at start/end.
-    assert rec.subsystem == "economy"
+    # "lobby" appears inside the name, not at start/end.
+    assert rec.subsystem == "welcome"
     assert rec.confidence == "low"
 
 
@@ -228,9 +211,9 @@ async def test_recommendations_sorted_by_confidence_then_subsystem(_full_schemas
     advisor = DeterministicAdvisor()
     snap = _snapshot(
         channels=[
-            _channel(id=100, name="public-shop-feed"),  # economy, low
+            _channel(id=100, name="the-lobby-room"),  # welcome, low
             _channel(id=101, name="audit-log"),  # logging.audit_channel, high
-            _channel(id=102, name="bot-commands"),  # commands.bot_channel, high
+            _channel(id=102, name="mod-log"),  # logging.mod_channel, high
         ]
     )
     draft = await advisor.suggest(snap)
@@ -240,19 +223,6 @@ async def test_recommendations_sorted_by_confidence_then_subsystem(_full_schemas
     # within the same confidence, alphabetised by (subsystem, binding).
     high_subs = [r.subsystem for r in draft.recommendations if r.confidence == "high"]
     assert high_subs == sorted(high_subs)
-
-
-@pytest.mark.asyncio
-async def test_category_rule_emits_category_recommendation(_full_schemas):
-    advisor = DeterministicAdvisor()
-    snap = _snapshot(categories=[_category(id=200, name="Staff")])
-    draft = await advisor.suggest(snap)
-    assert len(draft.recommendations) == 1
-    rec = draft.recommendations[0]
-    assert rec.subsystem == "moderation"
-    assert rec.binding_name == "staff_category"
-    assert rec.target_kind == "category"
-    assert rec.target_id == 200
 
 
 @pytest.mark.asyncio
@@ -342,7 +312,7 @@ async def test_advisor_is_deterministic(_full_schemas):
     advisor = DeterministicAdvisor()
     snap = _snapshot(
         channels=[
-            _channel(id=100, name="bot-commands"),
+            _channel(id=100, name="welcome"),
             _channel(id=101, name="audit-log"),
             _channel(id=102, name="mod-log"),
         ]

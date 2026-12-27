@@ -141,7 +141,7 @@ async def test_handler_dispatches_refresh_action():
     await handle_ai_interaction(interaction, "refresh", None, "req-1")
     interaction.response.edit_message.assert_awaited_once()
     embed = interaction.response.edit_message.call_args.kwargs["embed"]
-    assert "AI Platform" in (embed.title or "")
+    assert "AI answers" in (embed.title or "")
 
 
 @pytest.mark.asyncio

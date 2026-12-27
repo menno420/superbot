@@ -17,6 +17,11 @@ from typing import Any
 PLAIN_FILE = Path(__file__).resolve().parent / "data" / "plain_settings.json"
 PLAIN: dict[str, Any] = json.loads(PLAIN_FILE.read_text(encoding="utf-8"))
 
+#: Every feature's name, emoji, stage and search words, the same as in the bot.
+CARDS: dict[str, Any] = json.loads(
+    (PLAIN_FILE.parent / "feature_cards.json").read_text(encoding="utf-8")
+)["cards"]
+
 #: What a server owner looks for first; everything else follows by name.
 _FIRST = ("welcome", "moderation", "automod", "security", "logging", "xp", "role", "ai")
 
@@ -36,8 +41,13 @@ _LONG_TEXT = ("_message", "_template", "instruction_profile")
 
 
 def feature_name(key: str) -> str:
-    """A feature's plain name without its emoji, or "" when it has no settings."""
-    return str(PLAIN.get(key, {}).get("title", "")).partition(" ")[2]
+    """What the feature is called, or "" for one without a card."""
+    return str(CARDS.get(key, {}).get("name", ""))
+
+
+def on_trial(key: str) -> bool:
+    """Whether the feature works but is not proven yet."""
+    return CARDS.get(key, {}).get("stage") == "trial"
 
 
 def limit(key: str, name: str) -> str:
@@ -128,7 +138,12 @@ def setting_groups(current: dict[str, Any]) -> list[dict[str, Any]]:
     groups = []
     for key, items in (current.get("settings") or {}).items():
         plain = PLAIN.get(key, {})
-        title = plain.get("title") or key.replace("_", " ").capitalize()
+        card = CARDS.get(key, {})
+        title = (
+            f"{card['emoji']} {card['name']}"
+            if card
+            else key.replace("_", " ").capitalize()
+        )
         rows = []
         for item in items:
             name = str(item.get("name") or "")
@@ -158,7 +173,8 @@ def setting_groups(current: dict[str, Any]) -> list[dict[str, Any]]:
             {
                 "key": key,
                 "title": title,
-                "words": plain.get("words", ""),
+                "words": f"{plain.get('words', '')} {card.get('words', '')}".strip(),
+                "trial": on_trial(key),
                 "rows": rows,
                 "on": bool(main["value"]) if main else None,
             },

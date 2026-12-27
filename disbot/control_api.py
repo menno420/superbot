@@ -1102,6 +1102,7 @@ async def _routing_places_handler(request: web.Request) -> web.Response:
 
     from services import ai_natural_language_policy, command_routing
     from services.channel_types import TYPES
+    from utils.feature_cards import feature_name
     from utils.guild_config_accessors import get_command_access_policy
     from utils.subsystem_registry import SUBSYSTEMS
 
@@ -1129,7 +1130,7 @@ async def _routing_places_handler(request: web.Request) -> web.Response:
             "features": [
                 {
                     "key": key,
-                    "name": meta["display_name"],
+                    "name": feature_name(key),
                     "emoji": meta.get("emoji") or "",
                     "group": meta.get("parent_hub"),
                     "needs": list(meta.get("dependencies") or ()),

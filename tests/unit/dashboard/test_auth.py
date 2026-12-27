@@ -31,7 +31,7 @@ def _configure(monkeypatch):
     monkeypatch.setenv("DISCORD_OAUTH_CLIENT_SECRET", "s3cret")
     monkeypatch.setenv(
         "DISCORD_OAUTH_REDIRECT_URI",
-        "https://superbot-dashboard.up.railway.app/auth/callback",
+        "https://superbot-panel-production.up.railway.app/auth/callback",
     )
 
 
@@ -123,3 +123,30 @@ def test_the_login_cookie_of_someone_with_many_servers_fits_in_a_browser():
     assert len(cookie) < 4000
     assert websession.decode(cookie) == session
     assert websession.decode(cookie[:-1] + "x") == {}
+
+
+@pytest.mark.parametrize(
+    ("address", "secure"),
+    [
+        ("https://superbot-panel-production.up.railway.app/auth/callback", True),
+        ("http://127.0.0.1:8000/auth/callback", False),
+        (None, False),
+    ],
+)
+def test_the_login_cookie_is_https_only_on_the_live_site(monkeypatch, address, secure):
+    """Over plain http a browser drops a secure cookie, so a local login keeps working."""
+    import websession
+
+    if address is None:
+        monkeypatch.delenv("DISCORD_OAUTH_REDIRECT_URI", raising=False)
+    else:
+        monkeypatch.setenv("DISCORD_OAUTH_REDIRECT_URI", address)
+
+    class Response:
+        def set_cookie(self, name, value, **options):
+            self.options = options
+
+    response = Response()
+    websession.write(response, {"user": {"id": "1"}})
+    assert response.options["secure"] is secure
+    assert response.options["httponly"] is True

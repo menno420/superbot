@@ -24,6 +24,15 @@ class News:
     kind: str  # feature, fix, improvement or ""
     summary: str
     everyone: bool
+    #: Paragraphs and points after the first one.
+    points: tuple[str, ...] = ()
+    #: Keys of the feature cards it is about.
+    features: tuple[str, ...] = ()
+
+    @property
+    def text(self) -> str:
+        """All of it, with the points on lines of their own."""
+        return "\n".join([self.summary, *(f"• {point}" for point in self.points)])
 
     @property
     def key(self) -> str:
@@ -41,6 +50,8 @@ def _load() -> tuple[News, ...]:
                 kind=str(entry.get("kind", "")),
                 summary=str(entry["summary"]),
                 everyone=entry.get("audience") == "everyone",
+                points=tuple(map(str, entry.get("points") or ())),
+                features=tuple(map(str, entry.get("features") or ())),
             )
             for entry in loaded["news"]
         )

@@ -154,6 +154,33 @@ def _private(
     return True
 
 
+def public_channel(guild: discord.Guild, channel: Any) -> bool:
+    """Prove that every member can see a channel. What can't be checked is not public.
+
+    A channel in a hidden category counts as hidden, also when it opens itself up.
+    """
+    try:
+        everyone = guild.default_role
+        if channel.guild.id != guild.id or channel.is_nsfw() is not False:
+            return False
+        if channel.category_id is not None:
+            category = channel.category
+            if (
+                category is None
+                or category.permissions_for(everyone).view_channel is not True
+            ):
+                return False
+        return channel.permissions_for(everyone).view_channel is True
+    except (
+        AttributeError,
+        TypeError,
+        ValueError,
+        LookupError,
+        discord.DiscordException,
+    ):
+        return False
+
+
 def can_clean_up_anywhere(guild: discord.Guild) -> bool:
     """Starter sets need one usable channel. This does not imply server-wide coverage."""
     return any(

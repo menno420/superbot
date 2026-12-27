@@ -1226,6 +1226,17 @@ def operations_from_recommendations(
                 ),
             )
             continue
+        if getattr(rec, "setting", False):
+            result.append(
+                SetupOperation(
+                    kind="set_setting",
+                    subsystem=rec.subsystem,
+                    setting_name=rec.binding_name,
+                    value=str(rec.target_id),
+                    metadata=metadata_from_recommendation(rec),
+                ),
+            )
+            continue
         kind = _TARGET_KIND_TO_OP_KIND.get(
             raw_kind,
             # Unknown target_kind → synthetic kind that the dispatcher

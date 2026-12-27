@@ -10,6 +10,7 @@ from collections.abc import Sequence
 
 import discord
 
+from services.setup_advisor_review import DraftReview
 from services.setup_change_text import ChangeText
 from utils.progress import count_bar
 from utils.ux_patterns.states import State
@@ -146,6 +147,43 @@ def check_embed(texts: Sequence[ChangeText]) -> discord.Embed:
     return embed
 
 
+def checked_embed(review: DraftReview, *, same: bool = True) -> discord.Embed:
+    """What the check of the prepared changes found.
+
+    ``same`` is false when the draft changed after the screen was opened.
+    """
+    fails, unknown = review.having("fails"), review.having("unknown")
+    if fails:
+        state, title = State.BLOCKED, "Not everything will work"
+    elif unknown:
+        state, title = State.UNKNOWN, "I could not check everything"
+    elif review.all_work:
+        state, title = State.WORKING, "This can work"
+    else:
+        state, title = State.OFF, "Nothing to check"
+    embed = discord.Embed(
+        title=state.says(title), description=review.summary, color=state.color
+    )
+    for name, found in (
+        (State.BLOCKED.says("Will not work"), fails),
+        (State.UNKNOWN.says("Not checked"), unknown),
+    ):
+        if found:
+            embed.add_field(
+                name=name,
+                value=clip([f"{check.title}: {check.why}" for check in found]),
+                inline=False,
+            )
+    if not same:
+        embed.add_field(
+            name="Your prepared changes are newer than this screen",
+            value="I checked the newest ones. Open **Check changes** again to see them.",
+            inline=False,
+        )
+    embed.set_footer(text="Only a check. Nothing was changed or sent anywhere.")
+    return embed
+
+
 def one_embed(text: ChangeText, number: int, total: int) -> discord.Embed:
     """One change with everything known about it."""
     embed = discord.Embed(
@@ -226,6 +264,7 @@ __all__ = [
     "NOTHING_YET",
     "busy_embed",
     "check_embed",
+    "checked_embed",
     "clip",
     "one_embed",
     "plural",

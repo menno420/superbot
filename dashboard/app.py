@@ -585,6 +585,7 @@ def _feature_switches(
             # The same words as above its settings, where it has any.
             "name": names[entry["key"]],
             "emoji": entry.get("emoji") or "",
+            "trial": plain.on_trial(entry["key"]),
             "on": entry["key"] not in off,
             "is_group": entry["key"] in groups,
             # Off through another feature. A menu's choice can be overruled for one
