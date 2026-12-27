@@ -127,6 +127,7 @@ async def test_defaults_guild_returns_populated_snapshot(monkeypatch):
     assert set(snap.projection.raw_scalars.keys()) == {
         "ai_memory_window_minutes",
         "ai_memory_channel_scan_enabled",
+        "ai_intelligence_ceiling",
         "ai_guild_instruction_profile",
     }
     assert snap.instruction.profile_id is None

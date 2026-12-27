@@ -168,7 +168,7 @@ async def test_registered_setup_dispatch_is_read_only(
     )
     content = json.dumps({"recommendations": [item, dict(item, channel="c2")]})
     response = SimpleNamespace(
-        choices=[SimpleNamespace(message=SimpleNamespace(content=content))]
+        choices=[SimpleNamespace(finish_reason="stop", message=SimpleNamespace(content=content))]
     )
     client = MagicMock()
     client.with_options.return_value = client

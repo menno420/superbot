@@ -2727,7 +2727,12 @@ _OPEN_SUPPORT_TICKET_SPEC = AIToolSpec(
 
 
 def _make_open_support_ticket(guild: Any, member: Any, channel: Any) -> ToolHandler:
+    # One registry per turn, shared by continuation hops and provider fallback.
+    # A publish may have been accepted even if its await is interrupted.
+    attempted = False
+
     async def handler(arguments: dict[str, Any]) -> dict[str, Any]:
+        nonlocal attempted
         subject = str(arguments.get("subject") or "").strip()
         if not subject:
             return {
@@ -2755,6 +2760,13 @@ def _make_open_support_ticket(guild: Any, member: Any, channel: Any) -> ToolHand
         # No ticket is created here — the write waits for the user's click.
         from core.events import bus
 
+        if attempted:
+            return {
+                "requested": False,
+                "reason": "already_attempted",
+                "note": "Check for the earlier confirmation. No ticket was opened by this tool.",
+            }
+        attempted = True
         try:
             await bus.emit(
                 "ticket.open_requested",

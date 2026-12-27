@@ -105,7 +105,7 @@ async def test_gateway_returns_typed_ai_response():
 
 
 @pytest.mark.asyncio
-async def test_gateway_degrades_on_provider_exception():
+async def test_gateway_degrades_on_provider_exception(caplog):
     provider = _FakeProvider(exc=RuntimeError("upstream rate limit"))
     gateway, collector = _gateway_with(provider)
 
@@ -115,7 +115,8 @@ async def test_gateway_degrades_on_provider_exception():
     )
 
     assert response.degraded is True
-    assert "rate limit" in (response.fallback_reason or "")
+    assert response.fallback_reason == "provider_error:RuntimeError"
+    assert "upstream rate limit" not in caplog.text
     snap = collector.snapshot()
     assert snap.failures_observed == 1
     assert snap.degraded is True
@@ -347,3 +348,27 @@ async def test_bad_json_does_not_trigger_fallback(monkeypatch):
     assert response.degraded is True
     assert "invalid_json" in (response.fallback_reason or "")
     assert backup.received_request is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("detail, reason", [
+    ("blocked", "model_policy"),
+    ("funding_unavailable", "funding_unavailable"),
+    ("funding_unresolved", "funding_unresolved"),
+])
+async def test_fallback_refusal_is_terminal(monkeypatch, detail, reason):
+    from core.runtime.ai.routing import ModelPolicyError
+
+    monkeypatch.setenv("AI_FALLBACK_PROVIDER", "backup")
+    primary = _FakeProvider(exc=ProviderUnavailableError("primary down"))
+    primary.name = "deterministic"
+    backup = _FakeProvider(exc=ModelPolicyError(detail))
+    backup.name = "backup"
+    gateway = AIGateway(
+        providers={"deterministic": primary, "backup": backup},
+        collector=DiagnosticsCollector(),
+    )
+    response = await gateway.execute(_make_request(mode=AIResponseMode.TEXT))
+    assert response.degraded
+    assert response.provider == "backup"
+    assert response.fallback_reason == reason

@@ -13,9 +13,11 @@ import base64
 import json
 import logging
 import os
+from types import SimpleNamespace
 from typing import Any
 
 from core.runtime import usage as meter
+from core.runtime.ai import funding
 from core.runtime.ai.contracts import (
     AIRequest,
     AIResponseMode,
@@ -31,7 +33,9 @@ from core.runtime.ai.providers.base import (
     cap_tool_result,
     record_tokens,
     token_count,
+    validate_arguments,
 )
+from core.runtime.ai.routing import OPENAI_TRANSPORTS, ModelPolicyError, retired
 
 logger = logging.getLogger("bot.runtime.ai.openai_provider")
 
@@ -81,7 +85,7 @@ class OpenAIProvider:
             raise ProviderUnavailableError(
                 "OPENAI_API_KEY is not set; cannot construct OpenAI client.",
             )
-        self._client = AsyncOpenAI(api_key=api_key)
+        self._client = AsyncOpenAI(api_key=api_key, max_retries=0)
         return self._client
 
     async def execute(
@@ -91,8 +95,15 @@ class OpenAIProvider:
         model: str,
         dispatch: ToolDispatch | None = None,
     ) -> str:
+        if retired(self.name, model):
+            raise ProviderUnavailableError("model_retired")
+        transport = OPENAI_TRANSPORTS.get(model)
+        if model.startswith("gpt-6") and transport is None:
+            raise ModelPolicyError("unverified_transport")
+        seen: set[str] = set()
         client = self._ensure_client()
-        if request.context.task == AITask.SETUP_SUGGEST:
+        billing = funding.TextBilling(request, self.name)
+        if billing.active or request.context.task == AITask.SETUP_SUGGEST:
             # One confirmation covers one attempt, including SDK-level retries.
             client = client.with_options(max_retries=0)
         messages: list[dict[str, Any]] = [
@@ -115,8 +126,11 @@ class OpenAIProvider:
         for hop in range(budget.max_hops + 1):
             allow_tools = tool_params is not None and state.may_offer_tools(hop)
             kwargs: dict[str, Any] = {"model": model, "messages": messages}
+            kwargs["store"] = False
+            if transport:
+                kwargs["reasoning_effort"] = transport.effort
             # Honour the request's output cap (the Anthropic adapter already
-            # does). The default model (gpt-4o-mini) takes ``max_tokens``; the
+            # does). The safety model (gpt-4o-mini) takes ``max_tokens``; the
             # gpt-5 models refuse that name.
             if request.max_output_tokens:
                 kwargs[_output_cap_name(model)] = request.max_output_tokens
@@ -132,12 +146,24 @@ class OpenAIProvider:
                 provider="openai",
                 model=model,
             ) as hop_usage:
-                response = await client.chat.completions.create(**kwargs)
+                if transport and transport.responses:
+                    raw = await billing.submit(
+                        hop, client.responses.create, _responses_args(kwargs)
+                    )
+                    response = _as_chat(raw)
+                else:
+                    response = await billing.submit(
+                        hop, client.chat.completions.create, kwargs
+                    )
                 usage = getattr(response, "usage", None)
                 # OpenAI counts the cached part inside ``prompt_tokens``.
                 cached = token_count(
                     getattr(usage, "prompt_tokens_details", None),
                     "cached_tokens",
+                )
+                written = token_count(
+                    getattr(usage, "prompt_tokens_details", None),
+                    "cache_write_tokens",
                 )
                 record_tokens(
                     request,
@@ -145,14 +171,43 @@ class OpenAIProvider:
                     observed=hop_usage,
                     reported=usage,
                     model=model,
-                    fresh=token_count(usage, "prompt_tokens") - cached,
+                    fresh=token_count(usage, "prompt_tokens") - cached - written,
                     cache_read=cached,
-                    cache_write=0,
+                    cache_write=written,
                     output=token_count(usage, "completion_tokens"),
                 )
             message = _message_of(response)
             tool_calls = getattr(message, "tool_calls", None) if message else None
 
+            if request.context.task in (
+                AITask.IMAGE_FIGHT_CHECK,
+                AITask.PORTRAIT_CHECK,
+            ):
+                choices = getattr(response, "choices", None)
+                if (
+                    not choices
+                    or len(choices) != 1
+                    or getattr(choices[0], "finish_reason", None) != "stop"
+                    or not funding.model_matches(
+                        model, getattr(response, "model", None)
+                    )
+                    or getattr(message, "function_call", None) is not None
+                    or getattr(message, "refusal", None)
+                    or tool_calls
+                ):
+                    raise ModelPolicyError(
+                        "openai: refused or ambiguous classifier turn"
+                    )
+            if not (transport and transport.responses):
+                if not message or len(response.choices) != 1:
+                    raise ModelPolicyError("openai: empty response or multiple choices")
+                expected = "tool_calls" if tool_calls else "stop"
+                finish = getattr(response.choices[0], "finish_reason", None)
+                if finish != expected and (transport or finish is not None):
+                    raise ModelPolicyError("openai: incomplete chat turn")
+            if tool_calls:
+                state.check_batch(hop, len(tool_calls))
+            parsed = _validate_turn(message, tool_calls, kwargs.get("tools", []), seen)
             if not allow_tools or not tool_calls:
                 text = _extract_response_text(response)
                 if text is None:
@@ -165,13 +220,18 @@ class OpenAIProvider:
             # turn, then append each tool result, then loop for the
             # follow-up completion. ``dispatch`` never raises — failures
             # come back as a JSON error string the model can react to.
-            messages.append(_assistant_tool_call_turn(message, tool_calls))
-            for call in tool_calls:
+            turn = _assistant_tool_call_turn(message, tool_calls)
+            if transport and transport.responses:
+                # Stateless tool continuations must preserve ordered reasoning and
+                # function items. Keep opaque state local to this request.
+                turn["response_items"] = raw.output
+            messages.append(turn)
+            for call, arguments in zip(tool_calls, parsed, strict=True):
                 state.record_call()
                 result = cap_tool_result(
                     await dispatch(  # type: ignore[misc]
                         _call_name(call),
-                        _call_arguments(call),
+                        arguments,
                     ),
                     budget.max_result_chars,
                 )
@@ -193,7 +253,9 @@ class OpenAIProvider:
 
 
 def _output_cap_name(model: str) -> str:
-    return "max_completion_tokens" if model.startswith("gpt-5") else "max_tokens"
+    if model.startswith(("gpt-5", "gpt-6")):
+        return "max_completion_tokens"
+    return "max_tokens"
 
 
 def _user_content(request: AIRequest) -> str | list[dict[str, Any]]:
@@ -287,14 +349,11 @@ def _call_name(call: Any) -> str:
     return getattr(getattr(call, "function", None), "name", "") or ""
 
 
-def _call_arguments(call: Any) -> dict[str, Any]:
-    """Parse a tool call's JSON arguments into a dict (never raises)."""
-    raw = getattr(getattr(call, "function", None), "arguments", "") or "{}"
-    try:
-        parsed = json.loads(raw)
-    except (json.JSONDecodeError, TypeError):
-        return {}
-    return parsed if isinstance(parsed, dict) else {}
+def _unique_arguments(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    values = dict(pairs)
+    if len(values) != len(pairs):
+        raise ValueError("duplicate key")
+    return values
 
 
 def _message_of(response: Any) -> Any:
@@ -314,3 +373,134 @@ def _extract_response_text(response: Any) -> str | None:
     if not content:
         return None
     return content
+
+
+def _input_items(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    items: list[dict[str, Any]] = []
+    for message in messages:
+        role = message["role"]
+        content = message["content"]
+        if "response_items" in message:
+            items.extend(message["response_items"])
+        elif role == "tool":
+            items.append(
+                {
+                    "type": "function_call_output",
+                    "call_id": message["tool_call_id"],
+                    "output": content,
+                },
+            )
+        elif role == "assistant":
+            if content:
+                items.append({"role": role, "content": content})
+            for call in message["tool_calls"]:
+                items.append(
+                    {
+                        "type": "function_call",
+                        "call_id": call["id"],
+                        **call["function"],
+                    },
+                )
+        elif isinstance(content, list):
+            parts = [
+                {"type": "input_image", **part["image_url"]}
+                if part["type"] == "image_url"
+                else {"type": "input_text", "text": part["text"]}
+                for part in content
+            ]
+            items.append({"role": role, "content": parts})
+        else:
+            items.append(message)
+    return items
+
+
+def _responses_args(chat: dict[str, Any]) -> dict[str, Any]:
+    args: dict[str, Any] = {
+        "model": chat["model"],
+        "store": False,
+        "input": _input_items(chat["messages"]),
+        "include": ["reasoning.encrypted_content"],
+        "reasoning": {"effort": chat["reasoning_effort"]},
+    }
+    if "max_completion_tokens" in chat:
+        args["max_output_tokens"] = chat["max_completion_tokens"]
+    if "response_format" in chat:
+        fmt = chat["response_format"]
+        args["text"] = {"format": {"type": fmt["type"], **fmt.get("json_schema", {})}}
+    if "tools" in chat:
+        args["tools"] = [
+            {"type": "function", **tool["function"], "strict": False}
+            for tool in chat["tools"]
+        ]
+        choice = chat["tool_choice"]
+        if isinstance(choice, dict):
+            choice = {"type": "function", **choice["function"]}
+        args["tool_choice"] = choice
+    return args
+
+
+def _as_chat(raw: Any) -> Any:
+    """Normalize one stateless hop. Keep the existing dispatch loop and meter."""
+    usage = getattr(raw, "usage", None)
+    normalized = None
+    if usage is not None:
+        normalized = SimpleNamespace(
+            prompt_tokens=usage.input_tokens,
+            prompt_tokens_details=getattr(usage, "input_tokens_details", None),
+            completion_tokens=usage.output_tokens,
+        )
+    calls = []
+    chunks = []
+    blocked = raw.status != "completed"
+    for item in raw.output:
+        if getattr(item, "status", None) not in {None, "completed"}:
+            blocked = True
+        if item.type == "function_call":
+            calls.append(SimpleNamespace(id=item.call_id, function=item))
+        elif item.type == "message":
+            for part in item.content:
+                if part.type == "output_text":
+                    chunks.append(part.text)
+                else:
+                    blocked = True
+        elif item.type != "reasoning":
+            blocked = True
+    message = SimpleNamespace(
+        content="".join(chunks),
+        tool_calls=calls,
+        refusal=blocked,
+    )
+    return SimpleNamespace(usage=normalized, choices=[SimpleNamespace(message=message)])
+
+
+def _validate_turn(
+    message: Any, calls: Any, tools: Any, seen: set[str]
+) -> list[dict[str, Any]]:
+    """Validate the entire batch before executing any calls."""
+    if message is None or getattr(message, "refusal", None):
+        raise ModelPolicyError("openai: refused or incomplete")
+    offered = {tool["function"]["name"]: tool["function"] for tool in tools}
+    parsed = []
+    for call in calls or ():
+        key = getattr(call, "id", None)
+        name = _call_name(call)
+        if (
+            getattr(call, "type", "function") != "function"
+            or not isinstance(name, str)
+            or name not in offered
+            or not isinstance(key, str)
+            or not key.strip()
+            or key in seen
+        ):
+            raise ModelPolicyError("openai: invalid tool call")
+        seen.add(key)
+        try:
+            raw = getattr(call.function, "arguments", None)
+            if not isinstance(raw, str):
+                raise ValueError("missing arguments")
+            args = json.loads(raw, object_pairs_hook=_unique_arguments)
+        except (ValueError, RecursionError):
+            raise ModelPolicyError("openai: malformed arguments") from None
+        validate_arguments(offered[name]["parameters"], args)
+        parsed.append(args)
+    return parsed

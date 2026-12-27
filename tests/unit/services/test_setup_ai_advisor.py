@@ -145,6 +145,9 @@ async def test_openai_advisor_handles_invalid_json():
     message.content = "not json at all {{"
     choice = MagicMock()
     choice.message = message
+    choice.finish_reason = "stop"
+    message.refusal = None
+    message.tool_calls = []
     response = MagicMock()
     response.choices = [choice]
 

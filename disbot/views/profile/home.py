@@ -6,6 +6,7 @@ import io
 
 import discord
 
+from core.runtime.ai.routing import intelligence_rollout
 from core.runtime.interaction_helpers import safe_defer, safe_edit
 from services import member_card_service, my_superbot
 from services.my_superbot import Collection, Home
@@ -141,6 +142,20 @@ class MyHomeView(PersonalPage):
             self.remove_item(self.collections)
         if not about.ready:
             self.remove_item(self.coins)
+
+        if (
+            not isinstance(author, discord.Member)
+            or intelligence_rollout(author.guild.id) != "active"
+        ):
+            self.remove_item(self.answer_level)
+
+    @discord.ui.button(label="AI answer level", row=1)
+    async def answer_level(
+        self, interaction: discord.Interaction, _: discord.ui.Button
+    ) -> None:
+        from views.profile.answer_level import show_answer_level
+
+        await show_answer_level(interaction, build_home, "My SuperBot")
 
     @discord.ui.button(label="My menu", style=discord.ButtonStyle.primary, row=1)
     async def menu(

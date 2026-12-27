@@ -33,8 +33,11 @@ from core.runtime.ai.providers.openai_provider import OpenAIProvider
 def _response(content: str | None) -> MagicMock:
     message = MagicMock()
     message.content = content
+    message.refusal = None
+    message.tool_calls = []
     choice = MagicMock()
     choice.message = message
+    choice.finish_reason = "stop"
     response = MagicMock()
     response.choices = [choice] if content is not None else []
     return response
@@ -139,3 +142,94 @@ async def test_provider_raises_on_empty_choices():
 
     with pytest.raises(RuntimeError, match="empty response"):
         await provider.execute(_make_request(), model="gpt-4o-mini")
+
+
+def test_retirement_exact_day_and_aliases():
+    from datetime import date
+    from core.runtime.ai.routing import retired
+
+    for name in ("gpt-4o-mini", "gpt-4o-mini-2024-07-18"):
+        assert not retired("openai", name, date(2027, 1, 13))
+        assert retired("openai", name, date(2027, 1, 14))
+    assert not retired("openai", "gpt-6-luna", date(2027, 1, 14))
+
+
+@pytest.mark.asyncio
+async def test_responses_round_trip_without_hosted_state():
+    from dataclasses import replace
+    from types import SimpleNamespace as NS
+    from core.runtime.ai.contracts import AIImage, AIToolSpec
+
+    client = MagicMock()
+    client.with_options.return_value = client
+    call = NS(type="function_call", call_id="abc", name="lookup", arguments='{"n":1}')
+    msg = NS(type="message", content=[NS(type="output_text", text='{"ok":true}')])
+    client.responses.create = AsyncMock(side_effect=[
+        NS(status="completed", output=[NS(type="reasoning", encrypted_content="opaque"), call]),
+        NS(status="completed", output=[msg]),
+    ])
+    schema = {"name": "reply", "schema": {"type": "object"}, "strict": True}
+    req = replace(
+        _make_request(response_schema=schema),
+        tools=(AIToolSpec(name="lookup", description="read", parameters={"type":"object"}),),
+        images=(AIImage(data=b"fake", label="map"),),
+        max_output_tokens=150,
+    )
+    dispatch = AsyncMock(return_value="found")
+    result = await OpenAIProvider(client=client).execute(
+        req, model="gpt-6.1-terra", dispatch=dispatch,
+    )
+    assert result == '{"ok":true}'
+    dispatch.assert_awaited_once_with("lookup", {"n": 1})
+    args = client.responses.create.await_args.kwargs
+    assert args["store"] is False
+    assert args["text"]["format"]["strict"]
+    assert args["input"][1]["content"][1]["type"] == "input_image"
+    assert args["input"][-1]["call_id"] == "abc"
+    assert args["input"][-3].encrypted_content == "opaque"
+    assert args["input"][-2] is call
+    assert args["include"] == ["reasoning.encrypted_content"]
+    assert args["input"][-1]["type"] == "function_call_output"
+    assert args["max_output_tokens"] == 150
+    assert args["reasoning"] == {"effort":"low"}
+
+
+@pytest.mark.parametrize("arguments", ["bad", "{}", '{"n":1}', '{"n":1,"n":2}'])
+def test_invalid_or_duplicate_batch_rejected(arguments):
+    from types import SimpleNamespace as NS
+    from core.runtime.ai.routing import ModelPolicyError
+    from core.runtime.ai.providers.openai_provider import _validate_turn
+
+    call = NS(id="same", function=NS(name="read", arguments=arguments))
+    tools = [{"function":{"name":"read","parameters":{"required":["n"]}}}]
+    with pytest.raises(ModelPolicyError):
+        _validate_turn(NS(), [call, call] if arguments == '{"n":1}' else [call], tools, set())
+
+
+
+@pytest.mark.asyncio
+async def test_luna_chat_disables_reasoning_and_storage():
+    client = MagicMock()
+    client.with_options.return_value = client
+    response = _response('{"ok":true}')
+    response.choices[0].message.refusal = None
+    response.choices[0].finish_reason = "stop"
+    response.choices[0].message.tool_calls = []
+    client.chat.completions.create = AsyncMock(return_value=response)
+    await OpenAIProvider(client=client).execute(_make_request(),model="gpt-6-luna")
+    sent = client.chat.completions.create.await_args.kwargs
+    assert sent["reasoning_effort"] == "none"
+    assert sent["store"] is False
+    assert sent["max_completion_tokens"] == 1500
+
+
+@pytest.mark.asyncio
+async def test_responses_refusal_and_incomplete_never_dispatch():
+    from types import SimpleNamespace as NS
+    from core.runtime.ai.routing import ModelPolicyError
+    client = MagicMock()
+    client.with_options.return_value = client
+    msg = NS(type="message",content=[NS(type="refusal")])
+    client.responses.create = AsyncMock(return_value=NS(status="completed",output=[msg]))
+    with pytest.raises(ModelPolicyError):
+        await OpenAIProvider(client=client).execute(_make_request(),model="gpt-6.2-sol")

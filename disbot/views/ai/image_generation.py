@@ -17,6 +17,10 @@ from services import ai_conversation_service, ai_gateway
 logger = logging.getLogger("bot.views.ai.image_generation")
 
 _STATUS_MESSAGES = {
+    "motion_unsupported": (
+        "I can make a still image here. For a video, animation or GIF, "
+        "try describing one frame instead. No image allowance was used."
+    ),
     "disabled": "Image generation is not enabled yet.",
     "guild_restricted": "Image generation is not available in this server.",
     "invalid_request": "This image request is not valid.",

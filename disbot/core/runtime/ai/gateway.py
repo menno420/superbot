@@ -34,7 +34,7 @@ from dataclasses import replace
 from typing import Any
 
 from core.runtime import usage
-from core.runtime.ai import image_fights, image_people, redaction
+from core.runtime.ai import funding, image_fights, image_people, redaction
 from core.runtime.ai.contracts import AIRequest, AIResponse, AIResponseMode, AITask
 from core.runtime.ai.diagnostics import DiagnosticsCollector, get_default_collector
 from core.runtime.ai.feature_flags import ai_tools_enabled, task_enabled
@@ -56,12 +56,38 @@ from core.runtime.ai.providers.base import ToolDispatch, ToolHandler
 from core.runtime.ai.providers.openai_moderation import (
     default_provider as default_moderator,
 )
-from core.runtime.ai.routing import RoutingTarget, default_model_for, resolve
+from core.runtime.ai.routing import (
+    ModelPolicyError,
+    RoutingTarget,
+    default_model_for,
+    intelligence_rollout,
+    resolve,
+    retired,
+    select_level,
+)
 from core.runtime.ai.safety import precheck
 from services import metrics
 from utils.db import ai as ai_db
 
+_FUNDING_STOPS = frozenset(
+    {
+        "funding_unconfigured",
+        "funding_unavailable",
+        "funding_unresolved",
+        "media_price_unverified",
+    }
+)
+_TERMINAL_STOPS = _FUNDING_STOPS | {"model_retired", "model_policy"}
+
 logger = logging.getLogger("bot.runtime.ai.gateway")
+
+
+def _classifier_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """A later field must never overwrite an earlier safety flag."""
+    data = dict(pairs)
+    if len(data) != len(pairs):
+        raise json.JSONDecodeError("duplicate classifier field", "", 0)
+    return data
 
 
 def _redact_payload(payload: dict[str, Any]) -> dict[str, Any]:
@@ -314,6 +340,15 @@ class AIGateway:
         scope = usage.child(ctx.guild_id, "member" if ctx.actor_id else "unknown")
         with usage.bind(scope), usage.observe("task", ctx.task.value) as observed:
             target = resolve(request.context.task)
+            rollout = (
+                intelligence_rollout(ctx.guild_id)
+                if ctx.actor_id
+                and request.workload != "dedicated"
+                and not request.images
+                and not provider_override
+                and not model_override
+                else "off"
+            )
             setup = ctx.task in (AITask.SETUP_SUGGEST, AITask.SETUP_EXPLAIN)
             if (
                 setup or provider_override is None
@@ -329,7 +364,7 @@ class AIGateway:
                     target,
                     request.context.guild_id,
                     request.context.task,
-                    require_enabled=setup,
+                    require_enabled=setup or rollout == "active",
                 )
                 if routed is None:
                     observed.outcome = "denied"
@@ -338,6 +373,51 @@ class AIGateway:
                         provider_name=target.provider,
                         reason=GUILD_AI_OFF,
                     )
+                if rollout != "off":
+                    from services.ai_intelligence import resolve_mode
+
+                    mode = await resolve_mode(
+                        ctx.guild_id, ctx.actor_id, request.level_override
+                    )
+                    decision = select_level(
+                        ctx.task,
+                        routed,
+                        request.workload,
+                        mode.level,
+                        mode.ceiling,
+                        pinned=routed is not target,
+                    )
+                    usage.record(
+                        "stage",
+                        f"ai.route.{rollout}.{decision.level}.{decision.reason}",
+                    )
+                    logger.info(
+                        "ai route rollout=%s task=%s level=%s reason=%s preference=%s candidate=%s effective=%s",
+                        rollout,
+                        ctx.task.value,
+                        decision.level,
+                        decision.reason,
+                        mode.reason,
+                        decision.target.model
+                        if decision.level != "default"
+                        else "unchanged",
+                        decision.target.model
+                        if rollout == "active" and decision.level != "default"
+                        else "standard",
+                    )
+                    if (
+                        rollout == "active"
+                        and decision.level != "default"
+                        and not funding.enabled()
+                    ):
+                        observed.outcome = "denied"
+                        return _degraded_response(
+                            request,
+                            provider_name=routed.provider,
+                            reason="funding_unconfigured",
+                        )
+                    if rollout == "active":
+                        routed = decision.target
                 target = routed
             # No setup route, including an override, may bypass the preview.
             # Consume only after all asynchronous routing/policy reads.
@@ -368,7 +448,7 @@ class AIGateway:
             )
             if result.degraded:
                 reason = result.fallback_reason or ""
-                if reason.startswith("feature_flag:"):
+                if reason.startswith("feature_flag:") or reason in _FUNDING_STOPS:
                     observed.outcome = "denied"
                 elif reason.startswith("timeout:"):
                     observed.outcome = "timeout"
@@ -464,8 +544,16 @@ class AIGateway:
         # a model-output problem, not an outage, so it is not retried.
         if (
             provider_override is None
-            and request.context.task != AITask.SETUP_SUGGEST
+            and not funding.enabled()
+            and intelligence_rollout(request.context.guild_id) != "active"
+            and request.context.task
+            not in (
+                AITask.SETUP_SUGGEST,
+                AITask.IMAGE_FIGHT_CHECK,
+                AITask.PORTRAIT_CHECK,
+            )
             and response.degraded
+            and response.fallback_reason not in _TERMINAL_STOPS
             and not (response.fallback_reason or "").startswith("invalid_json")
         ):
             fallback = self._resolve_fallback(target.provider, request.context.task)
@@ -484,7 +572,11 @@ class AIGateway:
                     timeout=timeout,
                     tool_handlers=tool_handlers,
                 )
-                if not fb_response.degraded:
+                # Preserve terminal decisions for callers considering a text-only retry.
+                if (
+                    not fb_response.degraded
+                    or fb_response.fallback_reason in _TERMINAL_STOPS
+                ):
                     return fb_response
         return response
 
@@ -527,6 +619,12 @@ class AIGateway:
         :class:`AIResponse`. Never raises — this is where the gateway's
         never-raise contract is enforced for a single provider call.
         """
+        if retired(provider.name, model):
+            return _degraded_response(
+                request,
+                provider_name=provider.name,
+                reason="model_retired",
+            )
         self._collector.record_request(provider_active=provider.name)
         dispatch: ToolDispatch | None = None
         if tool_handlers is not None and request.tools and ai_tools_enabled():
@@ -574,6 +672,19 @@ class AIGateway:
                 provider_name=provider.name,
                 reason=f"timeout:{timeout}s",
                 latency_ms=latency_ms,
+            )
+        except ModelPolicyError as exc:
+            # Expose only bounded reason codes, never arbitrary provider text.
+            outcome = str(exc) if str(exc) in _FUNDING_STOPS else "model_policy"
+            self._collector.record_failure(
+                provider_active=provider.name,
+                error_type="ModelPolicyError",
+                fallback_reason=outcome,
+            )
+            return _degraded_response(
+                request,
+                provider_name=provider.name,
+                reason=outcome,
             )
         except DeterministicFallbackError as exc:
             latency_ms = (time.perf_counter() - started) * 1000.0
@@ -640,13 +751,13 @@ class AIGateway:
             failure = (
                 "setup provider unavailable"
                 if setup
-                else f"{type(exc).__name__}: {exc}"
+                else f"provider_error:{type(exc).__name__}"
             )
             logger.error(
                 "AI provider %r raised on task %s",
                 provider.name,
                 request.context.task.value,
-                exc_info=not setup,
+                exc_info=False,  # SDK exceptions can echo prompts and request bodies.
             )
             self._collector.record_failure(
                 provider_active=provider.name,
@@ -676,7 +787,13 @@ class AIGateway:
         fallback_reason: str | None = None
         if request.mode is AIResponseMode.JSON:
             try:
-                parsed = json.loads(raw_text)
+                if request.context.task in (
+                    AITask.IMAGE_FIGHT_CHECK,
+                    AITask.PORTRAIT_CHECK,
+                ):
+                    parsed = json.loads(raw_text, object_pairs_hook=_classifier_object)
+                else:
+                    parsed = json.loads(raw_text)
             except json.JSONDecodeError as exc:
                 degraded = True
                 fallback_reason = f"invalid_json:{exc}"

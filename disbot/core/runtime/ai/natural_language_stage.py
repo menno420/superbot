@@ -36,6 +36,7 @@ import discord
 
 from core.runtime.ai.contracts import AIScope, AITask, PolicyDenialReason
 from core.runtime.ai.feature_facts import FeatureFactRequest, FeatureFactsResult
+from core.runtime.ai.routing import classify_workload, intelligence_rollout
 from core.runtime.message_pipeline import MessagePipelineContext, StageResult
 from core.runtime.permission_checks import member_has_admin_or_owner
 from services import (
@@ -344,6 +345,23 @@ class AINaturalLanguageStage:
         # question — never a noisy ``<@id>`` token. Memory still
         # records the raw form below.
         user_text = _strip_bot_mention(raw_text, bot_user_id=bot_user_id)
+
+        # Only the current author's explicit text mention can supply this hint.
+        # Never inspect history, replies or tool results for a level change.
+        level_override = None
+        if (
+            is_mention
+            and bot_user_id
+            and intelligence_rollout(guild_id) == "active"
+            and not getattr(message, "attachments", ())
+            and re.match(rf"^<@!?{bot_user_id}>\s+", raw_text)
+        ):
+            marker = re.fullmatch(
+                r"\[ai:(auto|low|medium|high)\]\s+(.+)", user_text, re.I | re.S
+            )
+            if marker:
+                level_override = marker[1].lower()
+                user_text = marker[2]
 
         # The message this one replies to. Restored into memory first when a
         # restart or a fixed answer left it out, so the order stays right.
@@ -795,6 +813,9 @@ class AINaturalLanguageStage:
                 user_id=user_id,
             )
 
+            # Assembly wraps member input in untrusted-text delimiters. Classify
+            # before that step so a factual question still starts with "What".
+            workload = classify_workload(user_text, routed.task)
             stack = await ai_instruction_service.assemble(
                 guild_id=guild_id,
                 user_message=user_text,
@@ -805,7 +826,9 @@ class AINaturalLanguageStage:
                 bot_knowledge_blocks=bot_knowledge_blocks,
                 replied_to=reply_target,
             )
-            correlation_id = uuid.uuid4().hex
+            correlation_id = uuid.uuid5(
+                uuid.NAMESPACE_URL, f"discord:message:{message.id}"
+            ).hex
             built = ai_context_service.build(
                 task=routed.task,
                 guild_id=guild_id,
@@ -835,22 +858,26 @@ class AINaturalLanguageStage:
                     stack,
                     built,
                     ctx,
+                    level_override=level_override,
+                    workload=workload,
                     ledger=ledger,
                     tool_events=tool_events,
                     pictures=pictures,
                 )
-                # A model that takes no pictures, or refuses this one, can still
-                # answer the words. After a timeout a second wait helps nobody.
+                # Retry only a known picture transport failure. A policy refusal,
+                # funding denial or unclassified failure must remain terminal.
                 if (
                     pictures.images
                     and response.degraded
-                    and not (response.fallback_reason or "").startswith("timeout")
+                    and response.fallback_reason == "images_unsupported"
                 ):
                     pictures = ai_pictures.unseen()
                     response = await _invoke_gateway(
                         stack,
                         built,
                         ctx,
+                        level_override=level_override,
+                        workload=workload,
                         ledger=ledger,
                         tool_events=tool_events,
                         pictures=pictures,
@@ -980,6 +1007,8 @@ class AINaturalLanguageStage:
                         stack,
                         built,
                         ctx,
+                        level_override=level_override,
+                        workload=workload,
                         ledger=ledger,
                         tool_events=tool_events,
                         grounding_constraint=correction,
@@ -1037,6 +1066,8 @@ class AINaturalLanguageStage:
                         stack,
                         built,
                         ctx,
+                        level_override=level_override,
+                        workload=workload,
                         ledger=ledger,
                         grounding_constraint=_build_grounding_constraint(verdict),
                         pictures=pictures,
@@ -1137,6 +1168,8 @@ class AINaturalLanguageStage:
                         stack,
                         built,
                         ctx,
+                        level_override=level_override,
+                        workload=workload,
                         ledger=ledger,
                         grounding_constraint=(
                             projmoon_grounding_service.build_grounding_constraint(
@@ -1980,6 +2013,8 @@ async def _invoke_gateway(
     tool_events: list[str] | None = None,
     grounding_constraint: str | None = None,
     pictures: ai_pictures.Pictures = ai_pictures.NOTHING,
+    level_override: str | None = None,
+    workload: str = "dedicated",
 ) -> AIResponse:
     """Run the AI gateway and return the full :class:`AIResponse`.
 
@@ -2071,6 +2106,11 @@ async def _invoke_gateway(
                 ledger,
             )
         asked = getattr(stack, "user_message", "") or ""
+        if picture_requests.picture_blocked(asked):
+            specs = tuple(s for s in specs if s.name != "make_picture")
+            handlers = {n: h for n, h in handlers.items() if n != "make_picture"}
+            if tool_choice.tool_name == "make_picture":
+                tool_choice = AIToolChoice()
         if not offer_requests.asks_to_change(asked):
             # Only the asker's own words can start a proposal, never a quoted text.
             specs = tuple(s for s in specs if s.name != "propose_setting")
@@ -2168,6 +2208,8 @@ async def _invoke_gateway(
         context=ctx,
         system_prompt=system_prompt,
         payload={"text": stack.render_payload_text()},
+        level_override=level_override,
+        workload=workload,
         mode=AIResponseMode.TEXT,
         tools=specs,
         tool_choice=tool_choice,

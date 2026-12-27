@@ -41,7 +41,8 @@ def _msg(*, content=None, tool_calls=None):
 
 
 def _response(message):
-    return SimpleNamespace(choices=[SimpleNamespace(message=message)])
+    reason = "tool_calls" if message.tool_calls else "stop"
+    return SimpleNamespace(choices=[SimpleNamespace(message=message, finish_reason=reason)])
 
 
 def _tool_call(call_id, name, arguments):

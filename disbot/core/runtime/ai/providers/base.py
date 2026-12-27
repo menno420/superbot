@@ -28,6 +28,7 @@ from typing import Any, Protocol, runtime_checkable
 
 from core.runtime import usage as meter
 from core.runtime.ai.contracts import AIRequest, AIToolBudget
+from core.runtime.ai.routing import ModelPolicyError
 
 logger = logging.getLogger("bot.runtime.ai.usage")
 
@@ -72,7 +73,15 @@ def record_tokens(
             )
             detail = getattr(reported, "prompt_tokens_details", None)
             observed.cached = meter.quantity(getattr(detail, "cached_tokens", None))
-            if observed.input_total is not None and observed.cached is not None:
+            if model.startswith("gpt-6"):
+                observed.written = meter.quantity(
+                    getattr(detail, "cache_write_tokens", None)
+                )
+            if (
+                observed.input_total is not None
+                and observed.cached is not None
+                and (not model.startswith("gpt-6") or observed.written is not None)
+            ):
                 observed.fresh = meter.quantity(fresh)
             observed.output = meter.quantity(
                 getattr(reported, "completion_tokens", None)
@@ -115,6 +124,35 @@ def token_count(usage: object, name: str) -> int:
     return value if isinstance(value, int) else 0
 
 
+def _accepts(schema: dict[str, Any], value: Any) -> bool:
+    """The primitive and array constraints used by the shared tool catalogue."""
+    kind = schema.get("type")
+    if kind == "array":
+        return isinstance(value, list) and all(
+            _accepts(schema["items"], item) for item in value
+        )
+    if type(value) is not {"string": str, "integer": int, "boolean": bool}.get(kind):
+        return False
+    if "enum" in schema and value not in schema["enum"]:
+        return False
+    return kind != "integer" or schema.get("minimum", value) <= value <= schema.get(
+        "maximum", value
+    )
+
+
+def validate_arguments(schema: dict[str, Any], args: Any) -> None:
+    """Validate before dispatch. Neither SDK guarantees schema compliance."""
+    if not isinstance(args, dict) or not set(schema.get("required", ())).issubset(args):
+        raise ModelPolicyError("missing tool arguments")
+    properties = schema.get("properties", {})
+    for key, value in args.items():
+        if key in properties:
+            if not _accepts(properties[key], value):
+                raise ModelPolicyError("invalid tool argument")
+        elif schema.get("additionalProperties") is False:
+            raise ModelPolicyError("unexpected tool argument")
+
+
 def cap_tool_result(result: str, max_chars: int | None) -> str:
     """Bound a tool-result string to the request budget (no-op when ``max_chars`` is None).
 
@@ -153,6 +191,14 @@ class ToolLoopState:
             if elapsed >= budget.max_wall_seconds:
                 return False
         return True
+
+    def check_batch(self, hop: int, size: int) -> None:
+        """A model can request multiple calls at once or outlive the offer."""
+        limit = self.budget.max_calls
+        if not self.may_offer_tools(hop) or (
+            limit is not None and self.calls_made + size > limit
+        ):
+            raise ModelPolicyError("tool budget exhausted")
 
     def note_for_next_hop(self, hop: int, *, wrote_text: bool) -> str:
         """What the model has to know before it writes on, or ``""``.
