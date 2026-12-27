@@ -454,7 +454,8 @@ async def build_demo() -> dict[str, Any]:
         owner_id=YOU,
         by_category=lambda: by_category,
         roles=roles,
-        me=None,
+        # Demo channels explicitly grant the synthetic bot permission to post.
+        me=SimpleNamespace(id=900, guild_permissions=allowed),
     )
     from core.runtime import guild_config
     from services import ai_natural_language_policy
