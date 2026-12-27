@@ -1,7 +1,7 @@
 # SuperBot's own server: plan
 
-> **Status:** `plan` — owner-directed on 2026-12-25 (Q-0284). Nothing in it is built yet, except where a row says it
-> exists. The order of work is only in [`NEXT-TASKS.md`](../NEXT-TASKS.md). Source code and merged PRs win.
+> **Status:** `plan` — owner-directed on 2026-12-25 (Q-0284). Step 1, the start, is built
+> ([how it works](../subsystems/new-member-start.md)); the rest is not, except where a row says it exists. The order of work is only in [`NEXT-TASKS.md`](../NEXT-TASKS.md). Source code and merged PRs win.
 
 ## Goal
 
@@ -21,8 +21,8 @@ and SuperBot Admin (monitoring). Why now: the games were built faster than they 
 
 | Minute | What the new member sees | Today |
 |---|---|---|
-| 0–1 | A welcome picture with their name and one button: **Begin your adventure** | the picture exists, the button does not |
-| 1–3 | All characters side by side; press one to see yourself as it, then choose. **Choosing gives the Adventurer role, which opens the server** | the choice exists (`disbot/views/mining/character_choice.py`), the role does not |
+| 0–1 | A welcome picture with their name and one button: **Begin your adventure** | both exist |
+| 1–3 | All characters side by side; press one to see yourself as it, then choose. **Choosing gives the Adventurer role, which opens the server** | exists |
 | 3–7 | A short story alone: 4 or 5 choices, one roll, one easy fight | adventures exist, a story this short does not |
 | 7–8 | First reward: a few coins and a starter pickaxe | new |
 | 8–10 | A short hello in the tavern and three first quests | new; the bot has no quests |
@@ -39,6 +39,67 @@ Rules for the start:
 - The reward is given once per member per server, also after leaving and coming back.
 - Choosing to stay the Wanderer counts as choosing.
 - The role opens the server, not the story: nobody has to finish the story to get in.
+
+## The start, in detail
+
+Decided on 2026-12-25 by the session that builds it. Every choice can be changed later.
+
+**Who sees what.** A newcomer sees the start channel and the channels that stay visible. Everything on the list
+"opens after choosing" is closed to @everyone and open to the chosen role. All other channels are left alone, so
+private staff channels stay private.
+
+**What staff do** (administrators): `!startsetup`, or the button on `!welcome`.
+
+1. Choose the start channel, the role (or let the bot make one), the channels that stay visible and what opens after
+   choosing. A category stands for the channels in it; a button takes everything newcomers can see now. Choosing
+   changes nothing on the server.
+2. **Preview** lists each channel with what changes in it, what a newcomer will see, how many members and bots would lose
+   channels, and what is wrong.
+3. One button gives those members the role first and then changes the channels. The other changes the channels without
+   it, and says how many lose them.
+4. **Undo** shows what it restores and asks first.
+
+**What changes in a channel.** Only *View Channel*: off for @everyone, on for the role, and on for the bot where it would
+lock itself out. Categories are never changed, only the channels in them. A channel made later is therefore open to
+newcomers until staff add it; the page names every channel a newcomer sees.
+
+**What is stored** (migration 134):
+
+| Table | One row per | Holds |
+|---|---|---|
+| `adventurer_start` | server | the choices, whether it is on, where the start message is |
+| `adventurer_start_channels` | changed channel | its exact permissions before the first change |
+| `adventurers` | member and server | that they chose, and when. A later reward is given on this row, so once |
+
+**The order of a change**, chosen so that nobody is ever locked out halfway: check again that nothing changed since the
+preview, give the role, post the start message, then the channels one by one. In each channel the role is let in before
+@everyone is let out. The earlier permissions are saved before the first write to that channel.
+
+**What a newcomer sees.** Press **Begin your adventure**: privately all characters, press one to look, **All characters**
+goes back. The green button chooses it and gives the role. Staying the Wanderer, or the character somebody already had,
+is free and counts.
+
+| When | What happens |
+|---|---|
+| Pressed again | says who they are, and gives the role back if it was lost |
+| Left and came back | the role returns on joining; nobody chooses twice |
+| The role cannot be given | the choice is kept, the member hears that staff must look, and a new press tries again |
+| The bot restarts | the button keeps working. A half-finished change goes on with a new preview |
+| Some members do not get the role | no channel is changed, and staff see why |
+| Discord refuses a channel | the others go on; staff see which, and can try again or undo |
+| The start is off | the button says so |
+
+**Undo** puts *View Channel* back to what it was, in the order that keeps people in. Other permissions changed by hand in
+the meantime stay. A channel whose *View Channel* was changed by hand afterwards is left alone and named, because opening
+it could show something staff had closed. The start message goes; the role and the choices stay, and open nothing.
+
+**Checked beforehand:** the bot may manage roles and channels, its role is above the chosen one, it can see and edit every
+channel on the list; the role gives no staff rights, is not managed by another bot, not the entry role, and not one that
+time or level takes away; the start channel can be seen by newcomers.
+
+**With the welcome messages.** Both keep working. The entry role comes on joining and opens nothing by itself; if it does
+open a listed channel, the preview says so. The welcome message gets the same button when the start is on. The minimum
+account age of the welcome settings does not apply to the button: pressing it is something a person does.
 
 ## Channels to open with
 
@@ -82,7 +143,7 @@ when there are real pictures and an invite link.
 
 ## Order
 
-1. **The start:** button, character, role, channels opening. Try it in SuperBot Test, before the new server exists.
+1. **The start:** button, character, role, channels opening. Built on 2026-12-25.
 2. **Quests:** a general quest system, with the three first quests and the short story as its first use. Daily quests, a
    weekly boss and seasons can use it later.
 3. **Roles** for mining rank and the other games. Roles for XP and time exist.

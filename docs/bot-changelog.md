@@ -32,6 +32,10 @@ kind, and the first description line; everything else is for humans.
 
 ---
 
+## 2026-12-25 — A start for new members (feature)
+
+A server can welcome newcomers with one button, **Begin your adventure**. They choose a character privately and get a role that opens the rest of the server. Administrators set it up with `!startsetup`: a preview shows every change first, and one button undoes it.
+
 ## 2026-12-24 — The AI tells your adventure (feature)
 
 In a server where AI is on, the AI tells every turn of `!adventure` in its own words. Press **Say what you do** to type your action, and **Invent a story** to have a new story written, about anything you like. The dice, the damage and the rules stay the game's own. Staff can turn it off under `!settings`, Adventures.
