@@ -2,6 +2,22 @@
   "news": [
     {
       "date": "2026-12-27",
+      "title": "No warning for a message that is still there",
+      "kind": "fix",
+      "audience": "staff",
+      "where": [
+        "bot",
+        "website"
+      ],
+      "features": [
+        "automod",
+        "image_moderation"
+      ],
+      "summary": "When the bot was not allowed to remove a message, the member still got a warning, and three warnings give a timeout. Now nobody is warned for a message that stays. The filters page is also more exact: every Discord invite link counts, also one to your own server; messages with fewer than 10 letters never count as caps; and the seconds under Spam count for two other filters too.",
+      "points": []
+    },
+    {
+      "date": "2026-12-27",
       "title": "Quick messages in one channel are no longer \"spam across channels\"",
       "kind": "fix",
       "audience": "staff",
@@ -868,20 +884,6 @@
         "xp"
       ],
       "summary": "!rank now shows large numbers in the picture, and no longer repeats all of them above it.",
-      "points": []
-    },
-    {
-      "date": "2026-12-22",
-      "title": "Light speech styles show too",
-      "kind": "improvement",
-      "audience": "everyone",
-      "where": [
-        "bot"
-      ],
-      "features": [
-        "uwulock"
-      ],
-      "summary": "At Light, Pirate, Gangster and UwU left most sentences as typed. They now add a fitting opening or closing line and leave your own words easy to read.",
       "points": []
     }
   ]

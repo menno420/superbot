@@ -104,6 +104,15 @@ def _policy(monkeypatch, **fields) -> None:
 
 
 @pytest.mark.asyncio
+async def test_a_message_that_can_not_be_removed_is_a_message_like_any_other(monkeypatch, acted):
+    _policy(monkeypatch, invites_enabled=True)
+    monkeypatch.setattr(moderation_service, "auto_delete", AsyncMock(return_value=False))
+    result = await listener.process_message(MagicMock(), _message(INVITE, _channel(100)))
+    assert not result.deleted and not result.short_circuit
+    moderation_service.warn.assert_not_awaited()
+
+
+@pytest.mark.asyncio
 async def test_a_skipped_channel_is_not_filtered(monkeypatch, acted):
     _policy(monkeypatch, invites_enabled=True, exempt_channel_ids=frozenset({100}))
     await listener.process_message(MagicMock(), _message(INVITE, _channel(100)))

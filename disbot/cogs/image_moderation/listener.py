@@ -118,8 +118,9 @@ async def process_message(
 
         verdict = image_moderation_service.evaluate_scores(scores, policy)
         if verdict is not None:
-            await _act(message, verdict)
-            return StageResult(deleted=True, short_circuit=True)
+            if await _act(message, verdict):
+                return StageResult(deleted=True, short_circuit=True)
+            return StageResult()
 
     return StageResult()
 
@@ -189,14 +190,16 @@ def _is_exempt(
 async def _act(
     message: discord.Message,
     verdict: image_moderation_service.ImageModerationVerdict,
-) -> None:
+) -> bool:
     """Delete the message + warn the member, then emit the domain event.
+
+    Returns whether the message is gone; without that nobody is warned.
 
     Deletion and discipline both route through ``moderation_service`` (no
     parallel audit path); the warn carries moderation's own warn→timeout
     escalation ladder, so image moderation adds no second ladder.
     """
-    await filter_actions.act(
+    removed = await filter_actions.act(
         message,
         rule=verdict.rule,
         reason=verdict.reason,
@@ -204,6 +207,7 @@ async def _act(
         prefix="Picture filter",
     )
     await _emit(message, verdict)
+    return removed
 
 
 async def _emit(

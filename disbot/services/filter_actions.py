@@ -27,7 +27,7 @@ STAFF_AGAIN_SECONDS = 60
 
 #: The rule in the moderation history → what the member reads after "removed: ".
 WHY = {
-    "automod.invite_link": "links to other Discord servers are not allowed here.",
+    "automod.invite_link": "Discord invite links are not allowed here.",
     "automod.spam": "you sent too many messages in a short time.",
     "automod.duplicate": "you sent the same message too many times.",
     "automod.cross_channel_spam": "you wrote in too many channels at once.",
@@ -70,15 +70,18 @@ async def act(
 ) -> bool:
     """Do what the server chose for this filter; whether the message is gone.
 
-    ``prefix`` stands in front of the reason of a warning. Never raises.
+    ``prefix`` stands in front of the reason of a warning. Never raises. A message that
+    the bot may not remove gets no warning: warnings add up to a timeout, for something
+    that everybody can still read.
     """
     if action == STAFF:
         if _told_staff(message, rule):
             await moderation_service.flag(message, reason=reason, rule=rule)
         return False
     removed = await moderation_service.auto_delete(message, reason=reason, rule=rule)
-    if removed:
-        await _tell_member(message, rule)
+    if not removed:
+        return False
+    await _tell_member(message, rule)
     if action == WARN and isinstance(message.author, discord.Member):
         try:
             await moderation_service.warn(
@@ -90,7 +93,7 @@ async def act(
             pass
         except Exception:  # noqa: BLE001 — a failed warning must not stop the bot
             logger.exception("filter warning failed for member %s", message.author.id)
-    return bool(removed)
+    return True
 
 
 async def _tell_member(message: Any, rule: str) -> None:

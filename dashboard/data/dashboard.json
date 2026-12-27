@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T13:24:42Z",
+    "generated_at": "2026-12-27T13:45:30Z",
     "build": {
-      "commit": "1758a5127",
-      "subject": "Plan task-based GPT routing, model retirement and a shared AI spending reserve (#2730)",
-      "committed_at": "2026-12-27T13:24:42Z"
+      "commit": "b3b3683cb",
+      "subject": "Merge pull request #2731 from menno420/claude/filters-live-test",
+      "committed_at": "2026-12-27T13:45:30Z"
     },
     "schema_version": 1,
     "counts": {
@@ -22,7 +22,7 @@
       "typed_settings": 134,
       "visible_subsystems": 48,
       "synonyms": 90,
-      "bot_changelog": 72
+      "bot_changelog": 73
     }
   },
   "catalogue": [
@@ -4025,6 +4025,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-27-filters-fine-tune.md",
+      "date": "2026-12-27",
+      "title": "2026-12-27 — Automatic filters: the page says what the filters do",
+      "status": "in-progress",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-27-filters-direction.md",
       "date": "2026-12-27",
       "title": "2026-12-27 — The owner's next: filters per channel, then reply packs",
@@ -4447,17 +4455,25 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-posts-clock.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 — Posts on a schedule, part 1a: a clock that never sends twice",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-27",
+      "title": "No warning for a message that is still there",
+      "kind": "fix",
+      "audience": "staff",
+      "where": [
+        "bot",
+        "website"
+      ],
+      "features": [
+        "automod",
+        "image_moderation"
+      ],
+      "summary": "When the bot was not allowed to remove a message, the member still got a warning, and three warnings give a timeout. Now nobody is warned for a message that stays. The filters page is also more exact: every Discord invite link counts, also one to your own server; messages with fewer than 10 letters never count as caps; and the seconds under Spam count for two other filters too.",
+      "points": []
+    },
     {
       "date": "2026-12-27",
       "title": "Quick messages in one channel are no longer \"spam across channels\"",

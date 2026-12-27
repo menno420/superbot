@@ -39,9 +39,9 @@ async def process_message(
 
     An *edited* message is not one more message: the filters that count leave it alone.
 
-    Returns ``StageResult(deleted=True, short_circuit=True)`` when a rule
-    tripped (so downstream reward/conversational stages skip a removed
-    message), or an empty ``StageResult()`` otherwise.
+    Returns ``StageResult(deleted=True, short_circuit=True)`` when the message was
+    removed (so downstream reward/conversational stages skip it), or an empty
+    ``StageResult()`` when it is still there.
     """
     guild = getattr(message, "guild", None)
     if guild is None:
@@ -75,11 +75,11 @@ async def process_message(
         return StageResult()
 
     action = message_filters.action_of(policy, verdict.rule)
-    await filter_actions.act(
+    removed = await filter_actions.act(
         message, rule=verdict.rule, reason=verdict.reason, action=action
     )
     await _emit(message, verdict)
-    if action == filter_actions.STAFF:
+    if not removed:
         return StageResult()
     return StageResult(deleted=True, short_circuit=True)
 

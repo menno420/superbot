@@ -56,13 +56,24 @@ async def test_the_server_decides_what_happens(did, action, gone, removed, warne
     assert message.channel.send.await_count == removed
 
 
-async def test_nothing_is_said_when_the_message_is_still_there(did):
+@pytest.mark.parametrize("action", ["warn", "remove"])
+async def test_nobody_is_warned_when_the_message_is_still_there(did, action):
     did.auto_delete.return_value = False
     message = _message()
     assert not await filter_actions.act(
-        message, rule="automod.caps", reason="loud", action="remove"
+        message, rule="automod.caps", reason="loud", action=action
     )
     message.channel.send.assert_not_awaited()
+    did.warn.assert_not_awaited()
+
+
+def test_the_sentences_say_what_the_filters_do():
+    """Every invite link counts, also one to this server; short messages are not caps."""
+    from services.automod_config import MIN_CAPS_MESSAGE_LENGTH
+
+    invites, caps = message_filters.BY_KEY["invites"], message_filters.BY_KEY["caps"]
+    assert "other" not in invites.about and "other" not in filter_actions.WHY[invites.rule]
+    assert f"fewer than {MIN_CAPS_MESSAGE_LENGTH} letters" in caps.about
 
 
 def test_a_filter_that_only_tells_staff_does_not_hide_one_that_removes():

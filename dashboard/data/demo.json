@@ -86,7 +86,7 @@
   ],
   "filters": [
    {
-    "about": "Links to other Discord servers.",
+    "about": "Every Discord invite link, to this server too.",
     "action": "warn",
     "action_setting": "invites_action",
     "emoji": "🔗",
@@ -155,7 +155,7 @@
     "setting": "mentions_enabled"
    },
    {
-    "about": "{caps_percent}% or more of a message in CAPITALS.",
+    "about": "{caps_percent}% or more of a message in CAPITALS. Messages with fewer than 10 letters never count.",
     "action": "warn",
     "action_setting": "caps_action",
     "emoji": "🔠",

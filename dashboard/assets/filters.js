@@ -132,16 +132,16 @@ if (typeof document !== "undefined") (() => {
 
   const DOES = { warn: "Remove and warn", remove: "Remove only", staff: "Only tell staff" };
   const NUMBERS = {
-    spam_count: ["How many messages", 2, 50], spam_window_seconds: ["Within how many seconds", 1, 120],
+    spam_count: ["How many messages", 2, 50], spam_window_seconds: ["Within how many seconds", 1, 120, "Also counts for repeated messages and spam across channels."],
     duplicate_count: ["How many times the same", 2, 50], cross_channel_spam_count: ["How many messages", 2, 50],
     mentions_count: ["How many mentions", 2, 50], caps_percent: ["Percent in capitals", 1, 100],
   };
   const KINDS = { sexual_enabled: "Sexual", violence_enabled: "Violent", hate_enabled: "Hateful", harassment_enabled: "Bullying" };
   const opened = new Set(); // which "Change" parts stay open while drawing again
 
-  const number = (feature, name, value, [words, min, max], change) => {
+  const number = (feature, name, value, [words, min, max, note], change) => {
     const input = h("input", { type: "number", inputmode: "numeric", min, max, value, class: `${field} w-24`, "aria-label": words });
-    return h("form", { class: "flex flex-wrap items-center gap-2 text-sm", novalidate: true, onsubmit: (e) => { e.preventDefault(); set(feature, name, input.value, () => change(Number(input.value))); } }, h("span", { class: "min-w-0 flex-1 basis-40" }, words, h("span", { class: "block text-xs text-slate-400" }, `From ${min} to ${max}.`)), input, h("button", { type: "submit", class: quiet }, "Save"));
+    return h("form", { class: "flex flex-wrap items-center gap-2 text-sm", novalidate: true, onsubmit: (e) => { e.preventDefault(); set(feature, name, input.value, () => change(Number(input.value))); } }, h("span", { class: "min-w-0 flex-1 basis-40" }, words, h("span", { class: "block text-xs text-slate-400" }, `From ${min} to ${max}.${note ? ` ${note}` : ""}`)), input, h("button", { type: "submit", class: quiet }, "Save"));
   };
   /** On a phone the switch stands next to the name, on a wide screen last. */
   const side = (el) => { el.classList.add("md:order-1"); return el; };
@@ -182,7 +182,8 @@ if (typeof document !== "undefined") (() => {
       text(label(f), about(f)),
       side(toggle(f.on, f.name, (on) => set(f.feature, f.setting, on, () => (f.on = on)))),
       f.on && does(f),
-      Object.keys(f.numbers).length > 0 && more(f.key, "Change the numbers", ...Object.entries(f.numbers).map(([name, value]) => number(f.feature, name, value, NUMBERS[name], (v) => (f.numbers[name] = v)))),
+      Object.keys(f.numbers).length > 0 && more(f.key, "Change the numbers", ...Object.entries(f.numbers).map(([name, value]) => number(f.feature, name, value, NUMBERS[name], (v) => (f.numbers[name] = v))),
+        f.about.includes("{spam_window_seconds}") && !("spam_window_seconds" in f.numbers) && h("p", { class: "text-xs text-slate-400" }, "The seconds are shared. You change them under Spam.")),
     )));
     if (!data.main) list.classList.add("rests");
     out.push(list);
