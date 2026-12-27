@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T20:04:47Z",
+    "generated_at": "2026-12-27T20:20:23Z",
     "build": {
-      "commit": "820826b07",
-      "subject": "History: no error text but our own",
-      "committed_at": "2026-12-27T20:04:47Z"
+      "commit": "eb8f183aa",
+      "subject": "Merge branch 'claude/filters-own-values' into claude/history-undo",
+      "committed_at": "2026-12-27T20:20:23Z"
     },
     "schema_version": 1,
     "counts": {
@@ -4009,6 +4009,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-27-private-navigation.md",
+      "date": "2026-12-27",
+      "title": "2026-12-27 - One private message through Games and Chicken Farm",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-27-own-invite-links.md",
       "date": "2026-12-27",
       "title": "2026-12-27 — Automatic filters: links to the server itself",
@@ -4446,14 +4454,6 @@
       "title": "2026-12-25 — a plan for SuperBot's own server",
       "status": "complete",
       "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-small-cards-and-help-picture.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 — small member cards on rankings, and a picture above Help",
-      "status": "complete",
-      "run_type": "",
       "self_initiated": false
     }
   ],
@@ -5652,20 +5652,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-21-swearjar",
-      "date": "2026-12-21",
-      "model": "opus-5",
-      "effort": "high",
-      "task_class": "feature build",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-21-uwulock-styles",
       "date": "2026-12-21",
@@ -8447,6 +8433,20 @@
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-27-private-navigation",
+      "date": "2026-12-27",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
         "checker_findings": null,
         "merged_pr": null,
         "reverted_within_window": null
