@@ -23,6 +23,8 @@ from core.runtime.subsystem_schema import (
     SubsystemSchema,
 )
 from services.automod_config import (
+    ACTIONS,
+    DEFAULT_ACTION,
     DEFAULT_CAPS_ENABLED,
     DEFAULT_CAPS_PERCENT,
     DEFAULT_CROSS_CHANNEL_SPAM_COUNT,
@@ -35,6 +37,7 @@ from services.automod_config import (
     DEFAULT_INVITES_ENABLED,
     DEFAULT_MENTIONS_COUNT,
     DEFAULT_MENTIONS_ENABLED,
+    DEFAULT_SKIP_STAFF,
     DEFAULT_SPAM_COUNT,
     DEFAULT_SPAM_ENABLED,
     DEFAULT_SPAM_WINDOW_SECONDS,
@@ -53,18 +56,25 @@ from services.automod_config import (
     parse_id_csv,
 )
 from utils.settings_keys import (
+    AUTOMOD_CAPS_ACTION,
     AUTOMOD_CAPS_ENABLED,
     AUTOMOD_CAPS_PERCENT,
+    AUTOMOD_CROSS_CHANNEL_SPAM_ACTION,
     AUTOMOD_CROSS_CHANNEL_SPAM_COUNT,
     AUTOMOD_CROSS_CHANNEL_SPAM_ENABLED,
+    AUTOMOD_DUPLICATE_ACTION,
     AUTOMOD_DUPLICATE_COUNT,
     AUTOMOD_DUPLICATE_ENABLED,
     AUTOMOD_ENABLED,
     AUTOMOD_EXEMPT_CHANNELS,
     AUTOMOD_EXEMPT_ROLES,
+    AUTOMOD_INVITES_ACTION,
     AUTOMOD_INVITES_ENABLED,
+    AUTOMOD_MENTIONS_ACTION,
     AUTOMOD_MENTIONS_COUNT,
     AUTOMOD_MENTIONS_ENABLED,
+    AUTOMOD_SKIP_STAFF,
+    AUTOMOD_SPAM_ACTION,
     AUTOMOD_SPAM_COUNT,
     AUTOMOD_SPAM_ENABLED,
     AUTOMOD_SPAM_WINDOW_SECONDS,
@@ -108,6 +118,11 @@ def _validate_cross_channel_spam_count(value: object) -> None:
 
 def _validate_duplicate_count(value: object) -> None:
     _bounded_int(value, MIN_DUPLICATE_COUNT, MAX_DUPLICATE_COUNT)
+
+
+def _validate_action(value: object) -> None:
+    if value not in ACTIONS:
+        raise ValueError(f"must be one of {', '.join(ACTIONS)}")
 
 
 def _validate_id_csv(value: object) -> None:
@@ -286,6 +301,78 @@ AUTOMOD_SETTINGS: tuple[SettingSpec, ...] = (
         presets=(2, 3, 5),
     ),
     SettingSpec(
+        name="spam_action",
+        value_type=str,
+        default=DEFAULT_ACTION,
+        settings_key=AUTOMOD_SPAM_ACTION,
+        capability_required=_AUTOMOD_CAPABILITY,
+        hint="What the spam filter does: remove and warn, only remove, or only tell staff.",
+        allowed_values=ACTIONS,
+        validator=_validate_action,
+    ),
+    SettingSpec(
+        name="invites_action",
+        value_type=str,
+        default=DEFAULT_ACTION,
+        settings_key=AUTOMOD_INVITES_ACTION,
+        capability_required=_AUTOMOD_CAPABILITY,
+        hint="What the invite link filter does: remove and warn, only remove, or only tell staff.",
+        allowed_values=ACTIONS,
+        validator=_validate_action,
+    ),
+    SettingSpec(
+        name="caps_action",
+        value_type=str,
+        default=DEFAULT_ACTION,
+        settings_key=AUTOMOD_CAPS_ACTION,
+        capability_required=_AUTOMOD_CAPABILITY,
+        hint="What the capitals filter does: remove and warn, only remove, or only tell staff.",
+        allowed_values=ACTIONS,
+        validator=_validate_action,
+    ),
+    SettingSpec(
+        name="mentions_action",
+        value_type=str,
+        default=DEFAULT_ACTION,
+        settings_key=AUTOMOD_MENTIONS_ACTION,
+        capability_required=_AUTOMOD_CAPABILITY,
+        hint="What the mass ping filter does: remove and warn, only remove, or only tell staff.",
+        allowed_values=ACTIONS,
+        validator=_validate_action,
+    ),
+    SettingSpec(
+        name="cross_channel_spam_action",
+        value_type=str,
+        default=DEFAULT_ACTION,
+        settings_key=AUTOMOD_CROSS_CHANNEL_SPAM_ACTION,
+        capability_required=_AUTOMOD_CAPABILITY,
+        hint="What the filter for spam across channels does: remove and warn, only remove, or only tell staff.",
+        allowed_values=ACTIONS,
+        validator=_validate_action,
+    ),
+    SettingSpec(
+        name="duplicate_action",
+        value_type=str,
+        default=DEFAULT_ACTION,
+        settings_key=AUTOMOD_DUPLICATE_ACTION,
+        capability_required=_AUTOMOD_CAPABILITY,
+        hint="What the filter for repeated messages does: remove and warn, only remove, or only tell staff.",
+        allowed_values=ACTIONS,
+        validator=_validate_action,
+    ),
+    SettingSpec(
+        name="skip_staff",
+        value_type=bool,
+        default=DEFAULT_SKIP_STAFF,
+        settings_key=AUTOMOD_SKIP_STAFF,
+        capability_required=_AUTOMOD_CAPABILITY,
+        hint=(
+            "Leave staff alone: no automatic filter, blocked words and pictures "
+            "included, removes what a moderator or administrator writes."
+        ),
+        validator=_validate_bool,
+    ),
+    SettingSpec(
         name="exempt_roles",
         value_type=str,
         default=DEFAULT_EXEMPT_ROLES,
@@ -305,7 +392,8 @@ AUTOMOD_SETTINGS: tuple[SettingSpec, ...] = (
         capability_required=_AUTOMOD_CAPABILITY,
         hint=(
             "Comma-separated channel ids automod never touches "
-            "(announcements, memes, …).  Leave empty for none."
+            "(announcements, memes, …).  Leave empty for none.  To leave out one "
+            "filter instead of all, use !automod."
         ),
         validator=_validate_id_csv,
     ),

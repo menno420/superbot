@@ -1,7 +1,7 @@
 # Filters per channel, then reply packs
 
-> **Status:** `plan` · 27 December 2026 · Direction from the owner (Q-0287). Part 1 comes first and is not designed yet;
-> part 2 is agreed and waits for part 1. Source code and merged PRs win.
+> **Status:** `plan` · 27 December 2026 · Direction from the owner (Q-0287). Part 1 is built (#2728);
+> part 2 is agreed and comes next. Source code and merged PRs win.
 
 ## Part 1: automatic moderation that is easy to set, per channel
 
@@ -27,9 +27,10 @@ change something."
 for one channel by accident." An override on purpose fits that; a silent one does not. So a choice for one channel says what
 it switches off, stays visible in the overview of the server, and never comes along with a channel type.
 
-**Not decided yet.** Whether words and pictures join the same page; what a filter may do besides delete and warn; whether the
-two filters that look across channels count messages from a channel where they are off; whether staff are skipped from the
-start. Existing choices of live servers stay exactly as they are.
+**What was chosen** (he said yes to the picture of the page on 27 December). Words and pictures are on the same page. A
+filter removes and warns, only removes, or only tells staff, for the whole server. The filters that look across channels do
+not count a channel where they are off. Staff are left alone on servers that start now; others keep what they had.
+How it works: `disbot/services/message_filters.py` and "The filters page" in [`dashboard/README.md`](../../dashboard/README.md).
 
 ## Part 2: reply packs (agreed, after part 1)
 

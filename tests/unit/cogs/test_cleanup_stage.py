@@ -20,6 +20,7 @@ from cogs.cleanup_cog import (
     Cleanup,
     CleanupStage,
 )
+from core.runtime import message_pipeline
 from core.runtime.message_pipeline import MessagePipelineContext
 from utils.text_obfuscation import compile_word_pattern
 
@@ -430,6 +431,19 @@ class TestAntiEvasionStrictMode:
         auto_delete.assert_not_awaited()
 
 
+async def _edit(cog, payload) -> None:
+    """An edit as the bot gets it: through the message pipeline."""
+    before = message_pipeline.stages_snapshot()
+    message_pipeline.clear()
+    try:
+        message_pipeline.register(CleanupStage(cog))
+        await message_pipeline.dispatch_edit(MagicMock(), payload)
+    finally:
+        message_pipeline.clear()
+        for stage in before:
+            message_pipeline.register(stage)
+
+
 class TestEditedMessagesAreRechecked:
     """A banned word edited into an existing message must be removed too."""
 
@@ -444,7 +458,7 @@ class TestEditedMessagesAreRechecked:
         cog = _make_cog()
         cog._check_prohibited = AsyncMock(return_value=True)
         payload = self._payload(before="Tiktik", after="Tiktok")
-        await cog.on_raw_message_edit(payload)
+        await _edit(cog, payload)
         cog._check_prohibited.assert_awaited_once_with(payload.message)
 
     @pytest.mark.asyncio
@@ -452,15 +466,15 @@ class TestEditedMessagesAreRechecked:
         cog = _make_cog()
         cog._check_prohibited = AsyncMock(return_value=False)
         payload = self._payload(before=None, after="Tiktok")
-        await cog.on_raw_message_edit(payload)
+        await _edit(cog, payload)
         cog._check_prohibited.assert_awaited_once()
 
     @pytest.mark.asyncio
     async def test_unchanged_content_and_bots_are_skipped(self):
         cog = _make_cog()
         cog._check_prohibited = AsyncMock()
-        await cog.on_raw_message_edit(self._payload(before="same", after="same"))
-        await cog.on_raw_message_edit(self._payload(before="a", after="b", bot=True))
+        await _edit(cog, self._payload(before="same", after="same"))
+        await _edit(cog, self._payload(before="a", after="b", bot=True))
         cog._check_prohibited.assert_not_awaited()
 
     @pytest.mark.asyncio
@@ -474,7 +488,7 @@ class TestEditedMessagesAreRechecked:
             "cogs.cleanup_cog.moderation_service.auto_delete",
             new_callable=AsyncMock,
         ) as auto_delete:
-            await cog.on_raw_message_edit(payload)
+            await _edit(cog, payload)
         auto_delete.assert_awaited_once()
 
     @pytest.mark.asyncio
@@ -489,5 +503,5 @@ class TestEditedMessagesAreRechecked:
             with patch(
                 "cogs.cleanup_cog.moderation_service.auto_delete", AsyncMock()
             ) as auto_delete:
-                await cog.on_raw_message_edit(payload)
+                await _edit(cog, payload)
             assert auto_delete.await_count == int(not admin)

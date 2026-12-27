@@ -23,6 +23,7 @@ from core.runtime.permission_checks import (
 from services import (
     command_reach,
     governance_service,
+    message_filters,
     moderation_service,
     prohibited_words_service,
 )
@@ -115,6 +116,11 @@ class CleanupStage:
             return StageResult(deleted=True, short_circuit=True)
         return StageResult()
 
+    async def process_edit(self, ctx: MessagePipelineContext) -> StageResult:
+        """A word can be edited in. Only the words are read again, not the commands."""
+        deleted = await self.cog._check_prohibited(ctx.message)
+        return StageResult(deleted=deleted, short_circuit=deleted)
+
 
 class Cleanup(commands.Cog):
     def __init__(self, bot) -> None:
@@ -125,6 +131,8 @@ class Cleanup(commands.Cog):
         self._word_cache: dict[int, list[str]] = {}
         self._pattern_cache: dict[int, list] = {}
         self._strict_cache: dict[int, bool] = {}
+        # Which state of the list the caches hold: the website changes it too.
+        self._word_version: dict[int, int] = {}
 
         self.command_prefixes = ["?", "!"]
         self.command_pattern = re.compile(
@@ -145,13 +153,17 @@ class Cleanup(commands.Cog):
         message_pipeline.unregister(CLEANUP_STAGE_NAME)
 
     async def _load_guild(self, guild_id: int) -> None:
+        self._word_version[guild_id] = prohibited_words_service.version(guild_id)
         words = await db.get_prohibited_words(guild_id)
         self._word_cache[guild_id] = words
         self._pattern_cache[guild_id] = [compile_word_pattern(w) for w in words]
         self._strict_cache[guild_id] = await db.get_wordfilter_strict(guild_id)
 
     async def _get_patterns(self, guild_id: int) -> list:
-        if guild_id not in self._pattern_cache:
+        if guild_id not in self._pattern_cache or (
+            self._word_version.get(guild_id, 0)
+            != prohibited_words_service.version(guild_id)
+        ):
             await self._load_guild(guild_id)
         return self._pattern_cache[guild_id]
 
@@ -280,20 +292,13 @@ class Cleanup(commands.Cog):
             strict=self._strict_cache.get(guild_id, False),
             words=self._word_cache.get(guild_id) or [],
         ):
-            return await word_filter.delete_prohibited(message, self.logger)
+            # Asked only now: nearly every message ends above.
+            if not await message_filters.words_work_in(guild_id, message.channel):
+                return False
+            if await message_filters.skips_staff(guild_id, message.author):
+                return False
+            return await word_filter.act(message)
         return False
-
-    @commands.Cog.listener()
-    async def on_raw_message_edit(self, payload: discord.RawMessageUpdateEvent) -> None:
-        """Re-check edits: before this, a banned word could be edited into an
-        existing message. Only the word filter re-runs, not command policy.
-        """
-        if not word_filter.edit_changed_content(payload):
-            return
-        try:
-            await self._check_prohibited(payload.message)
-        except Exception:  # noqa: BLE001 — never crash the listener
-            self.logger.exception("Prohibited-word check on edit failed")
 
     @commands.Cog.listener()
     async def on_guild_remove(self, guild: discord.Guild) -> None:
@@ -547,8 +552,7 @@ class Cleanup(commands.Cog):
         """Prohibited-words panel for Settings (``domain_openers`` via get_cog)."""
         from core.runtime.interaction_helpers import help_ctx_shim
 
-        if interaction.guild_id not in self._word_cache:
-            await self._load_guild(interaction.guild_id)
+        await self._load_guild(interaction.guild_id)
         view = _WordMenuView(help_ctx_shim(interaction), self)  # type: ignore[arg-type]
         return view.build_embed(), view
 

@@ -68,8 +68,12 @@ GATES: dict[str, tuple[tuple[str, str], ...]] = {
     "counters.enabled": (
         ("services/counter_config.py::CounterPolicy.active", "enabled"),
     ),
+    # Unless one channel has a choice of its own, the switch decides.
+    "cleanup.words_enabled": (
+        ("services/message_filters.py::words_work_in", "server_on"),
+    ),
     "image_moderation.enabled": (
-        ("cogs/image_moderation/listener.py::process_message", "enabled"),
+        ("services/message_filters.py::pictures_work_in", "enabled"),
     ),
     # One function for the four: it reads f"{bucket}_enabled".
     "image_moderation.sexual_enabled": ((_IMAGES, "_enabled"),),
@@ -131,6 +135,7 @@ GATES: dict[str, tuple[tuple[str, str], ...]] = {
 # listener / loop / stage -> the switch whose gate it goes through
 WAYS_IN: dict[str, str] = {
     "cogs/automod_cog.py::AutomodStage.process": "automod.enabled",
+    "cogs/cleanup_cog.py::CleanupStage.process": "cleanup.words_enabled",
     "cogs/counters_cog.py::CountersCog._counter_sync_loop": "counters.enabled",
     "cogs/image_moderation_cog.py::ImageModerationStage.process": (
         "image_moderation.enabled"
@@ -155,6 +160,9 @@ WAYS_IN: dict[str, str] = {
 
 # listener / loop / stage -> why it runs with the feature's switch off
 RUNS_ANYWAY: dict[str, str] = {
+    "cogs/cleanup_cog.py::Cleanup.on_guild_remove": (
+        "forgets the word list of a server the bot left"
+    ),
     "cogs/proof_channel_cog.py::ProofChannelCog.on_ready": (
         "after a restart: unlocks #proof and finishes giveaways already running"
     ),

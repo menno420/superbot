@@ -1354,3 +1354,90 @@ async def test_feature_warning_is_not_an_effective_state_claim(monkeypatch):
     assert body["warning"] == "Saved. Check AI settings."
     assert "enabled" not in body
     seam.assert_awaited_once()
+
+
+# ---------------------------------------------------------------------------
+# The filters page
+# ---------------------------------------------------------------------------
+
+
+async def _choose_filter(monkeypatch, **body):
+    from services import message_filters
+
+    save = AsyncMock(return_value=({"caps": None}, ""))
+    monkeypatch.setattr(message_filters, "choose", save)
+    resp, _, member = await _choose(
+        monkeypatch, handler=control_api._filters_place_handler, **body
+    )
+    return resp, save, member
+
+
+@pytest.mark.asyncio
+async def test_a_filter_choice_reaches_the_one_owner(monkeypatch):
+    resp, save, member = await _choose_filter(monkeypatch, choices={"caps": False})
+    assert json.loads(resp.text) == {"ok": True, "before": {"caps": None}, "warning": ""}
+    assert save.await_args.args[1] is member
+    assert save.await_args.kwargs == {
+        "scope_type": "channel",
+        "scope_id": 7,
+        "choices": {"caps": False},
+    }
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("status", "body"),
+    [
+        (403, {"administrator": False, "choices": {"caps": False}}),
+        (400, {"choices": {"xp": False}}),
+        (400, {"choices": {"caps": "no"}}),
+        (400, {"choices": {}}),
+        (400, {"scope_id": "99", "choices": {"caps": False}}),
+        (400, {"scope_type": "category", "choices": {"caps": False}}),
+    ],
+)
+async def test_a_wrong_filter_choice_is_refused(monkeypatch, status, body):
+    resp, save, _ = await _choose_filter(monkeypatch, **body)
+    assert resp.status == status
+    save.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_channel_choices_can_not_reach_a_filter_by_the_other_door(monkeypatch):
+    resp, write, _ = await _choose(monkeypatch, choices={"filter:caps": False})
+    assert resp.status == 400
+    write.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("status", "body", "called"),
+    [
+        (200, {"add": " BadWord "}, ("add_prohibited_word", "badword")),
+        (200, {"remove": "badword"}, ("remove_prohibited_word", "badword")),
+        (200, {"strict": True}, ("set_wordfilter_strict", True)),
+        (400, {"add": "*"}, None),
+        (400, {"add": "  "}, None),
+        (400, {"strict": "yes"}, None),
+        (403, {"administrator": False, "add": "badword"}, None),
+    ],
+)
+async def test_the_word_list_from_the_website(monkeypatch, status, body, called):
+    from services import prohibited_words_service as words
+
+    calls = []
+    for name in ("add_prohibited_word", "remove_prohibited_word", "set_wordfilter_strict"):
+        real = getattr(words, name)
+
+        async def save(_guild, value, *, actor_id, name=name, real=real):
+            if value == "*":
+                return await real(_guild, value, actor_id=actor_id)
+            calls.append((name, value))
+            return True
+
+        monkeypatch.setattr(words, name, save)
+    resp, _, _ = await _choose(
+        monkeypatch, handler=control_api._filters_words_handler, **body
+    )
+    assert resp.status == status
+    assert calls == ([called] if called else [])

@@ -161,6 +161,8 @@ back_button:
       reason: "Root `!fishing` panel; opened as a `!help`/Games-hub child the parent attaches back externally (HelpCategoryView). No parent on the root open; its Cast/Rod sub-screens take over the message rather than nest."
     - pattern: views/games/deathmatch_panel.py::DeathmatchPanelView
       reason: "Root deathmatch game panel opened directly by the deathmatch cog command; no parent."
+    - pattern: views/moderation/filters_panel.py::FiltersPanel
+      reason: "Root `!automod` panel; opened as a `!help` child the parent attaches back externally, and redrawing keeps it. No parent on the root open."
     - pattern: views/settings/hub.py::SettingsHubView
       reason: "Root settings hub opened directly by the settings cog command; opened as a `!help` child the parent attaches back externally. Top of its own stack (its sub-panels return TO it via _BackToHubButton)."
     - pattern: views/treasury/menu.py::TreasuryView

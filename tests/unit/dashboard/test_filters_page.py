@@ -1,0 +1,183 @@
+"""The filters page: the browser's answer is the bot's, and a change goes to the bot."""
+
+from __future__ import annotations
+
+import json
+import random
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+pytest.importorskip("fastapi")
+pytest.importorskip("httpx")
+
+from services import message_filters  # noqa: E402
+from tests.unit.dashboard.test_app import (  # noqa: E402, F401
+    _login_cookie,
+    _TEST_CSRF,
+    app_module,
+    client,
+    demo,
+)
+
+SCRIPT = Path(__file__).resolve().parents[3] / "dashboard" / "assets" / "filters.js"
+
+
+@pytest.fixture
+def bot(monkeypatch, demo):  # noqa: F811
+    import control_client
+
+    sent = []
+
+    async def get(path, params=None):
+        assert path == "/control/filters"
+        return 200, {"ok": True, **demo["filters"]}
+
+    async def authority(guild_id, user_id):
+        return {"guild_found": True, "member_found": True, "is_admin": True}
+
+    async def post(path, payload):
+        sent.append((path, payload))
+        return 200, {"ok": True, "before": {"caps": None}}
+
+    monkeypatch.setattr(control_client, "is_configured", lambda: True)
+    monkeypatch.setattr(control_client, "get", get)
+    monkeypatch.setattr(control_client, "get_authority", authority)
+    monkeypatch.setattr(control_client, "post", post)
+    return sent
+
+
+def _post(client, body, **cookies):  # noqa: F811
+    return client.post(
+        "/admin/111/filters",
+        content=body,
+        headers={"Content-Type": "application/x-www-form-urlencoded"},
+        cookies=cookies or _login_cookie(),
+        follow_redirects=False,
+    )
+
+
+def test_demo_and_real_server_have_the_page(client, bot):  # noqa: F811
+    assert 'href="/demo/filters"' in client.get("/demo").text
+    for page in (
+        client.get("/demo/filters"),
+        client.get("/admin/111/filters", cookies=_login_cookie()),
+    ):
+        assert page.status_code == 200
+        assert 'data-place="channel:110"' in page.text
+        assert "The current settings could not be loaded" not in page.text
+    assert client.get("/assets/filters.js").status_code == 200
+
+
+def test_filters_are_chosen_in_one_place(client):  # noqa: F811
+    """The server page has the switch and the way there, not a second set of choices."""
+    page = client.get("/demo").text
+    for gone in ("invites_enabled", "words_action", "sexual_enabled"):
+        assert f'name="name" value="{gone}"' not in page
+    assert 'id="automod-exempt_channels"' not in page
+    assert 'id="image_moderation-exempt_channels"' not in page
+    assert 'id="automod-enabled"' in page
+
+
+def test_the_page_needs_a_sign_in(client, bot):  # noqa: F811
+    assert client.get("/admin/111/filters", follow_redirects=False).status_code == 302
+    client.cookies.clear()
+    assert _post(client, "add=x", none="x").status_code == 403
+    other = client.get(
+        "/admin/999/filters", cookies=_login_cookie(), follow_redirects=False
+    )
+    assert other.status_code == 302
+    assert bot == []
+
+
+@pytest.mark.parametrize(
+    ("form", "path", "payload"),
+    [
+        (
+            'place=channel:7&choices={"caps":false}',
+            "/control/filters/place",
+            {"scope_type": "channel", "scope_id": "7", "choices": {"caps": False}},
+        ),
+        (
+            "subsystem=automod&name=caps_action&value=staff",
+            "/control/settings",
+            {"subsystem": "automod", "name": "caps_action", "value": "staff"},
+        ),
+        ("add=badword", "/control/filters/words", {"add": "badword"}),
+        ("remove=badword", "/control/filters/words", {"remove": "badword"}),
+        ("strict=", "/control/filters/words", {"strict": False}),
+        # Not a setting of this page: it must not become a way to change others.
+        ("subsystem=welcome&name=enabled&value=true", "/control/filters/words", {"add": ""}),
+    ],
+)
+def test_every_change_goes_to_its_own_door(client, bot, form, path, payload):  # noqa: F811
+    answer = _post(client, f"csrf_token={_TEST_CSRF}&{form}").json()
+    assert answer["ok"] and answer["filters"]
+    assert bot == [(path, {"guild_id": 111, "user_id": 42, **payload})]
+
+
+def test_a_stale_or_broken_choice_never_reaches_the_bot(client, bot):  # noqa: F811
+    for body in (
+        'csrf_token=wrong&place=channel:7&choices={"caps":false}',
+        f"csrf_token={_TEST_CSRF}&place=channel:7&choices=nonsense",
+    ):
+        assert _post(client, body).json()["ok"] is False
+    assert bot == []
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node")
+def test_the_page_decides_what_the_bot_decides(demo):  # noqa: F811
+    pick = random.Random(2026)
+    keys = [f.key for f in message_filters.FILTERS]
+    cases = []
+    for _ in range(300):
+        cases.append(
+            {
+                "main": pick.random() < 0.8,
+                "on": {k: pick.random() < 0.5 for k in keys},
+                "skipped": {
+                    f: ["1"] if pick.random() < 0.3 else []
+                    for f in ("automod", "image_moderation")
+                },
+                "choices": {
+                    at: {k: pick.random() < 0.5 for k in pick.sample(keys, pick.randint(0, 4))}
+                    for at in ("channel:1", "category:2")
+                },
+            }
+        )
+    script = (
+        f"const {{decide}} = require({json.dumps(str(SCRIPT))});"
+        "const {filters, cases} = JSON.parse(require('fs').readFileSync(0, 'utf8'));"
+        "console.log(JSON.stringify(cases.map((c) => filters.map((f) => {"
+        "const s = decide(c, c.choices, ['channel:1', 'category:2'], {...f, on: c.on[f.key]});"
+        "return [s.on, s.source, s.chosen]; }))));"
+    )
+    done = subprocess.run(  # noqa: S603
+        [shutil.which("node"), "-e", script],
+        input=json.dumps({"filters": demo["filters"]["filters"], "cases": cases}),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+    )
+    for case, page in zip(cases, json.loads(done.stdout), strict=True):
+        rules = {
+            ("channel", 1): {f"filter:{k}": v for k, v in case["choices"]["channel:1"].items()},
+            ("category", 2): {f"filter:{k}": v for k, v in case["choices"]["category:2"].items()},
+        }
+        for f, (on, source, chosen) in zip(message_filters.FILTERS, page, strict=True):
+            bot_says = message_filters.decide(
+                f.key,
+                server_on=case["on"][f.key],
+                rules=rules,
+                channel_id=1,
+                category_id=2,
+                skipped={int(i) for i in case["skipped"].get(f.feature, ())},
+            )
+            assert chosen == bot_says.on, (f.key, case)
+            if f.feature == "automod" and not case["main"]:
+                assert (on, source) == (False, "main")
+            else:
+                assert (on, source) == (bot_says.on, bot_says.source), (f.key, case)

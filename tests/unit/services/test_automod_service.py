@@ -221,11 +221,6 @@ def test_evaluate_spam_rule_trips_on_burst():
     assert verdicts[2] is not None and verdicts[2].rule == "automod.spam"
 
 
-def test_evaluate_exempt_channel_short_circuits():
-    pol = _policy(invites_enabled=True, exempt_channel_ids=frozenset({100}))
-    assert automod_service.evaluate(_msg(content="discord.gg/x"), pol) is None
-
-
 def test_evaluate_exempt_role_short_circuits():
     pol = _policy(invites_enabled=True, exempt_role_ids=frozenset({77}))
     msg = _msg(content="discord.gg/x", role_ids=(77,))

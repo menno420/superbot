@@ -43,6 +43,14 @@ _POPULAR = (
     ("ai", "ai_natural_language_enabled"),
 )
 
+#: These have a page of their own. Everything about them is chosen there and nowhere
+#: else on the website; ``None`` is the whole feature.
+_FILTER_PAGE: dict[str, frozenset[str] | None] = {
+    "automod": None,
+    "image_moderation": None,
+    "cleanup": frozenset({"words_enabled", "words_action"}),
+}
+
 _LONG_TEXT = ("_message", "_template", "instruction_profile")
 
 
@@ -194,10 +202,18 @@ def popular(groups: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Shortcuts to the settings people change most, if this bot has them."""
     rows = {r["id"]: (g, r) for g in groups for r in g["rows"]}
     found = [rows[f"{key}-{name}"] for key, name in _POPULAR if f"{key}-{name}" in rows]
-    return [
-        {"id": row["id"], "label": row["label"], "emoji": group["title"].split(" ")[0]}
-        for group, row in found
-    ]
+    out = []
+    for group, row in found:
+        filters = group["key"] in _FILTER_PAGE
+        shortcut = {
+            "page": "filters" if filters else "",
+            "id": group["key"] if filters else row["id"],
+            "label": feature_name(group["key"]) if filters else row["label"],
+            "emoji": group["title"].split(" ")[0],
+        }
+        if shortcut not in out:
+            out.append(shortcut)
+    return out
 
 
 def attention(
@@ -498,15 +514,22 @@ def features(
             note = f"Off because {name_of(by)} is off."
         elif key == "cleanup" and by is not None:
             note = "Words on the blocked list are still removed."
+        moved = _FILTER_PAGE.get(key, frozenset())
+        words = f"{group.get('words', '')} {CARDS.get(key, {}).get('words', '')}"
+        if key in _FILTER_PAGE:
+            # Not in this list any more, but still found by searching for it.
+            words += " " + " ".join(r["label"] for r in rows)
+            rows = [r for r in rows if moved is not None and r["name"] not in moved]
         found.append(
             {
                 "key": key,
+                "page": "filters" if key in _FILTER_PAGE else "",
                 "name": name_of(key),
                 "emoji": CARDS.get(key, {}).get("emoji")
                 or known.get(key, {}).get("emoji")
                 or "",
                 "section": CARDS.get(key, {}).get("section") or "server",
-                "words": f"{group.get('words', '')} {CARDS.get(key, {}).get('words', '')}",
+                "words": words,
                 "trial": on_trial(key),
                 "is_menu": key in menus,
                 # Nothing to switch here: it always works, or has no commands of its own.

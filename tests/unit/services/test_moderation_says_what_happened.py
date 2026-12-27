@@ -9,10 +9,10 @@ from unittest.mock import AsyncMock, MagicMock
 import discord
 import pytest
 
-from cogs.automod_cog import Automod
 from cogs.moderation_cog import ModerationCog
 from services import (
     automod_config,
+    message_filters,
     moderation_config,
     moderation_service,
     security_config,
@@ -244,5 +244,7 @@ async def test_history_reads_like_a_history(monkeypatch):
 
 
 def test_automod_says_or_more():
-    text = Automod._policy_embed(automod_config.AutomodPolicy(spam_count=5)).description
-    assert "5 or more messages" in text and "(>" not in text.replace("(>=", "")
+    policy = automod_config.AutomodPolicy(spam_count=5)
+    said = [message_filters.about(f, policy) for f in message_filters.FILTERS]
+    assert "5 or more messages in 7 seconds." in said
+    assert not any("{" in text or ">" in text for text in said)

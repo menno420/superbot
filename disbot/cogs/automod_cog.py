@@ -8,8 +8,8 @@ tier), it registers a :class:`~core.runtime.message_pipeline.MessageStage` in
 ``cog_load`` and the :class:`SubsystemSchema` so the rules are operator-editable
 through the existing ``!settings`` widget.
 
-Config: ``!settings`` → Automod (the four rule toggles + thresholds + exempt
-lists).  ``!automod`` shows the current effective policy.
+``!automod`` opens the panel (``views.moderation.filters_panel``): every filter for the
+server and for each channel.  The numbers and lists are in ``!settings`` → Automod.
 """
 
 from __future__ import annotations
@@ -22,10 +22,8 @@ from discord.ext import commands
 from cogs.automod.listener import process_message
 from core.runtime.message_pipeline import MessagePipelineContext, StageResult
 from core.runtime.permission_checks import perms_or_owner
-from services import automod_config
-from utils.ui_constants import MOD_COLOR
+from views.moderation.filters_panel import FiltersPanel
 from views.private_panel import launch_private
-from views.settings.open_settings import settings_entry_view, settings_footer
 
 logger = logging.getLogger("bot.cogs.automod")
 
@@ -51,6 +49,9 @@ class AutomodStage:
     async def process(self, ctx: MessagePipelineContext) -> StageResult:
         return await process_message(ctx.bot, ctx.message)
 
+    async def process_edit(self, ctx: MessagePipelineContext) -> StageResult:
+        return await process_message(ctx.bot, ctx.message, edited=True)
+
 
 class Automod(commands.Cog):
     """Automated message-filter layer (spam · cross-channel spam · duplicate
@@ -72,81 +73,24 @@ class Automod(commands.Cog):
 
         message_pipeline.unregister(AUTOMOD_STAGE_NAME)
 
-    @staticmethod
-    def _policy_embed(policy: automod_config.AutomodPolicy) -> discord.Embed:
-        """Render the effective automod policy as a summary embed."""
-
-        def _flag(on: bool) -> str:
-            return "🟢 on" if on else "⚫ off"
-
-        lines = [
-            f"**Master:** {_flag(policy.enabled)}",
-            "",
-            f"🛑 **Spam** — {_flag(policy.spam_enabled)} "
-            f"({policy.spam_count} or more messages / {policy.spam_window_seconds}s)",
-            f"🌐 **Cross-channel spam** — {_flag(policy.cross_channel_spam_enabled)} "
-            f"({policy.cross_channel_spam_count} or more messages across channels / "
-            f"{policy.spam_window_seconds}s)",
-            f"🔁 **Duplicate content** — {_flag(policy.duplicate_enabled)} "
-            f"(>= {policy.duplicate_count}x same message / "
-            f"{policy.spam_window_seconds}s)",
-            f"🔗 **Invite links** — {_flag(policy.invites_enabled)}",
-            f"🔠 **Excessive caps** — {_flag(policy.caps_enabled)} "
-            f"(>= {policy.caps_percent}% uppercase)",
-            f"📣 **Mass mentions** — {_flag(policy.mentions_enabled)} "
-            f"(>= {policy.mentions_count} mentions)",
-        ]
-        if policy.exempt_role_ids:
-            lines.append("")
-            lines.append(
-                "Exempt roles: "
-                + ", ".join(f"<@&{rid}>" for rid in sorted(policy.exempt_role_ids)),
-            )
-        if policy.exempt_channel_ids:
-            lines.append(
-                "Exempt channels: "
-                + ", ".join(f"<#{cid}>" for cid in sorted(policy.exempt_channel_ids)),
-            )
-
-        embed = discord.Embed(
-            title="🛡️ Automatic filters",
-            description="\n".join(lines),
-            color=MOD_COLOR,
-        )
-        embed.set_footer(
-            text=settings_footer(
-                "Automatic filters",
-                "Actions route through moderation (warn → escalation).",
-            ),
-        )
-        return embed
-
     @commands.command(
         name="automod",
-        help="Show the current automod policy for this server.",
+        help="See and choose which automatic filters work in each channel.",
         extras={"classification": "primary_entrypoint"},
     )
     @commands.guild_only()
     @perms_or_owner(manage_guild=True)
     async def automod_status(self, ctx: commands.Context) -> None:
-        """Render the effective automod policy (admin/manage-guild only)."""
+        """Open the panel with the automatic filters (manage-guild only)."""
         await launch_private(ctx, self.build_help_menu_view, permission="manage_guild")
 
     async def build_help_menu_view(
         self,
         interaction: discord.Interaction,
     ) -> tuple[discord.Embed, discord.ui.View]:
-        """Help-menu direct-navigation hook — the automod policy summary.
-
-        automod has no bespoke panel in v1 (config is the !settings widget
-        group), so the help dropdown lands on the read-only policy summary
-        with the pointer to !settings → Automod.
-        """
-        policy = await automod_config.load_policy(interaction.guild_id)
-        return self._policy_embed(policy), settings_entry_view(
-            interaction.user,
-            "automod",
-        )
+        """The panel behind ``!automod`` and Help: every filter, for every channel."""
+        panel = await FiltersPanel.create(interaction.user, interaction.guild)
+        return panel.build_embed(), panel
 
 
 async def setup(bot: commands.Bot) -> None:

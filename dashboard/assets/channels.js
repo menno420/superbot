@@ -163,6 +163,8 @@ if (typeof document !== "undefined") (() => {
     if (!open) return;
     const path = pathOf(open);
     const own = choices[place()] || {};
+    const filters = $("filters-here");
+    filters.href = `${filters.href.split("#")[0]}#${place()}`;
     $("place-name").textContent = isCategory() ? `📁 ${title()}` : title();
     const works = can.filter((k) => whatWorks(data, choices, path, k).on);
     const rests = can.filter((k) => !works.includes(k));

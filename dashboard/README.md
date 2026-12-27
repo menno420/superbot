@@ -82,10 +82,25 @@ browser remembers what was there before, to put it back.
 
 - The page reads `/control/routing/places` and writes one place at a time to `/control/routing/place`. The bot keeps
   only what differs, in one transaction with one audit line.
-- **Protection can not be switched off for a channel.** The bot refuses it and the page does not offer it.
+- **Protection can not be switched off for a channel here.** The bot refuses it and the page does not offer it.
+  Automatic filters have a page of their own for that, below.
 - AI answers have their own choice (`/control/ai/place`); a type never changes it.
 - `assets/channels.js` works out the same answer as the bot, for the preview and the demo.
   `tests/unit/dashboard/test_channels_page.py` compares the two; change them together.
+
+### The filters page
+
+Which automatic filters work where, for the whole server and for each channel or category. It is the only place on the
+website for this; the server page has the switch and a link (`plain._FILTER_PAGE`).
+
+- It reads `/control/filters`. A choice for one place goes to `/control/filters/place`, a word to
+  `/control/filters/words`, anything else to `/control/settings`.
+- `disbot/services/message_filters.py` decides, for the bot, `!automod` and this page. The choices are rows next to the
+  feature choices, under `filter:`; a channel type can not touch them.
+- "Channels the filters skip" is older and keeps working. The first choice for such a channel writes down what the list did
+  there and takes the channel off it.
+- `assets/filters.js` works out the same answer for the page and the demo.
+  `tests/unit/dashboard/test_filters_page.py` compares the two; change them together.
 
 **Live since 27 December 2026** at `https://superbot-panel-production.up.railway.app`.
 

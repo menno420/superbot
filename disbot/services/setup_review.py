@@ -130,12 +130,14 @@ async def _configured(key: str, guild: discord.Guild, channel: Any, bot: Any) ->
             ).available:
                 return "Choose a private staff channel with posting and embeds."
     if key == "automod":
+        from services import message_filters
         from services.automod_config import load_policy as spam_policy
 
         policy = await spam_policy(guild.id)
         if not policy.enabled or not policy.any_rule_enabled:
             return "Filter off. No messages will be removed by this check."
-        if channel.id in policy.exempt_channel_ids:
+        here = await message_filters.automod_in(guild.id, channel, policy)
+        if not here.any_rule_enabled:
             return "This channel is left out of the automatic filters."
     if key == "roles":
         return "Choose a non-managed role below mine. Each assignment is checked separately."
