@@ -253,8 +253,8 @@ async def run_live(cases, arms, repeats, gate: Gate, *, clients, quote, approved
         raise ValueError("synthetic matrix only")
     count, maximum = preflight(cases, arms, repeats)
     if gate.rolling:
-        if journal is None or any(a.provider != "anthropic" for a in arms):
-            raise ValueError("rolling admission requires a journal and Anthropic only")
+        if journal is None or any(gate.provider_limits.get(a.provider,0)<a.maximum for a in arms):
+            raise ValueError("rolling admission requires a journal and per-provider bounds")
         maximum = max(a.maximum for a in arms)
     if (type(gate.limit) is not int or type(gate.money) is not int
             or count > gate.limit or maximum > gate.money):

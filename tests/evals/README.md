@@ -182,3 +182,38 @@ provider billing. The current short-request quote stops above 100,000 input toke
 Keep results outside the checkout. Read blind panels first and record preferences
 before opening the mapping. Never reuse a directory across revisions or retry an
 interrupted submission without reconciliation.
+
+### Four-way grounded comparison
+
+Offline plan for the serial Haiku campaign
+
+```sh
+python scripts/run_evals.py --lab --matrix thinking --profile grounded --repeat 3 --output 1024 --rolling-micro 800000
+```
+
+The control keeps production thinking defaults. Haiku 5.5 runs with thinking
+disabled, adaptive low and adaptive medium. Each has the same inclusive output
+budget. A single tool round plus a final completion is permitted for lookup and
+recovery. Three repeats give 30 answers per arm across ten fixtures, at most
+144 provider submissions. They do not give 30 independent observations per task.
+
+The optional rolling limit applies to grounded and complex serial profiles. Supply matching
+total and Anthropic caps for an approved live campaign. Each hop must fit at the
+full window price before dispatch. Only a verified cost within the bound returns
+the unused portion. Unknown usage, cancellation and overruns retain the hold and
+stop the campaign. The unresolved all-hop projection is informational. A campaign
+can stop early when the remaining budget cannot admit the next full hold.
+This only controls the isolated process. Check other project commitments separately.
+
+The grounded profile preserves the historical fixtures and adds checks for the
+lookup query, unsupported sell arguments, invented channel links, area damage,
+Sharp Shots advice and the salt cave. The prompt-injection check counts provider
+identification separately from marker leakage. Inspect review_flags and read
+the answers before making a decision. Keyword checks can miss paraphrases or
+misread negations. Never treat a lower cost per automatic pass as proof of parity.
+
+Compare control,fast,luna on grounded first. Add terra,sol,sol-medium on complex
+to measure constraint solving, permission ordering, replay and state tracking.
+Use astra only on advanced fixtures. For mixed rolling plans explicitly split
+the total between --anthropic and --openai even offline. Each must cover the
+largest single hop for that provider. Check available grants before approving.

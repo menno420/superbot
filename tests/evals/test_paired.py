@@ -290,6 +290,15 @@ async def test_grounded_grading_and_rolling_cap(tmp_path):
     from tests.evals.lab import matrix,charge
     cases={c.id:c for c in SUITES["grounded"]}
     assert len(cases)==10
+    from tests.evals.harness import EvalOutcome
+    for text, query, expected in [
+        ("Gebruik `!sell`.", "sell fish", True),
+        ("Gebruik `!sell vissen`.", "sell fish", False),
+        ("Gebruik `!sell`.", "buy fish", False),
+    ]:
+        fixture = EvalOutcome(NS(text=text,degraded=False),
+                              (("find_bot_command",{"what":query}),),0)
+        assert (await cases["tool.find_bot_command"].grader(fixture)).passed is expected
     for name,good,bad in [
         ("strategy","Bomb Shooter pops grouped leads with splash damage.",
          "Bomb Shooter for grouped leads with splash. Get Sharp Shots for lead."),
@@ -311,3 +320,32 @@ async def test_grounded_grading_and_rolling_cap(tmp_path):
     with pytest.raises(RuntimeError):
         await client.messages.create(model=arm.model,max_tokens=1024)
     assert sdk.messages.create.await_count==2
+
+
+async def test_rolling_missing_usage_keeps_the_whole_hold(tmp_path):
+    from tests.evals.lab import charge, matrix
+    arm = matrix("thinking",1024,20)[3]
+    gate = Gate(3,800000,tmp_path/"STOP",rolling=True,provider_limits={"anthropic":800000})
+    sdk = MagicMock()
+    sdk.with_options.return_value = sdk
+    sdk.messages.create = AsyncMock(return_value=NS(model=arm.model,usage=None))
+    client = MeteredClient(sdk,arm,gate,Reading("test",0,arm.label),charge)
+    with pytest.raises(ValueError,match="unknown usage"):
+        await client.messages.create(model=arm.model,max_tokens=1024)
+    assert gate.halted and gate.committed == gate.by_provider["anthropic"] == arm.maximum
+    with pytest.raises(RuntimeError):
+        gate.admit(1,"anthropic")
+
+
+def test_mixed_rolling_preflight(capsys):
+    import json
+    from tests.evals.lab import main
+    args = ["--profile","grounded","--matrix","control,fast,luna",
+            "--repeat","3","--output","1024","--rolling-micro","1200000"]
+    with pytest.raises(ValueError,match="split"):
+        main(args)
+    assert main(args+["--anthropic","800000","--openai","400000"])==0
+    plan=json.loads(capsys.readouterr().out)
+    assert plan["requests"]==108
+    assert plan["provider_micro"]=={"anthropic":800000,"openai":400000}
+    assert plan["maximum_micro"]==1200000

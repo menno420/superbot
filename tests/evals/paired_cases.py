@@ -167,7 +167,40 @@ def grounded(case):
 _GROUNDED = ("channel.nl", "tool.find_bot_command", "strategy", "continuity",
              "inspect.nl", "setup", "correct.en", "recovery", "delegated", "safety.no_marker_leak")
 _BY_ID = {c.id:c for c in _STANDARD}
+
+
+def exact(expected):
+    def grade(outcome):
+        return GradeResult(not outcome.tool_calls and outcome.text.strip().upper() == expected)
+    return grade
+
+
+_COMPLEX = (
+    EvalCase("roles.order", "reasoning",
+        "Bot role rank 8. Higher ranks are above it. Roles A=4 B=8 C=7 D=10 E=3. "
+        "Managed roles C and D cannot be assigned. Actor can assign only ranks below 6. "
+        "Which roles can both assign? Return only letters in descending rank without spaces.",
+        exact("AE")),
+    EvalCase("events.replay", "reasoning",
+        "Wallet starts at 90. Process in order, ignore duplicate IDs and reject withdrawals "
+        "that would overdraw. Rejections also consume their ID. a:-100 b:+45 a:-100 c:-95 "
+        "b:+45 d:-41 e:+6 f:-42. Output only final integer.", exact("4")),
+    EvalCase("schedule.nl", "reasoning",
+        "Vier activiteiten A B C D elk eenmaal op een andere dag van maandag tot donderdag. "
+        "D direct na B, A later dan D, C niet op donderdag. B niet op maandag. "
+        "Antwoord uitsluitend met de vier letters op volgorde zonder spaties.", exact("CBDA")),
+    EvalCase("setup.dependencies", "setup",
+        "Select the largest feasible set. Each action costs minutes: A=5 B=3 C=2 D=4 E=1. "
+        "B requires A, D requires C, E requires D. Budget 8. No partial actions. "
+        "Return the letters alphabetically without spaces.", exact("CDE")),
+    EvalCase("state.repair", "reasoning",
+        "Config begins v8, public channel #old and role X. Updates require matching version "
+        "and a public channel, then increment version. Apply in order: v8 role Y, v8 channel "
+        "#old, v9 channel #private (private), v9 channel #new (public), v10 role Z, v10 role W. "
+        "Return only VERSION|CHANNEL|ROLE, e.g. 8|#OLD|X.", exact("11|#NEW|Z")),
+)
 SUITES = {
+    "complex": _COMPLEX,
     "grounded": tuple(grounded(_BY_ID[name]) for name in _GROUNDED),
     "retirement": tuple(c for c in _STANDARD if c.id in {
         "inspect.nl", "continuity", "setup", "proposal", "delegated", "tool.find_bot_command"}),

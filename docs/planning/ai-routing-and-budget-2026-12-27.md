@@ -381,3 +381,32 @@ fallback integration. Never infer production coverage from the isolated Lab gate
   Otherwise disable that optional path. Never restore a retired pin. Retain usage,
   outstanding holds, operator evidence and migration 138. Rehearse expiry and
   cancellation, verify no secondary dispatch, then obtain explicit release approval.
+
+## 7. Request-level routing experiment
+
+Proposed owner UX is /ai mode with Auto, Low, Medium and High, plus a one-answer
+override on the existing ask flow. Show the effective level, any cap and a reason
+privately. Store preferences per member per guild. Expose allowed levels and limits
+through the existing guild settings schema and dashboard. Keep provider IDs in an
+operator-maintained task mapping so retiring a model never invalidates user choices.
+
+Resolve via core/runtime/ai/routing.py and the existing gateway. Never use global
+override for a member. First enforce guild opt-out, consent, privacy, allowed
+providers, fixed safety paths, tool scope and funding. Then apply the one-shot
+choice, saved preference or Auto within those bounds. A higher level never grants
+new data or tools. Preserve explicit guild pins and avoid silent vendor changes.
+
+Auto should resolve known commands and visible destinations locally. Route ordinary
+questions directly to the validated fast model. Test optional cheap classification
+only on ambiguous cases, using minimal approved context and a closed task enum.
+Compare it with deterministic task selection and direct dispatch on identical
+fixtures. Include classifier latency, wrong routing, extra context, retries and all
+billed attempts. Never replay actions or promote a refusal to a different provider.
+
+Benchmark Low candidates Haiku 5.5 disabled and Luna none on grounded. Measure
+Terra low and Sol low/medium on complex alongside both fast models and the control.
+Reserve Astra for selected unresolved advanced cases. Keep tiers provisional.
+Estimate incremental cost per additional successful answer as the difference in
+mean cost divided by the increase in pass probability. If this gain is zero or
+negative, prefer the faster cheaper route unless blinded quality warrants review.
+Require held-out tasks and human evaluation before automatic promotion.

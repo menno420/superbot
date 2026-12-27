@@ -272,11 +272,18 @@ def main(argv):
             "expected":len(cases)*args.repeat*len(arms),"requests":count,"maximum_micro":maximum,
             "provider_micro":provider}
     if args.rolling_micro:
-        if (args.matrix != "thinking" or args.profile != "grounded"
+        if (args.profile not in {"grounded","complex"}
                 or not max(a.maximum for a in arms) <= args.rolling_micro <= maximum):
             raise ValueError("invalid rolling campaign")
         plan["unsettled_full_run_micro"] = maximum
-        maximum = plan["maximum_micro"] = provider["anthropic"] = args.rolling_micro
+        maximum = plan["maximum_micro"] = args.rolling_micro
+        if provider["openai"]:
+            limits = {"anthropic":args.anthropic, "openai":args.openai}
+            if sum(limits.values()) != maximum or any(limits[a.provider]<a.maximum for a in arms):
+                raise ValueError("split rolling limit by provider and cover the largest hop")
+            provider.update(limits)
+        else:
+            provider["anthropic"] = maximum
     print(json.dumps(plan,indent=2))
     if not args.live:
         return 0
