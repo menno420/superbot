@@ -165,6 +165,7 @@ IMAGE_MODERATION_SETTINGS: tuple[SettingSpec, ...] = (
         capability_required=_IMAGE_MOD_CAPABILITY,
         hint="Your own words after the member's name for pictures. Empty: the bot's.",
         validator=check_member_text,
+        own_screen=True,
     ),
     SettingSpec(
         name="exempt_roles",

@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T19:29:37Z",
+    "generated_at": "2026-12-27T19:38:20Z",
     "build": {
-      "commit": "6ab1b8f59",
-      "subject": "Staff log in plain words, more in !automod, one name for the caps filter",
-      "committed_at": "2026-12-27T19:29:37Z"
+      "commit": "dbe883bc5",
+      "subject": "A filter's own action and numbers per channel, and a server's own line for the member",
+      "committed_at": "2026-12-27T19:38:20Z"
     }
   },
   "counts": {

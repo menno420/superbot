@@ -557,16 +557,17 @@ class _NumbersModal(discord.ui.Modal):
             low, high = automod_config.LIMITS[name]
             server = getattr(panel.policy, name)
             same = f"Empty is the same as above; the server has {server}"
-            self.boxes[name] = discord.ui.TextInput(
+            box: discord.ui.TextInput[Any] = discord.ui.TextInput(
                 label=setting_name(f.feature, name)[:45],
                 default=str(panel.own.get(name, "")) if here else str(server),
                 placeholder=same if here else f"From {low} to {high}",
                 required=not here,
                 max_length=4,
             )
+            self.boxes[name] = box
         if not here:
             now = panel._filter(f.key)
-            self.boxes[f.text] = discord.ui.TextInput(
+            words: discord.ui.TextInput[Any] = discord.ui.TextInput(
                 label="What the member reads, after the name",
                 default=now.get("text") or "",
                 placeholder=str(now.get("our_text") or "")[:100],
@@ -574,8 +575,9 @@ class _NumbersModal(discord.ui.Modal):
                 max_length=automod_config.MAX_TEXT_LENGTH,
                 style=discord.TextStyle.paragraph,
             )
-        for box in self.boxes.values():
-            self.add_item(box)
+            self.boxes[f.text] = words
+        for item in self.boxes.values():
+            self.add_item(item)
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
         # The rights are asked again: they can be gone since the window opened.

@@ -295,7 +295,7 @@ through `moderation_service` (no parallel audit path).
     `AUTOMOD_CROSS_CHANNEL_SPAM_ENABLED`, `AUTOMOD_DUPLICATE_ENABLED`,
     `AUTOMOD_SPAM_COUNT`, `AUTOMOD_SPAM_WINDOW_SECONDS`, `AUTOMOD_CAPS_PERCENT`,
     `AUTOMOD_MENTIONS_COUNT`, `AUTOMOD_CROSS_CHANNEL_SPAM_COUNT`,
-    `AUTOMOD_DUPLICATE_COUNT`, `AUTOMOD_EXEMPT_ROLES`, `AUTOMOD_EXEMPT_CHANNELS`, `AUTOMOD_SKIP_STAFF`, `AUTOMOD_SPAM_ACTION`, `AUTOMOD_INVITES_ACTION`, `AUTOMOD_CAPS_ACTION`, `AUTOMOD_MENTIONS_ACTION`, `AUTOMOD_CROSS_CHANNEL_SPAM_ACTION`, `AUTOMOD_DUPLICATE_ACTION`
+    `AUTOMOD_DUPLICATE_COUNT`, `AUTOMOD_EXEMPT_ROLES`, `AUTOMOD_EXEMPT_CHANNELS`, `AUTOMOD_SKIP_STAFF`, `AUTOMOD_SPAM_ACTION`, `AUTOMOD_INVITES_ACTION`, `AUTOMOD_CAPS_ACTION`, `AUTOMOD_MENTIONS_ACTION`, `AUTOMOD_CROSS_CHANNEL_SPAM_ACTION`, `AUTOMOD_DUPLICATE_ACTION`, `AUTOMOD_TELL_MEMBER`, `AUTOMOD_SPAM_TEXT`, `AUTOMOD_INVITES_TEXT`, `AUTOMOD_CAPS_TEXT`, `AUTOMOD_MENTIONS_TEXT`, `AUTOMOD_CROSS_CHANNEL_SPAM_TEXT`, `AUTOMOD_DUPLICATE_TEXT`
     (`disbot/utils/settings_keys/automod.py`). Stored as scalar guild settings —
     **no migration**.
 11. **existing_BindingSpec_entries**: none.
@@ -575,7 +575,7 @@ chokepoint); actions route through `moderation_service` (no parallel audit path)
 10. **existing_settings_keys**: `IMAGE_MODERATION_ENABLED`,
     `IMAGE_MODERATION_SEXUAL_ENABLED`, `IMAGE_MODERATION_VIOLENCE_ENABLED`,
     `IMAGE_MODERATION_HARASSMENT_ENABLED`, `IMAGE_MODERATION_HATE_ENABLED`,
-    `IMAGE_MODERATION_THRESHOLD_PERCENT`, `IMAGE_MODERATION_EXEMPT_ROLES`,
+    `IMAGE_MODERATION_MEMBER_TEXT` (`member_text`, what the member reads), `IMAGE_MODERATION_THRESHOLD_PERCENT`, `IMAGE_MODERATION_EXEMPT_ROLES`,
     `IMAGE_MODERATION_EXEMPT_CHANNELS`
     (`disbot/utils/settings_keys/image_moderation.py`). Stored as scalar guild
     settings — **no migration**.
@@ -1064,13 +1064,13 @@ chokepoint); actions route through `moderation_service` (no parallel audit path)
 6. **help_menu_discoverable**: Yes.
 7. **dedicated_panel_command**: `none`.
 8. **help_menu_direct_navigation_hook**: `none`.
-9. **existing_SettingSpec_declarations**: `words_enabled` (blocked words on or off), `words_action` (what happens to them) and `spam_window_seconds` — the
+9. **existing_SettingSpec_declarations**: `words_enabled` (blocked words on or off), `words_action` (what happens to them), `words_text` (what the member reads) and `spam_window_seconds` — the
     `!cleanuphistory` spam-duplicate detection window, a scalar with a
     `numeric_presets` config-input widget (completion-cert punch #4,
     `disbot/cogs/cleanup/schemas.py`; default 15s, bounds 1..300, capability
     `cleanup.policy.configure`). Governance still owns cleanup_policies; the
     deeper cleanup-level scalars stay roadmap work in S8 v2/v3.
-10. **existing_settings_keys**: `CLEANUP_SPAM_WINDOW_SECONDS`, `CLEANUP_WORDS_ENABLED`, `CLEANUP_WORDS_ACTION`
+10. **existing_settings_keys**: `CLEANUP_SPAM_WINDOW_SECONDS`, `CLEANUP_WORDS_ENABLED`, `CLEANUP_WORDS_ACTION`, `CLEANUP_WORDS_TEXT`
     (`disbot/utils/settings_keys/cleanup.py`) — a scalar guild setting, **no
     migration**. The legacy `CLEANUP_WHITELIST_CHANNELS` env list was removed
     (channel exemption is now a per-channel cleanup policy set to `Off`); only

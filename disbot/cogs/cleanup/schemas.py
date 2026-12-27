@@ -101,6 +101,7 @@ CLEANUP_SETTINGS: tuple[SettingSpec, ...] = (
         capability_required=_CLEANUP_CAPABILITY,
         hint="Your own words after the member's name for blocked words. Empty: the bot's.",
         validator=check_member_text,
+        own_screen=True,
     ),
     SettingSpec(
         name="spam_window_seconds",

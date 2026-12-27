@@ -111,10 +111,14 @@ async def _text_for(guild_id: int, rule: str) -> str:
     try:
         if await resolve_value(guild_id, "automod", "tell_member", True) is not True:
             return ""
-        for f in FILTERS:
-            if not f.within and f.rule in (rule, rule.partition(".")[0]):
-                own = await resolve_value(guild_id, f.feature, f.text, "")
-                return " ".join(str(own or "").split()) or ours
+        if rule == "cleanup.prohibited_words":
+            own = await resolve_value(guild_id, "cleanup", "words_text", "")
+        elif rule.partition(".")[0] == "image_moderation":
+            own = await resolve_value(guild_id, "image_moderation", "member_text", "")
+        else:
+            name = next(f.text for f in FILTERS if f.rule == rule)
+            own = await resolve_value(guild_id, "automod", name, "")
+        return " ".join(str(own or "").split()) or ours
     except Exception:  # noqa: BLE001 — unreadable: the member still hears why
         logger.warning("filters: text for members of guild %s unreadable", guild_id)
     return ours

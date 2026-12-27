@@ -414,6 +414,7 @@ AUTOMOD_SETTINGS: tuple[SettingSpec, ...] = (
         capability_required=_AUTOMOD_CAPABILITY,
         hint="Your own words after the member's name for the spam filter. Empty: the bot's.",
         validator=check_member_text,
+        own_screen=True,
     ),
     SettingSpec(
         name="invites_text",
@@ -423,6 +424,7 @@ AUTOMOD_SETTINGS: tuple[SettingSpec, ...] = (
         capability_required=_AUTOMOD_CAPABILITY,
         hint="Your own words after the member's name for the invite link filter. Empty: the bot's.",
         validator=check_member_text,
+        own_screen=True,
     ),
     SettingSpec(
         name="caps_text",
@@ -432,6 +434,7 @@ AUTOMOD_SETTINGS: tuple[SettingSpec, ...] = (
         capability_required=_AUTOMOD_CAPABILITY,
         hint="Your own words after the member's name for the caps filter. Empty: the bot's.",
         validator=check_member_text,
+        own_screen=True,
     ),
     SettingSpec(
         name="mentions_text",
@@ -441,6 +444,7 @@ AUTOMOD_SETTINGS: tuple[SettingSpec, ...] = (
         capability_required=_AUTOMOD_CAPABILITY,
         hint="Your own words after the member's name for the mass ping filter. Empty: the bot's.",
         validator=check_member_text,
+        own_screen=True,
     ),
     SettingSpec(
         name="cross_channel_spam_text",
@@ -450,6 +454,7 @@ AUTOMOD_SETTINGS: tuple[SettingSpec, ...] = (
         capability_required=_AUTOMOD_CAPABILITY,
         hint="Your own words after the member's name for the filter for spam across channels. Empty: the bot's.",
         validator=check_member_text,
+        own_screen=True,
     ),
     SettingSpec(
         name="duplicate_text",
@@ -459,6 +464,7 @@ AUTOMOD_SETTINGS: tuple[SettingSpec, ...] = (
         capability_required=_AUTOMOD_CAPABILITY,
         hint="Your own words after the member's name for the filter for repeated messages. Empty: the bot's.",
         validator=check_member_text,
+        own_screen=True,
     ),
     SettingSpec(
         name="exempt_roles",

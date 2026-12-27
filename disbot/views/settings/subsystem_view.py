@@ -97,9 +97,10 @@ async def _resolve_settings_block(
     schema = get_schema(subsystem)
     if schema is None or not schema.settings:
         return []
+    listed = [spec for spec in schema.settings if not spec.own_screen]
     lines: list[str] = []
     if guild_id is None:
-        for spec in schema.settings:
+        for spec in listed:
             lines.append(
                 f"**{humanize(spec.name)}** — {_format_value(spec, spec.default)} "
                 "*(default)*",
@@ -107,7 +108,7 @@ async def _resolve_settings_block(
         return lines
     from services.settings_resolution import resolve_setting
 
-    for spec in schema.settings:
+    for spec in listed:
         label = humanize(spec.name)
         try:
             resolution = await resolve_setting(guild_id, subsystem, spec.name)
@@ -480,7 +481,7 @@ def _editable_specs(subsystem: str) -> list:
     schema = get_schema(subsystem)
     if schema is None:
         return []
-    return [spec for spec in schema.settings if spec.settings_key]
+    return [s for s in schema.settings if s.settings_key and not s.own_screen]
 
 
 async def dispatch_edit_setting(

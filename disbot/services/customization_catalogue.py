@@ -622,7 +622,7 @@ def actionable_settings_groups() -> tuple[ActionableGroup, ...]:
             continue
         schema = schemas.get(name)
         editable = (
-            sum(1 for spec in schema.settings if spec.settings_key)
+            sum(1 for s in schema.settings if s.settings_key and not s.own_screen)
             if schema is not None
             else 0
         )

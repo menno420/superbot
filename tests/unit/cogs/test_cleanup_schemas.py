@@ -63,6 +63,7 @@ def test_spam_window_spec_shape():
     by_name = {s.name: s for s in CLEANUP_SETTINGS}
     assert set(by_name) == {
         "words_enabled",
+        "words_text",
         "words_action",
         "spam_window_seconds",
     }
