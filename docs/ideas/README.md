@@ -84,6 +84,14 @@ only the header block is read, so a `**Subsystem:**` *example* in an idea's body
 
 Dated descriptions below retain their original scope. Read a **Review** line first where present.
 
+- [`claim-on-trigger-for-issue-fired-routines-2026-12-28.md`](./claim-on-trigger-for-issue-fired-routines-2026-12-28.md) —
+  **session ender (2026-12-28, Q-0107 reconciliation close-out, Q-0089):** `reconcile` issue #2755
+  fired **four** overlapping agent PRs within an hour (#2752/#2754/#2756/#2757 content + this
+  routine), all editing the same ledger surfaces — the claim/overlap scan keys on branch scope, not
+  the **trigger issue number**, so no agent saw the others reacting to the same issue. Add a **step 0**
+  that scans open PRs for a `reconcile` claim or a trigger-issue reference and, if found, defers to it +
+  finishes only the deferred tail; optionally file a claim keyed to the issue number. Coordination
+  protocol, not another ledger checker. Subsystem: none (agent-workflow / meta).
 - [`competitive-teardown-2026-06-10.md`](./competitive-teardown-2026-06-10.md) —
   **Reference.** Game and economy comparisons, ecosystem patterns and migration research.
   Verify any mechanic before reuse. Large-scale migration is parked.
