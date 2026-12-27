@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T17:41:51Z",
+    "generated_at": "2026-12-27T17:48:10Z",
     "build": {
-      "commit": "0fb6bea98",
-      "subject": "Merge remote-tracking branch 'origin/main' into claude/bot-owner-servers",
-      "committed_at": "2026-12-27T17:41:51Z"
+      "commit": "36e7ad41c",
+      "subject": "Docs: refresh the list of environment names",
+      "committed_at": "2026-12-27T17:48:10Z"
     },
     "schema_version": 1,
     "counts": {
@@ -3977,6 +3977,14 @@
   "reviews": [],
   "updates": [
     {
+      "file": "2026-12-27-website-order.md",
+      "date": "2026-12-27",
+      "title": "2026-12-27 — The order for the website, and what is left of the filters",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-27-temporary-role-renewal.md",
       "date": "2026-12-27",
       "title": "2026-12-27 — Protect renewed temporary roles",
@@ -4444,14 +4452,6 @@
       "file": "2026-12-25-rps-variations.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — Rock Paper Scissors in ten variations",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-resume-private-usage.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 - Resume and privacy verification",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -5588,20 +5588,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-21-retest-b3-ai",
-      "date": "2026-12-21",
-      "model": "opus-5",
-      "effort": "high",
-      "task_class": "runtime bugfix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-21-retest-b4-small",
       "date": "2026-12-21",
@@ -8380,6 +8366,20 @@
       "model": "claude",
       "effort": "low",
       "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-27-website-order",
+      "date": "2026-12-27",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "docs-only",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,

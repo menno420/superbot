@@ -26,8 +26,8 @@ moved to [`docs/archive/planning/`](../archive/planning/README.md), never delete
 | [setup-wizard-restructure-plan-2026-06-24](setup-wizard-restructure-plan-2026-06-24.md) | the old advanced route is left; do it after the new-server test |
 | [visual-experience-plan-2026-12-26](visual-experience-plan-2026-12-26.md) | Rows 1–7 built. The portrait trial now covers all servers from level 5. |
 | [SuperBot Awareness](superbot-awareness-2026-12-26.md) | Owner direction recorded. See [verified fishing destinations](fishing-destinations-2026-12-26.md) for the first safe channel link pilot. Then review setup. Extends the visual plan and [AI controls](cards-and-ai-controls-plan-2026-12-24.md#3-what-the-ai-knows-about-the-bot). |
-| [website-stages-ai-help-plan-2026-12-26](website-stages-ai-help-plan-2026-12-26.md) | talked through with the owner, steps 1, 3, 4, 5 and 6 built; feature cards, stages, one changelog, a clearer panel, AI help. Extends Awareness; building waits for his yes |
-| [filters-per-channel-and-reply-packs-2026-12-27](filters-per-channel-and-reply-packs-2026-12-27.md) | filters per channel are built and live (#2728, #2731), fine-tuning with the owner; reply packs are agreed and come next (Q-0287) |
+| [website-stages-ai-help-plan-2026-12-26](website-stages-ai-help-plan-2026-12-26.md) | steps 1, 3, 4, 5 and 6 built. The owner set the order on 27 December (Q-0289): history with undo, roles and channels, posts, copying settings |
+| [filters-per-channel-and-reply-packs-2026-12-27](filters-per-channel-and-reply-packs-2026-12-27.md) | filters per channel are built and live; a short list is left. Reply packs are agreed and come after history with undo (Q-0287, Q-0289) |
 | [test-round-plan-2026-12-24](test-round-plan-2026-12-24.md) | what was built on 2026-12-24 and nobody saw live; goes with item 2 of the list |
 
 ## Parked: not finished, and nobody is waiting for it
