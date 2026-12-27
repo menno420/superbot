@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T23:10:54Z",
+    "generated_at": "2026-12-27T23:26:13Z",
     "build": {
-      "commit": "228c120c8",
-      "subject": "Message rules step 1: one fast word matcher, one repost service, one command check",
-      "committed_at": "2026-12-27T23:10:54Z"
+      "commit": "7256efcfe",
+      "subject": "Merge step 1 and main",
+      "committed_at": "2026-12-27T23:26:13Z"
     },
     "schema_version": 1,
     "counts": {
@@ -3978,6 +3978,14 @@
   "reviews": [],
   "updates": [
     {
+      "file": "2026-12-27-workspace-routes.md",
+      "date": "2026-12-27",
+      "title": "2026-12-27 — SuperBot startup and parallel work review",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-27-website-order.md",
       "date": "2026-12-27",
       "title": "2026-12-27 — The order for the website, and what is left of the filters",
@@ -4005,6 +4013,14 @@
       "file": "2026-12-27-setup-outcomes.md",
       "date": "2026-12-27",
       "title": "2026-12-27 — Safer setup for returning servers",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-27-session-review.md",
+      "date": "2026-12-27",
+      "title": "2026-12-27 — Session and deployment review",
       "status": "complete",
       "run_type": "manual",
       "self_initiated": false
@@ -4439,22 +4455,6 @@
       "title": "2026-12-26 — SuperBot Awareness",
       "status": "complete",
       "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-action-guidance.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Action guidance",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-wishes-plan.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 — Audit and plan for the owner's wishes",
-      "status": "complete",
-      "run_type": "",
       "self_initiated": false
     }
   ],
@@ -5704,34 +5704,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-21-live-test-3-off-switches",
-      "date": "2026-12-21",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "runtime bugfix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-21-live-test-3-configuration",
-      "date": "2026-12-21",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "runtime bugfix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-22-timed-access-transcript-none",
       "date": "2026-12-22",
@@ -8496,6 +8468,34 @@
       "model": "opus-5.6",
       "effort": "low",
       "task_class": "feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-27-session-review",
+      "date": "2026-12-27",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "docs-only",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-27-workspace-routes",
+      "date": "2026-12-27",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "docs-only",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,
