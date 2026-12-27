@@ -925,7 +925,7 @@ class GreetMembersStep(_StepView):
 
     def render(self) -> discord.Embed:
         choice = self._choice()
-        description = "Pick a channel for welcome messages and an optional newcomer role."
+        description = "Pick a welcome channel and an optional newcomer role."
         if choice is not None:
             if choice.changes():
                 description = (
