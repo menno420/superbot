@@ -593,7 +593,7 @@ _STARTER_WORDS = {
     "enabled": "spam protection",
     "spam_enabled": "spam filter",
     "invites_enabled": "invite link filter",
-    "caps_enabled": "capitals filter",
+    "caps_enabled": "caps filter",
     "mentions_enabled": "mass-ping filter",
     "dm_on_action": "tell members why",
 }
@@ -1252,9 +1252,9 @@ class ModeratorsStep(_StepView):
 
 # (setting name, operator-facing label)
 _SPAM_FILTERS: list[tuple[str, str]] = [
-    ("spam_enabled", "Repeated spam"),
+    ("spam_enabled", "Spam"),
     ("invites_enabled", "Invite links"),
-    ("caps_enabled", "ALL-CAPS shouting"),
+    ("caps_enabled", "Caps"),
     ("mentions_enabled", "Mass pings"),
 ]
 

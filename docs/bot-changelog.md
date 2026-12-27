@@ -49,6 +49,18 @@ After a change run `scripts/export_dashboard_data.py`.
 
 ---
 
+## 2026-12-27 — A staff log you can read (improvement)
+
+> For staff · bot · logging, moderation, automod
+
+The cards in your staff log were written for the people who build the bot. Now they say in plain words what happened, where, and who did it.
+
+- Every kind of card has its own color: removed messages are orange, warnings and punishments red, lifted ones green, settings blue, roles and channels purple.
+- A changed setting shows what it was and what it is now, with the same names as on the website.
+- `!automod` can do more. Choose a filter to change what it does and its numbers. **Leave staff alone** is there too.
+- The filter for messages in capitals is called Caps everywhere.
+- Choices you made for a channel go away when you delete that channel.
+
 ## 2026-12-27 — Help from the owner of the bot shows in your log (improvement)
 
 > For staff · bot, website · settings

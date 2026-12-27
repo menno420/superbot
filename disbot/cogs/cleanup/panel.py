@@ -59,29 +59,26 @@ def build_cleanup_overview_embed(
 
     embed = discord.Embed(
         title="🧹 Cleanup Hub",
-        description=(
-            "Auto-moderation policies for command-style messages and "
-            "prohibited content. Per-channel behaviour is configured under "
-            "**Cleanup Policies** below."
-        ),
+        description=("Tidies up after commands, and keeps your list of blocked words."),
         color=ADMIN_COLOR,
     )
     embed.add_field(
-        name="Prohibited Words",
-        value=f"{word_count} configured" if word_count else "_None configured_",
+        name="Blocked words",
+        value=f"{word_count} on your list" if word_count else "Your list is empty",
         inline=True,
     )
     embed.add_field(
-        name="Auto-Delete",
+        name="What happens",
         value=(
-            "Invalid/failed command-style messages are removed per the "
-            "channel's cleanup policy (set a channel to **Off** to exempt "
-            "it). Prohibited-word matches are removed with a brief warning."
+            "**Commands that fail** are removed, as you choose per channel under "
+            "**Cleanup Policies**.\n"
+            "**Blocked words**: what happens to them, and in which channels, is with "
+            "the other automatic filters. Open them with `!automod`."
         ),
         inline=False,
     )
     embed.set_footer(
-        text="Read-only summary. Use the buttons below to manage policies.",
+        text="Use the buttons below to change something.",
     )
     return embed
 
@@ -138,7 +135,7 @@ class CleanupPanelView(HubView):
         return build_cleanup_overview_embed(self.cog, self.guild_id)
 
     @discord.ui.button(
-        label="🔤 Prohibited Words",
+        label="🔤 Blocked words",
         style=discord.ButtonStyle.blurple,
         custom_id="cleanup:words",
         row=0,

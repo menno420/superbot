@@ -41,23 +41,25 @@ How it works: `disbot/services/message_filters.py` and "The filters page" in [`d
 ## What is left of part 1
 
 The owner tried the page on 27 December. Built from it: Filter, Allow and Same as server (#2732), clearer sentences and search
-(#2732, #2736), links to the server itself (#2737). Not done yet:
+(#2732, #2736), links to the server itself (#2737). Built after his yes to a picture on the evening of 27 December:
 
-1. **The staff log shows builder's words**, such as "auto_delete:automod.invite_link" and a mutation id. The member's history has
-   plain words already (`moderation_helpers.py`).
-2. **One filter has three names:** "Caps" on the page, "Stop shouting" in the website's setup, "ALL-CAPS shouting" in Discord's setup
-   (`essential_setup.py`, which PR #2729 of another session changes too).
-3. **`!automod` changes only where a filter works.** What it does, the numbers and staff are behind "Change settings". The text on the
-   `!cleanup` screen is from before the filters page.
-4. **A choice for a deleted channel stays in the database**, unseen. The test server has one: invite links allowed for channel
-   1586722515324112978.
-5. **Two questions for him**, one at a time. Should actions or numbers differ per channel? Advice: not yet, ask what he misses first.
-   May a server change or switch off the line that tells a member why? Advice: wait until somebody asks.
+1. **The staff log in plain words**, in seven colored categories (`disbot/services/change_words.py`). His words: "make the logs look
+   better and easier to read", "divide certain log actions into colored categories". Names of settings come from the control panel
+   through `scripts/export_dashboard_data.py`.
+2. **One name for one filter:** Caps, on the website, in both setups and in the log.
+3. **`!automod` changes what a filter does, its numbers and whether staff are left alone.** The `!cleanup` screen sends people there.
+4. **Choices for a deleted channel go**, at once or at the next start of the bot. A server the bot can not see is left alone.
 
-**Only tested, not seen live:** links to the server itself in a real channel; nobody warned for a message that the bot could not remove;
-the new words in `!automod`; the line in a server's log when the bot's owner changes something (#2738); the picture filter (only
-after his yes, it sends pictures to OpenAI); "Channels the filters skip" turning into choices; a forum and a voice channel; the
-staff default on a server that starts now; the channel in the staff log's card; the page on a phone while signed in.
+**The two questions.** May actions and numbers differ per channel? He said **yes, both** (27 December, against the advice to wait).
+Not built yet: a picture first. May a server change or switch off the line that tells a member why? Not asked yet.
+
+**Seen live on 27 December, with the test account:** a link to the server itself stays where it is allowed and goes where it is not;
+a link to another server goes, also next to an own link; in the chat of a voice channel too; nobody is warned for a message that
+the bot could not remove; the words in `!automod`; the channel on the card in the staff log.
+
+**Only tested, not seen live:** the line in a server's log when the bot's owner changes something (#2738); the picture filter (only
+after his yes, it sends pictures to OpenAI); "Channels the filters skip" turning into choices; a forum; the staff default on a
+server that starts now; the page on a phone while signed in.
 
 ## Part 2: reply packs (agreed, after part 1)
 

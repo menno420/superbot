@@ -235,7 +235,7 @@ async def test_history_reads_like_a_history(monkeypatch):
     embed = helpers.build_mod_logs_embed(member, rows)
     names = [f.name for f in embed.fields]
     assert names == [
-        "🗑️ Message removed (banned word)", "⚠️ Warned", "🗑️ Message removed (automatic rule)",
+        "🗑️ Message removed (blocked word)", "⚠️ Warned", "🗑️ Message removed (automatic rule)",
     ]
     text = "\n".join(f.value for f in embed.fields)
     assert "by SuperBot" in text and "by <@9>" in text and "<@0>" not in text

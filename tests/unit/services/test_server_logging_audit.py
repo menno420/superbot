@@ -113,36 +113,64 @@ def test_subscriber_signature_accepts_full_payload():
 # ---------------------------------------------------------------------------
 
 
-def test_format_audit_embed_renders_expected_fields():
-    embed = format_audit_embed(
-        mutation_id="abc-123",
+def _card(**over):
+    given = {
+        "subsystem": "automod",
+        "mutation_type": "set_value",
+        "target": "setting:automod.invites_action",
+        "prev_value": "warn",
+        "new_value": "remove",
+        "actor_id": 99,
+        "occurred_at": "2026-05-19T12:00:00+00:00",
+    }
+    return format_audit_embed(**{**given, **over})
+
+
+def test_a_changed_setting_reads_like_the_control_panel():
+    embed = _card()
+    assert embed.title == "⚙️ Automatic filters: a setting changed"
+    assert embed.description.splitlines() == [
+        "**What:** Invite links: what happens",
+        "**Before:** Remove and warn",
+        "**Now:** Remove only",
+        "**By:** <@99>",
+    ]
+    assert embed.timestamp.isoformat() == "2026-05-19T12:00:00+00:00"
+
+
+def test_a_choice_for_a_channel_names_the_channel_and_the_filter():
+    channel = MagicMock(category_id=3)
+    guild = MagicMock()
+    guild.get_channel = {55: channel}.get
+    embed = _card(
+        subsystem="cog_routing",
+        mutation_type="set_place_filters",
+        target="channel:55",
+        prev_value="caps on, own_invites no choice",
+        new_value="caps no choice, own_invites off",
+        guild=guild,
+    )
+    assert embed.title == "🛡️ Automatic filters changed"
+    assert embed.description.splitlines() == [
+        "**Where:** <#55>",
+        "**Caps:** Filter → Same as category",
+        "**Links to this server:** Same as category → Allow",
+        "**By:** <@99>",
+    ]
+
+
+def test_a_change_nobody_put_into_words_yet_is_still_said():
+    embed = _card(
         subsystem="logging",
         mutation_type="set_flag_state",
-        target="flag:settings.manager_cog.enabled",
-        scope="guild",
-        guild_id=42,
-        prev_value="off",
-        new_value="on",
-        actor_id=99,
-        actor_type="platform_owner",
-        occurred_at="2026-05-19T12:00:00+00:00",
+        target="flag:x",
+        prev_value="on",
+        new_value=None,
+        actor_id=None,
     )
-    field_names = [f.name for f in embed.fields]
-    for required in (
-        "Target",
-        "Actor",
-        "Actor type",
-        "Previous",
-        "New",
-        "Mutation ID",
-    ):
-        assert required in field_names
-    rendered = "\n".join(f.value for f in embed.fields)
-    assert "abc-123" in rendered
-    assert "off" in rendered
-    assert "on" in rendered
-    assert "<@99>" in rendered  # actor mention
-    assert "set_flag_state" in (embed.title or "")
+    assert embed.title == "⚙️ Server log: set flag state"
+    assert "**Now:** Nothing" in embed.description
+    assert "**By:** SuperBot" in embed.description
 
 
 def test_format_audit_embed_subject_sets_actor_avatar():
@@ -150,78 +178,11 @@ def test_format_audit_embed_subject_sets_actor_avatar():
     # face-per-entry look of every other log embed.
     subject = MagicMock()
     subject.display_name = "ActorUser"
-    subject.display_avatar = MagicMock()
     subject.display_avatar.url = "https://cdn.example/a.png"
-    embed = format_audit_embed(
-        mutation_id="abc-123",
-        subsystem="logging",
-        mutation_type="set_flag_state",
-        target="flag:x",
-        scope="guild",
-        guild_id=42,
-        prev_value="off",
-        new_value="on",
-        actor_id=99,
-        actor_type="platform_owner",
-        occurred_at="2026-05-19T12:00:00+00:00",
-        subject=subject,
-    )
+    embed = _card(subject=subject)
     assert embed.author.name == "ActorUser"
     assert embed.author.icon_url == "https://cdn.example/a.png"
-
-
-def test_format_audit_embed_without_subject_has_no_author():
-    embed = format_audit_embed(
-        mutation_id="x",
-        subsystem="logging",
-        mutation_type="set_flag_state",
-        target="flag:x",
-        scope="guild",
-        guild_id=42,
-        prev_value="off",
-        new_value="on",
-        actor_id=None,
-        actor_type="system",
-        occurred_at="2026-05-19T12:00:00+00:00",
-    )
-    assert embed.author.name is None
-
-
-def test_format_audit_embed_handles_cleared_value():
-    embed = format_audit_embed(
-        mutation_id="x",
-        subsystem="logging",
-        mutation_type="set_flag_state",
-        target="flag:x",
-        scope="guild",
-        guild_id=42,
-        prev_value="on",
-        new_value=None,
-        actor_id=99,
-        actor_type="platform_owner",
-        occurred_at="2026-05-19T12:00:00+00:00",
-    )
-    new_field = next(f for f in embed.fields if f.name == "New")
-    assert "cleared" in new_field.value
-
-
-def test_format_audit_embed_handles_system_actor():
-    embed = format_audit_embed(
-        mutation_id="x",
-        subsystem="logging",
-        mutation_type="set_flag_state",
-        target="flag:x",
-        scope="global",
-        guild_id=None,
-        prev_value=None,
-        new_value="canary",
-        actor_id=None,
-        actor_type="system",
-        occurred_at="2026-05-19T12:00:00+00:00",
-    )
-    actor_field = next(f for f in embed.fields if f.name == "Actor")
-    # No actor_id → falls back to actor_type display.
-    assert "system" in actor_field.value
+    assert _card().author.name is None
 
 
 # ---------------------------------------------------------------------------

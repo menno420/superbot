@@ -157,6 +157,25 @@ class BootstrapAccessCog(commands.Cog):
                         "reset tree.interaction_check during teardown",
                     )
 
+    @commands.Cog.listener()
+    async def on_guild_channel_delete(self, channel: discord.abc.GuildChannel) -> None:
+        """A choice for a channel that is gone would stay in the database, unseen."""
+        from services import command_routing
+
+        try:
+            await command_routing.forget_places(channel.guild.id, [channel.id])
+        except Exception:  # noqa: BLE001 — harmless rows; tried again at the next start
+            logger.warning("choices of a deleted channel not dropped", exc_info=True)
+
+    @commands.Cog.listener()
+    async def on_ready(self) -> None:
+        from services import command_routing
+
+        try:
+            await command_routing.forget_deleted_places(self.bot)
+        except Exception:  # noqa: BLE001 — harmless rows; tried again at the next start
+            logger.warning("choices of deleted channels not dropped", exc_info=True)
+
     async def _channel_guard(self, ctx: commands.Context) -> bool:
         # !force is the explicit admin channel-restriction bypass.
         # Per-command ``@admin_or_owner()``

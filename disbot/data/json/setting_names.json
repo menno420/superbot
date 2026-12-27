@@ -1,0 +1,607 @@
+{
+  "_about": "Made by scripts/export_dashboard_data.py from plain_settings.json.",
+  "settings": {
+    "adventure": {
+      "members_can_start": {
+        "label": "Every member may start an adventure"
+      },
+      "ai_storyteller": {
+        "label": "The AI tells the story in its own words, and players can type what they do or have a new story written"
+      }
+    },
+    "ai": {
+      "ai_enabled": {
+        "label": "AI on"
+      },
+      "ai_natural_language_enabled": {
+        "label": "Answer normal messages"
+      },
+      "ai_default_provider": {
+        "label": "Which AI answers",
+        "values": {
+          "": "The bot's usual choice",
+          "openai": "OpenAI (ChatGPT)",
+          "anthropic": "Anthropic (Claude)",
+          "deterministic": "None: the bot does not answer mentions"
+        }
+      },
+      "ai_default_model": {
+        "label": "Exact AI model"
+      },
+      "ai_minimum_level_default": {
+        "label": "Level needed to talk to the bot"
+      },
+      "ai_cooldown_seconds": {
+        "label": "Seconds between answers, per member"
+      },
+      "ai_fresh_user_mention_allowance": {
+        "label": "Free tries for new members"
+      },
+      "ai_guild_instruction_profile": {
+        "label": "How the bot should behave"
+      },
+      "ai_memory_window_minutes": {
+        "label": "Minutes of chat to remember"
+      },
+      "ai_memory_channel_scan_enabled": {
+        "label": "Read older messages when needed"
+      }
+    },
+    "automod": {
+      "enabled": {
+        "label": "Filters on"
+      },
+      "spam_enabled": {
+        "label": "Stop spam"
+      },
+      "invites_enabled": {
+        "label": "Stop invite links"
+      },
+      "own_invites_enabled": {
+        "label": "Stop links to this server too"
+      },
+      "caps_enabled": {
+        "label": "Stop caps"
+      },
+      "mentions_enabled": {
+        "label": "Stop mass pings"
+      },
+      "cross_channel_spam_enabled": {
+        "label": "Stop spam across channels"
+      },
+      "duplicate_enabled": {
+        "label": "Stop repeated messages"
+      },
+      "spam_count": {
+        "label": "Spam: how many messages"
+      },
+      "spam_window_seconds": {
+        "label": "Spam: within how many seconds"
+      },
+      "caps_percent": {
+        "label": "Caps: percent in capitals"
+      },
+      "mentions_count": {
+        "label": "Mass pings: how many mentions"
+      },
+      "cross_channel_spam_count": {
+        "label": "Spam across channels: how many messages"
+      },
+      "duplicate_count": {
+        "label": "Repeated messages: how many times"
+      },
+      "exempt_roles": {
+        "label": "Roles the filters skip"
+      },
+      "spam_action": {
+        "label": "Spam: what happens",
+        "values": {
+          "warn": "Remove and warn",
+          "remove": "Remove only",
+          "staff": "Only tell staff"
+        }
+      },
+      "invites_action": {
+        "label": "Invite links: what happens",
+        "values": {
+          "warn": "Remove and warn",
+          "remove": "Remove only",
+          "staff": "Only tell staff"
+        }
+      },
+      "caps_action": {
+        "label": "Caps: what happens",
+        "values": {
+          "warn": "Remove and warn",
+          "remove": "Remove only",
+          "staff": "Only tell staff"
+        }
+      },
+      "mentions_action": {
+        "label": "Mass pings: what happens",
+        "values": {
+          "warn": "Remove and warn",
+          "remove": "Remove only",
+          "staff": "Only tell staff"
+        }
+      },
+      "cross_channel_spam_action": {
+        "label": "Spam across channels: what happens",
+        "values": {
+          "warn": "Remove and warn",
+          "remove": "Remove only",
+          "staff": "Only tell staff"
+        }
+      },
+      "duplicate_action": {
+        "label": "Repeated messages: what happens",
+        "values": {
+          "warn": "Remove and warn",
+          "remove": "Remove only",
+          "staff": "Only tell staff"
+        }
+      },
+      "skip_staff": {
+        "label": "Leave staff alone"
+      },
+      "exempt_channels": {
+        "label": "Channels the filters skip"
+      }
+    },
+    "blackjack": {
+      "default_entry_fee": {
+        "label": "Coins to join a tournament"
+      }
+    },
+    "cleanup": {
+      "words_enabled": {
+        "label": "Remove blocked words"
+      },
+      "words_action": {
+        "label": "Blocked words: what happens",
+        "values": {
+          "warn": "Remove and warn",
+          "remove": "Remove only",
+          "staff": "Only tell staff"
+        }
+      },
+      "spam_window_seconds": {
+        "label": "Seconds between two equal messages"
+      }
+    },
+    "counters": {
+      "enabled": {
+        "label": "Show counts in channel names"
+      },
+      "total_channel": {
+        "label": "Channel for all members"
+      },
+      "humans_channel": {
+        "label": "Channel for people only"
+      },
+      "bots_channel": {
+        "label": "Channel for bots only"
+      },
+      "total_template": {
+        "label": "Name for all members"
+      },
+      "humans_template": {
+        "label": "Name for people only"
+      },
+      "bots_template": {
+        "label": "Name for bots only"
+      }
+    },
+    "deathmatch": {
+      "turn_timeout": {
+        "label": "Seconds for each turn"
+      }
+    },
+    "economy": {
+      "log_channel": {
+        "label": "Channel for coins"
+      }
+    },
+    "image_moderation": {
+      "enabled": {
+        "label": "Check pictures"
+      },
+      "sexual_enabled": {
+        "label": "Remove sexual pictures"
+      },
+      "violence_enabled": {
+        "label": "Remove violent pictures"
+      },
+      "harassment_enabled": {
+        "label": "Remove bullying pictures"
+      },
+      "hate_enabled": {
+        "label": "Remove hateful pictures"
+      },
+      "threshold_percent": {
+        "label": "How sure the check must be, in percent"
+      },
+      "exempt_roles": {
+        "label": "Roles that are not checked"
+      },
+      "exempt_channels": {
+        "label": "Channels that are not checked"
+      }
+    },
+    "karma": {
+      "enabled": {
+        "label": "Thank-you points on"
+      },
+      "cooldown_seconds": {
+        "label": "Seconds before thanking the same person again"
+      },
+      "daily_cap": {
+        "label": "Thanks one member can give per day"
+      },
+      "reaction_emoji": {
+        "label": "Emoji that says thanks"
+      }
+    },
+    "leaderboard": {
+      "picture_style": {
+        "label": "How rankings and quizzes look",
+        "values": {
+          "auto": "Automatic: each its own background",
+          "village": "Storybook village",
+          "library": "Old library",
+          "harbour": "Harbour",
+          "blossom": "Blossom valley",
+          "dragon": "Dragon hoard",
+          "ruins": "Moonlit ruins",
+          "swamp": "Witch swamp",
+          "castle": "Storm castle",
+          "sky": "Night sky",
+          "aurora": "Northern lights",
+          "balloons": "Balloons",
+          "city": "Night city",
+          "questions": "Question marks",
+          "cave": "Crystal cave",
+          "sea": "Under the sea",
+          "forest": "Forest",
+          "fields": "Farm fields",
+          "forge": "Forge",
+          "plain": "Plain background",
+          "bars": "Plain bars",
+          "none": "No pictures"
+        }
+      },
+      "winners_channel": {
+        "label": "Channel for the winners of the week"
+      }
+    },
+    "logging": {
+      "enabled": {
+        "label": "Log what the bot does"
+      },
+      "mod_channel": {
+        "label": "Log channel for staff"
+      },
+      "events_channel": {
+        "label": "Log channel for everything else"
+      },
+      "auto_create_channels": {
+        "label": "Make a log channel when it is missing"
+      },
+      "messages_enabled": {
+        "label": "Log edited and deleted messages"
+      },
+      "members_enabled": {
+        "label": "Log who joins and leaves"
+      },
+      "roles_enabled": {
+        "label": "Log role changes of members"
+      },
+      "moderation_enabled": {
+        "label": "Log bans, kicks and timeouts by anyone"
+      },
+      "channels_enabled": {
+        "label": "Log channel changes"
+      },
+      "server_enabled": {
+        "label": "Log server changes"
+      },
+      "voice_enabled": {
+        "label": "Log who joins and leaves voice"
+      },
+      "event_routing": {
+        "label": "Where the log goes",
+        "values": {
+          "combined": "Everything in one channel",
+          "per_category": "Messages, members and roles apart"
+        }
+      },
+      "message_channel": {
+        "label": "Channel for edited and deleted messages"
+      },
+      "member_channel": {
+        "label": "Channel for joining and leaving"
+      },
+      "role_channel": {
+        "label": "Channel for role changes"
+      },
+      "cleanup_channel": {
+        "label": "Channel for clean-ups"
+      },
+      "ignored_channels": {
+        "label": "Channels left out of the log"
+      },
+      "ignored_users": {
+        "label": "Members left out of the log"
+      }
+    },
+    "moderation": {
+      "warn_threshold": {
+        "label": "Warnings before the bot acts"
+      },
+      "warn_timeout_minutes": {
+        "label": "Minutes of timeout after too many warnings"
+      },
+      "warn_escalation_action": {
+        "label": "What happens after too many warnings",
+        "values": {
+          "timeout": "Timeout",
+          "kick": "Kick",
+          "ban": "Ban",
+          "none": "Nothing"
+        }
+      },
+      "dm_on_action": {
+        "label": "Tell members in a private message"
+      },
+      "dm_actions": {
+        "label": "Which punishments to tell about",
+        "values": {
+          "warn": "Warnings",
+          "timeout": "Timeouts",
+          "kick": "Kicks",
+          "ban": "Bans"
+        }
+      },
+      "dm_template": {
+        "label": "Your own text for that message"
+      },
+      "require_reason": {
+        "label": "A reason is required"
+      },
+      "ban_delete_message_days": {
+        "label": "Days of messages to delete with a ban"
+      },
+      "max_timeout_minutes": {
+        "label": "Longest timeout, in minutes"
+      },
+      "post_action_cleanup": {
+        "label": "Clean up messages after a kick or ban",
+        "values": {
+          "none": "No",
+          "kick": "After a kick",
+          "ban": "After a ban",
+          "both": "After both"
+        }
+      },
+      "post_action_cleanup_limit": {
+        "label": "How many recent messages to look through"
+      },
+      "public_log_actions": {
+        "label": "Show punishments to everyone",
+        "values": {
+          "none": "Nothing",
+          "bans": "Bans",
+          "removals": "Kicks and bans",
+          "all": "Everything"
+        }
+      },
+      "public_log_channel": {
+        "label": "Channel where everyone can see them"
+      },
+      "moderator_role": {
+        "label": "Moderator role"
+      },
+      "trusted_role": {
+        "label": "Trusted role"
+      }
+    },
+    "proof_channel": {
+      "giveaways_enabled": {
+        "label": "Giveaways on"
+      },
+      "giveaway_grant_proof": {
+        "label": "Open the prize channel for winners"
+      },
+      "giveaway_proof_minutes": {
+        "label": "Minutes winners can use the prize channel"
+      },
+      "proof_channel": {
+        "label": "Prize channel"
+      }
+    },
+    "quiz": {
+      "members_can_host": {
+        "label": "Every member may start a quiz for the channel"
+      },
+      "question_seconds": {
+        "label": "Seconds to answer a question on Normal"
+      },
+      "topics_off": {
+        "label": "Topics that can't be played",
+        "values": {
+          "general": "General knowledge",
+          "norse": "Norse mythology",
+          "btd6": "Bloons TD 6",
+          "limbus": "Limbus Company"
+        }
+      }
+    },
+    "role": {
+      "time_roles_stack": {
+        "label": "Keep earlier roles for time in the server"
+      },
+      "xp_roles_stack": {
+        "label": "Keep earlier roles for levels"
+      },
+      "reaction_roles_enabled": {
+        "label": "Pick a role by reacting"
+      }
+    },
+    "rps_tournament": {
+      "default_entry_fee": {
+        "label": "Coins to join a tournament"
+      }
+    },
+    "security": {
+      "enabled": {
+        "label": "Protection on"
+      },
+      "alert_channel": {
+        "label": "Where staff are warned"
+      },
+      "raid_enabled": {
+        "label": "Watch for raids"
+      },
+      "raid_join_count": {
+        "label": "Raid: how many people"
+      },
+      "raid_window_seconds": {
+        "label": "Raid: within how many seconds"
+      },
+      "raid_slowmode_channel": {
+        "label": "Channel to slow down during a raid"
+      },
+      "raid_slowmode_seconds": {
+        "label": "Seconds between messages during a raid"
+      },
+      "raid_lockdown_seconds": {
+        "label": "How many seconds the slowdown lasts"
+      },
+      "age_enabled": {
+        "label": "Watch for brand-new accounts"
+      },
+      "age_min_days": {
+        "label": "Account must be this many days old"
+      },
+      "age_action": {
+        "label": "What to do with a newer account",
+        "values": {
+          "alert": "Warn staff",
+          "kick": "Kick"
+        }
+      }
+    },
+    "swearjar": {
+      "enabled": {
+        "label": "Swear jar on"
+      },
+      "use_default_words": {
+        "label": "Count the usual English swear words"
+      },
+      "extra_words": {
+        "label": "Your own words"
+      },
+      "fine": {
+        "label": "Coins for each word"
+      },
+      "react": {
+        "label": "React with 🫙"
+      }
+    },
+    "utility": {
+      "news_for": {
+        "label": "Who the news is for",
+        "values": {
+          "off": "Nobody: nothing is posted",
+          "staff": "Staff: also setup and moderation",
+          "everyone": "Everyone: only what members can use"
+        }
+      },
+      "news_channel": {
+        "label": "Channel for the news"
+      },
+      "portraits": {
+        "label": "AI portraits on member cards"
+      }
+    },
+    "uwulock": {
+      "enabled": {
+        "label": "Speech styles on"
+      },
+      "default_minutes": {
+        "label": "Minutes it lasts"
+      },
+      "max_locked": {
+        "label": "How many members at once"
+      },
+      "default_style": {
+        "label": "Usual style",
+        "values": {
+          "uwu": "Uwu",
+          "pirate": "Pirate",
+          "gangster": "Gangster"
+        }
+      },
+      "strength": {
+        "label": "How strong",
+        "values": {
+          "light": "A little",
+          "standard": "Normal",
+          "strong": "Full act"
+        }
+      }
+    },
+    "welcome": {
+      "enabled": {
+        "label": "Welcome on"
+      },
+      "channel": {
+        "label": "Welcome channel"
+      },
+      "join_enabled": {
+        "label": "Say hello"
+      },
+      "join_message": {
+        "label": "Hello message"
+      },
+      "card_enabled": {
+        "label": "Add a picture card"
+      },
+      "entry_role": {
+        "label": "First role"
+      },
+      "leave_enabled": {
+        "label": "Say goodbye"
+      },
+      "leave_message": {
+        "label": "Goodbye message"
+      },
+      "dm_enabled": {
+        "label": "Also send a private message"
+      },
+      "dm_message": {
+        "label": "Private message"
+      },
+      "min_account_age_days": {
+        "label": "Skip accounts newer than, in days"
+      },
+      "delete_after_seconds": {
+        "label": "Remove the hello after, in seconds"
+      }
+    },
+    "xp": {
+      "xp_min": {
+        "label": "Fewest points for a message"
+      },
+      "xp_max": {
+        "label": "Most points for a message"
+      },
+      "xp_cooldown": {
+        "label": "Seconds before the next message counts"
+      },
+      "announce_channel": {
+        "label": "Channel for level-ups"
+      }
+    }
+  }
+}

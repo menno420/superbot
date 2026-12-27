@@ -50,15 +50,15 @@ def _cog(words: list[str] | None = None) -> MagicMock:
 def test_overview_embed_shows_word_count():
     cog = _cog(words=["badword", "another"])
     embed = build_cleanup_overview_embed(cog, guild_id=42)
-    word_field = next(f for f in embed.fields if "Words" in f.name)
+    word_field = next(f for f in embed.fields if "words" in f.name)
     assert "2" in word_field.value
 
 
 def test_overview_embed_shows_empty_word_list_gracefully():
     cog = _cog(words=[])
     embed = build_cleanup_overview_embed(cog, guild_id=42)
-    word_field = next(f for f in embed.fields if "Words" in f.name)
-    assert "None" in word_field.value
+    word_field = next(f for f in embed.fields if "words" in f.name)
+    assert "empty" in word_field.value
 
 
 def test_overview_embed_has_no_whitelist_field():
@@ -72,8 +72,8 @@ def test_overview_embed_when_guild_unloaded():
     cog = _cog(words=[])
     # guild_id=None mimics a DM context or a fresh guild not yet warmed.
     embed = build_cleanup_overview_embed(cog, guild_id=None)
-    word_field = next(f for f in embed.fields if "Words" in f.name)
-    assert "None" in word_field.value
+    word_field = next(f for f in embed.fields if "words" in f.name)
+    assert "empty" in word_field.value
 
 
 # ---------------------------------------------------------------------------

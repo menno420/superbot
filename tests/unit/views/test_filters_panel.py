@@ -13,6 +13,8 @@ from services.automod_config import AutomodPolicy
 from views.moderation import filters_panel
 from views.moderation.filters_panel import FiltersPanel
 
+LIMITS = filters_panel.automod_config.LIMITS
+
 
 def _state(**over):
     on = {"invites": True, "caps": True, "words": True}
@@ -196,3 +198,95 @@ async def test_the_way_back_names_what_it_goes_back_to(panel, place, label):
     panel.place = panel.guild.get_channel(place)
     panel._draw()
     assert _button(panel, f"Same as {label}")
+
+
+@pytest.fixture
+def writes(saves, monkeypatch):
+    from services import settings_mutation
+
+    write = AsyncMock(return_value=SimpleNamespace(projection_committed=True))
+    monkeypatch.setattr(settings_mutation.SettingsMutationPipeline, "set_value", write)
+    monkeypatch.setattr(settings_mutation, "save_warning", lambda _result: "")
+    return write
+
+
+def _of(panel, kind):
+    return next((i for i in panel.children if isinstance(i, kind)), None)
+
+
+async def test_what_a_filter_does_is_chosen_here(panel, writes):
+    panel.picked = "caps"
+    panel._draw()
+    choice = _of(panel, filters_panel._ActionSelect)
+    assert [o.label for o in choice.options if o.default] == ["Caps: removes and warns"]
+    choice._values = ["staff"]
+    await choice.callback(_click(admin=False))
+    writes.assert_not_awaited()
+    await choice.callback(_click())
+    assert writes.await_args.args[1:4] == ("automod", "caps_action", "staff")
+
+
+@pytest.mark.parametrize("key", ["own_invites", "pictures"])
+async def test_a_filter_without_a_choice_of_its_own_does_not_offer_one(panel, key):
+    panel.picked = key
+    panel._draw()
+    assert _of(panel, filters_panel._ActionSelect) is None
+
+
+async def test_a_channel_does_not_offer_what_counts_for_the_whole_server(panel):
+    panel.place, panel.picked = panel.guild.get_channel(5), "spam"
+    panel._draw()
+    for kind in ("_ActionSelect", "_NumbersButton", "_StaffButton"):
+        assert _of(panel, getattr(filters_panel, kind)) is None
+
+
+async def test_the_numbers_are_changed_here_and_only_what_differs_is_saved(panel, writes):
+    panel.picked = "spam"
+    panel._draw()
+    click = _click()
+    click.response.send_modal = AsyncMock()
+    await _of(panel, filters_panel._NumbersButton).callback(click)
+    modal = click.response.send_modal.await_args.args[0]
+    assert {n: b.default for n, b in modal.boxes.items()} == {
+        "spam_count": str(panel.policy.spam_count),
+        "spam_window_seconds": str(panel.policy.spam_window_seconds),
+    }
+    modal.boxes["spam_count"]._value = "9"
+    modal.boxes["spam_window_seconds"]._value = str(panel.policy.spam_window_seconds)
+    await modal.on_submit(_click())
+    assert [c.args[1:4] for c in writes.await_args_list] == [("automod", "spam_count", "9")]
+
+
+async def test_a_number_that_can_not_be_is_said_with_its_limits(panel, writes):
+    from services.settings_mutation import SettingsValidationError
+
+    writes.side_effect = SettingsValidationError("no")
+    await panel.set_numbers(_click(), message_filters.BY_KEY["caps"], {"caps_percent": "900"})
+    assert "was not saved" in panel.note and "from 1 to 100" in panel.note
+
+
+async def test_the_limits_are_those_of_the_settings():
+    from cogs.automod.schemas import AUTOMOD_SETTINGS
+
+    specs = {s.name: s for s in AUTOMOD_SETTINGS}
+    assert {n for f in message_filters.FILTERS for n in f.numbers} <= LIMITS.keys()
+    for name, (low, high) in LIMITS.items():
+        specs[name].validator(low), specs[name].validator(high)
+        for wrong in (low - 1, high + 1):
+            with pytest.raises(ValueError):
+                specs[name].validator(wrong)
+
+
+async def test_staff_are_left_alone_or_filtered_from_here(panel, writes):
+    button = _of(panel, filters_panel._StaffButton)
+    assert button.label == "Filter staff too"  # they are left alone now
+    await button.callback(_click())
+    assert writes.await_args.args[1:4] == ("automod", "skip_staff", False)
+
+
+@pytest.mark.parametrize("key", [None, *message_filters.BY_KEY])
+async def test_every_filter_fits_on_the_screen_with_a_way_back(panel, key):
+    panel.picked = key
+    panel._draw()
+    panel.add_item(discord.ui.Button(label="Back to Help", row=4))
+    assert len(panel.to_components()) <= 5

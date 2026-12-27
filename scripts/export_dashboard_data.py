@@ -608,6 +608,28 @@ def panel_cards(repo_root: Path) -> dict:
     }
 
 
+def setting_names(repo_root: Path) -> dict:
+    """What the control panel calls each setting and value, for the bot's staff log."""
+    plain = json.loads(
+        (repo_root / "dashboard" / "data" / "plain_settings.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    return {
+        "_about": "Made by scripts/export_dashboard_data.py from plain_settings.json.",
+        "settings": {
+            key: {
+                name: {
+                    "label": words[0],
+                    **({"values": words[2]} if len(words) > 2 else {}),
+                }
+                for name, words in feature.get("settings", {}).items()
+            }
+            for key, feature in sorted(plain.items())
+        },
+    }
+
+
 def parse_ideas(ideas_dir: Path) -> list[dict]:
     """Parse ``docs/ideas/*.md`` into title/status/date/summary records."""
     ideas: list[dict] = []
@@ -857,6 +879,7 @@ NEWS_OUTPUT = REPO_ROOT / "disbot" / "data" / "json" / "whats_new.json"
 
 #: Read by the control panel (``dashboard/plain.py``), which never imports the bot.
 PANEL_CARDS_OUTPUT = REPO_ROOT / "dashboard" / "data" / "feature_cards.json"
+SETTING_NAMES_OUTPUT = REPO_ROOT / "disbot" / "data" / "json" / "setting_names.json"
 
 
 def parse_bot_news(text: str) -> list[dict]:
@@ -1701,6 +1724,7 @@ def main(argv: list[str] | None = None) -> int:
         text = (REPO_ROOT / "docs" / "bot-changelog.md").read_text(encoding="utf-8")
         news = {"news": parse_bot_news(text)}
         _write_json(PANEL_CARDS_OUTPUT, panel_cards(REPO_ROOT))
+        _write_json(SETTING_NAMES_OUTPUT, setting_names(REPO_ROOT))
         rel = _write_json(NEWS_OUTPUT, news)
         print(f"wrote {rel} — news for the bot ({len(news['news'])})")
     return 0

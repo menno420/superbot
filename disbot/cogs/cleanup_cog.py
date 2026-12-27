@@ -668,7 +668,7 @@ class _WordMenuView(HubView):
 
     def build_embed(self) -> discord.Embed:
         words = self.cog._word_cache.get(self.ctx.guild.id, [])
-        embed = discord.Embed(title="🔤 Prohibited Words Manager", color=ADMIN_COLOR)
+        embed = discord.Embed(title="🔤 Blocked words", color=ADMIN_COLOR)
         if words:
             embed.add_field(
                 name="Current Words",
