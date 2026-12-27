@@ -1,10 +1,10 @@
 # Verified fishing destinations
 
-> **Status:** `record`
+> **Status:** `reference`
 
 ## Fishing refusal pilot · 26 December
 
-[Command guidance #2711](https://github.com/menno420/superbot/pull/2711) supplies the read-only prefix decision. [Fishing #2712](https://github.com/menno420/superbot/pull/2712) is stacked on that branch. Review in that order. Both remain proposals until approved.
+[Command guidance #2711](https://github.com/menno420/superbot/pull/2711) supplies the read-only prefix decision. [Fishing #2712](https://github.com/menno420/superbot/pull/2712) now targets main after #2711 merged. The pilot remains under owner review.
 
 ### Where a link can appear
 
