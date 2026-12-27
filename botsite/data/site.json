@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-26T21:33:02Z",
+    "generated_at": "2026-12-27T02:28:43Z",
     "build": {
-      "commit": "1e93787",
-      "subject": "Claim the shared changelog",
-      "committed_at": "2026-12-26T21:33:02Z"
+      "commit": "d9924d52",
+      "subject": "Start the session card for opening the control panel",
+      "committed_at": "2026-12-27T02:28:43Z"
     }
   },
   "counts": {
@@ -17806,6 +17806,20 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-27",
+      "title": "The control panel is open",
+      "kind": "feature",
+      "audience": "staff",
+      "where": [
+        "website"
+      ],
+      "features": [
+        "settings"
+      ],
+      "summary": "You can now log in to the control panel with Discord and change your own server's settings on the website. It shows the servers where you are an administrator. A change on the website shows in Discord right away, and the other way round. SuperBot checks your rights itself with every change, so somebody who is no longer an administrator can't change anything.",
+      "points": []
+    },
     {
       "date": "2026-12-26",
       "title": "News you can filter, and read in full",

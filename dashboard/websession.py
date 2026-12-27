@@ -32,6 +32,16 @@ def _secret() -> bytes:
     return (os.environ.get("DASHBOARD_SESSION_SECRET") or _FALLBACK_SECRET).encode()
 
 
+def _secure() -> bool:
+    """Whether the browser may only send the cookie over https.
+
+    The login address says so: the live site has an https one. A local run has http
+    or none, and a browser would drop a secure cookie there.
+    """
+    address = os.environ.get("DISCORD_OAUTH_REDIRECT_URI", "").strip().lower()
+    return address.startswith("https://")
+
+
 def _sign(payload: bytes) -> str:
     return hmac.new(_secret(), payload, hashlib.sha256).hexdigest()
 
@@ -71,6 +81,7 @@ def write(response: Any, data: dict[str, Any]) -> None:
         max_age=_MAX_AGE,
         httponly=True,
         samesite="lax",
+        secure=_secure(),
         path="/",
     )
 
