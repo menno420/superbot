@@ -13,6 +13,7 @@ RATES = {
 }
 # Short requests only. Never apply this table to aggregate rows spanning tiers.
 _SHORT = {
+    ("anthropic", "claude-sonnet-5-6"): (2000, 100, 2500, 10000),
     ("anthropic", "claude-haiku-5-5"): (100, 10, 125, 500),
     ("openai", "gpt-6-luna"): (100, 10, 125, 500),
     ("openai", "gpt-6.1-terra"): (1000, 50, 1250, 5000),

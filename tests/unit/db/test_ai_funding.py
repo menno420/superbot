@@ -76,3 +76,26 @@ async def test_last_slot_and_reconciliation(postgres):
     assert await ledger.transition(replace(tiny, bound=62), "submitted")
     assert await ledger.transition(replace(tiny, bound=62), "settled", 63)
     assert await db.fetchval("SELECT paused FROM ai_funding WHERE period_id=$1",period)
+
+
+@pytest.mark.skipif(not os.getenv("REQUIRE_POSTGRES"), reason="isolated CI only")
+async def test_stale_expired_and_overlapping_grants(postgres):
+    period, scope = uuid4(), uuid4()
+    req = ledger.Attempt(period, uuid4(), uuid4(), VERSION, 1)
+    assert not await ledger.reserve(req)
+    insert = """
+        INSERT INTO ai_funding
+        (period_id,scope_id,source,starts,expires,observed,fresh_until,amount,remaining,external_hold)
+        VALUES ($1,$2,'openai_promo',now()-interval '1 day',now()+interval '30 days',
+                now()-interval '1 hour',now()-interval '1 minute',100,90,5)
+    """
+    await postgres.execute(insert, period, scope)
+    assert not await ledger.reserve(req)
+    now = await postgres.fetchval("SELECT clock_timestamp()")
+    assert await ledger.reconcile(period,now,now+timedelta(minutes=1),90,5,())
+    assert await ledger.reserve(req)
+    await postgres.execute(insert,uuid4(),scope)
+    assert not await ledger.transition(req,"submitted")
+    assert await ledger.transition(req,"released")
+    assert not await ledger.transition(req,"submitted")
+    assert not await ledger.reserve(replace(req,key=uuid4()))
