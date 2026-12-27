@@ -19,7 +19,12 @@ from services.task_finder import MAX_RESULTS, Entry, find
 from utils.ui_constants import INFO_COLOR
 from views.base import BaseView, member_is_admin
 from views.navigation import attach_back_button, help_nav_attachments
-from views.private_panel import defer_private_panel, private_response, privileged
+from views.private_panel import (
+    defer_private_panel,
+    private_destination,
+    private_response,
+    privileged,
+)
 from views.settings.destinations import (
     DestinationError,
     needs_admin,
@@ -108,13 +113,15 @@ def build_results_embed(query: str, results: list[Entry]) -> discord.Embed:
     return embed
 
 
-def private_result(entry: Entry) -> bool:
+def private_result(entry: Entry, *, personal: bool = False) -> bool:
     """Apply the same privacy boundary to an offered list and its buttons."""
+    # An unsolicited AI suggestion is not an explicit public game command.
+    requires_private = privileged if personal else private_destination
     kind, _, target = entry.destination.partition(":")
     return (
         needs_admin(entry.destination)
         or kind == "member"
-        or (kind == "panel" and privileged(target))
+        or (kind == "panel" and requires_private(target))
     )
 
 

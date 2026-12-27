@@ -280,7 +280,9 @@ class MiningSkillsView(_SkillsView):
             self.guild_id,
             name=getattr(self._author, "display_name", None),
         )
-        await safe_edit(interaction, embed=embed, view=MiningHubView())
+        await safe_edit(
+            interaction, embed=embed, view=MiningHubView(owner_id=interaction.user.id)
+        )
         self.stop()
 
 

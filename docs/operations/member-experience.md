@@ -97,17 +97,22 @@ after an interrupted adventure, non-RPS invitations, accessible text for picture
 data requests. No general export or deletion is promised. Check moderation retention before expanding
 these controls.
 
-## December 25 follow-up and release checks
+## December 27 game panel delivery
+
+A prefix command shares the invoking player's own game results, including progress, inventory and wallet, with the channel. Use /games or /help for private browsing. Sensitive settings, personal AI suggestions and checks on another player's sharing choices keep their own privacy rules.
+
+For acceptance, send !help and choose Games. Visit Chicken Farm → Shop → Back → Games → Fishing → Games → Mining. Check the same public message ID throughout. Repeat privately from /games. A new command starts another journey. Invitations, separate confirmations and errors can have their own messages.
+
+Use send_game_panel for direct prefix game builders and safe_edit for in-place navigation. private_destination governs staff delivery. privileged also covers player panels that need a visibility recheck.
+
+## Release checks
 
 - A rank card uses the Coins earned provider for the amount and position, including the
-  image description. It never uses the current wallet. Hidden members can check XP in
-  private through !xpmenu. Recheck old rank selectors after changing visibility. Level
+  image description. It never uses the current wallet. Hidden members can check XP publicly
+  through !xpmenu. Recheck old rank selectors after changing visibility. Level
   announcements fail closed while role grants continue. XP & Levels offers quiet level-ups
-  for both the channel announcement and the recent Spotlight and Leaderboard feeds. Job details, gear,
-  vault, recipes, skills, titles, fishing structures and loadout lists now open privately. Roles can still imply a level.
-- !inventory (including !mineinv) is self-only. Test launcher reuse, another account,
-  expired interactions, old Economy messages, Character and Help. A separate private message owns each private
-  panel and its timeout. !treasury, !farm, !fishing, !minemenu and !character start privately.
+  for both the channel announcement and the recent Spotlight and Leaderboard feeds. Roles can still imply a level.
+- !inventory (including !mineinv) is self-only. Test another account, expired interactions, old Economy messages, Character and Help. A replaced view's timeout must leave its successor alone.
 - My SuperBot opens with level, running adventures, coins to collect, collections and favorites (views/profile/home.py).
   Settings are behind My choices. The Guide replaced the Quick tour. What a member hides is not mentioned there.
   My adventures is offered while one is running. Check the original links
@@ -142,11 +147,9 @@ Keep btd6_profile_service as the only caller. Never use live values in a test or
 
 ## Follow-up to #2635
 
-World and its worldcard / mystats shortcut open privately. Retired shared mining controls
-point to !minemenu. A public cast returning to Fishing opens a separate private menu.
-Shop confirmations show the cost only. Creature collections, catch receipts and battle
-records open privately. Catch still runs once on command. Reopening its receipt never
-catches again. Hidden opponents' records are checked again on every open.
+World and its worldcard / mystats shortcut follow prefix delivery. Retired shared mining controls
+point to !minemenu. Fishing returns to the current panel. Shop confirmations show the cost only.
+Catch runs once per command. Hidden opponents' records are checked again on every open.
 
 Choosing a Deathmatch opponent or a creature trainer sends a channel invitation so the
 opponent can respond. The selector says where it goes. The creature result leaves out

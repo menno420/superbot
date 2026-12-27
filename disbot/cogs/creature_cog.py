@@ -42,7 +42,7 @@ from views.creature import (
 from views.creature.menu import CreatureDexView, load_progress
 from views.games.menu_picture import put_above
 from views.navigation import help_nav_attachments
-from views.private_panel import Panel, launch_private
+from views.private_panel import Panel, send_game_panel
 
 logger = logging.getLogger("bot.cogs.creature")
 
@@ -69,7 +69,7 @@ class CreatureCog(commands.Cog):
                 interaction.user.display_name, result
             ), CreatureMenuView(interaction.user, ctx.guild.id)
 
-        await launch_private(ctx, receipt, permission="member")
+        await send_game_panel(ctx, receipt)
 
     @commands.command(name="creatures", aliases=["creaturemenu", "pets"])
     async def creatures(self, ctx):
@@ -80,7 +80,7 @@ class CreatureCog(commands.Cog):
             await put_above(view, embed, "creature", interaction)
             return embed, view
 
-        await launch_private(ctx, menu, permission="member")
+        await send_game_panel(ctx, menu)
 
     @commands.command(name="dex", aliases=["collection"])
     async def dex(self, ctx):
@@ -92,7 +92,7 @@ class CreatureCog(commands.Cog):
                 interaction.user.display_name, log, level
             ), CreatureDexView(interaction.user, ctx.guild.id)
 
-        await launch_private(ctx, collection, permission="member")
+        await send_game_panel(ctx, collection)
 
     @commands.command(name="dextop", aliases=["topcatchers"])
     async def dextop(self, ctx):
