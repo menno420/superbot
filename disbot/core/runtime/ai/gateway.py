@@ -69,6 +69,16 @@ from core.runtime.ai.safety import precheck
 from services import metrics
 from utils.db import ai as ai_db
 
+_FUNDING_STOPS = frozenset(
+    {
+        "funding_unconfigured",
+        "funding_unavailable",
+        "funding_unresolved",
+        "media_price_unverified",
+    }
+)
+_TERMINAL_STOPS = _FUNDING_STOPS | {"model_retired", "model_policy"}
+
 logger = logging.getLogger("bot.runtime.ai.gateway")
 
 
@@ -438,7 +448,7 @@ class AIGateway:
             )
             if result.degraded:
                 reason = result.fallback_reason or ""
-                if reason.startswith("feature_flag:"):
+                if reason.startswith("feature_flag:") or reason in _FUNDING_STOPS:
                     observed.outcome = "denied"
                 elif reason.startswith("timeout:"):
                     observed.outcome = "timeout"
@@ -543,7 +553,7 @@ class AIGateway:
                 AITask.PORTRAIT_CHECK,
             )
             and response.degraded
-            and response.fallback_reason not in {"model_retired", "model_policy"}
+            and response.fallback_reason not in _TERMINAL_STOPS
             and not (response.fallback_reason or "").startswith("invalid_json")
         ):
             fallback = self._resolve_fallback(target.provider, request.context.task)
@@ -562,7 +572,11 @@ class AIGateway:
                     timeout=timeout,
                     tool_handlers=tool_handlers,
                 )
-                if not fb_response.degraded:
+                # Preserve terminal decisions for callers considering a text-only retry.
+                if (
+                    not fb_response.degraded
+                    or fb_response.fallback_reason in _TERMINAL_STOPS
+                ):
                     return fb_response
         return response
 
@@ -659,12 +673,18 @@ class AIGateway:
                 reason=f"timeout:{timeout}s",
                 latency_ms=latency_ms,
             )
-        except ModelPolicyError:
-            outcome = "model_policy"
+        except ModelPolicyError as exc:
+            # Expose only bounded reason codes, never arbitrary provider text.
+            outcome = str(exc) if str(exc) in _FUNDING_STOPS else "model_policy"
+            self._collector.record_failure(
+                provider_active=provider.name,
+                error_type="ModelPolicyError",
+                fallback_reason=outcome,
+            )
             return _degraded_response(
                 request,
                 provider_name=provider.name,
-                reason="model_policy",
+                reason=outcome,
             )
         except DeterministicFallbackError as exc:
             latency_ms = (time.perf_counter() - started) * 1000.0
@@ -731,13 +751,13 @@ class AIGateway:
             failure = (
                 "setup provider unavailable"
                 if setup
-                else f"{type(exc).__name__}: {exc}"
+                else f"provider_error:{type(exc).__name__}"
             )
             logger.error(
                 "AI provider %r raised on task %s",
                 provider.name,
                 request.context.task.value,
-                exc_info=not setup,
+                exc_info=False,  # SDK exceptions can echo prompts and request bodies.
             )
             self._collector.record_failure(
                 provider_active=provider.name,

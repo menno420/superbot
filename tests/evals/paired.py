@@ -253,16 +253,18 @@ class MeteredClient:
 async def run_live(cases, arms, repeats, gate: Gate, *, clients, quote, approved=False,
                    seed=0, journal=None):
     """Owner-supervised only. Inject a trusted fee calculator and isolated clients."""
-    from tests.evals.paired_cases import SUITES
+    from tests.evals.paired_cases import CLASSIFIER_PROFILES, SUITES
 
     if approved is not True or os.getenv("SUPERBOT_PAIRED_LIVE") != "owner-approved":
         raise PermissionError("offline by default")
     if any(not any(c is known for suite in SUITES.values() for known in suite) for c in cases):
         raise ValueError("synthetic matrix only")
-    if any(arm.model == LEGACY_MINI for arm in arms):
+    if any(arm.model == LEGACY_MINI for arm in arms) or any(
+            case.category in {"safety.fight", "safety.portrait"} for case in cases):
         if (retired("openai", LEGACY_MINI)
-                or [arm.model for arm in arms] != [LEGACY_MINI, "gpt-6-luna"]
-                or not any(cases == SUITES[name] for name in ("fight", "portrait"))
+                or [(arm.provider, arm.model, arm.effort) for arm in arms] != [
+                    ("openai", LEGACY_MINI, "default"), ("openai", "gpt-6-luna", "none")]
+                or not any(cases == SUITES[name] for name in CLASSIFIER_PROFILES)
                 or any(arm.output != case.max_output_tokens or arm.timeout != case.timeout
                        for case in cases for arm in arms)):
             raise ValueError("invalid legacy classifier comparison")

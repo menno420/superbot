@@ -36,11 +36,14 @@ def test_preflight():
 def pilot(monkeypatch):
     monkeypatch.setenv("AI_IMAGE_GENERATION_TEST_GUILD_ID", "45")
     monkeypatch.setenv("AI_IMAGE_MEMBER_DAILY_IMAGES", "10")
+    monkeypatch.setattr(
+        "utils.db.ai_image_usage.manual_batch_denial", AsyncMock(return_value=None)
+    )
     trial = preflight()
     gateway = ImageGateway()
     fake = GeneratedImage(b"private", "image/png", trial.model)
     gateway.execute = AsyncMock(return_value=ImageResult("success", fake, 300))
-    return gateway, Approval(trial, 45, 93, 12, 6, 3456, 3801600, 12)
+    return gateway, Approval(trial, 45, 93, 12, 6, 3456, 3801600, 12, 3456)
 
 
 async def test_blind_labels_and_reserved_ids(pilot):
@@ -65,6 +68,7 @@ async def test_blind_labels_and_reserved_ids(pilot):
         {"actor_id": 0},
         {"campaign": 0},
         {"max_images": 5},
+        {"free_tenths": 3455},
         {"max_moderation_checks": 11},
         {"max_tenths": 3455},
         {"max_nanodollars": 3801599},
@@ -99,3 +103,14 @@ async def test_first_failure_stops_rewrites(pilot, status):
     with pytest.raises(RuntimeError, match=status):
         await run_approved(gateway, approval)
     gateway.execute.assert_awaited_once()
+
+
+async def test_remaining_quota_before_first_call(pilot, monkeypatch):
+    gateway, approval = pilot
+    check = AsyncMock(return_value="member_limit")
+    monkeypatch.setattr("utils.db.ai_image_usage.manual_batch_denial", check)
+    with pytest.raises(ValueError, match="member_limit"):
+        await run_approved(gateway, approval)
+    assert check.await_args.kwargs["jobs"] == 6
+    assert check.await_args.kwargs["cost"] == 3456
+    gateway.execute.assert_not_awaited()

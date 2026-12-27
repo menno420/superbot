@@ -67,12 +67,14 @@ async def resolve_mode(
 
 async def member_options(guild_id: int, actor_id: int) -> tuple[Mode, str]:
     """Explain non-member constraints without exposing provider or model details."""
-    from core.runtime.ai.routing import intelligence_rollout
+    from core.runtime.ai import funding, routing
+    from core.runtime.ai.contracts import AITask
+    from core.runtime.ai.feature_flags import task_enabled
 
     mode = await resolve_mode(guild_id, actor_id)
     if mode.reason == "unavailable":
         return mode, "I couldn't check your choices. Please try again."
-    if intelligence_rollout(guild_id) != "active":
+    if routing.intelligence_rollout(guild_id) != "active":
         return mode, "AI answer levels aren't available in this server yet."
     try:
         policy = await ai_db.get_guild_policy(guild_id)
@@ -86,4 +88,16 @@ async def member_options(guild_id: int, actor_id: int) -> tuple[Mode, str]:
         return mode, "This server has fixed how AI answers."
     if mode.ceiling == "auto":
         return mode, "This server keeps the standard AI settings."
+    task = AITask.GENERAL_NL_ANSWER
+    if not task_enabled(task):
+        return mode, "AI chat is switched off."
+    if not funding.enabled():
+        return mode, "AI answer levels aren't ready here yet."
+    target = routing.resolve(task)
+    for level in mode.allowed[1:]:
+        route = routing.select_level(
+            task, target, "conversation", level, mode.ceiling, pinned=False
+        )
+        if route.level == "default":
+            return mode, "AI chat currently uses fixed settings."
     return mode, ""

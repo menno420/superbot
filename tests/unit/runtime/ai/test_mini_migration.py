@@ -1,5 +1,6 @@
 """Migration gates. Synthetic transport tests do not establish classifier parity."""
 
+import asyncio
 import json
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
@@ -47,6 +48,11 @@ def test_admin_guidance_for_retiring_route(monkeypatch, expired, server):
     [
         "clear",
         "denied",
+        "missing",
+        "model_mismatch",
+        "function_call",
+        "timeout",
+        "cancelled",
         "duplicate",
         "extra",
         "malformed",
@@ -73,6 +79,8 @@ async def test_classifier_cannot_fallback_or_accept_ambiguous_turn(
     key, denied = ("real_person", True) if portrait else ("kind", "other")
     if case == "denied":
         data[key] = denied
+    if case == "missing":
+        del data[key]
     if case == "extra":
         data["ambiguous"] = True
     if case == "wrong_type":
@@ -83,6 +91,8 @@ async def test_classifier_cannot_fallback_or_accept_ambiguous_turn(
     if case == "malformed":
         text = text[:-1]
     msg = SimpleNamespace(content=text, refusal="no" if case == "refused" else None)
+    if case == "function_call":
+        msg.function_call = SimpleNamespace(name="unexpected", arguments="{}")
     choice = SimpleNamespace(
         message=msg, finish_reason="length" if case == "truncated" else "stop"
     )
@@ -90,11 +100,18 @@ async def test_classifier_cannot_fallback_or_accept_ambiguous_turn(
     client.with_options.return_value = client
     create = AsyncMock(
         return_value=SimpleNamespace(
-            choices=[choice] * (2 if case == "multiple" else 1)
+            model="unexpected"
+            if case == "model_mismatch"
+            else "gpt-4o-mini-2024-07-18",
+            choices=[choice] * (2 if case == "multiple" else 1),
         )
     )
     if case == "unavailable":
         create.side_effect = RuntimeError("offline")
+    if case == "timeout":
+        create.side_effect = asyncio.TimeoutError()
+    if case == "cancelled":
+        create.side_effect = asyncio.CancelledError()
     client.chat.completions.create = create
     other = SimpleNamespace(name="anthropic", execute=AsyncMock())
     ai = gateway.AIGateway(
@@ -104,6 +121,10 @@ async def test_classifier_cannot_fallback_or_accept_ambiguous_turn(
         }
     )
     check = ai.is_invented_character if portrait else ai.is_make_believe_fight
-    assert await check("an adult knight", 1) is (case == "clear")
+    if case == "cancelled":
+        with pytest.raises(asyncio.CancelledError):
+            await check("an adult knight", 1)
+    else:
+        assert await check("an adult knight", 1) is (case == "clear")
     assert create.await_count == (0 if case == "retired" else 1)
     other.execute.assert_not_awaited()

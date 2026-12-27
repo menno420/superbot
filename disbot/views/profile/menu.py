@@ -340,28 +340,14 @@ class PrivacyPage(PersonalPage):
     async def answer_level(
         self, interaction: discord.Interaction, _: discord.ui.Button
     ) -> None:
-        from views.navigation import attach_back_button
-        from views.profile.answer_level import AnswerLevel
-        from views.scope_panel import open_scope
-
-        if not await safe_defer(interaction):
-            return
+        from views.profile.answer_level import show_answer_level
 
         async def back(
             it: discord.Interaction,
         ) -> tuple[discord.Embed, discord.ui.View]:
             return privacy_embed(), PrivacyPage(it.user)
 
-        embed, panel = await open_scope(interaction, AnswerLevel())
-        attach_back_button(
-            panel,
-            label="Privacy & Data",
-            custom_id="profile:level_back",
-            parent_builder=back,
-        )
-        await interaction.edit_original_response(
-            embed=embed, view=panel, attachments=[]
-        )
+        await show_answer_level(interaction, back, "Privacy & Data")
 
     @discord.ui.button(label="Leaderboard visibility")
     async def rankings(

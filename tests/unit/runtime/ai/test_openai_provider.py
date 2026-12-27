@@ -33,8 +33,11 @@ from core.runtime.ai.providers.openai_provider import OpenAIProvider
 def _response(content: str | None) -> MagicMock:
     message = MagicMock()
     message.content = content
+    message.refusal = None
+    message.tool_calls = []
     choice = MagicMock()
     choice.message = message
+    choice.finish_reason = "stop"
     response = MagicMock()
     response.choices = [choice] if content is not None else []
     return response
@@ -191,7 +194,7 @@ async def test_responses_round_trip_without_hosted_state():
     assert args["reasoning"] == {"effort":"low"}
 
 
-@pytest.mark.parametrize("arguments", ["bad", "{}", '{"n":1}'])
+@pytest.mark.parametrize("arguments", ["bad", "{}", '{"n":1}', '{"n":1,"n":2}'])
 def test_invalid_or_duplicate_batch_rejected(arguments):
     from types import SimpleNamespace as NS
     from core.runtime.ai.routing import ModelPolicyError
@@ -200,7 +203,7 @@ def test_invalid_or_duplicate_batch_rejected(arguments):
     call = NS(id="same", function=NS(name="read", arguments=arguments))
     tools = [{"function":{"name":"read","parameters":{"required":["n"]}}}]
     with pytest.raises(ModelPolicyError):
-        _validate_turn(NS(), [call, call], tools, set())
+        _validate_turn(NS(), [call, call] if arguments == '{"n":1}' else [call], tools, set())
 
 
 

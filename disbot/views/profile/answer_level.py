@@ -4,9 +4,26 @@ from __future__ import annotations
 
 import discord
 
+from core.runtime.interaction_helpers import safe_defer
 from services.ai_intelligence import PREFERENCE, member_options
+from views.navigation import ParentBuilder, attach_back_button
 from views.profile.preference_scope import MyPreference
-from views.scope_panel import Choice, InEffect, ScopeError
+from views.scope_panel import Choice, InEffect, ScopeError, open_scope
+
+
+async def show_answer_level(
+    interaction: discord.Interaction, parent: ParentBuilder, label: str
+) -> None:
+    if not await safe_defer(interaction):
+        return
+    embed, panel = await open_scope(interaction, AnswerLevel())
+    attach_back_button(
+        panel,
+        label=label,
+        custom_id="profile:level_back",
+        parent_builder=parent,
+    )
+    await interaction.edit_original_response(embed=embed, view=panel, attachments=[])
 
 
 class AnswerLevel(MyPreference):
@@ -33,6 +50,12 @@ class AnswerLevel(MyPreference):
         if saved and (blocked or mode.reason == "restricted"):
             notes.append(
                 f"Your saved choice ({saved}) is paused. Choose Auto to clear it."
+            )
+        if not blocked:
+            notes.append(
+                "For one text answer, mention me first, e.g. "
+                f"`@SuperBot [ai:{mode.ceiling}] Your question`. "
+                "The tag is visible in chat and won't change your saved choice."
             )
         notes.append("This changes neither access nor allowances.")
         return InEffect(

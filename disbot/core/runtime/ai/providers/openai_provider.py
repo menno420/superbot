@@ -33,6 +33,7 @@ from core.runtime.ai.providers.base import (
     cap_tool_result,
     record_tokens,
     token_count,
+    validate_arguments,
 )
 from core.runtime.ai.routing import OPENAI_TRANSPORTS, ModelPolicyError, retired
 
@@ -187,18 +188,26 @@ class OpenAIProvider:
                     not choices
                     or len(choices) != 1
                     or getattr(choices[0], "finish_reason", None) != "stop"
+                    or not funding.model_matches(
+                        model, getattr(response, "model", None)
+                    )
+                    or getattr(message, "function_call", None) is not None
                     or getattr(message, "refusal", None)
                     or tool_calls
                 ):
                     raise ModelPolicyError(
                         "openai: refused or ambiguous classifier turn"
                     )
-            if transport:
-                if not transport.responses and getattr(
-                    response.choices[0] if message else None, "finish_reason", None
-                ) not in {"stop", "tool_calls"}:
+            if not (transport and transport.responses):
+                if not message or len(response.choices) != 1:
+                    raise ModelPolicyError("openai: empty response or multiple choices")
+                expected = "tool_calls" if tool_calls else "stop"
+                finish = getattr(response.choices[0], "finish_reason", None)
+                if finish != expected and (transport or finish is not None):
                     raise ModelPolicyError("openai: incomplete chat turn")
-                _validate_turn(message, tool_calls, kwargs.get("tools", []), seen)
+            if tool_calls:
+                state.check_batch(hop, len(tool_calls))
+            parsed = _validate_turn(message, tool_calls, kwargs.get("tools", []), seen)
             if not allow_tools or not tool_calls:
                 text = _extract_response_text(response)
                 if text is None:
@@ -217,12 +226,12 @@ class OpenAIProvider:
                 # function items. Keep opaque state local to this request.
                 turn["response_items"] = raw.output
             messages.append(turn)
-            for call in tool_calls:
+            for call, arguments in zip(tool_calls, parsed, strict=True):
                 state.record_call()
                 result = cap_tool_result(
                     await dispatch(  # type: ignore[misc]
                         _call_name(call),
-                        _call_arguments(call),
+                        arguments,
                     ),
                     budget.max_result_chars,
                 )
@@ -340,14 +349,11 @@ def _call_name(call: Any) -> str:
     return getattr(getattr(call, "function", None), "name", "") or ""
 
 
-def _call_arguments(call: Any) -> dict[str, Any]:
-    """Parse a tool call's JSON arguments into a dict (never raises)."""
-    raw = getattr(getattr(call, "function", None), "arguments", "") or "{}"
-    try:
-        parsed = json.loads(raw)
-    except (json.JSONDecodeError, TypeError):
-        return {}
-    return parsed if isinstance(parsed, dict) else {}
+def _unique_arguments(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    values = dict(pairs)
+    if len(values) != len(pairs):
+        raise ValueError("duplicate key")
+    return values
 
 
 def _message_of(response: Any) -> Any:
@@ -447,6 +453,8 @@ def _as_chat(raw: Any) -> Any:
     chunks = []
     blocked = raw.status != "completed"
     for item in raw.output:
+        if getattr(item, "status", None) not in {None, "completed"}:
+            blocked = True
         if item.type == "function_call":
             calls.append(SimpleNamespace(id=item.call_id, function=item))
         elif item.type == "message":
@@ -465,20 +473,34 @@ def _as_chat(raw: Any) -> Any:
     return SimpleNamespace(usage=normalized, choices=[SimpleNamespace(message=message)])
 
 
-def _validate_turn(message: Any, calls: Any, tools: Any, seen: set[str]) -> None:
+def _validate_turn(
+    message: Any, calls: Any, tools: Any, seen: set[str]
+) -> list[dict[str, Any]]:
     """Validate the entire batch before executing any calls."""
     if message is None or getattr(message, "refusal", None):
         raise ModelPolicyError("openai: refused or incomplete")
     offered = {tool["function"]["name"]: tool["function"] for tool in tools}
+    parsed = []
     for call in calls or ():
-        spec = offered.get(_call_name(call))
-        if not spec or not call.id or call.id in seen:
+        key = getattr(call, "id", None)
+        name = _call_name(call)
+        if (
+            getattr(call, "type", "function") != "function"
+            or not isinstance(name, str)
+            or name not in offered
+            or not isinstance(key, str)
+            or not key.strip()
+            or key in seen
+        ):
             raise ModelPolicyError("openai: invalid tool call")
-        seen.add(call.id)
+        seen.add(key)
         try:
-            args = json.loads(call.function.arguments)
-        except (ValueError, TypeError):
+            raw = getattr(call.function, "arguments", None)
+            if not isinstance(raw, str):
+                raise ValueError("missing arguments")
+            args = json.loads(raw, object_pairs_hook=_unique_arguments)
+        except (ValueError, RecursionError):
             raise ModelPolicyError("openai: malformed arguments") from None
-        required = spec["parameters"].get("required", [])
-        if not isinstance(args, dict) or not set(required).issubset(args):
-            raise ModelPolicyError("openai: missing arguments")
+        validate_arguments(offered[name]["parameters"], args)
+        parsed.append(args)
+    return parsed

@@ -31,6 +31,9 @@ def store(monkeypatch):
             state[user_id, guild_id, key] = value
 
     monkeypatch.setenv("AI_INTELLIGENCE_ACTIVE_GUILDS", "42")
+    monkeypatch.setenv("AI_DEFAULT_PROVIDER", "anthropic")
+    monkeypatch.setenv("AI_ENABLED", "true")
+    monkeypatch.setenv("AI_OPENAI_FUNDING_PERIOD", "offline")
     monkeypatch.delenv("AI_INTELLIGENCE_SHADOW_GUILDS", raising=False)
     monkeypatch.setattr(levels, "get_setting", cap)
     monkeypatch.setattr(levels, "get_preference", read)
@@ -91,13 +94,33 @@ async def test_recheck_server_cap_on_stale_panel_and_override(store):
 
 
 @pytest.mark.parametrize(
-    "block", ["default_model", "default_provider", "disabled", "shadow", "legacy"]
+    "block",
+    [
+        "default_model",
+        "default_provider",
+        "disabled",
+        "shadow",
+        "legacy",
+        "global",
+        "task",
+        "pinned",
+        "unfunded",
+    ],
 )
 async def test_blocked_manual_but_reset_available(store, monkeypatch, block):
     panel = AnswerLevel()
     await panel.write(store.interaction, "low")
     if block == "shadow":
         monkeypatch.setenv("AI_INTELLIGENCE_SHADOW_GUILDS", "42")
+    elif block == "global":
+        monkeypatch.setenv("AI_ENABLED", "false")
+    elif block == "task":
+        monkeypatch.setenv("AI_TASK_GENERAL_NL_ANSWER_ENABLED", "false")
+    elif block == "pinned":
+        monkeypatch.setenv("AI_ROUTING_GENERAL_NL_ANSWER", "openai:private-pin")
+    elif block == "unfunded":
+        monkeypatch.delenv("AI_OPENAI_FUNDING_PERIOD")
+        monkeypatch.delenv("AI_ANTHROPIC_FUNDING_PERIOD", raising=False)
     elif block == "legacy":
         store.cap.return_value = "auto"
     elif block == "disabled":

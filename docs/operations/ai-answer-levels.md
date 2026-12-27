@@ -20,8 +20,11 @@
    clears the saved level. A lowered ceiling makes an excessive preference
    inactive. Restoring it can make that choice effective again. Read and
    reset use existing audited preferences. Verify full member export and
-   erasure including retention of audit history before rollout. The internal
-   request override is optional. No public one-answer control is shipped.
+   erasure including retention of audit history before rollout. Active guilds also get a private shortcut on My SuperBot.
+   For one answer, start a text-only message with a direct mention, for
+   example `@SuperBot [ai:low] What is XP?`. The tag is visible in the
+   channel. Auto, low, medium and high apply only to that question, within
+   existing ceilings and pins. Attachments do not use this syntax.
 4. For an authorized isolated worker only, configure verified period UUIDs
    in AI_OPENAI_FUNDING_PERIOD and AI_ANTHROPIC_FUNDING_PERIOD. Either key,
    even blank, gates BOTH adapters across the process. Missing periods deny.
@@ -31,8 +34,7 @@
 5. Active selections require funding. Task, provider and guild pins win.
    AI_INTELLIGENCE_LOW_PROFILE, AI_INTELLIGENCE_MEDIUM_PROFILE and
    AI_INTELLIGENCE_HIGH_PROFILE default to luna, haiku and sol respectively.
-   The other accepted profile is terra. Only use reviewed mappings matching
-   the intended tier. Invalid names retain standard routing. Keep all global
+   Only High also accepts terra. Invalid names retain standard routing. Keep all global
    mappings unchanged for isolated acceptance.
 6. Inspect stage counts ai.route.<rollout>.<level>.<reason>, candidate logs,
    actual provider events and budget counts ai.text.reserve (denials),
@@ -62,3 +64,20 @@ For QA use only the authorized Harbor server. Verify private save/reset,
 downgrade while a panel is open, revoked AI, equal pins, inaccessible tools,
 cancellation, interruption and replay on both test accounts. Measure first
 acknowledgement and final delivery separately from model completion.
+
+## Before allowing member traffic
+
+Verify the provider project's data controls and the server's consent scope.
+Complimentary usage can depend on sharing prompts and outputs for training.
+Use only synthetic inputs while that exposure is unresolved. A zero cost
+row is not a permanent funding source. Reconcile requests and tokens with
+the usage view, then costs and grant settlement separately.
+
+The guild list only gates answer levels. The adapter changes, ordinary
+OpenAI defaults and retirement guard apply to the worker. Use a separate
+test deployment with isolated ingress, no production bot token and no
+production jobs for early tests. Do not start a second gateway session
+with the same Discord token. For rollback, suspend experimental traffic,
+remove the guild from active routing and keep outstanding holds intact.
+Retain migration 138 and the retirement guard. After sunset never roll
+back to a release that can dispatch the retired identifiers.

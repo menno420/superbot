@@ -27,6 +27,16 @@ BASE = routing.RoutingTarget("anthropic", "claude-haiku-4-5", 20)
         ("Vertel een verhaal", "medium"),
         ("Which channel is this?", "medium"),
         ("hello", "medium"),
+        ("What is history?", "low"),
+        ("What is a serverless function?", "low"),
+        ("What is a conflict?", "low"),
+        ("Wat is een rol?", "medium"),
+        ("Hoeveel kanalen zijn er?", "medium"),
+        ("Waarom werkt dit niet?", "medium"),
+        ("Welke rol-hiërarchie en beperkingen?", "high"),
+        ("¿Qué es un nudo?", "low"),
+        ("Was ist ein Knoten?", "low"),
+        ("Explica paso a paso", "high"),
     ],
 )
 def test_workload(text, expected):
@@ -52,6 +62,9 @@ def test_restrictions(monkeypatch):
         AITask.VIDEO_QA,
     ):
         assert choose(task=task).target is BASE
+    monkeypatch.setenv("AI_INTELLIGENCE_LOW_PROFILE", "sol")
+    assert choose("low").reason == "invalid_profile"
+    assert choose("low").target is BASE
     monkeypatch.setenv("AI_INTELLIGENCE_HIGH_PROFILE", "terra")
     assert choose("high").target.model == "gpt-6.1-terra"
     monkeypatch.setenv("AI_INTELLIGENCE_HIGH_PROFILE", "astra")

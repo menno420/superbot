@@ -49,10 +49,19 @@ def _units(provider: str, usage: dict[str, Any]) -> Units:
     out = "completion_tokens" if chat else "output_tokens"
     detail = usage[key + "_details"]
     read, write = detail["cached_tokens"], detail["cache_write_tokens"]
-    if type(usage[key]) is not int or (
+    if any(type(n) is not int for n in (usage[key], usage[out], read, write)) or (
         detail.get("cache_write_tokens_details") or {}
     ).get("ttl_12h_tokens"):
         raise ValueError("unverified cache")
+    if "total_tokens" in usage and (
+        type(usage["total_tokens"]) is not int
+        or usage["total_tokens"] != usage[key] + usage[out]
+    ):
+        raise ValueError("inconsistent usage")
+    if detail.get("audio_tokens") or (usage.get(out + "_details") or {}).get(
+        "audio_tokens"
+    ):
+        raise ValueError("unpriced audio")
     return Units(
         usage[key] - read - write,
         read,
@@ -62,11 +71,17 @@ def _units(provider: str, usage: dict[str, Any]) -> Units:
     )
 
 
+def model_matches(model: str, reported: object) -> bool:
+    """Allow only exact IDs and known snapshots behind configured aliases."""
+    snapshots = {
+        "claude-haiku-4-5": "claude-haiku-4-5-20251001",
+        "gpt-4o-mini": "gpt-4o-mini-2024-07-18",
+    }
+    return isinstance(reported, str) and reported in (model, snapshots.get(model))
+
+
 def _charge(response: Any, provider: str, model: str, cap: int) -> int:
-    accepted = {model}
-    if model == "claude-haiku-4-5":
-        accepted.add("claude-haiku-4-5-20251001")
-    if response.model not in accepted:
+    if not model_matches(model, response.model):
         raise ValueError("identity mismatch")
     if provider == "openai" and getattr(response, "service_tier", None) not in {
         None,
@@ -114,6 +129,8 @@ class TextBilling:
         )
         if self.period is None or type(cap) is not int:
             raise ModelPolicyError("funding_missing_cap")
+        if args.get("prompt_cache_options") or args.get("prompt_cache_retention"):
+            raise ModelPolicyError("funding_unverified_cache")
         if any(
             t.get("type") not in {None, "function", "custom"}
             for t in args.get("tools", ())

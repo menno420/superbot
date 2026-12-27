@@ -47,6 +47,7 @@ from core.runtime.ai.providers.base import (
     cap_tool_result,
     record_tokens,
     token_count,
+    validate_arguments,
 )
 from core.runtime.ai.routing import ModelPolicyError
 
@@ -170,9 +171,16 @@ class AnthropicProvider:
                     output=token_count(usage, "output_tokens"),
                 )
             blocks = _blocks_of(response)
-            if getattr(response, "stop_reason", None) == "refusal":
-                raise ModelPolicyError("anthropic: refused")
             tool_uses = _tool_uses(blocks)
+            expected = "tool_use" if tool_uses else "end_turn"
+            if getattr(response, "stop_reason", expected) != expected or any(
+                getattr(block, "type", None)
+                not in {"text", "tool_use", "thinking", "redacted_thinking"}
+                for block in blocks
+            ):
+                raise ModelPolicyError("anthropic: refused or incomplete")
+            if tool_uses:
+                state.check_batch(hop, len(tool_uses))
             _validate_calls(tool_uses, kwargs.get("tools", []), seen)
 
             if not tool_uses:
@@ -327,7 +335,7 @@ def _validate_calls(
         key = getattr(call, "id", None)
         name = getattr(call, "name", None)
         args = getattr(call, "input", None)
-        if not isinstance(key, str) or not key or key in seen:
+        if not isinstance(key, str) or not key.strip() or key in seen:
             raise ModelPolicyError("anthropic: invalid tool id")
         if (
             not isinstance(name, str)
@@ -335,6 +343,5 @@ def _validate_calls(
             or not isinstance(args, dict)
         ):
             raise ModelPolicyError("anthropic: invalid tool call")
-        if not set(offered[name].get("required", ())).issubset(args):
-            raise ModelPolicyError("anthropic: missing arguments")
+        validate_arguments(offered[name], args)
         seen.add(key)

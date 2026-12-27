@@ -268,3 +268,16 @@ Score hard requirements and missing or extra subjects before appearance.
 Track gateway latency, actual response size and neurons per acceptable
 image. These static rewrites do not measure an AI rewriter or Discord latency.
 A blocked input or output ends the pilot. Do not retry under another label.
+
+For expanded safety checks use `fight-expanded` or `portrait-expanded`
+with the same mini,luna matrix, timeout and respective output limits.
+Each includes the original smoke examples. Inspect invalid verdicts
+separately from false allowances and false refusals. Preserve the controls.
+
+For an image campaign, supply `Approval.free_tenths` from a fresh,
+independently verified account allocation after other commitments. The
+default of zero denies the run. The read-only batch check uses existing
+ledger totals. Each job still reserves atomically. An empty test database
+cannot prove remaining member or server quota. Ensure the test allotment
+accounts for existing use and concurrent production demand before approval.
+Stop on an unconfirmed settlement. Never publish the key, images or tokens.

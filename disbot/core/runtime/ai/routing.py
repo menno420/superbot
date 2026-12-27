@@ -15,6 +15,7 @@ Resolution order:
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
 
@@ -244,15 +245,27 @@ def classify_workload(text: str, task: AITask) -> str:
     """Classify only the current utterance, never its history or tool results."""
     if task not in _MEMBER_TASKS:
         return "dedicated"
-    value = " " + " ".join(text.casefold().split()) + " "
+    # Match words, not substrings such as "story" inside "history".
+    value = (
+        " " + " ".join(re.findall(r"[\w']+", text.casefold().replace("’", "'"))) + " "
+    )
     if (
         any(
-            x in value
+            f" {x} " in value
             for x in (
                 "constraints",
                 "step by step",
                 "stap voor stap",
-                "conflict",
+                "conflicting requirements",
+                "conflicting permissions",
+                "conflicterende rechten",
+                "tegenstrijdige eisen",
+                "beperkingen",
+                "afhankelijkheden",
+                "rolhiërarchie",
+                "rol hiërarchie",
+                "schritt für schritt",
+                "paso a paso",
                 "dependencies",
                 "role hierarchy",
                 "in welke volgorde",
@@ -265,18 +278,68 @@ def classify_workload(text: str, task: AITask) -> str:
     if task != AITask.GENERAL_NL_ANSWER:
         return "game"
     for family, hints in (
-        ("troubleshooting", ("doesn't work", "error", "werkt niet", "failed")),
+        (
+            "troubleshooting",
+            (
+                "doesn't work",
+                "error",
+                "werkt niet",
+                "failed",
+                "foutmelding",
+                "does not work",
+                "werkt dit niet",
+            ),
+        ),
         ("creative", ("story", "poem", "verhaal", "gedicht", "narrate")),
         (
             "command",
-            ("command", "commando", "how do i", "hoe kan ik", "help", " !", " /"),
+            (
+                "command",
+                "commands",
+                "commando",
+                "commando's",
+                "how do i",
+                "hoe kan ik",
+                "help",
+            ),
         ),
-        ("server", ("server", "channel", "role", "permissions", "kanaal", "rechten")),
-        ("tools", ("lookup", "look up", "roll ", "zoek ", "leaderboard", "wallet")),
+        (
+            "server",
+            (
+                "server",
+                "channel",
+                "channels",
+                "role",
+                "roles",
+                "permission",
+                "permissions",
+                "kanaal",
+                "kanalen",
+                "rechten",
+                "rol",
+                "rollen",
+                "leden",
+            ),
+        ),
+        (
+            "tools",
+            (
+                "lookup",
+                "look up",
+                "roll",
+                "zoek",
+                "leaderboard",
+                "wallet",
+                "saldo",
+                "inventaris",
+            ),
+        ),
     ):
-        if any(hint in value for hint in hints):
+        if any(f" {hint} " in value for hint in hints):
             return family
-    if len(value) <= 150 and value.startswith(
+    if re.search(r"(?<!\S)[!/]\w", text):
+        return "command"
+    if len(text) <= 150 and value.startswith(
         (
             " what ",
             " wat ",
@@ -286,6 +349,9 @@ def classify_workload(text: str, task: AITask) -> str:
             " wanneer ",
             " how many ",
             " hoeveel ",
+            " qué es ",
+            " was ist ",
+            " qui est ",
         )
     ):
         return "fact"
@@ -332,7 +398,9 @@ def select_level(
     profile = os.getenv(
         f"AI_INTELLIGENCE_{chosen.upper()}_PROFILE", _DEFAULT_PROFILE[chosen]
     )
-    if profile not in _PROFILES:
+    # An operator typo must never promote a Low-only guild to a reasoning model.
+    allowed = {"sol", "terra"} if chosen == "high" else {_DEFAULT_PROFILE[chosen]}
+    if profile not in allowed:
         return RouteDecision(target, "default", "invalid_profile")
     provider, model = _PROFILES[profile]
     return RouteDecision(

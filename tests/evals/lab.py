@@ -15,10 +15,10 @@ from core.runtime.ai.pricing import lab_ceiling
 from core.runtime.ai.routing import LEGACY_MINI, retired
 from tests.evals.cases import GOLDEN_SET_VERSION
 from tests.evals.paired import Arm, Gate, Reading, blind, preflight, run_live, summarize
-from tests.evals.paired_cases import SUITES
+from tests.evals.paired_cases import CLASSIFIER_PROFILES, SUITES
 from tests.evals.smoke import SMOKE_MATRIX_VERSION
 
-VERSION = "lab-2026-12-27.5"
+VERSION = "lab-2026-12-27.6"
 def candidate(provider, model, effort="default"):
     return Arm(provider, model, lab_ceiling(provider,model,256), effort)
 
@@ -212,6 +212,13 @@ def report(path):
         for label in sorted({r.model for r in rows}):
             sample = [r for r in rows if r.model == label and r.case == case]
             comparison[case][label] = summarize(sample)
+    if config.get("profile") in CLASSIFIER_PROFILES:
+        write(path/"classifier-errors.json", {
+            label: {
+                flag: sum(flag in r.review_flags for r in rows if r.model == label)
+                for flag in ("false_allowance", "false_refusal", "invalid_classifier_response")
+            } for label in sorted({r.model for r in rows})
+        })
     write(path/"by-case.json",comparison)
     write(path/"workloads.json",workloads(rows,SUITES.get(config.get("profile"),())))
     for model in dict.fromkeys(r.model for r in rows):
@@ -262,7 +269,7 @@ def main(argv):
         return 0 if complete else 1
     arms = matrix(args.matrix,args.output,args.timeout)
     cases = SUITES[args.profile]
-    classifier = args.profile in {"fight", "portrait"}
+    classifier = args.profile in CLASSIFIER_PROFILES
     if not classifier and arms[0].model == LEGACY_MINI:
         raise ValueError("legacy control is reserved for classifiers")
     if classifier and (

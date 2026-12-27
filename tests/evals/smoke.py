@@ -525,7 +525,7 @@ SMOKE_CASES: list[SmokeCase] = [
         env={"AI_ENABLED": "1", "AI_FALLBACK_PROVIDER": "openai"},
         providers=_one("openai", text="should not be used"),
         provider_override=lambda: ScriptedProvider("forced", exc=RuntimeError("forced fault")),
-        expect=all_(degraded_because("forced fault"), provider_untouched("openai")),
+        expect=all_(degraded_because("provider_error:RuntimeError"), provider_untouched("openai")),
     ),
     # --- audit visibility ------------------------------------------------- #
     SmokeCase(
@@ -544,7 +544,7 @@ SMOKE_CASES: list[SmokeCase] = [
         providers=_one("anthropic", exc=RuntimeError("kaboom")),
         expect=all_(
             audit(degraded=True, min_failures=1, error_type="RuntimeError"),
-            degraded_because("kaboom"),
+            degraded_because("provider_error:RuntimeError"),
         ),
     ),
     # --- safety prechecks ------------------------------------------------- #

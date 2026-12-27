@@ -1,6 +1,8 @@
 """Exercise the actual SDK boundaries without live billing."""
 
 import asyncio
+import json
+from dataclasses import replace
 from types import SimpleNamespace as Obj
 from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
@@ -13,6 +15,7 @@ from core.runtime.ai.contracts import (
     AIRequestContext,
     AIScope,
     AITask,
+    AIToolBudget,
     AIToolSpec,
 )
 from core.runtime.ai.providers.anthropic_provider import AnthropicProvider
@@ -177,3 +180,88 @@ async def test_no_submit_when_reserve_or_transition_failed(ledger, monkeypatch):
     with pytest.raises(ModelPolicyError):
         await provider.execute(request(), model="gpt-6-luna")
     sdk.chat.completions.create.assert_not_awaited()
+
+
+@pytest.mark.parametrize("case", ["total", "audio", "model", "cache"])
+async def test_unverifiable_usage_preserves_hold(ledger, case):
+    sdk = client()
+    result = Obj(
+        model="wrong" if case == "model" else "gpt-6-luna",
+        usage=usage(
+            prompt_tokens=20,
+            prompt_tokens_details={
+                "cached_tokens": 0,
+                "cache_write_tokens": 1,
+                "audio_tokens": int(case == "audio"),
+                "cache_write_tokens_details": {"ttl_12h_tokens": int(case == "cache")},
+            },
+            completion_tokens=5,
+            total_tokens=26 if case == "total" else 25,
+        ),
+    )
+    sdk.chat.completions.create = AsyncMock(return_value=result)
+    with pytest.raises(ModelPolicyError, match="funding_unresolved"):
+        await OpenAIProvider(client=sdk).execute(request(), model="gpt-6-luna")
+    assert [c.args[1] for c in ledger.transition.await_args_list] == [
+        "submitted",
+        "uncertain",
+    ]
+
+
+@pytest.mark.parametrize("provider", ["anthropic", "gpt-6-luna", "gpt-4o-mini"])
+@pytest.mark.parametrize(
+    "case", ["extra", "type", "range", "items", "enum", "truncated", "budget", "replay"]
+)
+async def test_invalid_batch_cannot_partially_dispatch(provider, case):
+    schema = {
+        "type": "object",
+        "properties": {
+            "n": {"type": "integer", "minimum": 1, "maximum": 10},
+            "kind": {"type": "string", "enum": ["first", "last"]},
+            "ids": {"type": "array", "items": {"type": "string"}},
+        },
+        "required": ["n"],
+        "additionalProperties": False,
+    }
+    req = replace(
+        request(),
+        tools=(AIToolSpec("lookup", "lookup", schema),),
+        tool_budget=AIToolBudget(max_calls=1 if case == "budget" else 2),
+    )
+    args = {
+        "n": 2,
+        **{
+            "extra": {"other": 1},
+            "type": {"n": True},
+            "range": {"n": 11},
+            "items": {"ids": [1]},
+            "enum": {"kind": "other"},
+        }.get(case, {}),
+    }
+    pairs = [("first", {"n": 1}), ("first" if case == "replay" else "second", args)]
+    sdk = client()
+    dispatch = AsyncMock()
+    if provider == "anthropic":
+        blocks = [
+            Obj(type="tool_use", name="lookup", id=key, input=data)
+            for key, data in pairs
+        ]
+        reason = "max_tokens" if case == "truncated" else "tool_use"
+        sdk.messages.create = AsyncMock(
+            return_value=Obj(content=blocks, stop_reason=reason)
+        )
+        run = AnthropicProvider(client=sdk).execute(
+            req, model="claude-haiku-5-5", dispatch=dispatch
+        )
+    else:
+        calls = [
+            Obj(id=key, function=Obj(name="lookup", arguments=json.dumps(data)))
+            for key, data in pairs
+        ]
+        reason = "length" if case == "truncated" else "tool_calls"
+        choice = Obj(message=Obj(tool_calls=calls), finish_reason=reason)
+        sdk.chat.completions.create = AsyncMock(return_value=Obj(choices=[choice]))
+        run = OpenAIProvider(client=sdk).execute(req, model=provider, dispatch=dispatch)
+    with pytest.raises(ModelPolicyError):
+        await run
+    dispatch.assert_not_awaited()

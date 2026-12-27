@@ -8,6 +8,7 @@ independent repetitions. Keep the key and all bytes private, outside Git.
 
 from __future__ import annotations
 
+import asyncio
 import os
 import secrets
 from dataclasses import dataclass, field
@@ -22,6 +23,7 @@ from core.runtime.ai.image_contracts import (
 )
 from core.runtime.ai.image_gateway import ImageGateway
 from core.runtime.ai.providers.cloudflare_image import _MODELS
+from utils.db import ai_image_usage
 
 
 @dataclass(frozen=True)
@@ -167,6 +169,8 @@ class Approval:
     max_tenths: int
     max_nanodollars: int
     max_moderation_checks: int
+    # Operator-confirmed uncommitted account balance, after other projects.
+    free_tenths: int = 0
 
 
 @dataclass(frozen=True)
@@ -216,6 +220,7 @@ async def run_approved(
     limits = image_budget.current().limits("manual")
     caps = (
         (approval.max_images, pilot.images),
+        (approval.free_tenths, pilot.tenths),
         (approval.max_tenths, pilot.tenths),
         (approval.max_nanodollars, pilot.max_nanodollars),
         (approval.max_moderation_checks, 2 * pilot.images),
@@ -227,6 +232,18 @@ async def run_approved(
         > min(limits.daily, limits.monthly, limits.source, limits.server)
     ):
         raise ValueError("Pilot exceeds approval or configured quota")
+    denial = await asyncio.wait_for(
+        ai_image_usage.manual_batch_denial(
+            guild_id=approval.guild_id,
+            user_id=approval.actor_id,
+            cost=pilot.tenths,
+            jobs=pilot.images,
+            limits=limits,
+        ),
+        timeout=5,
+    )
+    if denial:
+        raise ValueError(f"Insufficient remaining quota: {denial}")
     results: list[tuple[int, str, ImageResult]] = []
     for trial in range(pilot.rounds):
         # Original always goes first. A refusal terminates the whole pilot.
