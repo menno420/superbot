@@ -441,7 +441,8 @@ async def test_write_rate_limit_returns_429(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_settings_set_happy_path(monkeypatch):
+@pytest.mark.parametrize("projection, emitted", [(True, True), (False, True), (True, False)])
+async def test_settings_set_happy_path(monkeypatch, projection, emitted):
     monkeypatch.setenv("CONTROL_API_TOKEN", TOKEN)
     bot, guild, member = _bot_with_member()
     result = SimpleNamespace(
@@ -451,6 +452,8 @@ async def test_settings_set_happy_path(monkeypatch):
         settings_key="WARN_THRESHOLD",
         old_value=3,
         new_value=5,
+        projection_committed=projection,
+        event_emitted=emitted,
     )
     set_value = AsyncMock(return_value=result)
     pipeline = MagicMock()
@@ -477,6 +480,10 @@ async def test_settings_set_happy_path(monkeypatch):
     payload = json.loads(resp.text)
     assert payload["ok"] is True
     assert payload["new_value"] == 5
+    assert payload["projection_committed"] is projection
+    assert payload["event_emitted"] is emitted
+    assert bool(payload["warning"]) == (not projection or not emitted)
+    assert payload["mutation_id"] == "m1"
     # The live guild + resolved member are passed to the seam (not raw ids).
     set_value.assert_awaited_once_with(guild, "moderation", "warn_threshold", 5, member)
 
@@ -1079,6 +1086,13 @@ def test_guild_choices_are_what_an_administrator_can_pick():
             role(7, "Admin"),
         ],
     )
+    assert not any(c["posts"] for c in control_api._guild_choices(guild)["channels"])
+    guild.me = Obj(id=99)
+    channels = guild.by_category()
+    guild.by_category = lambda: channels
+    for _, group in channels:
+        for channel in group:
+            channel.permissions_for = lambda _: Obj(view_channel=True, send_messages=True)
     choices = control_api._guild_choices(guild)
     assert choices["channels"] == [
         {"id": str(big), "name": "general", "kind": "text", "posts": True},

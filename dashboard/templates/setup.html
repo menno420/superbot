@@ -9,7 +9,7 @@
 {% block content %}
 <a href="{{ home }}" class="inline-block py-1 text-sm text-slate-300 hover:text-sky-300">← {{ guild.name }}</a>
 <h1 class="mb-1 mt-1 text-3xl font-bold">Set up your server</h1>
-<p class="mb-5 text-slate-300">A few choices, one at a time. {% if demo %}This is a made-up server, so nothing is saved.{% else %}Each step works as soon as you save it, and you can skip any of them.{% endif %}</p>
+<p class="mb-5 text-slate-300">A few choices, one at a time. {% if demo %}This is a made-up server, so nothing is saved.{% else %}Each change saves separately. You can skip any step.{% endif %}</p>
 {% include "_flash.html" %}
 {% set readable = current.reads_ok %}
 {% include "_server_state.html" %}
@@ -28,6 +28,9 @@
     <form class="card rounded-2xl border border-slate-800 bg-slate-900/70 p-4 sm:p-6" data-needs="{{ step.needs|join(' ') }}" data-missing="{{ step.missing }}" aria-labelledby="title-{{ step.key }}" hidden>
       <h2 id="title-{{ step.key }}" tabindex="-1" class="text-xl font-semibold">{{ step.title }}</h2>
       <p class="mb-2 text-sm text-slate-300">{{ step.about }}{% if step.done %} This is how it is set up now.{% endif %}</p>
+      {% if step.key == "welcome" %}
+        <p class="mb-3 text-sm text-amber-200">Saving turns on Welcome and join greetings. Existing goodbye messages, direct messages and newcomer roles may resume. <a class="underline" href="{{ home }}">Review Welcome settings first</a> or skip this step. The bot needs View Channel, Send Messages and Embed Links, plus Attach Files for a picture.</p>
+      {% endif %}
       <div class="divide-y divide-slate-800">
         {% for s in step.fields %}
           <div class="field py-4 {{ '' if s.kind == 'switch' else 'grid items-start gap-3 sm:grid-cols-[1fr_18rem]' }}" id="{{ s.id }}" {{ data(s) }} {% if s.id in step.get('same_as', {}) %}data-same-as="{{ step.same_as[s.id] }}"{% endif %} data-saved="{{ (s.value|lower if s.kind == 'switch' else s.value) if s.value is not none else '' }}">
@@ -76,7 +79,7 @@
     finish.hidden = n < cards.length;
     if (n >= cards.length) {
       const done = tabs.filter((t) => "done" in t.dataset).length;
-      document.getElementById("summary").textContent = done === tabs.length ? "Everything is set up." : `${done} of ${tabs.length} steps are done. You can come back for the rest.`;
+      document.getElementById("summary").textContent = done === tabs.length ? "All steps saved. Check the results in Discord." : `${done} of ${tabs.length} steps are done. You can come back for the rest.`;
     }
     const title = (cards[n] || finish).querySelector("h2");
     if (focus) { title.focus({ preventScroll: true }); root.scrollIntoView({ block: "start" }); }
@@ -99,13 +102,13 @@
       const r = await fetch(root.dataset.save, { method: "POST", body, headers: { Accept: "application/json" } });
       // A lost sign-in answers with the sign-in page instead.
       return r.redirected ? { ok: false, message: "You are signed out. Reload the page and sign in again." } : await r.json();
-    } catch { return { ok: false, message: "That did not arrive. Check your connection and try again." }; }
+    } catch { return { ok: false, uncertain: true, message: "The save could not be confirmed. Reload and check before retrying." }; }
   };
 
   cards.forEach((card, n) => {
     card.addEventListener("submit", async (event) => {
       event.preventDefault();
-      if (busy) return;
+      if (busy || card.dataset.uncertain) return;
       const needs = card.dataset.needs.split(" ").map((id) => document.getElementById(id));
       if (!needs.some((el) => !["", "false"].includes(valueOf(el)))) return say(card, false, card.dataset.missing);
       // Left empty means the same place as the other one; show that before it is saved.
@@ -119,17 +122,30 @@
       button.setAttribute("aria-busy", "true");
       say(card, true, "Saving…");
       // One at a time and the main switch last: what fails stops the step before it is on.
-      let refused = null;
-      for (const el of card.querySelectorAll(".field, .turn-on")) {
-        const value = valueOf(el);
-        if (value === el.dataset.saved) continue;
-        const answer = await send(el, value);
-        if (!answer.ok) { refused = answer.message; break; }
-        el.dataset.saved = value;
+      let saved = 0;
+      const changes = [...card.querySelectorAll(".field, .turn-on")]
+        .map(el => [el, valueOf(el)]).filter(([el, value]) => value !== el.dataset.saved);
+      const controls = [...card.querySelectorAll("input, textarea, select, [type=submit]")].filter(el => !el.disabled);
+      controls.forEach(el => { el.disabled = true; });
+      try {
+        for (const [el, value] of changes) {
+          const answer = await send(el, value);
+          if (answer?.ok !== true) {
+            delete tabs[n].dataset.done;
+            tabs[n].querySelector(".state").textContent = "Check settings";
+            if (answer?.saved) { el.dataset.saved = value; saved++; }
+            if (answer?.saved || answer?.uncertain || typeof answer?.ok !== "boolean") card.dataset.uncertain = "1";
+            const prefix = saved ? `${saved} of ${changes.length} changes saved. ` : "";
+            return say(card, false, prefix + (answer?.message || "Reload and check settings before retrying.") + (answer?.saved ? " Reload before continuing." : ""));
+          }
+          el.dataset.saved = value;
+          saved++;
+        }
+      } finally {
+        busy = false;
+        button.removeAttribute("aria-busy");
+        if (!card.dataset.uncertain) controls.forEach(el => { el.disabled = false; });
       }
-      busy = false;
-      button.removeAttribute("aria-busy");
-      if (refused) return say(card, false, refused);
       say(card, true, "");
       tabs[n].dataset.done = "";
       tabs[n].querySelector(".state").textContent = "Done";

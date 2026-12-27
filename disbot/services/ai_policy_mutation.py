@@ -440,7 +440,7 @@ async def _emit(event: str, guild_id: int, mutation_id: str) -> bool:
         await bus.emit(event, guild_id=guild_id, mutation_id=mutation_id)
         return True
     except Exception as exc:  # noqa: BLE001 — never let bus drag the write down
-        logger.warning("ai_policy_mutation: event emit failed: %s", exc)
+        logger.warning("ai_policy_mutation: event emit failed: %s", type(exc).__name__)
         return False
 
 
@@ -532,6 +532,13 @@ async def project_from_legacy_settings(
                 resolved[policy_field] = ""
                 continue
             resolved[policy_field] = res.value
+
+        # The scalar write and audit already committed. A failed read here
+        # must neither imply the save failed nor overwrite an unknown profile.
+        current = await ai_db.get_guild_policy(guild_id)
+        instruction_profile_id = (
+            current.get("guild_instruction_profile_id") if current else None
+        )
     except Exception as exc:  # noqa: BLE001 — see structured log below
         await _log_projection_failure(
             guild_id=guild_id,
@@ -540,13 +547,6 @@ async def project_from_legacy_settings(
             exc=exc,
         )
         return None
-
-    # Read the current typed row so we keep guild_instruction_profile_id
-    # (which has no scalar projection target) intact.
-    current = await ai_db.get_guild_policy(guild_id)
-    instruction_profile_id = (
-        current.get("guild_instruction_profile_id") if current else None
-    )
 
     # Bounded retry: the projection is a *separate* write from the (already
     # committed) legacy-KV settings write, so a transient failure here would
@@ -612,7 +612,6 @@ async def _log_projection_failure(
     text instruction body.
     """
     exc_type = type(exc).__name__
-    exc_message = str(exc)[:200]
     logger.warning(
         "ai_policy_mutation: projection failed",
         extra={
@@ -621,7 +620,6 @@ async def _log_projection_failure(
             "settings_key": settings_key,
             "mutation_id": mutation_id,
             "exc_type": exc_type,
-            "exc_message": exc_message,
         },
     )
     try:
@@ -635,10 +633,7 @@ async def _log_projection_failure(
             exc_type=exc_type,
         )
     except Exception:  # noqa: BLE001 — bus must never amplify drift
-        logger.debug(
-            "ai_policy_mutation: ai.policy.projection_failed emit failed",
-            exc_info=True,
-        )
+        logger.debug("ai_policy_mutation: ai.policy.projection_failed emit failed")
 
 
 __all__ = [

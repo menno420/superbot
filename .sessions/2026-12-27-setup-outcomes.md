@@ -16,6 +16,16 @@ Welcome validates the destination before activation. Settings distinguish saved 
 - Test evidence lives in the PR checks. No Windows, live Discord, production database or provider calls. No migration. Revert the PR to roll back code. Inspect already saved settings separately.
 - A per-process guard does not serialize other writers. Review old roles, goodbye messages and DMs before enabling. Verify a synthetic join and later confirm delivery in a designated QA guild.
 
+## Cross-interface acceptance and recovery
+
+- A changed setup session, missing member, hidden or renamed channel, missing Embed Links or missing Attach Files for a card must stop Essential Setup. Test owner, delegated moderator, non-delegated administrator, ordinary member and revocation after opening. Existing capability checks still own the write.
+- Exercise active, disabled and inherited Welcome values. Check channel, join, master and card through settings and a fake join. Confirm existing entry role and farewells in the preview. DMs on a disabled master require separate review.
+- AI may prepare one setting. Test two visible names, an inaccessible namesake, exact mention, stale preview and Undo. Enabling joins alone leaves a disabled master off.
+- In Final Review, interrupt draft cleanup or projection. A committed warning is distinct from failure. Re-read the draft after an uncertain discard. Check the audit mutation ID and ai.policy.projection_failed without logging values.
+- Dashboard setup lost-response test in a synthetic JavaScript form: previously posted channel, join, join, master on resubmit. Now posts channel and join only until reload. A definite refusal preserves earlier successes for retry.
+- After #2722 released its claim, added ordinary settings warning fields and stopped treating unknown identity as posting permission. The panel save response does not prove delivery. Dashboard administration does not confer Discord setup delegation. Do not equate the two.
+- #2717 renewal retires an uncertain button and rechecks routing policy. #2712 retains #2711 access checks when offering fishing links and resolving role requests. Review independently. No production tests.
+
 ## Context delta
 
 - Needed but not pointed to — AI proposals are confirmed through a private launcher and can be undone there.
