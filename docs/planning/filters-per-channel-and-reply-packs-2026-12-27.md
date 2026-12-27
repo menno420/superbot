@@ -62,9 +62,14 @@ The owner tried the page on 27 December. Built from it: Filter, Allow and Same a
 a link to another server goes, also next to an own link; in the chat of a voice channel too; nobody is warned for a message that
 the bot could not remove; the words in `!automod`; the channel on the card in the staff log.
 
-**Only tested, not seen live:** the line in a server's log when the bot's owner changes something (#2738); the picture filter (only
-after his yes, it sends pictures to OpenAI); "Channels the filters skip" turning into choices; a forum; the staff default on a
-server that starts now; the page on a phone while signed in.
+Later that evening also: a forum; "Channels the filters skip" turning into choices; the cards of the staff log; the choices of a
+deleted channel going away. And from the last part: another percentage and another action for Caps in one channel, while the same
+message stays in a channel that follows the server, without a warning; the own line for the member; the switch that turns that line
+off; `!automod` naming the channel with own rules.
+
+**Only tested, not seen live:** the line in the log of a server of others when the bot's owner changes something (#2738); the staff
+default on a server that starts now; the page on a phone while signed in; the picture filter (only after his yes, it sends pictures
+to OpenAI).
 
 ## Part 2: reply packs (agreed, after part 1)
 

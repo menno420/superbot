@@ -41,8 +41,8 @@ A small check after every deploy that opens each page of the control panel for a
 
 - **Did:** the above.
 - **⚑ Self-initiated:** none
-- **⚑ Owner decisions needed:** reply packs before or after the page for roles and channels
-- **↪ Next:** see it live, then what the owner answers.
+- **⚑ Owner decisions needed:** none; the owner asked for message rules next (Q-0290)
+- **↪ Next:** see it live, then `docs/planning/message-rules-words-and-styles-2026-12-27.md`.
 
 ## 📊 Telemetry
 

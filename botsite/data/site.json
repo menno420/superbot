@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T20:35:48Z",
+    "generated_at": "2026-12-27T22:21:39Z",
     "build": {
-      "commit": "413a41ba",
-      "subject": "Merge pull request #2744 from menno420/claude/history-undo",
-      "committed_at": "2026-12-27T20:35:48Z"
+      "commit": "8e14f7c4",
+      "subject": "Merge remote-tracking branch 'origin/main' into claude/history-seen-live",
+      "committed_at": "2026-12-27T22:21:39Z"
     }
   },
   "counts": {

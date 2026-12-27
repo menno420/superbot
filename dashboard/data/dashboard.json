@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T20:35:48Z",
+    "generated_at": "2026-12-27T22:21:39Z",
     "build": {
-      "commit": "413a41ba",
-      "subject": "Merge pull request #2744 from menno420/claude/history-undo",
-      "committed_at": "2026-12-27T20:35:48Z"
+      "commit": "8e14f7c4",
+      "subject": "Merge remote-tracking branch 'origin/main' into claude/history-seen-live",
+      "committed_at": "2026-12-27T22:21:39Z"
     },
     "schema_version": 1,
     "counts": {
@@ -4017,6 +4017,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-27-prefix-games.md",
+      "date": "2026-12-27",
+      "title": "2026-12-27 - Keep the audience across Help and game panels",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-27-own-invite-links.md",
       "date": "2026-12-27",
       "title": "2026-12-27 — Automatic filters: links to the server itself",
@@ -4444,14 +4452,6 @@
       "file": "2026-12-25-tidy-menus.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — Tidier menus",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-three-scene-pictures.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 — Three scene pictures that told something else",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -5672,20 +5672,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-21-routing-snowflake-fix",
-      "date": "2026-12-21",
-      "model": "opus-5",
-      "effort": "high",
-      "task_class": "runtime bugfix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-21-giveaways",
       "date": "2026-12-21",
@@ -8463,6 +8449,20 @@
       "date": "2026-12-27",
       "model": "claude",
       "effort": "low",
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-27-prefix-games",
+      "date": "2026-12-27",
+      "model": "gpt-6",
+      "effort": null,
       "task_class": "runtime bugfix",
       "tokens_out": null,
       "outcome": {
