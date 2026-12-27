@@ -1,14 +1,14 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T02:28:43Z",
+    "generated_at": "2026-12-27T03:53:45Z",
     "build": {
-      "commit": "d9924d52",
-      "subject": "Start the session card for opening the control panel",
-      "committed_at": "2026-12-27T02:28:43Z"
+      "commit": "767e17778",
+      "subject": "Merge the branch's main updates into the rescued start for new members",
+      "committed_at": "2026-12-27T03:53:45Z"
     }
   },
   "counts": {
-    "commands": 551,
+    "commands": 552,
     "features": 48,
     "games": 12
   },
@@ -3935,6 +3935,33 @@
       "examples": [],
       "status": "finished",
       "linked_ideas": [],
+      "notes": null
+    },
+    {
+      "name": "startsetup",
+      "parent": "",
+      "type": "prefix",
+      "feature": "welcome",
+      "aliases": [],
+      "category": "community",
+      "cooldown": null,
+      "permissions": "administrator",
+      "text": "Sets up the start for new members: a button, a character and a role that opens the server.",
+      "usage": "Set up the start for new members: a button, a character and a role.",
+      "description": "Open the start's setup page (administrators only).",
+      "use_cases": null,
+      "examples": [],
+      "status": "in-progress",
+      "linked_ideas": [
+        {
+          "title": "Safety & Community — one operator landing",
+          "status": "ideas"
+        },
+        {
+          "title": "Community platform features — welcome, feeds, events, counters (2026-06-12)",
+          "status": "ideas"
+        }
+      ],
       "notes": null
     },
     {
@@ -17806,6 +17833,20 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-27",
+      "title": "A start for new members",
+      "kind": "feature",
+      "audience": "staff",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "welcome"
+      ],
+      "summary": "You can welcome newcomers with one button, Begin your adventure. They choose a character, which only they can see, and get a role that opens the channels you picked. Set it up with !startsetup, or from !welcome: a preview shows every change first, and one button puts everything back. It is off until you confirm.",
+      "points": []
+    },
     {
       "date": "2026-12-27",
       "title": "The control panel is open",

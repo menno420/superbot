@@ -2,6 +2,20 @@
   "news": [
     {
       "date": "2026-12-27",
+      "title": "A start for new members",
+      "kind": "feature",
+      "audience": "staff",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "welcome"
+      ],
+      "summary": "You can welcome newcomers with one button, Begin your adventure. They choose a character, which only they can see, and get a role that opens the channels you picked. Set it up with !startsetup, or from !welcome: a preview shows every change first, and one button puts everything back. It is off until you confirm.",
+      "points": []
+    },
+    {
+      "date": "2026-12-27",
       "title": "The control panel is open",
       "kind": "feature",
       "audience": "staff",
@@ -858,20 +872,6 @@
         "proof_channel"
       ],
       "summary": "The list of running giveaways now has a Start a giveaway button. If giveaways are still off in your server, admins can turn them on right there.",
-      "points": []
-    },
-    {
-      "date": "2026-12-22",
-      "title": "One switch for the AI, and an answer for the owner",
-      "kind": "fix",
-      "audience": "everyone",
-      "where": [
-        "bot"
-      ],
-      "features": [
-        "ai"
-      ],
-      "summary": "!ai now has Turn on or off: off, only in channels you choose, or everywhere. Server admins get an answer right away, without reaching a level first.",
       "points": []
     }
   ]
