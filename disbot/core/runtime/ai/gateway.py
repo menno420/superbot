@@ -56,7 +56,13 @@ from core.runtime.ai.providers.base import ToolDispatch, ToolHandler
 from core.runtime.ai.providers.openai_moderation import (
     default_provider as default_moderator,
 )
-from core.runtime.ai.routing import RoutingTarget, default_model_for, resolve
+from core.runtime.ai.routing import (
+    ModelPolicyError,
+    RoutingTarget,
+    default_model_for,
+    resolve,
+    retired,
+)
 from core.runtime.ai.safety import precheck
 from services import metrics
 from utils.db import ai as ai_db
@@ -466,6 +472,7 @@ class AIGateway:
             provider_override is None
             and request.context.task != AITask.SETUP_SUGGEST
             and response.degraded
+            and response.fallback_reason not in {"model_retired", "model_policy"}
             and not (response.fallback_reason or "").startswith("invalid_json")
         ):
             fallback = self._resolve_fallback(target.provider, request.context.task)
@@ -527,6 +534,12 @@ class AIGateway:
         :class:`AIResponse`. Never raises — this is where the gateway's
         never-raise contract is enforced for a single provider call.
         """
+        if retired(provider.name, model):
+            return _degraded_response(
+                request,
+                provider_name=provider.name,
+                reason="model_retired",
+            )
         self._collector.record_request(provider_active=provider.name)
         dispatch: ToolDispatch | None = None
         if tool_handlers is not None and request.tools and ai_tools_enabled():
@@ -574,6 +587,13 @@ class AIGateway:
                 provider_name=provider.name,
                 reason=f"timeout:{timeout}s",
                 latency_ms=latency_ms,
+            )
+        except ModelPolicyError:
+            outcome = "model_policy"
+            return _degraded_response(
+                request,
+                provider_name=provider.name,
+                reason="model_policy",
             )
         except DeterministicFallbackError as exc:
             latency_ms = (time.perf_counter() - started) * 1000.0

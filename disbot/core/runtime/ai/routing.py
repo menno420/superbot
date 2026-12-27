@@ -16,33 +16,73 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
+from datetime import date, datetime, timezone
 
 from core.runtime.ai.contracts import AITask
 from core.runtime.ai.feature_flags import ai_default_provider
 
 DEFAULT_TIMEOUT_SECONDS = 20.0
 
-# Default per-task model. Kept conservative; operators can override
-# via env var or :func:`override` without code change. The setup
-# advisor used gpt-4o-mini historically; that's the safe default.
+LEGACY_MINI = "gpt-4o-mini"
+MINI_SUCCESSOR = "gpt-6-luna"
+_RETIRING = frozenset(
+    {
+        LEGACY_MINI,
+        "gpt-4o-mini-2024-07-18",
+        "gpt-4o",
+        "gpt-4o-2024-08-06",
+        "gpt-4o-2024-11-20",
+        "gpt-4.1",
+        "gpt-4.1-2025-04-14",
+        "gpt-4.1-mini",
+        "gpt-4.1-mini-2025-04-14",
+    },
+)
+
+
+class ModelPolicyError(RuntimeError):
+    """Terminal refusal or incompatible model. Never cascade to another vendor."""
+
+
+def retired(provider: str, model: str, today: date | None = None) -> bool:
+    """Fail closed from the published shutdown day, including explicit pins."""
+    day = today or datetime.now(timezone.utc).date()
+    return provider == "openai" and model in _RETIRING and day >= date(2027, 1, 14)
+
+
+@dataclass(frozen=True)
+class OpenAITransport:
+    """Reviewed stateless transport and fixed effort for explicit selections."""
+
+    responses: bool
+    effort: str
+
+
+OPENAI_TRANSPORTS = {
+    MINI_SUCCESSOR: OpenAITransport(False, "none"),
+    "gpt-6.1-terra": OpenAITransport(True, "low"),
+    "gpt-6.2-sol": OpenAITransport(True, "low"),
+    "gpt-6.3-astra": OpenAITransport(True, "low"),
+}
+
 _DEFAULT_MODELS: dict[AITask, str] = {
-    AITask.SETUP_SUGGEST: "gpt-4o-mini",
-    AITask.SETUP_EXPLAIN: "gpt-4o-mini",
-    AITask.PLATFORM_EXPLAIN_STATUS: "gpt-4o-mini",
-    AITask.PLATFORM_EXPLAIN_CONSISTENCY: "gpt-4o-mini",
-    AITask.LOGS_TRIAGE: "gpt-4o-mini",
-    AITask.SETTINGS_EXPLAIN: "gpt-4o-mini",
-    AITask.SETTINGS_PROPOSE: "gpt-4o-mini",
-    AITask.HELP_ANSWER: "gpt-4o-mini",
-    AITask.CODE_CONTEXT_EXPLAIN: "gpt-4o-mini",
-    AITask.MODERATION_ASSIST: "gpt-4o-mini",
-    AITask.VIDEO_DESCRIBE: "gpt-4o-mini",
-    AITask.VIDEO_COMPARE: "gpt-4o-mini",
-    AITask.VIDEO_QA: "gpt-4o-mini",
-    AITask.ADVENTURE_TELL: "gpt-4o-mini",
-    AITask.ADVENTURE_UNDERSTAND: "gpt-4o-mini",
-    AITask.IMAGE_FIGHT_CHECK: "gpt-4o-mini",
-    AITask.PORTRAIT_CHECK: "gpt-4o-mini",
+    AITask.SETUP_SUGGEST: LEGACY_MINI,
+    AITask.SETUP_EXPLAIN: LEGACY_MINI,
+    AITask.PLATFORM_EXPLAIN_STATUS: LEGACY_MINI,
+    AITask.PLATFORM_EXPLAIN_CONSISTENCY: LEGACY_MINI,
+    AITask.LOGS_TRIAGE: LEGACY_MINI,
+    AITask.SETTINGS_EXPLAIN: LEGACY_MINI,
+    AITask.SETTINGS_PROPOSE: LEGACY_MINI,
+    AITask.HELP_ANSWER: LEGACY_MINI,
+    AITask.CODE_CONTEXT_EXPLAIN: LEGACY_MINI,
+    AITask.MODERATION_ASSIST: LEGACY_MINI,
+    AITask.VIDEO_DESCRIBE: LEGACY_MINI,
+    AITask.VIDEO_COMPARE: LEGACY_MINI,
+    AITask.VIDEO_QA: LEGACY_MINI,
+    AITask.ADVENTURE_TELL: LEGACY_MINI,
+    AITask.ADVENTURE_UNDERSTAND: LEGACY_MINI,
+    AITask.IMAGE_FIGHT_CHECK: LEGACY_MINI,
+    AITask.PORTRAIT_CHECK: LEGACY_MINI,
     # Three times a day at most, and gpt-4o-mini writes dull stories.
     AITask.ADVENTURE_INVENT: "gpt-5.4-mini",
 }
@@ -113,7 +153,7 @@ _ANTHROPIC_DEFAULT_MODELS: dict[AITask, str] = {
     AITask.ADVENTURE_INVENT: "claude-haiku-4-5",
 }
 
-_OPENAI_FALLBACK_MODEL = "gpt-4o-mini"
+_OPENAI_FALLBACK_MODEL = LEGACY_MINI
 _ANTHROPIC_FALLBACK_MODEL = "claude-sonnet-4-6"
 
 
