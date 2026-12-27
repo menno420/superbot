@@ -96,16 +96,48 @@ def spec_of(offered: Offered) -> Any:
 
 def _find_channel(guild: Any, member: Any, text: str) -> str | None:
     """The id of the one text channel meant, if this person can see it."""
-    number = re.search(r"\d{15,}", text)
-    wanted = re.sub(r"[\s_-]+", "-", text.strip().strip("#").lower())
+    number = re.fullmatch(r"(?:<#([0-9]{15,20})>|([0-9]{15,20}))", text)
+    wanted = re.sub(r"[\s_-]+", "-", text.removeprefix("#").lower())
+    matches = []
     for channel in guild.text_channels:
-        if not channel.permissions_for(member).view_channel:
+        if number:
+            if str(channel.id) != (number[1] or number[2]):
+                continue
+        elif channel.name.lower() != wanted:
             continue
-        if number and str(channel.id) == number.group():
-            return str(channel.id)
-        if channel.name.lower() == wanted:
-            return str(channel.id)
-    return None
+        if channel.permissions_for(member).view_channel:
+            matches.append(str(channel.id))
+    if len(matches) > 1:
+        raise ValueError("several channels match. Mention one channel instead")
+    return matches[0] if matches else None
+
+
+def visible_destination(guild: Any, member: Any, value: object) -> bool:
+    """Recheck a resolved channel ID without falling back to a name."""
+    return any(
+        str(channel.id) == str(value) and channel.permissions_for(member).view_channel
+        for channel in guild.text_channels
+    )
+
+
+async def welcome_dependency(guild_id: int, key: str, value: object) -> str:
+    """Explain inactive settings without changing other switches."""
+    from services.settings_resolution import resolve_setting
+
+    if key not in {"welcome_on", "goodbye_on", "welcome_picture"} or value is not True:
+        return ""
+    required = [("enabled", "Welcome is off")]
+    if key == "welcome_picture":
+        required.append(("join_enabled", "Join greetings are off"))
+    required.append(("channel", "There is no welcome channel"))
+    for name, reason in required:
+        current = await resolve_setting(guild_id, "welcome", name)
+        if current is None or not current.value:
+            return (
+                f"{reason}. This change alone will not post messages. "
+                "Review Welcome in `!settings` before enabling other actions."
+            )
+    return ""
 
 
 def _read_value(spec: Any, guild: Any, member: Any, raw: object) -> Any:
@@ -159,6 +191,9 @@ async def prepare(guild: Any, member: Any, key: str, raw: object) -> dict[str, A
         return _refuse(f"That value does not work: {exc}. Ask what it should be.")
     now = await resolve_setting(guild.id, offered.subsystem, offered.name)
     if now is not None and now.value == value:
+        reason = await welcome_dependency(guild.id, key, value)
+        if reason:
+            return _refuse(reason)
         return _refuse("It is already set to that. Tell the user; nothing to change.")
     return {
         "offered": True,

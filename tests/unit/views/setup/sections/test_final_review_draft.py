@@ -129,6 +129,38 @@ def test_sort_preserves_intra_phase_order():
 
 
 @pytest.mark.asyncio
+async def test_retry_excludes_committed_settings_with_sync_warnings(_draft):
+    from views.setup.changes import result_embed
+
+    saved = _op("set_setting", subsystem="ai", setting_name="ai_enabled", value=False)
+    _draft.stage(saved)
+    rows = list(_draft.rows)
+    write = AsyncMock(
+        return_value=SimpleNamespace(mutation_id="m1", projection_committed=False)
+    )
+    guild = SimpleNamespace(id=1, owner_id=99)
+    actor = SimpleNamespace(id=99, guild=guild)
+    with (
+        patch("services.settings_mutation.SettingsMutationPipeline") as pipeline,
+        patch("views.setup.final_review._why_not", new=AsyncMock(return_value="blocked")),
+        patch(
+            "services.setup_operations._apply_binding",
+            new=AsyncMock(side_effect=RuntimeError),
+        ),
+    ):
+        pipeline.return_value.set_value = write
+        summary = await _apply_rows_in_order(rows, guild=guild, actor=actor)
+        assert summary.unfinished == _draft.rows == rows[:1]
+        assert not summary.applied
+        assert len(summary.failed) == len(summary.warnings) == 1
+        embed = result_embed(summary.applied, summary.failed, warnings=summary.warnings)
+        assert "AI replies" in embed.fields[0].value
+        assert "Nothing was changed" not in embed.title
+        await _apply_rows_in_order(summary.unfinished, guild=guild, actor=actor)
+        write.assert_awaited_once()
+
+
+@pytest.mark.asyncio
 async def test_apply_rows_in_order_dispatches_each_op_in_phase_order():
     ops = [_op("bind_channel"), _op("create_channel"), _op("set_setting")]
 

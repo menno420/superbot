@@ -12,7 +12,13 @@ from typing import Any
 import discord
 
 from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
-from services.ai_setting_proposals import OFFERED, Offered, spec_of
+from services.ai_setting_proposals import (
+    OFFERED,
+    Offered,
+    spec_of,
+    visible_destination,
+    welcome_dependency,
+)
 from utils.ui_constants import INFO_COLOR, SUCCESS_COLOR
 from views.base import BaseView
 from views.private_panel import PrivateLauncher
@@ -21,6 +27,7 @@ from views.settings.labels import plain_value
 logger = logging.getLogger("bot.views.ai.offers")
 
 _MAX_MENUS = 3
+_UNSET = object()
 
 
 def _shown(offered: Offered, value: Any) -> str:
@@ -41,11 +48,13 @@ class SettingProposalView(BaseView):
         value: Any,
         *,
         undo: bool = False,
+        expected: Any = _UNSET,
     ) -> None:
         super().__init__(author, timeout=300)
         self.key = key
         self.value = value
         self.undo = undo
+        self.expected = expected
         if undo:
             self.remove_item(self.cancel)
             self.change.label = "Undo"
@@ -61,7 +70,9 @@ class SettingProposalView(BaseView):
             SettingsMutationError,
             SettingsMutationPipeline,
             UnauthorizedSettingsMutationError,
+            save_warning,
         )
+        from services.settings_resolution import resolve_setting
         from views.settings.change_note import change_note
 
         if not await safe_defer(interaction):
@@ -71,6 +82,26 @@ class SettingProposalView(BaseView):
         if guild is None:
             return
         note = await change_note(guild.id, offered.subsystem, offered.name, self.value)
+        if self.expected is not _UNSET:
+            current = await resolve_setting(guild.id, offered.subsystem, offered.name)
+            if current is None or current.value != self.expected:
+                await safe_followup(
+                    interaction,
+                    "The setting changed or cannot be checked. Open a fresh preview.",
+                    ephemeral=True,
+                )
+                return
+        if (
+            self.key == "welcome_channel"
+            and self.value
+            and not visible_destination(guild, interaction.user, self.value)
+        ):
+            await safe_followup(
+                interaction,
+                "That channel is no longer available. Choose another in `!settings`.",
+                ephemeral=True,
+            )
+            return
         try:
             result = await SettingsMutationPipeline().set_value(
                 guild,
@@ -86,16 +117,21 @@ class SettingProposalView(BaseView):
                 ephemeral=True,
             )
             return
-        except SettingsMutationError as exc:
-            logger.warning("proposed setting %s was not saved: %s", self.key, exc)
+        except SettingsMutationError:
+            logger.warning("proposed setting %s could not be confirmed", self.key)
             await safe_followup(
                 interaction,
-                "That could not be saved, so nothing has changed. `!settings` has the "
-                "same setting.",
+                "I could not confirm the save. Check `!settings` before retrying this "
+                "setting.",
                 ephemeral=True,
             )
             return
         self.stop()
+        if warning := save_warning(result):
+            await safe_edit(
+                interaction, content=warning, embed=None, view=discord.ui.View()
+            )
+            return
         after = None
         if not self.undo:
             after = SettingProposalView(
@@ -103,6 +139,7 @@ class SettingProposalView(BaseView):
                 self.key,
                 result.old_value,
                 undo=True,
+                expected=result.new_value,
             )
             after.message = interaction.message
         embed = discord.Embed(
@@ -112,6 +149,9 @@ class SettingProposalView(BaseView):
             ),
             color=SUCCESS_COLOR,
         )
+        reason = await welcome_dependency(guild.id, self.key, result.new_value)
+        if reason:
+            embed.set_footer(text=reason)
         # "None" leaves the old line and buttons where they are.
         await safe_edit(
             interaction,
@@ -143,9 +183,14 @@ async def _setting(
     assert message.guild is not None  # noqa: S101 - the stage answers in servers only
     now = await resolve_setting(message.guild.id, offered.subsystem, offered.name)
     embed = discord.Embed(title=f"⚙️ {offered.label}", color=INFO_COLOR)
+    previous = now.value if now is not None else None
+    shown = _shown(offered, previous)
+    if wanted["key"] == "welcome_channel" and previous:
+        if not visible_destination(message.guild, message.author, previous):
+            shown = "Unavailable"
     embed.add_field(
         name="Now",
-        value=_shown(offered, now.value if now is not None else None),
+        value=shown,
         inline=False,
     )
     embed.add_field(
@@ -153,14 +198,22 @@ async def _setting(
         value=_shown(offered, wanted["value"]),
         inline=False,
     )
-    if offered.subsystem == "welcome" and offered.name != "channel":
+    reason = await welcome_dependency(message.guild.id, wanted["key"], wanted["value"])
+    if reason:
+        embed.set_footer(text=reason)
+    elif offered.subsystem == "welcome" and offered.name != "channel":
         channel = await resolve_setting(message.guild.id, "welcome", "channel")
         if channel is None or not channel.value:
             embed.set_footer(
                 text="There is no welcome channel yet, so nothing is posted until "
                 "you choose one.",
             )
-    return embed, SettingProposalView(message.author, wanted["key"], wanted["value"])
+    return embed, SettingProposalView(
+        message.author,
+        wanted["key"],
+        wanted["value"],
+        expected=previous,
+    )
 
 
 async def _menu(
@@ -222,6 +275,12 @@ async def on_offer_requested(
                 ):
                     return discord.Embed(
                         description="You cannot change this setting."
+                    ), None
+                if wanted["key"] == "welcome_channel" and not visible_destination(
+                    interaction.guild, interaction.user, wanted["value"]
+                ):
+                    return discord.Embed(
+                        description="That channel is no longer available."
                     ), None
                 return await _setting(message, wanted)
 

@@ -108,6 +108,7 @@ class ApplySummary:
     unfinished: list[DraftOperationRow] = field(default_factory=list)
     #: Changes staged after the review was opened; still in the draft.
     waiting: int = 0
+    warnings: list[str] = field(default_factory=list)
 
 
 async def load_final_review(
@@ -211,7 +212,7 @@ class _DraftView(BaseView):
                 rows=summary.unfinished,
                 on_back=self.on_back,
             )
-        elif summary.waiting:
+        elif summary.waiting or summary.warnings:
             # Not finished: the note on screen says where to go on.
             view = _CheckAgainView(self._author, on_back=self.on_back)
         else:
@@ -223,7 +224,10 @@ class _DraftView(BaseView):
         await safe_edit(
             interaction,
             embed=result_embed(
-                summary.applied, summary.failed, waiting=summary.waiting
+                summary.applied,
+                summary.failed,
+                waiting=summary.waiting,
+                warnings=summary.warnings,
             ),
             view=view,
         )
@@ -578,19 +582,19 @@ async def _apply_rows_in_order(
         text = named.get(row.id)
         batch = await apply_operations([row.op], guild=guild, actor=actor)
         name = text.line() if text else batch.results[0].label
-        if not batch.applied:
+        if batch.saved_with_warning:
+            title = text.title if text else row.op.setting_name or "Setting"
+            summary.warnings.append(f"{title}: {batch.results[0].warning}")
+        elif not batch.applied:
             logger.warning(
-                "setup change failed (guild=%s): %s: %s",
-                guild.id,
-                batch.results[0].label,
-                batch.results[0].error,
+                "setup change failed (guild=%s, kind=%s)", guild.id, row.op.kind
             )
             why = await _why_not(row, guild)
             title = text.title if text else name
             summary.failed.append(f"{title}: {why or 'something went wrong here'}")
             summary.unfinished.append(row)
             continue
-        if text is None or text.changes:
+        elif text is None or text.changes:
             summary.applied.append(name)
         try:
             await setup_draft.discard(guild.id, [row])

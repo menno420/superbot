@@ -26,7 +26,7 @@ def _interaction():
     return interaction
 
 
-async def _change(editor, note, *, current=True):
+async def _change(editor, note, *, current=True, projection=True):
     """Run a settings editor on a boolean with ``note``; return its reply."""
     order = []
 
@@ -36,7 +36,7 @@ async def _change(editor, note, *, current=True):
 
     async def _set(_guild, _subsystem, _name, value, _actor):
         order.append(("save", value))
-        return SimpleNamespace(new_value=value)
+        return SimpleNamespace(new_value=value, projection_committed=projection)
 
     spec = SettingSpec(
         name="feature_enabled", value_type=bool, default=False, change_note=_note
@@ -58,6 +58,15 @@ async def _change(editor, note, *, current=True):
     ):
         await editor(interaction, "feature", "feature_enabled")
     return interaction.response.send_message.await_args.args[0], order
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("editor", [toggle_setting, reset_setting])
+async def test_saved_but_not_synchronized_is_not_confirmed_as_effective(editor):
+    text, order = await _change(editor, AsyncMock(return_value=None), projection=False)
+    assert text.startswith("Saved.") and "AI replies" in text
+    assert "✅" not in text
+    assert order.count(("save", False)) == 1
 
 
 @pytest.mark.asyncio

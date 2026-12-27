@@ -277,3 +277,55 @@ async def test_personal_menu_offer_is_bound_to_actor_and_researched(destination,
     it.response.defer.assert_awaited_once_with(ephemeral=True,thinking=True)
     assert "Nothing found" in it.edit_original_response.await_args.kwargs["embed"].title
     reply.edit.assert_awaited_once()
+
+
+async def test_two_visible_names_need_a_mention_and_hidden_names_do_not_count(may):
+    may(True)
+    first, second = 111111111111111111, 222222222222222222
+    guild = _guild(_channel(first, "hall"), _channel(second, "hall"))
+    actor = MagicMock()
+    for channels in (guild.text_channels, guild.text_channels[::-1]):
+        got = await proposals.prepare(_guild(*channels), actor, "welcome_channel", "#hall")
+        assert not got["offered"] and "Mention one" in got["note"]
+        assert str(first) not in got["note"] and str(second) not in got["note"]
+    exact = await proposals.prepare(guild, actor, "welcome_channel", f"<#{second}>")
+    assert exact["value"] == str(second)
+    mixed = await proposals.prepare(guild, actor, "welcome_channel", f"hall <#{second}>")
+    assert not mixed["offered"]
+    guild.text_channels[0] = _channel(first, "hall", False)
+    assert (await proposals.prepare(guild, actor, "welcome_channel", "hall"))["value"] == str(second)
+    assert not (await proposals.prepare(guild, actor, "welcome_channel", str(first)))["offered"]
+
+
+@pytest.mark.parametrize("undo", [True, False])
+async def test_hidden_destination_cannot_be_applied_or_restored(monkeypatch, undo):
+    interaction = _interaction()
+    interaction.guild = _guild(_channel(777, "hidden", False))
+    saved, told = AsyncMock(), AsyncMock()
+    monkeypatch.setattr("services.settings_mutation.SettingsMutationPipeline.set_value", saved)
+    monkeypatch.setattr(offers, "safe_defer", AsyncMock(return_value=True))
+    monkeypatch.setattr(offers, "safe_followup", told)
+    view = offers.SettingProposalView(interaction.user, "welcome_channel", "777", undo=undo)
+    await view.change.callback(interaction)
+    saved.assert_not_awaited()
+    assert told.await_args.kwargs["ephemeral"] and "777" not in told.await_args.args[1]
+
+
+async def test_preview_explains_disabled_master_and_rejects_stale_change(monkeypatch):
+    interaction = _interaction()
+    message = SimpleNamespace(guild=interaction.guild, author=interaction.user)
+    current = {"enabled": False, "join_enabled": False, "channel": "777"}
+    async def resolve(guild_id, subsystem, name):
+        assert guild_id == 1 and subsystem == "welcome"
+        return SimpleNamespace(value=current[name])
+    saved, told = AsyncMock(), AsyncMock()
+    monkeypatch.setattr("services.settings_resolution.resolve_setting", resolve)
+    monkeypatch.setattr("services.settings_mutation.SettingsMutationPipeline.set_value", saved)
+    monkeypatch.setattr(offers, "safe_defer", AsyncMock(return_value=True))
+    monkeypatch.setattr(offers, "safe_followup", told)
+    preview, view = await offers._setting(message, {"key": "welcome_on", "value": True})
+    assert "Welcome is off" in preview.footer.text
+    current["join_enabled"] = True
+    await view.change.callback(interaction)
+    assert "fresh preview" in told.await_args.args[1]
+    saved.assert_not_awaited()

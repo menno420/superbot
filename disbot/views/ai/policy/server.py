@@ -17,6 +17,7 @@ from services.settings_mutation import (
     SettingsMutationError,
     SettingsMutationPipeline,
     UnauthorizedSettingsMutationError,
+    save_warning,
 )
 from views.ai.policy.where import server_decision
 from views.base import interaction_is_admin
@@ -122,11 +123,8 @@ class ServerAI(ScopedSetting):
                     value,
                     interaction.user,
                 )
-                if not result.projection_committed:
-                    raise ScopeError(
-                        "The bot has not taken this over yet, so nothing changed "
-                        "in how it answers. Please choose it again.",
-                    )
+                if warning := save_warning(result):
+                    raise ScopeError(warning)
         except (
             UnauthorizedSettingsMutationError,
             mutation.UnauthorizedAIPolicyMutationError,

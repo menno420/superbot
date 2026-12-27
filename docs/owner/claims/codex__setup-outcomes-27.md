@@ -1,1 +1,0 @@
-- `codex/setup-outcomes-27` · **Returning server setup** — Welcome, AI destinations and synchronization · `disbot/views/setup/essential_setup.py` `disbot/services/setup_operations.py` `disbot/services/settings_mutation.py` · 2026-12-27 · opening
