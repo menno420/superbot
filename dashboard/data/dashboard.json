@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T15:54:39Z",
+    "generated_at": "2026-12-27T17:48:10Z",
     "build": {
-      "commit": "96ba89e71",
-      "subject": "Merge pull request #2736 from menno420/claude/site-clear-words",
-      "committed_at": "2026-12-27T15:54:39Z"
+      "commit": "36e7ad41c",
+      "subject": "Docs: refresh the list of environment names",
+      "committed_at": "2026-12-27T17:48:10Z"
     },
     "schema_version": 1,
     "counts": {
@@ -22,7 +22,7 @@
       "typed_settings": 135,
       "visible_subsystems": 48,
       "synonyms": 90,
-      "bot_changelog": 76
+      "bot_changelog": 77
     }
   },
   "catalogue": [
@@ -3977,6 +3977,14 @@
   "reviews": [],
   "updates": [
     {
+      "file": "2026-12-27-website-order.md",
+      "date": "2026-12-27",
+      "title": "2026-12-27 — The order for the website, and what is left of the filters",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-27-temporary-role-renewal.md",
       "date": "2026-12-27",
       "title": "2026-12-27 — Protect renewed temporary roles",
@@ -4062,6 +4070,14 @@
       "title": "2026-12-27 — Community direction and handoff",
       "status": "complete",
       "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-27-bot-owner-servers.md",
+      "date": "2026-12-27",
+      "title": "2026-12-27 — The bot's owner sees the servers they help with on the website",
+      "status": "complete",
+      "run_type": "",
       "self_initiated": false
     },
     {
@@ -4439,25 +4455,24 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-resume-private-usage.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 - Resume and privacy verification",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-private-panels-activity.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 - Private panels and activity",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-27",
+      "title": "Help from the owner of the bot shows in your log",
+      "kind": "improvement",
+      "audience": "staff",
+      "where": [
+        "bot",
+        "website"
+      ],
+      "features": [
+        "settings"
+      ],
+      "summary": "The owner of SuperBot can help you set the bot up, in a server they are a member of. They could do that in Discord already; now it works on the website too. Every change they make there gets a line in your log for staff, if you have one, so you can see it and change it back.",
+      "points": []
+    },
     {
       "date": "2026-12-27",
       "title": "Let people share the link to your own server",
@@ -5573,34 +5588,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-21-retest-b2-settings",
-      "date": "2026-12-21",
-      "model": "opus-5",
-      "effort": "high",
-      "task_class": "runtime bugfix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-21-retest-b3-ai",
-      "date": "2026-12-21",
-      "model": "opus-5",
-      "effort": "high",
-      "task_class": "runtime bugfix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-21-retest-b4-small",
       "date": "2026-12-21",
@@ -8372,6 +8359,34 @@
         "merged_pr": null,
         "reverted_within_window": null
       }
+    },
+    {
+      "session": "2026-12-27-bot-owner-servers",
+      "date": "2026-12-27",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-27-website-order",
+      "date": "2026-12-27",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "docs-only",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
     }
   ],
   "env_usage": [
@@ -8961,7 +8976,7 @@
       "usages": [
         {
           "file": "disbot/control_api.py",
-          "line": 119,
+          "line": 123,
           "layer": "control_api",
           "has_default": true
         }

@@ -10157,3 +10157,30 @@ document only: building starts after his yes. Limits, model and cost of the AI o
 - **One switch:** when something is switched on and misses a channel, switch it on, say what is missing and offer Fix it. "Yes".
 
 **What it means here.** The plan is `docs/planning/filters-per-channel-and-reply-packs-2026-12-27.md`.
+
+### Q-0288 — The bot's owner sees every server they are in on the website too (2026-12-27)
+
+**Status:** Answered (owner, in chat).
+
+- **His words:** "is it possible that I can see all the servers the bot is in on the website so I can manage which features are
+  active etc." and, on roles and channels in servers where he lacks the rights: "I'd like to keep this feature. even on the website".
+- **Step 1, built:** Q-0212 and Q-0227 count for the website. Servers where he is a member and not an administrator are listed
+  apart, with every page. What he changes there gets a line in that server's log for staff.
+- **Step 2, agreed as a next step, not built:** a page to create, rename and delete roles and channels. A picture first; deleting
+  asks again.
+
+**What it means here.** `/control/servers`, `_is_admin` and `_told` in `disbot/control_api.py`. A server he is not a member of
+does not show.
+
+### Q-0289 — The order for the website (2026-12-27)
+
+**Status:** Answered (owner, in chat).
+
+- He asked: "What else could we still add to the website that we didn't think off yet? Did we already finish all our plans related to
+  the website?" and said yes to an order.
+- **First** the rest of the filters and their test in Discord. **Then:** 1. history with undo, 2. roles and channels, 3. posts on a
+  schedule, 4. copying settings to another server.
+- The reply packs (Q-0287) move behind history with undo. Whether they come before or after the page for roles and channels was not
+  asked.
+
+**What it means here.** "The order he chose on 27 December" in `docs/planning/website-stages-ai-help-plan-2026-12-26.md`.

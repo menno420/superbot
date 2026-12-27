@@ -47,7 +47,8 @@ cycle-avoidance pattern.
    Discord permissions there. Placed **after** step 2 (so it composes with the
    target-guild membership invariant — no cross-guild escalation) and **before** the
    revoke overlay (so a guild cannot revoke the platform owner). Single source:
-   `config.is_platform_owner`, the same helper every other authority seam keys on.
+   `config.is_platform_owner`, the same helper every other authority seam keys on. The control API of the
+   website follows it too since 2026-12-27, and writes a line in the server's log (Q-0288).
 4. **Administrator floor, keyed on the declared capability.** The required tier is
    `administrator` (`_DEFAULT_REQUIRED_TIER`), computed against the **target**
    guild's owner via `utils.visibility_rules.get_member_visibility_tier`. An

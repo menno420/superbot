@@ -49,6 +49,12 @@ After a change run `scripts/export_dashboard_data.py`.
 
 ---
 
+## 2026-12-27 — Help from the owner of the bot shows in your log (improvement)
+
+> For staff · bot, website · settings
+
+The owner of SuperBot can help you set the bot up, in a server they are a member of. They could do that in Discord already; now it works on the website too. Every change they make there gets a line in your log for staff, if you have one, so you can see it and change it back.
+
 ## 2026-12-27 — Let people share the link to your own server (feature)
 
 > For staff · bot, website · automod

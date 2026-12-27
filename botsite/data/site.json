@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T15:54:39Z",
+    "generated_at": "2026-12-27T17:48:10Z",
     "build": {
-      "commit": "96ba89e71",
-      "subject": "Merge pull request #2736 from menno420/claude/site-clear-words",
-      "committed_at": "2026-12-27T15:54:39Z"
+      "commit": "36e7ad41c",
+      "subject": "Docs: refresh the list of environment names",
+      "committed_at": "2026-12-27T17:48:10Z"
     }
   },
   "counts": {
@@ -17833,6 +17833,21 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-27",
+      "title": "Help from the owner of the bot shows in your log",
+      "kind": "improvement",
+      "audience": "staff",
+      "where": [
+        "bot",
+        "website"
+      ],
+      "features": [
+        "settings"
+      ],
+      "summary": "The owner of SuperBot can help you set the bot up, in a server they are a member of. They could do that in Discord already; now it works on the website too. Every change they make there gets a line in your log for staff, if you have one, so you can see it and change it back.",
+      "points": []
+    },
     {
       "date": "2026-12-27",
       "title": "Let people share the link to your own server",

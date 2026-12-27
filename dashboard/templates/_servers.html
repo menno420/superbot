@@ -16,3 +16,19 @@
 {% else %}
   <p class="text-slate-300">You are not an administrator of any server. Did that change just now? <a href="/auth/logout" class="underline hover:text-sky-300">Sign out</a> and in again.</p>
 {% endif %}
+{% if helped %}
+  <h2 class="mb-1 mt-8 text-lg font-semibold">Other servers with SuperBot</h2>
+  <p class="mb-3 text-sm text-slate-400">You are a member here, and may change the bot because you own it.</p>
+  <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    {% for g in helped %}
+      <a href="/admin/{{ g.id }}" class="flex items-center gap-3 rounded-2xl border border-slate-800 bg-slate-900/70 p-4 hover:border-sky-600">
+        <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-slate-800 font-semibold" aria-hidden="true">{{ g.name[:1]|upper }}</span>
+        <span class="min-w-0">
+          <span class="block truncate font-semibold">{{ g.name }}</span>
+          <span class="block text-sm text-slate-400">Run by others</span>
+        </span>
+        <span class="ml-auto text-slate-400" aria-hidden="true">→</span>
+      </a>
+    {% endfor %}
+  </div>
+{% endif %}

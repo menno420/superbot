@@ -12,4 +12,6 @@
   <div class="mb-6 rounded-xl border border-amber-900/60 bg-amber-950/30 px-4 py-3 text-sm text-amber-200">Only administrators of this server can change things here.</div>
 {% elif not readable %}
   <div class="mb-6 rounded-xl border border-rose-900/60 bg-rose-950/30 px-4 py-3 text-sm text-rose-200">The current settings could not be loaded. Try again in a minute.</div>
+{% elif authority.as_bot_owner %}
+  <div class="mb-6 rounded-xl border border-amber-900/60 bg-amber-950/30 px-4 py-3 text-sm text-amber-200"><strong>You manage this one as the owner of SuperBot.</strong> Other people run this server. What you change works at once, and shows in their log if they have one.</div>
 {% endif %}

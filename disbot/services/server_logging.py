@@ -791,6 +791,41 @@ def format_audit_embed(
     return embed
 
 
+async def tell_staff_of_bot_owner(
+    guild: discord.Guild, member: Any, what: str, *, even_if_off: bool = False
+) -> bool:
+    """Say in the staff log what the owner of the bot changed here on the website.
+
+    Never silent (Q-0227): this server is run by other people. Whether it was sent.
+    ``even_if_off``: the change was about the log itself.
+    """
+    if not even_if_off and not await is_enabled(guild.id):
+        _bump("skipped_disabled")
+        return False
+    channel = await resolve_log_channel(guild, "audit")
+    if channel is None:
+        _bump("missing_channel")
+        return False
+    if not await _can_deliver(guild, channel):
+        return False
+    embed = discord.Embed(
+        title="🔧 Changed by the owner of SuperBot",
+        description=f"{member.mention} changed {what}.",
+        color=discord.Color.dark_teal(),
+    )
+    embed.set_footer(
+        text="On the website, to help with the bot. You can change it back."
+    )
+    try:
+        await channel.send(embed=embed, allowed_mentions=discord.AllowedMentions.none())
+    except discord.HTTPException as exc:
+        _bump("send_error")
+        logger.warning("server_logging: owner change not sent: %s", exc)
+        return False
+    _bump("sent_total")
+    return True
+
+
 async def log_audit_event(
     guild: discord.Guild,
     *,

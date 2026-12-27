@@ -1,11 +1,30 @@
 # Website, changelog, feature stages and trustworthy AI help
 
-> **Status:** `plan` · Talked through with the owner on 26 December 2026 (Q-0286). Steps 1, 3 and 4 are built;
-> the other steps wait for his yes.
+> **Status:** `plan` · Talked through with the owner on 26 December 2026 (Q-0286). Steps 1, 3, 4, 5 and 6 are built.
+> What comes next is in "The order he chose on 27 December" (Q-0289).
 
 Extends [SuperBot Awareness](superbot-awareness-2026-12-26.md). That plan decides what a person may do in a place; this
 one adds one card per feature, honest stages, one changelog, a clearer control panel and the places where AI may help.
 Where both speak about setup or command advice, the technical rules of the awareness plan hold.
+
+## The order he chose on 27 December
+
+He asked what the website still misses, and said yes to this order (Q-0289). It starts after the rest of the
+[filters](filters-per-channel-and-reply-packs-2026-12-27.md#what-is-left-of-part-1).
+
+| # | What | Good to know |
+|---|---|---|
+| 1 | **History with undo**, step 7 below | First, because since Q-0288 he can change servers that others run. Every settings change is stored already (`settings_mutation_audit`); channel choices, filters and feature switches have to be checked |
+| 2 | **A page for roles and channels**: create, rename, delete, in his own servers and those he helps with | A picture first. Deleting asks again, and says that messages do not come back. In Discord it goes through `ChannelLifecycleService` and the role panels |
+| 3 | **Posts on a schedule**, the page for `/posts` | Designed in the [wishes plan](wishes-plan-2026-12-25.md), 2c |
+| 4 | **Copy settings to another server** | New. He looks after many. Channels and roles differ per server, so those have to be chosen again |
+
+**Later, not ordered:** links both ways (9), stages that do something (8), free advice in setup (10), AI on the website (11 to 13,
+costs money), the "Report a problem" form (needs a database, his hosting choice).
+
+**Ideas, not agreed:** "try a message" on the filters page; a preview of the welcome picture before saving; choosing features before
+the invite ([idea](../ideas/cog-chooser-customize-before-invite-2026-06-19.md)); a page for members with their own level, coins and
+collections; giveaways and tickets on the website.
 
 ## In short
 
@@ -175,7 +194,7 @@ step 5 prepares this as a short click-by-click list.
 
 ## Not in this plan
 
-Kicking, banning, posting messages or deleting channels from the website; planned posts keep their page from the
+Kicking, banning or posting messages from the website (deleting channels was here too; the owner chose it on 27 December); planned posts keep their page from the
 [wishes plan](wishes-plan-2026-12-25.md). A changelog made from work logs (Q-0179). AI for visitors without login. AI that
 changes something by itself (Q-0201). Work for hundreds of servers.
 
