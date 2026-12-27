@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T00:06:53Z",
+    "generated_at": "2026-12-28T00:26:54Z",
     "build": {
-      "commit": "9d2f98f4c",
-      "subject": "Rename the uwulock command to speechlock, keep !uwulock working",
-      "committed_at": "2026-12-28T00:06:53Z"
+      "commit": "2cc5a56ce",
+      "subject": "Merge remote-tracking branch 'origin/main' into claude/speechlock",
+      "committed_at": "2026-12-28T00:26:54Z"
     }
   },
   "counts": {
@@ -6700,7 +6700,7 @@
       "description": "Displays the current count and configuration.",
       "use_cases": null,
       "examples": [],
-      "status": "finished",
+      "status": "in-progress",
       "linked_ideas": [],
       "notes": null
     },
@@ -6723,7 +6723,7 @@
       "examples": [
         "!start_match"
       ],
-      "status": "finished",
+      "status": "in-progress",
       "linked_ideas": [],
       "notes": null
     },
@@ -6743,7 +6743,7 @@
       "description": "Displays the counting game rules.",
       "use_cases": null,
       "examples": [],
-      "status": "finished",
+      "status": "in-progress",
       "linked_ideas": [],
       "notes": null
     },
@@ -6764,7 +6764,7 @@
       "description": "Open the interactive counting game management panel.",
       "use_cases": null,
       "examples": [],
-      "status": "finished",
+      "status": "in-progress",
       "linked_ideas": [],
       "notes": null
     },
@@ -6785,7 +6785,7 @@
       "description": "Show the counting leaderboard — who has landed the most correct counts.",
       "use_cases": null,
       "examples": [],
-      "status": "finished",
+      "status": "in-progress",
       "linked_ideas": [],
       "notes": null
     },
@@ -7530,7 +7530,7 @@
       "description": "Ends the counting match in the specified channel and deletes the channel.",
       "use_cases": null,
       "examples": [],
-      "status": "finished",
+      "status": "in-progress",
       "linked_ideas": [],
       "notes": null
     },
@@ -10469,7 +10469,7 @@
       "description": "Resets the count to the starting value.",
       "use_cases": null,
       "examples": [],
-      "status": "finished",
+      "status": "in-progress",
       "linked_ideas": [],
       "notes": null
     },
@@ -11192,7 +11192,7 @@
       "description": "Set the jump N for a 'skip' match (N, 2N, 3N, …).",
       "use_cases": null,
       "examples": [],
-      "status": "finished",
+      "status": "in-progress",
       "linked_ideas": [],
       "notes": null
     },
@@ -11897,7 +11897,7 @@
       "examples": [
         "!start_match skip 5"
       ],
-      "status": "finished",
+      "status": "in-progress",
       "linked_ideas": [],
       "notes": null
     },
@@ -12890,7 +12890,7 @@
       "description": "Toggles the 'reset on wrong count' feature.",
       "use_cases": null,
       "examples": [],
-      "status": "finished",
+      "status": "in-progress",
       "linked_ideas": [],
       "notes": null
     },
@@ -12910,7 +12910,7 @@
       "description": "Toggles the 'taking turns' mode.",
       "use_cases": null,
       "examples": [],
-      "status": "finished",
+      "status": "in-progress",
       "linked_ideas": [],
       "notes": null
     },

@@ -1,16 +1,16 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T00:06:53Z",
+    "generated_at": "2026-12-28T00:26:54Z",
     "build": {
-      "commit": "9d2f98f4c",
-      "subject": "Rename the uwulock command to speechlock, keep !uwulock working",
-      "committed_at": "2026-12-28T00:06:53Z"
+      "commit": "2cc5a56ce",
+      "subject": "Merge remote-tracking branch 'origin/main' into claude/speechlock",
+      "committed_at": "2026-12-28T00:26:54Z"
     },
     "schema_version": 1,
     "counts": {
       "functions": 48,
       "ideas": 258,
-      "bugs": 39,
+      "bugs": 43,
       "reviews": 0,
       "reviews_open": 0,
       "updates": 60,
@@ -3742,6 +3742,30 @@
   ],
   "bugs": [
     {
+      "id": "BUG-0043",
+      "title": "History can overwrite an intervening save",
+      "status": "OPEN",
+      "summary": ""
+    },
+    {
+      "id": "BUG-0042",
+      "title": "strict matching misses an embedded disguised word",
+      "status": "OPEN",
+      "summary": ""
+    },
+    {
+      "id": "BUG-0041",
+      "title": "normalized wildcard lost before exact matching",
+      "status": "OPEN",
+      "summary": ""
+    },
+    {
+      "id": "BUG-0040",
+      "title": "invisible messages interrupt swear counting",
+      "status": "OPEN",
+      "summary": ""
+    },
+    {
       "id": "BUG-0039",
       "title": "\"Apply all recommended\" could never finish: its own log channel was in the way — FIXED (root)",
       "status": "FIXED",
@@ -3984,6 +4008,14 @@
       "title": "2026-12-28 — Uwulock becomes speechlock, and clearer picture errors",
       "status": "complete",
       "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-28-reconcile.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 — SuperBot documentation catch-up",
+      "status": "complete",
+      "run_type": "manual",
       "self_initiated": false
     },
     {
@@ -4449,14 +4481,6 @@
       "status": "complete",
       "run_type": "manual",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-bot-first-roles.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Bot-first role cleanup and Help",
-      "status": "final",
-      "run_type": "manual",
-      "self_initiated": true
     }
   ],
   "bot_changelog": [
@@ -5734,20 +5758,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-22-front-doors",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-22-finished-plans-to-the-archive",
       "date": "2026-12-22",
@@ -8526,6 +8536,20 @@
       "model": "opus-5.6",
       "effort": "low",
       "task_class": "feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-28-reconcile",
+      "date": "2026-12-28",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "docs-only",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,

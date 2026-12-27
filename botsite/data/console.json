@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T00:06:53Z",
+    "generated_at": "2026-12-28T00:26:54Z",
     "build": {
-      "commit": "9d2f98f4c",
-      "subject": "Rename the uwulock command to speechlock, keep !uwulock working",
-      "committed_at": "2026-12-28T00:06:53Z"
+      "commit": "2cc5a56ce",
+      "subject": "Merge remote-tracking branch 'origin/main' into claude/speechlock",
+      "committed_at": "2026-12-28T00:26:54Z"
     },
     "schema_version": 1
   },
@@ -15,6 +15,14 @@
       "title": "2026-12-28 — Uwulock becomes speechlock, and clearer picture errors",
       "status": "complete",
       "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-28-reconcile.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 — SuperBot documentation catch-up",
+      "status": "complete",
+      "run_type": "manual",
       "self_initiated": false
     },
     {
@@ -480,14 +488,6 @@
       "status": "complete",
       "run_type": "manual",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-bot-first-roles.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Bot-first role cleanup and Help",
-      "status": "final",
-      "run_type": "manual",
-      "self_initiated": true
     }
   ],
   "ideas": {
@@ -499,15 +499,35 @@
     }
   },
   "bugs": {
-    "total": 39,
+    "total": 43,
     "by_status": {
       "expected": 1,
       "fixed": 35,
-      "open": 1,
+      "open": 5,
       "partially fixed": 2
     },
-    "open_count": 3,
+    "open_count": 7,
     "open": [
+      {
+        "id": "BUG-0043",
+        "title": "History can overwrite an intervening save",
+        "status": "open"
+      },
+      {
+        "id": "BUG-0042",
+        "title": "strict matching misses an embedded disguised word",
+        "status": "open"
+      },
+      {
+        "id": "BUG-0041",
+        "title": "normalized wildcard lost before exact matching",
+        "status": "open"
+      },
+      {
+        "id": "BUG-0040",
+        "title": "invisible messages interrupt swear counting",
+        "status": "open"
+      },
       {
         "id": "BUG-0019",
         "title": "AI replies to messages aimed at *other* bots and claims \"you've just pinged me\" — PARTIALLY FIXED (mechanism #2 hardened; #1 awaits one owner behavior decision)",
@@ -1038,20 +1058,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-22-front-doors",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-22-finished-plans-to-the-archive",
       "date": "2026-12-22",
@@ -3830,6 +3836,20 @@
       "model": "opus-5.6",
       "effort": "low",
       "task_class": "feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-28-reconcile",
+      "date": "2026-12-28",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "docs-only",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,
