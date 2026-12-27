@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T11:28:56Z",
+    "generated_at": "2026-12-27T13:24:42Z",
     "build": {
-      "commit": "d2e0e964a",
-      "subject": "Refresh the generated lists of the bot",
-      "committed_at": "2026-12-27T11:28:56Z"
+      "commit": "1758a5127",
+      "subject": "Plan task-based GPT routing, model retirement and a shared AI spending reserve (#2730)",
+      "committed_at": "2026-12-27T13:24:42Z"
     },
     "schema_version": 1,
     "counts": {
@@ -22,7 +22,7 @@
       "typed_settings": 134,
       "visible_subsystems": 48,
       "synonyms": 90,
-      "bot_changelog": 71
+      "bot_changelog": 72
     }
   },
   "catalogue": [
@@ -4017,6 +4017,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-27-filters-live-test.md",
+      "date": "2026-12-27",
+      "title": "2026-12-27 — Automatic filters: what the live test found",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-27-filters-direction.md",
       "date": "2026-12-27",
       "title": "2026-12-27 — The owner's next: filters per channel, then reply packs",
@@ -4028,6 +4036,14 @@
       "file": "2026-12-27-community-direction.md",
       "date": "2026-12-27",
       "title": "2026-12-27 — Community direction and handoff",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-27-ai-routing-plan.md",
+      "date": "2026-12-27",
+      "title": "2026-12-27 — Task routing and a protected AI reserve",
       "status": "complete",
       "run_type": "manual",
       "self_initiated": false
@@ -4439,25 +4455,23 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-picture-limit.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 — The missing pictures were the daily limit, not the text",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-panel-setup.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 — Set up your server on the website",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-27",
+      "title": "Quick messages in one channel are no longer \"spam across channels\"",
+      "kind": "fix",
+      "audience": "staff",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "automod"
+      ],
+      "summary": "The filter for spam across channels also counted messages that were all in the same channel. So it could remove a quick chat, with the wrong reason. Now it only acts when somebody writes in two or more channels. A burst in one channel is up to the spam filter. The staff log also says in which channel a message was removed.",
+      "points": []
+    },
     {
       "date": "2026-12-27",
       "title": "Automatic filters, with your own choice per channel",
@@ -5487,34 +5501,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-20-test-report-b2-ai-behaviour",
-      "date": "2026-12-20",
-      "model": "opus-5",
-      "effort": "high",
-      "task_class": "runtime bugfix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-21-settings-reach-all",
-      "date": "2026-12-21",
-      "model": "opus-5",
-      "effort": "high",
-      "task_class": "ux consolidation",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-21-reaction-roles-entry",
       "date": "2026-12-21",
@@ -8284,6 +8270,34 @@
         "ci_green_first_push": null,
         "checker_findings": null,
         "merged_pr": 2728,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-27-ai-routing-plan",
+      "date": "2026-12-27",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "idea/planning",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-27-filters-live-test",
+      "date": "2026-12-27",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
         "reverted_within_window": null
       }
     }

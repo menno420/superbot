@@ -191,7 +191,12 @@ class FiltersPanel(HubView):
                 if found.get(channel.id)
             ]
             if parts:
-                lines.append(f"{channel.mention} {' · '.join(parts)}")
+                name = (
+                    f"📁 {channel.name}"
+                    if isinstance(channel, discord.CategoryChannel)
+                    else channel.mention
+                )
+                lines.append(f"{name} {' · '.join(parts)}")
         if len(lines) > _MAX_DIFFERENT:
             lines = [
                 *lines[:_MAX_DIFFERENT],
@@ -218,7 +223,8 @@ class FiltersPanel(HubView):
                 mine = "category" if self._is_category else "channel"
                 if decision.source in (mine, "skipped"):
                     own = decision.on
-        for value, label in ((True, "On"), (False, "Off"), (None, "Same as above it")):
+        above = "category" if getattr(self.place, "category_id", None) else "server"
+        for value, label in ((True, "On"), (False, "Off"), (None, f"Same as {above}")):
             if value is None and self.place is None:
                 continue
             chosen = f is not None and own is value

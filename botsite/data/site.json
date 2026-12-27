@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-27T11:28:56Z",
+    "generated_at": "2026-12-27T13:24:42Z",
     "build": {
-      "commit": "d2e0e964a",
-      "subject": "Refresh the generated lists of the bot",
-      "committed_at": "2026-12-27T11:28:56Z"
+      "commit": "1758a5127",
+      "subject": "Plan task-based GPT routing, model retirement and a shared AI spending reserve (#2730)",
+      "committed_at": "2026-12-27T13:24:42Z"
     }
   },
   "counts": {
@@ -17833,6 +17833,20 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-27",
+      "title": "Quick messages in one channel are no longer \"spam across channels\"",
+      "kind": "fix",
+      "audience": "staff",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "automod"
+      ],
+      "summary": "The filter for spam across channels also counted messages that were all in the same channel. So it could remove a quick chat, with the wrong reason. Now it only acts when somebody writes in two or more channels. A burst in one channel is up to the spam filter. The staff log also says in which channel a message was removed.",
+      "points": []
+    },
     {
       "date": "2026-12-27",
       "title": "Automatic filters, with your own choice per channel",
