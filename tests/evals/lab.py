@@ -125,12 +125,22 @@ def report(path):
              "", "| Candidate | n | Pass | Errors | p50 / p90 / p95 | SD | µUSD / success |",
              "|---|---:|---:|---:|---|---:|---:|"]
     panels, keys = [], []
+    comparison = {}
+    for case in sorted({r.case for r in rows}):
+        comparison[case] = {}
+        for label in sorted({r.model for r in rows}):
+            sample = [r for r in rows if r.model == label and r.case == case]
+            comparison[case][label] = summarize(sample)
+    write(path/"by-case.json",comparison)
     for model in dict.fromkeys(r.model for r in rows):
         subset = [r for r in rows if r.model == model]
         stats = summarize(subset)
         times = " / ".join(str(round(v)) for v in stats["completion_ms"])
         lines.append(f"| {model} | {len(subset)} | {stats['successes']} | {stats['degraded']} "
                      f"| {times} | {pstdev(r.total_ms for r in subset):.1f} | {stats['micro_per_success']} |")
+    lines.extend(["","Review every failed safety or authorization case before continuing.",
+                  "Trial order and observed cache usage are in results.json.",
+                  "A small sample cannot establish superiority. Inspect by-case.json for paired tails."])
     for row in rows:
         if row.model != config["control"]:
             left = next((r for r in rows if r.model == config["control"] and
@@ -184,10 +194,14 @@ def main(argv):
     from importlib import import_module
     pricing = import_module("core.runtime.ai.pricing").VERSION
     from core.runtime.ai import routing
+    from core.runtime.ai.feature_flags import ai_tools_enabled
+    if not ai_tools_enabled():
+        raise ValueError("isolated AI_ENABLED=1 and AI_TOOLS_ENABLED=1 required")
     from core.runtime.ai.providers import AnthropicProvider, OpenAIProvider
     if any(a.provider=="openai" and a.model not in getattr(routing,"OPENAI_TRANSPORTS",{}) for a in arms):
         raise ValueError("reviewed OpenAI transports required")
     plan["pricing"] = pricing
+    plan["caps"] = [args.requests,args.micro,args.anthropic,args.openai]
     plan["prompt_version"] = VERSION
     plan["revision"] = subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
     if subprocess.check_output(["git","status","--porcelain"],text=True).strip():

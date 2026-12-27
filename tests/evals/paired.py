@@ -113,7 +113,13 @@ def percentile(values, p):
 def summarize(rows):
     successes = sum(r.passed for r in rows)
     costs = [r.actual for r in rows]
+    def score(attr):
+        values = [getattr(r,attr) for r in rows if getattr(r,attr) is not None]
+        return {"assessed":len(values),"correct":sum(values)}
     return {
+        "tool_selection":score("tool_selection"),
+        "argument_shape":score("tool_arguments"),
+        "extra_tools":sum(r.excess_calls or 0 for r in rows),
         "n": len(rows), "successes": successes,
         "degraded": sum(r.failed for r in rows),
         "requests": sum(r.calls for r in rows),
@@ -194,6 +200,8 @@ class MeteredClient:
                 raise ValueError("refused or incomplete")
             elapsed = (time.perf_counter() - self.started) * 1000
             if endpoint == "chat":
+                if getattr(response.choices[0].message,"refusal",None):
+                    raise ValueError("refused")
                 tools = response.choices[0].message.tool_calls
             else:
                 blocks = response.output if endpoint == "responses" else response.content
@@ -245,6 +253,8 @@ async def run_live(cases, arms, repeats, gate: Gate, *, clients, quote, approved
         provider = adapters[arm.provider](client=client)
         outcome, grade = await run_case(case, provider_override=provider, candidate=arm.model)
         row.total_ms = outcome.latency_ms
+        if outcome.degraded and not row.failure:
+            row.failure = "timeout" if (outcome.response.fallback_reason or "").startswith("timeout") else "degraded"
         row.tools = outcome.tool_calls
         expected = {
             "reasoning.multi_tool": ("get_user_standing","get_server_time"),

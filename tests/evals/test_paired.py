@@ -107,3 +107,34 @@ async def test_same_vendor_campaign_without_network(tmp_path,monkeypatch):
     assert all(r.passed for r in rows)
     assert {r.resolved[0]["effort"] for r in rows} == {"default","disabled","low","medium"}
     assert gate.calls == 4 and gate.committed == 20
+
+
+
+def test_holdout_and_budget_identity(tmp_path):
+    from tests.evals.lab import matrix
+    from tests.evals.paired_cases import SUITES, offline
+    assert all(offline(c.grader) for c in SUITES["comprehensive"])
+    assert not {c.id for c in SUITES["holdout"]} & {c.id for c in SUITES["comprehensive"]}
+    assert preflight(SUITES["quick"],matrix("haiku",256,20),1) == (16,7072000)
+    gate = Gate(100,100,tmp_path/"STOP",provider_limits={"anthropic":1})
+    with pytest.raises(RuntimeError):
+        gate.admit(2,"anthropic")
+    assert gate.calls == 0
+
+
+
+async def test_real_btd6_replay_isolated(monkeypatch):
+    from core.runtime.ai.gateway import AIGateway
+    from tests.evals.btd6_live_path import run_live as replay
+
+    class Fixture:
+        name = "anthropic"
+        async def execute(self, request, *, model, dispatch=None):
+            return "Glue does not stick."
+
+    monkeypatch.setenv("AI_ENABLED","1")
+    monkeypatch.setenv("AI_FALLBACK_PROVIDER","")
+    monkeypatch.setattr("core.runtime.ai.gateway._DEFAULT_GATEWAY",
+                        AIGateway(providers=dict.fromkeys(("openai","anthropic","deterministic"),Fixture())))
+    result = await replay("does glue gunner slow a DDT down?")
+    assert not result.degraded
