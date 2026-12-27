@@ -12,6 +12,21 @@
 
 ---
 
+## Quick routes
+
+Read [shared start and finish](#shared-session-start-and-finish) and [common checks](#any-task).
+Then choose the affected surface. The rest is lookup material.
+
+| Task | Start with | Then check |
+|---|---|---|
+| A setting differs across interfaces | [Settings](subsystems/settings-bindings-provisioning.md) | [History and ownership](audits/platform-2026-12-28.md#one-setting-across-discord-and-the-dashboard) |
+| Staff cannot find or use an action | [Server management](subsystems/server-management.md) | [Capabilities](capability-authority.md) and [member journeys](operations/member-experience.md) |
+| A message is removed, counted or rewritten | [Message decisions](audits/platform-2026-12-28.md#one-message-one-moderation-decision) | [Bug book](health/bug-book.md) |
+| AI setup, models or costs | [AI](subsystems/ai.md) | [Operator handoff](operations/ai-operator-handoff.md) |
+| Game recovery, welcome or events | [Feature index](subsystems/README.md#subsystem-index) | [Recovery](subsystems/games.md#december-recovery-check) |
+| Deployment, alerts or counters | [Service checks](operations/production-deployment.md) | [Usage coverage](operations/usage-meter.md) |
+| Documentation or a parallel review | [Record placement](repo-navigation-map.md#find-the-right-record) | [Claims](owner/claims/README.md) and [checks](operations/ci-what-runs-where.md#december-check-before-opening-a-pr) |
+
 ## Why this file exists
 
 Start with the shared steps below. Then jump to [your task](#reading-order-by-task).
@@ -113,7 +128,7 @@ The PR session gate checks cards when present. It cannot prove a user journey.
    [review map](repo-review-map.md). For parallel implementation see [collision risks](ultracode/README.md).
    Use [CodeGraph guidance](codegraph-usage.md) when using that tool.
 4. Check the [plan index](planning/README.md) for active designs and [sector map](repo-sector-map.md)
-   for older groupings. Verify each plan against code. A proposal needs its own approval.
+   for older groupings. Verify each plan against code. Check the applicable [promotion criteria](ideas/README.md#promotion-gates-idea--implementation-plan) and owner decisions.
    Check the [question router](owner/maintainer-question-router.md) when intent is unclear.
 
 > **Dependabot PRs are yours on sight (Q-0256).** The session-start open-PR overlap scan

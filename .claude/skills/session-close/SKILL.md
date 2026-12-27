@@ -1,6 +1,6 @@
 # /session-close
 
-End the current session correctly: finish the session card (the `.sessions/` log — write the previous-session review + new idea), groom one idea, verify quality, commit, push, and **flip the card's Status badge to `complete`** as the deliberate final step so the born-red merge-gate goes green and native auto-merge fires (Q-0133). Drive the PR to a terminal state — merge when CI is green, or close.
+End the current session correctly: finish the session card (the `.sessions/` log — write the previous-session review + new idea), groom one idea, verify quality, commit, push, and **flip the card's Status badge to `complete`** as the deliberate final step to release the session gate (Q-0133). Check the final head and actual merge status. Drive the PR to a terminal state — merge when CI is green, or close.
 
 > **Born-red flow (Q-0133):** the session card should already exist — you create
 > `.sessions/<date>-<slug>.md` with `> **Status:** \`in-progress\`` in your **first**
@@ -20,7 +20,7 @@ Runs the full end-of-session checklist defined in `.claude/CLAUDE.md` § "Sessio
    `telemetry/README.md`) — since 2026-07-09 the session gate holds any PR that adds a
    session card red until the same PR appends a row (Q-0194 guard; bit PR #1990 live).
 5. **Commit & push** — clean commit on the session branch.
-6. **PR lifecycle** — open draft PR (if not already open), mark ready, merge after CI green.
+6. **PR lifecycle** — open a ready PR for authorized work, honor explicit holds and verify all required checks before merge.
 
 ## Invocation
 
@@ -127,11 +127,9 @@ python3.10 scripts/export_dashboard_data.py     # rewrites dashboard.json + site
 Two consecutive sessions (#1542 farm-leaderboard alias, #1549 `!pm mechanic`) hit this; regenerate
 as part of the final commit so the freshness gate is green on the first CI run.
 
-If `check_reconciliation_due` reports **DUE**, the next session should be a docs-only review +
-planning-reconciliation pass (Q-0107: reconcile repo state + plan the next **full band** — depth ≥ the
-30-PR cadence, Q-0164; raise ⚠️ PLAN BACKLOG THIN if the idea backlog can't fill it); after that pass,
-reset the `Last reconciliation pass:** PR #N` marker in
-`current-state.md` to the latest PR.
+If the cadence checker reports DUE, verify the tracking issue. A missing latest
+merge means unknown. Follow Q-0124 and the [reconciliation procedure](../../../docs/operations/autonomous-routines.md#routine-superbot-docs-reconciliation)
+when assigned the pass. Never reset a marker for a partial pass.
 
 If `check_session_log` fails, add the missing `💡 Session idea` / `⟲ Previous-session
 review` section it names. The session card carries a `> **Status:**` badge:
@@ -180,16 +178,15 @@ before ending. An abandoned open PR is the failure this prevents.**
 
 1. Check if a PR already exists for this branch (MCP `mcp__github__list_pull_requests`).
 2. If no PR: create one **ready** (`mcp__github__create_pull_request`, `draft: false`).
-3. Subscribe to it (`mcp__github__subscribe_pr_activity`).
-4. Reconcile with main first (fetch + merge `origin/main`, UNION-resolve conflicts).
+3. Subscribe when supported, otherwise inspect the final revision and check runs directly.
+4. Reconcile with main. Preserve each session row once, resolve prose by meaning and regenerate derived files from the combined sources.
 5. **Flip the card to ready (the merge trigger, Q-0133):** set the session card's
    `> **Status:**` badge to `complete` and commit/push it **in the same push** as the
    close-out docs. This is the deliberate final step — it turns the born-red gate green,
    so native auto-merge fires on a *complete* PR (never the #843 partial-merge race).
-6. Auto-merge (Q-0123) merges the PR the instant **Code Quality** is green — you do not
-   merge by hand. Confirm via `mcp__github__pull_request_read` (`get_check_runs`) and the
-   merge webhook. *(Manual `mcp__github__merge_pull_request` only for a carve-out or if
-   auto-merge is down — then re-verify CI green on the final head.)*
+6. Check auto-merge eligibility and the required checks on the final head.
+   For an authorized green PR, verify auto-merge landed or merge directly with
+   the expected head SHA (Q-0123). See [shared closeout](../../../docs/AGENT_ORIENTATION.md#shared-session-start-and-finish).
 7. If CI red: diagnose, fix, push, re-check.
 8. If the work should not merge: **close** the PR with a one-line reason. Do not leave it open.
 
