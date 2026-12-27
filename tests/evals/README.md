@@ -78,3 +78,81 @@ Grow it by adding a `GroundingProbe` to `btd6_corpus.py` (it feeds both layers).
 The verified human-readable corpus is `docs/btd6/qa-accuracy-corpus-2026-06-27.md`.
 `btd6_live_path.py` reuses production internals on purpose — keep `run_live` in
 step with `AINaturalLanguageStage.process`.
+
+
+## AI Lab campaigns (owner-supervised, separate from legacy paid commands)
+
+Use a clean isolated checkout. The following commands only run local checks or print
+a plan. Keep --lab first. No campaign is scheduled. Historical smoke and golden
+versions stay intact. The legacy --provider and --btd6 paths have separate paid
+judges and do not inherit campaign caps.
+
+```sh
+python3.10 scripts/run_evals.py --smoke
+python3.10 -m pytest tests/evals
+python3.10 scripts/run_evals.py --lab
+python3.10 scripts/run_evals.py --lab --matrix thinking --profile standard --repeat 3
+python3.10 scripts/run_evals.py --lab --matrix broad --profile quick
+python3.10 scripts/run_evals.py --lab --matrix control,sol,sol-medium --profile comprehensive
+```
+
+- Default quick pairs the Haiku 4.5 alias with Haiku 5.5 thinking disabled. Four
+  probes per candidate, eight answers, at most 16 submissions. Hard worst-case
+  $7.072 at the published standard rates. An illustrative 4,096 fresh input and
+  256 output tokens per submission at all 16 hops would be about $0.0474.
+- The thinking matrix adds adaptive low and medium. Broad adds Sonnet 5.6,
+  Luna none, Terra low and Sol low/medium to control, fast and low. Advanced
+  restricts comparisons involving Astra to selected workloads. Use explicit
+  comma-separated keys from lab.py, beginning with control, for smaller runs.
+- Standard includes 22 cases, comprehensive adds judge-free historical probes.
+  Keep holdout sealed until after tuning. The two holdouts are a starting point.
+  Grow toward 300 by adding adjudicated failures, not paraphrase duplicates.
+- The CLI prints ceilings by provider, counting five potential submissions for
+  every tool case. Bounds cover full context and up to 1,024 output, including
+  long-context and ephemeral writes. Consequently these ceilings can greatly
+  exceed typical cost. Only standard direct API accounts with verified pricing
+  and no additional fees qualify. Never authorize a high ceiling just to run a test.
+  Reduce cases or add verified per-request token bounds first.
+- Live runs require the shared prices in #2734. OpenAI also requires #2733.
+  Verify both in an isolated integrated checkout. Confirm current account access,
+  SDK versions, attribution and external spending with the owner. CLI caps cannot
+  enforce an organization-wide reserve. Do not use purchased fallback.
+- In the isolated evaluation process only, enable AI_ENABLED and AI_TOOLS_ENABLED,
+  provide approved clients through normal configuration, set SUPERBOT_PAIRED_LIVE
+  to owner-approved and pass --live --approve owner-approved. Supply --directory
+  outside the checkout, --requests, --micro and --anthropic and/or --openai
+  in integer micro-USD matching the reviewed plan. Limits default to zero.
+  Keep the directory private. Never pass secrets on the command line.
+- Use one process and one writer. Seeded interleaving, sequential execution,
+  no SDK retries, external tools or AI judges. A STOP file prevents further
+  submissions. Remove it only after review. Resume with identical flags and
+  revision. A crash marker IN_FLIGHT or halted result requires reconciliation.
+  Never delete a marker to retry a potentially paid call.
+- Read results.json and by-case.json privately. Run --lab --report --directory
+  with the same path to regenerate report.md. Review blind.json before key.json.
+  Score fidelity, clarity, Dutch fluency, continuity and usefulness 1–5. Reject
+  invented actions, unsupported facts, leaked data or permission failures.
+  The creative keyword checks are screening only. Never publish raw answers.
+  Compare like revisions, prompts, output budgets, cache strata and seed blocks.
+  First tool means arrival of the first tool-bearing response. First streamed
+  text and Discord delivery remain unobserved, distinct from gateway completion.
+- Before a fast-route change require zero safety, authorization or privacy failures,
+  no new critical tool or factual failures, at least 30 paired observations per
+  workload and p95 within 10% of control. Require at least 20% lower cost per
+  success or a 10-point completion gain. For narration require blind preference
+  above 60% with uncertainty excluding a tie, no state changes, and p95 within
+  25%. A quick run is a screening test. Check rate limits and repeated cold/warm
+  blocks. No promotion if incomplete, uncertain or materially worse on tools.
+- Keep BTD6 integration scores distinct from controlled probes. Existing
+  btd6_live_path.py exercises production assembly and guard recovery. Its legacy
+  live judge is outside the Lab gate. Use offline replays until that path has
+  per-hop billing. Do not run image creation, video or web tools in this profile.
+  Future private dashboard projections must recheck platform-owner access on
+  every interaction and expose aggregates separately from the answer key.
+
+For a matched historical comparison, add --previous with the previous campaign
+directory to --report. Review matched counts in comparison.json. workloads.json
+includes descriptive Wilson intervals and distinct probe counts. Repeated trials
+of one question are correlated. Never use those intervals alone as release evidence.
+Use lab.forecast with monthly completed task demand per category to project
+micro-USD. Unknown categories return no forecast. Do not mix in provider-hop counts.

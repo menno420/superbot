@@ -1,6 +1,6 @@
 # AI routing, model retirement and spending reserve
 
-> **Status:** `plan` — 27 December 2026. Owner-directed cloud implementation next.
+> **Status:** `plan` — 27 December 2026. Revised after #2730. Evidence first.
 > [NEXT-TASKS](../NEXT-TASKS.md) ranks work. No production change is authorized by this plan.
 
 **Owner goal.** Give members better answers at expected demand while protecting at least
@@ -34,11 +34,18 @@ API-key Codex under the terms accepted at activation.
 
 ## 2. Baseline and model candidates
 
+**Owner revision, December 27.** Preserve Haiku 4.5 as the responsive tool control.
+Compare Haiku 5.5 first. Test alternatives by task, with identical access and privacy.
+Credits are a ceiling. No promotion by default. Correctness, permission safety,
+successful tools and user-visible speed take precedence over price.
+The assignments and upgrade ladder below are historical hypotheses only.
+Use [paired trials](../../tests/evals/README.md) for pilot gates.
+
 Worker token observations for **23–26 December 2026 UTC**, four full days. Calls include
 tool hops. They are neither distinct member requests nor a representative month. One day
 was unusually quiet. No message bodies or guild identifiers are needed to repeat this analysis.
 
-| Task | Calls | Input including cache | Output | Observed provider | First candidate |
+| Task | Calls | Input including cache | Output | Observed provider | Historical hypothesis |
 |---|---:|---:|---:|---|---|
 | General natural language | 121 | 2,196,868 | 10,075 | Haiku 4.5 | Terra for ordinary questions, Sol for multi-step help |
 | BTD6 answers | 99 | 2,042,329 | 13,959 | Haiku 4.5 | Sol with game data tools, Terra for simple lookups |
@@ -79,7 +86,7 @@ must be configured or reconciled, never assumed. Do not include an outside expen
 | Sol across the three rows | $74.80 | $81.53 |
 | Astra across the three rows (comparison only) | $263.21 | $290.12 |
 
-Start with the first mix in a pilot. The second row describes affordability, not a random
+Do not adopt a mix before evidence. The second row describes affordability, not a random
 routing percentage. Cache reuse could reduce cost. Larger reasoning outputs, repeated
 tools and growth could raise it. Re-estimate after seven normal days using cost per
 successful answer, total calls per answer, p50/p95 latency, refusal rate, retries,
@@ -189,8 +196,7 @@ reservation invalidates approval, refuse and require a fresh preview.
   measured cost per completed answer. Start conservatively when sparse. Use separate
   promotion and demotion thresholds with a cooldown to avoid flapping. Hard admission
   always overrides a forecast. Test a traffic spike, abrupt quiet and end-of-cycle rush.
-- Remove optional evaluations first, then step eligible Sol work down to Terra, then Luna
-  or deterministic help. A budget denial is not a provider fault. No paid cross-provider
+- Remove optional evaluations first, then offer deterministic help. A budget denial is not a provider fault. No paid cross-provider
   escape, no weakened safety check, and no retry of an already committed action.
   Keep Anthropic available for explicit rollback within existing policy and authorization.
 
@@ -230,23 +236,107 @@ consent or use local behavior. Preserve holds, history and schema. An old binary
 the guard must have paid routes disabled before rollback. Record exact head, checks,
 effective flags, operator decisions and outstanding live proof in the session card.
 
-## 5. Cloud continuation prompt
 
-```text
-Implement the SuperBot AI plan in the cloud. Start with menno420/fleet-manager boot,
-router and SuperBot status, then menno420/superbot instructions, live state, claims,
-session cards, open PRs and NEXT-TASKS. Read docs/planning/ai-routing-and-budget-2026-12-27.md
-in full. Refresh main, verify deployed revision separately and claim a non-overlapping
-branch. Follow sections 1–4, delivering tested code in reviewable draft PRs.
+## 5. Evidence and release decisions, 27 December
 
-Audit every retiring route, build provider compatibility, share prices with the meter,
-reserve and reconcile per attempt in PostgreSQL, then add deterministic routing and
-owner-only diagnostics. Keep new routes and enforcement off by default. Preserve consent,
-tenant isolation, tool permissions and manual controls. Test with synthetic fixtures,
-fake providers and isolated PostgreSQL. Prove concurrent budget safety and safe rollback.
-Run repository gates and check CI on each exact head. Update docs, claims and handoff
-with evidence, outstanding risks and the next supervised Harbor pilot.
+**Inspection at 405457bc.** The owner supplied a later aggregate of 222 Haiku 4.5 calls
+and zero 5.5 calls for December 23–27. The narrower four-day table above counts 220.
+Neither source proves today's deployed overrides, team entitlement or current balance.
+Check those separately without copying secrets. Runtime order is task override, environment
+and provider default with the gateway's guild overlay and explicit call overrides.
+Optional AI_FALLBACK_PROVIDER handles transport failures. Setup suppresses the cascade.
+Never count a fallback answer as evidence for the original candidate.
 
-No local computer, secrets, paid requests, live Discord, production changes, merges,
-auto-merge or deployments. Stop before activation and request separate owner approval.
-```
+| Path | Current evidence and cost driver | Decision and failure mode |
+|---|---|---|
+| General, Help, command and channel guidance | Haiku 4.5 on observed general traffic. About 18.2k input per call including cache. Help uses Haiku when Anthropic is selected. System policy, profile, history, member-visible tools and results repeat on hops. | Resolve known commands, allowed channels and permission failures locally. Test typo and Dutch routing. No hidden channel names or guessed commands. |
+| BTD6 answers and strategy | Haiku 4.5 answers average 20.6k input. Anthropic strategy review defaults to Sonnet 4.6. Grounded facts, catalogue, tools and regeneration can add hops. | Keep list and round-cash floors. Trim irrelevant tool schemas and duplicate facts only after corpus parity. Test Sol for multi-step strategy. |
+| Setup, settings, diagnostics | Anthropic Sonnet 4.6 for suggestions, proposals, code context and triage. Haiku for explanations and status. OpenAI setup legacy config defaults to mini. Advisor stores a model field, verify the final gateway target separately. | Small reviewed inputs and strict proposals. No silent consent reuse, admin context in public answers or automatic apply. |
+| Adventure | Observed mini for intent and narration, about 378 and 831 input each. Invention 5.4 mini about 2,882 input per call. | Local verbs first, schema second. Blind score chapter continuity. State changes stay in game services. Test Luna before retirement. |
+| Vision and moderation | Still frames for describe, compare and QA follow provider defaults. Fight and portrait classifiers explicitly pin mini. Dedicated omni-moderation-latest remains separate from Sonnet moderation advice. | Preserve repeated independent portrait questions until adversarial parity. Fail closed on missing checks. No generic fallback to bypass a refusal. |
+| Images | Cloudflare Schnell and Klein 4B at estimated 57.6 and 104.2 neurons per 1024² generation. | Keep current quotas, safety and typed gateway. No automatic regeneration. |
+
+Group stable instructions, fixed tool definitions and static game rules before dynamic
+context. Anthropic already marks the system prefix ephemeral. Measure cache reads vs
+writes by hop before reordering. Never share private data across actors or guilds.
+Treat repair calls, validator retries and authorization checks as distinct. Input counts
+above include cache and are per invocation. Missing per-task costs remain unknown.
+
+### Provider evidence
+
+Published standard text prices in dollars per million input/output tokens.
+Availability on a public endpoint does not establish access for this project.
+
+- [Haiku 4.5](https://platform.claude.com/docs/en/models/haiku-4-5/overview)
+  claude-haiku-4-5-20251001, legacy active, 200k context, $1/$5.
+  [Haiku 5.5](https://platform.claude.com/docs/en/models/haiku-5-5/overview)
+  claude-haiku-5-5, 1M context, $0.10/$0.50 through 100k input, then $0.50/$2.50.
+  Short read/write (5 min) $0.01/$0.125. Expect tokenizer differences, roughly 30%
+  more tokens per provider guidance. Compare disabled, adaptive low and medium
+  [effort](https://platform.claude.com/docs/en/build-with-claude/effort).
+- [Sonnet 4.6](https://platform.claude.com/docs/en/models/sonnet-4-6/overview)
+  claude-sonnet-4-6 at $3/$15. [5.5](https://platform.claude.com/docs/en/models/sonnet-5-5/overview)
+  and [5.6](https://platform.claude.com/docs/en/models/sonnet-5-6/overview)
+  use claude-sonnet-5-5 and claude-sonnet-5-6 at $2/$10. Test 5.6 with adaptive thinking.
+  Published earliest retirement dates are lower bounds only. Verify Messages SDK
+  support for output_config, images, thinking blocks, schemas and tool replay.
+- GPT-6 family above has 1.05M context and image input. Above 272k input,
+  double input/cache and multiply output by 1.5 for the whole call. Short cache reads
+  in table order $0.01/$0.05/$0.10/$0.40. Use Responses for Terra, Sol and Astra
+  functions. Luna Chat uses none. [5.4 mini](https://developers.openai.com/api/docs/models/gpt-5.4-mini)
+  has 400k context and $0.75/$4.50. Legacy mini $0.15/$0.60.
+  Recheck SDK ranges openai >=2.53,<3 and anthropic >=0.121,<1 before live trials.
+- The mini sunset guard only stops submissions. Before January 14 stage an approved
+  supported default for unpinned routes, reissue setup previews, test both forced checks
+  and show explicit pin repair instructions to administrators. Never change stored pins.
+  Do not use 4.1 mini as a bridge. Retain historical fixtures and meter prices.
+- Review [OpenAI data controls](https://developers.openai.com/api/docs/guides/your-data)
+  and [Anthropic retention](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention).
+  Stateless requests can still produce abuse logs. Verify retention exceptions and
+  image policies before consent. No secrets, production messages or live URLs in trials.
+
+**Scenario forecast.** General plus BTD6 only, four days scaled to 30. Fresh rates,
+no retries beyond observed hops. At half/observed/double volume Haiku 4.5 costs
+$16.35/$32.70/$65.39. Haiku 5.5 short with 30% more input and output costs
+$2.13/$4.25/$8.50. Thinking, real caching, long prompts and changed success rates
+can reverse that estimate. Add other tasks and suppliers separately. Report gross
+cost, grant draw and cash expense separately. Never assume a credit covers Anthropic.
+
+### Research, vision and cinematic feasibility
+
+Keep [web search](https://developers.openai.com/api/docs/guides/tools-web-search) off.
+Only offer after a local miss on current patches, events, public documentation or quiz
+verification. Require guild opt-in and explicit user approval of a minimized public
+query. Use an isolated read-only request with no Discord tools, no history and one
+budgeted search. Verify endpoint pricing for search calls and content tokens first.
+Prefer publisher sites, date and source links from validated HTTPS URL annotations.
+Treat snippets as hostile data. If stale, unsupported or uncited, say verification failed.
+
+For screenshot help, require permission and preview a cropped, decoded, re-encoded
+still with metadata removed. Bound bytes, dimensions and frames. Never follow arbitrary
+URLs. Exclude private sidebars, usernames and tokens. Provide alt text and delete
+temporary copies. Compare the same synthetic diagram and redacted synthetic game board
+before testing user uploads. [GPT Image](https://developers.openai.com/api/docs/guides/image-generation)
+edits could carry an approved illustration between journal pages. Budget image input,
+generation and moderation separately. Keep Cloudflare in place.
+
+| Cloudflare catalogue model | Published example for five seconds, before extras |
+|---|---|
+| [bytedance/seedance-2.0-mini](https://developers.cloudflare.com/ai/models/bytedance/seedance-2.0-mini/) | $0.20 at 480p or $0.45 at 720p without video input. Video references cost more. |
+| [kwaivgi/kling-v2.6](https://developers.cloudflare.com/ai/models/kwaivgi/kling-v2.6/) | $0.35 default or $0.70 with sound. Text or starting image, 5 or 10 seconds. |
+| [runwayml/gen-4.5](https://developers.cloudflare.com/ai/models/runwayml/gen-4.5/) | $0.60 at default rate. Text or image, test 1280×720. |
+| [Seedance 2.0](https://developers.cloudflare.com/ai/models/bytedance/seedance-2.0/) | $0.35 at 480p non-video input. Check reference support and restrictions per endpoint. |
+
+Published options only. Entitlement, fees, failed-job billing, cancellation semantics,
+latency, storage and deletion guarantees are unverified. Confirm third-party terms,
+[Gateway logging](https://developers.cloudflare.com/changelog/post/2026-08-07-workers-ai-unified-billing/)
+and billing before activation. Never infer access from existing image credentials.
+
+After a committed region unlock, boss entrance or chapter ending, offer an optional
+silent clip. Gather party consent, check audience, user/server quotas and separate
+video allowance. Reuse an approved static reference, enqueue through existing job
+recovery using an opaque event/asset/version key, then return immediately. Poll by
+provider job ID, hold unknown charges, never resubmit on timeout. Recheck permissions
+and moderation before delivery. Respect the interaction attachment limit, discard
+oversize or unsafe output, retain text and alt text. Purge on expiry or consent loss.
+Never write gameplay state from a visual result.
