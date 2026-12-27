@@ -45,6 +45,16 @@ async def list_expired(guild_id: int, now: datetime) -> list[dict]:
     )
 
 
+async def still_expired(guild_id: int, grant_id: int, cutoff: datetime) -> bool:
+    """A renewal updates the same id. Recheck under the member turn."""
+    rows = await pool.fetchall(
+        "SELECT grant_id FROM role_grants "
+        "WHERE guild_id=$1 AND grant_id=$2 AND expires_at <= $3",
+        (guild_id, grant_id, cutoff),
+    )
+    return bool(rows)
+
+
 async def list_for_member(guild_id: int, member_id: int) -> list[dict]:
     """A member's active temp grants (for a future `!temproles` listing)."""
     return await pool.fetchall(

@@ -1,1 +1,0 @@
-- `codex/temporary-role-renewal-27` · **Temp grant sweep** — stale rows · `disbot/services/role_grants_service.py` `disbot/utils/db/role_grants.py` · 2026-12-27 · opening

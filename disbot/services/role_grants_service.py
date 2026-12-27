@@ -21,6 +21,7 @@ import discord
 
 from core.runtime import resources
 from utils.db import role_grants as grants_db
+from utils.member_turns import one_at_a_time
 
 logger = logging.getLogger("bot.services.role_grants")
 
@@ -42,18 +43,30 @@ async def grant_temp_role(
     The caller is expected to have verified the role is manageable; a late
     ``Forbidden`` from :meth:`add_roles` propagates so the command surfaces it.
     """
+    return await _grant(guild.id, member.id, member, role, seconds, actor_id)
+
+
+@one_at_a_time
+async def _grant(
+    guild_id: int,
+    user_id: int,
+    member: discord.Member,
+    role: discord.Role,
+    seconds: int,
+    actor_id: int | None,
+) -> datetime:
     expires_at = _utcnow() + timedelta(seconds=seconds)
     await member.add_roles(role, reason="Temporary role")
     await grants_db.grant(
-        guild.id,
-        member.id,
+        guild_id,
+        user_id,
         role.id,
         expires_at,
         granted_by=actor_id,
     )
     await _emit(
-        guild.id,
-        member_id=member.id,
+        guild_id,
+        member_id=user_id,
         role_id=role.id,
         mutation_type="grant_temp_role",
         new_value=f"expires={expires_at.isoformat()}",
@@ -76,6 +89,14 @@ async def supersede_grants(
     picked again after the nominal expiry (2026-12-21 re-test finding #6).
     Best-effort: a DB blip leaves the old behaviour, never blocks the pick.
     """
+    await _supersede(guild_id, member_id, role_ids)
+
+
+@one_at_a_time
+async def _supersede(
+    guild_id: int, user_id: int, role_ids: tuple[int, ...] | list[int]
+) -> None:
+    member_id = user_id
     for role_id in role_ids:
         try:
             await grants_db.remove(guild_id, member_id, int(role_id))
@@ -126,44 +147,63 @@ async def sweep_expired(guild: discord.Guild) -> int:
     expired = await grants_db.list_expired(guild.id, now)
     resolved = 0
     for row in expired:
-        grant_id = int(row["grant_id"])
-        member = resources.resolve_member(guild, int(row["member_id"]))
-        role = resources.resolve_role(guild, role_id=int(row["role_id"]))
-        if member is None or role is None:
-            await grants_db.delete_grant(grant_id)
+        if await _expire(
+            guild.id,
+            int(row["member_id"]),
+            guild,
+            int(row["role_id"]),
+            int(row["grant_id"]),
+            now,
+        ):
             resolved += 1
-            continue
-
-        did_remove = False
-        if role in member.roles:
-            try:
-                await member.remove_roles(role, reason="Temporary role expired")
-                did_remove = True
-            except discord.Forbidden:
-                logger.warning(
-                    "role_grants: cannot remove expired role %s from member %s in "
-                    "guild %s (above my top role); keeping the grant to retry",
-                    role.id,
-                    member.id,
-                    guild.id,
-                )
-                continue
-            except discord.HTTPException:
-                continue
-
-        await grants_db.delete_grant(grant_id)
-        if did_remove:
-            await _emit(
-                guild.id,
-                member_id=member.id,
-                role_id=role.id,
-                mutation_type="expire_temp_role",
-                new_value=None,
-                actor_id=None,
-                actor_type="system",
-            )
-        resolved += 1
     return resolved
+
+
+@one_at_a_time
+async def _expire(
+    guild_id: int,
+    user_id: int,
+    guild: discord.Guild,
+    role_id: int,
+    grant_id: int,
+    cutoff: datetime,
+) -> bool:
+    # The scan predates this turn. A renewal has the same grant_id, and
+    # a deliberate self-pick can have removed the grant altogether.
+    if not await grants_db.still_expired(guild_id, grant_id, cutoff):
+        return False
+    if guild.unavailable:
+        return False
+    member = resources.resolve_member(guild, user_id)
+    role = resources.resolve_role(guild, role_id=role_id)
+    if role is not None and member is None and not guild.chunked:
+        return False
+    if member is None or role is None or role not in member.roles:
+        await grants_db.delete_grant(grant_id)
+        return True
+    try:
+        await member.remove_roles(role, reason="Temporary role expired")
+    except discord.Forbidden:
+        logger.warning(
+            "role_grants: cannot remove role %s in guild %s, will retry",
+            role_id,
+            guild_id,
+        )
+        return False
+    except discord.HTTPException:
+        return False
+
+    await grants_db.delete_grant(grant_id)
+    await _emit(
+        guild_id,
+        member_id=user_id,
+        role_id=role_id,
+        mutation_type="expire_temp_role",
+        new_value=None,
+        actor_id=None,
+        actor_type="system",
+    )
+    return True
 
 
 async def _emit(
