@@ -64,6 +64,16 @@ Where a feature posts (the log, level-ups, prizes) is not a setting in the bot b
 says which ones an owner may choose, and refuses a log channel that members can read. The page gets them between the
 settings, marked `slot`, and they are saved through `/control/channel`.
 
+### One switch per feature
+
+The server page has one list. Each feature is there once, with one switch and its settings underneath. `plain.features` works
+out what it shows: On, Off, or "On, but not finished" with what is missing and **Fix it**.
+
+- The bot keeps "off" in two places: the choice for the commands of a feature, and for some features a main setting. Which
+  setting is the switch is in `disbot/services/feature_switch.py`, and so is what a press writes (`/control/feature`).
+- A new feature with a main setting belongs in `OWN_SWITCH` there; a test says when it is missing.
+- Filters, the log, Welcome and Member counts go on while their commands are off. The list then says On, with **Fix it**.
+
 ### The Channels page
 
 See each channel and category, what works there and through whose choice, and switch a feature on, off or back to the

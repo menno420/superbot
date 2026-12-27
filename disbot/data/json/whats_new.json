@@ -2,6 +2,20 @@
   "news": [
     {
       "date": "2026-12-27",
+      "title": "One switch for every feature",
+      "kind": "improvement",
+      "audience": "staff",
+      "where": [
+        "website"
+      ],
+      "features": [
+        "settings"
+      ],
+      "summary": "On the control panel every feature is now in one list, with one switch and its settings underneath. Before, some had two switches that could disagree, and one of them only hid the commands. When something is on but still misses a channel, it says so and Fix it takes you there. Nothing was switched on or off by this.",
+      "points": []
+    },
+    {
+      "date": "2026-12-27",
       "title": "The AI only sends you to commands you can use",
       "kind": "improvement",
       "audience": "everyone",
@@ -860,20 +874,6 @@
         "uwulock"
       ],
       "summary": "Under a Pirate, Gangster or UwU lock many ordinary messages came out exactly as typed. At normal strength they now get a fitting opening or closing line when there is no word to change.",
-      "points": []
-    },
-    {
-      "date": "2026-12-22",
-      "title": "Back works on the self-roles page",
-      "kind": "fix",
-      "audience": "everyone",
-      "where": [
-        "bot"
-      ],
-      "features": [
-        "role"
-      ],
-      "summary": "Back on the self-roles page of the Role Hub always failed. It now returns to the Role Hub, like the other role pages. Settings also say \"AI\", \"XP\" and \"DM\" properly, and \"This feature is now on\" instead of \"Enabled is now on\".",
       "points": []
     }
   ]

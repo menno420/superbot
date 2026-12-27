@@ -600,6 +600,7 @@ def panel_cards(repo_root: Path) -> dict:
     keep = ("name", "emoji", "section", "stage", "words")
     return {
         "_about": "Made by scripts/export_dashboard_data.py from feature_cards.json.",
+        "sections": loaded.get("sections", {}),
         "cards": {
             key: {field: card[field] for field in keep}
             for key, card in loaded.get("cards", {}).items()

@@ -161,6 +161,7 @@ def test_routes_registered_with_token(monkeypatch):
     assert "/control/help/home" in paths
     assert "/control/help/reset" in paths
     assert "/control/routing" in paths
+    assert "/control/feature" in paths
 
 
 # ---------------------------------------------------------------------------
@@ -1283,3 +1284,73 @@ async def test_channel_set_refuses_in_plain_words(monkeypatch):
     status, body = await _choose_channel(monkeypatch, refused, value="9")
     assert status == 403
     assert "222" not in body["error"]
+
+
+# ---------------------------------------------------------------------------
+# The one switch of a feature
+# ---------------------------------------------------------------------------
+
+
+async def _switch(monkeypatch, body, *, administrator=True, does=None):
+    monkeypatch.setenv("CONTROL_API_TOKEN", TOKEN)
+    bot, guild, member = _bot_with_member(administrator=administrator)
+    seam = AsyncMock(side_effect=does, return_value="")
+    monkeypatch.setattr("services.feature_switch.switch", seam)
+    resp = await control_api._feature_switch_handler(
+        _request(headers=_auth(), body={"guild_id": 111, "user_id": 222, **body}, bot=bot),
+    )
+    return resp, seam, (guild, member)
+
+
+@pytest.mark.asyncio
+async def test_a_feature_is_switched_for_an_administrator(monkeypatch):
+    body = {"feature": "swearjar", "enabled": True}
+    resp, seam, who = await _switch(monkeypatch, body)
+    assert resp.status == 200
+    seam.assert_awaited_once_with(*who, "swearjar", True)
+    resp, seam, _who = await _switch(monkeypatch, body, administrator=False)
+    assert resp.status == 403
+    seam.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"feature": "nonsense", "enabled": True},
+        {"feature": "swearjar", "enabled": "yes"},
+        {"feature": "settings", "enabled": False},  # the way back stays open
+    ],
+)
+async def test_a_switch_that_makes_no_sense_is_refused(monkeypatch, body):
+    resp, seam, _who = await _switch(monkeypatch, body)
+    assert resp.status == 400
+    seam.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_the_ai_has_a_switch_and_a_missing_feature_is_named(monkeypatch):
+    from services.feature_switch import NeedsAnotherFeatureError
+
+    resp, _seam, _who = await _switch(monkeypatch, {"feature": "ai", "enabled": False})
+    assert resp.status == 200
+    resp, _seam, _who = await _switch(
+        monkeypatch,
+        {"feature": "mining", "enabled": True},
+        does=NeedsAnotherFeatureError("economy"),
+    )
+    assert resp.status == 400
+    assert "it needs Economy" in json.loads(resp.text)["error"]
+
+
+@pytest.mark.asyncio
+async def test_feature_warning_is_not_an_effective_state_claim(monkeypatch):
+    resp, seam, _ = await _switch(
+        monkeypatch, {"feature": "ai", "enabled": True},
+        does=lambda *_: "Saved. Check AI settings.",
+    )
+    body = json.loads(resp.text)
+    assert resp.status == 200 and body["ok"]
+    assert body["warning"] == "Saved. Check AI settings."
+    assert "enabled" not in body
+    seam.assert_awaited_once()

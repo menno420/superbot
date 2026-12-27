@@ -26,3 +26,12 @@ def test_save_warning_is_not_a_clean_success_or_a_retry(client, monkeypatch):
     _, unknown = _send(client, monkeypatch, "/admin/111/settings", form, (503, {}))
     assert not unknown["ok"] and unknown["uncertain"]
     assert "Reload" in unknown["message"]
+
+
+def test_feature_editor_carries_saved_warning(client, monkeypatch):
+    form = {"feature": "ai", "enabled": "enabled"}
+    message = "Saved. Reload and verify AI settings."
+    sent, answer = _send(client, monkeypatch, "/admin/111/feature", form,
+                         (200, {"ok": True, "warning": message}))
+    assert sent == [("/control/feature", {"feature": "ai", "enabled": True})]
+    assert answer == {"ok": False, "saved": True, "message": message}

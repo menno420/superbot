@@ -23,7 +23,7 @@ Welcome validates the destination before activation. Settings distinguish saved 
 - AI may prepare one setting. Test two visible names, an inaccessible namesake, exact mention, stale preview and Undo. Enabling joins alone leaves a disabled master off.
 - In Final Review, interrupt draft cleanup or projection. A committed warning is distinct from failure. Re-read the draft after an uncertain discard. Check the audit mutation ID and ai.policy.projection_failed without logging values.
 - Dashboard setup lost-response test in a synthetic JavaScript form: previously posted channel, join, join, master on resubmit. Now posts channel and join only until reload. A definite refusal preserves earlier successes for retry.
-- After #2722 released its claim, added ordinary settings warning fields and stopped treating unknown identity as posting permission. The panel save response does not prove delivery. Dashboard administration does not confer Discord setup delegation. Do not equate the two.
+- After #2722 released its claim, added ordinary settings warning fields and stopped treating unknown identity as posting permission. The panel save response does not prove delivery. After #2722 merged, extended its feature switch so failed projection does not reopen commands. A failed routing write after a saved setting reports partial completion. Dashboard administration does not confer Discord setup delegation. Do not equate the two.
 - #2717 renewal retires an uncertain button and rechecks routing policy. #2712 retains #2711 access checks when offering fishing links and resolving role requests. Review independently. No production tests.
 
 ## Context delta
@@ -42,4 +42,4 @@ Welcome validates the destination before activation. Settings distinguish saved 
 - **⚑ Owner decisions needed:** none
 - **⚑ Owner manual steps:** review before merge
 - **⚑ Self-initiated:** none
-- **↪ Next:** verify the same outcomes through the dashboard after #2722.
+- **↪ Next:** verify the same outcomes through the dashboard through the feature switch and the ordinary editor.

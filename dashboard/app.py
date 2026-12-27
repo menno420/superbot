@@ -539,14 +539,15 @@ async def _control_flash(
     """Call the control API; return a one-shot flash dict describing the outcome."""
     status, body = await control_client.post(path, payload)
     ok = status == 200 and bool(body.get("ok"))
-    if path == "/control/settings" and ok and body.get("warning"):
+    if ok and body.get("warning"):
         return {
             "ok": False,
             "saved": True,
             "status": status,
             "message": str(body["warning"]),
         }
-    if status >= 500 and path in ("/control/settings", "/control/channel"):
+    edits = ("/control/settings", "/control/channel", "/control/feature")
+    if status >= 500 and path in edits:
         return {
             "ok": False,
             "uncertain": True,
@@ -570,49 +571,6 @@ def _blank_current() -> dict[str, Any]:
         "roles": [],
         "reads_ok": False,
     }
-
-
-#: Tools for the people who build the bot, not a choice for a server.
-_BOT_MAINTENANCE = frozenset({"diagnostic", "ux_lab"})
-
-
-def _feature_switches(
-    data: dict[str, Any],
-    current: dict[str, Any],
-) -> list[dict[str, Any]]:
-    """One row per feature that can be switched, menus first, then by name."""
-    routing = current.get("routing") or {}
-    off = dict(routing.get("off") or {})
-    always_on, groups = (set(routing.get(k) or ()) for k in ("always_on", "groups"))
-    names = {
-        e["key"]: plain.feature_name(e["key"]) or e.get("display_name") or e["key"]
-        for e in data.get("catalogue", [])
-    }
-    rows = [
-        {
-            "key": entry["key"],
-            # The same words as above its settings, where it has any.
-            "name": names[entry["key"]],
-            "emoji": entry.get("emoji") or "",
-            "trial": plain.on_trial(entry["key"]),
-            "on": entry["key"] not in off,
-            "is_group": entry["key"] in groups,
-            # Off through another feature. A menu's choice can be overruled for one
-            # feature; a feature this one can not work without can not.
-            "off_through": (
-                names.get(off[entry["key"]], off[entry["key"]])
-                if off.get(entry["key"], entry["key"]) != entry["key"]
-                else None
-            ),
-            "locked": off.get(entry["key"], entry["key"])
-            not in groups | {entry["key"]},
-        }
-        for entry in data.get("catalogue", [])
-        if entry.get("visibility_mode", "normal") != "internal"
-        and entry["key"] not in always_on
-        and entry["key"] not in _BOT_MAINTENANCE
-    ]
-    return sorted(rows, key=lambda r: (not r["is_group"], r["name"].lower()))
 
 
 async def _fetch_current_state(guild_id: int, user_id: int) -> dict[str, Any]:
@@ -1045,8 +1003,7 @@ def _guild_page(
             "guild": guild,
             "authority": authority,
             "catalogue": data.get("catalogue", []),
-            "features": _feature_switches(data, current),
-            "groups": groups,
+            "sections": plain.features(data.get("catalogue", []), current, groups),
             "popular": plain.popular(groups),
             "attention": plain.attention(current),
             "steps": plain.setup_steps(groups),
@@ -1384,7 +1341,7 @@ async def post_setting(request: Request, guild_id: str):
         "/control/channel" if form.get("slot") else "/control/settings",
         payload,
         form.get("csrf_token"),
-        "settings",
+        "features",
         limit=plain.limit(payload["subsystem"], payload["name"]),
     )
 
@@ -1460,6 +1417,26 @@ async def post_help_home(request: Request, guild_id: str):
         form.get("csrf_token"),
         "help",
         nothing=not fields,
+    )
+
+
+@app.post("/admin/{guild_id}/feature")
+async def post_feature(request: Request, guild_id: str):
+    """The one switch of a feature → POST /control/feature (the bot knows which)."""
+    form = await _form(request)
+    payload = {
+        "guild_id": int(guild_id),
+        "user_id": _actor_id(request),
+        "feature": form.get("feature", "").strip(),
+        "enabled": form.get("enabled") == "enabled",
+    }
+    return await _edit(
+        request,
+        guild_id,
+        "/control/feature",
+        payload,
+        form.get("csrf_token"),
+        "features",
     )
 
 
