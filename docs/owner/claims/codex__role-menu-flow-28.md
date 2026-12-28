@@ -1,1 +1,0 @@
-- `codex/role-menu-flow-28` · **Discord role menus** - launch, return and receipt cleanup · `disbot/cogs/role_cog.py` `disbot/views/roles/hub_panel.py` `disbot/views/roles/role_menu_view.py` · 2026-12-28 · active
