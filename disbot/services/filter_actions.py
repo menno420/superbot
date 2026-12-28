@@ -8,6 +8,7 @@ timeouts stay in one place.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import time
 from typing import Any
@@ -61,7 +62,36 @@ _told_member = _Once(SHOWN_SECONDS)
 _told_staff = _Once(STAFF_AGAIN_SECONDS)
 
 
+#: Messages a filter removed or is removing → whether that worked. A new message and an
+#: edit of it are two events that can overlap, and one message is punished once.
+_removals: dict[int, asyncio.Future[bool]] = {}
+_REMEMBERED = 500
+
+
+async def _remove(message: Any, *, reason: str, rule: str) -> bool | None:
+    """Remove *message*; ``None`` when another event of it already did."""
+    # Look again after a failure: of several that waited, one tries and the rest wait.
+    while (under_way := _removals.get(message.id)) is not None:
+        if await asyncio.shield(under_way):
+            return None
+    mine = _removals[message.id] = asyncio.get_running_loop().create_future()
+    done = [known for known, removal in _removals.items() if removal.done()]
+    for known in done[:-_REMEMBERED]:
+        del _removals[known]
+    removed = False
+    try:
+        removed = await moderation_service.auto_delete(
+            message, reason=reason, rule=rule
+        )
+    finally:
+        mine.set_result(removed)
+        if not removed and _removals.get(message.id) is mine:
+            del _removals[message.id]
+    return removed
+
+
 def reset_for_tests() -> None:
+    _removals.clear()
     _told_member.at.clear()
     _told_staff.at.clear()
 
@@ -81,15 +111,16 @@ async def act(
     ``prefix`` stands in front of the reason of a warning. ``text`` is the server's own
     line for the member and ``which`` tells filters apart that share a rule. Never raises. A message that
     the bot may not remove gets no warning: warnings add up to a timeout, for something
-    that everybody can still read.
+    that everybody can still read. When a message and its edit are caught together, the
+    first one decides what happens.
     """
     if action == STAFF:
         if _told_staff(message, which or rule):
             await moderation_service.flag(message, reason=reason, rule=rule)
         return False
-    removed = await moderation_service.auto_delete(message, reason=reason, rule=rule)
+    removed = await _remove(message, reason=reason, rule=rule)
     if not removed:
-        return False
+        return removed is None  # gone, and dealt with by the other event
     await _tell_member(message, rule, text)
     if action == WARN and isinstance(message.author, discord.Member):
         try:
