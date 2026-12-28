@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T01:51:31Z",
+    "generated_at": "2026-12-28T13:02:32Z",
     "build": {
-      "commit": "a7ce9407",
-      "subject": "Refresh generated feeds after merge",
-      "committed_at": "2026-12-28T01:51:31Z"
+      "commit": "3efa1da96",
+      "subject": "Merge pull request #2768 from menno420/codex/haiku-baseline-28",
+      "committed_at": "2026-12-28T13:02:32Z"
     }
   },
   "counts": {
