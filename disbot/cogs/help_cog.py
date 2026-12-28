@@ -394,12 +394,19 @@ class HelpCog(commands.Cog):
                 )
 
                 results = await find_for(ctx, category, projection)
+                find_view = FindResultsView(
+                    ctx.author, category, results, prefix_search=bool(ctx.guild)
+                )
+                if find_view.channel_role_menu:
+                    find_view.message = await ctx.send(
+                        embed=find_view.build_embed(), view=find_view
+                    )
+                    return
                 if ctx.guild and any(private_result(entry) for entry in results):
                     await launch_private(
                         ctx, search_builder(category, ctx.author.id), permission=None
                     )
                     return
-                find_view = FindResultsView(ctx.author, category, results)
                 find_view.message = await ctx.send(
                     embed=build_results_embed(category, results),
                     view=find_view,

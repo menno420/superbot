@@ -25,7 +25,7 @@ import discord
 
 from core.runtime import participation_schema
 from services.task_finder import TASKS, Entry
-from views.base import interaction_is_admin
+from views.base import BaseView, interaction_is_admin
 from views.private_panel import privileged
 from views.scope_panel import ScopeError, open_scope
 
@@ -171,7 +171,7 @@ async def _open_member(
 
 
 async def open_task_action(
-    interaction: discord.Interaction, entry: Entry
+    interaction: discord.Interaction, entry: Entry, *, results: BaseView | None = None
 ) -> tuple[discord.Embed, discord.ui.View]:
     from services.help_projection import advertises_action
 
@@ -186,19 +186,22 @@ async def open_task_action(
             "That action is no longer available here. Open `/help` for current options."
         )
     if entry.action in {"role_menu", "role_reaction"}:
-        from views.roles.hub_panel import RoleHubPanelView, _CtxAdapter
+        from views.roles.hub_panel import _CtxAdapter
         from views.roles.reaction_panel import ReactionRolesPanel
         from views.roles.role_menu_builder import RoleMenuListView
 
         if interaction.guild is None:
             raise DestinationError("Open this inside a server.")
-        parent = RoleHubPanelView.for_actor(interaction.user)
         if entry.action == "role_menu":
             menus = RoleMenuListView(
-                interaction.user, interaction.guild, interaction.channel, parent=parent
+                interaction.user,
+                interaction.guild,
+                interaction.channel,
+                parent=results,
+                back_label="↩ Back to results",
             )
             return await menus.build_embed(), menus
-        reactions = ReactionRolesPanel(_CtxAdapter(interaction), parent=parent)
+        reactions = ReactionRolesPanel(_CtxAdapter(interaction))
         return await reactions.build_embed(), reactions
     return await _build_panel(interaction, entry.subsystem)
 

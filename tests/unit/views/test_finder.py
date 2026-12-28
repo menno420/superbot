@@ -636,3 +636,42 @@ async def test_help_opens_the_requested_role_action(role_search,monkeypatch,quer
     opened = i.followup.send.await_args.kwargs
     assert opened["ephemeral"]
     assert type(opened["view"]).__name__ == screen
+
+
+@pytest.mark.asyncio
+async def test_prefix_menu_opens_in_place_after_recheck(role_search, monkeypatch):
+    from services import reaction_role_service
+
+    i = role_search
+    monkeypatch.setattr(reaction_role_service, "list_menus", AsyncMock(return_value=[]))
+    ctx = SimpleNamespace(
+        author=i.user, guild=i.guild, channel=i.channel, bot=i.client,
+        prefix="!", send=AsyncMock(),
+    )
+    with patch(
+        "cogs.help_cog._resolve_projection",
+        AsyncMock(return_value=HelpProjection.registry_defaults("moderator")),
+    ):
+        await HelpCog.help_command.callback(
+            HelpCog(i.client), ctx, category="let members choose games"
+        )
+    sent = ctx.send.await_args.kwargs
+    assert "Everyone here" in sent["embed"].description
+    view = sent["view"]
+    assert view.channel_role_menu
+    button = _button(view, "Let members pick their own roles")
+    with patch("views.finder.safe_edit", new_callable=AsyncMock) as edit:
+        await button.callback(i)
+        assert edit.await_args.kwargs["replace_panel"]
+        panel = edit.await_args.kwargs["view"]
+        assert type(panel).__name__ == "RoleMenuListView"
+        assert len([b for b in panel.children if "Back" in str(b.label)]) == 1
+        assert panel.parent is view
+        assert _button(panel, "↩ Back to results")
+        assert view.build_embed().to_dict() == sent["embed"].to_dict()
+        await panel.build_embed()
+        assert _button(panel, "↩ Back to results")
+        with patch("services.help_projection.advertises_action", return_value=False):
+            await button.callback(i)
+        edit.assert_awaited_once()
+        assert i.followup.send.await_args.kwargs["ephemeral"]
