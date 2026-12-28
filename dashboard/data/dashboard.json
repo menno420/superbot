@@ -1,15 +1,15 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T02:45:28Z",
+    "generated_at": "2026-12-28T02:54:28Z",
     "build": {
-      "commit": "86e4e617",
-      "subject": "Reserve AI funding 142 after word lists 141 per owner coordination on #2760",
-      "committed_at": "2026-12-28T02:45:28Z"
+      "commit": "19cc2d51",
+      "subject": "Reconcile merged #2763 at 141, install AI funding at 142 and inventory optional AI switches",
+      "committed_at": "2026-12-28T02:54:28Z"
     },
     "schema_version": 1,
     "counts": {
       "functions": 48,
-      "ideas": 259,
+      "ideas": 260,
       "bugs": 45,
       "reviews": 0,
       "reviews_open": 0,
@@ -1598,6 +1598,14 @@
       "status": "ideas",
       "date": "2026-12-28",
       "summary": "`reconcile` issue **#2755** fired at 23:26. Within the hour it had drawn **four overlapping agent",
+      "subsystems": null
+    },
+    {
+      "file": "dashboard-drift-reporter-content-feed-blindspot-2026-12-28.md",
+      "title": "Idea — teach `check_dashboard_data --drift` to see the content feeds, not just structural counts",
+      "status": "ideas",
+      "date": "2026-12-28",
+      "summary": "This pass ran `python3.11 scripts/check_dashboard_data.py --drift` first, as the routine directs.",
       "subsystems": null
     },
     {
@@ -4055,6 +4063,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-28-reconcile-2764.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 — SuperBot reconciliation run (band-#2760, issue #2764)",
+      "status": "complete",
+      "run_type": "routine",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-28-matcher-reliability.md",
       "date": "2026-12-28",
       "title": "2026-12-28 — Word matcher: three bugs, and a look at the message flow",
@@ -4493,14 +4509,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": true
-    },
-    {
-      "file": "2026-12-26-portrait-trial.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Portrait trial",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
@@ -5794,20 +5802,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-22-stop-public-backups",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "docs",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-22-website-front-door",
       "date": "2026-12-22",
@@ -8586,6 +8580,20 @@
       "model": "gpt-6",
       "effort": null,
       "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-28-reconcile-2764",
+      "date": "2026-12-28",
+      "model": "opus-4.8",
+      "effort": null,
+      "task_class": "docs-only",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": false,
