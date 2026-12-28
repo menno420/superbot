@@ -37,6 +37,84 @@ def test_without_strict_only_the_word_as_typed():
     assert matcher.find("such a b.a.d.w.o.r.d") is None
 
 
+@pytest.mark.parametrize("content", ["\u200b", "\u3164", "\u200b\u3164\u2800"])
+def test_only_invisible_characters_is_zero(content):
+    """BUG-0040: nothing is left to read, which raised instead of counting zero."""
+    assert count_occurrences(content, ["bad"]) == 0
+    assert matcher_for(["bad"]).find(content, strict=True) is None
+
+
+@pytest.mark.parametrize(
+    "entry",
+    ["bad\uff0a", "bad*\u200b", "bad\uff0a\u3164", "bad\u200b*", "\uff42\uff41\uff44*"],
+)
+@pytest.mark.parametrize("text", ["bad", "badly", "b4dly", "a badge", "abad", "ba", "x"])
+def test_a_disguised_star_is_a_star(entry, text):
+    """BUG-0041: strict matching and counting read the entry as ``bad*``."""
+    hit = matcher_for(["bad*"]).find(text, strict=True) is not None
+    assert (matcher_for([entry]).find(text, strict=True) == entry) is hit
+    assert count_occurrences(text, [entry]) == count_occurrences(text, ["bad*"])
+
+
+def test_a_disguised_star_changes_nothing_without_strict_or_without_a_star():
+    assert matcher_for(["bad\uff0a"]).find("badly") is None
+    assert matcher_for(["bad\u200b"]).find("badly", strict=True) is None
+    assert matcher_for(["\uff0a", "*\u200b"]).find("hello", strict=True) is None
+
+
+@pytest.mark.parametrize("entry", ["a\uff0a", "a\ufe61", "a*\u200b", "a \uff0a"])
+def test_a_saved_letter_with_a_disguised_star_matches_nothing(entry):
+    """It could be saved before BUG-0041 was fixed, and must not become ``a*`` now."""
+    text = "and all apples are about a tree"
+    assert matcher_for([entry]).find(text, strict=True) is None
+    assert count_occurrences(text, [entry]) == 0
+
+
+@pytest.mark.parametrize(
+    ("text", "count"),
+    [
+        ("such a b a d", 1),
+        ("this is b.a.d", 1),
+        ("this is b-a-d.", 1),
+        ("I b a d", 1),
+        ("b a d a lot", 1),
+        ("that's a b a d", 1),
+        ("it\u2019s b a d", 1),
+        ("i'm a b a d", 1),
+        ("such b\u200b a d day", 1),
+        ("such \uff42 \uff41 \uff44 day", 1),
+        ("such a b 4 d day", 1),
+        ("was b a a a d", 1),
+        ("so b.a.d b.a.d", 2),
+        ("so b a d, b a d", 2),
+    ],
+)
+def test_a_spaced_out_word_behind_other_text(text, count):
+    """BUG-0042: the run began in the last letter of the word before it."""
+    matcher = matcher_for(["bad"])
+    assert matcher.find(text, strict=True) == "bad"
+    assert matcher.find(text) is None
+    assert count_occurrences(text, ["bad"]) == count
+
+
+@pytest.mark.parametrize(
+    ("text", "word"),
+    [
+        ("wait for a 5 s window", "ass"),
+        ("I got a 5 5 times", "ass"),
+        ("options A, B, A, D are open", "bad"),
+        ("mixed t-i...t-s here", "tit"),
+        ("a real s k i l l", "kill"),
+        ("so much c l a s s", "ass"),
+        ("a g r a p e", "rape"),
+        ("play badminton", "bad"),
+        ("plan a or b", "ab"),
+    ],
+)
+def test_single_letters_in_ordinary_text_are_not_a_word(text, word):
+    assert matcher_for([word]).find(text, strict=True) is None
+
+
 def test_the_quick_look_never_hides_a_word():
     """Random messages: the same answer as trying every pattern on every message."""
     rng = random.Random(3)

@@ -248,6 +248,39 @@ def _collapse_spaced(text: str) -> str:
     return _SPACED_RUN.sub(collapse, text)
 
 
+# The run above also eats the last letter of the word in front ("such b a d" ->
+# "suchbad"). This one takes only characters that stand alone, with the same separator
+# all the way: "b.a.d b.a.d" is two words and "A, B, A, D" is a list. The letter behind
+# an apostrophe ("that's a b a d") belongs to the word before it.
+_ALONE_RUN = re.compile(
+    r"(?<![^\W_])(?<![^\W_]['\u2019])[^\W_]"
+    r"(?P<gap>[\W_])(?P=gap)*[^\W_](?:(?P=gap)+[^\W_])+(?![^\W_])"
+)
+_LONE_WORDS = "ai"  # letters that are a word by themselves
+
+
+def _join_alone(text: str, *, keep_words: bool) -> str:
+    """Put letters that stand alone together: ``"such b a d"`` → ``"such bad"``.
+
+    With *keep_words* an "a" or "i" at either end stays a word: ``"such a b a d"`` →
+    ``"such a bad"``. Without it, a run that starts with such a word and has digits
+    stays as it is: "a 5 s wait" is a number and not a swear word.
+    """
+
+    def join(run: re.Match[str]) -> str:
+        letters = re.sub(r"[\W_]+", "", run.group(0))
+        if not keep_words:
+            numbered = letters[0] in _LONE_WORDS and not letters.isalpha()
+            return run.group(0) if numbered else letters
+        first = int(letters[0] in _LONE_WORDS)
+        last = len(letters) - int(letters[-1] in _LONE_WORDS)
+        return " ".join(
+            filter(None, (letters[:first], letters[first:last], letters[last:]))
+        )
+
+    return _ALONE_RUN.sub(join, text)
+
+
 # Plural / possessive forms a banned word may carry and still be the banned
 # word ("tiktoks", "tiktok's").  Before this, a banned ``tiktok`` let
 # ``tiktoks`` straight through because ``\b`` failed after the ``k``.  Only
@@ -317,6 +350,16 @@ def _squeeze(text: str) -> str:
     return _REPEATED.sub(r"\1", text.casefold().translate(_DOTS))
 
 
+def normalized_entry(word: str) -> tuple[str, bool]:
+    """A listed word as a reader sees it, without its ``*``; and whether it had one.
+
+    The ``*`` is looked for after de-obfuscation: a fullwidth one, or one with an
+    invisible character behind it, is the same ``*``.
+    """
+    clean = deobfuscate(word)
+    return clean.rstrip(STEM_MARKER), clean.endswith(STEM_MARKER)
+
+
 @dataclasses.dataclass(frozen=True)
 class _Entry:
     word: str
@@ -339,13 +382,14 @@ class WordMatcher:
         entries = []
         for word in words:
             bare = word.rstrip(STEM_MARKER)
-            clean = deobfuscate(bare)
-            stem = STEM_MARKER if word.endswith(STEM_MARKER) else ""
+            clean, stem = normalized_entry(word)
+            if stem and not word.endswith(STEM_MARKER) and len(clean.strip()) < 2:
+                clean = ""  # "a\uff0a": saved before it was refused, never every a-word
             entries.append(
                 _Entry(
                     word,
                     _squeeze(bare) if bare.strip() else "",
-                    clean + stem if clean else "",
+                    clean + STEM_MARKER * stem if clean else "",
                     _squeeze(clean),
                 )
             )
@@ -396,16 +440,22 @@ def matcher_for(words: Iterable[str]) -> WordMatcher:
 
 
 def _views(content: str) -> tuple[str, ...]:
-    """The de-obfuscated message, and a copy with spaced-out letters put together.
+    """The de-obfuscated message, and copies with spaced-out letters put together.
 
-    Collapsing can form new tokens ("a 5 5" -> "a55"), so that copy has its leetspeak
-    folded once more.
+    Collapsing can form new tokens ("a 5 5" -> "a55"), so those copies have their
+    leetspeak folded once more.
     """
     norm = deobfuscate(content)
     if not norm:
         return ()
-    collapsed = _leet_fold(_collapse_spaced(norm))
-    return (norm, collapsed) if collapsed != norm else (norm,)
+    if not _SPACED_RUN.search(norm):
+        return (norm,)
+    copies = (
+        _collapse_spaced(norm),
+        _join_alone(norm, keep_words=False),
+        _join_alone(norm, keep_words=True),
+    )
+    return tuple(dict.fromkeys((norm, *(_leet_fold(copy) for copy in copies))))
 
 
 def find_obfuscated_match(content: str, words: Iterable[str]) -> str | None:
@@ -477,7 +527,8 @@ def count_occurrences(content: str, words: Iterable[str]) -> int:
     for _, pattern in matcher.disguised(views):
         for spans, view in zip(per_view, views, strict=True):
             spans.extend(m.span() for m in pattern.finditer(view))
-    return max(_merged_count(raw), *(_merged_count(spans) for spans in per_view))
+    # One list: a message of only invisible characters has no views at all.
+    return max([_merged_count(raw), *(_merged_count(spans) for spans in per_view)])
 
 
 # ---------------------------------------------------------------- censored spellings
@@ -562,8 +613,9 @@ def count_masked(content: str, words: Iterable[str]) -> int:
         return 0
     entries = []
     for word in words:
-        open_ended = word.endswith(STEM_MARKER)
-        stem = word.rstrip(STEM_MARKER).lower()
+        clean, open_ended = normalized_entry(word)
+        disguised = open_ended and not word.endswith(STEM_MARKER)
+        stem = clean if disguised else word.rstrip(STEM_MARKER).lower()
         if len(stem) >= 3 and stem.isalpha():
             entries.append((stem, open_ended))
     if not entries:
@@ -601,4 +653,5 @@ __all__ = [
     "deobfuscate",
     "find_obfuscated_match",
     "matcher_for",
+    "normalized_entry",
 ]
