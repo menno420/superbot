@@ -1,0 +1,1 @@
+- `codex/role-reaction-back-28` · **Q-0291** — reaction navigation · `disbot/views/roles/{reaction_panel,hub_panel,role_menu_builder}.py` `tests/unit/views/test_reaction_roles_entry.py` · 2026-12-28 · active
