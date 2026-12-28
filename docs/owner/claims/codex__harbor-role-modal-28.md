@@ -1,0 +1,1 @@
+- `codex/harbor-role-modal-28` · **Q-0291** — delegated reaction role acceptance · `disbot/views/roles/reaction_panel.py` `tests/unit/views/test_reaction_roles_refinement.py` · 2026-12-28 · active
