@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T16:54:58Z",
+    "generated_at": "2026-12-28T18:06:50Z",
     "build": {
-      "commit": "8381e73b9",
-      "subject": "Claim: the picture filter checks forwarded pictures",
-      "committed_at": "2026-12-28T16:54:58Z"
+      "commit": "3c5bb66aa",
+      "subject": "Merge main, lock pending saves and recheck menu choices before creating roles",
+      "committed_at": "2026-12-28T18:09:49Z"
     }
   },
   "counts": {
@@ -17380,6 +17380,24 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-28",
+      "title": "Make role menus on the website",
+      "kind": "feature",
+      "audience": "staff",
+      "where": [
+        "website"
+      ],
+      "features": [
+        "role"
+      ],
+      "summary": "The control panel has a page for menus where members pick their own roles. The menu stands next to your choices and changes while you type.",
+      "points": [
+        "Start from a ready-made menu, or empty. Use roles you have, or make new ones with a name and a colour.",
+        "Change, copy, post again or delete the menus you have, also those made in Discord.",
+        "Try it without an account in the demo server."
+      ]
+    },
     {
       "date": "2026-12-28",
       "title": "The picture filter checks forwarded pictures too",
