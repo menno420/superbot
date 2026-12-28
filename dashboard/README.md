@@ -133,6 +133,19 @@ website for this; the server page has the switch and a link (`plain._FILTER_PAGE
 - `assets/filters.js` works out the same answer for the page and the demo.
   `tests/unit/dashboard/test_filters_page.py` compares the two; change them together.
 
+### The role menus page
+
+Menus where members pick their own roles ("autoroles"), with the menu itself beside every choice (Q-0291).
+
+- It reads `/control/role-menus` and sends one draft to the same address: a new menu, or `menu` to change one. `do` is
+  `delete` or `again`. `/control/role-menus/banner` draws the picture above a menu.
+- `disbot/views/roles/role_menu_publish.py` checks, makes roles and posts, for `!rolemenu` and for this page. A staff role comes
+  back as `staff` until somebody says yes. New roles are made last, so a refusal leaves nothing behind.
+- `preview` in `assets/role-menus.js` works out the message. `tests/unit/dashboard/test_role_menus_page.py` compares it with the
+  message of the bot; change them together.
+- Making many roles takes a while: this page waits 60 seconds, and a missing answer is never called a failure.
+- Role menus are not in History yet. The server log has them.
+
 **Live since 27 December 2026** at `https://superbot-panel-production.up.railway.app`.
 
 **Dormant by default.** With nothing configured, `/admin` shows setup instructions and the read-only

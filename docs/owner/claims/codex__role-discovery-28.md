@@ -1,1 +1,0 @@
-- `codex/role-discovery-28` — **roles** - guided setup and discovery after #2775 — `disbot/views/roles/` `disbot/services/task_finder.py` `docs/NEXT-TASKS.md` — 2026-12-28 — active

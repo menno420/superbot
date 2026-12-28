@@ -61,7 +61,10 @@ async def test_reactroles_without_full_args_opens_panel(monkeypatch, args, parti
     cog = _cog()
     ctx = _ctx()
     await cog.setup_reaction_roles.callback(cog, ctx, *args)
-    opened.assert_awaited_once_with(ctx, partial=partial)
+    if partial:
+        opened.assert_awaited_once_with(ctx, partial=True, message_id=args[0], emoji=args[1] if len(args) > 1 else None)
+    else:
+        opened.assert_awaited_once_with(ctx, partial=False)
     ctx.fetch_message.assert_not_awaited()
 
 
@@ -74,6 +77,7 @@ async def test_reactroles_with_full_args_still_binds(monkeypatch):
     cog = _cog()
     ctx = _ctx()
     role = MagicMock(spec=discord.Role)
+    monkeypatch.setattr(reaction_panel, "can_bind", lambda *_: True)
     role.id = 77
     role.name = "Events"
     ctx.fetch_message.return_value.add_reaction = AsyncMock()

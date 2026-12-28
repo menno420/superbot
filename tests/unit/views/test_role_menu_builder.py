@@ -481,3 +481,84 @@ def test_a_colour_by_name_or_code(text, colour) -> None:
 def test_an_ordinary_role_has_no_staff_power() -> None:
     assert staff_power(_Role(1, "Regular", send_messages=True)) is None
     assert staff_power(_Role(2, "Boss", administrator=True)) == "can do everything"
+
+
+@pytest.mark.parametrize(
+    ("name", "asks"),
+    [
+        ("Staff", True),
+        ("Senior Mod", True),
+        ("🛡️ admins", True),
+        ("Modern art", False),
+        ("Regular", False),
+    ],
+)
+def test_a_staff_name_asks_without_any_right(name: str, asks: bool) -> None:
+    """Seen live on 28 December: such a role can still open private channels."""
+    assert bool(staff_power(_Role(1, name))) is asks
+
+
+@pytest.mark.asyncio
+async def test_duplicate_names_need_an_explicit_role(world) -> None:
+    world.roles.append(_Role(9, "regular"))
+    view = _builder(world, RoleMenuDraft(roles=[DraftRole("Regular")]))
+    await view._commit(_press())
+    world.service.ensure_color_role.assert_not_awaited()
+    world.channel.send.assert_not_awaited()
+    assert "Several roles" in world.shown[-1]["content"]
+
+
+@pytest.mark.asyncio
+async def test_a_missing_role_never_publishes_a_partial_menu(world) -> None:
+    view = _builder(
+        world, RoleMenuDraft(roles=[DraftRole("Gone", 71), DraftRole("New")])
+    )
+    await view._commit(_press())
+    world.service.ensure_color_role.assert_not_awaited()
+    world.channel.send.assert_not_awaited()
+    assert len(view.draft.roles) == 2
+
+
+@pytest.mark.asyncio
+async def test_a_saved_role_does_not_authorise_new_staff_power(world) -> None:
+    view = _builder(world, RoleMenuDraft(roles=[DraftRole("Staff", 2)]))
+    await view._commit(_press())
+    assert view.screen == "staff"
+    world.channel.send.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_changed_choices_stop_creation_before_save(world) -> None:
+    world.saved[6] = _saved_menu(options=[RoleOption(3, None, "Artist")])
+    view = _builder(
+        world,
+        RoleMenuDraft(roles=[DraftRole("Regular", 1), DraftRole("New")]),
+        menu_id=6,
+    )
+    await view._commit(_press())
+    world.service.ensure_color_role.assert_not_awaited()
+    world.service.update_menu.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_guide_and_advanced_keep_the_same_unpublished_draft(world) -> None:
+    draft = RoleMenuDraft(roles=[DraftRole("Regular", 1), DraftRole("Blue")])
+    view = _builder(world, draft)
+    for screen in ("guide", "look", "main", "guide", "review", "cancel", "main"):
+        await view._show(_press(), screen)
+        assert view.draft is draft
+        assert len(draft.roles) == 2
+        assert len(view.children) <= 25
+    world.service.ensure_color_role.assert_not_awaited()
+    world.channel.send.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_another_editor_changed_only_the_title(world) -> None:
+    options = [RoleOption(1, None, "Regular")]
+    menu = _saved_menu(options=options)
+    view = rmb.RoleMenuBuilder.from_menu(_press().user, world.guild, menu, options, channel=world.channel)
+    world.saved[6] = {**menu, "title":"Edited elsewhere"}
+    await view._commit(_press())
+    world.service.update_menu.assert_not_awaited()
+    assert "Reopen" in world.shown[-1]["content"]

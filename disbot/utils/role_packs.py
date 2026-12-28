@@ -28,6 +28,7 @@ __all__ = [
     "PackRole",
     "RolePack",
     "get_pack",
+    "member_packs",
     "packs",
 ]
 
@@ -291,6 +292,11 @@ _PACK_BY_KEY: dict[str, RolePack] = {p.key: p for p in _PACKS}
 def packs() -> tuple[RolePack, ...]:
     """Every role pack, in display order."""
     return _PACKS
+
+
+def member_packs() -> tuple[RolePack, ...]:
+    """The packs members may pick from: not those for staff or for the bot."""
+    return tuple(p for p in packs() if p.key not in ("essentials", "staff"))
 
 
 def get_pack(key: str | None) -> RolePack | None:

@@ -113,11 +113,14 @@ async def get(
         return 502, {"error": f"could not reach the bot control API: {exc}"}
 
 
-async def post(path: str, payload: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+async def post(
+    path: str, payload: dict[str, Any], *, seconds: float = 10.0
+) -> tuple[int, dict[str, Any]]:
     """POST ``payload`` to a control-API ``path`` (e.g. ``/control/settings``).
 
     Returns ``(status_code, body)``. A dormant client returns ``(503, …)``; a
     network failure returns ``(502, …)`` so the editor can show a clear message.
+    ``seconds`` is how long to wait: making many roles in Discord takes a while.
     """
     config = control_config()
     if config is None:
@@ -126,7 +129,7 @@ async def post(path: str, payload: dict[str, Any]) -> tuple[int, dict[str, Any]]
 
     base, token = config
     try:
-        async with httpx.AsyncClient(timeout=10.0) as client:
+        async with httpx.AsyncClient(timeout=seconds) as client:
             resp = await client.post(
                 f"{base}{path}",
                 json=payload,

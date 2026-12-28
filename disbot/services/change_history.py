@@ -142,7 +142,7 @@ def _place(target: str) -> tuple[str, int]:
     return scope, int(place) if place.isdigit() else 0
 
 
-def _named(guild: Any, text: str) -> str:
+def named(guild: Any, text: str) -> str:
     """*text* with names instead of Discord's codes: a web page can not show those."""
     from core.runtime.guild_resources import (
         resolve_channel,
@@ -172,7 +172,7 @@ def person(guild: Any, actor_id: int | None) -> str:
     me = getattr(guild, "me", None)
     if actor_id is None or actor_id == getattr(me, "id", None):
         return "SuperBot"
-    return _named(guild, f"<@{actor_id}>")
+    return named(guild, f"<@{actor_id}>")
 
 
 def _said_value(row: dict[str, Any], key: str, value: Any, above: str) -> str:
@@ -256,12 +256,12 @@ def say(row: dict[str, Any], guild: Any) -> Said:
         title = f"{what} in <#{_place(target)[1]}>"
     above = change_words.above_words(target, guild)
     return Said(
-        _named(guild, title),
+        named(guild, title),
         tuple(
             (
                 _part_name(row, key, guild),
-                _named(guild, _said_value(row, key, before, above)),
-                _named(guild, _said_value(row, key, after, above)),
+                named(guild, _said_value(row, key, before, above)),
+                named(guild, _said_value(row, key, after, above)),
             )
             for key, before, after in _parts(row)
         ),

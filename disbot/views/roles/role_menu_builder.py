@@ -29,6 +29,7 @@ from utils import role_feasibility, role_packs
 from utils import role_menu_presentation as presentation
 from utils.role_menu_draft import (
     MAX_MENU_ROLES,
+    MENU_RULES,
     DraftRole,
     RoleMenuDraft,
     draft_of,
@@ -37,9 +38,9 @@ from utils.role_menu_draft import (
 )
 from views.base import BaseView
 from views.navigation import attach_back_button, back_to
-from views.roles._helpers import _COLOR_OPTIONS, _parse_color
+from views.roles import role_menu_publish as publishing
+from views.roles._helpers import _COLOR_OPTIONS
 from views.roles.role_menu_view import (
-    RoleMenuView,
     build_menu_message,
     select_bounds,
     select_placeholder,
@@ -57,67 +58,6 @@ _NO_CARD = "__none__"
 _EMPTY = "__empty__"
 _COLOURS = "__colours__"
 _GRADIENTS = "__gradients__"
-#: Packs whose roles are for staff or for the bot, not for members to pick.
-_NOT_FOR_MEMBERS = {"essentials", "staff"}
-
-_RULES = (
-    ("one", "One", "Choosing another swaps it."),
-    ("any", "As many as they like", "They can also give a role back."),
-    ("2", "Two at most", ""),
-    ("3", "Three at most", ""),
-    ("5", "Five at most", ""),
-    ("keep", "They keep what they pick", "Nobody can take it off here."),
-)
-
-# A guild channel a menu can be posted in — all have ``.send`` / ``.mention`` /
-# ``.id`` (narrower than ``MessageableChannel``, which also covers DM/group).
-_GuildMessageable = (
-    discord.TextChannel | discord.Thread | discord.VoiceChannel | discord.StageChannel
-)
-
-
-def _as_messageable(channel: object) -> _GuildMessageable | None:
-    """Narrow an interaction/guild channel to a postable guild channel, or None."""
-    if isinstance(
-        channel,
-        (
-            discord.TextChannel,
-            discord.Thread,
-            discord.VoiceChannel,
-            discord.StageChannel,
-        ),
-    ):
-        return channel
-    return None
-
-
-def _cannot_post(channel: Any, me: Any, *, picture: bool) -> str | None:
-    """Why the bot can not post a menu in *channel*, or ``None``."""
-    perms = channel.permissions_for(me)
-    in_thread = isinstance(channel, discord.Thread)
-    needed = [
-        ("View Channel", perms.view_channel),
-        (
-            "Send Messages",
-            perms.send_messages_in_threads if in_thread else perms.send_messages,
-        ),
-        ("Embed Links", perms.embed_links),
-    ]
-    if picture:
-        needed.append(("Attach Files", perms.attach_files))
-    missing = [name for name, allowed in needed if not allowed]
-    if not missing:
-        return None
-    return f"I can't post in {channel.mention}. I need: {', '.join(missing)}."
-
-
-def _option_dicts(options: list[Any]) -> list[dict[str, Any]]:
-    """Convert service ``RoleOption`` rows → the dicts the view/embed read."""
-    return [{"role_id": o.role_id, "emoji": o.emoji, "label": o.label} for o in options]
-
-
-def _message_url(guild_id: int, channel_id: int, message_id: int) -> str:
-    return f"https://discord.com/channels/{guild_id}/{channel_id}/{message_id}"
 
 
 class _Button(discord.ui.Button[Any]):
@@ -381,7 +321,8 @@ class RoleMenuListView(_OneMessageView):
         builder = RoleMenuBuilder(
             interaction.user,
             self.guild,
-            _as_messageable(self.channel) or _as_messageable(interaction.channel),
+            publishing.as_messageable(self.channel)
+            or publishing.as_messageable(interaction.channel),
             parent=self,
         )
         await builder._show(interaction)
@@ -415,7 +356,7 @@ class RoleMenuListView(_OneMessageView):
         if menu is None:
             await self.show_list(interaction, note)
             return
-        rows = _option_dicts(self.options)
+        rows = publishing.option_dicts(self.options)
         embed, files = build_menu_message(menu, rows, self.guild)
         self.clear_items()
         if screen == "delete":
@@ -438,7 +379,7 @@ class RoleMenuListView(_OneMessageView):
             self._button("📋 Copy", self._copy, 2)
             self._button("🗑️ Delete", self._ask_delete, 2, discord.ButtonStyle.danger)
             if posted:
-                url = _message_url(
+                url = publishing.message_url(
                     self.guild.id, int(menu["channel_id"]), int(menu["message_id"])
                 )
                 self.add_item(discord.ui.Button(label="Go to it", url=url, row=3))
@@ -475,81 +416,37 @@ class RoleMenuListView(_OneMessageView):
             self.options,
             parent=self,
             as_copy=as_copy,
-            channel=_as_messageable(self.channel) if as_copy else None,
+            channel=publishing.as_messageable(self.channel) if as_copy else None,
         )
         await builder._show(interaction)
 
     async def _delete(self, interaction: discord.Interaction) -> None:
-        from services import reaction_role_service
-
         if self.menu is None or not await self._load(
             interaction, int(self.menu["menu_id"])
         ):
             return
         menu = self.menu
-        await reaction_role_service.delete_menu(
-            menu_id=int(menu["menu_id"]),
-            guild_id=self.guild.id,
-            actor_id=interaction.user.id,
-        )
-        await self._delete_message(menu)
+        await publishing.delete_menu(self.guild, interaction.user, menu)
         await self.show_list(interaction, f"🗑️ **{menu['title']}** is deleted.")
 
     async def _repost(self, interaction: discord.Interaction) -> None:
         """Send a saved menu again, in its own channel if that still exists."""
-        from services import reaction_role_service
-
         if self.menu is None or not await self._load(
             interaction, int(self.menu["menu_id"])
         ):
             return
         menu = self.menu
-        target = _as_messageable(
-            resources.resolve_channel(self.guild, channel_id=int(menu["channel_id"])),
-        ) or _as_messageable(self.channel)
-        if target is None:
-            await self._show(
-                interaction, note="⚠️ I can't find a channel to post it in."
-            )
-            return
-        problem = _cannot_post(
-            target, self.guild.me, picture=bool(menu.get("card_template"))
-        )
-        if problem:
-            await self._show(interaction, note=f"⚠️ {problem}")
-            return
-        rows = _option_dicts(self.options)
-        view = RoleMenuView(menu, rows)
-        embed, files = build_menu_message(menu, rows, self.guild)
-        try:
-            message = await target.send(embed=embed, view=view, files=files)
-        except discord.HTTPException:
-            logger.warning("role menu could not be posted again", exc_info=True)
-            await self._show(interaction, note="⚠️ Discord refused the message.")
-            return
-        await reaction_role_service.set_menu_location(
-            int(menu["menu_id"]), target.id, message.id
-        )
-        interaction.client.add_view(view, message_id=message.id)
-        # The old message only goes when the new one is there.
-        await self._delete_message(menu)
-        if await self._load(interaction, int(menu["menu_id"])):
-            await self._show(interaction, note=f"📤 Posted again in {target.mention}.")
-
-    async def _delete_message(self, menu: dict[str, Any]) -> None:
-        """Best-effort: remove a menu's posted message."""
-        if not (menu.get("message_id") and menu.get("channel_id")):
-            return
-        channel = resources.resolve_channel(
+        result = await publishing.post_again(
+            interaction.client,
             self.guild,
-            channel_id=int(menu["channel_id"]),
+            menu,
+            self.options,
+            elsewhere=self.channel,
         )
-        if isinstance(channel, discord.abc.Messageable):
-            try:
-                message = await channel.fetch_message(int(menu["message_id"]))
-                await message.delete()
-            except discord.HTTPException:
-                logger.debug("old role menu message not deleted", exc_info=True)
+        if not result.done:
+            await self._show(interaction, note=f"⚠️ {result.words}")
+        elif await self._load(interaction, int(menu["menu_id"])):
+            await self._show(interaction, note=f"📤 {result.words}")
 
 
 # ---------------------------------------------------------------------------
@@ -564,7 +461,7 @@ class RoleMenuBuilder(_OneMessageView):
         self,
         author: discord.Member | discord.User,
         guild: discord.Guild,
-        channel: _GuildMessageable | None,
+        channel: publishing.GuildMessageable | None,
         *,
         parent: BaseView | None = None,
         menu_id: int | None = None,
@@ -575,9 +472,12 @@ class RoleMenuBuilder(_OneMessageView):
         self.menu_id = menu_id
         self.draft = draft or RoleMenuDraft()
         self.screen = "main" if draft is not None else "start"
-        # Staff roles somebody said yes to; those of a saved menu were chosen before.
-        self._allowed = {role.role_id for role in self.draft.roles if role.role_id}
-        self._saved = frozenset(self._allowed)
+        # A previous save says nothing about the permissions a role has today.
+        self._allowed: set[int] = set()
+        self._expected = (
+            publishing.snapshot(self.draft) if menu_id is not None else None
+        )
+        self._saved = frozenset(r.role_id for r in self.draft.roles if r.role_id)
         self._asking: list[DraftRole] = []
         self._after_asking = "roles"
         self._choices: list[DraftRole] = []
@@ -597,7 +497,7 @@ class RoleMenuBuilder(_OneMessageView):
         parent: BaseView | None = None,
         *,
         as_copy: bool = False,
-        channel: _GuildMessageable | None = None,
+        channel: publishing.GuildMessageable | None = None,
     ) -> RoleMenuBuilder:
         """Load a saved menu: to change it, or as a copy that becomes a new menu."""
         draft = RoleMenuDraft.from_menu(menu, options)
@@ -612,7 +512,7 @@ class RoleMenuBuilder(_OneMessageView):
             author,
             guild,
             channel
-            or _as_messageable(
+            or publishing.as_messageable(
                 resources.resolve_channel(guild, channel_id=int(menu["channel_id"])),
             ),
             parent=parent,
@@ -660,7 +560,25 @@ class RoleMenuBuilder(_OneMessageView):
                 f"👀 **This is what members will see in {where}.** "
                 "Your changes are not saved yet."
             )
+        if self.screen in {"main", "guide", "review"}:
+            new = ", ".join(r.name for r in self.draft.new_roles)
+            existing = len(self.draft.roles) - len(self.draft.new_roles)
+            style = "Buttons" if self.draft.style == "button" else "Dropdown"
+            top += f"\n{style} · {self.draft.rule_words} · {existing} existing"
+            if new:
+                top += (
+                    f"\nCreate on publish: {discord.utils.escape_mentions(new[:350])}"
+                )
+            if self.screen == "review":
+                top += f"\nPeople who can see {where} can use this menu. Check the destination before publishing."
         asks = {
+            "cancel": "Discard these changes? The posted menu and existing roles stay as they are.",
+            "guide": (
+                "**What can members choose?** Check the roles below, or edit Roles.\n"
+                "**How?** Buttons show short lists. A dropdown saves space.\n"
+                "**One or several?** One colour, several games. Keep the current rule or change it.\n"
+                "**Where?** Check the channel above, then review."
+            ),
             "roles": "🏷️ Tick the roles members may pick.",
             "ready": "📦 Choose a group, then tick its roles.",
             "rule": "How many may one member pick?",
@@ -738,8 +656,43 @@ class RoleMenuBuilder(_OneMessageView):
         self._button(f"{verb}{roles}", self._commit, 3, discord.ButtonStyle.success)
         if self.menu_id is None:
             self._button("🎭 Another kind", self._go("start"), 3)
+
+        self._button("Guide", self._go("guide"), 3)
         if self.parent is not None:
-            self._button("↩ All menus", self._leave, 3)
+            self._button("Cancel", self._go("cancel"), 3)
+
+    def _draw_cancel(self) -> None:
+        self._button("Keep editing", self._go("main"), 1)
+        self._button("Discard draft", self._leave, 1, discord.ButtonStyle.danger)
+
+    def _draw_guide(self) -> None:
+        self._button("Roles", self._open_roles, 1)
+        self._button(
+            "Use buttons" if self.draft.style == "dropdown" else "Use dropdown",
+            self._swap_style,
+            1,
+        )
+        self._button("One or several?", self._go("rule"), 1)
+        if self.menu_id is None:
+            self._button("Where?", self._go("channel"), 1)
+        self._button("Back to editor", self._go("main"), 2)
+        self._button("Advanced", self._go("look"), 2)
+        self._button("Review", self._go("review"), 2, discord.ButtonStyle.primary)
+
+    def _draw_review(self) -> None:
+        self._button("Back", self._go("guide"), 1)
+        self._button("Edit", self._go("main"), 1)
+        if self.menu_id is None and self.channel is None:
+            self._button("Choose channel", self._go("channel"), 1)
+        elif self.draft.roles:
+            self._button(
+                "Save changes" if self.menu_id else "Publish",
+                self._commit,
+                1,
+                discord.ButtonStyle.success,
+            )
+        else:
+            self._button("Choose roles", self._open_roles, 1)
 
     def _draw_roles(self) -> None:
         self._draw_ticks(self._choices, row=1)
@@ -776,8 +729,7 @@ class RoleMenuBuilder(_OneMessageView):
                 description=pack.description[:100],
                 default=self._pack == pack.key,
             )
-            for pack in role_packs.packs()
-            if pack.key not in _NOT_FOR_MEMBERS
+            for pack in role_packs.member_packs()
         ]
         self._choose("Choose a group…", options[:_PAGE], self._pick_pack, 1)
         if self._pack:
@@ -795,7 +747,7 @@ class RoleMenuBuilder(_OneMessageView):
                     description=about or None,
                     default=key == self.draft.rule,
                 )
-                for key, label, about in _RULES
+                for key, label, about in MENU_RULES
             ],
             self._pick_rule,
             1,
@@ -926,6 +878,7 @@ class RoleMenuBuilder(_OneMessageView):
 
     async def _leave(self, interaction: discord.Interaction) -> None:
         if isinstance(self.parent, RoleMenuListView):
+            self.stop()
             await self.parent.show_list(interaction)
 
     async def _another(self, interaction: discord.Interaction) -> None:
@@ -953,33 +906,19 @@ class RoleMenuBuilder(_OneMessageView):
             r for r in suggested if not self._refused(r) and not self._power(r)
         ]
         self.draft = draft
-        await self._show(interaction, "main")
+        note = ""
+        if len(draft.roles) < len(suggested):
+            note = "I left out protected or ambiguous matches. Check Roles to choose specific roles."
+        await self._show(interaction, "main", note)
 
     def _adopt(self, mine: DraftRole) -> DraftRole:
-        """*mine* as the role of that name in the server, when there is one."""
-        if not mine.is_new:
-            return mine
-        role = resources.resolve_role(self.guild, name=mine.name)
-        return with_id(mine, role.id, role.name) if role is not None else mine
+        return publishing.adopt(self.guild, mine)
 
     def _power(self, mine: DraftRole) -> str | None:
-        return staff_power(resources.resolve_role(self.guild, role_id=mine.role_id))
+        return publishing.power(self.guild, mine)
 
     def _refused(self, mine: DraftRole) -> str | None:
-        """Why this role can not be given by the bot or by this person."""
-        if mine.is_new or mine.role_id in self._saved:
-            return None
-        role = resources.resolve_role(self.guild, role_id=mine.role_id)
-        if role is None:
-            return f"**{mine.name}** is no longer there."
-        verdict = role_feasibility.evaluate_role(
-            role,
-            bot_member=self.guild.me,
-            actor=self._author if isinstance(self._author, discord.Member) else None,
-        )
-        if verdict.ok:
-            return None
-        return f"**{mine.name}** can't be used: {role_feasibility.remedy_for(verdict.code)}"
+        return publishing.refused(self.guild, self._author, mine, self._saved)
 
     async def _open_roles(self, interaction: discord.Interaction) -> None:
         manageable, _ = role_feasibility.manageable_roles(
@@ -1104,13 +1043,13 @@ class RoleMenuBuilder(_OneMessageView):
         interaction: discord.Interaction,
         channel_id: int,
     ) -> None:
-        target = _as_messageable(
+        target = publishing.as_messageable(
             resources.resolve_channel(self.guild, channel_id=channel_id),
         )
         if target is None:
             await self._show(interaction, note="⚠️ That channel is no longer there.")
             return
-        problem = _cannot_post(
+        problem = publishing.cannot_post(
             target, self.guild.me, picture=bool(self.draft.card_template)
         )
         if problem:
@@ -1166,184 +1105,39 @@ class RoleMenuBuilder(_OneMessageView):
             self._busy = False
 
     async def _post_or_save(self, interaction: discord.Interaction) -> None:
-        channel = self.channel
-        # Somebody may have made, changed or deleted a role in the meantime.
-        self.draft.roles = [self._adopt(role) for role in self.draft.roles]
-        self.draft.roles = [
-            role
-            for role in self.draft.roles
-            if role.is_new
-            or resources.resolve_role(self.guild, role_id=role.role_id) is not None
-        ]
-        if not self.draft.roles:
-            await self._show(interaction, "main", "⚠️ Add at least one role first.")
-            return
-        refused = [text for role in self.draft.roles if (text := self._refused(role))]
-        if refused:
-            await self._show(interaction, "main", "⚠️ " + "\n⚠️ ".join(refused)[:900])
-            return
-        ask = [
-            role
-            for role in self.draft.roles
-            if self._power(role) and role.role_id not in self._allowed
-        ]
-        if ask:
-            self._asking, self._after_asking = ask, "main"
-            await self._show(interaction, "staff")
-            return
-        if self.menu_id is None:
-            if channel is None:
-                await self._show(interaction, "channel", "⚠️ Choose a channel first.")
-                return
-            problem = _cannot_post(
-                channel, self.guild.me, picture=bool(self.draft.card_template)
-            )
-            if problem:
-                await self._show(interaction, "main", f"⚠️ {problem}")
-                return
-        made, failed = await self._make_roles(interaction)
-        if failed:
-            did = f" I did make: {', '.join(made)}." if made else ""
-            await self._show(
-                interaction,
-                "main",
-                f"⚠️ I could not make {failed} Nothing is posted.{did}"[:900],
-            )
-            return
-        count = f"{len(made)} new role{'' if len(made) == 1 else 's'}"
-        note = f"I made {count}." if made else ""
-        if self.menu_id is None:
-            await self._post(interaction, channel, note)
-        else:
-            await self._save(interaction, note)
-
-    async def _make_roles(
-        self,
-        interaction: discord.Interaction,
-    ) -> tuple[list[str], str]:
-        """Make the new roles; the draft remembers each, so a retry makes no double."""
-        from services import reaction_role_service
-
-        made: list[str] = []
-        for index, mine in enumerate(self.draft.roles):
-            if not mine.is_new:
-                continue
-            role_id, created, why = await reaction_role_service.ensure_color_role(
-                self.guild,
-                name=mine.name,
-                color=_parse_color(mine.color),
-                secondary=_parse_color(mine.secondary) if mine.secondary else None,
-                actor=interaction.user,
-            )
-            if role_id is None:
-                return made, f"**{mine.name}**: {why or 'Discord refused it.'}"
-            self.draft.roles[index] = with_id(mine, role_id)
-            if created:
-                made.append(mine.name)
-        return made, ""
-
-    def _fields(self, interaction: discord.Interaction) -> dict[str, Any]:
-        """What both saving and posting hand to the service."""
-        from services.reaction_role_service import RoleOption
-
-        draft = self.draft
-        return {
-            "guild_id": self.guild.id,
-            "title": draft.title,
-            "description": draft.description,
-            "style": draft.style,
-            "mode": draft.mode,
-            "max_roles": draft.max_roles,
-            "options": [
-                RoleOption(role_id=role.role_id, emoji=role.emoji, label=role.name)
-                for role in draft.roles
-                if role.role_id is not None
-            ],
-            "theme": draft.theme,
-            "card_template": draft.card_template,
-            "card_text": draft.card_text,
-            "show_counts": draft.show_counts,
-            "actor_id": interaction.user.id,
-        }
-
-    async def _post(
-        self,
-        interaction: discord.Interaction,
-        channel: Any,
-        note: str,
-    ) -> None:
-        from services import reaction_role_service as service
-
-        menu_id = await service.create_menu(
-            channel_id=channel.id, **self._fields(interaction)
-        )
-        menu = await service.get_menu(menu_id)
-        rows = _option_dicts(await service.get_menu_options(menu_id))
-        view = RoleMenuView(menu, rows)
-        embed, files = build_menu_message(menu or {}, rows, self.guild)
-        try:
-            message = await channel.send(embed=embed, view=view, files=files)
-        except discord.HTTPException:
-            logger.warning("role menu could not be posted", exc_info=True)
-            # Without its message the menu would stay behind as a second one.
-            await service.delete_menu(
-                menu_id=menu_id, guild_id=self.guild.id, actor_id=interaction.user.id
-            )
-            await self._show(
-                interaction, "main", f"⚠️ Discord refused the message. {note}".strip()
-            )
-            return
-        await service.set_menu_message(menu_id, message.id)
-        interaction.client.add_view(view, message_id=message.id)
-        self.menu_id = menu_id
-        self._posted_url = _message_url(self.guild.id, channel.id, message.id)
-        await self._show(
-            interaction, "posted", f"{note} Members can pick right away.".strip()
-        )
-
-    async def _save(self, interaction: discord.Interaction, note: str) -> None:
-        from services import reaction_role_service as service
-
-        if self.menu_id is None:  # pragma: no cover - guarded by _post_or_save
-            return
-        if await service.get_menu(self.menu_id) is None:
-            self.menu_id = None
-            await self._show(
-                interaction,
-                "main",
-                "⚠️ Somebody deleted this menu. You can post it as a new one.",
-            )
-            return
-        await service.update_menu(menu_id=self.menu_id, **self._fields(interaction))
-        menu = await service.get_menu(self.menu_id) or {}
-        rows = _option_dicts(await service.get_menu_options(self.menu_id))
-        view = RoleMenuView(menu, rows)
-        channel = resources.resolve_channel(
+        result = await publishing.publish(
+            interaction.client,
             self.guild,
-            channel_id=int(menu.get("channel_id") or 0),
+            interaction.user,
+            self.draft,
+            channel=self.channel,
+            menu_id=self.menu_id,
+            allowed=self._allowed,
+            saved=self._saved,
+            expected=self._expected,
         )
-        updated = False
-        if menu.get("message_id") and isinstance(channel, discord.abc.Messageable):
-            try:
-                message = await channel.fetch_message(int(menu["message_id"]))
-                embed, files = build_menu_message(menu, rows, self.guild)
-                # ``attachments=`` replaces the card (or clears it when [] —
-                # so removing a card on edit drops the old image too).
-                await message.edit(embed=embed, view=view, attachments=files)
-                interaction.client.add_view(view, message_id=message.id)
-                self._posted_url = message.jump_url
-                updated = True
-            except discord.HTTPException:
-                logger.info("posted role menu not updated", exc_info=True)
-        if updated:
-            await self._show(interaction, "posted", f"Your changes are live. {note}")
-            return
-        await self._show(
-            interaction,
-            "main",
-            "💾 Saved, but I can't reach the posted message. Press **↩ All menus**, "
-            "open this menu and choose **📤 Post it again**.",
-        )
+        if result.kind == "staff":
+            self._asking, self._after_asking = list(result.asks), "main"
+            await self._show(interaction, "staff")
+        elif result.kind in ("posted", "saved"):
+            self.menu_id, self._posted_url = result.menu_id, result.url
+            self._saved = frozenset(r.role_id for r in self.draft.roles if r.role_id)
+            self._allowed.clear()
+            self._expected = publishing.snapshot(self.draft)
+            await self._show(interaction, "posted", result.words)
+        elif result.kind == "unreached":
+            await self._show(
+                interaction,
+                "main",
+                f"💾 {result.words} Press **↩ All menus**, "
+                "open this menu and choose **📤 Post it again**.",
+            )
+        else:
+            if result.kind == "gone":
+                self.menu_id = None
+            screen = "channel" if result.kind == "channel" else "main"
+            words = result.words.replace("\n", "\n⚠️ ")
+            await self._show(interaction, screen, f"⚠️ {words}")
 
 
 # ---------------------------------------------------------------------------

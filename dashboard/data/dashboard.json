@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T16:54:58Z",
+    "generated_at": "2026-12-28T18:06:50Z",
     "build": {
-      "commit": "8381e73b9",
-      "subject": "Claim: the picture filter checks forwarded pictures",
-      "committed_at": "2026-12-28T16:54:58Z"
+      "commit": "3c5bb66aa",
+      "subject": "Merge main, lock pending saves and recheck menu choices before creating roles",
+      "committed_at": "2026-12-28T18:09:49Z"
     },
     "schema_version": 1,
     "counts": {
@@ -22,7 +22,7 @@
       "typed_settings": 144,
       "visible_subsystems": 48,
       "synonyms": 90,
-      "bot_changelog": 90
+      "bot_changelog": 91
     }
   },
   "catalogue": [
@@ -4063,6 +4063,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-28-role-menus-website.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 — Role menus on the website",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-28-role-menu-preview.md",
       "date": "2026-12-28",
       "title": "2026-12-28 — Role menus with a preview, in one message",
@@ -4501,17 +4509,27 @@
       "status": "complete",
       "run_type": "manual",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-private-delivery.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Private delivery checks",
-      "status": "final",
-      "run_type": "manual",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-28",
+      "title": "Make role menus on the website",
+      "kind": "feature",
+      "audience": "staff",
+      "where": [
+        "website"
+      ],
+      "features": [
+        "role"
+      ],
+      "summary": "The control panel has a page for menus where members pick their own roles. The menu stands next to your choices and changes while you type.",
+      "points": [
+        "Start from a ready-made menu, or empty. Use roles you have, or make new ones with a name and a colour.",
+        "Change, copy, post again or delete the menus you have, also those made in Discord.",
+        "Try it without an account in the demo server."
+      ]
+    },
     {
       "date": "2026-12-28",
       "title": "The picture filter checks forwarded pictures too",
@@ -5870,20 +5888,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-22-bloons-import",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "bug",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-22-website-live",
       "date": "2026-12-22",
@@ -8643,6 +8647,20 @@
       }
     },
     {
+      "session": "2026-12-28-role-menus-website",
+      "date": "2026-12-28",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
       "session": "2026-12-28-filters-check-forwards",
       "date": "2026-12-28",
       "model": "opus-5.6",
@@ -9258,7 +9276,7 @@
       "usages": [
         {
           "file": "disbot/control_api.py",
-          "line": 124,
+          "line": 125,
           "layer": "control_api",
           "has_default": true
         }

@@ -1,0 +1,246 @@
+"""The page with role menus: its preview is the bot's message, and a change goes to the bot."""
+
+from __future__ import annotations
+
+import base64
+import itertools
+import json
+import re
+import shutil
+import subprocess
+from pathlib import Path
+from types import SimpleNamespace
+from urllib.parse import urlencode
+
+import pytest
+
+pytest.importorskip("fastapi")
+pytest.importorskip("httpx")
+
+from tests.unit.dashboard.test_app import (  # noqa: E402, F401
+    _login_cookie,
+    _TEST_CSRF,
+    app_module,
+    client,
+    demo,
+)
+
+SCRIPT = Path(__file__).resolve().parents[3] / "dashboard" / "assets" / "role-menus.js"
+
+
+@pytest.fixture
+def bot(monkeypatch, demo):  # noqa: F811
+    import control_client
+
+    told = SimpleNamespace(
+        sent=[], asked=[], answer=(200, {"ok": True, "words": "Members can pick."})
+    )
+
+    async def get(path, params=None):
+        told.asked.append((path, params))
+        if path == "/control/servers":
+            return 200, {"ok": True, "servers": []}
+        if path == "/control/role-menus/banner":
+            return 200, {"ok": True, "png": base64.b64encode(b"picture").decode()}
+        assert path == "/control/role-menus"
+        return 200, {"ok": True, **demo["role_menus"]}
+
+    async def authority(guild_id, user_id):
+        return {"guild_found": True, "member_found": True, "is_admin": True}
+
+    async def post(path, payload, *, seconds=10.0):
+        told.sent.append((path, payload, seconds))
+        return told.answer
+
+    monkeypatch.setattr(control_client, "is_configured", lambda: True)
+    monkeypatch.setattr(control_client, "get", get)
+    monkeypatch.setattr(control_client, "get_authority", authority)
+    monkeypatch.setattr(control_client, "post", post)
+    return told
+
+
+def _post(client, fields, cookies=None):  # noqa: F811
+    return client.post(
+        "/admin/111/role-menus",
+        content=urlencode({"csrf_token": _TEST_CSRF, **fields}),
+        headers={"Content-Type": "application/x-www-form-urlencoded"},
+        cookies=_login_cookie() if cookies is None else cookies,
+        follow_redirects=False,
+    )
+
+
+def test_demo_and_real_server_have_the_page(client, bot):  # noqa: F811
+    assert 'href="/demo/role-menus"' in client.get("/demo").text
+    for page in (
+        client.get("/demo/role-menus"),
+        client.get("/admin/111/role-menus", cookies=_login_cookie()),
+    ):
+        assert page.status_code == 200
+        assert "Join the regulars" in page.text
+        assert "The current settings could not be loaded" not in page.text
+    assert client.get("/assets/role-menus.js").status_code == 200
+
+
+def test_somebody_who_types_autoroles_finds_the_page(client):  # noqa: F811
+    page = client.get("/demo").text
+    box = next(
+        b for b in re.findall(r'data-find="[^"]*"[^>]*', page) if "autoroles" in b
+    )
+    assert box
+    assert "Make a menu where members pick their own roles" in page
+
+
+def test_a_new_menu_goes_to_the_bot(client, bot):  # noqa: F811
+    draft = {"title": "Colours", "roles": [{"name": "Red"}]}
+    said = _post(
+        client, {"draft": json.dumps(draft), "allow": '["203"]', "channel_id": "102"}
+    ).json()
+    assert said["ok"] and said["message"] == "Members can pick."
+    assert said["state"]["menus"]
+    ((path, payload, seconds),) = bot.sent
+    assert path == "/control/role-menus"
+    assert seconds >= 30  # making 25 roles takes a while
+    assert payload == {
+        "guild_id": 111,
+        "user_id": 42,
+        "draft": draft,
+        "allow": ["203"],
+        "channel_id": "102",
+    }
+
+
+def test_deleting_sends_no_draft(client, bot):  # noqa: F811
+    _post(client, {"menu": "1", "do": "delete"})
+    assert bot.sent[0][1] == {
+        "guild_id": 111,
+        "user_id": 42,
+        "menu": "1",
+        "do": "delete",
+    }
+
+
+def test_a_staff_role_comes_back_as_a_question(client, bot):  # noqa: F811
+    bot.answer = (400, {"error": "say yes to the staff roles first", "staff": ["203"]})
+    said = _post(client, {"draft": "{}"}).json()
+    assert not said["ok"] and said["staff"] == ["203"]
+
+
+def test_no_answer_is_not_called_a_failure(client, bot):  # noqa: F811
+    """The menu may be posted all the same: pressing again would post a second one."""
+    bot.answer = (502, {"error": "could not reach the bot control API: timeout"})
+    said = _post(client, {"draft": "{}"}).json()
+    assert not said["ok"] and "check your menus" in said["message"]
+
+
+def test_nothing_is_sent_without_a_session_or_the_right_form(
+    client,
+    bot,  # noqa: F811
+):
+    assert _post(client, {"draft": "{}"}, cookies={}).status_code == 403
+    client.cookies.clear()
+    assert not _post(client, {"draft": "{}", "csrf_token": "wrong"}).json()["ok"]
+    client.cookies.clear()
+    assert not _post(client, {"draft": "{not json"}).json()["ok"]
+    assert bot.sent == []
+
+
+def test_the_banner_is_the_picture_of_the_bot(client, bot):  # noqa: F811
+    url = "/admin/111/role-menus/banner?card=banner&theme=neon&title=Hi&text=there"
+    assert client.get(url, follow_redirects=False).status_code == 403
+    picture = client.get(url, cookies=_login_cookie())
+    assert picture.content == b"picture"
+    assert picture.headers["content-type"] == "image/png"
+    assert bot.asked[-1][1]["title"] == "Hi"
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node")
+def test_the_preview_says_what_the_bot_posts(demo, monkeypatch):  # noqa: F811
+    """Every rule, look and count: the page and the real message have the same words."""
+    from utils.role_menu_draft import RoleMenuDraft
+    from views.roles import role_menu_view as real
+
+    state = demo["role_menus"]
+    people = {
+        int(r["id"]): SimpleNamespace(
+            id=int(r["id"]),
+            mention=f"@{r['name']}",
+        )
+        for r in state["roles"]
+    }
+    monkeypatch.setattr(
+        real.resources, "resolve_role", lambda _g, *, role_id: people.get(role_id)
+    )
+    # The bot counts people, not roles; here nobody has two of them.
+    server = SimpleNamespace(
+        members=[
+            SimpleNamespace(roles=[SimpleNamespace(id=int(r["id"]))])
+            for r in state["roles"]
+            for _ in range(r["members"])
+        ]
+    )
+    roles = [
+        {"id": "201", "name": "Regular", "emoji": "⭐", "color": "#3498db"},
+        {"id": "999", "name": "Deleted", "emoji": "", "color": "#3498db"},
+        {"id": "", "name": "Gold", "emoji": "🟡", "color": "#f1c40f"},
+    ]
+    drafts = [
+        {
+            "title": title,
+            "description": "Hello",
+            "style": style,
+            "rule": rule,
+            "theme": theme["key"],
+            "card_template": "",
+            "card_text": "",
+            "show_counts": counts,
+            "roles": roles,
+        }
+        for title, style, rule, theme, counts in itertools.product(
+            ("", "Colours"),
+            ("dropdown", "button"),
+            ("one", "any", "keep", "3"),
+            state["themes"],
+            (True, False),
+        )
+    ]
+    node = subprocess.run(  # noqa: S603 - our own script
+        [
+            shutil.which("node"),
+            "-e",
+            "const {preview}=require(process.argv[1]);let t='';"
+            "process.stdin.on('data',d=>t+=d).on('end',()=>{const [s,d]=JSON.parse(t);"
+            "console.log(JSON.stringify(d.map(x=>preview(s,x))))})",
+            str(SCRIPT),
+        ],
+        input=json.dumps([state, drafts]),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+    )
+    for sent, seen in zip(drafts, json.loads(node.stdout), strict=True):
+        draft = RoleMenuDraft.from_json(sent)
+        embed = real.build_menu_embed(draft.menu_row(), draft.option_rows(), server)
+        assert seen["title"] == embed.title
+        assert seen["words"] == embed.description
+        assert seen["color"] == f"#{embed.color.value:06x}"
+        assert seen["foot"] == embed.footer.text.split("  ·  ")[0]
+        lines = [
+            f"{line['emoji']} @{line['name']}".strip()
+            + (f" · 👥 {line['count']}" if seen["counts"] else "")
+            for line in seen["lines"]
+        ]
+        # Discord shows a role that is not made yet in bold; it has no @ there.
+        assert "\n".join(lines) == embed.fields[0].value.replace("**Gold**", "@Gold")
+        if not seen["buttons"]:
+            assert seen["closed"] == real.select_placeholder(draft.mode)
+
+
+def test_every_ready_made_menu_can_be_sent_back(demo):  # noqa: F811
+    from utils.role_menu_draft import RoleMenuDraft
+
+    state = demo["role_menus"]
+    drafts = [r["draft"] for r in state["ready"]] + [m["draft"] for m in state["menus"]]
+    assert len(drafts) >= 7
+    for sent in drafts:
+        assert RoleMenuDraft.from_json(sent).as_json() == sent

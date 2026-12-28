@@ -34,6 +34,20 @@ _MODE_LABEL = {
 }
 
 
+def can_bind(
+    guild: discord.Guild, actor: discord.Member | discord.User, role: discord.Role
+) -> bool:
+    from utils.role_feasibility import evaluate_role
+    from utils.role_menu_draft import staff_power
+
+    return (
+        isinstance(actor, discord.Member)
+        and actor.guild.id == guild.id == role.guild.id
+        and not staff_power(role)
+        and evaluate_role(role, bot_member=guild.me, actor=actor).ok
+    )
+
+
 def _can_manage(interaction: discord.Interaction) -> bool:
     # Owner OR manage_roles (admins implicitly hold manage_roles). Q-0212.
     return member_has_perms_or_owner(interaction.user, manage_roles=True)
@@ -52,6 +66,8 @@ class ReactionRolesPanel(BaseView):
     def __init__(self, ctx: commands.Context, parent: BaseView | None = None) -> None:
         super().__init__(ctx.author, timeout=300)
         self.ctx = ctx
+        self.target_id: int | None = None
+        self.target_emoji: str | None = None
         self.parent = parent
 
         if parent is not None:
@@ -133,6 +149,12 @@ class ReactionRolesPanel(BaseView):
     ) -> None:
         if not _can_manage(interaction):
             await _deny(interaction)
+            return
+        if self.target_id:
+            modal = _AddBindingModal(self)
+            modal.message_id_in.default = str(self.target_id)
+            modal.emoji_in.default = self.target_emoji
+            await interaction.response.send_modal(modal)
             return
         await interaction.response.send_message(
             "Which message should these reaction roles go on?",
@@ -734,6 +756,32 @@ class _BindEmotesView(BaseView):
     ) -> None:
         from services import reaction_role_service
 
+        if (
+            not _can_manage(interaction)
+            or interaction.guild_id != self.panel.ctx.guild.id
+        ):
+            await _deny(interaction)
+            return
+        role = resources.resolve_role(self.panel.ctx.guild, role_id=role_id)
+        if role is None or not can_bind(self.panel.ctx.guild, interaction.user, role):
+            await interaction.response.send_message(
+                "Choose a non-staff role below both your highest role and mine.",
+                ephemeral=True,
+                delete_after=15,
+            )
+            return
+        if not isinstance(interaction.channel, discord.abc.Messageable):
+            await _deny(interaction)
+            return
+        try:
+            await interaction.channel.fetch_message(self.message_id)
+        except discord.HTTPException:
+            await interaction.response.send_message(
+                "I cannot read that message here. Check the channel and message ID.",
+                ephemeral=True,
+                delete_after=15,
+            )
+            return
         emote = self._current
         await reaction_role_service.bind_emoji(
             self.panel.ctx.guild.id,
@@ -861,7 +909,7 @@ def build_reaction_role_menu() -> app_commands.ContextMenu:
 PARTIAL_ARGS_NOTE = (
     "Missing the emoji or role (or I couldn't find that role). Use "
     "`!reactroles <message_id> <emoji> <@role>`, or **➕ Add** below to pick "
-    "everything from menus."
+    "the role. I kept your message ID and any emoji you supplied."
 )
 
 
@@ -869,12 +917,15 @@ async def open_reaction_roles_panel(
     ctx: commands.Context,
     *,
     partial: bool = False,
+    message_id: int | None = None,
+    emoji: str | None = None,
 ) -> None:
     """Send the Reaction Roles panel (``!reactroles`` without full arguments).
 
     ``partial`` adds a note when some arguments were given but not all.
     """
     panel = ReactionRolesPanel(ctx)
+    panel.target_id, panel.target_emoji = message_id, emoji
     panel.message = await ctx.send(
         content=PARTIAL_ARGS_NOTE if partial else None,
         embed=await panel.build_embed(),

@@ -329,3 +329,60 @@ async def test_preview_explains_disabled_master_and_rejects_stale_change(monkeyp
     await view.change.callback(interaction)
     assert "fresh preview" in told.await_args.args[1]
     saved.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_role_request_and_revision_keep_one_message(monkeypatch):
+    from views.ai import role_menu_offer as role_offer
+
+    channel = MagicMock(spec=discord.TextChannel)
+    channel.name, channel.id = "roles", 51
+    guild = SimpleNamespace(id=12, roles=[], text_channels=[channel], features=[])
+    member = MagicMock(spec=discord.Member)
+    member.id = 42
+    message = SimpleNamespace(
+        content="Make a menu in #roles for Minecraft, Terraria and Bloons. Let people pick several.",
+        guild=guild, author=member, channel=channel,
+    )
+    monkeypatch.setattr(role_offer, "find_for", AsyncMock(return_value=[SimpleNamespace(action="role_menu")]))
+    reply = SimpleNamespace(edit=AsyncMock(), jump_url="https://discord.com/channels/12/51/52")
+    reply.edit.return_value = reply
+    async def request(names, revise, target):
+        assert asks_to_open(message.content)
+        events = []
+        use = nls._wrap_handlers_for_events({"show_menu":ai_tools._show_menu},events)["show_menu"]
+        await use({"what":"role menu","role_names":names,"revise":revise})
+        kind, wanted = nls._offer(events)
+        await offers.on_offer_requested(message=message,reply=target,kind=kind,wanted=wanted)
+
+    await request(["Minecraft", "Terraria", "Bloons"], False, reply)
+    view = reply.edit.await_args.kwargs["view"]
+    assert view.channel is channel and view.draft.rule == "any"
+    message.content = "Use buttons instead and add Roblox"
+    second = SimpleNamespace(edit=AsyncMock())
+    await request(["Roblox"], True, second)
+    revised = reply.edit.await_args.kwargs["view"]
+    assert revised is not view and view.is_finished()
+    assert [r.name for r in revised.draft.roles] == ["Minecraft","Terraria","Bloons","Roblox"]
+    assert revised.draft.style == "button" and revised.channel is channel
+    assert reply.edit.await_count == 2
+    member.id = 43
+    await request(["Roblox"], True, second)
+    assert "active draft" in second.edit.await_args.kwargs["content"]
+    assert reply.edit.await_count == 2
+    member.id = 42
+    guild.id = 13
+    await request(["Roblox"], True, second)
+    assert "active draft" in second.edit.await_args.kwargs["content"]
+    channel.send.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_emoji_request_never_becomes_buttons(monkeypatch):
+    from views.ai import role_menu_offer as role_offer
+    monkeypatch.setattr(role_offer, "find_for", AsyncMock(return_value=[SimpleNamespace(action="role_menu")]))
+    message = SimpleNamespace(guild=object(),content="Make a reaction role with emoji on message 12345")
+    reply = SimpleNamespace(edit=AsyncMock())
+    await role_offer.show(message, reply, {"value":{"roles":[]}})
+    assert "Add reaction role" in reply.edit.await_args.kwargs["content"]
+    assert "view" not in reply.edit.await_args.kwargs

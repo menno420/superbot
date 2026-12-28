@@ -43,6 +43,9 @@ _POPULAR = (
     ("ai", "ai_natural_language_enabled"),
 )
 
+#: Features with a page of their own next to their settings: the page, and its button.
+_OWN_PAGE = {"role": ("role-menus", "Make a menu where members pick their own roles")}
+
 #: These have a page of their own. Everything about them is chosen there and nowhere
 #: else on the website; ``None`` is the whole feature.
 _FILTER_PAGE: dict[str, frozenset[str] | None] = {
@@ -545,7 +548,12 @@ def features(
         found.append(
             {
                 "key": key,
-                "page": "filters" if key in _FILTER_PAGE else "",
+                "page": "filters"
+                if key in _FILTER_PAGE
+                else _OWN_PAGE.get(key, ("", ""))[0],
+                "page_label": _OWN_PAGE.get(
+                    key, ("", "Choose what is filtered, and where")
+                )[1],
                 "name": name_of(key),
                 "emoji": CARDS.get(key, {}).get("emoji")
                 or known.get(key, {}).get("emoji")

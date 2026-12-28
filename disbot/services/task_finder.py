@@ -39,6 +39,7 @@ class Entry:
     detail: str = ""  # one plain line shown under the title
     emoji: str = ""
     panel_permission: str = ""  # specific action inside a broader staff panel
+    action: str = ""
 
 
 def _task(
@@ -50,8 +51,11 @@ def _task(
     emoji: str = "",
     *,
     panel_permission: str = "",
+    action: str = "",
 ) -> Entry:
-    return Entry(title, destination, subsystem, words, detail, emoji, panel_permission)
+    return Entry(
+        title, destination, subsystem, words, detail, emoji, panel_permission, action
+    )
 
 
 #: Jobs by the words people use. One destination each; keep titles as "do this".
@@ -201,7 +205,7 @@ TASKS: tuple[Entry, ...] = (
         "Give a role when someone joins",
         "settings:welcome",
         "welcome",
-        "auto role autorole new members newcomers join role entry role automatically everyone gets",
+        "auto role autorole new members newcomers join role entry role automatically everyone gets rollen bij binnenkomst",
         "Set “Entry role”.",
         "🎟️",
     ),
@@ -217,10 +221,21 @@ TASKS: tuple[Entry, ...] = (
         "Let members pick their own roles",
         "panel:role",
         "role",
-        "self roles autorole auto role new reaction roles role menu colour color buttons dropdown make create choose",
-        "Press Self-Roles. You see the menu before it is posted.",
+        "self roles selfroles autorole auto role new role menu rolemenu colour color buttons dropdown make create choose games zelf rollen kiezen",
+        "Preview buttons or a dropdown before posting.",
         "🎭",
         panel_permission="manage_roles",
+        action="role_menu",
+    ),
+    _task(
+        "React to a message for roles",
+        "panel:role",
+        "role",
+        "reaction roles reactroles reactionroles emoji reactie rollen bericht",
+        "Link emoji on a message to roles.",
+        "💬",
+        panel_permission="manage_roles",
+        action="role_reaction",
     ),
     _task(
         "Give a role for a level or for time in the server",
@@ -783,6 +798,9 @@ def find(
     empty list means nothing fits: better said than a wrong guess.
     """
     raw = _raw_tokens(query[:200])
+    # "Menu" distinguishes self-service from creation, rewards and join roles.
+    if "role" in raw and "menu" in raw and "reaction" not in raw:
+        raw = ["rolemenu" if w == "menu" else w for w in raw]
     subject = [w for w in raw if w not in _KIND]
     about = bool(subject) and not all(w in _STOP for w in subject)
     asked = search_terms(" ".join(subject) if about else query[:200])

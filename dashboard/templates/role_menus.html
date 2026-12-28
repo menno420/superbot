@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Role menus of {{ guild.name }} — SuperBot control panel{% endblock %}
+{% set card = "rounded-xl border border-slate-800 bg-slate-900/70" %}
+{% block content %}
+{% if demo %}
+  <div class="mb-6 rounded-2xl border border-sky-700 bg-sky-950 px-4 py-3 text-sm"><strong>This is a made-up server.</strong> Try anything you like: nothing is saved, and no real server changes.</div>
+{% endif %}
+<a href="{{ '/demo' if demo else '/admin/' ~ guild.id }}" class="inline-block py-1 text-sm text-slate-300 hover:text-sky-300">← {{ guild.name }}</a>
+<h1 class="mb-1 mt-1 text-3xl font-bold">Role menus</h1>
+<p class="mb-5 text-sm text-slate-300">Members pick their own roles from a message in your server. A role for everybody who joins is with Welcome.</p>
+{% set readable = state is not none %}
+{% include "_server_state.html" %}
+{% if state %}
+<noscript><p class="mb-4 text-sm text-amber-200">This page needs JavaScript.</p></noscript>
+<div id="role-menus" data-server="{{ guild.id }}" data-csrf="{{ csrf_token }}" {% if demo %}data-demo{% endif %}>
+  <section id="mine" aria-label="Your menus" class="mb-6"></section>
+  <h2 id="doing" tabindex="-1" class="mb-3 text-2xl font-semibold"></h2>
+  <div class="grid items-start gap-5 md:grid-cols-[minmax(0,1fr)_22rem] lg:grid-cols-[minmax(0,1fr)_26rem]">
+    <div class="contents md:sticky md:top-20 md:order-2 md:block md:space-y-4">
+      <section id="preview" aria-label="Preview" class="{{ card }} p-4"></section>
+      <section id="finish" aria-label="Post" class="{{ card }} order-last p-4"></section>
+    </div>
+    <div id="steps" class="space-y-4"></div>
+  </div>
+</div>
+<script id="role-menus-data" type="application/json">{{ state|tojson }}</script>
+<script src="/assets/role-menus.js?v={{ script_version }}"></script>
+{% endif %}
+{% endblock %}

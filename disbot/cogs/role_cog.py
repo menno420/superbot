@@ -439,7 +439,12 @@ class RoleCog(commands.Cog):
     ) -> None:
         """Attach a reaction role. Usage: !reactroles <message_id> <emoji> <@role> (alone: menus)"""
         if message_id is None or emoji is None or role is None:
-            await open_reaction_roles_panel(ctx, partial=message_id is not None)
+            if message_id is not None:
+                await open_reaction_roles_panel(
+                    ctx, partial=True, message_id=message_id, emoji=emoji
+                )
+            else:
+                await open_reaction_roles_panel(ctx, partial=False)
             return
         try:
             message = await ctx.fetch_message(message_id)
@@ -450,6 +455,14 @@ class RoleCog(commands.Cog):
             await ctx.send("❌ I can't read that message.", delete_after=8)
             return
 
+        from views.roles.reaction_panel import can_bind
+
+        if not can_bind(ctx.guild, ctx.author, role):
+            await ctx.send(
+                "Choose a non-staff role below both your highest role and mine.",
+                delete_after=12,
+            )
+            return
         await reaction_role_service.bind_emoji(
             ctx.guild.id,
             message_id,

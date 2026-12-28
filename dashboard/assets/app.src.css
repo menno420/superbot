@@ -65,3 +65,30 @@ input[type="checkbox"] { width: 1.1rem; height: 1.1rem; accent-color: #16a34a; }
 #filters { scroll-margin-top: 5rem; }
 #filters h2:focus { outline: none; }
 @media (max-width: 767px) { #filters.open .list { display: none; } }
+
+/* The page with role menus. On a phone the preview stays in sight above the steps. */
+#role-menus { color-scheme: dark; scroll-margin-top: 5rem; }
+#role-menus .pick[aria-pressed="true"] { border-color: #16a34a; background: #14532d; }
+#role-menus .pick:disabled { opacity: 0.5; }
+#role-menus h2:focus { outline: none; }
+.dc { padding: 0.9rem 1rem; border-radius: 0.75rem; background: #313338; color: #dbdee1; font-family: "gg sans", "Noto Sans", ui-sans-serif, system-ui, sans-serif; font-size: 0.95rem; line-height: 1.35; }
+.dc .app { padding: 0.05rem 0.3rem; border-radius: 0.25rem; background: #5865f2; color: #fff; font-size: 0.65rem; font-weight: 600; vertical-align: middle; }
+.dc .embed { margin-top: 0.4rem; padding: 0.7rem 0.9rem; border-left: 4px solid #99aab5; border-radius: 0.25rem; background: #2b2d31; }
+.dc .embed > * + * { margin-top: 0.5rem; }
+.dc .embed .title { font-weight: 700; color: #f2f3f5; }
+.dc .embed .words { white-space: pre-wrap; font-size: 0.875rem; }
+.dc .embed code { padding: 0 0.2rem; border-radius: 0.2rem; background: #1e1f22; }
+.dc .embed .line { font-size: 0.875rem; line-height: 1.6; }
+.dc .embed .role { padding: 0 0.2rem; border-radius: 0.2rem; font-weight: 500; }
+.dc .embed .foot { font-size: 0.75rem; color: #b5bac1; }
+.dc #banner { width: 100%; border-radius: 0.25rem; }
+.dc .list-box { margin-top: 0.5rem; padding: 0.55rem 0.8rem; border-radius: 0.5rem; background: #1e1f22; font-size: 0.875rem; color: #b5bac1; }
+.dc .list-box summary { display: flex; justify-content: space-between; cursor: pointer; }
+.dc .list-box li { padding: 0.35rem 0; color: #dbdee1; }
+.dc .buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
+.dc .buttons span { padding: 0.4rem 0.9rem; border-radius: 0.5rem; background: #4e5058; color: #fff; font-size: 0.875rem; font-weight: 500; }
+.dc .buttons .who { background: #5865f2; }
+@media (min-width: 768px) { #preview { max-height: calc(100vh - 17rem); overflow-y: auto; } }
+@media (max-width: 767px) {
+  #preview { position: sticky; top: 4rem; z-index: 5; max-height: 42vh; overflow-y: auto; background: #0a1020; box-shadow: 0 6px 12px -4px #04060e; }
+}

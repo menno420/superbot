@@ -2,6 +2,24 @@
   "news": [
     {
       "date": "2026-12-28",
+      "title": "Make role menus on the website",
+      "kind": "feature",
+      "audience": "staff",
+      "where": [
+        "website"
+      ],
+      "features": [
+        "role"
+      ],
+      "summary": "The control panel has a page for menus where members pick their own roles. The menu stands next to your choices and changes while you type.",
+      "points": [
+        "Start from a ready-made menu, or empty. Use roles you have, or make new ones with a name and a colour.",
+        "Change, copy, post again or delete the menus you have, also those made in Discord.",
+        "Try it without an account in the demo server."
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "The picture filter checks forwarded pictures too",
       "kind": "fix",
       "audience": "everyone",
@@ -925,21 +943,6 @@
         "leaderboard"
       ],
       "summary": "SuperBot can now post the winners of the week every Monday: who was first in messages, fishing, the quiz and all other rankings, and who did best overall. Server admins turn it on by choosing a channel with Weekly winners under a leaderboard, and can look at an example first. Leaderboards also open with /leaderboard now, where you pick the ranking and the period from a list.",
-      "points": []
-    },
-    {
-      "date": "2026-12-23",
-      "title": "Backgrounds for quizzes and rankings",
-      "kind": "feature",
-      "audience": "everyone",
-      "where": [
-        "bot"
-      ],
-      "features": [
-        "quiz",
-        "leaderboard"
-      ],
-      "summary": "Every quiz topic now has its own background, such as northern lights for Norse mythology and balloons for Bloons TD 6. The picture shows how far you are and your score, and you get a result picture at the end. Leaderboards show a podium with profile pictures and your own row. Server admins can pick one look for the whole server, or turn pictures off, with the Style button under !leaderboard.",
       "points": []
     }
   ]

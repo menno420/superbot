@@ -3,8 +3,17 @@
 > **Status:** `living-ledger` — per-unit completion certificate; updated as the unit is assessed /
 > certified. Source + merged PRs win. System: [`../README.md`](../README.md).
 
-> **Update 2026-12-28 (Q-0291):** the role-menu builder is one message with a constant preview. Saving a change edits the posted
-> menu in place. Still open: the page on the website, and the other role pages that open extra messages.
+## 28 December verification (Q-0291)
+
+- #2773 adds the continuous preview. #2778 removes the extra launcher. In isolated Discord QA on
+  60b22cfb, the owner opened `!help`, `!roles`, `!rolemenu`, `!selfroles`, `!reactroles` and
+  `!reactionroles`. The two menu commands agreed, as did the two emoji commands. New menu updated
+  one message and offered Games first. No menu or binding existed at baseline.
+- #2775 supplies the administrator page and shared publisher. The website preview must describe
+  multi-selection exactly as Discord does. No role-menu History or Undo guarantee.
+- **Still to verify before certification.** Signed-in mobile, cross-surface edits, two-account
+  delegation and revocation, actual add/remove, recovery after restart and concurrent edits.
+  Chat revision and emoji targeting need separate evidence. See [the queue](../../../NEXT-TASKS.md).
 
 > **Unit:** `role` · **Type:** server-fn · **Family:** management
 > **State:** ◐ assessed · **Assessed:** 2026-06-28 · **Certified:** —

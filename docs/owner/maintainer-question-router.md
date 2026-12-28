@@ -7426,6 +7426,14 @@ does not show.
   anywhere in the bot with all commands."
 - **A preview, always:** "I think it's very important to always see a preview of what you are creating."
 
+**28 December follow-up (owner, in chat).** Prioritise core administration and discoverability, starting
+with roles as the reference for Q-0289. Give every supported command a clear home and cross-links.
+Navigation, direct commands, search and AI should open the same action and settings. Keep a fast
+preview, optional guidance and advanced controls. Chat prepares an editable draft. A person confirms
+before anything changes. Keep personal results and restricted details private. Continue urgent
+reliability and model retirement in parallel. See the [role record](../planning/feature-completion/units/role.md)
+for delivery evidence and gaps.
+
 **What it means here.** The builder in `disbot/views/roles/role_menu_builder.py` is the example. `check_consistency.py`
 (`edit_in_place`) guards it; its list of exceptions still holds pickers in Setup, Cleanup and the other role pages that open a
 second message. Those are work to do, not a precedent. A private menu opened from a message that everybody sees stays allowed.
