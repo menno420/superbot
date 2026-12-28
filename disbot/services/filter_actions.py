@@ -11,7 +11,6 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
-from collections import OrderedDict
 from typing import Any
 
 import discord
@@ -65,18 +64,20 @@ _told_staff = _Once(STAFF_AGAIN_SECONDS)
 
 #: Messages a filter removed or is removing → whether that worked. A new message and an
 #: edit of it are two events that can overlap, and one message is punished once.
-_removals: OrderedDict[int, asyncio.Future[bool]] = OrderedDict()
+_removals: dict[int, asyncio.Future[bool]] = {}
 _REMEMBERED = 500
 
 
 async def _remove(message: Any, *, reason: str, rule: str) -> bool | None:
     """Remove *message*; ``None`` when another event of it already did."""
-    under_way = _removals.get(message.id)
-    if under_way is not None and await asyncio.shield(under_way):
-        return None
+    # Look again after a failure: of several that waited, one tries and the rest wait.
+    while (under_way := _removals.get(message.id)) is not None:
+        if await asyncio.shield(under_way):
+            return None
     mine = _removals[message.id] = asyncio.get_running_loop().create_future()
-    while len(_removals) > _REMEMBERED:
-        _removals.popitem(last=False)
+    done = [known for known, removal in _removals.items() if removal.done()]
+    for known in done[:-_REMEMBERED]:
+        del _removals[known]
     removed = False
     try:
         removed = await moderation_service.auto_delete(
@@ -110,7 +111,8 @@ async def act(
     ``prefix`` stands in front of the reason of a warning. ``text`` is the server's own
     line for the member and ``which`` tells filters apart that share a rule. Never raises. A message that
     the bot may not remove gets no warning: warnings add up to a timeout, for something
-    that everybody can still read.
+    that everybody can still read. When a message and its edit are caught together, the
+    first one decides what happens.
     """
     if action == STAFF:
         if _told_staff(message, which or rule):

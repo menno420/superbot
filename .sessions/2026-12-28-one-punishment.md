@@ -15,6 +15,7 @@ in time. Improvement: push the claim file before the first edit, because an unpu
 
 - BUG-0044: a message that was edited while a filter removed it got two warnings and two log lines. Now one of each; details in
   the bug book. Reproduced offline, not seen live.
+- An independent review found that several waiting events all acted after a failed removal. Only one tries again now.
 - Opened after #2763, which changed the same function. No setting, no migration.
 
 ## Context delta

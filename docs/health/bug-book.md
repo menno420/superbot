@@ -35,9 +35,10 @@
   first delete is done. Both return true, with two records and two warnings. Not seen live.
 - **Cause:** new and edited messages are separate events, and `moderation_service.auto_delete` reads "already gone" as removed.
 - **Fix (root):** `filter_actions` remembers which messages it is removing or removed. A second event of the same message waits
-  for the first one and adds nothing. When the first removal fails, the second event may act.
+  for the first one and adds nothing. When a removal fails, one of the waiting events tries again. The first filter decides
+  what happens: a stricter one that catches the edit adds no warning.
 - **Not changed:** a member who deletes their own message just before the bot does still gets the log line and the warning.
-- **Stays-fixed guard:** `test_an_edit_during_the_removal_is_not_punished_again` and the two tests behind it in
+- **Stays-fixed guard:** `test_an_edit_during_the_removal_is_not_punished_again` and the four tests behind it in
   `tests/unit/services/test_filter_actions.py`.
 - **Status:** FIXED (root) 2026-12-28
 

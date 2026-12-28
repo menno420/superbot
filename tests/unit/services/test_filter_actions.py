@@ -97,6 +97,47 @@ async def test_a_failed_removal_leaves_the_next_event_free(did):
     assert did.warn.await_count == 1
 
 
+async def test_after_a_failure_only_one_of_the_waiting_events_acts(did):
+    results = iter([False, True, True, True])
+
+    async def slow(*_args, **_kwargs):
+        result = next(results)
+        await asyncio.sleep(0)
+        return result
+
+    did.auto_delete.side_effect = slow
+    message = _message()
+    done = await asyncio.gather(*(_act(message) for _ in range(4)))
+    assert done == [False, True, True, True]
+    assert did.auto_delete.await_count == 2
+    assert did.warn.await_count == 1
+
+
+async def test_a_removal_under_way_is_never_forgotten(did, monkeypatch):
+    monkeypatch.setattr(filter_actions, "_REMEMBERED", 2)
+    go_on = asyncio.Event()
+
+    async def remove(message, **_kwargs):
+        if message.id == 0:
+            await go_on.wait()
+        return True
+
+    did.auto_delete.side_effect = remove
+    slow = _message()
+    slow.id = 0
+    first = asyncio.create_task(_act(slow))
+    for number in range(1, 6):
+        other = _message()
+        other.id = number
+        assert await _act(other)
+    second = asyncio.create_task(_act(slow))
+    await asyncio.sleep(0)
+    go_on.set()
+    assert await asyncio.gather(first, second) == [True, True]
+    assert did.warn.await_count == 6
+    assert len(filter_actions._removals) <= 4
+
+
 async def test_an_error_or_a_stop_never_leaves_the_other_event_waiting(did):
     did.auto_delete.side_effect = [asyncio.CancelledError(), True]
     message = _message()
