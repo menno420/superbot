@@ -1147,7 +1147,7 @@ def format_message_delete_embed(
     if redact:
         embed.add_field(name="Content", value=_REDACTED_CONTENT, inline=False)
         return embed
-    from utils.message_text import all_text
+    from utils.message_text import all_attachments, all_text
     from utils.player_privacy import redact_player_keys
 
     content = redact_player_keys(all_text(message))
@@ -1156,8 +1156,8 @@ def format_message_delete_embed(
         value=_truncate(content) if content else "*(no text content)*",
         inline=False,
     )
-    if message.attachments:
-        names = "\n".join(redact_player_keys(a.filename) for a in message.attachments)
+    if files := all_attachments(message):
+        names = "\n".join(redact_player_keys(a.filename) for a in files)
         embed.add_field(name="Attachments", value=_truncate(names), inline=False)
     return embed
 

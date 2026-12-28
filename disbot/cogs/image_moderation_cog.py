@@ -96,8 +96,8 @@ class ImageModeration(commands.Cog):
             )
         else:
             state = (
-                "🟢 **Active** — uploaded images are scanned. Press **🔎 Test image "
-                "scanning** to confirm the bot can reach OpenAI."
+                "🟢 **Active** — uploaded and forwarded images are scanned. Press "
+                "**🔎 Test image scanning** to confirm the bot can reach OpenAI."
             )
         lines = [
             state,

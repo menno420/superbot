@@ -1,1 +1,0 @@
-- `claude/picture-filter-forwards` · **the picture filter checks forwarded pictures** — same settings and exemptions · `disbot/utils/message_text.py` `disbot/services/image_moderation_service.py` `disbot/services/server_logging.py` `disbot/cogs/image_moderation/schemas.py` · 2026-12-28 · draft PR

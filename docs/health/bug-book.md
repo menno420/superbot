@@ -32,8 +32,10 @@
   (also "links to this server"), capitals, `!cleanuphistory` (words, keyword, links) and the scan window in `!cleanup` use it.
   A forwarded `!word add` is text, not a command, so it has no exemption. The staff log of deleted messages shows forwarded words
   too; it said "no text content".
-- **Not changed:** repeated messages, spam, mentions, swear jar and XP do not look inside a forward. Pictures and embeds in a
+- **Not changed:** repeated messages, spam, mentions, swear jar and XP do not look inside a forward. Embeds in a
   forward are not checked; the word filters do not read embeds in a normal message either.
+- **Pictures:** the owner said yes the same day. The picture filter checks pictures in a forward too, with the same settings and
+  exemptions. Guard: the forward tests in `tests/unit/cogs/test_image_moderation_listener.py`.
 - **Stays-fixed guard:** `tests/unit/cogs/test_filters_forwarded.py`.
 - **Status:** FIXED (root) 2026-12-28
 
