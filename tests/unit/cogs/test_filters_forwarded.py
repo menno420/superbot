@@ -30,6 +30,7 @@ from services import (
 from services.automod_config import AutomodPolicy
 from services.history_cleanup import build_history_cleanup_plan
 from services.word_lists import WordList
+from utils import player_privacy
 
 GUILD = 77
 
@@ -294,9 +295,13 @@ async def test_a_real_forward_goes_through_the_cleanup_stage(server, monkeypatch
         assert (result.deleted, result.short_circuit) == (gone, gone)
 
 
-def test_staff_can_read_in_the_log_what_was_forwarded():
+def test_staff_can_read_in_the_log_what_was_forwarded(monkeypatch):
     message = _from_discord("the ending")
     shown = {f.name: f.value for f in server_logging.format_message_delete_embed(message).fields}
     assert shown["Content"] == "the ending"
     hidden = server_logging.format_message_delete_embed(message, redact=True)
     assert "the ending" not in str(hidden.to_dict())
+    # A personal game key is hidden in a forward as in a typed message.
+    monkeypatch.setattr(player_privacy, "redact_player_keys", lambda text: f"<{text}>")
+    log = server_logging.format_message_delete_embed(message)
+    assert "<the ending>" in [f.value for f in log.fields]
