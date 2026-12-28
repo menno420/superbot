@@ -48,6 +48,10 @@
     <span class="min-w-0 flex-1"><span class="block font-semibold"># Channels</span><span class="block text-sm text-slate-300">Choose what works in each channel: mining in the mine, talking in the chat.</span></span>
     <span class="text-slate-400" aria-hidden="true">›</span>
   </a>
+  <a href="{{ '/demo' if demo else '/admin/' ~ guild.id }}/role-menus" class="mb-3 flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-4 py-3.5 hover:border-sky-600">
+    <span class="min-w-0 flex-1"><span class="block font-semibold">🎭 Role menus</span><span class="block text-sm text-slate-300">Members pick their own roles: name colours, games, notifications. Also called autoroles or self roles.</span></span>
+    <span class="text-slate-400" aria-hidden="true">›</span>
+  </a>
   <a href="{{ '/demo' if demo else '/admin/' ~ guild.id }}/history" class="mb-6 flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-4 py-3.5 hover:border-sky-600">
     <span class="min-w-0 flex-1"><span class="block font-semibold">🕘 History</span><span class="block text-sm text-slate-300">See who changed what, and put a change back.</span></span>
     <span class="text-slate-400" aria-hidden="true">›</span>
@@ -137,7 +141,7 @@
         {% if f.fix and f.fix.id %}<a href="#{{ f.fix.id }}" class="mb-3 rounded-lg border border-amber-700 px-4 py-2 font-medium text-amber-200 hover:bg-amber-950">Fix it</a>
         {% elif f.fix %}<button type="submit" form="{{ f.switch_id }}" name="enabled" value="enabled" class="mb-3 rounded-lg border border-amber-700 px-4 py-2 font-medium text-amber-200 hover:bg-amber-950">Fix it</button>{% endif %}
       </div>
-      {% if f.page %}<a href="{{ '/demo' if demo else '/admin/' ~ guild.id }}/{{ f.page }}" class="mb-3 ml-9 inline-block rounded-lg border border-slate-700 px-4 py-2 text-sm font-medium hover:border-sky-600">Choose what is filtered, and where</a>{% endif %}
+      {% if f.page %}<a href="{{ '/demo' if demo else '/admin/' ~ guild.id }}/{{ f.page }}" class="mb-3 ml-9 inline-block rounded-lg border border-slate-700 px-4 py-2 text-sm font-medium hover:border-sky-600">{{ f.page_label }}</a>{% endif %}
       <p class="said-switch pl-9 pr-4 text-sm" role="status"></p>
     </div>
   {% endfor %}

@@ -86,8 +86,8 @@
   /* A trial works, but something about it is not proven yet. */
   const trialBadge = (f) => (f.stage === "trial" ? ' <span class="sb-badge sb-badge-warn">Trial</span>' : "");
   const trialPanel = (f) => (f.stage === "trial" ? `<div class="sb-panel"><h2>This is a trial</h2><p>It works, but it is not proven yet. ${esc(f.why_trial || "")}</p></div>` : "");
-  /* The filters have a page of their own in the control panel. */
-  const demoOf = (f) => (["automod", "image_moderation"].includes(f.key) ? "/demo/filters" : "/demo");
+  /* These have a page of their own in the control panel. */
+  const demoOf = (f) => ({ automod: "/demo/filters", image_moderation: "/demo/filters", role: "/demo/role-menus" }[f.key] || "/demo");
   /* The areas before the sections of December 2026; old links still work. */
   const OLD_AREAS = { moderation: "server", admin: "server", management: "server", economy: "members", community: "members", progression: "members", utility: "members" };
 

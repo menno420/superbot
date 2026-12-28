@@ -16,6 +16,7 @@ Deploy: a second Railway service — see ``dashboard/README.md``.
 from __future__ import annotations
 
 import asyncio
+import base64
 import hmac
 import json
 import os
@@ -41,6 +42,7 @@ DEMO_FILE = BASE_DIR / "data" / "demo.json"
 CSS_FILE = BASE_DIR / "assets" / "app.css"
 CHANNELS_JS = BASE_DIR / "assets" / "channels.js"
 FILTERS_JS = BASE_DIR / "assets" / "filters.js"
+ROLE_MENUS_JS = BASE_DIR / "assets" / "role-menus.js"
 HISTORY_JS = BASE_DIR / "assets" / "history.js"
 
 # The dashboard runs both as a package (`dashboard.app`, local) and as a top-level
@@ -1391,6 +1393,186 @@ async def post_filters(request: Request, guild_id: str):
             "before": body.get("before"),
             "before_values": body.get("before_values"),
             "filters": refreshed,
+        },
+    )
+
+
+# ---------------------------------------------------------------------------
+# Role menus
+# ---------------------------------------------------------------------------
+
+#: Making 25 roles in Discord and posting the menu takes longer than a setting.
+_ROLE_MENU_SECONDS = 60.0
+
+
+@app.get("/assets/role-menus.js")
+def role_menus_script() -> FileResponse:
+    """The script of the page with role menus."""
+    return FileResponse(
+        ROLE_MENUS_JS,
+        media_type="text/javascript",
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
+
+
+def _role_menus_page(
+    request: Request,
+    *,
+    guild: dict[str, Any],
+    authority: dict[str, Any] | None,
+    state: dict[str, Any] | None,
+    **extra: Any,
+) -> Response:
+    """The role menus, the same for a real server and for the demo one."""
+    return templates.TemplateResponse(
+        request,
+        "role_menus.html",
+        {
+            "data": load_data(),
+            "page": "admin",
+            "guild": guild,
+            "authority": authority,
+            "state": state,
+            "script_version": int(ROLE_MENUS_JS.stat().st_mtime),
+            **extra,
+        },
+    )
+
+
+@app.get("/demo/role-menus", response_class=HTMLResponse)
+def demo_role_menus(request: Request):
+    """The role menus of the made-up server; the page keeps changes to itself."""
+    demo = json.loads(DEMO_FILE.read_text(encoding="utf-8"))
+    return _role_menus_page(
+        request,
+        guild=demo["guild"],
+        authority={"guild_found": True, "member_found": True, "is_admin": True},
+        state=demo["role_menus"],
+        control_configured=True,
+        csrf_token="",
+        demo=True,
+        page="demo",
+    )
+
+
+async def _fetch_role_menus(guild_id: int, user_id: int) -> dict[str, Any] | None:
+    """The menus of a server and what one is made of, or ``None`` without an answer."""
+    status, body = await control_client.get(
+        "/control/role-menus",
+        {"guild_id": guild_id, "user_id": user_id},
+    )
+    return body if status == 200 and body.get("ok") else None
+
+
+@app.get("/admin/{guild_id}/role-menus", response_class=HTMLResponse)
+async def admin_role_menus(request: Request, guild_id: str):
+    """Menus where the members of one server pick their own roles."""
+    session = websession.read(request)
+    user = session.get("user")
+    guild = await _find_guild(session, guild_id) if user else None
+    if user is None or guild is None:
+        return RedirectResponse("/admin", status_code=302)
+    authority = state = None
+    if control_client.is_configured():
+        authority = await control_client.get_authority(int(guild_id), int(user["id"]))
+        if authority and authority.get("is_admin"):
+            state = await _fetch_role_menus(int(guild_id), int(user["id"]))
+    resp = _role_menus_page(
+        request,
+        guild=guild,
+        authority=authority,
+        state=state,
+        control_configured=control_client.is_configured(),
+        csrf_token=_ensure_csrf(session),
+    )
+    websession.write(resp, session)
+    return resp
+
+
+@app.get("/admin/{guild_id}/role-menus/banner")
+async def role_menus_banner(
+    request: Request,
+    guild_id: str,
+    card: str = "",
+    theme: str = "",
+    title: str = "",
+    text: str = "",
+) -> Response:
+    """The picture above a menu, drawn by the bot, for the preview."""
+    session = websession.read(request)
+    user_id = _actor_id(request)
+    if user_id is None or await _find_guild(session, guild_id) is None:
+        return Response(status_code=403)
+    status, body = await control_client.get(
+        "/control/role-menus/banner",
+        {
+            "guild_id": int(guild_id),
+            "user_id": user_id,
+            "card": card[:40],
+            "theme": theme[:40],
+            "title": title[:100],
+            "text": text[:80],
+        },
+    )
+    if status != 200 or not body.get("png"):
+        return Response(status_code=404)
+    return Response(
+        base64.b64decode(body["png"]),
+        media_type="image/png",
+        headers={"Cache-Control": "private, max-age=600"},
+    )
+
+
+@app.post("/admin/{guild_id}/role-menus")
+async def post_role_menus(request: Request, guild_id: str):
+    """Post, change, post again or delete one role menu.
+
+    Always answers with JSON: this page needs its script. ``staff`` holds the roles
+    that need an extra yes, and ``state`` is how the bot sees the server after it.
+    """
+    session = websession.read(request)
+    user_id = _actor_id(request)
+    if user_id is None or await _find_guild(session, guild_id) is None:
+        return JSONResponse(
+            {"ok": False, "message": "You are signed out. Sign in again."},
+            status_code=403,
+        )
+    form = await _form(request)
+    refused = _edit_refused(request, session, form.get("csrf_token"))
+    if refused is not None:
+        return JSONResponse({"ok": False, "message": refused["message"]})
+    payload: dict[str, Any] = {"guild_id": int(guild_id), "user_id": user_id}
+    payload.update({k: form[k] for k in ("menu", "do", "channel_id") if form.get(k)})
+    try:
+        if not form.get("do"):
+            payload["draft"] = json.loads(form.get("draft") or "")
+            payload["allow"] = json.loads(form.get("allow") or "[]")
+    except ValueError:
+        return JSONResponse(
+            {"ok": False, "message": "Not saved: reload the page and try again."},
+        )
+    status, body = await control_client.post(
+        "/control/role-menus", payload, seconds=_ROLE_MENU_SECONDS
+    )
+    ok = status == 200 and bool(body.get("ok"))
+    state = await _fetch_role_menus(int(guild_id), user_id)
+    if ok:
+        message = str(body.get("words") or "Saved.")
+        if state is None:
+            message += " The latest menus could not be loaded. Reload the page."
+    elif status >= 500:
+        message = "Not confirmed. Reload and check your menus before trying again."
+    else:
+        message = _plain_error(status, str(body.get("error") or ""))
+    return JSONResponse(
+        {
+            "ok": ok,
+            "message": message,
+            "url": body.get("url") or "",
+            "menu": body.get("menu") or "",
+            "reached": body.get("reached", True),
+            "staff": body.get("staff") or [],
+            "state": state,
         },
     )
 

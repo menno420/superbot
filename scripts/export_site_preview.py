@@ -385,6 +385,19 @@ _DEMO_PLACES: tuple[tuple[str | None, tuple[tuple[int, str, str], ...]], ...] = 
 )
 _DEMO_CATEGORY_ID = 300
 _DEMO_ROLES = ("Member", "Regular", "Moderator", "Admin")
+_DEMO_MENU = {
+    "menu_id": 1,
+    "guild_id": GUILD_ID,
+    "channel_id": 102,
+    "message_id": 1,
+    "title": "⭐ Join the regulars",
+    "description": "Here often? Pick this role and we call you for **game night**.",
+    "style": "button",
+    "mode": "normal",
+    "max_roles": 0,
+    "theme": "pastel",
+    "show_counts": True,
+}
 
 
 def _demo_changes() -> list[dict[str, Any]]:
@@ -481,6 +494,34 @@ def _demo_changes() -> list[dict[str, Any]]:
     ]
 
 
+@contextlib.contextmanager
+def _demo_role_menus() -> Any:
+    """The menu of the demo server, with channels and roles that are not Discord's own."""
+    from services import reaction_role_service
+    from views.roles import role_menu_publish
+
+    with (
+        patch.object(
+            reaction_role_service, "list_menus", AsyncMock(return_value=[_DEMO_MENU])
+        ),
+        patch.object(
+            reaction_role_service,
+            "get_menu_options",
+            AsyncMock(
+                return_value=[reaction_role_service.RoleOption(201, "⭐", "Regular")]
+            ),
+        ),
+        # The made-up channels and roles are not Discord's own objects.
+        patch.object(
+            role_menu_publish,
+            "as_messageable",
+            lambda c: c if c.type == "text" else None,
+        ),
+        patch.object(role_menu_publish, "refused", lambda *_a: None),
+    ):
+        yield
+
+
 async def build_demo() -> dict[str, Any]:
     """The demo server's answers, shaped by the real control API."""
     _use_bot()
@@ -531,7 +572,7 @@ async def build_demo() -> dict[str, Any]:
         guild_permissions=SimpleNamespace(administrator=True),
     )
     allowed = SimpleNamespace(
-        view_channel=True, send_messages=True, manage_messages=True
+        view_channel=True, send_messages=True, manage_messages=True, embed_links=True
     )
     by_category = [
         (
@@ -549,8 +590,25 @@ async def build_demo() -> dict[str, Any]:
         for name, channels in _DEMO_PLACES
     ]
     roles = [
-        SimpleNamespace(id=200 + n, name=name, managed=False, is_default=lambda: False)
-        for n, name in enumerate(_DEMO_ROLES)
+        SimpleNamespace(
+            id=200 + n,
+            name=name,
+            managed=False,
+            is_default=lambda: False,
+            color=SimpleNamespace(value=color),
+            members=[None] * members,
+            permissions=SimpleNamespace(
+                ban_members=name == "Moderator", administrator=name == "Admin"
+            ),
+        )
+        for n, (name, color, members) in enumerate(
+            zip(
+                _DEMO_ROLES,
+                (0, 0x3498DB, 0x2ECC71, 0xE74C3C),
+                (128, 41, 3, 2),
+                strict=True,
+            )
+        )
     ]
     guild = SimpleNamespace(
         id=GUILD_ID,
@@ -568,6 +626,8 @@ async def build_demo() -> dict[str, Any]:
         ),
         get_member=lambda wanted: SimpleNamespace(display_name=NAMES[wanted]),
         roles=roles,
+        get_role=lambda wanted: next((r for r in roles if r.id == wanted), None),
+        features=[],
         # Demo channels explicitly grant the synthetic bot permission to post.
         me=SimpleNamespace(id=900, guild_permissions=allowed),
     )
@@ -644,6 +704,7 @@ async def build_demo() -> dict[str, Any]:
             db_package, "get_wordfilter_strict", AsyncMock(return_value=False)
         ),
         patch.object(server_logging, "is_enabled", AsyncMock(return_value=False)),
+        _demo_role_menus(),
         patch.object(control_api, "_authed_read_context", context),
         patch.object(control_api, "is_authorized", lambda *_a: True),
     ):
@@ -658,6 +719,7 @@ async def build_demo() -> dict[str, Any]:
         filters = await answer(control_api._filters_get_handler)
         catalogue = await answer(control_api._help_catalogue_handler)
         history = await answer(control_api._history_get_handler)
+        role_menus = await answer(control_api._role_menus_get_handler)
     guild_config._reset_for_tests()
     ai_natural_language_policy.invalidate(GUILD_ID)
     places.pop("ok")
@@ -665,6 +727,8 @@ async def build_demo() -> dict[str, Any]:
     # The demo is a public page; its source does not need a list of slurs.
     filters["ready"] = [one for one in filters["ready"] if one["key"] != "slurs"]
     history.pop("ok")
+    role_menus.pop("ok")
+    role_menus["menus"][0]["url"] = ""  # there is no such message
     return {
         "guild": {"id": "demo", "name": SERVER, "owner": True},
         "settings": settings["subsystems"],
@@ -673,6 +737,7 @@ async def build_demo() -> dict[str, Any]:
         "places": places,
         "filters": filters,
         "history": history,
+        "role_menus": role_menus,
         "routing": {
             k: routing[k]
             for k in (

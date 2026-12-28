@@ -55,6 +55,7 @@ map), so it is intentionally absent until that overlay lands.
 from __future__ import annotations
 
 import asyncio
+import base64
 import hmac
 import json
 import logging
@@ -363,6 +364,7 @@ def _what_changed(path: str, body: dict[str, Any]) -> str:
     return {
         "/control/filters/words": "the list of blocked words",
         "/control/filters/list": "a list of words to filter",
+        "/control/role-menus": "a menu where members pick their own roles",
         "/control/routing": "where commands work",
     }.get(path, "the Help menu" if "/help/" in path else "a setting")
 
@@ -1614,6 +1616,294 @@ async def _routing_places_handler(request: web.Request) -> web.Response:
 
 
 # ---------------------------------------------------------------------------
+# Role menus
+# ---------------------------------------------------------------------------
+
+
+async def _role_menus_state(guild: Any, member: Any) -> dict[str, Any]:
+    """What the page with role menus shows: the menus, and what one is made of."""
+    from core.runtime.guild_resources import resolve_channel, resolve_role
+    from services import reaction_role_service as service
+    from utils import role_menu_presentation as looks
+    from utils import role_packs
+    from utils.role_menu_draft import (
+        MENU_RULES,
+        DraftRole,
+        RoleMenuDraft,
+        draft_of,
+        staff_power,
+        with_id,
+    )
+    from views.roles import role_menu_publish as publishing
+    from views.roles._helpers import _COLOR_OPTIONS
+
+    def draft_json(draft: RoleMenuDraft) -> dict[str, Any]:
+        # A role shows under the name and colour it has now.
+        shown = []
+        for mine in draft.roles:
+            role = resolve_role(guild, role_id=mine.role_id) if mine.role_id else None
+            shown.append(with_id(mine, role.id, role.name) if role else mine)
+        draft.roles = shown
+        return draft.as_json()
+
+    menus = []
+    for menu in await service.list_menus(guild.id):
+        options = await service.get_menu_options(int(menu["menu_id"]))
+        channel = resolve_channel(guild, channel_id=int(menu["channel_id"]), kind="any")
+        posted = bool(menu.get("message_id")) and channel is not None
+        menus.append(
+            {
+                "id": str(menu["menu_id"]),
+                "channel": channel.name if channel is not None else "",
+                "url": (
+                    publishing.message_url(
+                        guild.id, int(menu["channel_id"]), int(menu["message_id"])
+                    )
+                    if posted
+                    else ""
+                ),
+                "draft": draft_json(RoleMenuDraft.from_menu(menu, options)),
+            }
+        )
+    roles = []
+    for role in reversed(guild.roles):
+        if role.is_default() or role.managed:
+            continue
+        mine = DraftRole(role.name, role.id)
+        roles.append(
+            {
+                "id": str(role.id),
+                "name": role.name,
+                "color": _role_colour(role),
+                "power": staff_power(role) or "",
+                "refused": _plain(publishing.refused(guild, member, mine) or ""),
+                "members": len(role.members),
+            }
+        )
+    channels = []
+    for category, inside in guild.by_category():
+        for channel in inside:
+            if publishing.as_messageable(channel) is None:
+                continue
+            channels.append(
+                {
+                    "id": str(channel.id),
+                    "name": channel.name,
+                    "category": category.name if category else "",
+                    "posts": not publishing.cannot_post(
+                        channel, guild.me, picture=False
+                    ),
+                }
+            )
+    gradients = []
+    if service.supports_role_gradients(guild):
+        gradients.append(
+            {
+                "label": "🌈 Two colours",
+                "roles": [
+                    {
+                        "name": p.name,
+                        "emoji": "",
+                        "color": f"#{p.primary:06x}",
+                        "secondary": f"#{p.secondary:06x}",
+                    }
+                    for p in looks.gradient_presets()
+                ],
+            }
+        )
+    return {
+        "menus": menus,
+        "roles": roles,
+        "channels": channels,
+        "ready": [
+            {
+                "key": recipe.key,
+                "label": recipe.label,
+                "about": recipe.about,
+                "draft": draft_json(draft_of(recipe)),
+            }
+            for recipe in looks.templates()
+        ],
+        "groups": [
+            {
+                "label": "🎨 Colours",
+                "roles": [
+                    {"name": name, "emoji": "", "color": value}
+                    for name, value in _COLOR_OPTIONS
+                ],
+            },
+            *gradients,
+            *(
+                {
+                    "label": pack.label,
+                    "roles": [
+                        {"name": r.name, "emoji": r.emoji or "", "color": r.color}
+                        for r in pack.roles
+                    ],
+                }
+                for pack in role_packs.member_packs()
+            ),
+        ],
+        "rules": [
+            {"key": key, "label": label, "about": about}
+            for key, label, about in MENU_RULES
+        ],
+        "themes": [
+            {
+                "key": t.key,
+                "label": t.label,
+                "color": f"#{t.color.value:06x}",
+                "footer": t.footer or "",
+            }
+            for t in looks.themes()
+        ],
+        "banners": [{"key": c.key, "label": c.label} for c in looks.card_templates()],
+    }
+
+
+def _role_colour(role: Any) -> str:
+    """The colour of a role's name; a role without one is grey in Discord."""
+    value = int(getattr(getattr(role, "color", None), "value", 0) or 0)
+    return f"#{value:06x}" if value else "#99aab5"
+
+
+def _plain(text: str) -> str:
+    """*text* without Discord's bold signs: a web page would print them."""
+    return text.replace("**", "")
+
+
+async def _role_menus_get_handler(request: web.Request) -> web.Response:
+    """``GET /control/role-menus?guild_id=&user_id=`` → the page with role menus."""
+    try:
+        guild, member = await _authed_read_context(request)
+        if not _is_admin(member):
+            raise _ControlError(403, "reading the role menus requires administrator")
+    except _ControlError as err:
+        return _json_response({"error": err.message}, status=err.status)
+    try:
+        return _json_response({"ok": True, **await _role_menus_state(guild, member)})
+    except Exception as exc:  # noqa: BLE001
+        return _seam_error_or_500(exc, "role_menus_read")
+
+
+async def _role_menus_banner_handler(request: web.Request) -> web.Response:
+    """``GET /control/role-menus/banner`` → the picture above a menu, before posting.
+
+    Query: ``guild_id``, ``user_id``, ``card``, ``theme``, ``title`` and ``text``.
+    Drawn by the code that draws the posted one. Answers with ``png`` as base64.
+    """
+    from views.roles.role_menu_view import render_menu_card
+
+    try:
+        _guild, member = await _authed_read_context(request)
+        if not _is_admin(member):
+            raise _ControlError(403, "drawing a banner requires administrator")
+    except _ControlError as err:
+        return _json_response({"error": err.message}, status=err.status)
+    menu = {
+        "card_template": request.query.get("card"),
+        "theme": request.query.get("theme"),
+        "title": request.query.get("title", "")[:100],
+        "card_text": request.query.get("text", "")[:80],
+    }
+    try:
+        png = await asyncio.to_thread(render_menu_card, menu)
+    except Exception as exc:  # noqa: BLE001
+        return _seam_error_or_500(exc, "role_menus_banner")
+    if png is None:
+        return _json_response({"error": "there is no such banner"}, status=404)
+    return _json_response({"ok": True, "png": base64.b64encode(png).decode()})
+
+
+async def _role_menus_save_handler(request: web.Request) -> web.Response:
+    """``POST /control/role-menus`` → ``role_menu_publish``.
+
+    Body: ``{guild_id, user_id}`` with ``draft`` and ``channel_id`` for a new menu, or
+    ``menu`` as its number with a ``draft`` to change it, or with ``do`` as ``delete``
+    or ``again`` (post it again). ``allow`` holds the ids of staff roles somebody said
+    yes to; without that yes the answer has ``staff`` and nothing is made or posted.
+    """
+    from core.runtime.guild_resources import resolve_channel
+    from services import reaction_role_service as service
+    from utils.role_menu_draft import DraftError, RoleMenuDraft
+    from views.roles import role_menu_publish as publishing
+
+    try:
+        guild, member, body = await _authed_write_context(request)
+        if not _is_admin(member):
+            raise _ControlError(403, "changing role menus requires administrator")
+        number, menu = str(body.get("menu") or ""), None
+        if number:
+            if not (number.isascii() and number.isdigit() and len(number) < 19):
+                raise _ControlError(400, "that menu is no longer there")
+            menu = await service.get_menu(int(number))
+            if menu is None or int(menu["guild_id"]) != guild.id:
+                raise _ControlError(400, "that menu is no longer there")
+        do = body.get("do")
+        if do not in (None, "delete", "again") or (do and menu is None):
+            raise _ControlError(400, "that is not possible with a role menu")
+        channel_id = str(body.get("channel_id") or "0")
+        allow = body.get("allow") or []
+        if not isinstance(allow, list) or not channel_id.isdigit():
+            raise _ControlError(400, "reload the page and try again")
+        channel = resolve_channel(guild, channel_id=int(channel_id), kind="any")
+        allowed = {int(a) for a in map(str, allow) if a.isascii() and a.isdigit()}
+        draft = None if do else RoleMenuDraft.from_json(body.get("draft"))
+    except DraftError as wrong:
+        return _json_response({"error": str(wrong)}, status=400)
+    except _ControlError as err:
+        return _json_response({"error": err.message}, status=err.status)
+    bot = request.app["bot"]
+    try:
+        if menu is not None and do == "delete":
+            await publishing.delete(guild, member, menu)
+            return _json_response({"ok": True, "words": "Deleted. The roles stay."})
+        options = await service.get_menu_options(int(menu["menu_id"])) if menu else []
+        if menu is not None and do == "again":
+            result = await publishing.post_again(bot, guild, menu, options)
+        else:
+            # A role that was in the menu already was chosen before.
+            saved = {int(option.role_id) for option in options}
+            result = await publishing.publish(
+                bot,
+                guild,
+                member,
+                draft or RoleMenuDraft(),
+                channel=publishing.as_messageable(channel),
+                menu_id=int(menu["menu_id"]) if menu else None,
+                allowed=allowed | saved,
+                saved=saved,
+            )
+    except Exception as exc:  # noqa: BLE001 - mapped by _seam_error_or_500
+        return _seam_error_or_500(exc, "role_menus_save")
+    words = _named_places(guild, _plain(result.words))
+    if not result.done:
+        return _json_response(
+            {
+                "error": words or "say yes to the staff roles first",
+                "staff": [str(role.role_id) for role in result.asks],
+            },
+            status=400,
+        )
+    return _json_response(
+        {
+            "ok": True,
+            "words": words,
+            "url": result.url,
+            "menu": str(result.menu_id),
+            "reached": result.kind != "unreached",
+        }
+    )
+
+
+def _named_places(guild: Any, text: str) -> str:
+    """*text* with the names of channels instead of Discord's codes."""
+    from services.change_history import named
+
+    return named(guild, text)
+
+
+# ---------------------------------------------------------------------------
 # Registration
 # ---------------------------------------------------------------------------
 
@@ -1639,6 +1929,8 @@ def register_control_routes(app: web.Application, bot: Any) -> bool:
     app.router.add_get("/control/routing/places", _routing_places_handler)
     app.router.add_get("/control/filters", _filters_get_handler)
     app.router.add_get("/control/history", _history_get_handler)
+    app.router.add_get("/control/role-menus", _role_menus_get_handler)
+    app.router.add_get("/control/role-menus/banner", _role_menus_banner_handler)
     # Manifest spine PR3 — the typed command/panel manifests (global, token-only).
     app.router.add_get("/control/manifest", _manifest_handler)
 
@@ -1657,6 +1949,7 @@ def register_control_routes(app: web.Application, bot: Any) -> bool:
     _post("/control/filters/words", _filters_words_handler)
     _post("/control/filters/list", _filters_list_handler)
     _post("/control/ai/place", _ai_place_handler)
+    _post("/control/role-menus", _role_menus_save_handler)
     _post("/control/history/undo", _history_undo_handler)
     logger.info(
         "control_api: enabled — ping, authority, manifest + reads "

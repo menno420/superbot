@@ -49,6 +49,17 @@ After a change run `scripts/export_dashboard_data.py`.
 
 ---
 
+## 2026-12-28 — Make role menus on the website (feature)
+
+> For staff · website · role
+
+The control panel has a page for menus where members pick their own roles. The menu stands next to your choices and changes while
+you type.
+
+- Start from a ready-made menu, or empty. Use roles you have, or make new ones with a name and a colour.
+- Change, copy, post again or delete the menus you have, also those made in Discord.
+- Try it without an account in the demo server.
+
 ## 2026-12-28 — See your role menu while you make it (improvement)
 
 > For staff · bot · role

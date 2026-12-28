@@ -1670,3 +1670,151 @@ async def test_a_change_through_the_website_is_remembered_as_that():
 
     await control_api._told("/control/settings", handler)({})
     assert seen == ["website"] and change_history.source.get() == "discord"
+
+
+# ---------------------------------------------------------------------------
+# Role menus
+# ---------------------------------------------------------------------------
+
+_MENU_DRAFT = {
+    "title": "Colours",
+    "description": "",
+    "style": "dropdown",
+    "rule": "one",
+    "theme": "default",
+    "roles": [{"id": "", "name": "Red", "color": "#ff0000"}],
+}
+
+
+@pytest.fixture
+def role_menus(monkeypatch):
+    """Menu 7 of guild 1 and menu 8 of another one; what is posted is remembered."""
+    from services import reaction_role_service as service
+    from views.roles import role_menu_publish as publishing
+
+    menus = {
+        7: {"menu_id": 7, "guild_id": 1, "title": "Mine"},
+        8: {"menu_id": 8, "guild_id": 2, "title": "Of others"},
+    }
+    fakes = SimpleNamespace(
+        publish=AsyncMock(
+            return_value=publishing.Published(
+                "posted", "**Done**", url="https://x", menu_id=9
+            )
+        ),
+        post_again=AsyncMock(return_value=publishing.Published("posted", menu_id=7)),
+        delete=AsyncMock(),
+    )
+    for name, fake in vars(fakes).items():
+        monkeypatch.setattr(publishing, name, fake)
+    monkeypatch.setattr(service, "get_menu", AsyncMock(side_effect=menus.get))
+    monkeypatch.setattr(
+        service,
+        "get_menu_options",
+        AsyncMock(return_value=[service.RoleOption(55, None, "Old")]),
+    )
+    return fakes
+
+
+async def _role_menu_post(monkeypatch, *, admin=True, **body):
+    monkeypatch.setenv("CONTROL_API_TOKEN", TOKEN)
+    control_api._reset_rate_limiter_for_tests()
+    member = _member(42, administrator=admin)
+    guild = _guild(1, 999, members={42: member})
+    guild.get_channel = lambda _cid: None
+    guild.get_channel_or_thread = lambda _cid: None
+    response = await control_api._role_menus_save_handler(
+        _write_request(guild, {"guild_id": 1, "user_id": 42, **body})
+    )
+    return response.status, json.loads(response.text)
+
+
+def _write_request(guild, body):
+    request = _request(
+        headers={"Authorization": f"Bearer {TOKEN}"},
+        bot=_bot(guilds={guild.id: guild}),
+        body=body,
+    )
+    request.__setitem__ = MagicMock()
+    return request
+
+
+async def test_a_role_menu_is_posted_with_the_checks_of_discord(
+    monkeypatch, role_menus
+):
+    status, said = await _role_menu_post(
+        monkeypatch, draft=_MENU_DRAFT, allow=["12", "x"], channel_id="3"
+    )
+    assert status == 200 and said["words"] == "Done" and said["menu"] == "9"
+    (_bot_, _guild_, _actor, draft), options = role_menus.publish.call_args
+    assert [r.name for r in draft.roles] == ["Red"] and draft.mode == "unique"
+    assert options["allowed"] == {12} and options["saved"] == set()
+    assert options["menu_id"] is None
+
+
+async def test_changing_a_role_menu_keeps_what_was_chosen_before(
+    monkeypatch, role_menus
+):
+    await _role_menu_post(monkeypatch, draft=_MENU_DRAFT, menu="7")
+    options = role_menus.publish.call_args.kwargs
+    assert options["menu_id"] == 7
+    assert options["saved"] == {55} and options["allowed"] == {55}
+
+
+@pytest.mark.parametrize("menu", ["8", "99", "x", "-7"])
+@pytest.mark.parametrize("do", ["delete", "again", None])
+async def test_the_menu_of_another_server_stays_out_of_reach(
+    monkeypatch, role_menus, menu, do
+):
+    status, _said = await _role_menu_post(
+        monkeypatch, menu=menu, do=do, draft=_MENU_DRAFT
+    )
+    assert status == 400
+    for fake in vars(role_menus).values():
+        fake.assert_not_called()
+
+
+async def test_role_menus_are_for_administrators(monkeypatch, role_menus):
+    status, _said = await _role_menu_post(monkeypatch, admin=False, draft=_MENU_DRAFT)
+    assert status == 403
+    role_menus.publish.assert_not_called()
+
+
+async def test_a_staff_role_asks_before_anything_is_posted(monkeypatch, role_menus):
+    from utils.role_menu_draft import DraftRole
+    from views.roles.role_menu_publish import Published
+
+    role_menus.publish.return_value = Published("staff", asks=(DraftRole("Mod", 12),))
+    status, said = await _role_menu_post(monkeypatch, draft=_MENU_DRAFT)
+    assert status == 400 and said["staff"] == ["12"]
+
+
+async def test_a_role_menu_is_deleted_or_posted_again(monkeypatch, role_menus):
+    assert (await _role_menu_post(monkeypatch, menu="7", do="delete"))[0] == 200
+    role_menus.delete.assert_awaited_once()
+    assert (await _role_menu_post(monkeypatch, menu="7", do="again"))[0] == 200
+    role_menus.post_again.assert_awaited_once()
+    assert (await _role_menu_post(monkeypatch, do="delete"))[0] == 400
+
+
+@pytest.mark.parametrize(
+    ("change", "words"),
+    [
+        ({"title": "x" * 101}, "too long"),
+        ({"rule": "26"}, "reload"),
+        ({"rule": "0"}, "reload"),
+        ({"style": "<b>"}, "reload"),
+        ({"theme": "nope"}, "reload"),
+        ({"roles": None}, "reload"),
+        ({"roles": [{"name": " "}]}, "a name"),
+        ({"roles": [{"name": "A", "color": "red"}]}, "colour"),
+        ({"roles": [{"name": "A", "emoji": "abc"}]}, "not an emoji"),
+        ({"roles": [{"name": f"R{n}"} for n in range(26)]}, "at most"),
+    ],
+)
+async def test_a_wrong_role_menu_is_refused_in_plain_words(
+    monkeypatch, role_menus, change, words
+):
+    status, said = await _role_menu_post(monkeypatch, draft={**_MENU_DRAFT, **change})
+    assert status == 400 and words in said["error"]
+    role_menus.publish.assert_not_called()

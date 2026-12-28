@@ -7,6 +7,7 @@ it is only made when the menu is posted.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from typing import Any
@@ -15,6 +16,21 @@ from utils import role_menu_presentation as presentation
 
 #: Discord allows 25 choices in a list and 25 buttons under a message.
 MAX_MENU_ROLES = 25
+
+#: How many roles a member may pick: the rule, its name and what it means.
+MENU_RULES = (
+    ("one", "One", "Choosing another swaps it."),
+    ("any", "As many as they like", "They can also give a role back."),
+    ("2", "Two at most", ""),
+    ("3", "Three at most", ""),
+    ("5", "Five at most", ""),
+    ("keep", "They keep what they pick", "Nobody can take it off here."),
+)
+
+#: What ``set_rule`` takes, besides ``one``, ``any`` and ``keep``.
+_MOST = re.compile(r"[1-9]|1\d|2[0-5]")
+_COLOUR = re.compile(r"#[0-9a-fA-F]{6}")
+_OWN_EMOJI = re.compile(r"<a?:\w{2,32}:\d{15,20}>")
 
 # What makes a role a staff role. A member who could pick it would get this power.
 _STAFF_POWERS: tuple[tuple[str, str], ...] = (
@@ -106,6 +122,60 @@ class RoleMenuDraft:
             ],
         )
 
+    @classmethod
+    def from_json(cls, data: Any) -> RoleMenuDraft:
+        """The draft a web page sends, or a :class:`DraftError` in plain words."""
+        if not isinstance(data, dict):
+            raise DraftError("reload the page and try again")
+        draft = cls(
+            title=_text(data, "title", 100) or "Pick your roles",
+            description=_text(data, "description", 2000) or None,
+            template=None,
+            card_text=_text(data, "card_text", 80) or None,
+            show_counts=data.get("show_counts") is True,
+        )
+        style, theme = data.get("style"), data.get("theme")
+        card, rule = data.get("card_template") or None, str(data.get("rule"))
+        if (
+            style not in ("dropdown", "button")
+            or theme not in {t.key for t in presentation.themes()}
+            or card not in {None, *(c.key for c in presentation.card_templates())}
+            or not (rule in ("one", "any", "keep") or _MOST.fullmatch(rule))
+        ):
+            raise DraftError("reload the page and try again")
+        draft.style, draft.theme, draft.card_template = style, theme, card
+        draft.set_rule(rule)
+        roles = data.get("roles")
+        if not isinstance(roles, list):
+            raise DraftError("reload the page and try again")
+        for role in map(_role_from_json, roles):
+            if not draft.has(role) and not draft.add(role):
+                raise DraftError(f"a menu holds {MAX_MENU_ROLES} roles at most")
+        return draft
+
+    def as_json(self) -> dict[str, Any]:
+        """What a web page shows and sends back; ids are strings for the browser."""
+        return {
+            "title": self.title,
+            "description": self.description or "",
+            "style": self.style,
+            "rule": self.rule,
+            "theme": self.theme,
+            "card_template": self.card_template or "",
+            "card_text": self.card_text or "",
+            "show_counts": self.show_counts,
+            "roles": [
+                {
+                    "id": str(role.role_id) if role.role_id else "",
+                    "name": role.name,
+                    "emoji": role.emoji or "",
+                    "color": role.color,
+                    "secondary": role.secondary or "",
+                }
+                for role in self.roles
+            ],
+        }
+
     @property
     def new_roles(self) -> list[DraftRole]:
         return [role for role in self.roles if role.is_new]
@@ -169,6 +239,43 @@ class RoleMenuDraft:
         ]
 
 
+class DraftError(ValueError):
+    """What a web page sent can not be a menu; the text is for the person."""
+
+
+def _text(data: dict[str, Any], key: str, longest: int) -> str:
+    value = data.get(key) or ""
+    if not isinstance(value, str):
+        raise DraftError("reload the page and try again")
+    # A browser counts a line break as two characters.
+    value = value.replace("\r\n", "\n").strip()
+    if len(value) > longest:
+        raise DraftError(f"that text is too long: {longest} letters at most")
+    return value
+
+
+def _role_from_json(data: Any) -> DraftRole:
+    if not isinstance(data, dict):
+        raise DraftError("reload the page and try again")
+    name, number = _text(data, "name", 100), str(data.get("id") or "")
+    if not name:
+        raise DraftError("give the new role a name")
+    if number and not (number.isascii() and number.isdigit() and len(number) < 21):
+        raise DraftError("reload the page and try again")
+    emoji = _text(data, "emoji", 64)
+    if emoji and not (
+        _OWN_EMOJI.fullmatch(emoji) or (len(emoji) <= 16 and not emoji.isascii())
+    ):
+        raise DraftError(f"{emoji[:20]} is not an emoji")
+    color, secondary = data.get("color") or "#99aab5", data.get("secondary") or None
+    for colour in (color, secondary):
+        if colour and not (isinstance(colour, str) and _COLOUR.fullmatch(colour)):
+            raise DraftError("that is not a colour")
+    return DraftRole(
+        name, int(number) if number else None, emoji or None, color, secondary
+    )
+
+
 def draft_of(recipe: presentation.MenuTemplate) -> RoleMenuDraft:
     """A ready-made menu, its suggested roles included."""
     return RoleMenuDraft(
@@ -193,6 +300,8 @@ def with_id(role: DraftRole, role_id: int, name: str | None = None) -> DraftRole
 
 __all__ = [
     "MAX_MENU_ROLES",
+    "MENU_RULES",
+    "DraftError",
     "DraftRole",
     "RoleMenuDraft",
     "draft_of",

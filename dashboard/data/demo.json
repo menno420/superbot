@@ -2034,6 +2034,862 @@
    }
   ]
  },
+ "role_menus": {
+  "banners": [
+   {
+    "key": "banner",
+    "label": "🎀 Banner"
+   },
+   {
+    "key": "gradient",
+    "label": "🌈 Gradient"
+   },
+   {
+    "key": "minimal",
+    "label": "▫️ Minimal"
+   },
+   {
+    "key": "spotlight",
+    "label": "🔦 Spotlight"
+   }
+  ],
+  "channels": [
+   {
+    "category": "",
+    "id": "100",
+    "name": "rules",
+    "posts": true
+   },
+   {
+    "category": "",
+    "id": "101",
+    "name": "general",
+    "posts": true
+   },
+   {
+    "category": "",
+    "id": "102",
+    "name": "welcome",
+    "posts": true
+   },
+   {
+    "category": "",
+    "id": "103",
+    "name": "memes",
+    "posts": true
+   },
+   {
+    "category": "",
+    "id": "104",
+    "name": "staff-room",
+    "posts": true
+   },
+   {
+    "category": "",
+    "id": "110",
+    "name": "partners",
+    "posts": true
+   },
+   {
+    "category": "Games",
+    "id": "106",
+    "name": "the-mine",
+    "posts": true
+   },
+   {
+    "category": "Games",
+    "id": "107",
+    "name": "the-wilds",
+    "posts": true
+   },
+   {
+    "category": "Games",
+    "id": "108",
+    "name": "the-arena",
+    "posts": true
+   },
+   {
+    "category": "Games",
+    "id": "109",
+    "name": "bloons",
+    "posts": true
+   }
+  ],
+  "groups": [
+   {
+    "label": "🎨 Colours",
+    "roles": [
+     {
+      "color": "#e74c3c",
+      "emoji": "",
+      "name": "Red"
+     },
+     {
+      "color": "#c0392b",
+      "emoji": "",
+      "name": "Crimson"
+     },
+     {
+      "color": "#e67e22",
+      "emoji": "",
+      "name": "Orange"
+     },
+     {
+      "color": "#f1c40f",
+      "emoji": "",
+      "name": "Gold"
+     },
+     {
+      "color": "#ffeb3b",
+      "emoji": "",
+      "name": "Yellow"
+     },
+     {
+      "color": "#a4d007",
+      "emoji": "",
+      "name": "Lime"
+     },
+     {
+      "color": "#2ecc71",
+      "emoji": "",
+      "name": "Green"
+     },
+     {
+      "color": "#1abc9c",
+      "emoji": "",
+      "name": "Emerald"
+     },
+     {
+      "color": "#009688",
+      "emoji": "",
+      "name": "Teal"
+     },
+     {
+      "color": "#00bcd4",
+      "emoji": "",
+      "name": "Cyan"
+     },
+     {
+      "color": "#3498db",
+      "emoji": "",
+      "name": "Blue"
+     },
+     {
+      "color": "#5865f2",
+      "emoji": "",
+      "name": "Blurple"
+     },
+     {
+      "color": "#34495e",
+      "emoji": "",
+      "name": "Navy"
+     },
+     {
+      "color": "#9b59b6",
+      "emoji": "",
+      "name": "Purple"
+     },
+     {
+      "color": "#e91e63",
+      "emoji": "",
+      "name": "Magenta"
+     },
+     {
+      "color": "#ff79c6",
+      "emoji": "",
+      "name": "Pink"
+     },
+     {
+      "color": "#795548",
+      "emoji": "",
+      "name": "Brown"
+     },
+     {
+      "color": "#95a5a6",
+      "emoji": "",
+      "name": "Grey"
+     },
+     {
+      "color": "#ffffff",
+      "emoji": "",
+      "name": "White"
+     },
+     {
+      "color": "#000000",
+      "emoji": "",
+      "name": "Black"
+     }
+    ]
+   },
+   {
+    "label": "🎮 Gaming",
+    "roles": [
+     {
+      "color": "#fa4454",
+      "emoji": "🎯",
+      "name": "Valorant"
+     },
+     {
+      "color": "#1e90ff",
+      "emoji": "⚔️",
+      "name": "League of Legends"
+     },
+     {
+      "color": "#5d8a3a",
+      "emoji": "⛏️",
+      "name": "Minecraft"
+     },
+     {
+      "color": "#7b2ff7",
+      "emoji": "🛡️",
+      "name": "Fortnite"
+     },
+     {
+      "color": "#f0a500",
+      "emoji": "💣",
+      "name": "CS2"
+     },
+     {
+      "color": "#cd3333",
+      "emoji": "🔺",
+      "name": "Apex Legends"
+     },
+     {
+      "color": "#f99e1a",
+      "emoji": "🟠",
+      "name": "Overwatch"
+     },
+     {
+      "color": "#1f8fff",
+      "emoji": "🚗",
+      "name": "Rocket League"
+     },
+     {
+      "color": "#3b3b3b",
+      "emoji": "🎖️",
+      "name": "Call of Duty"
+     },
+     {
+      "color": "#c51111",
+      "emoji": "🔪",
+      "name": "Among Us"
+     },
+     {
+      "color": "#e2231a",
+      "emoji": "🧱",
+      "name": "Roblox"
+     },
+     {
+      "color": "#4fc3f7",
+      "emoji": "🌀",
+      "name": "Genshin Impact"
+     }
+    ]
+   },
+   {
+    "label": "🏷️ Pronouns",
+    "roles": [
+     {
+      "color": "#3498db",
+      "emoji": "💙",
+      "name": "He/Him"
+     },
+     {
+      "color": "#e84393",
+      "emoji": "💗",
+      "name": "She/Her"
+     },
+     {
+      "color": "#2ecc71",
+      "emoji": "💚",
+      "name": "They/Them"
+     },
+     {
+      "color": "#f1c40f",
+      "emoji": "💛",
+      "name": "Any Pronouns"
+     },
+     {
+      "color": "#95a5a6",
+      "emoji": "❔",
+      "name": "Ask Pronouns"
+     }
+    ]
+   },
+   {
+    "label": "📣 Event RSVP",
+    "roles": [
+     {
+      "color": "#2ecc71",
+      "emoji": "✅",
+      "name": "Going"
+     },
+     {
+      "color": "#f1c40f",
+      "emoji": "🤔",
+      "name": "Maybe"
+     },
+     {
+      "color": "#e74c3c",
+      "emoji": "❌",
+      "name": "Can't make it"
+     }
+    ]
+   },
+   {
+    "label": "🔔 Notifications",
+    "roles": [
+     {
+      "color": "#e67e22",
+      "emoji": "📣",
+      "name": "Announcements"
+     },
+     {
+      "color": "#9b59b6",
+      "emoji": "📅",
+      "name": "Events"
+     },
+     {
+      "color": "#f1c40f",
+      "emoji": "🎁",
+      "name": "Giveaways"
+     },
+     {
+      "color": "#3498db",
+      "emoji": "🆕",
+      "name": "Updates"
+     },
+     {
+      "color": "#1abc9c",
+      "emoji": "📊",
+      "name": "Polls"
+     },
+     {
+      "color": "#9146ff",
+      "emoji": "📺",
+      "name": "Streams"
+     }
+    ]
+   },
+   {
+    "label": "🌍 Region",
+    "roles": [
+     {
+      "color": "#3498db",
+      "emoji": "🌎",
+      "name": "North America"
+     },
+     {
+      "color": "#2ecc71",
+      "emoji": "🌎",
+      "name": "South America"
+     },
+     {
+      "color": "#9b59b6",
+      "emoji": "🌍",
+      "name": "Europe"
+     },
+     {
+      "color": "#e74c3c",
+      "emoji": "🌏",
+      "name": "Asia"
+     },
+     {
+      "color": "#1abc9c",
+      "emoji": "🌏",
+      "name": "Oceania"
+     },
+     {
+      "color": "#e67e22",
+      "emoji": "🌍",
+      "name": "Africa"
+     }
+    ]
+   },
+   {
+    "label": "🎨 Interests",
+    "roles": [
+     {
+      "color": "#e74c3c",
+      "emoji": "🎵",
+      "name": "Music"
+     },
+     {
+      "color": "#3498db",
+      "emoji": "🎬",
+      "name": "Movies"
+     },
+     {
+      "color": "#9b59b6",
+      "emoji": "🎨",
+      "name": "Art"
+     },
+     {
+      "color": "#e84393",
+      "emoji": "🌸",
+      "name": "Anime"
+     },
+     {
+      "color": "#2ecc71",
+      "emoji": "⚽",
+      "name": "Sports"
+     },
+     {
+      "color": "#1abc9c",
+      "emoji": "💻",
+      "name": "Tech"
+     },
+     {
+      "color": "#d35400",
+      "emoji": "📚",
+      "name": "Books"
+     },
+     {
+      "color": "#f39c12",
+      "emoji": "🍳",
+      "name": "Cooking"
+     },
+     {
+      "color": "#34495e",
+      "emoji": "📷",
+      "name": "Photography"
+     }
+    ]
+   },
+   {
+    "label": "🕹️ Platforms",
+    "roles": [
+     {
+      "color": "#5865f2",
+      "emoji": "🖥️",
+      "name": "PC"
+     },
+     {
+      "color": "#003791",
+      "emoji": "🎮",
+      "name": "PlayStation"
+     },
+     {
+      "color": "#107c10",
+      "emoji": "🎮",
+      "name": "Xbox"
+     },
+     {
+      "color": "#e60012",
+      "emoji": "🎮",
+      "name": "Nintendo Switch"
+     },
+     {
+      "color": "#f1c40f",
+      "emoji": "📱",
+      "name": "Mobile"
+     }
+    ]
+   }
+  ],
+  "menus": [
+   {
+    "channel": "welcome",
+    "draft": {
+     "card_template": "",
+     "card_text": "",
+     "description": "Here often? Pick this role and we call you for **game night**.",
+     "roles": [
+      {
+       "color": "#99aab5",
+       "emoji": "⭐",
+       "id": "201",
+       "name": "Regular",
+       "secondary": ""
+      }
+     ],
+     "rule": "any",
+     "show_counts": true,
+     "style": "button",
+     "theme": "pastel",
+     "title": "⭐ Join the regulars"
+    },
+    "id": "1",
+    "url": ""
+   }
+  ],
+  "ready": [
+   {
+    "about": "Pick as many as you like, to find teammates.",
+    "draft": {
+     "card_template": "",
+     "card_text": "",
+     "description": "Pick the games you play to get pinged for squads and find teammates.\n\nUse the menu below to add or remove your game roles.",
+     "roles": [
+      {
+       "color": "#fa4454",
+       "emoji": "🎯",
+       "id": "",
+       "name": "Valorant",
+       "secondary": ""
+      },
+      {
+       "color": "#5d8a3a",
+       "emoji": "⛏️",
+       "id": "",
+       "name": "Minecraft",
+       "secondary": ""
+      },
+      {
+       "color": "#7b2ff7",
+       "emoji": "🛡️",
+       "id": "",
+       "name": "Fortnite",
+       "secondary": ""
+      },
+      {
+       "color": "#1f8fff",
+       "emoji": "🚗",
+       "id": "",
+       "name": "Rocket League",
+       "secondary": ""
+      },
+      {
+       "color": "#e2231a",
+       "emoji": "🧱",
+       "id": "",
+       "name": "Roblox",
+       "secondary": ""
+      }
+     ],
+     "rule": "any",
+     "show_counts": false,
+     "style": "dropdown",
+     "theme": "game",
+     "title": "🎮 Game Roles"
+    },
+    "key": "game_roles",
+    "label": "🎮 Game roles"
+   },
+   {
+    "about": "Members choose which pings they get.",
+    "draft": {
+     "card_template": "",
+     "card_text": "",
+     "description": "Choose which announcements you want to be pinged for.\n\nOnly opt into what you care about — you can change this anytime.",
+     "roles": [
+      {
+       "color": "#e67e22",
+       "emoji": "📣",
+       "id": "",
+       "name": "Announcements",
+       "secondary": ""
+      },
+      {
+       "color": "#9b59b6",
+       "emoji": "📅",
+       "id": "",
+       "name": "Events",
+       "secondary": ""
+      },
+      {
+       "color": "#f1c40f",
+       "emoji": "🎁",
+       "id": "",
+       "name": "Giveaways",
+       "secondary": ""
+      },
+      {
+       "color": "#3498db",
+       "emoji": "🆕",
+       "id": "",
+       "name": "Updates",
+       "secondary": ""
+      }
+     ],
+     "rule": "any",
+     "show_counts": false,
+     "style": "dropdown",
+     "theme": "announcement",
+     "title": "🔔 Notification Roles"
+    },
+    "key": "notification_roles",
+    "label": "🔔 Notification roles"
+   },
+   {
+    "about": "Members pick one colour for their name.",
+    "draft": {
+     "card_template": "",
+     "card_text": "",
+     "description": "Give your name some colour! Pick **one** colour role below.\n\nSelecting a new colour replaces your current one.",
+     "roles": [
+      {
+       "color": "#e74c3c",
+       "emoji": "🔴",
+       "id": "",
+       "name": "Red",
+       "secondary": ""
+      },
+      {
+       "color": "#e67e22",
+       "emoji": "🟠",
+       "id": "",
+       "name": "Orange",
+       "secondary": ""
+      },
+      {
+       "color": "#f1c40f",
+       "emoji": "🟡",
+       "id": "",
+       "name": "Gold",
+       "secondary": ""
+      },
+      {
+       "color": "#2ecc71",
+       "emoji": "🟢",
+       "id": "",
+       "name": "Green",
+       "secondary": ""
+      },
+      {
+       "color": "#3498db",
+       "emoji": "🔵",
+       "id": "",
+       "name": "Blue",
+       "secondary": ""
+      },
+      {
+       "color": "#9b59b6",
+       "emoji": "🟣",
+       "id": "",
+       "name": "Purple",
+       "secondary": ""
+      }
+     ],
+     "rule": "one",
+     "show_counts": false,
+     "style": "dropdown",
+     "theme": "pastel",
+     "title": "🎨 Colour Roles"
+    },
+    "key": "colour_roles",
+    "label": "🎨 Colour roles"
+   },
+   {
+    "about": "Pick as many as you like.",
+    "draft": {
+     "card_template": "",
+     "card_text": "",
+     "description": "Choose how people may refer to you.",
+     "roles": [
+      {
+       "color": "#3498db",
+       "emoji": "💙",
+       "id": "",
+       "name": "He/Him",
+       "secondary": ""
+      },
+      {
+       "color": "#e84393",
+       "emoji": "💗",
+       "id": "",
+       "name": "She/Her",
+       "secondary": ""
+      },
+      {
+       "color": "#2ecc71",
+       "emoji": "💚",
+       "id": "",
+       "name": "They/Them",
+       "secondary": ""
+      },
+      {
+       "color": "#f1c40f",
+       "emoji": "💛",
+       "id": "",
+       "name": "Any Pronouns",
+       "secondary": ""
+      },
+      {
+       "color": "#95a5a6",
+       "emoji": "❔",
+       "id": "",
+       "name": "Ask Pronouns",
+       "secondary": ""
+      }
+     ],
+     "rule": "any",
+     "show_counts": false,
+     "style": "dropdown",
+     "theme": "default",
+     "title": "🏷️ Pronouns"
+    },
+    "key": "pronoun_roles",
+    "label": "🏷️ Pronouns"
+   },
+   {
+    "about": "One button that gives a role to enter the server.",
+    "draft": {
+     "card_template": "",
+     "card_text": "",
+     "description": "Welcome! Tap below to verify you're human and unlock the rest of the server.\n\nThis only ever **adds** your member role.",
+     "roles": [
+      {
+       "color": "#1abc9c",
+       "emoji": "✅",
+       "id": "",
+       "name": "Verified",
+       "secondary": ""
+      }
+     ],
+     "rule": "keep",
+     "show_counts": false,
+     "style": "button",
+     "theme": "minimal",
+     "title": "✅ Verify"
+    },
+    "key": "verify",
+    "label": "✅ Verify to enter"
+   },
+   {
+    "about": "Going, maybe or not, with a live count.",
+    "draft": {
+     "card_template": "",
+     "card_text": "",
+     "description": "**Are you in?** Tap an option below — pick **one**, and you can change your mind anytime.\n\nThe live count beside each option updates as people respond, so everyone can see who's coming at a glance.",
+     "roles": [
+      {
+       "color": "#2ecc71",
+       "emoji": "✅",
+       "id": "",
+       "name": "Going",
+       "secondary": ""
+      },
+      {
+       "color": "#f1c40f",
+       "emoji": "🤔",
+       "id": "",
+       "name": "Maybe",
+       "secondary": ""
+      },
+      {
+       "color": "#e74c3c",
+       "emoji": "❌",
+       "id": "",
+       "name": "Can't make it",
+       "secondary": ""
+      }
+     ],
+     "rule": "one",
+     "show_counts": true,
+     "style": "button",
+     "theme": "announcement",
+     "title": "📣 Event RSVP"
+    },
+    "key": "event_rsvp",
+    "label": "📣 Event RSVP"
+   }
+  ],
+  "roles": [
+   {
+    "color": "#e74c3c",
+    "id": "203",
+    "members": 2,
+    "name": "Admin",
+    "power": "can do everything",
+    "refused": ""
+   },
+   {
+    "color": "#2ecc71",
+    "id": "202",
+    "members": 3,
+    "name": "Moderator",
+    "power": "can ban members",
+    "refused": ""
+   },
+   {
+    "color": "#3498db",
+    "id": "201",
+    "members": 41,
+    "name": "Regular",
+    "power": "",
+    "refused": ""
+   },
+   {
+    "color": "#99aab5",
+    "id": "200",
+    "members": 128,
+    "name": "Member",
+    "power": "",
+    "refused": ""
+   }
+  ],
+  "rules": [
+   {
+    "about": "Choosing another swaps it.",
+    "key": "one",
+    "label": "One"
+   },
+   {
+    "about": "They can also give a role back.",
+    "key": "any",
+    "label": "As many as they like"
+   },
+   {
+    "about": "",
+    "key": "2",
+    "label": "Two at most"
+   },
+   {
+    "about": "",
+    "key": "3",
+    "label": "Three at most"
+   },
+   {
+    "about": "",
+    "key": "5",
+    "label": "Five at most"
+   },
+   {
+    "about": "Nobody can take it off here.",
+    "key": "keep",
+    "label": "They keep what they pick"
+   }
+  ],
+  "themes": [
+   {
+    "color": "#1abc9c",
+    "footer": "Pick the roles you want — tap again to remove.",
+    "key": "default",
+    "label": "Default"
+   },
+   {
+    "color": "#2f3136",
+    "footer": "",
+    "key": "minimal",
+    "label": "Minimal"
+   },
+   {
+    "color": "#f1c40f",
+    "footer": "Pick what you want to hear about.",
+    "key": "announcement",
+    "label": "Announcement"
+   },
+   {
+    "color": "#ff00c8",
+    "footer": "",
+    "key": "neon",
+    "label": "Neon"
+   },
+   {
+    "color": "#b5c7ff",
+    "footer": "",
+    "key": "pastel",
+    "label": "Pastel"
+   },
+   {
+    "color": "#9b59b6",
+    "footer": "Choose your squads.",
+    "key": "game",
+    "label": "Game"
+   }
+  ]
+ },
  "roles": [
   {
    "id": "203",

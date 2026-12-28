@@ -4,7 +4,8 @@
 > certified. Source + merged PRs win. System: [`../README.md`](../README.md).
 
 > **Update 2026-12-28 (Q-0291):** the role-menu builder is one message with a constant preview. Saving a change edits the posted
-> menu in place. Still open: the page on the website, and the other role pages that open extra messages.
+> menu in place. The website has the same on `/admin/<server>/role-menus`. Still open: the other role pages that open extra
+> messages, and role menus in History.
 
 > **Unit:** `role` · **Type:** server-fn · **Family:** management
 > **State:** ◐ assessed · **Assessed:** 2026-06-28 · **Certified:** —
