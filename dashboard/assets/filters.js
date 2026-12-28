@@ -107,19 +107,19 @@ if (typeof document !== "undefined") (() => {
       const body = new URLSearchParams({ csrf_token: root.dataset.csrf, ...fields });
       const r = await fetch(`/admin/${root.dataset.server}/filters`, { method: "POST", body, headers: { Accept: "application/json" } });
       answer = await r.json();
-    } catch { answer = { ok: false, message: "That did not arrive. Check your connection and try again." }; }
+    } catch { answer = { ok: false, message: "Save not confirmed. Reload and check before retrying." }; }
     busy = false;
     root.removeAttribute("aria-busy");
     return answer;
   };
-  /** Do `change` to what the page knows: the demo, or an answer without a fresh state. */
+  /** Do `change` to what the page knows: only in the demo. */
   const save = async (fields, change, back = null) => {
     const answer = demo ? { ok: true, message: "Changed. This is the demo, so it is not saved." } : await send(fields);
     if (!answer) return;
     if (answer.filters) { data = answer.filters; choices = choicesOf(data); values = valuesOf(data); }
-    else if (answer.ok) change();
+    else if (answer.ok && demo) change();
     if (answer.ok && "add" in fields) typedWords = {};
-    if (answer.ok) undo = back && (typeof back === "function" ? back(answer) : back);
+    if (answer.ok && demo) undo = back && (typeof back === "function" ? back(answer) : back);
     draw();
     say(answer.ok, answer.message);
   };
@@ -434,7 +434,7 @@ if (typeof document !== "undefined") (() => {
     show(button, true);
   };
   for (const b of buttons) b.addEventListener("click", () => go(b));
-  $("undo").addEventListener("click", () => undo && choose(undo.place, undo.before, undo.values));
+  if (demo) $("undo").addEventListener("click", () => undo && choose(undo.place, undo.before, undo.values));
   $("back").addEventListener("click", () => {
     root.classList.remove("open");
     $("place").hidden = true;

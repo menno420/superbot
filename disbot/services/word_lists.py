@@ -322,14 +322,6 @@ async def delete(guild_id: int, list_id: int, *, actor_id: int | None) -> None:
     await _report(guild_id, list_id, _state(row), None, actor_id)
 
 
-async def state_of(guild_id: int, list_id: int) -> dict[str, Any] | None:
-    """A list as the history stores it, straight from the database."""
-    for row in await db.list_for_guild(guild_id):
-        if row["id"] == list_id:
-            return _state(row)
-    return None
-
-
 def forget_guild(guild_id: int) -> None:
     """Drop what is remembered about a server the bot left."""
     _lists.invalidate(guild_id)
@@ -356,5 +348,4 @@ __all__ = [
     "lists_of",
     "name_of",
     "split",
-    "state_of",
 ]

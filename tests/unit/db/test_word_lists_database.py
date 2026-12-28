@@ -88,12 +88,44 @@ async def test_a_list_lives_and_comes_back_with_its_channels(monkeypatch):
         await word_lists.change(GUILD, made, {}, add=["three"], actor_id=8)
         with pytest.raises(change_history.ChangedSinceError) as since:
             await change_history.undo(guild, member, int(added["id"]))
+        later = next(e for e in await history() if "added three" in str(e["changes"]))
+        rows = len(await history())
         await change_history.undo(guild, member, int(added["id"]), seen=since.value.seen)
         assert "two" not in (await word_lists.get(GUILD, made)).words
+        entries = await history()
+        assert len(entries) == rows + 1 and entries[0]["is_undo"]
+
+        # Somebody saves between the look and the write: nothing is overwritten.
+        await word_lists.change(GUILD, made, {"action": "warn"}, actor_id=8)
+        warned = (await history())[0]
+        real = word_lists.change
+
+        async def beaten(guild_id, list_id, values, **more):
+            async with pool.get().acquire() as conn:
+                await conn.execute(
+                    "UPDATE word_lists SET action = 'staff' WHERE id = $1", made
+                )
+            return await real(guild_id, list_id, values, **more)
+
+        monkeypatch.setattr(word_lists, "change", beaten)
+        with pytest.raises(change_history.ChangedSinceError):
+            await change_history.undo(guild, member, int(warned["id"]))
+        monkeypatch.setattr(word_lists, "change", real)
+        guild_config._reset_for_tests()
+        assert (await word_lists.get(GUILD, made)).action == "staff"
+        assert len(await history()) == len(entries) + 1
+
+        # Rights that are gone in between stop it too.
+        await word_lists.change(GUILD, made, {"member_text": "no"}, actor_id=8)
+        newest = (await history())[0]
+        with pytest.raises(change_history.UndoError, match="permission"):
+            await change_history.undo(guild, member, int(newest["id"]), authorize=lambda: False)
+        guild_config._reset_for_tests()
+        assert (await word_lists.get(GUILD, made)).member_text == "no"
 
         await word_lists.delete(GUILD, made, actor_id=8)
         with pytest.raises(change_history.UndoError, match="deleted"):
-            await change_history.undo(guild, member, int(added["id"]))
+            await change_history.undo(guild, member, int(later["id"]))
         assert (await command_routing.get_filter_rules(GUILD))[("channel", CHANNEL)]
         await word_lists.create(GUILD, {"name": "Left"}, actor_id=8)
         assert await word_lists.db.delete_for_guild(GUILD) == 1

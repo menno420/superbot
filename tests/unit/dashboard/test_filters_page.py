@@ -264,3 +264,18 @@ def test_the_page_finds_the_nearest_value_the_bot_finds():
         for name, seen in zip(names, page, strict=True):
             says = filter_places.nearest(values, name, channel_id=1, category_id=2)
             assert (tuple(seen) if seen else None) == says
+
+
+def test_live_undo_uses_history_and_failed_readback_does_not_claim_activation(client, bot, monkeypatch):  # noqa: F811
+    import control_client
+
+    page = client.get("/admin/111/filters", cookies=_login_cookie())
+    assert 'href="/admin/111/history?topic=filters"' in page.text
+
+    async def unavailable(*args, **kwargs):
+        return 503, {}
+
+    monkeypatch.setattr(control_client, "get", unavailable)
+    reply = _post(client, f'csrf_token={_TEST_CSRF}&place=channel:7&values={{"caps_percent":80}}').json()
+    assert reply["ok"] and reply["filters"] is None
+    assert "Reload" in reply["message"] and "right away" not in reply["message"]

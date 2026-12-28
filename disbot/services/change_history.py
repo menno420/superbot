@@ -12,19 +12,20 @@ from __future__ import annotations
 import json
 import logging
 import re
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Callable, Mapping
 from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Any
 
 from services import change_words
 from utils.db import change_history as db
+from utils.db import word_lists as word_lists_db
+from utils.db.change_history import ConflictError, Restore, restore
 
 logger = logging.getLogger("bot.services.change_history")
 
 #: Where a change is made. The control API says "website" for its own requests.
 source: ContextVar[str] = ContextVar("change_source", default="discord")
-_undoing: ContextVar[int | None] = ContextVar("change_undo_of", default=None)
 
 FILTERS, FEATURES, SETTINGS, AI = "filters", "features", "settings", "ai"
 TOPICS = (FILTERS, FEATURES, SETTINGS, AI)
@@ -97,6 +98,15 @@ async def record(
         or before == after
     ):
         return
+    pending = restore.get()
+    if (
+        pending
+        and not pending.reported
+        and pending.matches(guild_id, target, mutation_type)
+    ):
+        pending.reported = True
+        # The owner's transaction already committed this row.
+        return
     try:
         await db.add(
             guild_id=guild_id,
@@ -108,7 +118,7 @@ async def record(
             target=target,
             before=before,
             after=after,
-            undo_of=_undoing.get(),
+            undo_of=None,
         )
     except Exception:  # noqa: BLE001 — see above
         logger.warning("change_history: a change was not remembered", exc_info=True)
@@ -265,65 +275,7 @@ def say(row: dict[str, Any], guild: Any) -> Said:
 
 async def _now(guild: Any, row: dict[str, Any]) -> Any:
     """What the changed thing is at this moment, in the shape of ``row["after"]``."""
-    from services import command_routing, filter_places
-
-    kind, target = row["kind"], row["target"]
-    if kind == "set_value":
-        from services.settings_mutation import stored_value
-
-        feature, _, name = target.removeprefix("setting:").partition(".")
-        return await stored_value(guild.id, feature, name)
-    if kind.endswith("_binding"):
-        from core.runtime.bindings import get_binding
-
-        feature, _, name = target.removeprefix("binding:").partition(".")
-        found = (await get_binding(guild.id, feature, name)).target_id
-        return None if found is None else str(found)
-    if kind.startswith("prohibited_word"):
-        from utils import db as bot_db
-
-        word = row["after"] if kind.endswith("add") else row["before"]
-        there = word in await bot_db.get_prohibited_words(guild.id)
-        return word if there else None
-    if kind == "wordfilter_strict":
-        from utils import db as bot_db
-
-        return await bot_db.get_wordfilter_strict(guild.id)
-    if kind == "set_word_list":
-        from services import word_lists
-
-        found = await word_lists.state_of(guild.id, int(target.rpartition(":")[2]))
-        if row["before"] is None or row["after"] is None:
-            return found
-        if found is None:
-            raise UndoError("that list was deleted. Put the list back first")
-        return {name: found[name] for name in row["after"]}
-    if kind == "set_cog_routing":
-        scope, place, feature = target.split(":", 2)
-        at = (scope, int(place) if place.isdigit() else None)
-        rules = await command_routing.get_rules(guild.id)
-        # Some callers name a cog; the rules are kept by feature.
-        return rules.get(at, {}).get(command_routing.feature_key(feature))
-    scope, place_id = _place(target)
-    if kind == "set_ai_place":
-        from services.ai_policy_mutation import place_mode
-
-        return await place_mode(guild.id, scope, place_id)
-    if kind == "set_place_filter_values":
-        own: dict[str, Any] = dict(
-            (await filter_places.values_of(guild.id)).get((scope, place_id), {})
-        )
-    elif kind == "set_place_filters":
-        own = dict(
-            (await command_routing.get_filter_rules(guild.id)).get(
-                (scope, place_id), {}
-            )
-        )
-    else:
-        own = dict(
-            (await command_routing.get_rules(guild.id)).get((scope, place_id), {})
-        )
-    return {key: own.get(key) for key in row["after"]}
+    return await db.read_current(lambda conn: _snapshot(conn, guild.id, row))
 
 
 async def _put_back(guild: Any, member: Any, row: dict[str, Any]) -> str:
@@ -350,11 +302,13 @@ async def _put_back(guild: Any, member: Any, row: dict[str, Any]) -> str:
                 guild.id, bool(before), actor_id=member.id
             )
         elif before is None:
-            await words.remove_prohibited_word(
+            removed = await words.remove_prohibited_word(
                 guild.id, row["after"], actor_id=member.id
             )
-        else:
-            await words.add_prohibited_word(guild.id, before, actor_id=member.id)
+            if not removed:
+                raise UndoError("it is like that already")
+        elif not await words.add_prohibited_word(guild.id, before, actor_id=member.id):
+            raise UndoError("it is like that already")
         return ""
     if kind == "set_word_list":
         await _word_list_back(guild, member, row)
@@ -387,16 +341,7 @@ async def _put_back(guild: Any, member: Any, row: dict[str, Any]) -> str:
         return ""
     scope, place_id = _place(target)
     _still_there(guild, place_id)
-    if kind == "set_ai_place":
-        from services import ai_policy_mutation
-
-        save: Callable[..., Awaitable[Any]] = (
-            ai_policy_mutation.set_category_policy
-            if scope == "category"
-            else ai_policy_mutation.set_channel_policy
-        )
-        await save(guild.id, place_id, mode=before or "inherit", actor=member)
-    elif kind == "set_place_filter_values":
+    if kind == "set_place_filter_values":
         from services import filter_places, message_filters
 
         try:
@@ -469,6 +414,8 @@ async def _setting_back(guild: Any, member: Any, target: str, before: Any) -> st
 
 def can_undo(row: dict[str, Any]) -> bool:
     """Whether the page offers to put this kind of change back."""
+    if row["kind"] not in KINDS or row["kind"] == "set_ai_place":
+        return False
     if not row["kind"].endswith("_binding"):
         return True
     from services.channel_slots import SLOTS
@@ -477,8 +424,154 @@ def can_undo(row: dict[str, Any]) -> bool:
     return (feature, name) in SLOTS
 
 
+async def _snapshot(conn: Any, guild_id: int, row: dict[str, Any]) -> Any:
+    """Compare persisted values, never a cached or inherited choice."""
+    from services import command_routing, filter_places
+
+    kind, target = row["kind"], row["target"]
+    if kind.startswith("prohibited_word"):
+        return await db.word_choice(conn, guild_id, target.removeprefix("word:"))
+    if kind == "wordfilter_strict":
+        return await db.word_choice(conn, guild_id, None)
+    if kind == "set_word_list":
+        found = await word_lists_db.locked(
+            conn, guild_id, int(target.rpartition(":")[2])
+        )
+        if row["before"] is None or row["after"] is None:
+            return found
+        if found is None:
+            raise UndoError("that list was deleted. Put the list back first")
+        return {name: found[name] for name in row["after"]}
+    if kind == "set_value":
+        from services.settings_mutation import SettingsMutationPipeline
+
+        feature, _, name = target.removeprefix("setting:").partition(".")
+        spec = SettingsMutationPipeline()._resolve_spec(feature, name)
+        return await db.setting(conn, guild_id, spec.settings_key)
+    if kind.endswith("_binding"):
+        feature, _, name = target.removeprefix("binding:").partition(".")
+        return await db.binding(conn, guild_id, feature, name)
+    scope, place, *feature_names = target.split(":")
+    values = kind == "set_place_filter_values"
+    rows = await db.place(
+        conn, guild_id, scope, int(place) if place.isdigit() else None, values=values
+    )
+    if values:
+        own = {
+            r["name"]: filter_places.checked(r["name"], r["value"])
+            for r in rows
+            if r["name"] in row["after"]
+        }
+    else:
+        own = {command_routing.feature_key(r["cog_name"]): r["enabled"] for r in rows}
+    if kind == "set_cog_routing":
+        return own.get(command_routing.feature_key(feature_names[0]))
+    return {key: own.get(key) for key in row["after"]}
+
+
+def _restore(
+    guild: Any,
+    member: Any,
+    row: dict[str, Any],
+    now: Any,
+    authorize: Callable[[], bool] | None,
+    seen: str | None,
+) -> Restore:
+    kind, target, old = row["kind"], row["target"], row["before"]
+    if kind.startswith("prohibited_word"):
+        owner = "words"
+        kind = "prohibited_word_add" if old else "prohibited_word_remove"
+    elif kind == "wordfilter_strict":
+        owner = "words"
+    elif kind == "set_value":
+        owner = "setting"
+    elif kind.endswith("_binding"):
+        owner = "binding"
+        kind = "upsert_binding" if old else "clear_binding"
+    elif kind == "set_place_filter_values":
+        owner = "values"
+    elif kind == "set_word_list":
+        owner = "word_list"
+    else:
+        owner = "routing"
+        if kind == "set_cog_routing" and target.startswith("guild:"):
+            old = old is not False
+
+    async def check(conn: Any, written: bool) -> None:
+        actual = await _snapshot(conn, guild.id, row)
+        if authorize is not None and not authorize():
+            raise UndoError("you no longer have permission to undo this change")
+        if not written and seen is not None:
+            latest = await _changed_by(guild.id, row, actual, conn=conn)
+            if seen != _review_key(guild.id, member.id, row, actual, latest):
+                raise ConflictError
+        expected = pending.entry["after"] if owner == "setting" else old
+        if not _same(row, actual, expected if written else now):
+            raise ConflictError
+
+    pending = Restore(
+        guild.id,
+        owner,
+        dict(
+            guild_id=guild.id,
+            actor_id=member.id,
+            source=source.get(),
+            topic=row["topic"],
+            subsystem=row["subsystem"],
+            kind=kind,
+            target=target,
+            before=now,
+            after=old,
+            undo_of=row["id"],
+        ),
+        check,
+    )
+    if kind == "set_cog_routing" and not target.startswith("guild:"):
+        from services.command_routing import feature_key
+
+        place, cog = target.rsplit(":", 1)
+        key = feature_key(cog)
+        pending.entry.update(
+            kind="set_place_features", target=place, before={key: now}, after={key: old}
+        )
+    return pending
+
+
+def _review_key(
+    guild_id: int,
+    actor_id: int,
+    row: dict[str, Any],
+    now: Any,
+    later: dict[str, Any] | None,
+) -> str:
+    """Bind the review to the actor and latest known edit even if the value cycles."""
+    revision = (later or {}).get("id")
+    return json.dumps([guild_id, actor_id, row["id"], revision, now], sort_keys=True)
+
+
+async def _conflict(
+    guild: Any, member: Any, row: dict[str, Any], now: Any
+) -> ChangedSinceError:
+    said = say({**row, "after": now}, guild)
+    words = "; ".join(
+        f"{name}: {value}" if name else value for name, _, value in said.changes
+    )
+    if row["kind"].startswith("prohibited_word"):
+        words = "on the list" if now else "not on the list"
+    elif row["kind"] == "set_word_list" and not words:
+        words = f"a list with {len(now['words'])} words" if now else "deleted"
+    later = await _changed_by(guild.id, row, now)
+    key = _review_key(guild.id, member.id, row, now, later)
+    return ChangedSinceError(words, key, later)
+
+
 async def undo(
-    guild: Any, member: Any, change_id: int, *, seen: str | None = None
+    guild: Any,
+    member: Any,
+    change_id: int,
+    *,
+    seen: str | None = None,
+    authorize: Callable[[], bool] | None = None,
 ) -> tuple[Said, str]:
     """Put one change back. What it was, and a warning when only part was saved.
 
@@ -492,28 +585,42 @@ async def undo(
     row = await db.get(guild.id, change_id)
     if row is None:
         raise UndoError("that change is no longer in the history")
+    if row.get("undone"):
+        raise UndoError(
+            "this change was already put back. Review the newer changes first"
+        )
+    if row["kind"] == "set_ai_place":
+        raise UndoError("review this AI choice in Channels before changing it")
     if not can_undo(row):
         raise UndoError("this one can only be changed in Discord")
     now = await _now(guild, row)
     if _same(row, now, row["before"]):
         raise UndoError("it is like that already")
-    key = json.dumps(now, sort_keys=True)
-    if not _same(row, now, row["after"]) and seen != key:
-        said = say({**row, "after": now}, guild)
-        words = "; ".join(
-            f"{name}: {value}" if name else value for name, _, value in said.changes
-        )
-        if row["kind"].startswith("prohibited_word"):
-            words = "on the list" if now else "not on the list"
-        elif row["kind"] == "set_word_list" and not words:
-            words = f"a list with {len(now['words'])} words" if now else "deleted"
-        raise ChangedSinceError(words, key, await _changed_by(guild.id, row, now))
+    if seen is not None or not _same(row, now, row["after"]):
+        review = await _conflict(guild, member, row, now)
+        if seen != review.seen:
+            raise review
+    if authorize is not None and not authorize():
+        raise UndoError("you no longer have permission to undo this change")
+    pending = _restore(guild, member, row, now, authorize, seen)
     said = say({**row, "before": now, "after": row["before"]}, guild)
-    token = _undoing.set(row["id"])
+    active = restore.set(pending)
     try:
         warning = await _put_back(guild, member, row)
+        if authorize is not None and not pending.committed:
+            raise ConflictError
+    except ConflictError as exc:
+        # The writer rolled back. Read the winner outside the old snapshot.
+        current = await db.read_current(lambda conn: _snapshot(conn, guild.id, row))
+        if _same(row, current, row["before"]):
+            raise UndoError("it is like that already") from exc
+        raise await _conflict(guild, member, row, current) from exc
     finally:
-        _undoing.reset(token)
+        restore.reset(active)
+    if pending.delivery_failed:
+        warning = (
+            warning or "Saved."
+        ) + " The staff log notification failed. Check History."
     return said, warning
 
 
@@ -525,16 +632,21 @@ def _subject(kind: str) -> str:
 
 
 async def _changed_by(
-    guild_id: int, row: dict[str, Any], now: Any
+    guild_id: int, row: dict[str, Any], now: Any, *, conn: Any = None
 ) -> dict[str, Any] | None:
     """The change that made the thing of *row* what it is now, if the history has it."""
     after = row["after"]
     keys = None
     if isinstance(after, dict):
         there = now if isinstance(now, dict) else {}
-        keys = [key for key, value in after.items() if there.get(key) != value]
+        changed = [key for key, value in after.items() if there.get(key) != value]
+        keys = changed or list(after)
+    if row["kind"] == "set_word_list":
+        keys = None  # a list that was deleted since has no keys
     kinds = sorted(k for k in KINDS if _subject(k) == _subject(row["kind"]))
-    return await db.last_for(guild_id, row["target"], row["id"], kinds=kinds, keys=keys)
+    return await db.last_for(
+        guild_id, row["target"], row["id"], kinds=kinds, keys=keys, conn=conn
+    )
 
 
 def _same(row: dict[str, Any], one: Any, other: Any) -> bool:
@@ -589,6 +701,7 @@ async def entries(
                 "source": row["source"],
                 "is_undo": row["undo_of"] is not None,
                 "can_undo": can_undo(row),
+                "place_ai": row["kind"] == "set_ai_place",
                 "undone": (
                     {
                         "who": person(guild, row["undone_by"]),
