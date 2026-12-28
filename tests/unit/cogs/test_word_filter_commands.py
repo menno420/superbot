@@ -145,7 +145,7 @@ async def test_a_message_that_could_not_be_deleted_gets_no_notice():
     message.channel.send.assert_not_awaited()
 
 
-@pytest.mark.parametrize("word", ["*", "", "**", " *", "a*", "a *"])
+@pytest.mark.parametrize("word", ["*", "", "**", " *", "a*", "a *", "\uff0a", "a\uff0a", "a*\u200b"])
 async def test_a_word_that_matches_everything_is_refused(word):
     with patch.object(prohibited_words_service.db, "add_prohibited_word", AsyncMock()) as add:
         with pytest.raises(prohibited_words_service.WordTooBroadError):
@@ -161,7 +161,7 @@ async def test_a_word_that_matches_everything_is_refused(word):
     assert "nearly every message" in interaction.response.send_message.await_args.args[0]
 
 
-@pytest.mark.parametrize("word", ["k", "ab*", "word"])
+@pytest.mark.parametrize("word", ["k", "ab*", "ab\uff0a", "word"])
 async def test_ordinary_words_are_still_accepted(word):
     with (
         patch.object(
