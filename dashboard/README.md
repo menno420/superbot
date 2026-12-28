@@ -96,8 +96,24 @@ Who changed what in a server, here and in Discord, with Undo. It reads `/control
 - The bot makes every line ready to show, names included (`disbot/services/change_history.py`). The page only draws it and
   works without its script, which adds the reader's own time zone and the days.
 - An answer of 409 means that the same thing was changed again. The page then asks, and sends back what was `seen`, so
-  that somebody agrees to overwrite only what they have read.
-- A new kind of change joins by adding it to `KINDS`, and to `say`, `_now` and `_put_back`.
+  that somebody agrees to overwrite only what they have read. The live Filters shortcut opens History.
+  The demo can reverse its local choices because it never saves.
+- To add a kind, support display first. Before enabling Undo, map the exact target in
+  `services/change_history.py` and join `utils.db.change_history.history_transaction` in the owning writer.
+  Compare uncached state under lock, including every touched key and the absence of an override.
+  Check authority again and write the linked row before commit. Send notifications afterwards.
+  Ordinary edits still record History best effort. A saved row cannot prove Discord delivery.
+- AI channel and category mode rows point to Channels pending an atomic policy write with GPT Cloud.
+  Never restore them by resubmitting a stale form. No migration for #2761.
+
+**Caps example.** Discord's filter panel and the website's settings endpoint both call
+`SettingsMutationPipeline.set_value` for the server percentage. The schema checks the bounds,
+the pipeline checks capability, and the settings writer commits the value and audit before cache
+invalidation. For one channel, both paths use `message_filters.set_values` and the place validator.
+Removing that override resumes category, then server inheritance. The website additionally requires
+administrator access for place edits and History. The worker resolves the actor in the selected guild.
+A mixed place request can still save numbers before a switch fails. Reload and inspect both entries
+before retrying. Do not treat successful storage as proof that moderation is enabled.
 
 ### The filters page
 

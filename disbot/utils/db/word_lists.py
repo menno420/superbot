@@ -1,4 +1,4 @@
-"""CRUD for ``word_lists`` (migration 142): named lists of blocked words."""
+"""CRUD for ``word_lists`` (migration 141): named lists of blocked words."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from typing import Any
 
 import asyncpg
 
-from utils.db import pool
+from utils.db import change_history, pool
 
 FIELDS = ("name", "words", "enabled", "action", "member_text")
 _COLUMNS = f"id, {', '.join(FIELDS)}"
@@ -35,14 +35,15 @@ async def add(
         names, given = ["id", *names], [list_id, *given]
     places = ", ".join(f"${n}" for n in range(2, len(given) + 2))
     try:
-        return int(
-            await pool.get().fetchval(
-                f"INSERT INTO word_lists (guild_id, {', '.join(names)}) "  # noqa: S608
-                f"VALUES ($1, {places}) RETURNING id",
-                guild_id,
-                *given,
+        async with change_history.history_transaction(guild_id, "word_list") as conn:
+            return int(
+                await conn.fetchval(
+                    f"INSERT INTO word_lists (guild_id, {', '.join(names)}) "  # noqa: S608
+                    f"VALUES ($1, {places}) RETURNING id",
+                    guild_id,
+                    *given,
+                )
             )
-        )
     except asyncpg.UniqueViolationError as exc:
         raise NameTakenError from exc
 
@@ -57,7 +58,7 @@ async def change(
     The row is locked meanwhile, so two people who add words at once both keep theirs.
     Returns what changed, before and after; ``None`` when there is no such list.
     """
-    async with pool.get().acquire() as conn, conn.transaction():
+    async with change_history.history_transaction(guild_id, "word_list") as conn:
         row = await conn.fetchrow(
             f"SELECT {_COLUMNS} FROM word_lists "  # noqa: S608
             "WHERE guild_id = $1 AND id = $2 FOR UPDATE",
@@ -89,8 +90,22 @@ async def change(
 
 async def delete(guild_id: int, list_id: int) -> dict[str, Any] | None:
     """Delete one list. What it was, or ``None``."""
-    row = await pool.get().fetchrow(
-        f"DELETE FROM word_lists WHERE guild_id = $1 AND id = $2 RETURNING {_COLUMNS}",  # noqa: S608
+    async with change_history.history_transaction(guild_id, "word_list") as conn:
+        row = await conn.fetchrow(
+            f"DELETE FROM word_lists WHERE guild_id = $1 AND id = $2 RETURNING {_COLUMNS}",  # noqa: S608
+            guild_id,
+            list_id,
+        )
+    return dict(row) if row else None
+
+
+async def locked(
+    conn: asyncpg.Connection, guild_id: int, list_id: int
+) -> dict[str, Any] | None:
+    """One list as the history keeps it, locked until the transaction of *conn* ends."""
+    row = await conn.fetchrow(
+        f"SELECT {', '.join(FIELDS)} FROM word_lists "  # noqa: S608
+        "WHERE guild_id = $1 AND id = $2 FOR UPDATE",
         guild_id,
         list_id,
     )
@@ -113,4 +128,5 @@ __all__ = [
     "delete",
     "delete_for_guild",
     "list_for_guild",
+    "locked",
 ]

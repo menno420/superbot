@@ -119,3 +119,10 @@ def test_nobody_without_a_sign_in_or_with_an_old_form_changes_anything(client, b
     assert _undo(client, f"csrf_token={_TEST_CSRF}&id=6", none="x").status_code == 303
     assert client.get("/admin/111/history", follow_redirects=False).status_code == 302
     assert bot["post"] == []
+
+
+def test_conflict_when_entry_moved_to_older_page(client, bot):  # noqa: F811
+    bot["answer"] = (409, {"now": "Private text", "seen": "old"})
+    page = _undo(client, f"csrf_token={_TEST_CSRF}&id=999999").text
+    assert "Nothing was overwritten" in page and "Show older" in page
+    assert 'name="seen"' not in page and "Private text" not in page

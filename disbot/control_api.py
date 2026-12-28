@@ -1066,8 +1066,18 @@ async def _history_undo_handler(request: web.Request) -> web.Response:
     except _ControlError as err:
         return _json_response({"error": err.message}, status=err.status)
     try:
+        from core.runtime.guild_resources import resolve_member
+
+        def still_allowed() -> bool:
+            current = resolve_member(guild, member.id)
+            return current is not None and _is_admin(current)
+
         said, warning = await change_history.undo(
-            guild, member, int(change), seen=body.get("seen")
+            guild,
+            member,
+            int(change),
+            seen=body.get("seen"),
+            authorize=still_allowed,
         )
     except change_history.UndoError as refused:
         return _json_response({"error": refused.words}, status=400)

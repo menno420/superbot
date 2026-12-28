@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T02:00:21Z",
+    "generated_at": "2026-12-28T02:20:14Z",
     "build": {
-      "commit": "271ef0283",
-      "subject": "Word lists: migration 142, and a wide star is a star",
-      "committed_at": "2026-12-28T02:00:21Z"
+      "commit": "22e9dd9d4",
+      "subject": "Word lists: migration 141, as the owner decided",
+      "committed_at": "2026-12-28T02:20:14Z"
     },
     "schema_version": 1
   },
@@ -39,6 +39,22 @@
       "title": "2026-12-28 — SuperBot reconciliation run (collision + idea capture)",
       "status": "complete",
       "run_type": "routine",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-28-matcher-reliability.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 — Word matcher: three bugs, and a look at the message flow",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-28-history-fence.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 — Dashboard History and competing saves",
+      "status": "complete",
+      "run_type": "",
       "self_initiated": false
     },
     {
@@ -472,22 +488,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-discovery-parity.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Keep Help and delegated controls in agreement",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-delegated-finder.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Delegated task discovery",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
     }
   ],
   "ideas": {
@@ -499,33 +499,23 @@
     }
   },
   "bugs": {
-    "total": 43,
+    "total": 45,
     "by_status": {
       "expected": 1,
-      "fixed": 35,
-      "open": 5,
+      "fixed": 39,
+      "open": 3,
       "partially fixed": 2
     },
-    "open_count": 7,
+    "open_count": 5,
     "open": [
       {
-        "id": "BUG-0043",
-        "title": "History can overwrite an intervening save",
+        "id": "BUG-0045",
+        "title": "A forwarded message passes the word and invite filters",
         "status": "open"
       },
       {
-        "id": "BUG-0042",
-        "title": "Automod misses an embedded disguised word in strict mode",
-        "status": "open"
-      },
-      {
-        "id": "BUG-0041",
-        "title": "Automod and Cleanup lose normalized wildcard stems",
-        "status": "open"
-      },
-      {
-        "id": "BUG-0040",
-        "title": "Swearjar fails on invisible-only messages",
+        "id": "BUG-0044",
+        "title": "One message can be punished twice when it is edited while it is removed",
         "status": "open"
       },
       {
@@ -1064,34 +1054,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-22-live-ux-setup-speech",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "runtime bugfix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-22-speech-styles-stronger",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "runtime bugfix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-22-known-problems",
       "date": "2026-12-22",
@@ -3859,6 +3821,34 @@
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-28-matcher-reliability",
+      "date": "2026-12-28",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-28-history-fence",
+      "date": "2026-12-28",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
         "checker_findings": null,
         "merged_pr": null,
         "reverted_within_window": null

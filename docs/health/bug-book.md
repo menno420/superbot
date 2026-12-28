@@ -41,12 +41,13 @@
   `tests/unit/services/test_filter_actions.py`.
 - **Status:** FIXED (root) 2026-12-28
 
-## BUG-0043 — History can overwrite an intervening save — OPEN
+## BUG-0043 — History can overwrite an intervening save — FIXED (root)
 
 - **Symptom:** An undo can replace a newer choice made by another administrator.
-- **Evidence:** [History review](../../.sessions/2026-12-27-history-review.md) and [source trace](../audits/platform-2026-12-28.md#one-setting-across-discord-and-the-dashboard). Race identified by inspection. No production loss established.
+- **Evidence:** [History review](../../.sessions/2026-12-27-history-review.md) and [source trace](../audits/platform-2026-12-28.md#one-setting-across-discord-and-the-dashboard). Reproduced on PostgreSQL at 41a2d2a4 for both restore and clear. No production loss established.
 - **Cause:** another administrator can save between `change_history.undo` reading and restoring.
-- **Stays-fixed guard:** pause undo after read, save a different value, resume. Require a conflict without overwrite, then a fresh authorized confirmation. Start with one setting and test rollback.
+- **Fix in #2761** — check the persisted choice and current authority inside the owner's transaction. Commit the linked History row with the write. Send conflicts back for fresh review. Filters links to History instead of replaying local state. AI place changes remain readable but direct Undo waits for a guarded policy writer.
+- **Stays-fixed guard** — `test_intervening_save_is_never_overwritten` and `test_two_undo_clicks_and_multi_value_conflict` in `tests/unit/db/test_change_history_database.py`. Exercise another writer, revocation, rollback, duplicate clicks and a fresh confirmation.
 
 ## BUG-0042 — Automod misses an embedded disguised word in strict mode — FIXED (root)
 
