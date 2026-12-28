@@ -1,0 +1,1 @@
+- `codex/role-help-harbor-28` · **Q-0291** — role-menu prefix Help only · `disbot/views/finder.py` `disbot/cogs/help_cog.py` `tests/unit/views/test_finder.py` · 2026-12-28 · active
