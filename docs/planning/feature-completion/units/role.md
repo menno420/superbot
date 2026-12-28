@@ -46,8 +46,23 @@
   without management buttons. Find something → “where can I pick my roles” → Choose my
   roles explained there was no usable menu. Back to results reused the single private
   search message. Dismiss cleared it. This does not cover the administrator Help editor.
-- **Still to verify before certification.** Signed-in mobile, cross-surface edits, interrupted
-  drafts, simultaneous saves, live chat revision and emoji targeting. See [the queue](../../../NEXT-TASKS.md).
+- Authenticated follow-up after #2793. Owner sign-in for Discord and dashboard restored the
+  missing server under You own it. The live AI created a two-button Pick one draft from one
+  mention. Dashboard showed no new roles or menu before publication. Another account's Guide
+  press was privately refused. Two follow-ups received the cooldown hourglass and one
+  style-only edit produced a name error. No successful live revision in this run.
+- Owner chose Channel and Post. Member added the first role. At 360 CSS pixels, the signed-in
+  editor fit without horizontal overflow or clipped fields. Website changed title and style
+  to dropdown on the original post. A stale Discord save was refused. Discard returned to
+  the new title. The member's private receipt confirmed replacing the first role with the
+  second. Discord restored buttons and a stale website save was refused. Change reopened
+  the current version. The dashboard link and original member message ID agreed throughout.
+- Member removed the second role. Keep it preserved the menu, then website deletion removed
+  its message. Both test roles were removed by recorded ID. No choices left on the member,
+  no test roles or menus on the refreshed website. Browser dimensions and AI settings restored.
+- **Still to verify before certification.** Live chat revision after the fix, admin Help
+  navigation, interrupted drafts, live simultaneous saves and emoji targeting. Recheck
+  delegated changes and revocation. See [the queue](../../../NEXT-TASKS.md).
 
 > **Unit:** `role` · **Type:** server-fn · **Family:** management
 > **State:** ◐ assessed · **Assessed:** 2026-06-28 · **Certified:** —

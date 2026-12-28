@@ -9,6 +9,10 @@
 GitHub merge dates from 10 August onward, excluding the previous ledger through #2393.
 These groups identify merged changes. They do not certify every deployment or journey.
 
+- #2752–#2763 · named word lists with their own channels, action and guarded undo (migrations
+  141–142), the matcher repair for invisible-only, disguised and spaced-out words (BUG-0040–0042),
+  History restore guards against intervening saves, shared-navigation and context-pack rebuild, the
+  uwulock→speechlock rename, and docs housekeeping. Reconciled by band-#2790 (2026-12-28).
 - #2741–#2751 · staff and channel filters, History and its repair, public/private navigation,
   operator and startup documentation, matcher and repost consolidation, Pig Latin.
 - #2714–#2723, #2725–#2726, #2728, #2730–#2732, #2736–#2739 · website and AI plans,

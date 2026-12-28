@@ -3,7 +3,7 @@
   "limits": {"ai_minimum_level_default": "0 or more.", "ai_cooldown_seconds": "0 or more.", "ai_fresh_user_mention_allowance": "0 or more.", "ai_memory_window_minutes": "0, 15, 30, 60 or 120."},
   "settings": {
   "ai_enabled": ["AI on", "The main switch. Off means the bot never uses AI in this server."],
-  "ai_natural_language_enabled": ["Answer normal messages", "Let the bot join a conversation without a command. A channel with its own AI choice keeps that."],
+  "ai_natural_language_enabled": ["Answer normal messages", "This includes direct @mentions. Turn on AI answers too. Channels with their own AI setting keep it. Your mention rules still apply."],
   "ai_default_provider": ["Which AI answers", "Leave it unless you know you want a certain one.", {"": "The bot's usual choice", "openai": "OpenAI (ChatGPT)", "anthropic": "Anthropic (Claude)", "deterministic": "None: the bot does not answer mentions"}],
   "ai_default_model": ["Exact AI model", "Leave empty to use the usual one."],
   "ai_minimum_level_default": ["Level needed to talk to the bot", "Members below this level get no AI answer, apart from their first tries."],

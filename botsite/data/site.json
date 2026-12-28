@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T18:06:50Z",
+    "generated_at": "2026-12-28T19:54:24Z",
     "build": {
-      "commit": "3c5bb66aa",
-      "subject": "Merge main, lock pending saves and recheck menu choices before creating roles",
-      "committed_at": "2026-12-28T18:09:49Z"
+      "commit": "15b239b14",
+      "subject": "Reconcile docs for band-#2790 (issue #2792)",
+      "committed_at": "2026-12-28T19:54:24Z"
     }
   },
   "counts": {

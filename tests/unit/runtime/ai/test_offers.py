@@ -366,10 +366,28 @@ async def test_role_request_and_revision_keep_one_message(monkeypatch):
     assert [r.name for r in revised.draft.roles] == ["Minecraft","Terraria","Bloons","Roblox"]
     assert revised.draft.style == "button" and revised.channel is channel
     assert reply.edit.await_count == 2
+    message.content = "Use dropdown instead"
+    await request(["Minecraft", "Terraria", "Bloons", "Roblox"], True, second)
+    changed = reply.edit.await_args.kwargs["view"]
+    assert changed.draft.style == "dropdown"
+    assert changed.channel is channel and changed.draft.roles == revised.draft.roles
+    assert reply.edit.await_count == 3
+    await request(["Minecraft", "Unrequested"], True, second)
+    assert reply.edit.await_count == 3
+    assert "Check the names" in second.edit.await_args.kwargs["content"]
+    message.content = "Change my role menu draft to buttons."
+    await role_offer.show(message, second, {"value": {"roles": ["Minecraft"]}})
+    assert reply.edit.await_args.kwargs["view"].draft.style == "button"
+    assert reply.edit.await_count == 4
+    message.content = "Use dropdown instead"
+    channel.id = 52
+    await request([], True, second)
+    assert "active draft" in second.edit.await_args.kwargs["content"]
+    channel.id = 51
     member.id = 43
     await request(["Roblox"], True, second)
     assert "active draft" in second.edit.await_args.kwargs["content"]
-    assert reply.edit.await_count == 2
+    assert reply.edit.await_count == 4
     member.id = 42
     guild.id = 13
     await request(["Roblox"], True, second)
@@ -386,3 +404,22 @@ async def test_emoji_request_never_becomes_buttons(monkeypatch):
     await role_offer.show(message, reply, {"value":{"roles":[]}})
     assert "Add reaction role" in reply.edit.await_args.kwargs["content"]
     assert "view" not in reply.edit.await_args.kwargs
+
+
+def test_role_menu_here_only_uses_a_visible_destination():
+    from views.ai import role_menu_offer as role_offer
+
+    channel = MagicMock(spec=discord.TextChannel)
+    member = MagicMock(spec=discord.Member)
+    message = SimpleNamespace(
+        guild=SimpleNamespace(text_channels=[]), channel=channel, author=member,
+        content="Create a role menu here for Games",
+    )
+    assert role_offer._destination(message) is channel
+    channel.permissions_for.return_value.view_channel = False
+    assert role_offer._destination(message) is None
+    channel.permissions_for.return_value.view_channel = True
+    message.content = "Make a role menu here in #unknown"
+    assert role_offer._destination(message) is None
+    message.content = "Make a role menu, not here"
+    assert role_offer._destination(message) is None
