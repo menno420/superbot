@@ -611,3 +611,16 @@ async def test_interrupted_save_releases_the_editor(world) -> None:
         _press().client, world.guild, _press().user, RoleMenuDraft(), menu_id=6
     )
     assert result.kind == "gone"
+
+
+@pytest.mark.parametrize("screen", ["main", "guide"])
+def test_unsaved_editor_explains_recovery(world, screen):
+    view = _builder(world)
+    view.screen = screen
+    text = view.content()
+    assert "10 minutes idle" in text and "restart" in text
+    assert "`!rolemenu` to start again" in text
+    view.menu_id = 123
+    assert "`!rolemenu` to reopen the saved menu" in view.content()
+    view.screen = "posted"
+    assert "expire" not in view.content()

@@ -297,7 +297,7 @@ class RoleMenuListView(_OneMessageView):
         if self.parent is not None:
             attach_back_button(
                 self,
-                label="↩ Back",
+                label="↩ Back to Roles",
                 custom_id="role:menus:back",
                 parent_builder=back_to(self.parent),
                 row=1,
@@ -571,6 +571,12 @@ class RoleMenuBuilder(_OneMessageView):
                 )
             if self.screen == "review":
                 top += f"\nPeople who can see {where} can use this menu. Check the destination before publishing."
+        if self.screen in {"main", "guide"}:
+            restart = "start again" if self.menu_id is None else "reopen the saved menu"
+            top += (
+                "\nUnsaved changes expire after 10 minutes idle or a restart. "
+                f"Use `!rolemenu` to {restart}."
+            )
         asks = {
             "cancel": "Discard these changes? The posted menu and existing roles stay as they are.",
             "guide": (
