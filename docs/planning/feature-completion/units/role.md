@@ -114,6 +114,27 @@
 > (the gated web builder, exclusive role groups / per-menu limits, emoji-triggered *temp* roles, bulk
 > member grants) — feature scope, not defects.
 
+- Delegated reaction roles, offline only. Inspection found that New message could post after
+  Manage Roles was revoked while the form was open. All three forms and the recent-message
+  selection now recheck access. Tests cover revoked and wrong-server forms, revoked removal
+  and both mode steps, plus a permitted post with mentions disabled. The post still precedes
+  role selection. Check the actual Discord picker and form after revocation before signing off.
+
+- Offline chat checks cover removing a single named choice, English title and Dutch description,
+  numeric limits, unchanged edits, unresolved channels and isolation between authors, channels
+  and guilds. These are handler tests. Live tool selection and draft recovery are still open.
+- Offline dashboard script with simulated form controls and confirmation responses. Copy had no
+  destination, navigation raised the unsaved guard, rejecting discard kept the draft and accepting
+  cleared it. Copying the original again worked. Real Chrome focus and closure remain unverified.
+
+- Role forms now refuse stale submissions privately. [Guided checks and open live retest](../../../../.sessions/2026-12-28-harbor-guard.md)
+  cover replacement, active saves, changed drafts and changed screens. The simulated dispatch
+  window does not establish why the earlier live clicks needed a retry.
+
+- Dashboard delegation, automated only. Manage Roles alone leaves the administrator editor
+  inaccessible. The server list now points these moderators to the Discord hub. Verify with a
+  real account after deployment. No access policy change.
+
 ## Rubric (server function)
 
 ### A. Functional completeness — "does its job, in every case"

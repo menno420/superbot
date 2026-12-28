@@ -164,9 +164,11 @@ def test_nothing_in_the_builder_opens_a_second_menu_message() -> None:
             or ast.unparse(node.func).endswith("followup.send")
         )
     ]
-    assert len(sends) == 1
+    assert len(sends) == 2
     assert "Manage Roles" in ast.unparse(sends[0])
-    assert not [kw for kw in sends[0].keywords if kw.arg == "view"]
+    assert "out of date" in ast.unparse(sends[1])
+    for send in sends:
+        assert {kw.arg: ast.literal_eval(kw.value) for kw in send.keywords} == {"ephemeral": True}
 
 
 @pytest.mark.asyncio
@@ -624,3 +626,23 @@ def test_unsaved_editor_explains_recovery(world, screen):
     assert "`!rolemenu` to reopen the saved menu" in view.content()
     view.screen = "posted"
     assert "expire" not in view.content()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("reason", ["stopped", "busy", "changed", "moved"])
+async def test_old_form_cannot_replace_the_latest_role_editor(world, reason):
+    builder = _builder(world, RoleMenuDraft())
+    modal = rmb._WordsModal(builder)
+    press = _press()
+    assert await modal.interaction_check(press)
+    if reason == "stopped":
+        builder.stop()
+    elif reason == "busy":
+        builder._busy = True
+    elif reason == "changed":
+        builder.draft.title = "Newer title"
+    else:
+        builder.screen = "posted"
+    assert not await modal.interaction_check(press)
+    press.response.send_message.assert_awaited_once()
+    assert press.response.send_message.await_args.kwargs["ephemeral"]

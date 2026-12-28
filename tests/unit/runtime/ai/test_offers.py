@@ -380,6 +380,20 @@ async def test_role_request_and_revision_keep_one_message(monkeypatch):
     assert reply.edit.await_args.kwargs["view"].draft.style == "button"
     assert reply.edit.await_count == 4
     message.content = "Use dropdown instead"
+    await role_offer.show(message, second, {"value": {"roles": [], "revise": True}})
+    assert reply.edit.await_count == 5
+    await role_offer.show(message, second, {"value": {"roles": [], "revise": True}})
+    assert "Nothing changed" in second.edit.await_args.kwargs["content"]
+    message.content = "Change destination to #missing"
+    await role_offer.show(message, second, {"value": {"roles": [], "revise": True}})
+    assert "visible channel" in second.edit.await_args.kwargs["content"]
+    assert reply.edit.await_count == 5
+    message.content = "Verwijder Roblox"
+    await role_offer.show(message, second, {"value": {"roles": ["Roblox"], "revise": True}})
+    last = reply.edit.await_args.kwargs["view"]
+    assert [r.name for r in last.draft.roles] == ["Minecraft","Terraria","Bloons"]
+    assert last.channel is channel
+    message.content = "Use dropdown instead"
     channel.id = 52
     await request([], True, second)
     assert "active draft" in second.edit.await_args.kwargs["content"]
@@ -387,7 +401,7 @@ async def test_role_request_and_revision_keep_one_message(monkeypatch):
     member.id = 43
     await request(["Roblox"], True, second)
     assert "active draft" in second.edit.await_args.kwargs["content"]
-    assert reply.edit.await_count == 4
+    assert reply.edit.await_count == 6
     member.id = 42
     guild.id = 13
     await request(["Roblox"], True, second)
@@ -423,3 +437,23 @@ def test_role_menu_here_only_uses_a_visible_destination():
     assert role_offer._destination(message) is None
     message.content = "Make a role menu, not here"
     assert role_offer._destination(message) is None
+
+
+def test_role_draft_text_limits_and_removal_do_not_mutate_source():
+    from utils.role_menu_draft import DraftRole, RoleMenuDraft
+    from views.ai.role_menu_offer import prepare
+
+    original = RoleMenuDraft(roles=[DraftRole("Ocean", role_id=55), DraftRole("Sea")])
+    def revise(text):
+        return prepare(SimpleNamespace(content=text), [], original)
+
+    assert revise("Change the title to Harbor Club").title == "Harbor Club"
+    assert revise("Wijzig de beschrijving naar Welkom hier").description == "Welkom hier"
+    assert revise("Let members pick up to 2").rule == "2"
+    assert revise("Laat ze maximaal 1 kiezen").rule == "one"
+    assert revise("Remove Sea from my draft").roles == original.roles[:1]
+    assert revise("Haal Ocean weg").roles == original.roles[1:]
+    for text in ("Remove Se", "Verwijder Sea en Ocean", "Let people pick up to 26"):
+        with pytest.raises(ValueError):
+            revise(text)
+    assert len(original.roles) == 2 and original.roles[0].role_id == 55

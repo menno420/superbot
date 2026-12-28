@@ -15,6 +15,12 @@ from views.finder import find_for
 from views.roles import role_menu_publish as publishing
 from views.roles.role_menu_builder import RoleMenuBuilder, RoleMenuListView
 
+_TEXT_EDIT = re.compile(
+    r"(?:change|set|wijzig|verander|zet) (?:the |de )?"
+    r"(title|titel|description|beschrijving) (?:to|naar|op|in) (.+)",
+    re.I,
+)
+
 # A follow-up can only reach a live, unpublished editor in this conversation.
 _active: WeakValueDictionary[tuple[int, int, int], RoleMenuBuilder] = (
     WeakValueDictionary()
@@ -51,6 +57,32 @@ def prepare(
     """Only take choices actually named by the author. Never create or grant."""
     draft = deepcopy(previous) if previous else RoleMenuDraft()
     text = _words(message.content).casefold()
+    if previous:
+        remove = re.fullmatch(
+            r"(?:please )?(?:remove|drop|verwijder|haal) (.+?)"
+            r"(?: from (?:my |the )?(?:role menu )?draft| uit (?:mijn |het )?concept| weg)?[.!]?",
+            text,
+        )
+        if remove:
+            matches = [r for r in draft.roles if r.name.casefold() == remove[1]]
+            if len(matches) != 1:
+                raise ValueError("Choose one existing draft choice.")
+            draft.drop(matches[0])
+            return draft
+        if re.search(
+            r"\b(remove|drop|verwijder|rename|hernoem|delete|cancel|annuleer)\b", text
+        ):
+            raise ValueError("Use the editor for this change.")
+        label = _TEXT_EDIT.fullmatch(_words(message.content))
+        if label:
+            title = label[1].casefold() in {"title", "titel"}
+            if len(label[2]) > (100 if title else 2000):
+                raise ValueError("Shorten the text.")
+            if title:
+                draft.title = label[2]
+            else:
+                draft.description = label[2]
+            return draft
     if re.search(r"\b(buttons?|knoppen)\b", text):
         draft.style = "button"
     elif "dropdown" in text:
@@ -59,6 +91,11 @@ def prepare(
         draft.set_rule("one")
     elif re.search(r"\b(several|multiple|many|meerdere)\b", text):
         draft.set_rule("any")
+    limit = re.search(r"\b(?:up to|at most|maximaal) (\d+)\b", text)
+    if limit:
+        if not 1 <= int(limit[1]) <= 25:
+            raise ValueError("Choose a limit from 1 to 25.")
+        draft.set_rule("one" if int(limit[1]) == 1 else str(int(limit[1])))
     existing = {role.name.casefold() for role in draft.roles}
     for name in names:
         # A model may repeat the whole list on a style-only follow-up. Keep the
@@ -88,10 +125,18 @@ async def show(
 ) -> None:
     guild = message.guild
     entries = await find_for(message, "role menu") if guild else []
+    words = _words(message.content)
+    choice_edit = wanted["value"].get("revise") and re.fullmatch(
+        r"(?:please )?(?:add|remove|drop|verwijder|haal|voeg) .+", words, re.I
+    )
     if (
         not guild
         or not any(e.action == "role_menu" for e in entries)
-        or not (asks_to_change(message.content) or asks_to_open(message.content))
+        or not (
+            asks_to_change(message.content)
+            or asks_to_open(message.content)
+            or choice_edit
+        )
     ):
         await reply.edit(
             content="Use `!roles` to see which actions are available here."
@@ -104,7 +149,6 @@ async def show(
         return
     key = (guild.id, message.channel.id, message.author.id)
     data = wanted["value"]
-    words = _words(message.content)
     revising = data.get("revise") or re.search(
         r"\b(?:change|edit|update|switch|verander|wijzig)\b.*\b(?:draft|concept)\b",
         words,
@@ -126,6 +170,15 @@ async def show(
     try:
         draft = prepare(message, data["roles"], old.draft if old else None)
     except ValueError:
+        if old and re.search(
+            r"\b(remove|drop|verwijder|haal|rename|hernoem|delete|cancel|annuleer)\b",
+            words,
+            re.I,
+        ):
+            await reply.edit(
+                content="Nothing changed. Try ‘Remove Minecraft’ with one exact choice name. To cancel, use Cancel in the editor."
+            )
+            return
         await reply.edit(
             content="Check the names and choose up to 25 unambiguous, non-staff roles in `!rolemenu`."
         )
@@ -137,6 +190,19 @@ async def show(
         or re.search(r"\b(here|hier)\b", words, re.I)
         else old.channel
     )
+    if old:
+        if _TEXT_EDIT.fullmatch(words):
+            channel = old.channel
+        if channel is None and old.channel is not None:
+            await reply.edit(
+                content="I couldn’t identify one visible channel. Nothing changed. Use Channel in your draft."
+            )
+            return
+        if draft == old.draft and channel == old.channel:
+            await reply.edit(
+                content="Nothing changed. Try ‘Use buttons instead’ or edit the choices in your draft."
+            )
+            return
     parent = RoleMenuListView(message.author, guild, message.channel)
     view = RoleMenuBuilder(message.author, guild, channel, parent=parent, draft=draft)
     target = old.message if old else reply

@@ -1160,9 +1160,25 @@ class _BuilderModal(discord.ui.Modal):
     def __init__(self, builder: RoleMenuBuilder) -> None:
         super().__init__()
         self.builder = builder
+        self._opened_on = (builder.screen, builder.draft.as_json())
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
-        return await self.builder.interaction_check(interaction)
+        builder = self.builder
+        if not await builder.interaction_check(interaction):
+            return False
+        if (
+            builder.is_finished()
+            or builder._busy
+            or builder.lost_message(builder.message)
+            or self._opened_on != (builder.screen, builder.draft.as_json())
+        ):
+            await interaction.response.send_message(
+                "This form is out of date. Nothing changed. Use the latest editor "
+                "or open `!rolemenu` if it expired.",
+                ephemeral=True,
+            )
+            return False
+        return True
 
 
 class _WordsModal(_BuilderModal, title="Words on the menu"):  # type: ignore[call-arg]

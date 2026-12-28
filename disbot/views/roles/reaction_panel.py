@@ -168,7 +168,8 @@ class ReactionRolesPanel(BaseView):
             await interaction.response.send_modal(modal)
             return
         await interaction.response.send_message(
-            "Which message should these reaction roles go on?",
+            "Which message should members react to? **New message** posts when you submit "
+            "the form. You’ll choose the roles afterwards.",
             view=_AddSourceView(self),
             ephemeral=True,
         )
@@ -318,7 +319,7 @@ class ReactionRolesPanel(BaseView):
             actor_id=interaction.user.id,
         )
         await interaction.response.edit_message(
-            content=f"⚙️ Mode set to **{mode}**.",
+            content=f"⚙️ Message `{message_id_str}` now uses **{_MODE_LABEL[mode]}**.",
             view=None,
         )
         await self._rerender()
@@ -559,6 +560,9 @@ class _AddSourceView(BaseView):
         panel = self.panel
 
         async def _on_pick(pick: discord.Interaction, values: list[str]) -> None:
+            if not _can_manage(pick) or pick.guild_id != panel.ctx.guild.id:
+                await _deny(pick)
+                return
             await pick.response.send_modal(_EmotesModal(panel, int(values[0])))
 
         await interaction.response.edit_message(
@@ -620,6 +624,12 @@ class _NewMessageModal(discord.ui.Modal, title="Post a reaction-role message"): 
         self.panel = panel
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
+        if (
+            not _can_manage(interaction)
+            or interaction.guild_id != self.panel.ctx.guild.id
+        ):
+            await _deny(interaction)
+            return
         emotes = parse_emotes(self.emoji_in.value)
         if not emotes:
             await interaction.response.send_message(
@@ -648,6 +658,7 @@ class _NewMessageModal(discord.ui.Modal, title="Post a reaction-role message"): 
             else:
                 message = await channel.send(
                     content=text or "React below to pick up a role:",
+                    allowed_mentions=discord.AllowedMentions.none(),
                 )
         except (discord.Forbidden, discord.HTTPException):
             await interaction.response.send_message(
@@ -658,7 +669,7 @@ class _NewMessageModal(discord.ui.Modal, title="Post a reaction-role message"): 
             return
         view = _BindEmotesView(self.panel, message.id, emotes)
         await interaction.response.send_message(
-            content=view.prompt(),
+            content="Message posted. No roles linked yet. " + view.prompt(),
             view=view,
             ephemeral=True,
         )
@@ -681,6 +692,12 @@ class _AddBindingModal(discord.ui.Modal, title="Add reaction role"):  # type: ig
         self.panel = panel
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
+        if (
+            not _can_manage(interaction)
+            or interaction.guild_id != self.panel.ctx.guild.id
+        ):
+            await _deny(interaction)
+            return
         raw = self.message_id_in.value.strip()
         try:
             message_id = int(raw)
@@ -725,6 +742,12 @@ class _EmotesModal(discord.ui.Modal, title="Add reaction emotes"):  # type: igno
         self.message_id = message_id
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
+        if (
+            not _can_manage(interaction)
+            or interaction.guild_id != self.panel.ctx.guild.id
+        ):
+            await _deny(interaction)
+            return
         emotes = parse_emotes(self.emoji_in.value)
         if not emotes:
             await interaction.response.send_message(
