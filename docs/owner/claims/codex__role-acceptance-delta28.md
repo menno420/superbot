@@ -1,0 +1,1 @@
+- `codex/role-acceptance-delta28` · **Q-0291** — reconcile live role acceptance · `docs/planning/feature-completion/units/role.md` `.sessions/2026-12-28-harbor-refresh.md` `docs/NEXT-TASKS.md` · 2026-12-28 · active
