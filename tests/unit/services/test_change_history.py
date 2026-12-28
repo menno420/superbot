@@ -184,7 +184,7 @@ async def test_undo_gives_the_old_value_to_the_same_owner(guild, table, now, pla
     now.return_value = {"filter:caps": False}
 
     async def save(**_kwargs):
-        assert history._undoing.get() == 3  # so the new row says what it put back
+        assert history.restore.get().entry["undo_of"] == 3  # so the new row says what it put back
 
     place.side_effect = save
     said, warning = await history.undo(guild, MEMBER, 3)
@@ -193,7 +193,7 @@ async def test_undo_gives_the_old_value_to_the_same_owner(guild, table, now, pla
         "choices": {"filter:caps": None}, "actor_id": 8, "what": "filters",
     }
     assert said.changes == (("Caps", "Allow", "Same as category"),) and warning == ""
-    assert history._undoing.get() is None
+    assert history.restore.get() is None
 
 
 async def test_a_change_since_is_said_first_and_only_that_one_is_agreed_to(guild, table, now, place):
@@ -262,10 +262,10 @@ async def test_a_switch_saved_under_the_name_of_a_cog_is_found(guild, monkeypatc
     key = command_routing.feature_key("ModerationCog")
     assert key != "ModerationCog"
     monkeypatch.setattr(
-        command_routing, "get_rules", AsyncMock(return_value={("guild", None): {key: False}})
+        history.db, "place", AsyncMock(return_value=[{"cog_name": key, "enabled": False}])
     )
     row = _row("set_cog_routing", "guild:guild:ModerationCog", None, False)
-    assert await history._now(guild, row) is False
+    assert await history._snapshot(None, guild.id, row) is False
 
 
 async def test_nothing_to_do_is_not_a_change(guild, table, now, place):
@@ -370,4 +370,23 @@ async def test_old_confirmation_refused_even_when_value_returns_to_original(guil
     now.return_value = FILTER["after"]
     with pytest.raises(history.ChangedSinceError):
         await history.undo(guild, MEMBER, 3, seen=review.value.seen)
+    place.assert_not_awaited()
+
+
+async def test_no_direct_restore_of_unprotected_ai_place(guild, table):
+    row = _row("set_ai_place", "channel:55", "enabled", "disabled", "ai")
+    table.get.return_value = row
+    assert not history.can_undo(row)
+    with pytest.raises(history.UndoError, match="Channels"):
+        await history.undo(guild, MEMBER, 3)
+
+
+async def test_confirmation_does_not_transfer_to_another_change(guild, table, now, place):
+    table.get.return_value = FILTER
+    now.return_value = {"filter:caps": True}
+    with pytest.raises(history.ChangedSinceError) as first:
+        await history.undo(guild, MEMBER, 3)
+    table.get.return_value = {**FILTER, "id": 4}
+    with pytest.raises(history.ChangedSinceError):
+        await history.undo(guild, MEMBER, 4, seen=first.value.seen)
     place.assert_not_awaited()

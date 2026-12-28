@@ -72,13 +72,25 @@ class Restore:
     entry: dict[str, Any]
     check: Callable[[asyncpg.Connection, bool], Awaitable[None]]
     committed: bool = False
+    delivery_failed: bool = False
+    reported: bool = False
+
+    def matches(self, guild_id: int | None, target: str, kind: str) -> bool:
+        return (
+            self.committed
+            and self.guild_id == guild_id
+            and self.entry["target"] == target
+            and self.entry["kind"] == kind
+        )
 
 
 restore: ContextVar[Restore | None] = ContextVar("history_restore", default=None)
 
 
 @asynccontextmanager
-async def transaction(guild_id: int, owner: str) -> AsyncIterator[asyncpg.Connection]:
+async def transaction(
+    guild_id: int, owner: str, *, serialized: str | None = None
+) -> AsyncIterator[asyncpg.Connection]:
     """Reuse the owning transaction. Never hold it over cache or event delivery.
 
     Routing has multiple names for one feature, so serialize its writers per
@@ -91,6 +103,9 @@ async def transaction(guild_id: int, owner: str) -> AsyncIterator[asyncpg.Connec
         pending = None
     if pending and (pending.guild_id != guild_id or pending.owner != owner):
         raise ConflictError
+    if pending and owner == "setting":
+        # The schema can normalize a legacy spelling, e.g. "070" to "70".
+        pending.entry["after"] = serialized
     routing = owner == "routing"
     options = {"isolation": "repeatable_read"} if pending and not routing else {}
     try:
@@ -117,6 +132,23 @@ async def transaction(guild_id: int, owner: str) -> AsyncIterator[asyncpg.Connec
 async def read_current(read: Callable[[asyncpg.Connection], Awaitable[Any]]) -> Any:
     async with pool.transaction() as conn:
         return await read(conn)
+
+
+async def word_choice(
+    conn: asyncpg.Connection, guild_id: int, word: str | None
+) -> str | bool | None:
+    if word is None:
+        return bool(
+            await conn.fetchval(
+                "SELECT strict FROM wordfilter_config WHERE guild_id=$1 FOR UPDATE",
+                guild_id,
+            )
+        )
+    return await conn.fetchval(
+        "SELECT word FROM prohibited_words WHERE guild_id=$1 AND word=$2 FOR UPDATE",
+        guild_id,
+        word,
+    )
 
 
 async def setting(conn: asyncpg.Connection, guild_id: int, key: str) -> str | None:
@@ -208,7 +240,10 @@ async def page(
 async def get(guild_id: int, change_id: int) -> dict[str, Any] | None:
     """One change of this server."""
     row = await pool.get().fetchrow(
-        f"SELECT {_ROW} FROM change_history h WHERE h.guild_id = $1 AND h.id = $2",  # noqa: S608
+        f"SELECT {_ROW}, EXISTS (SELECT 1 FROM change_history x "  # noqa: S608
+        "WHERE x.guild_id=h.guild_id AND x.undo_of=h.id AND NOT EXISTS ("
+        "SELECT 1 FROM change_history y WHERE y.guild_id=h.guild_id AND y.undo_of=x.id"
+        ")) AS undone FROM change_history h WHERE h.guild_id = $1 AND h.id = $2",
         guild_id,
         change_id,
     )

@@ -70,7 +70,9 @@ async def set_value_with_audit(
         mutation_type: ``set_value`` for v1.  Reserved to extend in
             S6 when ``reset_value`` lands.
     """
-    async with change_history.transaction(guild_id, "setting") as conn:
+    async with change_history.transaction(
+        guild_id, "setting", serialized=new_value_raw
+    ) as conn:
         await conn.execute(
             """
             INSERT INTO guild_settings (guild_id, key, value)

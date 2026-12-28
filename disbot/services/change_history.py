@@ -25,7 +25,6 @@ logger = logging.getLogger("bot.services.change_history")
 
 #: Where a change is made. The control API says "website" for its own requests.
 source: ContextVar[str] = ContextVar("change_source", default="discord")
-_undoing: ContextVar[int | None] = ContextVar("change_undo_of", default=None)
 
 FILTERS, FEATURES, SETTINGS, AI = "filters", "features", "settings", "ai"
 TOPICS = (FILTERS, FEATURES, SETTINGS, AI)
@@ -98,7 +97,12 @@ async def record(
     ):
         return
     pending = restore.get()
-    if pending and pending.committed and pending.entry["target"] == target:
+    if (
+        pending
+        and not pending.reported
+        and pending.matches(guild_id, target, mutation_type)
+    ):
+        pending.reported = True
         # The owner's transaction already committed this row.
         return
     try:
@@ -112,7 +116,7 @@ async def record(
             target=target,
             before=before,
             after=after,
-            undo_of=None if pending else _undoing.get(),
+            undo_of=None,
         )
     except Exception:  # noqa: BLE001 — see above
         logger.warning("change_history: a change was not remembered", exc_info=True)
@@ -264,56 +268,7 @@ def say(row: dict[str, Any], guild: Any) -> Said:
 
 async def _now(guild: Any, row: dict[str, Any]) -> Any:
     """What the changed thing is at this moment, in the shape of ``row["after"]``."""
-    from services import command_routing, filter_places
-
-    kind, target = row["kind"], row["target"]
-    if kind == "set_value":
-        from services.settings_mutation import stored_value
-
-        feature, _, name = target.removeprefix("setting:").partition(".")
-        return await stored_value(guild.id, feature, name)
-    if kind.endswith("_binding"):
-        from core.runtime.bindings import get_binding
-
-        feature, _, name = target.removeprefix("binding:").partition(".")
-        found = (await get_binding(guild.id, feature, name)).target_id
-        return None if found is None else str(found)
-    if kind.startswith("prohibited_word"):
-        from utils import db as bot_db
-
-        word = row["after"] if kind.endswith("add") else row["before"]
-        there = word in await bot_db.get_prohibited_words(guild.id)
-        return word if there else None
-    if kind == "wordfilter_strict":
-        from utils import db as bot_db
-
-        return await bot_db.get_wordfilter_strict(guild.id)
-    if kind == "set_cog_routing":
-        scope, place, feature = target.split(":", 2)
-        at = (scope, int(place) if place.isdigit() else None)
-        rules = await command_routing.get_rules(guild.id)
-        # Some callers name a cog; the rules are kept by feature.
-        return rules.get(at, {}).get(command_routing.feature_key(feature))
-    scope, place_id = _place(target)
-    if kind == "set_ai_place":
-        from services.ai_policy_mutation import place_mode
-
-        return await place_mode(guild.id, scope, place_id)
-    if kind == "set_place_filter_values":
-        own: dict[str, Any] = dict(
-            (await filter_places.values_of(guild.id)).get((scope, place_id), {})
-        )
-    elif kind == "set_place_filters":
-        own = dict(
-            (await command_routing.get_filter_rules(guild.id)).get(
-                (scope, place_id), {}
-            )
-        )
-    else:
-        own = dict(
-            (await command_routing.get_rules(guild.id)).get((scope, place_id), {})
-        )
-    return {key: own.get(key) for key in row["after"]}
+    return await db.read_current(lambda conn: _snapshot(conn, guild.id, row))
 
 
 async def _put_back(guild: Any, member: Any, row: dict[str, Any]) -> str:
@@ -447,6 +402,10 @@ async def _snapshot(conn: Any, guild_id: int, row: dict[str, Any]) -> Any:
     from services import command_routing, filter_places
 
     kind, target = row["kind"], row["target"]
+    if kind.startswith("prohibited_word"):
+        return await db.word_choice(conn, guild_id, target.removeprefix("word:"))
+    if kind == "wordfilter_strict":
+        return await db.word_choice(conn, guild_id, None)
     if kind == "set_value":
         from services.settings_mutation import SettingsMutationPipeline
 
@@ -480,11 +439,14 @@ def _restore(
     row: dict[str, Any],
     now: Any,
     authorize: Callable[[], bool] | None,
-) -> Restore | None:
+) -> Restore:
     kind, target, old = row["kind"], row["target"], row["before"]
-    if kind.startswith("prohibited_word") or kind == "wordfilter_strict":
-        return None
-    if kind == "set_value":
+    if kind.startswith("prohibited_word"):
+        owner = "words"
+        kind = "prohibited_word_add" if old else "prohibited_word_remove"
+    elif kind == "wordfilter_strict":
+        owner = "words"
+    elif kind == "set_value":
         owner = "setting"
     elif kind.endswith("_binding"):
         owner = "binding"
@@ -500,10 +462,11 @@ def _restore(
         actual = await _snapshot(conn, guild.id, row)
         if authorize is not None and not authorize():
             raise UndoError("you no longer have permission to undo this change")
-        if not _same(row, actual, old if written else now):
+        expected = pending.entry["after"] if owner == "setting" else old
+        if not _same(row, actual, expected if written else now):
             raise ConflictError
 
-    return Restore(
+    pending = Restore(
         guild.id,
         owner,
         dict(
@@ -520,6 +483,15 @@ def _restore(
         ),
         check,
     )
+    if kind == "set_cog_routing" and not target.startswith("guild:"):
+        from services.command_routing import feature_key
+
+        place, cog = target.rsplit(":", 1)
+        key = feature_key(cog)
+        pending.entry.update(
+            kind="set_place_features", target=place, before={key: now}, after={key: old}
+        )
+    return pending
 
 
 async def _conflict(guild: Any, row: dict[str, Any], now: Any) -> ChangedSinceError:
@@ -550,6 +522,12 @@ async def undo(
     row = await db.get(guild.id, change_id)
     if row is None:
         raise UndoError("that change is no longer in the history")
+    if row.get("undone"):
+        raise UndoError(
+            "this change was already put back. Review the newer changes first"
+        )
+    if row["kind"] == "set_ai_place":
+        raise UndoError("review this AI choice in Channels before changing it")
     if not can_undo(row):
         raise UndoError("this one can only be changed in Discord")
     now = await _now(guild, row)
@@ -564,10 +542,11 @@ async def undo(
         raise UndoError("you no longer have permission to undo this change")
     pending = _restore(guild, member, row, now, authorize)
     said = say({**row, "before": now, "after": row["before"]}, guild)
-    token = _undoing.set(row["id"])
     active = restore.set(pending)
     try:
         warning = await _put_back(guild, member, row)
+        if authorize is not None and not pending.committed:
+            raise ConflictError
     except ConflictError as exc:
         # The writer rolled back. Read the winner outside the old snapshot.
         current = await db.read_current(lambda conn: _snapshot(conn, guild.id, row))
@@ -576,7 +555,10 @@ async def undo(
         raise await _conflict(guild, row, current) from exc
     finally:
         restore.reset(active)
-        _undoing.reset(token)
+    if pending.delivery_failed:
+        warning = (
+            warning or "Saved."
+        ) + " The staff log notification failed. Check History."
     return said, warning
 
 

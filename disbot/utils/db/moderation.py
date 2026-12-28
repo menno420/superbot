@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from utils.db import pool
+from utils.db import change_history, pool
 
 # ---------------------------------------------------------------------------
 # Warnings
@@ -90,22 +90,24 @@ async def get_prohibited_words(guild_id: int) -> list[str]:
 
 async def add_prohibited_word(guild_id: int, word: str) -> bool:
     """Returns True if newly added, False if already present."""
-    result = await pool.get().execute(
-        "INSERT INTO prohibited_words (guild_id, word) VALUES ($1, $2) "
-        "ON CONFLICT DO NOTHING",
-        guild_id,
-        word,
-    )
+    async with change_history.transaction(guild_id, "words") as conn:
+        result = await conn.execute(
+            "INSERT INTO prohibited_words (guild_id, word) VALUES ($1, $2) "
+            "ON CONFLICT DO NOTHING",
+            guild_id,
+            word,
+        )
     return result == "INSERT 0 1"
 
 
 async def remove_prohibited_word(guild_id: int, word: str) -> bool:
     """Returns True if removed, False if not found."""
-    result = await pool.get().execute(
-        "DELETE FROM prohibited_words WHERE guild_id=$1 AND word=$2",
-        guild_id,
-        word,
-    )
+    async with change_history.transaction(guild_id, "words") as conn:
+        result = await conn.execute(
+            "DELETE FROM prohibited_words WHERE guild_id=$1 AND word=$2",
+            guild_id,
+            word,
+        )
     return result == "DELETE 1"
 
 
@@ -129,8 +131,10 @@ async def get_wordfilter_strict(guild_id: int) -> bool:
 
 async def set_wordfilter_strict(guild_id: int, strict: bool) -> None:
     """Enable/disable obfuscation-resistant prohibited-word matching."""
-    await pool.execute(
-        """INSERT INTO wordfilter_config (guild_id, strict) VALUES ($1, $2)
-           ON CONFLICT (guild_id) DO UPDATE SET strict=EXCLUDED.strict""",
-        (guild_id, strict),
-    )
+    async with change_history.transaction(guild_id, "words") as conn:
+        await conn.execute(
+            """INSERT INTO wordfilter_config (guild_id, strict) VALUES ($1, $2)
+               ON CONFLICT (guild_id) DO UPDATE SET strict=EXCLUDED.strict""",
+            guild_id,
+            strict,
+        )

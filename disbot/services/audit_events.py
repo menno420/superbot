@@ -105,6 +105,9 @@ async def emit_audit_action(
             occurred_at=occurred_at.isoformat(),
         )
     except Exception:
+        pending = change_history.restore.get()
+        if pending and pending.matches(guild_id, target, mutation_type):
+            pending.delivery_failed = True
         logger.exception(
             "audit.action_recorded emission failed for "
             "mutation_id=%s (subsystem=%s, type=%s); DB state is correct, "
