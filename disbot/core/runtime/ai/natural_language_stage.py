@@ -583,7 +583,8 @@ class AINaturalLanguageStage:
                     pictures,
                     note=(
                         "Read visible labels and values from the picture. Do not infer "
-                        "a game or game mechanics from generic UI labels. " + pictures.note
+                        "a game or game mechanics from generic UI labels. "
+                        + pictures.note
                     ),
                 )
         preset_answer = visual.answer or (
