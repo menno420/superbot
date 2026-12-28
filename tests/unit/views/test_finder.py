@@ -662,6 +662,7 @@ async def test_prefix_menu_opens_in_place_after_recheck(role_search, monkeypatch
     button = _button(view, "Let members pick their own roles")
     with patch("views.finder.safe_edit", new_callable=AsyncMock) as edit:
         await button.callback(i)
+        assert edit.await_args.kwargs["replace_panel"]
         panel = edit.await_args.kwargs["view"]
         assert type(panel).__name__ == "RoleMenuListView"
         assert len([b for b in panel.children if "Back" in str(b.label)]) == 1

@@ -177,7 +177,9 @@ class _ResultButton(discord.ui.Button):  # type: ignore[type-arg]
 
         if view.channel_role_menu:
             # The role list already has a Back button to the role hub.
-            await safe_edit(interaction, embed=embed, view=panel, attachments=[])
+            await safe_edit(
+                interaction, embed=embed, view=panel, attachments=[], replace_panel=True
+            )
             return
 
         attach_back_button(
