@@ -92,6 +92,15 @@ Dated descriptions below retain their original scope. Read a **Review** line fir
   that scans open PRs for a `reconcile` claim or a trigger-issue reference and, if found, defers to it +
   finishes only the deferred tail; optionally file a claim keyed to the issue number. Coordination
   protocol, not another ledger checker. Subsystem: none (agent-workflow / meta).
+- [`dashboard-drift-reporter-content-feed-blindspot-2026-12-28.md`](./dashboard-drift-reporter-content-feed-blindspot-2026-12-28.md) —
+  **session ender (2026-12-28, Q-0107 reconciliation for #2764, Q-0089):** `check_dashboard_data
+  --drift` reported `OK ✓ (0 warnings)` this pass, then the regen rewrote real content (ideas
+  258→259, BUG-0043 OPEN→FIXED, two session-log feed entries, the commit pointer) — a false-green,
+  because `--drift` validates structural counts (cogs/settings/env) but is **blind to the content
+  feeds it regenerates** (ideas/bugs/sessions/changelog/commit). The freshness umbrella (#1027)
+  delegates dashboard.json to this reporter, so the blind spot propagates. Extend `--drift` to diff
+  the content feeds too (warn-only, never blocks). Friction→guard; same class as Q-0120 false-green.
+  Subsystem: none (dev tooling).
 - [`competitive-teardown-2026-06-10.md`](./competitive-teardown-2026-06-10.md) —
   **Reference.** Game and economy comparisons, ecosystem patterns and migration research.
   Verify any mechanic before reuse. Large-scale migration is parked.
