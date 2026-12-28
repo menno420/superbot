@@ -464,10 +464,17 @@ async def test_a_ready_made_list_is_shown_before_it_is_saved(listed):
     start._values = ["scams"]
     click = _click()
     click.response.send_modal = AsyncMock()
+    panel.refresh.reset_mock()
+    panel.refresh.side_effect = lambda _click: click.response.send_modal.assert_awaited_once()
     await start.callback(click)
     window = click.response.send_modal.await_args.args[0]
     assert (window.name.default, window.words.default) == ("Scams", "free nitro\nnitro*")
     owner["create"].assert_not_awaited()  # looking is not saving
+    # A fresh menu: Discord sends nothing when the same choice is picked twice.
+    panel.refresh.assert_awaited_once_with(click)
+    panel._draw()
+    assert _of(panel, filters_panel._StartSelect).custom_id != start.custom_id
+    panel.refresh.side_effect = None
     window.name._value, window.words._value, window.text._value = "Scams", "free nitro\nnitro*", ""
     await window.on_submit(_click())
     assert owner["create"].await_args.args[1] == {

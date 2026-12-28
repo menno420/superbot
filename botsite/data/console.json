@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T13:36:59Z",
+    "generated_at": "2026-12-28T13:46:31Z",
     "build": {
-      "commit": "e1d5a41c7",
-      "subject": "Tighten the ready-made lists and keep typed words after a review",
-      "committed_at": "2026-12-28T13:36:59Z"
+      "commit": "d3cca79ad",
+      "subject": "Merge pull request #2769 from menno420/codex/vision-readout",
+      "committed_at": "2026-12-28T13:46:31Z"
     },
     "schema_version": 1
   },
@@ -72,6 +72,14 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
+    },
+    {
+      "file": "2026-12-28-ready-list-twice.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 — A ready-made list can be picked twice",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": true
     },
     {
       "file": "2026-12-28-one-punishment.md",
@@ -477,14 +485,6 @@
       "file": "2026-12-26-portrait-live-test.md",
       "date": "2026-12-26",
       "title": "2026-12-26 — Portrait trial, seen live",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-portrait-ai-off.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Say beforehand that the AI is off",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -1055,20 +1055,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-22-ai-remembers-more",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-22-ai-mix-up-remeasured",
       "date": "2026-12-22",
@@ -3847,6 +3833,20 @@
       "model": "opus-5.6",
       "effort": "low",
       "task_class": "docs only",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-28-ready-list-twice",
+      "date": "2026-12-28",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "bug fix",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,

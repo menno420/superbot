@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T13:36:59Z",
+    "generated_at": "2026-12-28T13:46:31Z",
     "build": {
-      "commit": "e1d5a41c7",
-      "subject": "Tighten the ready-made lists and keep typed words after a review",
-      "committed_at": "2026-12-28T13:36:59Z"
+      "commit": "d3cca79ad",
+      "subject": "Merge pull request #2769 from menno420/codex/vision-readout",
+      "committed_at": "2026-12-28T13:46:31Z"
     }
   },
   "counts": {
