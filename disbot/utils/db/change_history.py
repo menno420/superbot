@@ -257,13 +257,15 @@ async def last_for(
     *,
     kinds: list[str],
     keys: list[str] | None,
+    conn: asyncpg.Connection | None = None,
 ) -> dict[str, Any] | None:
     """The newest change of these *kinds* to *target* after *after_id*.
 
     Features, filters and the AI of one channel share a target. With *keys* the change
     also has to be about one of these choices.
     """
-    row = await pool.get().fetchrow(
+    reader = conn if conn is not None else pool.get()
+    row = await reader.fetchrow(
         f"SELECT {_ROW} FROM change_history h "  # noqa: S608
         "WHERE h.guild_id = $1 AND h.target = $2 AND h.id > $3 "
         "AND h.kind = ANY($4::text[]) "

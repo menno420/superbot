@@ -12,8 +12,8 @@ The [repair review](2026-12-27-history-review.md) identified the gap between loo
 ## Changes and evidence
 
 - #2761 uses the existing writers. Stored before and after values, authority and the linked History insert are checked in the owner's transaction. Routing uses one transaction lock per guild for aliases. Keep events and cache invalidation after commit.
-- Fresh review is tied to server, entry and value. The dashboard explains a conflict even when newer entries moved the row. The live Filters shortcut no longer posts page-local old values. An unavailable readback no longer claims activation.
-- Independent review caught the feature alias event, cached retries and legacy numeric spellings. Covered in PostgreSQL, including migration fixtures 139 and 140. 77 tests passed in job 161419625637. 434 focused Windows tests passed, including dashboard forms, Discord panels, authorization and 300 randomized filter configurations. Strict architecture had no new errors. Final checks and release evidence belong on the PR.
+- Fresh review is tied to server, actor, entry, value and latest known matching edit. The dashboard explains a conflict even when newer entries moved the row. The live Filters shortcut no longer posts page-local old values. An unavailable readback no longer claims activation.
+- Independent review caught the feature alias event, cached retries and legacy numeric spellings. Covered in PostgreSQL, including migration fixtures 139 and 140. 77 tests passed in job 161419625637. 434 focused Windows tests passed before the final confirmation refinement, including dashboard forms, Discord panels, authorization and 300 randomized filter configurations. Strict architecture had no new errors. Final checks and release evidence belong on the PR.
 - No migration or generated exports. No live QA mutation or screen takeover during implementation. Signed-in mobile, uncoached Undo, staff log delivery, two live editors and revocation still need supervised acceptance. Image moderation untouched.
 
 ## Context delta

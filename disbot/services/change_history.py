@@ -439,6 +439,7 @@ def _restore(
     row: dict[str, Any],
     now: Any,
     authorize: Callable[[], bool] | None,
+    seen: str | None,
 ) -> Restore:
     kind, target, old = row["kind"], row["target"], row["before"]
     if kind.startswith("prohibited_word"):
@@ -462,6 +463,10 @@ def _restore(
         actual = await _snapshot(conn, guild.id, row)
         if authorize is not None and not authorize():
             raise UndoError("you no longer have permission to undo this change")
+        if not written and seen is not None:
+            latest = await _changed_by(guild.id, row, actual, conn=conn)
+            if seen != _review_key(guild.id, member.id, row, actual, latest):
+                raise ConflictError
         expected = pending.entry["after"] if owner == "setting" else old
         if not _same(row, actual, expected if written else now):
             raise ConflictError
@@ -494,15 +499,30 @@ def _restore(
     return pending
 
 
-async def _conflict(guild: Any, row: dict[str, Any], now: Any) -> ChangedSinceError:
+def _review_key(
+    guild_id: int,
+    actor_id: int,
+    row: dict[str, Any],
+    now: Any,
+    later: dict[str, Any] | None,
+) -> str:
+    """Bind the review to the actor and latest known edit even if the value cycles."""
+    revision = (later or {}).get("id")
+    return json.dumps([guild_id, actor_id, row["id"], revision, now], sort_keys=True)
+
+
+async def _conflict(
+    guild: Any, member: Any, row: dict[str, Any], now: Any
+) -> ChangedSinceError:
     said = say({**row, "after": now}, guild)
     words = "; ".join(
         f"{name}: {value}" if name else value for name, _, value in said.changes
     )
     if row["kind"].startswith("prohibited_word"):
         words = "on the list" if now else "not on the list"
-    key = json.dumps([guild.id, row["id"], now], sort_keys=True)
-    return ChangedSinceError(words, key, await _changed_by(guild.id, row, now))
+    later = await _changed_by(guild.id, row, now)
+    key = _review_key(guild.id, member.id, row, now, later)
+    return ChangedSinceError(words, key, later)
 
 
 async def undo(
@@ -533,14 +553,13 @@ async def undo(
     now = await _now(guild, row)
     if _same(row, now, row["before"]):
         raise UndoError("it is like that already")
-    key = json.dumps([guild.id, row["id"], now], sort_keys=True)
-    if (seen is not None and seen != key) or (
-        seen is None and not _same(row, now, row["after"])
-    ):
-        raise await _conflict(guild, row, now)
+    if seen is not None or not _same(row, now, row["after"]):
+        review = await _conflict(guild, member, row, now)
+        if seen != review.seen:
+            raise review
     if authorize is not None and not authorize():
         raise UndoError("you no longer have permission to undo this change")
-    pending = _restore(guild, member, row, now, authorize)
+    pending = _restore(guild, member, row, now, authorize, seen)
     said = say({**row, "before": now, "after": row["before"]}, guild)
     active = restore.set(pending)
     try:
@@ -552,7 +571,7 @@ async def undo(
         current = await db.read_current(lambda conn: _snapshot(conn, guild.id, row))
         if _same(row, current, row["before"]):
             raise UndoError("it is like that already") from exc
-        raise await _conflict(guild, row, current) from exc
+        raise await _conflict(guild, member, row, current) from exc
     finally:
         restore.reset(active)
     if pending.delivery_failed:
@@ -570,15 +589,18 @@ def _subject(kind: str) -> str:
 
 
 async def _changed_by(
-    guild_id: int, row: dict[str, Any], now: Any
+    guild_id: int, row: dict[str, Any], now: Any, *, conn: Any = None
 ) -> dict[str, Any] | None:
     """The change that made the thing of *row* what it is now, if the history has it."""
     after = row["after"]
     keys = None
     if isinstance(after, dict):
-        keys = [key for key, value in after.items() if now.get(key) != value]
+        changed = [key for key, value in after.items() if now.get(key) != value]
+        keys = changed or list(after)
     kinds = sorted(k for k in KINDS if _subject(k) == _subject(row["kind"]))
-    return await db.last_for(guild_id, row["target"], row["id"], kinds=kinds, keys=keys)
+    return await db.last_for(
+        guild_id, row["target"], row["id"], kinds=kinds, keys=keys, conn=conn
+    )
 
 
 def _same(row: dict[str, Any], one: Any, other: Any) -> bool:

@@ -1365,7 +1365,9 @@ async def post_filters(request: Request, guild_id: str):
     if ok:
         message = str(body.get("warning") or "") or "Saved."
         if refreshed is None:
-            message += " The latest filters could not be loaded. Reload before editing again."
+            message += (
+                " The latest filters could not be loaded. Reload before editing again."
+            )
     elif status >= 500:
         message = "Save not confirmed. Reload and check before retrying."
     else:

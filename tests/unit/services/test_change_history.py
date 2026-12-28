@@ -233,12 +233,12 @@ async def test_who_changed_it_since_is_asked_for_the_same_choice(guild, table, n
     now.return_value = {"filter:caps": True, "filter:spam": False}
     with pytest.raises(history.ChangedSinceError):
         await history.undo(guild, MEMBER, 3)
-    assert table.last_for.await_args.kwargs == {"kinds": ["set_place_filters"], "keys": ["filter:caps"]}
+    assert table.last_for.await_args.kwargs == {"conn": None, "kinds": ["set_place_filters"], "keys": ["filter:caps"]}
     table.get.return_value = _row("upsert_binding", "binding:logging.mod_channel", "55", "77", "logging")
     now.return_value = None
     with pytest.raises(history.ChangedSinceError):
         await history.undo(guild, MEMBER, 3)
-    assert table.last_for.await_args.kwargs == {"kinds": ["clear_binding", "upsert_binding"], "keys": None}
+    assert table.last_for.await_args.kwargs == {"conn": None, "kinds": ["clear_binding", "upsert_binding"], "keys": None}
 
 
 @pytest.mark.parametrize(
@@ -389,4 +389,18 @@ async def test_confirmation_does_not_transfer_to_another_change(guild, table, no
     table.get.return_value = {**FILTER, "id": 4}
     with pytest.raises(history.ChangedSinceError):
         await history.undo(guild, MEMBER, 4, seen=first.value.seen)
+    place.assert_not_awaited()
+
+
+async def test_confirmation_tracks_reviewer_and_newer_equal_value(guild, table, now, place):
+    table.get.return_value = FILTER
+    now.return_value = {"filter:caps": True}
+    table.last_for.return_value = {"id": 10, "actor_id": 12}
+    with pytest.raises(history.ChangedSinceError) as first:
+        await history.undo(guild, MEMBER, 3)
+    with pytest.raises(history.ChangedSinceError):
+        await history.undo(guild, SimpleNamespace(id=9), 3, seen=first.value.seen)
+    table.last_for.return_value = {"id": 12, "actor_id": 12}
+    with pytest.raises(history.ChangedSinceError):
+        await history.undo(guild, MEMBER, 3, seen=first.value.seen)
     place.assert_not_awaited()
