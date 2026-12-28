@@ -63,9 +63,16 @@ async def _deny(interaction: discord.Interaction) -> None:
 class ReactionRolesPanel(BaseView):
     """Add / remove / mode editor for a guild's emoji reaction-role bindings."""
 
-    def __init__(self, ctx: commands.Context, parent: BaseView | None = None) -> None:
+    def __init__(
+        self,
+        ctx: commands.Context,
+        parent: BaseView | None = None,
+        *,
+        summary: bool = False,
+    ) -> None:
         super().__init__(ctx.author, timeout=300)
         self.ctx = ctx
+        self.summary = summary
         self.target_id: int | None = None
         self.target_emoji: str | None = None
         self.parent = parent
@@ -90,7 +97,12 @@ class ReactionRolesPanel(BaseView):
 
         embed = discord.Embed(title="💬 Reaction Roles", color=ROLE_COLOR)
         dead = 0
-        if rows:
+        if rows and self.summary:
+            embed.description = (
+                f"Emoji choices set up: {len(rows)}. "
+                "**Remove** opens a private list. Picking an item removes it."
+            )
+        elif rows:
             lines = []
             for r in rows:
                 role = resources.resolve_role(self.ctx.guild, role_id=r["role_id"])
@@ -102,11 +114,10 @@ class ReactionRolesPanel(BaseView):
         else:
             embed.description = (
                 "No emoji reaction roles yet.\n\n"
-                "Tap **➕ Add** to bind one or more emojis on a message — each to "
-                "its own role — or **🛠️ Role Menus** for the modern "
-                "button/dropdown surface (no reactions needed)."
+                "Choose **➕ Add** to give members a role when they react to a message. "
+                "For buttons or a dropdown, choose **🛠️ Role Menus**."
             )
-        if modes:
+        if modes and not self.summary:
             embed.add_field(
                 name="⚙️ Message modes",
                 value="\n".join(f"`{mid}` → **{mode}**" for mid, mode in modes.items())[
@@ -132,11 +143,11 @@ class ReactionRolesPanel(BaseView):
                 ),
                 inline=False,
             )
-        embed.set_footer(text="One tap to self-assign; modes mirror Carl-bot.")
+        embed.set_footer(text="You can also use Apps → Add reaction role on a message.")
         return embed
 
     async def _rerender(self) -> None:
-        if self.message:
+        if self.message and not self.lost_message(self.message):
             await self.message.edit(embed=await self.build_embed(), view=self)
 
     # -- add / remove emoji bindings ---------------------------------------
@@ -176,7 +187,7 @@ class ReactionRolesPanel(BaseView):
         rows = await reaction_role_service.list_bindings(self.ctx.guild.id)
         if not rows:
             await interaction.response.send_message(
-                "There are no bindings to remove.",
+                "No emoji roles to remove yet.",
                 ephemeral=True,
             )
             return
@@ -192,7 +203,7 @@ class ReactionRolesPanel(BaseView):
                 ),
             )
         await interaction.response.send_message(
-            "Pick a binding to remove:",
+            "Pick an emoji and role to unlink immediately:",
             view=PaginatedSelectView(
                 interaction.user,
                 options,
@@ -207,6 +218,9 @@ class ReactionRolesPanel(BaseView):
         interaction: discord.Interaction,
         values: list[str],
     ) -> None:
+        if not _can_manage(interaction):
+            await _deny(interaction)
+            return
         from services import reaction_role_service
 
         message_id_str, emoji = values[0].split(":", 1)
@@ -239,7 +253,7 @@ class ReactionRolesPanel(BaseView):
         message_ids = sorted({int(r["message_id"]) for r in rows})
         if not message_ids:
             await interaction.response.send_message(
-                "Add a binding first — modes apply to a message with reaction roles.",
+                "Choose Add first. Mode changes how members use reactions on a message.",
                 ephemeral=True,
             )
             return
@@ -268,6 +282,9 @@ class ReactionRolesPanel(BaseView):
         interaction: discord.Interaction,
         values: list[str],
     ) -> None:
+        if not _can_manage(interaction):
+            await _deny(interaction)
+            return
         message_id = int(values[0])
         options = [
             discord.SelectOption(label=_MODE_LABEL[m], value=f"{message_id}:{m}")
@@ -288,6 +305,9 @@ class ReactionRolesPanel(BaseView):
         interaction: discord.Interaction,
         values: list[str],
     ) -> None:
+        if not _can_manage(interaction):
+            await _deny(interaction)
+            return
         from services import reaction_role_service
 
         message_id_str, mode = values[0].split(":", 1)
@@ -318,6 +338,7 @@ class ReactionRolesPanel(BaseView):
             interaction.guild,
             interaction.channel,
             parent=self,
+            back_label="↩ Back to Reaction Roles",
         )
         await interaction.response.edit_message(
             embed=await view.build_embed(),

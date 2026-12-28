@@ -237,8 +237,11 @@ class RoleMenuListView(_OneMessageView):
         guild: discord.Guild,
         channel: discord.abc.MessageableChannel | None,
         parent: BaseView | None = None,
+        *,
+        back_label: str = "↩ Back to Roles",
     ) -> None:
         super().__init__(author, guild, parent)
+        self.back_label = back_label
         self.channel = channel
         self.menu: dict[str, Any] | None = None
         self.options: list[Any] = []
@@ -297,7 +300,7 @@ class RoleMenuListView(_OneMessageView):
         if self.parent is not None:
             attach_back_button(
                 self,
-                label="↩ Back to Roles",
+                label=self.back_label,
                 custom_id="role:menus:back",
                 parent_builder=back_to(self.parent),
                 row=1,

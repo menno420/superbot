@@ -52,7 +52,7 @@ async def test_back_returns_to_the_hub(custom_id, monkeypatch):
     button = next(c for c in hub.children if c.custom_id == custom_id)
     opened = _press()
     await button.callback(opened)
-    if custom_id == "role:selfroles":
+    if custom_id in {"role:selfroles", "role:reaction"}:
         opened.response.send_message.assert_not_awaited()
         opened.followup.send.assert_not_awaited()
         page = opened.followup.edit_message.await_args.kwargs["view"]
