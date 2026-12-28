@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T13:52:33Z",
+    "generated_at": "2026-12-28T13:53:22Z",
     "build": {
-      "commit": "be1973bbe",
-      "subject": "Show the real role menu in every step, in one message",
-      "committed_at": "2026-12-28T13:52:33Z"
+      "commit": "d3b49be0e",
+      "subject": "Merge main into role-menu-preview",
+      "committed_at": "2026-12-28T13:53:22Z"
     }
   },
   "counts": {

@@ -1,6 +1,6 @@
 # 2026-12-28 — Role menus with a preview, in one message
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **Run type:** owner-directed
 
 - **📊 Model:** opus-5.6 · low · feature
@@ -42,7 +42,7 @@ Count per release how many exceptions `edit_in_place` still has, so the owner ca
 
 ## 📤 Run report
 
-- **Did:** the builder in Discord · **Outcome:** built, live check after the merge
+- **Did:** the builder in Discord · **Outcome:** shipped, live check after the merge
 - **⚑ Self-initiated:** none
 - **⚑ Owner decisions needed:** none
 - **⚑ Owner manual steps:** none
