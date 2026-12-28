@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T16:04:48Z",
+    "generated_at": "2026-12-28T16:54:58Z",
     "build": {
-      "commit": "8e61d1eb1",
-      "subject": "The filters read the words of a forwarded message",
-      "committed_at": "2026-12-28T16:04:48Z"
+      "commit": "8381e73b9",
+      "subject": "Claim: the picture filter checks forwarded pictures",
+      "committed_at": "2026-12-28T16:54:58Z"
     },
     "schema_version": 1,
     "counts": {
@@ -22,7 +22,7 @@
       "typed_settings": 144,
       "visible_subsystems": 48,
       "synonyms": 90,
-      "bot_changelog": 89
+      "bot_changelog": 90
     }
   },
   "catalogue": [
@@ -4111,6 +4111,14 @@
       "self_initiated": true
     },
     {
+      "file": "2026-12-28-picture-filter-forwards.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 — The picture filter checks forwarded pictures",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": true
+    },
+    {
       "file": "2026-12-28-one-punishment.md",
       "date": "2026-12-28",
       "title": "2026-12-28 — One message is punished once",
@@ -4501,17 +4509,23 @@
       "status": "final",
       "run_type": "manual",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-portraits-everywhere.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Portraits everywhere, from level 5",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": true
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-28",
+      "title": "The picture filter checks forwarded pictures too",
+      "kind": "fix",
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "image_moderation"
+      ],
+      "summary": "Where a server has the picture filter on, a picture in a forwarded message is now checked like one you upload. That means it is sent to OpenAI to be checked, as uploaded pictures already were. Nothing changes where the filter is off.",
+      "points": []
+    },
     {
       "date": "2026-12-28",
       "title": "The filters read forwarded messages too",
@@ -5856,20 +5870,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-22-website-front-door",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "code",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": null,
-        "merged_pr": 2520,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-22-bloons-import",
       "date": "2026-12-22",
@@ -8644,6 +8644,20 @@
     },
     {
       "session": "2026-12-28-filters-check-forwards",
+      "date": "2026-12-28",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-28-picture-filter-forwards",
       "date": "2026-12-28",
       "model": "opus-5.6",
       "effort": "low",

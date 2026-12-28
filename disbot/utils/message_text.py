@@ -1,7 +1,7 @@
-"""The words in a message, for whoever has to judge them.
+"""The words and files in a message, for whoever has to judge them.
 
-A forward has an empty ``content``: Discord puts what was forwarded in
-``message_snapshots``. Everything that protects a server reads the words here, so that
+A forward has an empty ``content`` and no ``attachments``: Discord puts what was
+forwarded in ``message_snapshots``. Everything that protects a server reads it here, so that
 forwarding a message is no way around a filter (BUG-0045).
 """
 
@@ -24,4 +24,12 @@ def all_text(message: Any) -> str:
     return with_forwarded(message, getattr(message, "content", ""))
 
 
-__all__ = ["all_text", "with_forwarded"]
+def all_attachments(message: Any) -> list[Any]:
+    """The files a member sees in *message*: its own and forwarded."""
+    files = list(getattr(message, "attachments", None) or ())
+    for one in getattr(message, "message_snapshots", None) or ():
+        files.extend(one.attachments)
+    return files
+
+
+__all__ = ["all_attachments", "all_text", "with_forwarded"]

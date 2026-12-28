@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T16:04:48Z",
+    "generated_at": "2026-12-28T16:54:58Z",
     "build": {
-      "commit": "8e61d1eb1",
-      "subject": "The filters read the words of a forwarded message",
-      "committed_at": "2026-12-28T16:04:48Z"
+      "commit": "8381e73b9",
+      "subject": "Claim: the picture filter checks forwarded pictures",
+      "committed_at": "2026-12-28T16:54:58Z"
     }
   },
   "counts": {
@@ -17380,6 +17380,20 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-28",
+      "title": "The picture filter checks forwarded pictures too",
+      "kind": "fix",
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "image_moderation"
+      ],
+      "summary": "Where a server has the picture filter on, a picture in a forwarded message is now checked like one you upload. That means it is sent to OpenAI to be checked, as uploaded pictures already were. Nothing changes where the filter is off.",
+      "points": []
+    },
     {
       "date": "2026-12-28",
       "title": "The filters read forwarded messages too",

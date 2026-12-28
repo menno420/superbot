@@ -49,6 +49,13 @@ After a change run `scripts/export_dashboard_data.py`.
 
 ---
 
+## 2026-12-28 — The picture filter checks forwarded pictures too (fix)
+
+> For everyone · bot · image_moderation
+
+Where a server has the picture filter on, a picture in a forwarded message is now checked like one you upload. That means it is sent to
+OpenAI to be checked, as uploaded pictures already were. Nothing changes where the filter is off.
+
 ## 2026-12-28 — The filters read forwarded messages too (fix)
 
 > For everyone · bot · automod, cleanup

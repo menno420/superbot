@@ -27,6 +27,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from utils.message_text import all_attachments
+
 # Owner-named buckets (Q-0108: "sexual / violence / harassment / hate") → the
 # raw omni-moderation category keys each one covers.  A bucket trips on the
 # worst raw score it contains, so e.g. "sexual" also catches "sexual/minors".
@@ -82,9 +84,9 @@ def _is_image_attachment(attachment: Any) -> bool:
 
 
 def image_attachments(message: Any) -> list[Any]:
-    """Return every image attachment on ``message`` that has a URL (in order)."""
+    """Every image on ``message`` that has a URL (in order), forwarded ones too."""
     out: list[Any] = []
-    for attachment in getattr(message, "attachments", None) or []:
+    for attachment in all_attachments(message):
         if not _is_image_attachment(attachment):
             continue
         url = getattr(attachment, "url", None)
@@ -99,14 +101,7 @@ def image_attachment_urls(message: Any) -> list[str]:
     Non-image attachments (text files, archives, …) are skipped, so a guild that
     enables image moderation pays the per-image API cost only on actual images.
     """
-    urls: list[str] = []
-    for attachment in getattr(message, "attachments", None) or []:
-        if not _is_image_attachment(attachment):
-            continue
-        url = getattr(attachment, "url", None)
-        if isinstance(url, str) and url:
-            urls.append(url)
-    return urls
+    return [attachment.url for attachment in image_attachments(message)]
 
 
 def bucket_score(scores: Mapping[str, float], bucket: str) -> float:
