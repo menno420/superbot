@@ -1,0 +1,1 @@
+- `codex/role-save-overlap-28` · **Q-0291** — overlapping role edits · `disbot/views/roles/role_menu_publish.py` `tests/unit/views/test_role_menu_builder.py` · 2026-12-28 · active
