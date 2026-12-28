@@ -4,6 +4,8 @@
 > The **completion ledger** below is a living index (updated as units are assessed / certified);
 > **source code and merged PRs win** over any certificate. Owner decision **Q-0209** (2026-06-27).
 
+For a walkthrough, start with [coordinated acceptance](acceptance.md). Choose a [journey](journeys.md) or [shared test](shared-tests.md), then bring scoped evidence back to the existing unit.
+
 ## What this is — and how it differs from production-readiness
 
 A way to mark a part of the bot **complete** — *feature- and UX-complete*: it has every function it
