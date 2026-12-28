@@ -157,6 +157,11 @@ def snapshot(draft: RoleMenuDraft) -> dict[str, Any]:
     return state
 
 
+# Both entry points run on the same worker loop. Reserve before the first await
+# and reject overlap instead of queuing an already reviewed draft behind Discord I/O.
+_saving: set[tuple[int, int]] = set()
+
+
 async def publish(
     bot: Any,
     guild: Any,
@@ -174,6 +179,34 @@ async def publish(
     ``allowed`` holds the staff roles somebody said yes to. New roles are only made
     after every check, and *draft* remembers them, so a retry makes no doubles.
     """
+    key = (guild.id, menu_id) if menu_id is not None else None
+    if key is not None:
+        if key in _saving:
+            return Published(
+                "refused",
+                "Someone is saving this menu. Reopen it when they finish to see the latest choices.",
+            )
+        _saving.add(key)
+    try:
+        return await _publish(
+            bot, guild, actor, draft, channel, menu_id, allowed, saved, expected
+        )
+    finally:
+        if key is not None:
+            _saving.discard(key)
+
+
+async def _publish(
+    bot: Any,
+    guild: Any,
+    actor: Any,
+    draft: RoleMenuDraft,
+    channel: Any,
+    menu_id: int | None,
+    allowed: Collection[int | None],
+    saved: Collection[int | None],
+    expected: dict[str, Any] | None,
+) -> Published:
     if menu_id is not None:
         from services import reaction_role_service as service
 

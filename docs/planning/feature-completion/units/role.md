@@ -27,7 +27,25 @@
   The previous run removed its menu, binding, target, five choices and delegation role.
   Member and empty menu/binding state were checked.
 - The owner server list omitted a newer server even after reload. The list comes from Discord
-  at sign-in. Test Refresh my servers with Discord before starting a new cross-surface trial.
+  at sign-in. #2789 exposed Refresh my servers with Discord. Live refresh used the browser's
+  active member account, replacing the older dashboard identity. The saved owner login had
+  expired. Verify Discord web identity before refresh, then check the signed-in name again.
+- In the 360px demo the existing editor fit horizontally but Make another silently replaced
+  work. This was a demo layout check only. A deterministic overlap test at the shared publisher
+  reproduced two accepted writes from the same version. The worker now refuses an overlapping
+  edit until the first finishes. Cancellation releases the reservation. This test simulates
+  an unreachable Discord message and checks stored edits, not actual delivery. It covers one
+  worker loop, not competing workers, deletion, reposting or two independent new posts.
+- #2790 live demo only. Before deployment, Copy replaced an unsaved title without a prompt.
+  After deployment, dismissing the prompt preserved that title. Confirming Cancel editing
+  reset the draft and preserved the listed post. At 360 CSS pixels, Games fit without
+  horizontal overflow. One previewed a swap, five prospective roles and the chosen channel.
+  Simulated Post returned to Finish editing, which cleared the destination. Desktop restored.
+  Warnings are not persistent draft storage.
+- After #2791 an ordinary member used `!roles` → Community → Help on one public reply
+  without management buttons. Find something → “where can I pick my roles” → Choose my
+  roles explained there was no usable menu. Back to results reused the single private
+  search message. Dismiss cleared it. This does not cover the administrator Help editor.
 - **Still to verify before certification.** Signed-in mobile, cross-surface edits, interrupted
   drafts, simultaneous saves, live chat revision and emoji targeting. See [the queue](../../../NEXT-TASKS.md).
 

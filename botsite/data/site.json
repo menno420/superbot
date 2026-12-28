@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T20:44:58Z",
+    "generated_at": "2026-12-28T19:54:24Z",
     "build": {
-      "commit": "36ce5668c",
-      "subject": "Give role editors a clear exit and guard unsaved changes (#2790)",
-      "committed_at": "2026-12-28T20:44:58Z"
+      "commit": "15b239b14",
+      "subject": "Reconcile docs for band-#2790 (issue #2792)",
+      "committed_at": "2026-12-28T19:54:24Z"
     }
   },
   "counts": {

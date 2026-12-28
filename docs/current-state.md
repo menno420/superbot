@@ -5,7 +5,7 @@
 >
 > **▶ Next action:** the one ranked list in [`NEXT-TASKS.md`](NEXT-TASKS.md). No other page sets the order.
 >
-> **Last reconciliation pass:** PR #2790 (2026-12-28, band-#2790 — [record](../.sessions/2026-12-28-reconcile-2792.md)). Next boundary at PR 2820.
+> **Last reconciliation pass:** PR #2793 (2026-12-28, band-#2790 — [record](../.sessions/2026-12-28-reconcile-2792.md)). Next boundary at PR 2820.
 
 - **The bot is live and actively improved.** Work resumed on 2026-12-16 after a stop since July. See [service watch paths](operations/production-deployment.md). Nothing in this repo is frozen.
 - **It is free for everyone** (Q-0190). A new feature is on by default when it stays silent until staff start it,
@@ -37,14 +37,16 @@ An empty directory does not prove a task is free.
 
 ## Recently shipped
 
-Band reconciled to PR #2790 on 2026-12-28. Older notes: [`current-state-archive.md`](current-state-archive.md).
+Band reconciled to PR #2793 on 2026-12-28. Older notes: [`current-state-archive.md`](current-state-archive.md).
 
 - **Role menus across Discord and the website** (the first administration task, Q-0291): #2773 shows
   the real role menu, in one message, at every step; #2778 opens Role Menus in a single
   author-controlled message with private receipts; #2775 builds role menus on the website with the
   menu beside every choice; #2779 guides admins from Help or chat to one editable menu; #2789
   refreshes the signed-in server list from Discord and records role-menu acceptance; #2790 gives
-  editors a clear exit and guards against losing unsaved changes.
+  editors a clear exit and guards against losing unsaved changes; #2791 prevents overlapping edits
+  from overwriting one menu; #2793 records the authenticated-dashboard limitation and verified role
+  journeys.
 
 - **Named word lists**: #2772 starts a list from a ready-made one; #2774 fixed a ready-made list
   being pickable twice in a row; #2771 recorded what was seen live of the named lists.

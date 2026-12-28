@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T20:44:58Z",
+    "generated_at": "2026-12-28T19:54:24Z",
     "build": {
-      "commit": "36ce5668c",
-      "subject": "Give role editors a clear exit and guard unsaved changes (#2790)",
-      "committed_at": "2026-12-28T20:44:58Z"
+      "commit": "15b239b14",
+      "subject": "Reconcile docs for band-#2790 (issue #2792)",
+      "committed_at": "2026-12-28T19:54:24Z"
     },
     "schema_version": 1
   },
@@ -77,6 +77,14 @@
       "file": "2026-12-28-reconcile-complete.md",
       "date": "2026-12-28",
       "title": "2026-12-28 — SuperBot reconciliation run (collision + idea capture)",
+      "status": "complete",
+      "run_type": "routine",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-28-reconcile-2792.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 — SuperBot reconciliation run (band-#2790, issue #2792)",
       "status": "complete",
       "run_type": "routine",
       "self_initiated": false
@@ -480,21 +488,13 @@
       "status": "final",
       "run_type": "manual",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-recovery-diagnostics.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Private recovery and permission diagnosis",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
     }
   ],
   "ideas": {
-    "total": 260,
+    "total": 261,
     "by_status": {
       "historical": 32,
-      "ideas": 225,
+      "ideas": 226,
       "reference": 3
     }
   },
@@ -1074,20 +1074,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-22-bloons-remember-key",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "feature",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-23-event-signups",
       "date": "2026-12-23",
@@ -3866,6 +3852,20 @@
       "model": "gpt-6",
       "effort": null,
       "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-28-reconcile-2792",
+      "date": "2026-12-28",
+      "model": "opus-4.8",
+      "effort": null,
+      "task_class": "docs-only",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,
