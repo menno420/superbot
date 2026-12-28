@@ -1128,3 +1128,31 @@ def test_a_bot_that_does_not_answer_does_not_hide_the_own_servers(client, monkey
     monkeypatch.setattr(control_client, "get", get)
     page = client.get("/admin", cookies=_login_cookie()).text
     assert "My Server" in page and "Other servers" not in page
+
+
+def test_unconfirmed_membership_offers_retry_without_editing(client, monkeypatch):
+    from unittest.mock import AsyncMock
+
+    import control_client
+
+    monkeypatch.setattr(control_client, "is_configured", lambda: True)
+    monkeypatch.setattr(
+        control_client,
+        "get_authority",
+        AsyncMock(
+            return_value={
+                "guild_found": True,
+                "member_found": False,
+                "is_admin": False,
+            },
+        ),
+    )
+    get = AsyncMock()
+    monkeypatch.setattr(control_client, "get", get)
+    resp = client.get("/admin/111", cookies=_login_cookie())
+    assert resp.status_code == 200
+    assert 'href="">check again</a>' in resp.text
+    assert "which Discord account" in resp.text
+    assert "Add it first" not in resp.text
+    assert 'action="/admin/111/' not in resp.text
+    get.assert_not_awaited()
