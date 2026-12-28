@@ -1,0 +1,1 @@
+- `codex/role-chat-revisions-28` · **Q-0291** — role draft chat revisions, destination and live evidence · `disbot/views/ai/role_menu_offer.py` `tests/unit/runtime/ai/test_offers.py` `docs/planning/feature-completion/units/role.md` `.sessions/2026-12-28-harbor-refresh.md` `docs/NEXT-TASKS.md` · 2026-12-28 · active
