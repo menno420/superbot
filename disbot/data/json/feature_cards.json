@@ -93,9 +93,9 @@
    "emoji": "🎭",
    "section": "server",
    "stage": "unsigned",
-   "text": "Gives roles automatically, by level or by time in the server.",
+   "text": "Members pick their own roles, or get them by level or by time in the server.",
    "start": "!roles",
-   "words": "automatic role menu level time reaction rollen"
+   "words": "autorole autoroles self roles automatic role menu level time reaction rollen"
   },
   "channel": {
    "name": "Channels",

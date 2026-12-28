@@ -77,6 +77,13 @@ def test_the_words_people_use_find_the_panel(query, destination):
     assert _first(query) == destination
 
 
+@pytest.mark.parametrize("query", ["autoroles", "help me make new autoroles"])
+def test_autoroles_can_mean_both_kinds(query):
+    """On joining, or picked by the member: the person sees both (28 December)."""
+    found = [entry.destination for entry in tf.find(query)]
+    assert {"settings:welcome", "panel:role"} <= set(found)
+
+
 @pytest.mark.parametrize("name", ["Pirate", "Gangster", "UwU", "Speech styles"])
 def test_speech_styles_are_findable_by_name(name):
     assert "panel:uwulock" in [e.destination for e in tf.find(name)]

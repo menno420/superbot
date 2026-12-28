@@ -2,6 +2,26 @@
   "news": [
     {
       "date": "2026-12-28",
+      "title": "See your role menu while you make it",
+      "kind": "improvement",
+      "audience": "staff",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "role"
+      ],
+      "summary": "!rolemenu now shows the menu exactly as members will see it, in every step. Choose what it is for, such as name colours, games or notifications, and suitable roles are filled in.",
+      "points": [
+        "Everything happens in one message. No loose messages underneath.",
+        "New roles are only made when you post, and the button says how many.",
+        "Roles you added stay when you add more.",
+        "A role with staff rights needs an extra yes.",
+        "\"Autoroles\" now finds these menus too."
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "title": "Make your own lists of blocked words",
       "kind": "feature",
       "audience": "staff",
@@ -914,20 +934,6 @@
         "quiz"
       ],
       "summary": "Staff can plan a quiz for the whole channel in !quizadmin: it starts after the time you choose, once or again and again, for example every day. There is also a new way to play together: Knockout, where one wrong answer puts you out and the last one left wins.",
-      "points": []
-    },
-    {
-      "date": "2026-12-23",
-      "title": "Play a quiz",
-      "kind": "feature",
-      "audience": "everyone",
-      "where": [
-        "bot"
-      ],
-      "features": [
-        "quiz"
-      ],
-      "summary": "Type !quiz or /quiz and pick a topic: general knowledge, Norse mythology, Bloons TD 6 or Limbus Company. Play alone, challenge a friend, or play with the whole channel. There are six ways to play, from a quiet practice round to a race to five points, and a leaderboard. The Bloons questions come from the current game data. Staff choose the topics with !quizadmin.",
       "points": []
     }
   ]

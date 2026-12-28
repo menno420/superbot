@@ -18,6 +18,9 @@ globs:
   `discord.ui.View` directly when specialized lifecycle is required — add a comment.
 - **Always** re-check authority/capability at the callback execution time.
   Opening a panel does not authorize later callbacks.
+- **Always** update a menu in its own message (Q-0291). A picker, a step or a "done" line never opens a second message.
+  Allowed: a refusal, and a private menu opened from a message that everybody sees.
+- **Always** show a preview of what somebody is making, in every step, drawn by the code that makes the real thing (Q-0291).
 - **Never** import from `cogs/` in view code.
 - **Never** put a utility function needed by other layers in `views/`.
   If `services/` and `views/` both need a function, it belongs in `utils/`.

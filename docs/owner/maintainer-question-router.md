@@ -7414,3 +7414,18 @@ does not show.
   that in so many words.
 
 **What it means here.** `docs/planning/message-rules-words-and-styles-2026-12-27.md`.
+
+### Q-0291 — Role menus, a preview always, and menus that update in place (2026-12-28)
+
+**Status:** Given (owner, in chat).
+
+- **The ask:** "We need to improve the role/autorole command in the bot. It currently does not properly show what you are
+  creating. There are too many different settings that don't really explain themselves", easy "both in the server and on the
+  website". With autoroles he means the menus where members pick their own roles.
+- **In place, everywhere:** "Preferably, all menus just update in place to prevent confusion. This should be the standard practice
+  anywhere in the bot with all commands."
+- **A preview, always:** "I think it's very important to always see a preview of what you are creating."
+
+**What it means here.** The builder in `disbot/views/roles/role_menu_builder.py` is the example. `check_consistency.py`
+(`edit_in_place`) guards it; its list of exceptions still holds pickers in Setup, Cleanup and the other role pages that open a
+second message. Those are work to do, not a precedent. A private menu opened from a message that everybody sees stays allowed.

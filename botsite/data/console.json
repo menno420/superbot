@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T13:02:32Z",
+    "generated_at": "2026-12-28T13:31:56Z",
     "build": {
-      "commit": "3efa1da96",
-      "subject": "Merge pull request #2768 from menno420/codex/haiku-baseline-28",
-      "committed_at": "2026-12-28T13:02:32Z"
+      "commit": "8c54f8bc2",
+      "subject": "Merge pull request #2771 from menno420/claude/word-lists-seen-live",
+      "committed_at": "2026-12-28T13:31:56Z"
     },
     "schema_version": 1
   },
@@ -42,6 +42,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-28-role-menu-preview.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 — Role menus with a preview, in one message",
+      "status": "in-progress",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-28-reconcile.md",
       "date": "2026-12-28",
       "title": "2026-12-28 — SuperBot documentation catch-up",
@@ -64,6 +72,14 @@
       "status": "complete",
       "run_type": "routine",
       "self_initiated": false
+    },
+    {
+      "file": "2026-12-28-one-punishment.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 — One message is punished once",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": true
     },
     {
       "file": "2026-12-28-matcher-reliability.md",
@@ -472,22 +488,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-one-changelog.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — One changelog for the bot and the website",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-my-superbot.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — My SuperBot is about you",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "ideas": {
@@ -502,20 +502,15 @@
     "total": 45,
     "by_status": {
       "expected": 1,
-      "fixed": 39,
-      "open": 3,
+      "fixed": 40,
+      "open": 2,
       "partially fixed": 2
     },
-    "open_count": 5,
+    "open_count": 4,
     "open": [
       {
         "id": "BUG-0045",
         "title": "A forwarded message passes the word and invite filters",
-        "status": "open"
-      },
-      {
-        "id": "BUG-0044",
-        "title": "One message can be punished twice when it is edited while it is removed",
         "status": "open"
       },
       {
@@ -536,6 +531,12 @@
     ]
   },
   "bot_changelog": [
+    {
+      "date": "2026-12-28",
+      "kind": "improvement",
+      "summary": "!rolemenu now shows the menu exactly as members will see it, in every step. Choose what it is for, such as name colours, games or notifications, and suitable roles are filled in.",
+      "title": "See your role menu while you make it"
+    },
     {
       "date": "2026-12-28",
       "kind": "feature",
@@ -1054,34 +1055,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-22-stop-import-growth",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-22-dashboard-finish",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "feature build",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-22-ai-remembers-more",
       "date": "2026-12-22",
@@ -3799,6 +3772,20 @@
       }
     },
     {
+      "session": "2026-12-28-one-punishment",
+      "date": "2026-12-28",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
       "session": "2026-12-28-reconcile-2764",
       "date": "2026-12-28",
       "model": "opus-4.8",
@@ -3846,6 +3833,20 @@
       "model": "opus-5.6",
       "effort": "low",
       "task_class": "docs only",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-28-role-menu-preview",
+      "date": "2026-12-28",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,
