@@ -742,6 +742,9 @@ class _StartSelect(discord.ui.Select):  # type: ignore[type-arg]
             return
         start = next((x for x in panel.ready if x["key"] == self.values[0]), None)
         await interaction.response.send_modal(_ListModal(panel, start=start))
+        # Discord keeps the choice in the menu and sends nothing when it is picked again,
+        # so somebody who closes the window gets a new menu.
+        await panel.refresh(interaction)
 
 
 class _EditListButton(discord.ui.Button):  # type: ignore[type-arg]
