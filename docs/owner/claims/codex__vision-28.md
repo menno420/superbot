@@ -1,1 +1,0 @@
-- `codex/vision-28` · **AI vision** — downloads, replies, avatars and generation handoff only. `disbot/services/ai_pictures.py` `disbot/core/runtime/ai/natural_language_stage.py` `tests/evals/` · 2026-12-28 · no migrations, coordinate #2760

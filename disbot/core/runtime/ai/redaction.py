@@ -49,6 +49,10 @@ _TOKEN_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
 )
 
 _EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\b")
+_DISCORD_ASSET_RE = re.compile(
+    r"https://(?:cdn\.discordapp\.com|media\.discordapp\.net)/(?:ephemeral-)?attachments/[^\s<>]+",
+    re.IGNORECASE,
+)
 _URL_QUERY_RE = re.compile(
     r"([?&](?:token|key|secret|password|signature)=)[^&\s]+",
     re.IGNORECASE,
@@ -70,7 +74,11 @@ def _count(replacements: dict[str, int], key: str) -> None:
 def redact_text(text: str) -> RedactionResult:
     """Redact sensitive-looking substrings from plain text."""
     replacements: dict[str, int] = {}
-    value = text
+    # A signed attachment link is a temporary read credential. Remove it
+    # before snowflake masking, including when it comes from quoted history.
+    value, assets = _DISCORD_ASSET_RE.subn("[Discord attachment]", text)
+    if assets:
+        replacements["discord_asset"] = assets
 
     for label, pattern in _TOKEN_PATTERNS:
 

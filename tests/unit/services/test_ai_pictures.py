@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
 import io
+import logging
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, call
 
 import pytest
 from PIL import Image
@@ -139,7 +141,9 @@ async def test_a_gif_from_the_picker(monkeypatch):
 async def test_a_gif_whose_preview_comes_a_moment_later(monkeypatch):
     monkeypatch.setattr(ai_pictures, "_download", AsyncMock(return_value=_file()))
     message = _message(content="https://tenor.com/view/cat-gif-1")
-    message.channel.fetch_message.return_value = _message(embeds=[_embed()])
+    message.channel.fetch_message.return_value = _message(
+        embeds=[_embed()], content=message.content
+    )
     assert len((await _look(message)).images) == 1
 
 
@@ -258,3 +262,229 @@ def test_remembered_words_say_a_picture_came_with_them():
     marked = ai_pictures.words_with_mark(_message(_attachment()), "what is this?")
     assert marked.startswith("what is this? [a picture came")
     assert ai_pictures.words_with_mark(_message(), "hello") == "hello"
+
+
+@pytest.mark.parametrize("mime", [None, "application/octet-stream", "image/jpeg"])
+async def test_real_format_wins_over_mobile_upload_hints(mime):
+    attachment = _attachment(_file("WEBP", (40, 20)), kind=mime)
+    attachment.filename = "IMG_1.PNG"
+    pictures = await _look(_message(attachment))
+    assert _opened(pictures.images[0]).size == (40, 20)
+    assert pictures.seen == 1
+    assert not pictures.failures
+
+
+@pytest.mark.parametrize(
+    ("data", "mime", "reason"),
+    [
+        (b"no image", "image/jpeg", "invalid"),
+        (_file("BMP", (12, 12)), "image/png", "unsupported"),
+        (b"<svg/>", "image/svg+xml", "unsupported"),
+        (_file("PNG", (90, 90))[:60], "image/png", "decode"),
+    ],
+)
+async def test_bad_image_reason_and_member_refund(data, mime, reason):
+    pictures = await _look(_message(_attachment(data, mime)))
+    assert pictures.failures[0].reason == reason
+    assert limits.take_pictures(1, 2, 99) == limits.PICTURES_PER_MEMBER
+
+
+async def test_disabled_does_not_refresh_preview_or_read_avatar(monkeypatch):
+    download = AsyncMock()
+    monkeypatch.setattr(ai_pictures, "_download", download)
+    msg = _message(content="https://tenor.com/view/cat-gif-1")
+    pictures = await ai_pictures.look(
+        msg, allowed=False, guild_id=1, user_id=2, avatar_urls=(PROXY,)
+    )
+    assert [o.reason for o in pictures.failures] == ["disabled", "disabled"]
+    msg.channel.fetch_message.assert_not_awaited()
+    download.assert_not_awaited()
+
+
+async def test_missing_preview_and_edit_do_not_import_another_image(monkeypatch):
+    download = AsyncMock()
+    monkeypatch.setattr(ai_pictures, "_download", download)
+    msg = _message(content="https://tenor.com/view/cat-gif-1")
+    msg.channel.fetch_message.return_value = _message(
+        _attachment(), embeds=[_embed()], content="different"
+    )
+    assert (await _look(msg)).failures[0].reason == "preview_missing"
+    msg.channel.fetch_message.assert_awaited_once()
+    download.assert_not_awaited()
+
+
+async def test_unsupported_mobile_raster_is_recognized_without_opening_it():
+    upload = _attachment(b"secret", kind="image/heic")
+    upload.filename = "IMG_2.heic"
+    msg = _message(upload)
+    assert ai_pictures.direct_in(msg)
+    assert ai_pictures.any_in(msg)
+    assert (await _look(msg)).failures[0].reason == "unsupported"
+    upload.read.assert_not_awaited()
+
+
+async def test_delayed_discord_image_waits_for_metadata_not_the_text_link(monkeypatch):
+    download = AsyncMock(return_value=_file(size=(10, 10)))
+    monkeypatch.setattr(ai_pictures, "_download", download)
+    msg = _message(content="https://cdn.discordapp.com/attachments/1/2/photo.jpg?abc")
+    msg.channel.fetch_message.return_value = _message(
+        embeds=[_embed("image")], content=msg.content
+    )
+    result = await _look(msg)
+    assert result.images[0].label == "Picture 1"
+    download.assert_awaited_once_with(PROXY)
+
+
+async def test_image_embed_uses_discord_image_field_without_thumbnail(monkeypatch):
+    download = AsyncMock(return_value=_file(size=(10, 10)))
+    monkeypatch.setattr(ai_pictures, "_download", download)
+    embed = SimpleNamespace(type="image", image=SimpleNamespace(proxy_url=PROXY))
+    assert (await _look(_message(embeds=[embed]))).seen == 1
+    download.assert_awaited_once_with(PROXY)
+
+
+async def test_original_failure_uses_cache_once_and_bills_one_source(
+    monkeypatch, caplog
+):
+    attachment = _attachment(b"")
+    attachment.size = None
+    attachment.url = "https://cdn.discordapp.com/attachments/1/2/example.gif"
+    attachment.proxy_url = PROXY
+    download = AsyncMock(
+        side_effect=[
+            ai_pictures._PictureError("unavailable", status=404),
+            _file("GIF", (32, 32), 5),
+        ]
+    )
+    monkeypatch.setattr(ai_pictures, "_download", download)
+    with caplog.at_level(logging.INFO, logger=ai_pictures.logger.name):
+        pictures = await _look(_message(attachment))
+    assert pictures.outcomes[0].retried
+    assert "retry_reason=unavailable last_http_error=404" in caplog.text
+    assert "format=GIF" in caplog.text
+    assert "example.gif" not in caplog.text
+    assert pictures.seen == 1
+    assert len(pictures.images) == 4
+    assert download.await_args_list == [call(attachment.url), call(PROXY)]
+    assert limits.take_pictures(1, 2, 99) == limits.PICTURES_PER_MEMBER - 1
+
+
+@pytest.mark.parametrize(
+    ("error", "reason"),
+    [
+        (TimeoutError("secret"), "timeout"),
+        (ai_pictures._PictureError("cdn_rejected"), "cdn_rejected"),
+        (OSError("secret"), "unavailable"),
+        (RuntimeError("secret"), "internal"),
+    ],
+)
+async def test_no_external_fallback_and_no_private_details_in_logs(
+    monkeypatch, caplog, error, reason
+):
+    attachment = _attachment(b"")
+    attachment.url = "https://cdn.discordapp.com/attachments/1/2/name.png?secret"
+    attachment.proxy_url = "https://evil.example/secret"
+    download = AsyncMock(side_effect=error)
+    monkeypatch.setattr(ai_pictures, "_download", download)
+    with caplog.at_level(logging.INFO, logger=ai_pictures.logger.name):
+        pictures = await ai_pictures.look(
+            _message(attachment, content="secret"),
+            allowed=True,
+            guild_id=1,
+            user_id=2,
+            correlation_id="bad\nsecret",
+        )
+    download.assert_awaited_once_with(attachment.url)
+    assert pictures.failures[0].reason == reason
+    assert f"reason={reason}" in caplog.text
+    assert "secret" not in caplog.text
+    assert "discordapp" not in caplog.text
+
+
+async def test_file_too_large_does_not_use_proxy_or_spend_quota(monkeypatch):
+    attachment = _attachment(b"", size=ai_pictures.MAX_BYTES + 1)
+    attachment.proxy_url = PROXY
+    download = AsyncMock()
+    monkeypatch.setattr(ai_pictures, "_download", download)
+    pictures = await _look(_message(attachment))
+    assert pictures.failures[0].reason == "too_large"
+    download.assert_not_awaited()
+    assert limits.take_pictures(1, 2, 99) == limits.PICTURES_PER_MEMBER
+
+
+async def test_mixed_results_count_only_opened_sources_in_original_order(monkeypatch):
+    monkeypatch.setattr(ai_pictures, "MAX_PIXELS", 500)
+    pictures = await _look(
+        _message(
+            _attachment(_file(size=(30, 30))),
+            _attachment(_file(size=(12, 12))),
+            _attachment(b"broken"),
+            _attachment(_file(size=(12, 12))),
+        )
+    )
+    assert [o.reason for o in pictures.outcomes] == [
+        "dimensions",
+        "ok",
+        "invalid",
+        "request_limit",
+    ]
+    assert pictures.images[0].label == "Picture 2"
+    assert "1 of the 4" in pictures.note
+    assert "40 million pixels" in pictures.note
+    assert limits.take_pictures(1, 2, 99) == limits.PICTURES_PER_MEMBER - 1
+
+
+async def test_only_requested_avatars_not_the_picture_in_a_reply(monkeypatch):
+    first = "https://cdn.discordapp.com/guilds/1/users/2/avatars/abc.png"
+    second = "https://cdn.discordapp.com/embed/avatars/0.png"
+    download = AsyncMock(return_value=_file(size=(10, 10)))
+    monkeypatch.setattr(ai_pictures, "_download", download)
+    earlier = _attachment()
+    msg = _message(reply=_message(earlier))
+    assert not ai_pictures.direct_in(msg)
+    pictures = await ai_pictures.look(
+        msg,
+        allowed=True,
+        guild_id=1,
+        user_id=2,
+        avatar_urls=(first, second, "https://example.org/a.png"),
+        include_reply=False,
+    )
+    assert download.await_args_list == [call(first), call(second)]
+    assert [i.label for i in pictures.images] == ["Avatar 1", "Avatar 2"]
+    assert pictures.failures[0].reason == "unavailable"
+    earlier.read.assert_not_awaited()
+
+
+async def test_quota_results_identify_which_limit_stopped_download(monkeypatch):
+    monkeypatch.setattr(limits, "PICTURES_PER_SERVER", 1)
+    monkeypatch.setattr(limits, "PICTURES_PER_MEMBER", 1)
+    attachment = _attachment(_file(size=(16, 16)))
+    disabled = await _look(_message(attachment), allowed=False)
+    assert disabled.failures[0].reason == "disabled"
+    first = await _look(_message(attachment, attachment))
+    assert first.failures[0].reason == "member_limit"
+    second = await _look(_message(attachment), user=3)
+    assert second.failures[0].reason == "server_limit"
+    attachment.read.assert_awaited_once()
+
+
+async def test_inflight_reservation_blocks_competitors_and_cancellation_refunds(
+    monkeypatch,
+):
+    monkeypatch.setattr(limits, "PICTURES_PER_MEMBER", 1)
+    started = asyncio.Event()
+
+    async def stalled():
+        started.set()
+        await asyncio.Event().wait()
+
+    attachment = _attachment(b"")
+    attachment.read = stalled
+    task = asyncio.create_task(_look(_message(attachment)))
+    await asyncio.wait_for(started.wait(), 2)
+    assert (await _look(_message(attachment))).failures[0].reason == "member_limit"
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert limits.take_pictures(1, 2, 1) == 1

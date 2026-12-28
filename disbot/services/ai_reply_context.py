@@ -41,7 +41,14 @@ def replied_to(message: Any, *, bot_user_id: int | None) -> RepliedTo | None:
     )
 
 
-def remember_own_reply(guild_id: int, channel_id: int, user_id: int, text: str) -> None:
+def remember_own_reply(
+    guild_id: int,
+    channel_id: int,
+    user_id: int,
+    text: str,
+    *,
+    avatar_grant: ai_conversation_service.AvatarGrant | None = None,
+) -> None:
     """Keep a fixed answer in the chat memory, like an answer of the model."""
     ai_conversation_service.append(
         guild_id,
@@ -49,6 +56,7 @@ def remember_own_reply(guild_id: int, channel_id: int, user_id: int, text: str) 
         user_id=user_id,
         role="assistant",
         text=text,
+        avatar_grant=avatar_grant,
     )
 
 

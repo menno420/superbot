@@ -125,6 +125,9 @@ Priority: **High**, after orchestration policy exists.
 
 ### 4.2 Image vision / screenshot analysis tool
 
+> Follow-up #2767 extends [the existing chat path](../operations/ai-image-generation.md#chat-vision-and-redraws)
+> for recoverable uploads, explicit avatars and text-based redraws. Direct pixel editing remains a separate proposal.
+
 > **Built 2026-12-22**, not as a tool: the pictures travel with the question
 > (`services/ai_pictures.py`, switch `ai_guild_policy.see_images`). What follows is the idea as it was.
 
