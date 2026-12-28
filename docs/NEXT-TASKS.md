@@ -7,7 +7,7 @@
 ## Immediate order
 
 **First administration task (28 December, Q-0291).** Finish [role menus](planning/feature-completion/units/role.md)
-across Discord and the administrator website. Refresh the signed-in server list with Discord, then edit
+across Discord and the administrator website. Check the active Discord web account before refreshing the server list, then edit
 one post from both sides on desktop and mobile. Verify live chat revisions, Help navigation,
 simultaneous saves and draft recovery. Recheck delegation and member choices after changes. Use the resulting
 journey as the reference for the [website plan](planning/website-stages-ai-help-plan-2026-12-26.md).

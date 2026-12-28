@@ -21,20 +21,36 @@ editors saved. After it just one wrote, a later fresh edit succeeded and cancell
 the menu. 398 dashboard and editor tests passed together in the offline copy. No new schema.
 Live owner refresh, member outcomes and final release checks are separate from these results.
 
+## Release and live checks
+
+#2790 merged at 36ce5668. Dashboard deployed, worker and site skipped. Copy, cancellation,
+360px Games, simulated posting and destination reset passed in the production demo. See the
+role record for the exact sequence. Refresh picked the active member in Discord web. The
+older dashboard identity was the owner, whose saved Discord login had expired. After the worker restart an ordinary member opened Roles, Community and Help on one
+public response. Search and Back reused a single private message, dismissed after the test.
+No real menu or role created in this run. Resume after owner sign-in. Check the authenticated list before
+starting the round trip or live chat test.
+
+#2791 merged at 87e1d41d after applicable CI passed. Worker succeeded. Panel and site skipped.
+Combined offline Python 3.10 run with existing time-zone data passed 19,554 tests with
+236 skips and two expected failures. Strict architecture had zero errors and 35 existing
+warnings. Counts include the focused tests. Reviewed the separate PR diffs for unintended
+scope changes. Remote branch search cannot rule out unpublished work.
+
 ## Context delta
 
 - **Needed but missing:** distinguish an old open page from the signed-in session snapshot.
 - **Pointed to but didn't need:** migration allocation. No schema change.
 - **Discovered by hand:** only the OAuth callback replaces the list.
 - **Decisions made alone:** share the refresh link across both server lists without extra scopes.
-- **Flagged for maintainer:** live reauthorization and cross-surface acceptance pending at review.
+- **Flagged for maintainer:** owner login and cross-surface acceptance pending.
 - **Improvement:** keep restart evidence separate from interrupted draft recovery.
 
 ## 📊 Telemetry
 
 | Metric | Value |
 |---|---|
-| PRs merged this session | 1 before follow-up review |
+| PRs merged this session | 3 before evidence update |
 | CI-red rounds | 0 at submission |
 | Repo-rule trips | 0 |
 | New ideas contributed | 0 |
