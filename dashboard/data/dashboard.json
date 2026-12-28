@@ -1,15 +1,15 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T00:27:00Z",
+    "generated_at": "2026-12-28T02:32:23Z",
     "build": {
-      "commit": "f85c1a12e",
-      "subject": "Refresh generated data after merging main",
-      "committed_at": "2026-12-28T00:27:00Z"
+      "commit": "90bb6aea",
+      "subject": "Merge pull request #2761 from menno420/codex/history-fence-28",
+      "committed_at": "2026-12-28T02:32:23Z"
     },
     "schema_version": 1,
     "counts": {
       "functions": 48,
-      "ideas": 258,
+      "ideas": 259,
       "bugs": 43,
       "reviews": 0,
       "reviews_open": 0,
@@ -1592,6 +1592,14 @@
     }
   ],
   "ideas": [
+    {
+      "file": "claim-on-trigger-for-issue-fired-routines-2026-12-28.md",
+      "title": "Idea — claim-on-trigger for issue-fired routines (stop two agents racing one `reconcile` issue)",
+      "status": "ideas",
+      "date": "2026-12-28",
+      "summary": "`reconcile` issue **#2755** fired at 23:26. Within the hour it had drawn **four overlapping agent",
+      "subsystems": null
+    },
     {
       "file": "leaderboard-bloons-step-2-2026-12-25.md",
       "title": "Leaderboard step 2: Bloons numbers within a server",
@@ -3743,8 +3751,8 @@
   "bugs": [
     {
       "id": "BUG-0043",
-      "title": "History can overwrite an intervening save",
-      "status": "OPEN",
+      "title": "History can overwrite an intervening save — FIXED (root)",
+      "status": "FIXED",
       "summary": "An undo can replace a newer choice made by another administrator."
     },
     {
@@ -4016,6 +4024,22 @@
       "title": "2026-12-28 — SuperBot documentation catch-up",
       "status": "complete",
       "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-28-reconcile-complete.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 — SuperBot reconciliation run (collision + idea capture)",
+      "status": "complete",
+      "run_type": "routine",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-28-history-fence.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 — Dashboard History and competing saves",
+      "status": "complete",
+      "run_type": "",
       "self_initiated": false
     },
     {
@@ -4462,22 +4486,6 @@
       "file": "2026-12-26-delegated-finder.md",
       "date": "2026-12-26",
       "title": "2026-12-26 — Delegated task discovery",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-community-discovery.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Finding catches and recovering from lost access",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": true
-    },
-    {
-      "file": "2026-12-26-cloud-round.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Private channel report identity and release review",
       "status": "complete",
       "run_type": "manual",
       "self_initiated": false
@@ -5758,34 +5766,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-22-finished-plans-to-the-archive",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "mechanical refactor",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-22-switches-privacy-stored-values",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "runtime bugfix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-22-live-ux-setup-speech",
       "date": "2026-12-22",
@@ -8553,6 +8533,34 @@
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-28-reconcile-complete",
+      "date": "2026-12-28",
+      "model": "opus-4.8",
+      "effort": null,
+      "task_class": "docs-only",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-28-history-fence",
+      "date": "2026-12-28",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
         "checker_findings": null,
         "merged_pr": null,
         "reverted_within_window": null

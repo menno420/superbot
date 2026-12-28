@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T00:27:00Z",
+    "generated_at": "2026-12-28T02:32:23Z",
     "build": {
-      "commit": "f85c1a12e",
-      "subject": "Refresh generated data after merging main",
-      "committed_at": "2026-12-28T00:27:00Z"
+      "commit": "90bb6aea",
+      "subject": "Merge pull request #2761 from menno420/codex/history-fence-28",
+      "committed_at": "2026-12-28T02:32:23Z"
     }
   },
   "counts": {

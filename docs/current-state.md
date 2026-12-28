@@ -5,7 +5,7 @@
 >
 > **▶ Next action:** the one ranked list in [`NEXT-TASKS.md`](NEXT-TASKS.md). No other page sets the order.
 >
-> **Last reconciliation pass:** PR #2756 (2026-12-28, band-#2730 — [catch-up record](../.sessions/2026-12-28-reconcile.md)). Next boundary at PR 2760.
+> **Last reconciliation pass:** PR #2761 (2026-12-28, band-#2760 — [record](../.sessions/2026-12-28-reconcile-2764.md)). Next boundary at PR 2790.
 
 - **The bot is live and actively improved.** Work resumed on 2026-12-16 after a stop since July. See [service watch paths](operations/production-deployment.md). Nothing in this repo is frozen.
 - **It is free for everyone** (Q-0190). A new feature is on by default when it stays silent until staff start it,
@@ -39,6 +39,10 @@ An empty directory does not prove a task is free.
 
 - #2761 guards History restores against intervening saves. Filters now opens History for Undo.
   See [the dashboard guide](../dashboard/README.md#the-history-page) for the AI place exception and acceptance limits.
+
+- Docs housekeeping (no bot behavior changed): #2757 recorded the catch-up through #2756 and
+  aligned contributor routes; #2758 captured the #2755 four-PR reconciliation collision as a
+  guard idea (Q-0089); #2759 recorded the out-of-order #2753 (speechlock) merge in the ledger.
 
 - #2752 restored shared navigation and rebuilt context packs. #2754 consolidated the queue,
   archived earlier owner decisions and recorded four open bugs. #2756 corrected five idea badges
