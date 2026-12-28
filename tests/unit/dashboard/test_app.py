@@ -222,6 +222,26 @@ def test_admin_home_shows_guilds_when_logged_in(client):
     assert "My Server" in resp.text
 
 
+@pytest.mark.parametrize("path", ["/admin", "/me"])
+@pytest.mark.parametrize("has_servers", [True, False])
+def test_refresh_server_list_uses_existing_discord_login(
+    client, app_module, monkeypatch, path, has_servers
+):
+    monkeypatch.setattr(app_module.auth, "is_configured", lambda: True)
+    cookie = _login_cookie()
+    if not has_servers:
+        cookie = {
+            websession.COOKIE_NAME: websession.encode(
+                {"user": {"id": "42", "username": "owner"}, "guilds": []}
+            )
+        }
+    page = client.get(path, cookies=cookie)
+    assert page.status_code == 200
+    assert 'href="/auth/login"' in page.text
+    assert "Refresh my servers with Discord" in page.text
+    assert ("My Server" in page.text) == has_servers
+
+
 def test_admin_guild_editor_renders_all_sections(client):
     # The big template: all three editors must render without a Jinja error.
     resp = client.get("/admin/111", cookies=_login_cookie())

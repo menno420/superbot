@@ -1,4 +1,9 @@
 <h2 class="mb-3 text-lg font-semibold">Servers you administer</h2>
+{% if login_enabled %}
+  <p class="mb-4 text-sm text-slate-300">Missing a server? This list updates when you sign in.
+    <a href="/auth/login" class="underline hover:text-sky-300">Refresh my servers with Discord</a>
+    using the account that manages the server.</p>
+{% endif %}
 {% if guilds %}
   <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
     {% for g in guilds %}
@@ -12,9 +17,9 @@
       </a>
     {% endfor %}
   </div>
-  <p class="mt-4 text-sm text-slate-400">Is SuperBot not in one of them yet? The page tells you when you open it.<br />A server missing here? <a href="/auth/logout" class="underline hover:text-sky-300">Sign out</a> and in again to read your list anew.</p>
+  <p class="mt-4 text-sm text-slate-400">Is SuperBot not in one of them yet? The page tells you when you open it.</p>
 {% else %}
-  <p class="text-slate-300">You are not an administrator of any server. Did that change just now? <a href="/auth/logout" class="underline hover:text-sky-300">Sign out</a> and in again.</p>
+  <p class="text-slate-300">Discord listed no servers you administer at your last sign-in.</p>
 {% endif %}
 {% if helped %}
   <h2 class="mb-1 mt-8 text-lg font-semibold">Other servers with SuperBot</h2>
