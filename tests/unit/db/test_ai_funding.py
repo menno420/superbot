@@ -224,5 +224,110 @@ async def test_rollover_waits_for_interrupted_submission_and_late_receipt(postgr
     assert await ledger.transition(previous, "uncertain")
     assert not await ledger.reserve(current)
     assert await ledger.transition(previous, "settled", 5)
+    assert not await ledger.reserve(current)
+    # Even advancing the watermark without explicit coverage cannot release
+    # a late debit. Another provider account may not absorb it either.
+    foreign = await _grant(postgres, uuid4(), uuid4())
+    now = await postgres.fetchval("SELECT clock_timestamp()")
+    until = now + timedelta(minutes=1)
+    assert not await ledger.reconcile(
+        foreign.period, now, until, 95, 0, (previous.key,)
+    )
+    assert not await ledger.reconcile(
+        current.period, now, until, 96, 0, (previous.key,)
+    )
+    assert await ledger.reconcile(current.period, now, until, 100, 0, ())
+    assert not await ledger.reserve(current)
+    later = await postgres.fetchval("SELECT clock_timestamp()")
+    assert await ledger.reconcile(current.period, later, until, 95, 0, (previous.key,))
     assert await ledger.reserve(current)
     assert not await ledger.reserve(replace(previous, key=uuid4(), bound=1))
+
+
+@pytest.mark.skipif(not os.getenv("REQUIRE_POSTGRES"), reason="isolated CI only")
+async def test_member_event_crosses_real_gateway_and_ledger_once(postgres, monkeypatch):
+    """Two deliveries race the same event. Only one can reach the fake SDK."""
+    from types import SimpleNamespace as Obj
+    from unittest.mock import AsyncMock, MagicMock
+
+    from core.runtime.ai import gateway
+    from core.runtime.ai.contracts import (
+        AIRequest,
+        AIRequestContext,
+        AIResponseMode,
+        AIScope,
+        AITask,
+    )
+    from core.runtime.ai.providers import OpenAIProvider
+    from services import ai_intelligence
+
+    period = uuid4()
+    await _grant(postgres, period, uuid4())
+    await postgres.execute(
+        """UPDATE ai_funding SET amount=10000000, remaining=10000000,
+           request_cap=500000, actor_cap=1000000, guild_cap=2000000 WHERE period_id=$1""",
+        period,
+    )
+    for name, value in {
+        "AI_ENABLED": "true",
+        "AI_DEFAULT_PROVIDER": "anthropic",
+        "AI_INTELLIGENCE_ACTIVE_GUILDS": "42",
+        "AI_INTELLIGENCE_CROSS_PROVIDER_GUILDS": "42",
+        "AI_OPENAI_FUNDING_PERIOD": str(period),
+        "AI_FALLBACK_PROVIDER": "anthropic",
+    }.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.delenv("AI_ROUTING_GENERAL_NL_ANSWER", raising=False)
+    monkeypatch.setattr(
+        gateway.ai_db, "get_guild_policy", AsyncMock(return_value={"enabled": True})
+    )
+    monkeypatch.setattr(
+        ai_intelligence,
+        "resolve_mode",
+        AsyncMock(return_value=ai_intelligence.Mode("auto", "high")),
+    )
+    sdk = MagicMock()
+    sdk.with_options.return_value = sdk
+    create = sdk.chat.completions.create = AsyncMock(
+        return_value=Obj(
+            model="gpt-6-luna",
+            usage=Obj(
+                prompt_tokens=10,
+                completion_tokens=2,
+                model_dump=lambda: {
+                    "prompt_tokens": 10,
+                    "prompt_tokens_details": {
+                        "cache_write_tokens": 0,
+                        "cached_tokens": 0,
+                    },
+                    "completion_tokens": 2,
+                },
+            ),
+            choices=[
+                Obj(message=Obj(content="ok", tool_calls=[]), finish_reason="stop")
+            ],
+        )
+    )
+    other = Obj(name="anthropic", execute=AsyncMock())
+    bot = gateway.AIGateway(
+        providers={"anthropic": other, "openai": OpenAIProvider(client=sdk)}
+    )
+    event = AIRequest(
+        AIRequestContext(
+            AITask.GENERAL_NL_ANSWER, AIScope.USER, 42, 7, correlation_id=uuid4().hex
+        ),
+        "fixture",
+        {"text": "What is a knot?"},
+        mode=AIResponseMode.TEXT,
+        workload="fact",
+    )
+    answers = await asyncio.gather(bot.execute(event), bot.execute(event))
+    assert sum(a.text == "ok" for a in answers) == 1
+    assert sum(a.fallback_reason == "funding_unavailable" for a in answers) == 1
+    create.assert_awaited_once()
+    other.execute.assert_not_awaited()
+    assert create.await_args.kwargs["service_tier"] == "default"
+    rows = await postgres.fetch(
+        "SELECT state,actual FROM ai_attempts WHERE period_id=$1", period
+    )
+    assert [tuple(r) for r in rows] == [("settled", 2)]

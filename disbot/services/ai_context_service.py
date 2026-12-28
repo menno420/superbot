@@ -8,6 +8,7 @@ where each piece of metadata comes from. Reads from the discord
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 from core.runtime.ai.contracts import AIRequestContext, AIScope, AITask
 
@@ -40,4 +41,38 @@ def build(
     return BuiltContext(request_context=ctx, correlation_id=correlation_id)
 
 
-__all__ = ["BuiltContext", "build"]
+def member_scope(author: Any, guild: Any) -> AIScope:
+    """Use one Discord scope for tool access and private answer level eligibility."""
+    # Platform owner — the single configured operator, recognized by verified
+    # Discord user id (never message text, so it cannot be spoofed). Checked
+    # FIRST so the owner outranks even guild ownership; this is what makes the
+    # owner-gated diagnostics_health_snapshot tool reachable (D1). Mirrors the
+    # id-gated owner seams in ai_tools.get_user_standing / bot_knowledge_service;
+    # the deterministic !platform health surface uses bot.is_owner separately.
+    from config import is_platform_owner
+
+    author_id = getattr(author, "id", None)
+    if is_platform_owner(author_id):
+        return AIScope.PLATFORM_OWNER
+    if (
+        guild is not None
+        and author is not None
+        and getattr(guild, "owner_id", None) == getattr(author, "id", None)
+    ):
+        return AIScope.SERVER_OWNER
+    perms = getattr(author, "guild_permissions", None)
+    if perms is None:
+        return AIScope.USER
+    if getattr(perms, "administrator", False) or getattr(perms, "manage_guild", False):
+        return AIScope.ADMIN
+    if (
+        getattr(perms, "manage_messages", False)
+        or getattr(perms, "kick_members", False)
+        or getattr(perms, "ban_members", False)
+        or getattr(perms, "moderate_members", False)
+    ):
+        return AIScope.MODERATOR
+    return AIScope.USER
+
+
+__all__ = ["BuiltContext", "build", "member_scope"]

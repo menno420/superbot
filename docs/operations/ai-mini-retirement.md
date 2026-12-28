@@ -1,6 +1,6 @@
 # OpenAI mini retirement
 
-> **Status:** `reference` for the migration candidate, reviewed 27 December 2026.
+> **Status:** `reference` for the migration candidate, reviewed 28 December 2026.
 > Deployment, production settings, account access and classifier parity still need verification.
 
 ## Change and scope
@@ -8,17 +8,26 @@
 [OpenAI retirements](https://developers.openai.com/api/docs/deprecations) list
 14 January 2027 for `gpt-4o-mini`, `gpt-4o-mini-2024-07-18` and the specific
 4o, 4.1 and 4.1 mini IDs in `routing._RETIRING`. The gateway and OpenAI adapter
-deny these IDs starting at 00:00 UTC that day. A retired pin stops the call
+deny these IDs from 00:00 UTC that day as a conservative local cutoff. OpenAI publishes the date. A retired pin stops the call
 without provider fallback. Pricing rows and historical fixtures remain for
 accounting and regression coverage.
 
-`core/runtime/ai/routing.py` now chooses `gpt-6-luna` for unpinned OpenAI
-chat, tool and BTD6 calls, OpenAI fallback, setup, settings, log and platform
-help, code and moderation assistance, video frame questions, adventure intent
-and narration. Adventure invention keeps its independent `gpt-5.4-mini`
-selection. Anthropic and deterministic provider defaults are unchanged.
-`SETUP_ADVISOR_OPENAI_MODEL` survives for compatibility only. The gateway
-already owns actual setup routing and consent.
+The default migration is **off**. Only explicit approval and the exact setting
+`AI_OPENAI_MINI_SUCCESSOR=gpt-6-luna` move ordinary unpinned OpenAI defaults
+on this worker. It is independent of the member experiment. No scheduled
+switch, saved pin change or provider substitution occurs. Without a verified
+successor, a retiring route degrades at cutoff. Both the gateway and the
+adapter check the actual requested ID. A malformed or cross-vendor pin
+stops at the gateway. A model access error cannot trigger a second vendor.
+
+| Path using a retiring OpenAI route | Impact at cutoff | Approved recovery path |
+|---|---|---|
+| Chat, command help, BTD6, Project Moon and strategy | No generated answer or tool selection on that route. Local commands remain usable. | Verify defaults and task and server overrides. Retain the Haiku baseline on Anthropic. |
+| Setup, settings, log triage, platform, code and moderation assistance | No generated explanation or proposals. Manual setup and built-in name rules remain available. | Recheck the approved preview, authority, strict schema and revocation. The legacy `SETUP_ADVISOR_OPENAI_MODEL` field has no dispatch authority. |
+| Image understanding and video frame description, comparison and QA | No interpretation through a retired target. | Test supported vision input separately. Do not retry policy failures without images. |
+| Adventure intent and narration | The language layer loses that route. Game services remain authoritative. | Check local choice handling and narrative fallback. Invention has its own `gpt-5.4-mini` default. |
+| Fantasy fight and invented portrait checks | The exception closes, even with the ordinary migration enabled. | Keep closed pending separate safety evidence below. Dedicated `omni-moderation-latest` and Cloudflare rendering use separate endpoints. |
+| Fallback and evaluation | A retired secondary cannot rescue an outage. Historical pricing and fixtures remain readable. | A previously approved backup may run only for unpinned, unfunded, user-scope plain chat or help on preflight unavailability, outside active routing. No tool, media, timeout or partial replay. Finish paired legacy safety trials before shutdown or keep the exceptions closed. |
 
 [Luna](https://developers.openai.com/api/docs/models/gpt-6-luna) supports strict
 structured responses and Chat Completions tools at reasoning effort `none`.

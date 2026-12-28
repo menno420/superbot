@@ -3,14 +3,12 @@
 > **Status:** `plan` — 27 December 2026. Owner-directed design with a draft implementation.
 > [NEXT-TASKS](../NEXT-TASKS.md) ranks work. No production change is authorized by this plan.
 
-**28 December review.** [Combined draft #2740](https://github.com/menno420/superbot/pull/2740)
-at `439d8179` incorporates #2733–35. Review that integration once. The closing prompt records the
-original assignment. Follow the [operator handoff](../operations/ai-operator-handoff.md) before
-integration. Main at `63179d87` still names the retiring family in
-[routing](../../disbot/core/runtime/ai/routing.py). Keep pins and safety classifiers in the audit.
-Draft funding SQL collides with 138 and History occupies 139–140. Recheck all branches before
-renumbering unpublished SQL. Test an upgrade, clean boot and repeat start with fake providers.
-Model availability, data sharing, funding and rollout remain separate decisions.
+**28 December integration.** [Held draft #2760](https://github.com/menno420/superbot/pull/2760)
+uses #2740 once and retains the original #2733–35 evidence. Migration 141 is AI funding.
+Keep 138–140 intact and coordinate with #2763 at 142. See the [integration decision
+and release sequence](../operations/ai-operator-handoff.md#held-integration-on-28-december).
+The [retirement switch](../operations/ai-mini-retirement.md) is off. Provider access,
+data sharing, production defaults, funding and member rollout need separate evidence.
 
 **Owner goal.** Give members better answers at expected demand while protecting at least
 20% of each verified promotional grant across projects. Improve the answer when the extra
@@ -473,3 +471,10 @@ privacy and isolated acceptance. Keep original image prompts as default
 until blinded comparisons justify another choice. Still rendering, portrait
 creation, GIF features and video frame analysis do not provide general video
 generation. No additional generation backend was introduced.
+
+### Next Lab comparability check
+
+Record the adapter source revision on each private campaign manifest in
+addition to SDK, pricing and prompt revisions. Test the same fixture with a
+changed wire representation before treating historical results as comparable.
+Keep older evidence readable and explicitly mark missing revision data.

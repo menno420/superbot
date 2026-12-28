@@ -140,7 +140,7 @@ class AnthropicProvider:
 
         for hop in range(budget.max_hops + 1):
             allow_tools = tool_params is not None and state.may_offer_tools(hop)
-            if not hop:
+            if hop == 0:
                 state.check_offer(choice, request.tools if allow_tools else ())
             kwargs: dict[str, Any] = {
                 "model": model,
@@ -178,6 +178,10 @@ class AnthropicProvider:
             if getattr(response, "stop_reason", expected) != expected or any(
                 getattr(block, "type", None)
                 not in {"text", "tool_use", "thinking", "redacted_thinking"}
+                or (
+                    block.type == "text"
+                    and not isinstance(getattr(block, "text", None), str)
+                )
                 for block in blocks
             ):
                 raise ModelPolicyError("anthropic: refused or incomplete")

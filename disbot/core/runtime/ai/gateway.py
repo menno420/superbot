@@ -68,6 +68,7 @@ from core.runtime.ai.routing import (
     cross_provider_allowed,
     default_model_for,
     intelligence_rollout,
+    model_matches_provider,
     resolve,
     retired,
     select_level,
@@ -129,29 +130,6 @@ def _degraded_response(
     )
 
 
-def _model_matches_provider(provider: str, model: str) -> bool:
-    """True if ``model`` looks like it belongs to ``provider``'s family.
-
-    A crude prefix check used to catch a stored model that can't work
-    with the resolved provider — a stale cross-provider value
-    (``gpt-4o-mini`` under ``anthropic``) or a typo'd id (``sonnet-4-6``
-    instead of ``claude-sonnet-4-6``). Either 404s at the provider and
-    degrades the response.
-
-    Only the two real network providers are constrained; ``deterministic``
-    (and any unknown provider) impose no constraint — deterministic
-    ignores the model entirely. An empty model is treated as a match;
-    "auto-pick" is handled by the caller.
-    """
-    if not model:
-        return True
-    if provider == "anthropic":
-        return model.startswith("claude")
-    if provider == "openai":
-        return model.startswith("gpt")
-    return True
-
-
 # Why a request was refused because this server has AI switched off.
 GUILD_AI_OFF = "guild_ai_off"
 
@@ -192,9 +170,9 @@ async def _overlay_guild_policy(
     3. Hardcoded :data:`routing._DEFAULT_MODELS` (already baked into
        ``target.model`` by the resolver).
 
-    Setup requires the routing read to confirm the switch is still on.
-    Return None to deny setup on revocation, missing row or read failure.
-    For other tasks a missing row or failed read keeps the original target.
+    Live dispatch requires the routing read to confirm the switch is still on.
+    Return None on revocation, missing row or read failure. Only a standalone
+    projection without require_enabled may keep the original target.
     Failure must never raise — the gateway contract requires that
     ``execute`` cannot raise to callers.
     """
@@ -202,7 +180,7 @@ async def _overlay_guild_policy(
         policy = await ai_db.get_guild_policy(guild_id)
     except Exception:  # noqa: BLE001 — gateway must not raise
         if require_enabled:
-            logger.warning("ai gateway: setup routing policy unavailable")
+            logger.warning("ai gateway: routing policy unavailable")
             return None
         logger.warning(
             "ai gateway: ai_guild_policy read failed for guild_id=%s; "
@@ -612,7 +590,7 @@ class AIGateway:
         :class:`AIResponse`. Never raises — this is where the gateway's
         never-raise contract is enforced for a single provider call.
         """
-        if not _model_matches_provider(provider.name, model):
+        if not model_matches_provider(provider.name, model):
             return _degraded_response(
                 request, provider_name=provider.name, reason="model_policy"
             )
@@ -844,10 +822,9 @@ class AIGateway:
                 result = await tool_handlers[name](arguments)
             except Exception as exc:  # noqa: BLE001 — tool faults must not break the loop
                 logger.warning(
-                    "ai gateway: tool %r raised: %s",
+                    "ai gateway: tool %r failed (%s)",
                     name,
-                    exc,
-                    exc_info=True,
+                    type(exc).__name__,
                 )
                 self._collector.record_failure(
                     provider_active=provider_name,

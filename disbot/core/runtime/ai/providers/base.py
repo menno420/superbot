@@ -112,7 +112,7 @@ def record_tokens(
                 )
     logger.info(
         "ai tokens task=%s provider=%s model=%s input=%d cache_read=%d "
-        "cache_write=%d output=%d images=%d guild=%s",
+        "cache_write=%d output=%d images=%d",
         request.context.task.value,
         provider,
         model,
@@ -121,7 +121,6 @@ def record_tokens(
         cache_write,
         output,
         len(request.images),
-        request.context.guild_id,
     )
 
 

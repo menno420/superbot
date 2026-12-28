@@ -143,3 +143,56 @@ async def test_classifier_cannot_fallback_or_accept_ambiguous_turn(
         assert await check("an adult knight", 1) is (case == "clear")
     assert create.await_count == (0 if case == "retired" else 1)
     other.execute.assert_not_awaited()
+
+
+@pytest.mark.parametrize("source", ["server", "task", "default", "approved"])
+async def test_cutoff_protects_real_dispatch_and_never_rewrites_pins(
+    monkeypatch, source
+):
+    from datetime import date
+    from core.runtime.ai.contracts import (
+        AIRequest,
+        AIRequestContext,
+        AIResponseMode,
+        AIScope,
+    )
+
+    task = AITask.GENERAL_NL_ANSWER
+    monkeypatch.setenv("AI_ENABLED", "true")
+    monkeypatch.setenv("AI_DEFAULT_PROVIDER", "openai")
+    monkeypatch.setenv("AI_FALLBACK_PROVIDER", "anthropic")
+    monkeypatch.setattr(
+        gateway,
+        "retired",
+        lambda provider, model: routing.retired(provider, model, date(2027, 1, 14)),
+    )
+    if source != "default":
+        monkeypatch.setenv("AI_OPENAI_MINI_SUCCESSOR", "gpt-6-luna")
+    else:
+        monkeypatch.delenv("AI_OPENAI_MINI_SUCCESSOR", raising=False)
+    policy = {"enabled": True}
+    if source == "server":
+        policy["default_model"] = "gpt-4o-mini-2024-07-18"
+    if source == "task":
+        monkeypatch.setenv("AI_ROUTING_GENERAL_NL_ANSWER", "openai:gpt-4o-mini")
+    monkeypatch.setattr(
+        gateway.ai_db, "get_guild_policy", AsyncMock(return_value=policy.copy())
+    )
+    primary = SimpleNamespace(name="openai", execute=AsyncMock(return_value="ok"))
+    other = SimpleNamespace(name="anthropic", execute=AsyncMock())
+    bot = gateway.AIGateway(providers={"openai": primary, "anthropic": other})
+    response = await bot.execute(
+        AIRequest(
+            AIRequestContext(task, AIScope.USER, 42, 1),
+            "system",
+            {"text": "question"},
+            mode=AIResponseMode.TEXT,
+        )
+    )
+    if source == "approved":
+        assert response.text == "ok" and response.model == "gpt-6-luna"
+    else:
+        primary.execute.assert_not_awaited()
+        assert response.fallback_reason == "model_retired"
+    other.execute.assert_not_awaited()
+    assert gateway.ai_db.get_guild_policy.return_value == policy

@@ -189,6 +189,7 @@ async def test_overlay_anthropic_with_empty_model_auto_picks_claude(monkeypatch)
         ("anthropic", "gpt-4o-mini"),
         ("anthropic", "sonnet-4-6"),
         ("openai", "claude-sonnet-4-6"),
+        ("openai", "gpt-4o-mini\nprivate"),
     ],
 )
 async def test_invalid_pin_never_dispatches(monkeypatch, name, pin):

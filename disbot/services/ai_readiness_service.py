@@ -273,7 +273,7 @@ def _check_provider_configured(
                 f"some replies may be unavailable."
             ),
         )
-    if effective == "openai":
+    if effective in {"openai", "anthropic"}:
         from core.runtime.ai import routing
         from core.runtime.ai.contracts import AITask
 
@@ -284,6 +284,12 @@ def _check_provider_configured(
                 pin = route.model
         if not pin:
             pin = routing.default_model_for(effective, AITask.GENERAL_NL_ANSWER)
+        if not routing.model_matches_provider(effective, pin):
+            return AIReadinessFinding(
+                name="provider_configured",
+                status=STATUS_ERROR,
+                detail="The model does not match the provider. Check `!ai settings` and the task route before retrying.",
+            )
         if routing.retiring(effective, pin):
             fix = (
                 "Review Default model in `!ai settings` and verify the replacement before clearing it."

@@ -24,6 +24,7 @@ from services.setup_ai_advisor import OpenAISetupAdvisor
 
 @pytest.fixture(autouse=True)
 def enabled_setup(monkeypatch):
+    monkeypatch.setenv("AI_OPENAI_MINI_SUCCESSOR", "gpt-6-luna")
     from utils.db import ai as ai_db
 
     monkeypatch.setenv("AI_ENABLED", "1")
@@ -79,6 +80,7 @@ async def test_setup_advisor_routes_through_gateway():
     fake_choice.finish_reason = "stop"
     fake_message.refusal = None
     fake_message.tool_calls = []
+    fake_message.function_call = None
     fake_response.choices = [fake_choice]
     fake_client.chat.completions.create = AsyncMock(return_value=fake_response)
 
@@ -90,6 +92,8 @@ async def test_setup_advisor_routes_through_gateway():
     # proving the gateway → OpenAIProvider → client.chat.completions
     # chain runs end-to-end.
     fake_client.chat.completions.create.assert_awaited_once()
+    assert fake_client.chat.completions.create.await_args.kwargs["model"] == "gpt-6-luna"
+    assert not draft.dropped
     fake_client.with_options.assert_called_once_with(max_retries=0)
     assert draft.source == "openai"
 

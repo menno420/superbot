@@ -1577,36 +1577,7 @@ def _derive_scope(message: discord.Message) -> AIScope:
     """
     author = getattr(message, "author", None)
     guild = getattr(message, "guild", None)
-    # Platform owner — the single configured operator, recognized by verified
-    # Discord user id (never message text, so it cannot be spoofed). Checked
-    # FIRST so the owner outranks even guild ownership; this is what makes the
-    # owner-gated diagnostics_health_snapshot tool reachable (D1). Mirrors the
-    # id-gated owner seams in ai_tools.get_user_standing / bot_knowledge_service;
-    # the deterministic !platform health surface uses bot.is_owner separately.
-    from config import is_platform_owner
-
-    author_id = getattr(author, "id", None)
-    if is_platform_owner(author_id):
-        return AIScope.PLATFORM_OWNER
-    if (
-        guild is not None
-        and author is not None
-        and getattr(guild, "owner_id", None) == getattr(author, "id", None)
-    ):
-        return AIScope.SERVER_OWNER
-    perms = getattr(author, "guild_permissions", None)
-    if perms is None:
-        return AIScope.USER
-    if getattr(perms, "administrator", False) or getattr(perms, "manage_guild", False):
-        return AIScope.ADMIN
-    if (
-        getattr(perms, "manage_messages", False)
-        or getattr(perms, "kick_members", False)
-        or getattr(perms, "ban_members", False)
-        or getattr(perms, "moderate_members", False)
-    ):
-        return AIScope.MODERATOR
-    return AIScope.USER
+    return ai_context_service.member_scope(author, guild)
 
 
 def _btd6_game_version() -> str:

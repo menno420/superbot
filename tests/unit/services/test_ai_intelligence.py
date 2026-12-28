@@ -146,3 +146,21 @@ async def test_unknown_cap_and_failure_never_raise_level(store):
     with pytest.raises(ScopeError):
         await AnswerLevel().write(store.interaction, "high")
     assert not store.state
+
+
+async def test_partial_provider_approval_and_staff_revocation(store, monkeypatch):
+    panel = AnswerLevel()
+    await panel.write(store.interaction, "high")
+    monkeypatch.delenv("AI_INTELLIGENCE_CROSS_PROVIDER_GUILDS")
+    state = await panel.read(store.interaction)
+    assert state.picked == "auto" and "paused" in str(state.notes)
+    assert [c.value for c in panel.choices] == ["auto", "medium"]
+    with pytest.raises(ScopeError):
+        await panel.write(store.interaction, "high")
+    await panel.write(store.interaction, "medium")
+    store.interaction.user.guild_permissions = SimpleNamespace(manage_messages=True)
+    with pytest.raises(ScopeError):
+        await panel.write(store.interaction, "medium")
+    assert "Staff" in str((await panel.read(store.interaction)).notes)
+    await panel.write(store.interaction, None)
+    assert not store.state

@@ -47,6 +47,7 @@ from services.setup_plan import (
 
 @pytest.fixture(autouse=True)
 def enabled_setup(monkeypatch):
+    monkeypatch.setenv("AI_OPENAI_MINI_SUCCESSOR", "gpt-6-luna")
     from utils.db import ai as ai_db
 
     monkeypatch.setenv("AI_ENABLED", "1")
@@ -148,6 +149,7 @@ async def test_openai_advisor_handles_invalid_json():
     choice.finish_reason = "stop"
     message.refusal = None
     message.tool_calls = []
+    message.function_call = None
     response = MagicMock()
     response.choices = [choice]
 

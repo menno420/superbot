@@ -371,3 +371,16 @@ async def test_ledger_outage_after_response_keeps_submitted_hold(ledger):
         "uncertain",
     ]
     sdk.messages.create.assert_awaited_once()
+
+
+async def test_unpriced_inference_region_keeps_hold(ledger):
+    sdk = client()
+    reply = claude(Obj(type="text", text="ok"))
+    reply.usage = usage(**reply.usage.model_dump(), inference_geo="us")
+    sdk.messages.create = AsyncMock(return_value=reply)
+    with pytest.raises(ModelPolicyError, match="funding_unresolved"):
+        await AnthropicProvider(client=sdk).execute(request(), model="claude-haiku-5-5")
+    assert [c.args[1] for c in ledger.transition.await_args_list] == [
+        "submitted",
+        "uncertain",
+    ]

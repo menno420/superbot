@@ -45,6 +45,16 @@ class ModelPolicyError(RuntimeError):
     """Terminal refusal or incompatible model. Never cascade to another vendor."""
 
 
+def model_matches_provider(provider: str, model: str) -> bool:
+    """Reject malformed or cross-vendor pins before a provider or the meter sees them."""
+    prefix = {"anthropic": "claude-", "openai": "gpt-"}.get(provider)
+    if prefix is None:
+        return True
+    return model.startswith(prefix) and bool(
+        re.fullmatch(r"[a-zA-Z0-9_.-]{1,64}", model[len(prefix) :])
+    )
+
+
 def retiring(provider: str, model: str) -> bool:
     """Published January shutdown list, including stored snapshots."""
     return provider == "openai" and model in _RETIRING

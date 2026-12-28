@@ -128,7 +128,7 @@ class OpenAIProvider:
 
         for hop in range(budget.max_hops + 1):
             allow_tools = tool_params is not None and state.may_offer_tools(hop)
-            if not hop:
+            if hop == 0:
                 state.check_offer(choice, request.tools if allow_tools else ())
             kwargs: dict[str, Any] = {"model": model, "messages": messages}
             kwargs["store"] = False
@@ -196,7 +196,6 @@ class OpenAIProvider:
                     or not funding.model_matches(
                         model, getattr(response, "model", None)
                     )
-                    or getattr(message, "function_call", None) is not None
                     or getattr(message, "refusal", None)
                     or tool_calls
                 ):
@@ -206,6 +205,14 @@ class OpenAIProvider:
             if not (transport and transport.responses):
                 if not message or len(response.choices) != 1:
                     raise ModelPolicyError("openai: empty response or multiple choices")
+                if (
+                    getattr(message, "function_call", None) is not None
+                    or (tool_calls is not None and not isinstance(tool_calls, list))
+                    or not isinstance(
+                        getattr(message, "content", None), (str, type(None))
+                    )
+                ):
+                    raise ModelPolicyError("openai: malformed chat turn")
                 expected = "tool_calls" if tool_calls else "stop"
                 finish = getattr(response.choices[0], "finish_reason", None)
                 if finish != expected and (transport or finish is not None):

@@ -105,7 +105,8 @@ async def _current(conn: Any, row: Any, attempt: Attempt, *, new: bool) -> bool:
                       AND ((other.starts < f.expires AND f.starts < other.expires)
                            OR (other.starts < f.starts AND (other.paused OR EXISTS (
                                SELECT 1 FROM ai_attempts WHERE period_id=other.period_id
-                                 AND state IN ('submitted','uncertain')
+                                 AND (state IN ('submitted','uncertain') OR
+                                      (NOT reflected AND settled_at >= other.expires))
                            ))))
                 )
             FROM ai_funding f WHERE f.period_id=$1
@@ -123,7 +124,10 @@ async def reserve(attempt: Attempt) -> bool:
         or not attempt.version.strip()
     ):
         return False
-    async with pool.get().acquire() as conn, conn.transaction():
+    async with (
+        pool.get().acquire() as conn,
+        conn.transaction(isolation="read_committed"),
+    ):
         row = await _lock(conn, attempt.period)
         if not await _current(conn, row, attempt, new=True):
             return False
@@ -158,7 +162,10 @@ async def transition(attempt: Attempt, state: str, actual: int | None = None) ->
         raise ValueError("invalid transition")
     if actual is not None and (type(actual) is not int or actual < 0):
         raise ValueError("invalid settlement")
-    async with pool.get().acquire() as conn, conn.transaction():
+    async with (
+        pool.get().acquire() as conn,
+        conn.transaction(isolation="read_committed"),
+    ):
         row = await _lock(conn, attempt.period)
         if not row or row["source"] != attempt.source:
             return False
@@ -200,8 +207,18 @@ async def reconcile(
     external: int,
     covered: tuple[UUID, ...],
 ) -> bool:
-    """Trusted watermark only. Never infer coverage from timestamps alone."""
-    async with pool.get().acquire() as conn, conn.transaction():
+    """Trusted watermark only. Never infer coverage from timestamps alone.
+
+    A debit settled after grant expiry cannot be absorbed by an earlier
+    watermark. Accept its ID on a later period of the same funding scope
+    and source only if the new balance drop also covers that debit.
+    """
+    if type(remaining) is not int or type(external) is not int:
+        return False
+    async with (
+        pool.get().acquire() as conn,
+        conn.transaction(isolation="read_committed"),
+    ):
         row = await _lock(conn, period)
         if not row or observed <= row["observed"]:
             return False
@@ -213,9 +230,16 @@ async def reconcile(
             return False
         amounts = await conn.fetch(
             """
-            SELECT actual FROM ai_attempts
-            WHERE period_id=$1 AND attempt_id=ANY($2::uuid[]) AND NOT reflected
-                AND state='settled' AND settled_at <= $3
+            SELECT a.actual
+            FROM ai_attempts a
+            JOIN ai_funding origin ON origin.period_id=a.period_id
+            JOIN ai_funding target ON target.period_id=$1
+            WHERE a.attempt_id=ANY($2::uuid[]) AND NOT a.reflected
+                AND a.state='settled' AND a.settled_at <= $3
+                AND (a.period_id=target.period_id OR (
+                    origin.scope_id=target.scope_id AND origin.source=target.source
+                    AND origin.expires <= target.starts AND a.settled_at >= origin.expires
+                ))
             """,
             period,
             covered,
@@ -240,9 +264,8 @@ async def reconcile(
         await conn.execute(
             """
             UPDATE ai_attempts SET reflected=TRUE
-            WHERE period_id=$1 AND attempt_id=ANY($2::uuid[])
+            WHERE attempt_id=ANY($1::uuid[])
             """,
-            period,
             covered,
         )
         return True

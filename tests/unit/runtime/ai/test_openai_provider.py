@@ -34,6 +34,7 @@ def _response(content: str | None) -> MagicMock:
     message = MagicMock()
     message.content = content
     message.refusal = None
+    message.function_call = None
     message.tool_calls = []
     choice = MagicMock()
     choice.message = message
@@ -164,20 +165,31 @@ async def test_responses_round_trip_without_hosted_state():
     client.with_options.return_value = client
     call = NS(type="function_call", call_id="abc", name="lookup", arguments='{"n":1}')
     msg = NS(type="message", content=[NS(type="output_text", text='{"ok":true}')])
-    client.responses.create = AsyncMock(side_effect=[
-        NS(status="completed", output=[NS(type="reasoning", encrypted_content="opaque"), call]),
-        NS(status="completed", output=[msg]),
-    ])
+    client.responses.create = AsyncMock(
+        side_effect=[
+            NS(
+                status="completed",
+                output=[NS(type="reasoning", encrypted_content="opaque"), call],
+            ),
+            NS(status="completed", output=[msg]),
+        ]
+    )
     schema = {"name": "reply", "schema": {"type": "object"}, "strict": True}
     req = replace(
         _make_request(response_schema=schema),
-        tools=(AIToolSpec(name="lookup", description="read", parameters={"type":"object"}),),
+        tools=(
+            AIToolSpec(
+                name="lookup", description="read", parameters={"type": "object"}
+            ),
+        ),
         images=(AIImage(data=b"fake", label="map"),),
         max_output_tokens=150,
     )
     dispatch = AsyncMock(return_value="found")
     result = await OpenAIProvider(client=client).execute(
-        req, model="gpt-6.1-terra", dispatch=dispatch,
+        req,
+        model="gpt-6.1-terra",
+        dispatch=dispatch,
     )
     assert result == '{"ok":true}'
     dispatch.assert_awaited_once_with("lookup", {"n": 1})
@@ -191,7 +203,7 @@ async def test_responses_round_trip_without_hosted_state():
     assert args["include"] == ["reasoning.encrypted_content"]
     assert args["input"][-1]["type"] == "function_call_output"
     assert args["max_output_tokens"] == 150
-    assert args["reasoning"] == {"effort":"low"}
+    assert args["reasoning"] == {"effort": "low"}
 
 
 @pytest.mark.parametrize("arguments", ["bad", "{}", '{"n":1}', '{"n":1,"n":2}'])
@@ -201,10 +213,11 @@ def test_invalid_or_duplicate_batch_rejected(arguments):
     from core.runtime.ai.providers.openai_provider import _validate_turn
 
     call = NS(id="same", function=NS(name="read", arguments=arguments))
-    tools = [{"function":{"name":"read","parameters":{"required":["n"]}}}]
+    tools = [{"function": {"name": "read", "parameters": {"required": ["n"]}}}]
     with pytest.raises(ModelPolicyError):
-        _validate_turn(NS(), [call, call] if arguments == '{"n":1}' else [call], tools, set())
-
+        _validate_turn(
+            NS(), [call, call] if arguments == '{"n":1}' else [call], tools, set()
+        )
 
 
 @pytest.mark.asyncio
@@ -216,7 +229,7 @@ async def test_luna_chat_disables_reasoning_and_storage():
     response.choices[0].finish_reason = "stop"
     response.choices[0].message.tool_calls = []
     client.chat.completions.create = AsyncMock(return_value=response)
-    await OpenAIProvider(client=client).execute(_make_request(),model="gpt-6-luna")
+    await OpenAIProvider(client=client).execute(_make_request(), model="gpt-6-luna")
     sent = client.chat.completions.create.await_args.kwargs
     assert sent["reasoning_effort"] == "none"
     assert sent["store"] is False
@@ -227,12 +240,17 @@ async def test_luna_chat_disables_reasoning_and_storage():
 async def test_responses_refusal_and_incomplete_never_dispatch():
     from types import SimpleNamespace as NS
     from core.runtime.ai.routing import ModelPolicyError
+
     client = MagicMock()
     client.with_options.return_value = client
-    msg = NS(type="message",content=[NS(type="refusal")])
-    client.responses.create = AsyncMock(return_value=NS(status="completed",output=[msg]))
+    msg = NS(type="message", content=[NS(type="refusal")])
+    client.responses.create = AsyncMock(
+        return_value=NS(status="completed", output=[msg])
+    )
     with pytest.raises(ModelPolicyError):
-        await OpenAIProvider(client=client).execute(_make_request(),model="gpt-6.2-sol")
+        await OpenAIProvider(client=client).execute(
+            _make_request(), model="gpt-6.2-sol"
+        )
 
 
 @pytest.mark.parametrize("model", ["gpt-6.1-terra", "gpt-6.2-sol", "gpt-6.3-astra"])
@@ -247,58 +265,98 @@ async def test_responses_sdk_replays_ordered_private_state_and_vision(model, cap
 
     sent = []
     reasoning = {
-        "type": "reasoning", "id": "rs_test", "summary": [],
+        "type": "reasoning",
+        "id": "rs_test",
+        "summary": [],
         "encrypted_content": "private-opaque-state",
     }
     call = {
-        "type": "function_call", "id": "fc_test", "call_id": "call_test",
-        "name": "lookup", "arguments": "{}", "status": "completed",
+        "type": "function_call",
+        "id": "fc_test",
+        "call_id": "call_test",
+        "name": "lookup",
+        "arguments": "{}",
+        "status": "completed",
     }
 
     def message(phase, content):
         return {
-            "id": "msg_" + phase, "role": "assistant", "type": "message",
-            "phase": phase, "status": "completed",
+            "id": "msg_" + phase,
+            "role": "assistant",
+            "type": "message",
+            "phase": phase,
+            "status": "completed",
             "content": [{"type": "output_text", "text": content, "annotations": []}],
         }
 
     def answer(request):
         sent.append(json.loads(request.content))
-        output = [reasoning, message("commentary", "working"), call] if len(sent) == 1 else [
-            message("commentary", "internal"), message("final_answer", '{"ok":true}')
-        ]
-        return httpx.Response(200, json={
-            "id": f"resp_{len(sent)}", "object": "response", "model": model,
-            "created_at": 1, "status": "completed", "output": output,
-        })
+        output = (
+            [reasoning, message("commentary", "working"), call]
+            if len(sent) == 1
+            else [
+                message("commentary", "internal"),
+                message("final_answer", '{"ok":true}'),
+            ]
+        )
+        return httpx.Response(
+            200,
+            json={
+                "id": f"resp_{len(sent)}",
+                "object": "response",
+                "model": model,
+                "created_at": 1,
+                "status": "completed",
+                "output": output,
+            },
+        )
 
-    schema = {"name":"reply", "strict":True, "schema":{
-        "type":"object", "properties":{"ok":{"type":"boolean"}},
-        "additionalProperties":False, "required":["ok"],
-    }}
+    schema = {
+        "name": "reply",
+        "strict": True,
+        "schema": {
+            "type": "object",
+            "properties": {"ok": {"type": "boolean"}},
+            "additionalProperties": False,
+            "required": ["ok"],
+        },
+    }
     original = _make_request(response_schema=schema)
     req = replace(
-        original, context=replace(original.context, task=AITask.GENERAL_NL_ANSWER),
+        original,
+        context=replace(original.context, task=AITask.GENERAL_NL_ANSWER),
         images=(AIImage(data=b"fake", label="map"),),
-        tools=(AIToolSpec(name="lookup", description="read", parameters={"type":"object"}),),
+        tools=(
+            AIToolSpec(
+                name="lookup", description="read", parameters={"type": "object"}
+            ),
+        ),
     )
     dispatch = AsyncMock(return_value="found")
     async with openai.AsyncOpenAI(
-        api_key="offline", base_url="https://invalid.invalid/v1",
+        api_key="offline",
+        base_url="https://invalid.invalid/v1",
         http_client=httpx.AsyncClient(transport=httpx.MockTransport(answer)),
     ) as sdk:
-        result = await OpenAIProvider(client=sdk).execute(req, model=model, dispatch=dispatch)
+        result = await OpenAIProvider(client=sdk).execute(
+            req, model=model, dispatch=dispatch
+        )
     assert result == '{"ok":true}'
     dispatch.assert_awaited_once_with("lookup", {})
     first, second = sent
     assert all(x["store"] is False and "previous_response_id" not in x for x in sent)
     assert first["text"]["format"] == {"type": "json_schema", **schema}
     assert first["input"][1]["content"][1] == {
-        "type":"input_image", "image_url":"data:image/jpeg;base64,ZmFrZQ==", "detail":"high"
+        "type": "input_image",
+        "image_url": "data:image/jpeg;base64,ZmFrZQ==",
+        "detail": "high",
     }
     replay = second["input"][2:]
     assert [i["type"] for i in replay] == [
-        "reasoning", "message", "function_call", "function_call_output"
+        "reasoning",
+        "message",
+        "function_call",
+        "function_call_output",
     ]
     assert replay[0]["encrypted_content"] == reasoning["encrypted_content"]
     assert replay[1]["phase"] == "commentary"
@@ -307,7 +365,9 @@ async def test_responses_sdk_replays_ordered_private_state_and_vision(model, cap
     assert reasoning["encrypted_content"] not in caplog.text
 
 
-@pytest.mark.parametrize("bad", ["no_continuation", "missing_name", "malformed", "error", "incomplete"])
+@pytest.mark.parametrize(
+    "bad", ["no_continuation", "missing_name", "malformed", "error", "incomplete"]
+)
 async def test_ambiguous_responses_never_dispatch(bad):
     from dataclasses import replace
     from types import SimpleNamespace as NS
@@ -326,11 +386,15 @@ async def test_ambiguous_responses_never_dispatch(bad):
         raw.error = NS(message="private")
     else:
         call.status = "incomplete"
-    req = replace(_make_request(), tools=(AIToolSpec("lookup", "read", {"type":"object"}),))
+    req = replace(
+        _make_request(), tools=(AIToolSpec("lookup", "read", {"type": "object"}),)
+    )
     client = MagicMock()
     client.with_options.return_value = client
     client.responses.create = AsyncMock(return_value=raw)
     dispatch = AsyncMock()
     with pytest.raises(ModelPolicyError):
-        await OpenAIProvider(client=client).execute(req, model="gpt-6.2-sol", dispatch=dispatch)
+        await OpenAIProvider(client=client).execute(
+            req, model="gpt-6.2-sol", dispatch=dispatch
+        )
     dispatch.assert_not_awaited()

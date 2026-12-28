@@ -1,5 +1,72 @@
-# 2026-12-28 — Reconcile AI drafts
+# 2026-12-28 — Reconcile held AI drafts
 
-> **Status:** `in-progress`
+> **Status:** `complete`
+> **Run type:** manual
+> **📊 Model:** GPT-6
+> **📍 Venue:** Linux cloud checkout, GitHub connector, synthetic providers and disposable PostgreSQL 16.2. No workstation, production access, paid trials or deployment.
 
-Reconcile #2740 with main, protect funding, routing and paired evaluations. Release held.
+## Previous-session review
+
+[Held PR #2760](https://github.com/menno420/superbot/pull/2760) starts at #2759
+(`0e395c2a`). The merge parent is #2740 (`439d8179`). #2733–35 are snapshots
+inside that draft. Keep all four originals open. The
+[operator handoff](../docs/operations/ai-operator-handoff.md#held-integration-on-28-december)
+records ancestry, independent reviews, activation gates, rollback and release order.
+
+## Verification
+
+- Python 3.10.22. First full cloud run during integration had 19,079 passes,
+  244 skips, two expected failures and four failures in old evaluation fixtures.
+  Corrected assumptions about default migration, provider identity and bounded
+  preflight reasons. Fixed a separate setup fake that fabricated a function call.
+  The subsequent targeted run including all evaluations passed 2,462 checks.
+  Offline smoke 18/18. Image plans only, six Quick and six Quality jobs.
+- PostgreSQL CI selection passed 80 tests. Replayed startup from clean and
+  migration 140 with concurrent loaders and retained data. Also tested 142
+  from #2763 at `940d245b` already installed before 141. Racing two synthetic
+  deliveries reached the fake SDK once and settled once through the gateway.
+- Ruff, formatting and mypy clean. Strict architecture had zero errors and
+  35 existing warnings. OpenAI SDK 2.54.0 and Anthropic 0.125.0 were available
+  for offline protocol tests. Check final GitHub Actions on the reviewed head.
+  The first card intentionally held Code Quality. No automatic release.
+
+## Context delta
+
+- **Needed but not pointed to:** immutable snapshot ancestry inside #2740.
+  Recorded in the operator handoff. No broad estate review needed.
+- **Discovered by hand:** denied reservations were being counted as provider
+  attempts. The meter now wraps only actual SDK submissions. A late prior-period
+  debit must be covered explicitly. Added regression checks for both.
+- **Decisions made alone:** hold unapproved OpenAI defaults behind the exact
+  successor setting, keep staff on standard routes, require explicit vendor
+  permission and prefer a refusal over retrying an ambiguous charge.
+- **Flagged for maintainer:** funded mode is unsuitable for the shared worker.
+  Resolve unsupported paths, identity binding, long usage and correction rounds.
+  Current production pins and provider access remain unknown.
+
+## Session idea
+
+Promote the earlier adapter-version idea into the Lab plan. Before any historical
+comparison, include an immutable adapter revision alongside the existing SDK
+and prompt versions. A future regression fixture should detect a changed wire
+format even if model and prompt labels match.
+
+## Run report
+
+- **Outcome:** held implementation, no release. Removed the session claim.
+  Migration 141 stays reserved on the draft. Recheck #2761–63 before integration.
+- **Owner decisions needed:** separate approval for supported default migration,
+  data sharing, capped pilots, worker restart, funding and member activation.
+- **Owner manual steps:** none during this session.
+- **Next:** review unverified retirement paths first. Preserve the guard even
+  if classifier parity fails. Keep supervised Discord acceptance uninterrupted.
+
+## 📊 Telemetry
+
+| Metric | Value |
+|---|---|
+| PRs merged this session | 0 |
+| CI-red rounds | 2 in-progress card pushes |
+| Repo-rule trips | 0 architecture errors |
+| New ideas contributed | 1 |
+| Ideas groomed | 1 |

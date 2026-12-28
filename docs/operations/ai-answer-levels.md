@@ -36,6 +36,12 @@
    AI_INTELLIGENCE_HIGH_PROFILE default to luna, haiku and sol respectively.
    Only High also accepts terra. Invalid names retain standard routing. Keep all global
    mappings unchanged for isolated acceptance.
+   An exact guild entry in AI_INTELLIGENCE_CROSS_PROVIDER_GUILDS is separately
+   required to change vendor. Treat inclusion as a data-sharing decision for
+   eligible context, history and tools. Absent permission retains the standard
+   route. A missing choice is hidden individually. Staff scopes, attachments
+   and dedicated tasks keep standard routes. Check both accounts. A staff role
+   change can suspend a saved choice. Reset remains available.
 6. Inspect stage counts ai.route.<rollout>.<level>.<reason>, candidate logs,
    actual provider events and budget counts ai.text.reserve (denials),
    ai.text.settled and ai.text.reconcile (errors). A candidate can be denied
@@ -44,21 +50,38 @@
 
 ## Limits and failure handling
 
-Each SDK submission reserves the worst verified window and output ceiling.
-SDK retries and gateway fallback are disabled when funded. The member
-message path uses a stable request UUID and one attempt per hop. Other
-callers without a stable correlation ID do not get durable event deduplication.
-A timeout or cancellation can leave a submitted or uncertain hold. Compare
-the provider receipt and period with the attempt before reconciling. Never
-release based on age. On discrepancies suspend use and check for other
-projects consuming the same grant.
+Migration 141 adds funding periods and private attempts. Amounts and caps
+are integer micro-USD. Bind each grant to one opaque scope, source, UTC
+interval, price revision, freshness deadline, external commitments and explicit
+per-event, actor and guild limits. Do not split one grant across aliases.
+The floor is at least 20% and at least $15 for Anthropic. Actor and guild
+pseudonyms rotate with the period. They remain sensitive, linkable data.
 
-Only standard short text with verified usage is settled. Missing usage,
-unknown identities, long cache or unpriced tiers can require reconciliation.
-Funded dispatch cannot currently support legacy classifier pins, unpriced
-models or image inputs. Image rendering uses the separate neuron ledger.
-Moderation, other media and the evaluation harness have distinct accounting.
-No complete production spending guarantee is claimed.
+The database locks scope rows in a consistent order, then checks at reservation
+and again before submission. An event plus hop determines one immutable attempt
+even across rerouting. Every tool continuation reserves its own worst-case
+window and output. Reflected spend still counts toward period sublimits.
+Only a held, unsent attempt can be released. A timeout, cancellation or crash
+can leave a liability. Uncertain receipts block new admissions. Overruns record
+the full debit and pause the period. Never release by age. Reconcile against
+an independently verified balance drop with exact settled attempt IDs.
+A late settlement after expiry also needs explicit coverage on the same
+source and scope. Stop for investigation if it cannot be matched.
+
+**Do not enable on the shared worker.** The checks govern these text adapters
+only. A period UUID does not authenticate a provider project. Trusted import,
+project and region binding, freshness policy, receipt recovery, external spend,
+retention and backup/restore drills remain release gates. No purchased-credit
+escape is available. SDK retries and funded fallback are disabled.
+Missing stable event, actor or guild identity, image inputs, legacy classifier
+pricing and unsupported models deny admission. This can stop setup, adventure
+and other callers. Arithmetic and grounding corrections reuse hop zero and
+currently hit the replay guard. Keep deterministic recovery and test separate
+bounded phases before permitting a paid correction. More than 100,000 input
+tokens, uncertain identity, premium tiers or incomplete cache usage can leave
+an unresolved hold **after** a submission. Image neurons, moderation and Lab
+campaigns have separate controls. Usage Meter records provider invocations
+and budget outcomes. Never add those counts to ledger costs.
 
 For QA use only the authorized Harbor server. Verify private save/reset,
 downgrade while a panel is open, revoked AI, equal pins, inaccessible tools,

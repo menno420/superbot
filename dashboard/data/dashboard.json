@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T01:58:13Z",
+    "generated_at": "2026-12-28T02:00:16Z",
     "build": {
-      "commit": "5cece4bc",
-      "subject": "Integrate #2740 on #2759, move unpublished funding to 141 and retain both CI lanes",
-      "committed_at": "2026-12-28T01:58:13Z"
+      "commit": "f527404a",
+      "subject": "Reconcile #2740 on #2759, move funding to 141 and harden admission, provider calls and trials",
+      "committed_at": "2026-12-28T02:00:16Z"
     },
     "schema_version": 1,
     "counts": {
@@ -4037,9 +4037,9 @@
     {
       "file": "2026-12-28-ai-reconcile.md",
       "date": "2026-12-28",
-      "title": "2026-12-28 — Reconcile AI drafts",
-      "status": "in-progress",
-      "run_type": "",
+      "title": "2026-12-28 — Reconcile held AI drafts",
+      "status": "complete",
+      "run_type": "manual",
       "self_initiated": false
     },
     {
@@ -5766,20 +5766,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-22-stop-import-growth",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-22-dashboard-finish",
       "date": "2026-12-22",
@@ -8565,6 +8551,20 @@
         "merged_pr": null,
         "reverted_within_window": null
       }
+    },
+    {
+      "session": "2026-12-28-ai-reconcile",
+      "date": "2026-12-28",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
     }
   ],
   "env_usage": [
@@ -8578,7 +8578,7 @@
       "usages": [
         {
           "file": "disbot/core/runtime/ai/routing.py",
-          "line": 180,
+          "line": 190,
           "layer": "core",
           "has_default": false
         }
@@ -8754,7 +8754,7 @@
       "usages": [
         {
           "file": "disbot/core/runtime/ai/routing.py",
-          "line": 194,
+          "line": 204,
           "layer": "core",
           "has_default": true
         }
@@ -8882,7 +8882,7 @@
       "usages": [
         {
           "file": "disbot/core/runtime/ai/routing.py",
-          "line": 248,
+          "line": 258,
           "layer": "core",
           "has_default": true
         }
@@ -8905,7 +8905,7 @@
         },
         {
           "file": "disbot/core/runtime/ai/providers/anthropic_provider.py",
-          "line": 100,
+          "line": 99,
           "layer": "core",
           "has_default": true
         }
@@ -9351,7 +9351,7 @@
         },
         {
           "file": "disbot/core/runtime/ai/providers/openai_provider.py",
-          "line": 83,
+          "line": 82,
           "layer": "core",
           "has_default": true
         },

@@ -433,3 +433,20 @@ async def test_no_replay_after_uncertain_or_sensitive_attempt(monkeypatch, case)
     assert primary.received_request is not None
     assert response.degraded and "private" not in repr(response)
     assert backup.received_request is None
+
+
+async def test_tool_error_diagnostics_never_include_arguments(caplog):
+    from dataclasses import replace
+    from core.runtime.ai.contracts import AIToolSpec
+
+    async def broken(args):
+        raise ValueError(args["private"])
+
+    bot = AIGateway()
+    req = replace(_make_request(), tools=(AIToolSpec("lookup", "fixture", {}),))
+    dispatch = bot._build_dispatch(req, {"lookup": broken}, "fake")
+    with caplog.at_level("WARNING", logger="bot.runtime.ai.gateway"):
+        result = await dispatch("lookup", {"private": "sensitive-sentinel"})
+    assert "tool_failed" in result
+    assert "ValueError" in caplog.text
+    assert "sensitive-sentinel" not in result + caplog.text

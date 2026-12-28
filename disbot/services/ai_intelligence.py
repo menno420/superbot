@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from core.runtime.participation_schema import PreferenceSpec, PreferenceValueType
 from utils.db import ai as ai_db
@@ -32,10 +32,11 @@ class Mode:
     ceiling: str = "auto"
     reason: str = "default"
     saved: str | None = None
+    available: tuple[str, ...] | None = None
 
     @property
     def allowed(self) -> tuple[str, ...]:
-        return LEVELS[: LEVELS.index(self.ceiling) + 1]
+        return self.available or LEVELS[: LEVELS.index(self.ceiling) + 1]
 
 
 async def resolve_mode(
@@ -65,7 +66,9 @@ async def resolve_mode(
     return Mode(desired, cap, reason, saved)
 
 
-async def member_options(guild_id: int, actor_id: int) -> tuple[Mode, str]:
+async def member_options(
+    guild_id: int, actor_id: int, *, member: bool = True
+) -> tuple[Mode, str]:
     """Explain non-member constraints without exposing provider or model details."""
     from core.runtime.ai import funding, routing
     from core.runtime.ai.contracts import AITask
@@ -74,6 +77,8 @@ async def member_options(guild_id: int, actor_id: int) -> tuple[Mode, str]:
     mode = await resolve_mode(guild_id, actor_id)
     if mode.reason == "unavailable":
         return mode, "I couldn't check your choices. Please try again."
+    if not member:
+        return mode, "Staff answers keep the standard AI settings."
     if routing.intelligence_rollout(guild_id) != "active":
         return mode, "AI answer levels aren't available in this server yet."
     try:
@@ -94,6 +99,7 @@ async def member_options(guild_id: int, actor_id: int) -> tuple[Mode, str]:
     if not funding.enabled():
         return mode, "AI answer levels aren't ready here yet."
     target = routing.resolve(task)
+    available = ["auto"]
     for level in mode.allowed[1:]:
         route = routing.select_level(
             task,
@@ -104,6 +110,10 @@ async def member_options(guild_id: int, actor_id: int) -> tuple[Mode, str]:
             pinned=False,
             allow_cross_provider=routing.cross_provider_allowed(guild_id),
         )
-        if route.level == "default":
-            return mode, "AI chat currently uses fixed settings."
-    return mode, ""
+        if route.level != "default":
+            available.append(level)
+    if len(available) == 1:
+        return mode, "AI chat currently uses fixed settings."
+    if mode.level not in available:
+        mode = replace(mode, level="auto", reason="restricted")
+    return replace(mode, available=tuple(available)), ""

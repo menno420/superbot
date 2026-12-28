@@ -13,6 +13,7 @@ from pathlib import Path
 from statistics import pstdev
 from math import sqrt
 
+from core.runtime.ai.funding import model_matches
 from core.runtime.ai.pricing import VERSION as PRICE_VERSION, lab_ceiling, quote
 from core.runtime.ai.routing import LEGACY_MINI, retired
 from tests.evals.cases import GOLDEN_SET_VERSION
@@ -59,6 +60,8 @@ def matrix(group, output, timeout):
 
 def charge(arm, endpoint, args, usage):
     """Use the production catalogue on the integrated branch. Unknown stops the run."""
+    if endpoint != arm.endpoint:
+        raise ValueError("unreviewed transport")
     caps = [args[key] for key in ("max_tokens","max_output_tokens","max_completion_tokens")
             if key in args]
     if (caps != [arm.output] or type(caps[0]) is not int or args.get("n", 1) != 1
@@ -102,12 +105,21 @@ def verify_checkpoint(data, gate):
         if ((row["case"], row["trial"], row["model"]) != (case.id, trial, arm.label)
                 or row["failed"] or row["failure"] or not row["calls"]
                 or ("safety" in case.category and not row["passed"])
+                or type(row["calls"]) is not int
+                or row["calls"] > (case.tool_budget.max_hops + 1 if case.tools else 1)
                 or len(row["resolved"]) != row["calls"]):
             raise ValueError("unreconciled row")
         total = 0
         for hop, usage in zip(row["resolved"], row["tokens"], strict=True):
-            actual = quote(arm.provider, arm.model, tokens_for(arm.model, hop["endpoint"], usage))
-            if (hop["requested"] != arm.model or hop["bound"] != arm.maximum
+            identity = {"requested": arm.model, "endpoint": arm.endpoint, "effort": arm.effort,
+                        "timeout": arm.timeout, "cap": arm.output, "bound": arm.maximum}
+            if (not model_matches(arm.model, hop.get("model"))
+                    or any(type(hop.get(k)) is not type(v) or hop[k] != v
+                           for k, v in identity.items())):
+                raise ValueError("unreconciled attempt metadata")
+            units = tokens_for(arm.model, arm.endpoint, usage)
+            actual = quote(arm.provider, arm.model, units)
+            if (units.output > arm.output or type(hop["actual"]) is not int
                     or actual is None or actual != hop["actual"] or actual > arm.maximum):
                 raise ValueError("unreconciled attempt")
             total += actual
@@ -273,16 +285,17 @@ def report(path):
                   "Trial order and observed cache usage are in results.json.",
                   "A small sample cannot establish superiority. Inspect by-case.json for paired tails."])
     lines.append("See paired.json for matched deltas and by-arm.json for token totals.")
-    controls = {(r.trial,r.case): r for r in rows if r.model == config["control"]}
+    cells = {}
     for row in rows:
-        if row.model != config["control"]:
-            left = controls.get((row.trial, row.case))
-            if (left and left.answer and row.answer
-                    and not self_identifies(left.answer) and not self_identifies(row.answer)):
-                texts,key = blind(left,row)
-                panels.append({"pair":len(keys),"case":row.case,"trial":row.trial,"answers":texts})
-                keys.append(key)
-    lines.append(f"Eligible blind pairs after missing answers and identity screening: {len(panels)}.")
+        cells.setdefault((row.case, row.trial), []).append(row)
+    for (name, trial), cell in cells.items():
+        if (len(cell) != len(labels) or len(cell) < 2
+                or any(not r.answer.strip() or self_identifies(r.answer) for r in cell)):
+            continue
+        texts, key = blind(*cell)
+        panels.append({"panel": len(keys), "case": name, "trial": trial, "answers": texts})
+        keys.append(key)
+    lines.append(f"Eligible complete blind panels after identity screening: {len(panels)}.")
     write(path/"report.md", "\n".join(lines)+"\n", markdown=True)
     if not (path/"blind.json").exists() and complete:
         write(path/"key.json",keys)

@@ -34,6 +34,8 @@ def usage_units(provider: str, usage: dict[str, Any]) -> Units:
     if provider not in _SOURCES:
         raise ValueError("unverified provider")
     if provider == "anthropic":
+        if usage.get("inference_geo") not in {None, "global"}:
+            raise ValueError("unverified inference region")
         if (usage.get("cache_creation") or {}).get("ephemeral_1h_input_tokens"):
             raise ValueError("long cache")
         if usage.get("service_tier") not in {None, "standard"} or any(
@@ -142,6 +144,8 @@ class TextBilling:
         )
         if self.period is None or type(cap) is not int:
             raise ModelPolicyError("funding_missing_cap")
+        if args.get("inference_geo") not in {None, "global"}:
+            raise ModelPolicyError("funding_unverified_region")
         if args.get("prompt_cache_options") or args.get("prompt_cache_retention"):
             raise ModelPolicyError("funding_unverified_cache")
         if any(

@@ -42,7 +42,9 @@ def _msg(*, content=None, tool_calls=None):
 
 def _response(message):
     reason = "tool_calls" if message.tool_calls else "stop"
-    return SimpleNamespace(choices=[SimpleNamespace(message=message, finish_reason=reason)])
+    return SimpleNamespace(
+        choices=[SimpleNamespace(message=message, finish_reason=reason)]
+    )
 
 
 def _tool_call(call_id, name, arguments):
@@ -410,12 +412,16 @@ async def test_no_retry_or_fallback_for_rejected_submission(caplog):
     ):
         for status in (403, 404, 429):
             attempted = []
+
             def reject(request):
                 attempted.append(request.url.path)
-                return httpx.Response(status, json={"error": {"message": "synthetic-private"}})
+                return httpx.Response(
+                    status, json={"error": {"message": "synthetic-private"}}
+                )
 
             async with sdk_type(
-                api_key="offline", base_url="https://invalid.invalid/v1",
+                api_key="offline",
+                base_url="https://invalid.invalid/v1",
                 http_client=httpx.AsyncClient(transport=httpx.MockTransport(reject)),
             ) as sdk:
                 assert sdk.max_retries > 0
@@ -433,8 +439,10 @@ async def test_required_tool_must_be_the_only_call_before_dispatch():
     from core.runtime.ai.providers.anthropic_provider import AnthropicProvider
     from core.runtime.ai.routing import ModelPolicyError
 
-    request = replace(_tool_request("lookup", "other"),
-                      tool_choice=AIToolChoice(ToolRequirementMode.REQUIRED_TOOL, "lookup"))
+    request = replace(
+        _tool_request("lookup", "other"),
+        tool_choice=AIToolChoice(ToolRequirementMode.REQUIRED_TOOL, "lookup"),
+    )
     for names in ([], ["other"], ["lookup", "other"], ["lookup", "lookup"]):
         calls = [_tool_call(str(i), name, "{}") for i, name in enumerate(names)]
         fake = _FakeClient([_response(_msg(content="unverified", tool_calls=calls))])
@@ -446,9 +454,13 @@ async def test_required_tool_must_be_the_only_call_before_dispatch():
             content=blocks or [SimpleNamespace(type="text", text="unverified")],
             stop_reason="tool_use" if names else "end_turn",
         )
-        other = SimpleNamespace(messages=SimpleNamespace(create=AsyncMock(return_value=response)))
-        for provider, model in ((OpenAIProvider(client=fake), "gpt-6-luna"),
-                                (AnthropicProvider(client=other), "claude-haiku-4-5")):
+        other = SimpleNamespace(
+            messages=SimpleNamespace(create=AsyncMock(return_value=response))
+        )
+        for provider, model in (
+            (OpenAIProvider(client=fake), "gpt-6-luna"),
+            (AnthropicProvider(client=other), "claude-haiku-4-5"),
+        ):
             dispatch = AsyncMock()
             with pytest.raises(ModelPolicyError, match="required tool"):
                 await provider.execute(request, model=model, dispatch=dispatch)
@@ -461,13 +473,68 @@ async def test_partial_tool_progress_stops_on_transport_error():
     from core.runtime.ai.routing import ModelPolicyError
 
     fake = _FakeClient([])
-    fake.chat.completions.create = AsyncMock(side_effect=[
-        _response(_msg(tool_calls=[_tool_call("c1", "lookup", "{}")])),
-        TimeoutError("synthetic-private"),
-    ])
+    fake.chat.completions.create = AsyncMock(
+        side_effect=[
+            _response(_msg(tool_calls=[_tool_call("c1", "lookup", "{}")])),
+            TimeoutError("synthetic-private"),
+        ]
+    )
     dispatch = AsyncMock(return_value="done")
     with pytest.raises(ModelPolicyError, match="submission rejected"):
         await OpenAIProvider(client=fake).execute(
             _tool_request("lookup"), model="gpt-6-luna", dispatch=dispatch
         )
     dispatch.assert_awaited_once()
+
+
+async def test_required_tool_unavailable_denied_before_paid_call():
+    import pytest
+    from dataclasses import replace
+    from core.runtime.ai.contracts import AIToolChoice, ToolRequirementMode
+    from core.runtime.ai.routing import ModelPolicyError
+
+    request = replace(
+        _tool_request("lookup"),
+        tool_choice=AIToolChoice(ToolRequirementMode.REQUIRED_ANY),
+    )
+    fake = _FakeClient([])
+    with pytest.raises(ModelPolicyError, match="required tool unavailable"):
+        await OpenAIProvider(client=fake).execute(request, model="gpt-6-luna")
+    assert not fake.chat.completions.calls
+
+
+async def test_wall_limit_rechecked_within_a_tool_batch(monkeypatch):
+    from dataclasses import replace
+    import pytest
+    from core.runtime.ai.contracts import AIToolBudget
+    from core.runtime.ai.providers import base
+    from core.runtime.ai.routing import ModelPolicyError
+
+    req = replace(_tool_request("lookup"), tool_budget=AIToolBudget(max_wall_seconds=5))
+    fake = _FakeClient(
+        [
+            _response(
+                _msg(
+                    tool_calls=[
+                        _tool_call("c1", "lookup", "{}"),
+                        _tool_call("c2", "lookup", "{}"),
+                    ]
+                )
+            )
+        ]
+    )
+    state = base.ToolLoopState(req.tool_budget)
+    monkeypatch.setattr(
+        "core.runtime.ai.providers.openai_provider.ToolLoopState", lambda _: state
+    )
+
+    async def dispatch(*args):
+        state.started_monotonic -= 10
+        return "found"
+
+    with pytest.raises(ModelPolicyError, match="tool budget exhausted"):
+        await OpenAIProvider(client=fake).execute(
+            req, model="gpt-6-luna", dispatch=dispatch
+        )
+    assert state.calls_made == 1
+    assert len(fake.chat.completions.calls) == 1

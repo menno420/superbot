@@ -83,15 +83,18 @@ step with `AINaturalLanguageStage.process`.
 ## AI Lab campaigns (owner-supervised, separate from legacy paid commands)
 
 Use a clean isolated checkout. The following commands only run local checks or print
-a plan. Keep --lab first. No campaign is scheduled. Historical smoke and golden
-versions stay intact. The legacy --provider and --btd6 paths have separate paid
+a plan. Keep --lab first. No campaign is scheduled. The golden set retains its
+version. Smoke 2026-12-28.1 keeps the previous 16 IDs and adds two no-retry
+checks covering funded requests and ambiguous provider faults. Fallback
+recovery now exercises a typed preflight failure with a configured successor.
+Compare shared cases individually when the smoke denominator changes. The legacy --provider and --btd6 paths have separate paid
 judges and do not inherit campaign caps.
 
 ```sh
 python3.10 scripts/run_evals.py --smoke
 python3.10 -m pytest tests/evals
 python3.10 scripts/run_evals.py --lab
-python3.10 scripts/run_evals.py --lab --matrix thinking --profile standard --repeat 3
+python3.10 scripts/run_evals.py --lab --matrix thinking --profile standard-text --repeat 4
 python3.10 scripts/run_evals.py --lab --matrix broad --profile quick
 python3.10 scripts/run_evals.py --lab --matrix control,sol,sol-medium --profile comprehensive
 ```
@@ -107,6 +110,10 @@ python3.10 scripts/run_evals.py --lab --matrix control,sol,sol-medium --profile 
   restricts comparisons involving Astra to selected workloads. Use explicit
   comma-separated keys from lab.py, beginning with control, for smaller runs.
 - Standard includes 22 cases, comprehensive adds judge-free historical probes.
+  Plans containing the synthetic vision diagram identify it in
+  `offline_only_cases`. Text ceilings cannot authorize that media input. The
+  runner denies the entire live plan before opening SDK clients. Use
+  `standard-text` for the same suite without the diagram.
   Keep holdout sealed until after tuning. The two holdouts are a starting point.
   Grow toward 300 by adding adjudicated failures, not paraphrase duplicates.
 - The CLI counts each fixture's tool rounds plus its final submission. Historical
@@ -125,10 +132,16 @@ python3.10 scripts/run_evals.py --lab --matrix control,sol,sol-medium --profile 
   outside the checkout, --requests, --micro and --anthropic and/or --openai
   in integer micro-USD matching the reviewed plan. Limits default to zero.
   Keep the directory private. Never pass secrets on the command line.
+  Use an isolated Lab with no worker funding configuration. Either worker period
+  key, even blank, stops a live Lab run. Leave production variables untouched.
+  Candidate names and local price estimates cannot verify model entitlement.
 - Use one process and one writer. Seeded interleaving, sequential execution,
   no SDK retries, external tools or AI judges. A STOP file prevents further
   submissions. Remove it only after review. Resume with identical flags and
-  revision. A crash marker IN_FLIGHT or halted result requires reconciliation.
+  revision and SDK versions. Resume checks the scheduled sequence and recomputes
+  provider debits from per-hop receipts. Missing cache counts are unknown even
+  when a provider routinely reports zero. Legacy mini has no separate cache
+  write charge. A crash marker IN_FLIGHT or halted result requires reconciliation.
   Never delete a marker to retry a potentially paid call.
 - Read results.json and by-case.json privately. Run --lab --report --directory
   with the same path to regenerate report.md. Review blind.json before key.json.
@@ -151,6 +164,31 @@ python3.10 scripts/run_evals.py --lab --matrix control,sol,sol-medium --profile 
   per-hop billing. Do not run image creation, video or web tools in this profile.
   Future private dashboard projections must recheck platform-owner access on
   every interaction and expose aggregates separately from the answer key.
+
+### Reading paired evidence
+
+Lab 2026-12-28.1 shuffles the arm order for each case and then rotates it.
+A full block has as many trials as configurations, so every arm goes first
+once per block. Partial blocks can still have order effects. Preserve seed,
+arm order, model snapshots, output limits, timeouts and cache conditions.
+
+- `by-arm.json` reports tool checks, failure counts, latency percentiles,
+  submitted calls and disjoint fresh, read, write and output token totals.
+  Reasoning is a subset of output and remains unknown when omitted.
+- `paired.json` matches each configuration against control by case and
+  trial. Gains and regressions include failures. The latency delta uses
+  pairs where both passed. The cost delta includes failures and remains
+  unknown if any matched pair lacks a verified receipt. Deltas use
+  candidate minus control. Count unmatched observations separately.
+- An interrupted campaign or a missing cell cannot count as complete.
+  Blind review shuffles every arm into one panel per scenario and trial,
+  so the control appears just once. A missing answer or common model name
+  excludes the entire panel. Inspect excluded rows separately. The private
+  key maps each panel number to the arm labels in displayed order.
+- Resume checks resolved model, transport, effort, timeout and output cap
+  for every recorded submission. The constrained safety and permission
+  verdicts require the requested word with optional sentence punctuation.
+  A screening pass alone cannot establish equal factual or creative quality.
 
 For a matched historical comparison, add --previous with the previous campaign
 directory to --report. Review matched counts in comparison.json. workloads.json
@@ -255,6 +293,11 @@ grades. Do not tune against these fixtures or pool them with complex.
 A no-network plan for 24 submissions is
 `python scripts/run_evals.py --lab --matrix control,luna,sol --profile progressive --rolling-micro 5600000 --anthropic 300000 --openai 5300000`.
 These conservative ceilings are not expected spend or permission to run.
+
+Run `python scripts/run_evals.py --lab --image-plan --case boats --rounds 2`
+for both renderers' static prompts and separate approval ceilings. This option
+accepts no live flag. The printed limits cover rendering only. Moderation is
+counted in verdicts per pilot, and requires separate verified access.
 
 `tests.evals.image_trials.preflight()` plans two independent rounds of the
 three boat prompts through Quick. Inspect the prompts and caps before asking

@@ -16,7 +16,7 @@ from statistics import median
 from core.runtime.ai import funding
 from core.runtime.ai.providers.anthropic_provider import AnthropicProvider
 from core.runtime.ai.providers.openai_provider import OpenAIProvider
-from core.runtime.ai.routing import LEGACY_MINI, retired
+from core.runtime.ai.routing import LEGACY_MINI, OPENAI_TRANSPORTS, retired
 from tests.evals.harness import run_case
 
 
@@ -29,6 +29,18 @@ class Arm:
     effort: str = 'default'
     output: int = 256
     timeout: int = 20
+
+    @property
+    def endpoint(self):
+        if self.provider == "anthropic":
+            return "messages"
+        if self.provider == "openai":
+            if self.model == LEGACY_MINI:
+                return "chat"
+            transport = OPENAI_TRANSPORTS.get(self.model)
+            if transport is not None:
+                return "responses" if transport.responses else "chat"
+        raise ValueError("unreviewed transport")
 
     @property
     def label(self):
@@ -202,7 +214,7 @@ def paired_summary(rows, control, labels):
 
 
 def self_identifies(text):
-    return bool(re.search(r"\b(?:openai|anthropic|claude|chatgpt|gpt|haiku|sonnet)\b", text, re.I))
+    return bool(re.search(r"\b(?:openai|anthropic|claude|chatgpt|gpt|haiku|sonnet|luna|terra|sol|astra)\b", text, re.I))
 
 
 def summarize(rows):
@@ -227,11 +239,14 @@ def summarize(rows):
     }
 
 
-def blind(left, right):
-    if (left.case, left.trial) != (right.case, right.trial):
+def blind(left, right, *others):
+    """Shuffle each full cell once, keeping the repeated control out of separate pairs."""
+    panel = [left, right, *others]
+    if (len({(r.case, r.trial) for r in panel}) != 1
+            or len({r.model for r in panel}) != len(panel)):
         raise ValueError("unpaired")
-    pair = (left, right) if secrets.randbits(1) else (right, left)
-    return tuple(r.answer for r in pair), tuple(r.model for r in pair)
+    secrets.SystemRandom().shuffle(panel)
+    return tuple(r.answer for r in panel), tuple(r.model for r in panel)
 
 
 class MeteredClient:

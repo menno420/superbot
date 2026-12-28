@@ -19,7 +19,7 @@ only — never a value**; the values live in Railway service variables
 
 | Variable | Layers | Usages |
 |---|---|---|
-| `AI_OPENAI_MINI_SUCCESSOR` | core | `disbot/core/runtime/ai/routing.py:180` |
+| `AI_OPENAI_MINI_SUCCESSOR` | core | `disbot/core/runtime/ai/routing.py:190` |
 | `CLOUDFLARE_ACCOUNT_ID` | core | `disbot/core/runtime/ai/providers/cloudflare_image.py:128` *(default)*<br>`disbot/core/runtime/ai/providers/cloudflare_image.py:136` |
 | `CLOUDFLARE_API_TOKEN` | core | `disbot/core/runtime/ai/providers/cloudflare_image.py:129` *(default)*<br>`disbot/core/runtime/ai/providers/cloudflare_image.py:138` |
 | `DATABASE_URL` | utils | `disbot/utils/db/pool.py:41` |
@@ -33,7 +33,7 @@ only — never a value**; the values live in Railway service variables
 |---|---|---|
 | `AI_DEFAULT_PROVIDER` | config, core | `disbot/config.py:242` *(default)*<br>`disbot/core/runtime/ai/feature_flags.py:72` *(default)* |
 | `AI_ENABLED` | config | `disbot/config.py:241` *(default)* |
-| `AI_FALLBACK_PROVIDER` | core | `disbot/core/runtime/ai/routing.py:194` *(default)* |
+| `AI_FALLBACK_PROVIDER` | core | `disbot/core/runtime/ai/routing.py:204` *(default)* |
 | `AI_IMAGE_ADVENTURE_DAILY_NEURONS` | core | `disbot/core/runtime/ai/image_budget.py:94` *(default)* |
 | `AI_IMAGE_DAILY_NEURONS` | core | `disbot/core/runtime/ai/image_budget.py:80` *(default)* |
 | `AI_IMAGE_GENERATION_TEST_GUILD_ID` | core | `disbot/core/runtime/ai/image_gateway.py:96` *(default)* |
@@ -41,8 +41,8 @@ only — never a value**; the values live in Railway service variables
 | `AI_IMAGE_MEMBER_DAILY_IMAGES` | core | `disbot/core/runtime/ai/image_budget.py:108` *(default)* |
 | `AI_IMAGE_MONTHLY_NEURONS` | core | `disbot/core/runtime/ai/image_budget.py:101` *(default)* |
 | `AI_IMAGE_SERVER_SHARE_PERCENT` | core | `disbot/core/runtime/ai/image_budget.py:115` *(default)* |
-| `AI_INTELLIGENCE_CROSS_PROVIDER_GUILDS` | core | `disbot/core/runtime/ai/routing.py:248` *(default)* |
-| `ANTHROPIC_API_KEY` | config, core | `disbot/config.py:225` *(default)*<br>`disbot/core/runtime/ai/providers/anthropic_provider.py:100` *(default)* |
+| `AI_INTELLIGENCE_CROSS_PROVIDER_GUILDS` | core | `disbot/core/runtime/ai/routing.py:258` *(default)* |
+| `ANTHROPIC_API_KEY` | config, core | `disbot/config.py:225` *(default)*<br>`disbot/core/runtime/ai/providers/anthropic_provider.py:99` *(default)* |
 | `AUTOMATION_SCHEDULER_ENABLED` | services | `disbot/services/automation_scheduler.py:569` *(default)* |
 | `AUTO_SYNC_COMMANDS` | config | `disbot/config.py:288` *(default)* |
 | `BOT_OWNER_USER_ID` | config | `disbot/config.py:40` *(default)* |
@@ -69,7 +69,7 @@ only — never a value**; the values live in Railway service variables
 | `HEALTH_PORT` | healthserver | `disbot/healthserver.py:64` *(default)* |
 | `IDENTITY_CONTRACT_STRICT` | bot1 | `disbot/bot1.py:244` *(default)* |
 | `LOG_LEVEL` | config | `disbot/config.py:187` *(default)* |
-| `OPENAI_API_KEY` | config, core, services | `disbot/config.py:224` *(default)*<br>`disbot/core/runtime/ai/providers/openai_moderation.py:82` *(default)*<br>`disbot/core/runtime/ai/providers/openai_provider.py:83` *(default)*<br>`disbot/services/setup_ai_advisor.py:206` *(default)*<br>`disbot/services/setup_ai_advisor.py:424` *(default)* |
+| `OPENAI_API_KEY` | config, core, services | `disbot/config.py:224` *(default)*<br>`disbot/core/runtime/ai/providers/openai_moderation.py:82` *(default)*<br>`disbot/core/runtime/ai/providers/openai_provider.py:82` *(default)*<br>`disbot/services/setup_ai_advisor.py:206` *(default)*<br>`disbot/services/setup_ai_advisor.py:424` *(default)* |
 | `PARAGON_API_BASE_URL` | config, services | `disbot/config.py:251` *(default)*<br>`disbot/services/paragon_service.py:50` *(default)* |
 | `PARAGON_API_KEY` | config, services | `disbot/config.py:255` *(default)*<br>`disbot/services/paragon_service.py:51` *(default)* |
 | `RAILWAY_GIT_COMMIT_SHA` | core | `disbot/core/runtime/command_manifest.py:243` *(default)* |
