@@ -105,7 +105,8 @@ Which automatic filters work where, for the whole server and for each channel or
 website for this; the server page has the switch and a link (`plain._FILTER_PAGE`).
 
 - It reads `/control/filters`. A choice for one place goes to `/control/filters/place`, a word to
-  `/control/filters/words`, anything else to `/control/settings`.
+  `/control/filters/words`, a list of the server's own to `/control/filters/list`, anything else to `/control/settings`.
+- A server's own word lists come as filters too, with the feature `word_list`, the key `list:<id>` and their `words`.
 - `disbot/services/message_filters.py` decides, for the bot, `!automod` and this page. The choices are rows next to the
   feature choices, under `filter:`; a channel type can not touch them.
 - "Channels the filters skip" is older and keeps working. The first choice for such a channel writes down what the list did

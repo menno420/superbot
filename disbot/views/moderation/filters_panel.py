@@ -17,6 +17,7 @@ from services import (
     command_routing,
     filter_places,
     message_filters,
+    word_lists,
 )
 from services.change_words import setting_name
 from services.message_filters import BY_KEY, FILTERS, Decision, Filter
@@ -62,6 +63,8 @@ class FiltersPanel(HubView):
         self.picked: str | None = None
         self.note = ""
         self._drawn: list[discord.ui.Item[Any]] = []
+        #: The list somebody pressed Delete for; the second press does it.
+        self.leaving = ""
         self._draw()
 
     @classmethod
@@ -76,6 +79,29 @@ class FiltersPanel(HubView):
         )
 
     # ── what works here ─────────────────────────────────────────────────────
+
+    @property
+    def filters(self) -> tuple[Filter, ...]:
+        """The filters that every server has, and this server's own word lists."""
+        return (
+            *FILTERS,
+            *(
+                Filter(
+                    f["key"],
+                    f["feature"],
+                    f["setting"],
+                    f["emoji"],
+                    f["name"],
+                    f["about"],
+                    "cleanup.word_list",
+                )
+                for f in self.state["filters"]
+                if f["key"] not in BY_KEY
+            ),
+        )
+
+    def _by_key(self, key: str | None) -> Filter | None:
+        return next((f for f in self.filters if f.key == key), None)
 
     def _filter(self, key: str) -> dict[str, Any]:
         return next(f for f in self.state["filters"] if f["key"] == key)
@@ -189,7 +215,7 @@ class FiltersPanel(HubView):
                     "in no channel. Switch them on below.",
                     "",
                 ]
-            for f in FILTERS:
+            for f in self.filters:
                 now = self._filter(f.key)
                 on = now["on"] and not self._waits(f)
                 if f.within:
@@ -198,7 +224,7 @@ class FiltersPanel(HubView):
                 if f.key == "words" and now["on"] and not self.state["words"]:
                     does = " · the list is still empty"
                 lines.append(f"{_dot(on)} {f.emoji} **{f.name}**{does}")
-                lines.append(f"-# {message_filters.about(f, self.policy)}")
+                lines.append(f"-# {self.about(f)}")
             embed.add_field(
                 name="Where it is different",
                 value=self._different(),
@@ -218,7 +244,7 @@ class FiltersPanel(HubView):
             name = self.place.name
             kind = "" if self._is_category else "#"
             embed.title = f"🛡️ Automatic filters: {kind}{name}"[:256]
-            for f in FILTERS:
+            for f in self.filters:
                 decision = self._decide(f)
                 on = decision.on and not self._waits(f)
                 lines.append(f"{_dot(on)} {f.emoji} **{f.name}**")
@@ -245,13 +271,13 @@ class FiltersPanel(HubView):
                 kept = {*off.get(int(place), ()), *on.get(int(place), ())}
                 off.setdefault(int(place), []).extend(
                     f.key
-                    for f in FILTERS
+                    for f in self.filters
                     if f.feature == feature and not f.within and f.key not in kept
                 )
         own_values = {
             int(c["id"]): [
                 f.name
-                for f in FILTERS
+                for f in self.filters
                 if set(f.place_settings) & set(c.get("values") or {})
             ]
             for c in self.state["choices"]
@@ -259,7 +285,7 @@ class FiltersPanel(HubView):
         lines = []
         for channel in self.guild.channels:
             parts = [
-                f"{word}: {', '.join(f.name for f in FILTERS if f.key in found[channel.id])}"
+                f"{word}: {', '.join(f.name for f in self.filters if f.key in found[channel.id])}"
                 for word, found in (("allowed", off), ("filtered", on))
                 if found.get(channel.id)
             ]
@@ -287,7 +313,7 @@ class FiltersPanel(HubView):
         others = list(self.children)
         self.add_item(_PlaceSelect(self))
         self.add_item(_FilterSelect(self))
-        f = BY_KEY.get(self.picked or "")
+        f = self._by_key(self.picked)
         own: bool | None = None
         works = False
         if f is not None:
@@ -324,10 +350,15 @@ class FiltersPanel(HubView):
         else:
             if f is not None and f.place_settings:
                 self.add_item(_ActionSelect(f, self._filter(f.key)["action"]))
-            if f is not None and not f.within:
+            if f is not None and is_list(f):
+                self.add_item(_EditListButton(f))
+                self.add_item(_DeleteListButton(f, sure=self.leaving == f.key))
+            elif f is not None and not f.within:
                 self.add_item(
                     _NumbersButton(f, "Numbers and text" if f.numbers else "The text")
                 )
+            if len(self.filters) - len(FILTERS) < word_lists.MAX_LISTS:
+                self.add_item(_NewListButton())
             self.add_item(_MainButton(self.state["main"]))
             self.add_item(_WordsButton())
             self.add_item(_StaffButton(self.state["skip_staff"] is True))
@@ -341,6 +372,24 @@ class FiltersPanel(HubView):
         self.policy = await automod_config.load_policy(self.guild.id)
         self._draw()
         await safe_edit(interaction, embed=self.build_embed(), view=self)
+
+    def about(self, f: Filter) -> str:
+        """What *f* catches; a list also says where it works, which may be nowhere."""
+        if not is_list(f):
+            return message_filters.about(f, self.policy)
+        now = self._filter(f.key)
+        if now["on"] or not now.get("words"):
+            return f.about
+        places = [
+            f"<#{c['id']}>"
+            for c in self.state["choices"]
+            if c["filters"].get(f.key) is True
+        ]
+        if not places:
+            return f"{f.about} Works nowhere yet: switch it on, or pick a channel."
+        few = len(places) <= 5
+        where = ", ".join(places) if few else f"{len(places)} channels or categories"
+        return f"{f.about} Works in {where}."
 
     # ── changing ────────────────────────────────────────────────────────────
 
@@ -361,6 +410,27 @@ class FiltersPanel(HubView):
             self.guild, feature, name, value, interaction.user
         )
         self.note = save_warning(result) or "✅ Saved. It works right away."
+
+    async def save_list(
+        self, interaction: discord.Interaction, key: str, values: dict[str, Any]
+    ) -> None:
+        """Save something of a word list; without *key* it is a new one."""
+        by = interaction.user.id
+        try:
+            if key:
+                number = int(key.removeprefix(word_lists.PREFIX))
+                await word_lists.change(self.guild.id, number, values, actor_id=by)
+                self.note = "✅ Saved. It works right away."
+                return
+            made = await word_lists.create(self.guild.id, values, actor_id=by)
+        except word_lists.WordListError as refused:
+            self.note = f"⚠️ Not saved: {refused.words}."
+            return
+        self.picked = f"{word_lists.PREFIX}{made}"
+        self.note = (
+            "✅ The list is made, and still off. Switch it on for the whole server, or "
+            "choose a channel and press Filter there."
+        )
 
     async def set_numbers(
         self, interaction: discord.Interaction, f: Filter, typed: dict[str, str]
@@ -420,8 +490,14 @@ class FiltersPanel(HubView):
         self.note = "✅ Saved. It works right away."
 
     async def choose(self, interaction: discord.Interaction, on: bool | None) -> None:
-        f = BY_KEY[self.picked or ""]
+        f = self._by_key(self.picked)
+        if f is None:
+            self.note = "That list is no longer there."
+            return
         if self.place is None:
+            if is_list(f):
+                await self.save_list(interaction, f.key, {"enabled": bool(on)})
+                return
             await self.set_server(interaction, f.feature, f.setting, bool(on))
             return
         if self.guild.get_channel(self.place.id) is None:
@@ -436,6 +512,11 @@ class FiltersPanel(HubView):
             choices={f.key: on},
         )
         self.note = warning or "✅ Saved. It works right away."
+
+
+def is_list(f: Filter) -> bool:
+    """Whether *f* is a server's own word list."""
+    return f.key.startswith(word_lists.PREFIX)
 
 
 class _PlaceSelect(discord.ui.ChannelSelect):  # type: ignore[type-arg]
@@ -467,7 +548,7 @@ class _FilterSelect(discord.ui.Select):  # type: ignore[type-arg]
                     description=message_filters.about(f, panel.policy)[:100],
                     default=f.key == panel.picked,
                 )
-                for f in FILTERS
+                for f in panel.filters
             ],
             row=1,
         )
@@ -475,7 +556,7 @@ class _FilterSelect(discord.ui.Select):  # type: ignore[type-arg]
     async def callback(self, interaction: discord.Interaction) -> None:
         panel: FiltersPanel = self.view  # type: ignore[assignment]
         await safe_defer(interaction)
-        panel.picked, panel.note = self.values[0], ""
+        panel.picked, panel.note, panel.leaving = self.values[0], "", ""
         await panel.refresh(interaction)
 
 
@@ -527,6 +608,8 @@ class _ActionSelect(discord.ui.Select):  # type: ignore[type-arg]
         if panel.place is not None:
             here = {self.filter.action: None if value == self.SAME else value}
             await panel.set_here(interaction, here)
+        elif is_list(self.filter):
+            await panel.save_list(interaction, self.filter.key, {"action": value})
         else:
             await panel.set_server(
                 interaction, self.filter.feature, self.filter.action, value
@@ -586,6 +669,132 @@ class _NumbersModal(discord.ui.Modal):
         await safe_defer(interaction)
         typed = {name: str(box.value) for name, box in self.boxes.items()}
         await self.panel.set_numbers(interaction, self.filter, typed)
+        await self.panel.refresh(interaction)
+
+
+class _NewListButton(discord.ui.Button):  # type: ignore[type-arg]
+    def __init__(self) -> None:
+        super().__init__(
+            label="New word list",
+            emoji="📃",
+            style=discord.ButtonStyle.secondary,
+            row=3,
+        )
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        panel: FiltersPanel = self.view  # type: ignore[assignment]
+        if await panel.may_change(interaction):
+            await interaction.response.send_modal(_ListModal(panel))
+
+
+class _EditListButton(discord.ui.Button):  # type: ignore[type-arg]
+    def __init__(self, f: Filter) -> None:
+        super().__init__(
+            label="Words, name and text", style=discord.ButtonStyle.secondary, row=3
+        )
+        self.filter = f
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        panel: FiltersPanel = self.view  # type: ignore[assignment]
+        if await panel.may_change(interaction):
+            await interaction.response.send_modal(_ListModal(panel, self.filter))
+
+
+class _DeleteListButton(discord.ui.Button):  # type: ignore[type-arg]
+    """Asks once more: the words are then allowed again."""
+
+    def __init__(self, f: Filter, *, sure: bool) -> None:
+        super().__init__(
+            label="Yes, delete it" if sure else "Delete list",
+            style=(
+                discord.ButtonStyle.danger if sure else discord.ButtonStyle.secondary
+            ),
+            row=3,
+        )
+        self.filter = f
+        self.sure = sure
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        panel: FiltersPanel = self.view  # type: ignore[assignment]
+        if not await panel.may_change(interaction):
+            return
+        await safe_defer(interaction)
+        if not self.sure:
+            panel.leaving = self.filter.key
+            panel.note = (
+                f"⚠️ Delete **{self.filter.name}**? Its words are then allowed again. "
+                "The history on the website can bring it back."
+            )
+        else:
+            panel.leaving, panel.picked = "", None
+            number = int(self.filter.key.removeprefix(word_lists.PREFIX))
+            try:
+                await word_lists.delete(
+                    panel.guild.id, number, actor_id=interaction.user.id
+                )
+                panel.note = f"✅ **{self.filter.name}** is deleted."
+            except word_lists.WordListError as refused:
+                panel.note = f"⚠️ {refused.words}."
+        await panel.refresh(interaction)
+
+
+class _ListModal(discord.ui.Modal):
+    """The name, the words and the line for the member of one list."""
+
+    #: What fits in one text field of Discord.
+    FITS = 4000
+
+    def __init__(self, panel: FiltersPanel, f: Filter | None = None) -> None:
+        super().__init__(title=f.name[:45] if f else "New word list")
+        self.panel = panel
+        self.key = f.key if f else ""
+        now = panel._filter(f.key) if f else {}
+        self.before = "\n".join(now.get("words") or ())
+        self.name: discord.ui.TextInput[Any] = discord.ui.TextInput(
+            label="Name",
+            default=now.get("name") or "",
+            placeholder="Swearing, Spoilers…",
+            max_length=word_lists.MAX_NAME_LENGTH,
+        )
+        self.add_item(self.name)
+        self.words: discord.ui.TextInput[Any] | None = None
+        if len(self.before) <= self.FITS:
+            self.words = discord.ui.TextInput(
+                label="Words: one per line, or with commas",
+                default=self.before,
+                placeholder="spam* also catches spammer",
+                required=False,
+                max_length=self.FITS,
+                style=discord.TextStyle.paragraph,
+            )
+            self.add_item(self.words)
+        self.text: discord.ui.TextInput[Any] = discord.ui.TextInput(
+            label="What the member reads, after the name",
+            default=now.get("text") or "",
+            placeholder=str(now.get("our_text") or "Empty: our own line")[:100],
+            required=False,
+            max_length=automod_config.MAX_TEXT_LENGTH,
+            style=discord.TextStyle.paragraph,
+        )
+        self.add_item(self.text)
+
+    async def on_submit(self, interaction: discord.Interaction) -> None:
+        # The rights are asked again: they can be gone since the window opened.
+        if not await self.panel.may_change(interaction):
+            return
+        await safe_defer(interaction)
+        values: dict[str, Any] = {
+            "name": str(self.name.value),
+            "member_text": str(self.text.value),
+        }
+        # Only when typed in here: somebody else can have added words meanwhile.
+        if self.words is not None and str(self.words.value) != self.before:
+            values["words"] = word_lists.split(str(self.words.value))
+        await self.panel.save_list(interaction, self.key, values)
+        if self.words is None:
+            self.panel.note += (
+                "\nThis list is too long for Discord: change its words on the website."
+            )
         await self.panel.refresh(interaction)
 
 

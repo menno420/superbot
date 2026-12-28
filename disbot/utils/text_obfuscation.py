@@ -239,13 +239,34 @@ def deobfuscate(text: str) -> str:
 _SPACED_RUN = re.compile(r"\w(?:[\W_]+\w){2,}")
 
 
+# The same, but only characters that stand alone: the run above starts and ends inside a
+# neighbour ("such b a d ones" -> "suchbadones"). It stays, for "fu c k".
+_ALONE_RUN = re.compile(r"(?<![^\W_])[^\W_](?:[\W_]+[^\W_]){2,}(?![^\W_])")
+_SEPARATORS = re.compile(r"[\W_]+")
+
+
 def _collapse_spaced(text: str) -> str:
     """Collapse spaced-out single-character runs so ``"b a d"`` → ``"bad"``."""
+    return _SPACED_RUN.sub(lambda run: _SEPARATORS.sub("", run.group(0)), text)
 
-    def collapse(match: re.Match[str]) -> str:
-        return re.sub(r"[\W_]+", "", match.group(0))
 
-    return _SPACED_RUN.sub(collapse, text)
+def _collapse_alone(text: str, *, keep_words: bool) -> str:
+    """:func:`_collapse_spaced` without the neighbours: ``"such b a d"`` → ``"such bad"``.
+
+    With *keep_words* an "a" or "i" at an end of the run stays a word of its own:
+    ``"such a b a d"`` → ``"such a bad"``.
+    """
+
+    def collapse(run: re.Match[str]) -> str:
+        letters = _SEPARATORS.sub("", run.group(0))
+        if not keep_words:
+            return letters
+        first = 1 if letters[0] in "ai" else 0
+        last = len(letters) - (1 if letters[-1] in "ai" else 0)
+        parts = (letters[:first], letters[first:last], letters[last:])
+        return " ".join(part for part in parts if part)
+
+    return _ALONE_RUN.sub(collapse, text)
 
 
 # Plural / possessive forms a banned word may carry and still be the banned
@@ -396,16 +417,22 @@ def matcher_for(words: Iterable[str]) -> WordMatcher:
 
 
 def _views(content: str) -> tuple[str, ...]:
-    """The de-obfuscated message, and a copy with spaced-out letters put together.
+    """The de-obfuscated message, and copies with spaced-out letters put together.
 
-    Collapsing can form new tokens ("a 5 5" -> "a55"), so that copy has its leetspeak
+    Collapsing can form new tokens ("a 5 5" -> "a55"), so those have their leetspeak
     folded once more.
     """
     norm = deobfuscate(content)
     if not norm:
         return ()
-    collapsed = _leet_fold(_collapse_spaced(norm))
-    return (norm, collapsed) if collapsed != norm else (norm,)
+    if not _SPACED_RUN.search(norm):
+        return (norm,)
+    collapsed = (
+        _collapse_spaced(norm),
+        _collapse_alone(norm, keep_words=False),
+        _collapse_alone(norm, keep_words=True),
+    )
+    return tuple(dict.fromkeys((norm, *(_leet_fold(text) for text in collapsed))))
 
 
 def find_obfuscated_match(content: str, words: Iterable[str]) -> str | None:

@@ -1,14 +1,22 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T00:27:00Z",
+    "generated_at": "2026-12-28T00:12:56Z",
     "build": {
-      "commit": "f85c1a12e",
-      "subject": "Refresh generated data after merging main",
-      "committed_at": "2026-12-28T00:27:00Z"
+      "commit": "0e395c2a6",
+      "subject": "Record #2753 (speechlock) in the ledger — out-of-order merge drift (#2759)",
+      "committed_at": "2026-12-28T00:12:56Z"
     },
     "schema_version": 1
   },
   "sessions": [
+    {
+      "file": "2026-12-28-word-lists.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 — Named word lists",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
     {
       "file": "2026-12-28-speechlock-and-picture-errors.md",
       "date": "2026-12-28",
@@ -23,6 +31,14 @@
       "title": "2026-12-28 — SuperBot documentation catch-up",
       "status": "complete",
       "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-28-reconcile-complete.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 — SuperBot reconciliation run (collision + idea capture)",
+      "status": "complete",
+      "run_type": "routine",
       "self_initiated": false
     },
     {
@@ -472,29 +488,13 @@
       "status": "complete",
       "run_type": "manual",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-community-discovery.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Finding catches and recovering from lost access",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": true
-    },
-    {
-      "file": "2026-12-26-cloud-round.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Private channel report identity and release review",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
     }
   ],
   "ideas": {
-    "total": 258,
+    "total": 259,
     "by_status": {
       "historical": 32,
-      "ideas": 223,
+      "ideas": 224,
       "reference": 3
     }
   },
@@ -546,6 +546,12 @@
     ]
   },
   "bot_changelog": [
+    {
+      "date": "2026-12-28",
+      "kind": "feature",
+      "summary": "Next to Blocked words you can now make lists of your own, such as \"Swearing\" or \"Spoilers\". Each list has its own channels and does its own thing: remove, remove and warn, or only tell staff. A new list is off and never warns until you say so. Put in one letter and every message with that letter goes, only in the channels you pick. You find them on the filters page and in !automod.",
+      "title": "Make your own lists of blocked words"
+    },
     {
       "date": "2026-12-28",
       "kind": "improvement",
@@ -1058,34 +1064,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-22-finished-plans-to-the-archive",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "mechanical refactor",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-22-switches-privacy-stored-values",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "runtime bugfix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-22-live-ux-setup-speech",
       "date": "2026-12-22",
@@ -3850,6 +3828,34 @@
       "model": "gpt-6",
       "effort": null,
       "task_class": "docs-only",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-28-reconcile-complete",
+      "date": "2026-12-28",
+      "model": "opus-4.8",
+      "effort": null,
+      "task_class": "docs-only",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-28-word-lists",
+      "date": "2026-12-28",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,

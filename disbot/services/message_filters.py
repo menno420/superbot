@@ -10,6 +10,10 @@ The choices for one place are rows in :mod:`services.command_routing` under
 ``FILTER_PREFIX``. They are made one by one, on purpose: a ready-made channel type can not
 touch them, because ``command_routing.is_protection`` is true for every filter.
 
+A server's own word lists (:mod:`services.word_lists`) are filters too, with the key
+``list:<id>``. :func:`filters_of` gives all filters of a server; :data:`FILTERS` are those
+that every server has.
+
 The list of skipped channels is older than the choices and keeps working. As soon as
 somebody chooses something for a channel on it, :func:`choose` writes down what the list
 did there and takes the channel off, so that one system is left.
@@ -25,7 +29,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 import discord
 
-from services import command_routing, filter_places
+from services import command_routing, filter_places, word_lists
 from services.command_routing import FILTER_PREFIX, RoutingRules
 
 if TYPE_CHECKING:
@@ -179,6 +183,34 @@ FILTERS: tuple[Filter, ...] = (
     ),
 )
 BY_KEY: Mapping[str, Filter] = {f.key: f for f in FILTERS}
+
+
+def of_list(one: word_lists.WordList) -> Filter:
+    """A server's own word list as a filter."""
+    count = "its 1 word" if len(one.words) == 1 else f"its {len(one.words)} words"
+    return Filter(
+        one.key,
+        "word_list",
+        f"{one.key}_enabled",
+        "📃",
+        one.name,
+        f"Messages with one of {count}." if one.words else "It has no words yet.",
+        "cleanup.word_list",
+    )
+
+
+async def filters_of(guild_id: int) -> tuple[Filter, ...]:
+    """Every filter of a server: the ones all servers have, then its own word lists."""
+    return (*FILTERS, *(of_list(one) for one in await word_lists.lists_of(guild_id)))
+
+
+async def filters_named(guild_id: int, names: Collection[str]) -> tuple[Filter, ...]:
+    """:func:`filters_of`, reading the lists only when one of *names* is about a list."""
+    if any(name.startswith(word_lists.PREFIX) for name in names):
+        return await filters_of(guild_id)
+    return FILTERS
+
+
 _AUTOMOD = tuple(f for f in FILTERS if f.feature == "automod")
 #: The ones that can catch a message by themselves.
 _RULES = tuple(f for f in _AUTOMOD if not f.within)
@@ -268,12 +300,17 @@ def with_own_values(
     return dataclasses.replace(policy, **own) if own else policy
 
 
-async def words_action_in(guild_id: int, channel: Any, server: str) -> str:
-    """What happens to a blocked word in *channel*, when the server's choice is *server*."""
+async def words_action_in(
+    guild_id: int, channel: Any, server: str, name: str = "words_action"
+) -> str:
+    """What happens to a blocked word in *channel*, when the server's choice is *server*.
+
+    *name* is the setting of another word list.
+    """
     channel_id, category_id = command_routing.place_of(channel)
     found = filter_places.nearest(
         await filter_places.values_or_none(guild_id),
-        BY_KEY["words"].action,
+        name,
         channel_id=channel_id,
         category_id=category_id,
     )
@@ -292,7 +329,8 @@ async def set_values(
 
     The caller has checked that *member* is an administrator. Returns what puts it back.
     """
-    allowed = {name for f in FILTERS for name in f.place_settings}
+    filters = await filters_named(guild.id, values)
+    allowed = {name for f in filters for name in f.place_settings}
     if values.keys() - allowed:
         raise filter_places.FilterValueError("that can not be different for one place")
     return dict(
@@ -388,6 +426,31 @@ async def words_work_in(guild_id: int, channel: Any) -> bool:
     return _in(channel, "words", server_on, rules)
 
 
+async def list_works_in(guild_id: int, channel: Any, one: word_lists.WordList) -> bool:
+    """Whether the word list *one* counts in *channel*."""
+    try:
+        rules = await command_routing.get_filter_rules(guild_id)
+    except Exception:  # noqa: BLE001 — a list may only work in chosen channels
+        logger.warning("filters: choices of guild %s unreadable", guild_id)
+        return False
+    return _in(channel, one.key, one.enabled, rules)
+
+
+async def words_to_sweep(guild_id: int, channel: Any) -> list[str]:
+    """The words of the lists that remove messages in *channel*, for old messages.
+
+    Without single letters: those would take nearly everything along.
+    """
+    found: set[str] = set()
+    for one in await word_lists.for_messages(guild_id):
+        if await list_works_in(guild_id, channel, one):
+            name = of_list(one).action
+            action = await words_action_in(guild_id, channel, one.action, name)
+            if action != "staff":
+                found.update(word for word in one.words if len(word.strip("*")) > 1)
+    return sorted(found)
+
+
 async def skips_staff(guild_id: int, member: Any) -> bool:
     """Whether the filters leave *member* alone, because this server lets staff through.
 
@@ -429,6 +492,8 @@ async def start_without_staff(guild: Any, actor: Any, actor_type: str) -> None:
         if known is None or known.provenance != "default":
             return
         if await db.get_prohibited_words(guild.id):
+            return
+        if await word_lists.lists_of(guild.id):
             return
         pictures = await resolve_setting(guild.id, "image_moderation", "enabled")
         if pictures is not None and pictures.provenance != "default":
@@ -474,6 +539,12 @@ async def server_state(guild: Any) -> dict[str, Any]:
     texts = {
         f.key: await resolve_value(guild.id, f.feature, f.text, "") for f in FILTERS
     }
+    lists = {one.key: one for one in await word_lists.lists_of(guild.id)}
+    for key, one in lists.items():
+        on[key], does[key], texts[key] = one.enabled, one.action, one.member_text
+    filters = (*FILTERS, *(of_list(one) for one in lists.values()))
+    known = {f.key for f in filters}
+    settings = {name for f in filters for name in f.place_settings}
     staff_log = await server_logging.is_enabled(guild.id) and (
         await server_logging.resolve_log_channel(guild, "mod") is not None
     )
@@ -496,8 +567,11 @@ async def server_state(guild: Any) -> dict[str, Any]:
                 "text": texts[f.key],
                 "text_setting": None if f.within else f.text,
                 "our_text": filter_actions.our_text(f.rule),
+                # Only a server's own list has these.
+                "words": list(lists[f.key].words) if f.key in lists else None,
+                "letters": f.key in lists and lists[f.key].broad,
             }
-            for f in FILTERS
+            for f in filters
         ],
         "choices": [
             {
@@ -506,9 +580,14 @@ async def server_state(guild: Any) -> dict[str, Any]:
                 "filters": {
                     name.removeprefix(FILTER_PREFIX): on_here
                     for name, on_here in rules.get((scope, place), {}).items()
-                    if name.removeprefix(FILTER_PREFIX) in BY_KEY
+                    if name.removeprefix(FILTER_PREFIX) in known
                 },
-                "values": values.get((scope, place), {}),
+                # Those of a deleted list stay saved, for an undo.
+                "values": {
+                    name: value
+                    for name, value in values.get((scope, place), {}).items()
+                    if name in settings
+                },
             }
             for scope, place in dict.fromkeys([*rules, *values])
         ],
@@ -554,7 +633,7 @@ async def choose(
     from services import automod_config, image_moderation_config
     from services.settings_mutation import SettingsMutationPipeline, save_warning
 
-    unknown = choices.keys() - BY_KEY.keys()
+    unknown = choices.keys() - {f.key for f in await filters_named(guild.id, choices)}
     if unknown:
         raise ValueError(f"no such filter: {sorted(unknown)}")
     own = (await command_routing.get_filter_rules(guild.id)).get(
@@ -610,8 +689,12 @@ __all__ = [
     "automod_in",
     "choose",
     "decide",
+    "filters_named",
+    "filters_of",
     "follow",
     "idle_channels",
+    "list_works_in",
+    "of_list",
     "pictures_work_in",
     "removing_first",
     "server_state",
@@ -621,5 +704,6 @@ __all__ = [
     "without_counting",
     "with_own_values",
     "words_action_in",
+    "words_to_sweep",
     "words_work_in",
 ]

@@ -523,6 +523,7 @@ async def build_demo() -> dict[str, Any]:
             *(("channel", 106, feature, on) for feature, on in mine.items()),
             ("channel", 110, "filter:invites", False),
             ("channel", 103, "filter:caps", False),
+            ("channel", 103, "filter:list:1", True),
         )
     ]
     owner = SimpleNamespace(
@@ -577,6 +578,7 @@ async def build_demo() -> dict[str, Any]:
     from utils.db import change_history as change_history_db
     from utils.db import command_access
     from utils.db import filter_places as filter_places_db
+    from utils.db import word_lists as word_lists_db
 
     # Nothing a test left behind may answer for the demo server, or the other way round.
     guild_config._reset_for_tests()
@@ -601,6 +603,22 @@ async def build_demo() -> dict[str, Any]:
                 return_value=[
                     {"scope_type": "channel", "scope_id": 103, "name": n, "value": v}
                     for n, v in (("spam_action", "remove"), ("spam_count", "10"))
+                ]
+            ),
+        ),
+        patch.object(
+            word_lists_db,
+            "list_for_guild",
+            AsyncMock(
+                return_value=[
+                    {
+                        "id": 1,
+                        "name": "Spoilers",
+                        "words": ["ending", "plot twist", "spoiler*"],
+                        "enabled": False,
+                        "action": "remove",
+                        "member_text": "",
+                    }
                 ]
             ),
         ),

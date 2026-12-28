@@ -13,7 +13,7 @@ import pytest
 pytest.importorskip("fastapi")
 pytest.importorskip("httpx")
 
-from services import message_filters  # noqa: E402
+from services import message_filters, word_lists  # noqa: E402
 from tests.unit.dashboard.test_app import (  # noqa: E402, F401
     _login_cookie,
     _TEST_CSRF,
@@ -120,6 +120,16 @@ def test_the_page_needs_a_sign_in(client, bot):  # noqa: F811
         ("add=badword", "/control/filters/words", {"add": "badword"}),
         ("remove=badword", "/control/filters/words", {"remove": "badword"}),
         ("strict=", "/control/filters/words", {"strict": False}),
+        (
+            'list=&add=one%0Atwo&values={"name":"Swearing"}',
+            "/control/filters/list",
+            {"list": "", "add": "one\ntwo", "values": {"name": "Swearing"}},
+        ),
+        (
+            "list=5&delete=true",
+            "/control/filters/list",
+            {"list": "5", "delete": True, "values": {}},
+        ),
         # Not a setting of this page: it must not become a way to change others.
         ("subsystem=welcome&name=enabled&value=true", "/control/filters/words", {"add": ""}),
     ],
@@ -134,6 +144,7 @@ def test_a_stale_or_broken_choice_never_reaches_the_bot(client, bot):  # noqa: F
     for body in (
         'csrf_token=wrong&place=channel:7&choices={"caps":false}',
         f"csrf_token={_TEST_CSRF}&place=channel:7&choices=nonsense",
+        f"csrf_token={_TEST_CSRF}&list=5&values=nonsense",
     ):
         assert _post(client, body).json()["ok"] is False
     assert bot == []
@@ -142,7 +153,11 @@ def test_a_stale_or_broken_choice_never_reaches_the_bot(client, bot):  # noqa: F
 @pytest.mark.skipif(shutil.which("node") is None, reason="needs Node")
 def test_the_page_decides_what_the_bot_decides(demo):  # noqa: F811
     pick = random.Random(2026)
-    keys = [f.key for f in message_filters.FILTERS]
+    # The demo server has a word list of its own, which goes by the same rules.
+    spoilers = word_lists.WordList(1, "Spoilers", ("ending",), False, "remove", "")
+    filters = (*message_filters.FILTERS, message_filters.of_list(spoilers))
+    assert [f.key for f in filters] == [f["key"] for f in demo["filters"]["filters"]]
+    keys = [f.key for f in filters]
     cases = []
     for _ in range(300):
         cases.append(
@@ -189,9 +204,9 @@ def test_the_page_decides_what_the_bot_decides(demo):  # noqa: F811
                 category_id=2,
                 skipped={int(i) for i in case["skipped"].get(f.feature, ())},
             )
-            for f in message_filters.FILTERS
+            for f in filters
         }
-        for f, (on, source, chosen) in zip(message_filters.FILTERS, page, strict=True):
+        for f, (on, source, chosen) in zip(filters, page, strict=True):
             bot_says = own[f.key]
             assert chosen == bot_says.on, (f.key, case)
             if f.within:

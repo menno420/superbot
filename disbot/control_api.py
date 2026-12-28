@@ -40,6 +40,7 @@ Endpoints:
 * ``GET /control/servers``               — where the bot's owner helps without being an administrator.
 * ``POST /control/filters/place``        — front ``message_filters.choose`` (admin-gated here).
 * ``POST /control/filters/words``        — front ``prohibited_words_service`` (admin-gated here).
+* ``POST /control/filters/list``         — front ``word_lists`` (admin-gated here).
 * ``POST /control/ai/place``             — front ``ai_policy_mutation.set_channel_policy`` / ``set_category_policy``.
 * ``POST /control/routing``              — front ``command_routing.set_policy`` (admin-gated here,
   since that seam does not self-authorize — its in-bot caller does).
@@ -361,6 +362,7 @@ def _what_changed(path: str, body: dict[str, Any]) -> str:
         return f"{what} in <#{place}>"
     return {
         "/control/filters/words": "the list of blocked words",
+        "/control/filters/list": "a list of words to filter",
         "/control/routing": "where commands work",
     }.get(path, "the Help menu" if "/help/" in path else "a setting")
 
@@ -889,8 +891,9 @@ async def _filters_place_handler(request: web.Request) -> web.Response:
             raise _ControlError(400, "choices and values are objects")
         if not choices and not values:
             raise _ControlError(400, "choices or values is required")
+        known = {f.key for f in await message_filters.filters_named(guild.id, choices)}
         for key, on in choices.items():
-            if key not in message_filters.BY_KEY:
+            if key not in known:
                 raise _ControlError(400, "there is no such filter")
             if on is not None and not isinstance(on, bool):
                 raise _ControlError(400, "a choice is true, false or null")
@@ -963,6 +966,53 @@ async def _filters_words_handler(request: web.Request) -> web.Response:
         there = "already on" if change == "add" else "not on"
         return _json_response({"error": f"that word is {there} the list"}, status=400)
     return _json_response({"ok": True})
+
+
+async def _filters_list_handler(request: web.Request) -> web.Response:
+    """``POST /control/filters/list`` → ``word_lists``: a server's own lists of words.
+
+    Body: ``{guild_id, user_id}`` with ``values`` (``name``, ``words``, ``enabled``,
+    ``action``, ``member_text``) for a new list. With ``list`` as its number it is that
+    list: ``values`` to change, words to ``add`` or ``remove``, or ``delete``. A text with
+    words may have commas and lines. Everything in one body is one save.
+    """
+    from services import word_lists
+
+    try:
+        guild, member, body = await _authed_write_context(request)
+        if not _is_admin(member):
+            raise _ControlError(403, "changing a word list requires administrator")
+        values = body.get("values") or {}
+        if not isinstance(values, dict):
+            raise _ControlError(400, "values is an object")
+        given = {}
+        for name in ("add", "remove"):
+            typed = body.get(name) or []
+            typed = word_lists.split(typed) if isinstance(typed, str) else typed
+            if not isinstance(typed, list):
+                raise _ControlError(400, "words are a list")
+            given[name] = typed
+        number = str(body.get("list") or "")
+        if number and not (number.isascii() and number.isdigit() and len(number) < 19):
+            raise _ControlError(400, "that list is no longer there")
+    except _ControlError as err:
+        return _json_response({"error": err.message}, status=err.status)
+    try:
+        if not number:
+            new = {**values, "words": [*(values.get("words") or []), *given["add"]]}
+            saved = await word_lists.create(guild.id, new, actor_id=member.id)
+            return _json_response({"ok": True, "list": saved})
+        if body.get("delete") is True:
+            await word_lists.delete(guild.id, int(number), actor_id=member.id)
+        elif not await word_lists.change(
+            guild.id, int(number), values, actor_id=member.id, **given
+        ):
+            return _json_response({"error": "that is how it was already"}, status=400)
+    except word_lists.WordListError as refused:
+        return _json_response({"error": refused.words}, status=400)
+    except Exception as exc:  # noqa: BLE001 - mapped by _seam_error_or_500
+        return _seam_error_or_500(exc, "filters_list")
+    return _json_response({"ok": True, "list": int(number)})
 
 
 async def _history_get_handler(request: web.Request) -> web.Response:
@@ -1595,6 +1645,7 @@ def register_control_routes(app: web.Application, bot: Any) -> bool:
     _post("/control/routing/place", _routing_place_handler)
     _post("/control/filters/place", _filters_place_handler)
     _post("/control/filters/words", _filters_words_handler)
+    _post("/control/filters/list", _filters_list_handler)
     _post("/control/ai/place", _ai_place_handler)
     _post("/control/history/undo", _history_undo_handler)
     logger.info(
