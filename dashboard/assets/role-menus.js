@@ -37,7 +37,11 @@ const preview = (data, draft) => {
   };
 };
 
-if (typeof module !== "undefined") module.exports = { preview, same };
+// Compare with the last acknowledged post, never with a newly fetched server version.
+const hasChanges = (draft, baseline, channel, pending) =>
+  Boolean(channel || pending || JSON.stringify(draft) !== JSON.stringify(baseline));
+
+if (typeof module !== "undefined") module.exports = { preview, same, hasChanges };
 
 if (typeof document !== "undefined") (() => {
   const root = document.getElementById("role-menus");
@@ -152,6 +156,14 @@ if (typeof document !== "undefined") (() => {
     ));
 
   /* ── what posting does, and the button for it ────────────── */
+  const dirty = () => hasChanges(draft, original || empty(), !menu && channel, asking.length);
+  const mayDiscard = () => !dirty() || window.confirm("Discard your unsaved changes? This won’t change any posted menus.");
+  window.addEventListener("beforeunload", (event) => {
+    if (!busy && !dirty()) return;
+    event.preventDefault();
+    event.returnValue = true;
+  });
+
   const drawFinish = () => {
     const fresh = draft.roles.filter((r) => !r.id && !data.roles.some((x) => x.name === r.name)).length;
     const here = data.channels.find((c) => c.id === channel);
@@ -159,7 +171,7 @@ if (typeof document !== "undefined") (() => {
     const does = [fresh ? `makes ${many(fresh, "new role")}` : "", menu ? "changes the menu where it is" : here ? `posts this menu in #${here.name}` : ""].filter(Boolean);
     $("finish").replaceChildren(...[
       does.length ? h("div", { class: "mb-3 text-sm text-slate-300" }, menu ? "When you save, SuperBot:" : "When you post, SuperBot:", h("ul", { class: "list-disc pl-5" }, does.map((d) => h("li", {}, d)))) : null,
-      row(button("post", busy ? "Working…" : menu ? "💾 Save changes" : "🚀 Post menu", post, { class: green, disabled: busy || !!missing }), menu ? button("new", "Make another", () => start(empty(), null)) : null),
+      row(button("post", busy ? "Working…" : menu ? "💾 Save changes" : "🚀 Post menu", post, { class: green, disabled: busy || !!missing }), menu || dirty() ? button("new", menu ? (dirty() ? "Cancel editing" : "Finish editing") : "Discard draft", () => start(empty(), null)) : null),
       missing ? note(missing) : null,
       h("p", { id: "said", role: "status", class: `mt-3 text-sm ${said && !said.ok ? "text-rose-300" : "text-sky-300"}` }, said ? said.text : "", said && said.url ? [" ", h("a", { href: said.url, target: "_blank", rel: "noopener", class: "underline" }, "Go to it")] : null),
     ].filter(Boolean));
@@ -207,7 +219,9 @@ if (typeof document !== "undefined") (() => {
     draw();
   };
   /** Begin with these choices: a ready-made menu, a copy, or a menu to change. */
-  const start = (from, key, id = "") => {
+  const start = (from, key, id = "", afterDelete = false) => {
+    if (!afterDelete && !mayDiscard()) return;
+    channel = "";
     draft = structuredClone(from);
     draft.roles = draft.roles.map((r) => ({ ...r }));
     ready = key;
@@ -219,7 +233,7 @@ if (typeof document !== "undefined") (() => {
     said = null;
     // The roles of a saved menu were chosen before; a copy asks nothing twice either.
     allowed = [];
-    if (key) {
+    if (key && key !== "none") {
       // Suggestions only: leave out what is staff or can not be given here.
       const wanted = draft.roles;
       draft.roles = [];
@@ -288,7 +302,7 @@ if (typeof document !== "undefined") (() => {
     const recipe = data.ready.find((r) => r.key === ready);
     $("steps").replaceChildren(...[
       !menu && step("1. What is it for?",
-        row(data.ready.map((r) => pick(`ready-${r.key}`, r.label, ready === r.key, () => start(r.draft, r.key))), pick("ready-none", "✨ Start empty", ready === "none", () => { start(empty(), null); ready = "none"; draw(); })),
+        row(data.ready.map((r) => pick(`ready-${r.key}`, r.label, ready === r.key, () => start(r.draft, r.key))), pick("ready-none", "✨ Start empty", ready === "none", () => start(empty(), "none"))),
         note(recipe ? recipe.about : "A ready-made menu brings suitable roles. You can change everything.")),
       step(menu ? "Which roles?" : "2. Which roles?", ...drawRoles().filter(Boolean)),
       step(menu ? "How many may a member pick?" : "3. How many may a member pick?",
@@ -373,7 +387,7 @@ if (typeof document !== "undefined") (() => {
     const answer = await save({ menu: m.id, do: what }, () => { if (what === "delete") data.menus = data.menus.filter((x) => x.id !== m.id); return {}; });
     if (!answer) return;
     removing = "";
-    if (answer.ok && what === "delete" && menu === m.id) start(empty(), null);
+    if (answer.ok && what === "delete" && menu === m.id) start(empty(), null, "", true);
     said = { ok: answer.ok, text: `${m.draft.title}: ${answer.message}`, url: answer.url };
     draw();
     $("finish").scrollIntoView({ block: "nearest", behavior: "smooth" });
