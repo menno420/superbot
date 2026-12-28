@@ -1,0 +1,1 @@
+- `codex/harbor-membership-retry-28` · **Q-0291** — dashboard membership retry · `dashboard/templates/_server_state.html` `tests/unit/dashboard/test_app.py` · 2026-12-28 · active
