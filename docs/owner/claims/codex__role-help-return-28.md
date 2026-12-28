@@ -1,0 +1,1 @@
+- `codex/role-help-return-28` · **Q-0291** — role Help return · `disbot/views/finder.py` `disbot/views/settings/destinations.py` `tests/unit/views/test_finder.py` · 2026-12-28 · active
