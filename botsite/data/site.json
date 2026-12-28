@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T13:53:22Z",
+    "generated_at": "2026-12-28T14:12:22Z",
     "build": {
-      "commit": "d3b49be0e",
-      "subject": "Merge main into role-menu-preview",
-      "committed_at": "2026-12-28T13:53:22Z"
+      "commit": "07dc914c1",
+      "subject": "Merge main into role-menu-website",
+      "committed_at": "2026-12-28T14:12:22Z"
     }
   },
   "counts": {
@@ -17380,6 +17380,24 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-28",
+      "title": "Make role menus on the website",
+      "kind": "feature",
+      "audience": "staff",
+      "where": [
+        "website"
+      ],
+      "features": [
+        "role"
+      ],
+      "summary": "The control panel has a page for menus where members pick their own roles. The menu stands next to your choices and changes while you type.",
+      "points": [
+        "Start from a ready-made menu, or empty. Use roles you have, or make new ones with a name and a colour.",
+        "Change, copy, post again or delete the menus you have, also those made in Discord.",
+        "Try it without an account in the demo server."
+      ]
+    },
     {
       "date": "2026-12-28",
       "title": "See your role menu while you make it",

@@ -426,7 +426,7 @@ class RoleMenuListView(_OneMessageView):
         ):
             return
         menu = self.menu
-        await publishing.delete(self.guild, interaction.user, menu)
+        await publishing.delete_menu(self.guild, interaction.user, menu)
         await self.show_list(interaction, f"🗑️ **{menu['title']}** is deleted.")
 
     async def _repost(self, interaction: discord.Interaction) -> None:

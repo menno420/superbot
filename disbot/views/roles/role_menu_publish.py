@@ -369,7 +369,7 @@ async def post_again(
     )
 
 
-async def delete(guild: Any, actor: Any, menu: dict[str, Any]) -> None:
+async def delete_menu(guild: Any, actor: Any, menu: dict[str, Any]) -> None:
     """Delete a menu and its message; the roles stay."""
     from services import reaction_role_service
 
@@ -398,7 +398,7 @@ __all__ = [
     "adopt",
     "as_messageable",
     "cannot_post",
-    "delete",
+    "delete_menu",
     "message_url",
     "option_dicts",
     "post_again",

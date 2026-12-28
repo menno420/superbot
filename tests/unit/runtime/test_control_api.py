@@ -1703,7 +1703,7 @@ def role_menus(monkeypatch):
             )
         ),
         post_again=AsyncMock(return_value=publishing.Published("posted", menu_id=7)),
-        delete=AsyncMock(),
+        delete_menu=AsyncMock(),
     )
     for name, fake in vars(fakes).items():
         monkeypatch.setattr(publishing, name, fake)
@@ -1791,7 +1791,7 @@ async def test_a_staff_role_asks_before_anything_is_posted(monkeypatch, role_men
 
 async def test_a_role_menu_is_deleted_or_posted_again(monkeypatch, role_menus):
     assert (await _role_menu_post(monkeypatch, menu="7", do="delete"))[0] == 200
-    role_menus.delete.assert_awaited_once()
+    role_menus.delete_menu.assert_awaited_once()
     assert (await _role_menu_post(monkeypatch, menu="7", do="again"))[0] == 200
     role_menus.post_again.assert_awaited_once()
     assert (await _role_menu_post(monkeypatch, do="delete"))[0] == 400

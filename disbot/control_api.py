@@ -1856,7 +1856,7 @@ async def _role_menus_save_handler(request: web.Request) -> web.Response:
     bot = request.app["bot"]
     try:
         if menu is not None and do == "delete":
-            await publishing.delete(guild, member, menu)
+            await publishing.delete_menu(guild, member, menu)
             return _json_response({"ok": True, "words": "Deleted. The roles stay."})
         options = await service.get_menu_options(int(menu["menu_id"])) if menu else []
         if menu is not None and do == "again":
