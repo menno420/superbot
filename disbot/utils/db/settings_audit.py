@@ -70,7 +70,7 @@ async def set_value_with_audit(
         mutation_type: ``set_value`` for v1.  Reserved to extend in
             S6 when ``reset_value`` lands.
     """
-    async with change_history.transaction(
+    async with change_history.history_transaction(
         guild_id, "setting", serialized=new_value_raw
     ) as conn:
         await conn.execute(
@@ -119,7 +119,7 @@ async def clear_value_with_audit(
 
     ``new_value_raw`` is "" there: the column can not be empty.
     """
-    async with change_history.transaction(guild_id, "setting") as conn:
+    async with change_history.history_transaction(guild_id, "setting") as conn:
         await conn.execute(
             "DELETE FROM guild_settings WHERE guild_id = $1 AND key = $2",
             guild_id,

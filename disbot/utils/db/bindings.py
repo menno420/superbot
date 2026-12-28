@@ -155,7 +155,7 @@ async def upsert_with_audit(
     pipeline) only invalidates caches and emits events after this
     returns successfully.
     """
-    async with change_history.transaction(guild_id, "binding") as conn:
+    async with change_history.history_transaction(guild_id, "binding") as conn:
         await conn.execute(
             """
                 INSERT INTO subsystem_bindings
@@ -219,7 +219,7 @@ async def clear_with_audit(
     exists but is unbound" rather than "this binding was never
     declared".
     """
-    async with change_history.transaction(guild_id, "binding") as conn:
+    async with change_history.history_transaction(guild_id, "binding") as conn:
         await conn.execute(
             """
                 UPDATE subsystem_bindings

@@ -99,7 +99,7 @@ Who changed what in a server, here and in Discord, with Undo. It reads `/control
   that somebody agrees to overwrite only what they have read. The live Filters shortcut opens History.
   The demo can reverse its local choices because it never saves.
 - To add a kind, support display first. Before enabling Undo, map the exact target in
-  `services/change_history.py` and join `utils.db.change_history.transaction` in the owning writer.
+  `services/change_history.py` and join `utils.db.change_history.history_transaction` in the owning writer.
   Compare uncached state under lock, including every touched key and the absence of an override.
   Check authority again and write the linked row before commit. Send notifications afterwards.
   Ordinary edits still record History best effort. A saved row cannot prove Discord delivery.

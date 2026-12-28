@@ -88,7 +88,7 @@ restore: ContextVar[Restore | None] = ContextVar("history_restore", default=None
 
 
 @asynccontextmanager
-async def transaction(
+async def history_transaction(
     guild_id: int, owner: str, *, serialized: str | None = None
 ) -> AsyncIterator[asyncpg.Connection]:
     """Reuse the owning transaction. Never hold it over cache or event delivery.

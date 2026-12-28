@@ -70,7 +70,7 @@ async def set_one(
         raise ValueError(
             f"scope_type must be one of {sorted(_KNOWN_SCOPES)}, got {scope_type!r}",
         )
-    async with change_history.transaction(guild_id, "routing") as conn:
+    async with change_history.history_transaction(guild_id, "routing") as conn:
         await conn.execute(
             """
             INSERT INTO command_routing_policy
@@ -105,7 +105,7 @@ async def replace_in_scope(
         raise ValueError(
             f"scope_type must be one of {sorted(_KNOWN_SCOPES)}, got {scope_type!r}",
         )
-    async with change_history.transaction(guild_id, "routing") as conn:
+    async with change_history.history_transaction(guild_id, "routing") as conn:
         await conn.execute(
             """
             DELETE FROM command_routing_policy

@@ -90,7 +90,7 @@ async def get_prohibited_words(guild_id: int) -> list[str]:
 
 async def add_prohibited_word(guild_id: int, word: str) -> bool:
     """Returns True if newly added, False if already present."""
-    async with change_history.transaction(guild_id, "words") as conn:
+    async with change_history.history_transaction(guild_id, "words") as conn:
         result = await conn.execute(
             "INSERT INTO prohibited_words (guild_id, word) VALUES ($1, $2) "
             "ON CONFLICT DO NOTHING",
@@ -102,7 +102,7 @@ async def add_prohibited_word(guild_id: int, word: str) -> bool:
 
 async def remove_prohibited_word(guild_id: int, word: str) -> bool:
     """Returns True if removed, False if not found."""
-    async with change_history.transaction(guild_id, "words") as conn:
+    async with change_history.history_transaction(guild_id, "words") as conn:
         result = await conn.execute(
             "DELETE FROM prohibited_words WHERE guild_id=$1 AND word=$2",
             guild_id,
@@ -131,7 +131,7 @@ async def get_wordfilter_strict(guild_id: int) -> bool:
 
 async def set_wordfilter_strict(guild_id: int, strict: bool) -> None:
     """Enable/disable obfuscation-resistant prohibited-word matching."""
-    async with change_history.transaction(guild_id, "words") as conn:
+    async with change_history.history_transaction(guild_id, "words") as conn:
         await conn.execute(
             """INSERT INTO wordfilter_config (guild_id, strict) VALUES ($1, $2)
                ON CONFLICT (guild_id) DO UPDATE SET strict=EXCLUDED.strict""",
