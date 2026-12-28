@@ -183,6 +183,6 @@ For a returning owner diagnosing channel access, start with the private report b
 
 ## Showcase checks · 26 December 2026
 
-Normal dropdowns replace the selected set on that menu. Select every interest you want to keep. Buttons and verification have different behavior. Refresh an older menu through Role Hub → Self-Roles → Edit → Save. Verify the original post as a member.
+Normal dropdowns replace the selected set on that menu. Select every interest you want to keep. Buttons and verification have different behavior. Refresh an older menu through Role Hub → Self-Roles, open the menu, Change, Save. Verify the original post as a member.
 
 For mixed permissions compare the exact channel reports before relying on spam cleanup. A configured filter alone does not establish access. [Observed role changes, private fishing, signup privacy and channel checks](../audits/showcase-2026-12-26.md).

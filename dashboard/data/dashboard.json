@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T13:36:59Z",
+    "generated_at": "2026-12-28T13:53:22Z",
     "build": {
-      "commit": "e1d5a41c7",
-      "subject": "Tighten the ready-made lists and keep typed words after a review",
-      "committed_at": "2026-12-28T13:36:59Z"
+      "commit": "d3b49be0e",
+      "subject": "Merge main into role-menu-preview",
+      "committed_at": "2026-12-28T13:53:22Z"
     },
     "schema_version": 1,
     "counts": {
@@ -22,7 +22,7 @@
       "typed_settings": 144,
       "visible_subsystems": 48,
       "synonyms": 90,
-      "bot_changelog": 87
+      "bot_changelog": 88
     }
   },
   "catalogue": [
@@ -1401,11 +1401,11 @@
       ],
       "display_name": "Roles",
       "emoji": "🎭",
-      "description": "Gives roles automatically, by level or by time in the server.",
+      "description": "Members pick their own roles, or get them by level or by time in the server.",
       "section": "server",
       "stage": "unsigned",
       "why_trial": "",
-      "words": "automatic role menu level time reaction rollen",
+      "words": "autorole autoroles self roles automatic role menu level time reaction rollen",
       "parts": []
     },
     {
@@ -4063,6 +4063,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-28-role-menu-preview.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 — Role menus with a preview, in one message",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-28-reconcile.md",
       "date": "2026-12-28",
       "title": "2026-12-28 — SuperBot documentation catch-up",
@@ -4501,17 +4509,29 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-portrait-ai-off.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Say beforehand that the AI is off",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-28",
+      "title": "See your role menu while you make it",
+      "kind": "improvement",
+      "audience": "staff",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "role"
+      ],
+      "summary": "!rolemenu now shows the menu exactly as members will see it, in every step. Choose what it is for, such as name colours, games or notifications, and suitable roles are filled in.",
+      "points": [
+        "Everything happens in one message. No loose messages underneath.",
+        "New roles are only made when you post, and the button says how many.",
+        "Roles you added stay when you add more.",
+        "A role with staff rights needs an extra yes.",
+        "\"Autoroles\" now finds these menus too."
+      ]
+    },
     {
       "date": "2026-12-28",
       "title": "Start with a ready-made list of blocked words",
@@ -5818,20 +5838,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-22-ai-remembers-more",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-22-ai-mix-up-remeasured",
       "date": "2026-12-22",
@@ -8610,6 +8616,20 @@
       "model": "opus-5.6",
       "effort": "low",
       "task_class": "docs only",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-28-role-menu-preview",
+      "date": "2026-12-28",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,

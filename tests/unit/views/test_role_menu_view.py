@@ -155,9 +155,9 @@ async def test_handle_roster_sends_ephemeral_embed():
 
 
 def test_select_bounds_honour_mode():
-    assert rmv._select_bounds("unique", 0, 5) == (0, 1)
-    assert rmv._select_bounds("normal", 3, 10) == (0, 3)
-    assert rmv._select_bounds("normal", 0, 40) == (0, rmv.MAX_MENU_ROLES)
+    assert rmv.select_bounds("unique", 0, 5) == (0, 1)
+    assert rmv.select_bounds("normal", 3, 10) == (0, 3)
+    assert rmv.select_bounds("normal", 0, 40) == (0, rmv.MAX_MENU_ROLES)
 
 
 def test_build_menu_embed_uses_theme_colour():

@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T13:36:59Z",
+    "generated_at": "2026-12-28T13:53:22Z",
     "build": {
-      "commit": "e1d5a41c7",
-      "subject": "Tighten the ready-made lists and keep typed words after a review",
-      "committed_at": "2026-12-28T13:36:59Z"
+      "commit": "d3b49be0e",
+      "subject": "Merge main into role-menu-preview",
+      "committed_at": "2026-12-28T13:53:22Z"
     },
     "schema_version": 1
   },
@@ -37,6 +37,14 @@
       "file": "2026-12-28-speechlock-and-picture-errors.md",
       "date": "2026-12-28",
       "title": "2026-12-28 — Uwulock becomes speechlock, and clearer picture errors",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-28-role-menu-preview.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 — Role menus with a preview, in one message",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -480,14 +488,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-portrait-ai-off.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Say beforehand that the AI is off",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "ideas": {
@@ -531,6 +531,12 @@
     ]
   },
   "bot_changelog": [
+    {
+      "date": "2026-12-28",
+      "kind": "improvement",
+      "summary": "!rolemenu now shows the menu exactly as members will see it, in every step. Choose what it is for, such as name colours, games or notifications, and suitable roles are filled in.",
+      "title": "See your role menu while you make it"
+    },
     {
       "date": "2026-12-28",
       "kind": "feature",
@@ -1055,20 +1061,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-22-ai-remembers-more",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-22-ai-mix-up-remeasured",
       "date": "2026-12-22",
@@ -3847,6 +3839,20 @@
       "model": "opus-5.6",
       "effort": "low",
       "task_class": "docs only",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-28-role-menu-preview",
+      "date": "2026-12-28",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,

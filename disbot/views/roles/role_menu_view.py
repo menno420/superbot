@@ -28,14 +28,12 @@ from core.runtime import resources
 from core.runtime.persistent_views import PersistentView
 from utils import role_menu_presentation as presentation
 from utils import role_menu_render
+from utils.role_menu_draft import MAX_MENU_ROLES
 from views.base import handle_view_error
 from views.roles import role_menu_counter
 
 logger = logging.getLogger("bot.views.role_menu")
 
-# Discord caps a select at 25 options and a view at 25 components (5×5 buttons),
-# so a menu offers at most this many roles (the builder enforces it too).
-MAX_MENU_ROLES = 25
 
 # The attachment filename a banner card is sent under (the embed image references
 # ``attachment://`` this name); kept stable so an edit replaces the same slot.
@@ -68,17 +66,17 @@ def build_menu_embed(
 
     lines: list[str] = []
     for opt in options:
-        role = resources.resolve_role(guild, role_id=int(opt["role_id"]))
-        if role is None:
+        # A builder's preview may hold roles that are made when the menu is posted.
+        role = (
+            None
+            if opt.get("new")
+            else resources.resolve_role(guild, role_id=int(opt["role_id"]))
+        )
+        if role is None and not opt.get("new"):
             continue
         emoji = opt.get("emoji")
-        prefix = f"{emoji} " if emoji else ""
-        label = opt.get("label") or role.name
-        line = (
-            f"{prefix}{role.mention} — {label}"
-            if opt.get("label")
-            else f"{prefix}{role.mention}"
-        )
+        name = role.mention if role else f"**{str(opt.get('label'))[:30]}**"
+        line = f"{emoji} {name}" if emoji else name
         if show_counts:
             line += f" · {role_menu_counter.format_count(counts.get(int(opt['role_id']), 0))}"
         lines.append(line)
@@ -143,7 +141,12 @@ def build_menu_message(
     return embed, [discord.File(io.BytesIO(card_bytes), filename=_CARD_FILENAME)]
 
 
-def _select_bounds(mode: str, max_roles: int, option_count: int) -> tuple[int, int]:
+def select_placeholder(mode: str) -> str:
+    """What the closed list says: the rule of the menu, not always "roles"."""
+    return "Pick one…" if mode == "unique" else "Pick your roles…"
+
+
+def select_bounds(mode: str, max_roles: int, option_count: int) -> tuple[int, int]:
     """Return ``(min_values, max_values)`` for a dropdown given the menu's mode."""
     if mode == "unique":
         max_values = 1
@@ -192,10 +195,11 @@ class _RoleSelect(discord.ui.Select):
         *,
         min_values: int,
         max_values: int,
+        placeholder: str = "Pick your roles…",
     ) -> None:
         super().__init__(
             custom_id=f"role_menu:{menu_id}:select",
-            placeholder="Pick your roles…",
+            placeholder=placeholder,
             min_values=min_values,
             max_values=max_values,
             options=options or [discord.SelectOption(label="— no roles —", value="0")],
@@ -295,7 +299,7 @@ class RoleMenuView(PersistentView):
                     emoji=opt.get("emoji") or None,
                 ),
             )
-        min_values, max_values = _select_bounds(
+        min_values, max_values = select_bounds(
             self.menu.get("mode", "normal"),
             int(self.menu.get("max_roles") or 0),
             len(select_options),
@@ -306,6 +310,7 @@ class RoleMenuView(PersistentView):
                 select_options,
                 min_values=min_values,
                 max_values=max_values,
+                placeholder=select_placeholder(self.menu.get("mode", "normal")),
             ),
         )
 

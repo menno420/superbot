@@ -49,6 +49,18 @@ After a change run `scripts/export_dashboard_data.py`.
 
 ---
 
+## 2026-12-28 — See your role menu while you make it (improvement)
+
+> For staff · bot · role
+
+`!rolemenu` now shows the menu exactly as members will see it, in every step. Choose what it is for, such as name colours, games or
+notifications, and suitable roles are filled in.
+
+- Everything happens in one message. No loose messages underneath.
+- New roles are only made when you post, and the button says how many.
+- Roles you added stay when you add more.
+- A role with staff rights needs an extra yes.
+- "Autoroles" now finds these menus too.
 ## 2026-12-28 — Start with a ready-made list of blocked words (feature)
 
 > For staff · bot, website · automod, cleanup

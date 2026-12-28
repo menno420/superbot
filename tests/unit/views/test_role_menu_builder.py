@@ -1,0 +1,483 @@
+"""The role-menu builder: one message, always a preview, no roles before posting."""
+
+from __future__ import annotations
+
+import ast
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import discord
+import pytest
+
+from services.reaction_role_service import RoleOption
+from utils import role_menu_presentation as presentation
+from utils.role_menu_draft import DraftRole, RoleMenuDraft, staff_power
+from views.roles import role_menu_builder as rmb
+
+_SOURCE = Path(rmb.__file__)
+
+
+class _Role:
+    def __init__(self, rid: int, name: str, **powers: bool) -> None:
+        self.id, self.name, self.mention = rid, name, f"<@&{rid}>"
+        self.permissions = SimpleNamespace(**powers)
+        self.members: list = []
+
+
+def _perms(**missing: bool) -> SimpleNamespace:
+    names = ("view_channel", "send_messages", "send_messages_in_threads")
+    names += ("embed_links", "attach_files")
+    return SimpleNamespace(**{name: missing.get(name, True) for name in names})
+
+
+def _channel(cid: int = 9, name: str = "roles", **missing: bool) -> MagicMock:
+    channel = MagicMock(spec=discord.TextChannel)
+    channel.id, channel.name, channel.mention = cid, name, f"<#{cid}>"
+    channel.permissions_for.return_value = _perms(**missing)
+    channel.send = AsyncMock(return_value=SimpleNamespace(id=777))
+    return channel
+
+
+@pytest.fixture
+def world(monkeypatch):
+    """A made-up server: three roles, and a service that remembers what it is told."""
+    roles = [
+        _Role(1, "Regular"),
+        _Role(2, "Staff", moderate_members=True),
+        _Role(3, "Artist"),
+    ]
+    channel = _channel()
+    guild = SimpleNamespace(
+        id=5, roles=roles, features=[], me=object(), text_channels=[channel]
+    )
+
+    def resolve_role(_guild, *, role_id=None, name=None):
+        for role in roles:
+            if (role_id and role.id == role_id) or (name and role.name == name):
+                return role
+        return None
+
+    monkeypatch.setattr(rmb.resources, "resolve_role", resolve_role)
+    monkeypatch.setattr(rmb, "member_has_perms_or_owner", lambda *_a, **_k: True)
+    monkeypatch.setattr(
+        rmb.role_feasibility, "manageable_roles", lambda found, **_k: (list(found), [])
+    )
+    monkeypatch.setattr(
+        rmb.role_feasibility,
+        "evaluate_role",
+        lambda *_a, **_k: SimpleNamespace(ok=True),
+    )
+    shown: list[dict] = []
+
+    async def safe_edit(_interaction, **kwargs):
+        shown.append(kwargs)
+        return True
+
+    monkeypatch.setattr(rmb, "safe_edit", safe_edit)
+    monkeypatch.setattr(rmb, "safe_defer", AsyncMock(return_value=True))
+
+    saved: dict[int, dict] = {}
+
+    async def create_menu(**fields):
+        saved[50] = {**fields, "menu_id": 50, "message_id": None}
+        return 50
+
+    async def ensure(_guild, *, name, **_kwargs):
+        roles.append(_Role(100 + len(roles), name))
+        return roles[-1].id, True, ""
+
+    service = SimpleNamespace(
+        RoleOption=RoleOption,
+        create_menu=AsyncMock(side_effect=create_menu),
+        update_menu=AsyncMock(),
+        delete_menu=AsyncMock(),
+        get_menu=AsyncMock(side_effect=lambda mid: saved.get(mid)),
+        get_menu_options=AsyncMock(side_effect=lambda mid: saved[mid]["options"]),
+        list_menus=AsyncMock(side_effect=lambda _gid: list(saved.values())),
+        set_menu_message=AsyncMock(),
+        set_menu_location=AsyncMock(),
+        ensure_color_role=AsyncMock(side_effect=ensure),
+    )
+    for name, fake in vars(service).items():
+        monkeypatch.setattr(f"services.reaction_role_service.{name}", fake)
+    return SimpleNamespace(
+        guild=guild,
+        roles=roles,
+        channel=channel,
+        service=service,
+        shown=shown,
+        saved=saved,
+    )
+
+
+def _press() -> SimpleNamespace:
+    return SimpleNamespace(
+        user=SimpleNamespace(id=42),
+        client=MagicMock(),
+        channel=None,
+        response=SimpleNamespace(send_message=AsyncMock(), send_modal=AsyncMock()),
+        followup=SimpleNamespace(send=AsyncMock()),
+    )
+
+
+def _builder(
+    world, draft: RoleMenuDraft | None = None, **kwargs
+) -> rmb.RoleMenuBuilder:
+    return rmb.RoleMenuBuilder(
+        SimpleNamespace(id=42), world.guild, world.channel, draft=draft, **kwargs
+    )
+
+
+def _labels(view) -> list[str]:
+    return [c.label for c in view.children if isinstance(c, discord.ui.Button)]
+
+
+def _menu(view, starts: str) -> discord.ui.Select:
+    return next(
+        c
+        for c in view.children
+        if isinstance(c, discord.ui.Select) and c.placeholder.startswith(starts)
+    )
+
+
+def _tick(view, *names: str) -> list[str]:
+    """The values a person sends who leaves exactly *names* ticked."""
+    select = _menu(view, "Tick the roles")
+    return [o.value for o in select.options if o.label in names]
+
+
+# -- the two rules of the owner ---------------------------------------------
+
+
+def test_nothing_in_the_builder_opens_a_second_menu_message() -> None:
+    """Steps replace the message. Only a refusal may be a message of its own."""
+    tree = ast.parse(_SOURCE.read_text(encoding="utf-8"))
+    sends = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and (
+            node.func.attr == "send_message"
+            or ast.unparse(node.func).endswith("followup.send")
+        )
+    ]
+    assert len(sends) == 1
+    assert "Manage Roles" in ast.unparse(sends[0])
+    assert not [kw for kw in sends[0].keywords if kw.arg == "view"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "screen", ["main", "roles", "ready", "rule", "channel", "look"]
+)
+@pytest.mark.parametrize("style", ["dropdown", "button"])
+async def test_every_step_shows_the_menu_itself(world, screen, style) -> None:
+    draft = RoleMenuDraft(
+        title="Colours",
+        style=style,
+        mode="unique",
+        roles=[DraftRole("Red", emoji="🔴")],
+    )
+    view = _builder(world, draft)
+    await view._show(_press(), screen)
+    step = world.shown[-1]
+    assert step["view"] is view
+    assert step["embed"].title == "Colours"
+    assert "🔴 **Red**" in step["embed"].fields[0].value
+    assert "what members will see" in step["content"]
+    first = [c for c in view.children if c.row == 0]
+    if style == "button":
+        assert [c.label for c in first] == ["Red"]
+    else:
+        assert [c.placeholder for c in first] == ["Pick one…"]
+
+
+@pytest.mark.parametrize("count", [0, 1, 11, 25])
+@pytest.mark.parametrize("style", ["dropdown", "button"])
+@pytest.mark.parametrize(
+    "screen", ["main", "roles", "ready", "rule", "channel", "look"]
+)
+def test_every_step_fits_in_a_discord_message(world, count, style, screen) -> None:
+    draft = RoleMenuDraft(
+        style=style,
+        card_template="banner",
+        roles=[DraftRole(f"Role {n}") for n in range(count)],
+    )
+    world.roles.extend(_Role(1000 + n, f"More {n}") for n in range(60))
+    view = _builder(world, draft)
+    view._choices = [DraftRole(r.name, r.id) for r in world.roles]
+    view._pack = "gaming"
+    view.screen = screen
+    view._draw()
+    assert view.to_components()  # raises when a row is too full
+    assert len(view.children) <= 25
+    assert max(c.row for c in view.children) <= 4
+
+
+def test_the_first_step_says_what_every_kind_is(world) -> None:
+    view = _builder(world)
+    options = _menu(view, "What should").options
+    assert all(o.description for o in options)
+    assert len(options) == len(presentation.templates()) + 1
+
+
+# -- what went wrong on 28 December -----------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_a_ready_made_menu_brings_roles_but_makes_none_yet(world) -> None:
+    view = _builder(world)
+    await view._pick_recipe(_press(), ["colour_roles"])
+    assert [r.name for r in view.draft.roles][:2] == ["Red", "Orange"]
+    assert "🚀 Post and make 6 new roles" in _labels(view)
+    world.service.ensure_color_role.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_ticking_an_own_role_keeps_the_roles_already_chosen(world) -> None:
+    view = _builder(
+        world, RoleMenuDraft(roles=[DraftRole("Crimson"), DraftRole("Gold")])
+    )
+    press = _press()
+    await view._open_roles(press)
+    ticked = [o.label for o in _menu(view, "Tick").options if o.default]
+    assert ticked == ["Crimson", "Gold"]
+    await _menu(view, "Tick")._pick(press, _tick(view, "Crimson", "Gold", "Regular"))
+    assert [r.name for r in view.draft.roles] == ["Crimson", "Gold", "Regular"]
+    await _menu(view, "Tick")._pick(press, _tick(view, "Gold", "Regular"))
+    assert [r.name for r in view.draft.roles] == ["Gold", "Regular"]
+
+
+@pytest.mark.asyncio
+async def test_ticks_on_another_page_stay(world) -> None:
+    world.roles.extend(_Role(1000 + n, f"More {n:02}") for n in range(40))
+    view = _builder(world, RoleMenuDraft(roles=[DraftRole("Crimson")]))
+    press = _press()
+    await view._open_roles(press)
+    await view._turn(1)(press)
+    name = _menu(view, "Tick").options[0].label
+    await _menu(view, "Tick")._pick(press, _tick(view, name))
+    assert [r.name for r in view.draft.roles] == ["Crimson", name]
+
+
+@pytest.mark.asyncio
+async def test_a_staff_role_needs_an_extra_yes(world) -> None:
+    view = _builder(world, RoleMenuDraft())
+    press = _press()
+    await view._open_roles(press)
+    staff = next(o for o in _menu(view, "Tick").options if o.label == "Staff")
+    assert "can time out members" in staff.description
+    await _menu(view, "Tick")._pick(press, _tick(view, "Staff", "Regular"))
+    assert [r.name for r in view.draft.roles] == ["Regular"]
+    assert view.screen == "staff"
+    assert "Every member could give this to themselves" in world.shown[-1]["content"]
+    await view._allow_staff(press)
+    assert [r.name for r in view.draft.roles] == ["Regular", "Staff"]
+    assert view.screen == "roles"
+
+
+@pytest.mark.asyncio
+async def test_a_role_that_became_staff_is_asked_about_before_posting(world) -> None:
+    view = _builder(world, RoleMenuDraft(roles=[DraftRole("Mods")]))
+    world.roles.append(_Role(8, "Mods", ban_members=True))
+    await view._commit(_press())
+    assert view.screen == "staff"
+    world.channel.send.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_the_posted_menu_is_the_preview_and_names_no_role_twice(world) -> None:
+    view = _builder(world, RoleMenuDraft(roles=[DraftRole("Regular", 1)]))
+    await view._show(_press(), "main")
+    preview = world.shown[-1]["embed"]
+    await view._commit(_press())
+    posted = world.channel.send.await_args.kwargs["embed"]
+    assert posted.to_dict() == preview.to_dict()
+    assert posted.fields[0].value == "<@&1>"
+
+
+# -- posting ----------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_posting_makes_the_roles_then_the_menu_in_the_same_message(world) -> None:
+    view = _builder(world, RoleMenuDraft(roles=[DraftRole("Red", emoji="🔴")]))
+    press = _press()
+    await view._commit(press)
+    assert world.saved[50]["options"][0].emoji == "🔴"
+    world.service.set_menu_message.assert_awaited_once_with(50, 777)
+    assert view.screen == "posted"
+    assert "I made 1 new role." in world.shown[-1]["content"]
+    press.response.send_message.assert_not_awaited()
+    press.followup.send.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_a_channel_without_rights_is_refused_before_a_role_is_made(world) -> None:
+    world.channel.permissions_for.return_value = _perms(send_messages=False)
+    view = _builder(world, RoleMenuDraft(roles=[DraftRole("Red")]))
+    await view._commit(_press())
+    assert "Send Messages" in world.shown[-1]["content"]
+    world.service.ensure_color_role.assert_not_awaited()
+    world.service.create_menu.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_a_role_that_fails_posts_nothing_and_a_retry_makes_no_double(
+    world,
+) -> None:
+    view = _builder(world, RoleMenuDraft(roles=[DraftRole("Red"), DraftRole("Blue")]))
+    works = world.service.ensure_color_role.side_effect
+    calls: list[str] = []
+
+    async def fails_once(guild, *, name, **kwargs):
+        calls.append(name)
+        if calls == ["Red", "Blue"]:
+            return None, False, "too many roles"
+        return await works(guild, name=name, **kwargs)
+
+    world.service.ensure_color_role.side_effect = fails_once
+    await view._commit(_press())
+    assert "too many roles" in world.shown[-1]["content"]
+    assert "I did make: Red" in world.shown[-1]["content"]
+    world.channel.send.assert_not_awaited()
+    await view._commit(_press())
+    assert calls == ["Red", "Blue", "Blue"]
+    world.channel.send.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_a_refused_message_leaves_no_menu_behind(world) -> None:
+    world.channel.send.side_effect = discord.HTTPException(MagicMock(status=500), "no")
+    view = _builder(world, RoleMenuDraft(roles=[DraftRole("Regular", 1)]))
+    await view._commit(_press())
+    world.service.delete_menu.assert_awaited_once()
+    assert view.screen == "main" and view.menu_id is None
+
+
+@pytest.mark.asyncio
+async def test_a_second_press_on_post_does_nothing(world) -> None:
+    view = _builder(world, RoleMenuDraft(roles=[DraftRole("Regular", 1)]))
+    view._busy = True
+    await view._commit(_press())
+    world.service.create_menu.assert_not_awaited()
+
+
+# -- changing and copying ---------------------------------------------------
+
+
+def _saved_menu(**changes) -> dict:
+    return {
+        "menu_id": 6,
+        "guild_id": 5,
+        "channel_id": 9,
+        "message_id": 70,
+        "title": "Games",
+        "description": None,
+        "style": "button",
+        "mode": "unique",
+        "max_roles": 0,
+        "theme": "game",
+        "show_counts": True,
+        **changes,
+    }
+
+
+def test_changing_a_menu_keeps_its_emoji_and_settings(world) -> None:
+    view = rmb.RoleMenuBuilder.from_menu(
+        SimpleNamespace(id=42),
+        world.guild,
+        _saved_menu(),
+        [RoleOption(1, "🎮", "Old name")],
+        channel=world.channel,
+    )
+    assert view.menu_id == 6
+    assert view.draft.roles == [DraftRole("Regular", 1, "🎮")]
+    assert view.draft.show_counts and view.draft.rule == "one"
+    assert "💾 Save" in _labels(view)
+    assert not any("📍" in label for label in _labels(view))  # saving moves no message
+
+
+def test_a_copy_becomes_a_new_menu(world) -> None:
+    view = rmb.RoleMenuBuilder.from_menu(
+        SimpleNamespace(id=42),
+        world.guild,
+        _saved_menu(),
+        [RoleOption(1, None, "Regular")],
+        as_copy=True,
+        channel=world.channel,
+    )
+    assert view.menu_id is None
+    assert view.draft.title == "Games (copy)"
+    assert "🚀 Post" in _labels(view)
+
+
+@pytest.mark.asyncio
+async def test_deleting_asks_first(world) -> None:
+    world.saved[6] = _saved_menu(options=[RoleOption(1, None, "Regular")])
+    with patch.object(rmb.resources, "resolve_channel", return_value=None):
+        view = rmb.RoleMenuListView(SimpleNamespace(id=42), world.guild, world.channel)
+        embed = await view.build_embed()
+        assert "Pick one · 1 role · in <#9>" in embed.description
+        await view._open(_press(), ["6"])
+        assert "what members see" in world.shown[-1]["content"]
+        await view._ask_delete(_press())
+        world.service.delete_menu.assert_not_awaited()
+        assert "can't be undone" in world.shown[-1]["content"]
+        await view._delete(_press())
+        world.service.delete_menu.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_a_failed_repost_keeps_the_old_message(world, monkeypatch) -> None:
+    world.saved[6] = _saved_menu(options=[RoleOption(1, None, "Regular")])
+    world.channel.send.side_effect = discord.HTTPException(MagicMock(status=500), "no")
+    monkeypatch.setattr(
+        rmb.resources, "resolve_channel", lambda *_a, **_k: world.channel
+    )
+    view = rmb.RoleMenuListView(SimpleNamespace(id=42), world.guild, world.channel)
+    await view._open(_press(), ["6"])
+    await view._repost(_press())
+    world.channel.fetch_message.assert_not_called()
+    world.service.set_menu_location.assert_not_awaited()
+
+
+# -- small parts ------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_without_manage_roles_no_press_works(world, monkeypatch) -> None:
+    monkeypatch.setattr(rmb, "member_has_perms_or_owner", lambda *_a, **_k: False)
+    press = _press()
+    assert await _builder(world).interaction_check(press) is False
+    assert await rmb._WordsModal(_builder(world)).interaction_check(press) is False
+
+
+@pytest.mark.parametrize(
+    ("rule", "mode", "limit"),
+    [
+        ("one", "unique", 0),
+        ("any", "normal", 0),
+        ("3", "normal", 3),
+        ("keep", "verify", 0),
+    ],
+)
+def test_the_rule_in_words_is_the_rule_in_the_database(rule, mode, limit) -> None:
+    draft = RoleMenuDraft(max_roles=9)
+    draft.set_rule(rule)
+    assert (draft.mode, draft.max_roles, draft.rule) == (mode, limit, rule)
+
+
+@pytest.mark.parametrize(
+    ("text", "colour"),
+    [("blue", "#3498db"), ("#FF8800", "#ff8800"), ("ff8800", "#ff8800"), ("sky", None)],
+)
+def test_a_colour_by_name_or_code(text, colour) -> None:
+    assert rmb.read_colour(text) == colour
+
+
+def test_an_ordinary_role_has_no_staff_power() -> None:
+    assert staff_power(_Role(1, "Regular", send_messages=True)) is None
+    assert staff_power(_Role(2, "Boss", administrator=True)) == "can do everything"
