@@ -5,7 +5,7 @@
 >
 > **▶ Next action:** the one ranked list in [`NEXT-TASKS.md`](NEXT-TASKS.md). No other page sets the order.
 >
-> **Last reconciliation pass:** PR #2761 (2026-12-28, band-#2760 — [record](../.sessions/2026-12-28-reconcile-2764.md)). Next boundary at PR 2790.
+> **Last reconciliation pass:** PR #2762 (2026-12-28, band-#2760 — [record](../.sessions/2026-12-28-reconcile-2764.md)). Next boundary at PR 2790.
 
 - **The bot is live and actively improved.** Work resumed on 2026-12-16 after a stop since July. See [service watch paths](operations/production-deployment.md). Nothing in this repo is frozen.
 - **It is free for everyone** (Q-0190). A new feature is on by default when it stays silent until staff start it,
@@ -36,6 +36,9 @@ on this repo, so check [claims](owner/claims/README.md) and relevant branch card
 An empty directory does not prove a task is free.
 
 ## Recently shipped
+
+- #2762 repaired the word matcher: invisible-only messages, disguised stars and spaced-out words
+  behind other text now match (BUG-0040–0042 FIXED, root). See [bug-book](health/bug-book.md).
 
 - #2761 guards History restores against intervening saves. Filters now opens History for Undo.
   See [the dashboard guide](../dashboard/README.md#the-history-page) for the AI place exception and acceptance limits.

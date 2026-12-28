@@ -1,16 +1,16 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T02:32:23Z",
+    "generated_at": "2026-12-28T01:49:40Z",
     "build": {
-      "commit": "90bb6aea",
-      "subject": "Merge pull request #2761 from menno420/codex/history-fence-28",
-      "committed_at": "2026-12-28T02:32:23Z"
+      "commit": "66ff1239",
+      "subject": "Merge remote-tracking branch 'origin/main' into claude/reconcile-2764",
+      "committed_at": "2026-12-28T01:49:40Z"
     },
     "schema_version": 1,
     "counts": {
       "functions": 48,
-      "ideas": 259,
-      "bugs": 43,
+      "ideas": 260,
+      "bugs": 45,
       "reviews": 0,
       "reviews_open": 0,
       "updates": 60,
@@ -1598,6 +1598,14 @@
       "status": "ideas",
       "date": "2026-12-28",
       "summary": "`reconcile` issue **#2755** fired at 23:26. Within the hour it had drawn **four overlapping agent",
+      "subsystems": null
+    },
+    {
+      "file": "dashboard-drift-reporter-content-feed-blindspot-2026-12-28.md",
+      "title": "Idea — teach `check_dashboard_data --drift` to see the content feeds, not just structural counts",
+      "status": "ideas",
+      "date": "2026-12-28",
+      "summary": "This pass ran `python3.11 scripts/check_dashboard_data.py --drift` first, as the routine directs.",
       "subsystems": null
     },
     {
@@ -3750,6 +3758,18 @@
   ],
   "bugs": [
     {
+      "id": "BUG-0045",
+      "title": "A forwarded message passes the word and invite filters",
+      "status": "OPEN",
+      "summary": "a forwarded message with a blocked word or an invite stays."
+    },
+    {
+      "id": "BUG-0044",
+      "title": "One message can be punished twice when it is edited while it is removed",
+      "status": "OPEN",
+      "summary": "two warnings and two log lines for one message. Warnings add up to a timeout."
+    },
+    {
       "id": "BUG-0043",
       "title": "History can overwrite an intervening save — FIXED (root)",
       "status": "FIXED",
@@ -3757,20 +3777,20 @@
     },
     {
       "id": "BUG-0042",
-      "title": "Automod misses an embedded disguised word in strict mode",
-      "status": "OPEN",
+      "title": "Automod misses an embedded disguised word in strict mode — FIXED (root)",
+      "status": "FIXED",
       "summary": "A disguised word can pass a strict filter when it follows ordinary text."
     },
     {
       "id": "BUG-0041",
-      "title": "Automod and Cleanup lose normalized wildcard stems",
-      "status": "OPEN",
+      "title": "Automod and Cleanup lose normalized wildcard stems — FIXED (root)",
+      "status": "FIXED",
       "summary": "A normalized wildcard can miss a word that the same ASCII wildcard matches."
     },
     {
       "id": "BUG-0040",
-      "title": "Swearjar fails on invisible-only messages",
-      "status": "OPEN",
+      "title": "Swearjar fails on invisible-only messages — FIXED (root)",
+      "status": "FIXED",
       "summary": "An invisible-only message can raise an exception in the swear jar."
     },
     {
@@ -4032,6 +4052,22 @@
       "title": "2026-12-28 — SuperBot reconciliation run (collision + idea capture)",
       "status": "complete",
       "run_type": "routine",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-28-reconcile-2764.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 — SuperBot reconciliation run (band-#2760, issue #2764)",
+      "status": "complete",
+      "run_type": "routine",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-28-matcher-reliability.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 — Word matcher: three bugs, and a look at the message flow",
+      "status": "complete",
+      "run_type": "",
       "self_initiated": false
     },
     {
@@ -4472,22 +4508,6 @@
       "title": "2026-12-26 — Feature cards, first version",
       "status": "complete",
       "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-discovery-parity.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Keep Help and delegated controls in agreement",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-delegated-finder.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Delegated task discovery",
-      "status": "complete",
-      "run_type": "manual",
       "self_initiated": false
     }
   ],
@@ -5766,34 +5786,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-22-live-ux-setup-speech",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "runtime bugfix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-22-speech-styles-stronger",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "runtime bugfix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-22-known-problems",
       "date": "2026-12-22",
@@ -8553,11 +8545,39 @@
       }
     },
     {
+      "session": "2026-12-28-matcher-reliability",
+      "date": "2026-12-28",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
       "session": "2026-12-28-history-fence",
       "date": "2026-12-28",
       "model": "gpt-6",
       "effort": null,
       "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-28-reconcile-2764",
+      "date": "2026-12-28",
+      "model": "opus-4.8",
+      "effort": null,
+      "task_class": "docs-only",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": false,
