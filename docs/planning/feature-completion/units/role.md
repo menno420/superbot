@@ -135,6 +135,16 @@
   inaccessible. The server list now points these moderators to the Discord hub. Verify with a
   real account after deployment. No access policy change.
 
+- #2803 guided regression on ee23f79a, worker and panel successful. Owner server list showed
+  the new Discord route. Reaction Add explained immediate posting privately. Most recent opened
+  the emoji form and reached a role picker, but the only choice was managed by Discord. No binding.
+  Live chat created an unpublished three-choice button draft limited to two. The model declined a
+  title change and a dropdown change after an hourglass retry. In another owner tab, Look replaced
+  the screen while Words was open. Submitting the older form gave a private refusal and retained
+  the original title. Done → Cancel → Discard returned to the empty list in place.
+  AI master restored off and ordinary messages on after reload. No roles created. Recheck chat
+  after the routing change. Two owner tabs do not establish delegated access.
+
 ## Rubric (server function)
 
 ### A. Functional completeness — "does its job, in every case"

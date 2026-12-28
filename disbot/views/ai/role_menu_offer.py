@@ -5,26 +5,20 @@ from __future__ import annotations
 import re
 from copy import deepcopy
 from typing import Any
-from weakref import WeakValueDictionary
 
 import discord
 
-from utils.offer_requests import _words, asks_to_change, asks_to_open
+from utils.offer_requests import (
+    ROLE_TEXT_EDIT,
+    _words,
+    asks_to_change,
+    asks_to_open,
+    role_drafts,
+)
 from utils.role_menu_draft import DraftRole, RoleMenuDraft
 from views.finder import find_for
 from views.roles import role_menu_publish as publishing
 from views.roles.role_menu_builder import RoleMenuBuilder, RoleMenuListView
-
-_TEXT_EDIT = re.compile(
-    r"(?:change|set|wijzig|verander|zet) (?:the |de )?"
-    r"(title|titel|description|beschrijving) (?:to|naar|op|in) (.+)",
-    re.I,
-)
-
-# A follow-up can only reach a live, unpublished editor in this conversation.
-_active: WeakValueDictionary[tuple[int, int, int], RoleMenuBuilder] = (
-    WeakValueDictionary()
-)
 
 
 def _destination(message: discord.Message) -> publishing.GuildMessageable | None:
@@ -73,7 +67,7 @@ def prepare(
             r"\b(remove|drop|verwijder|rename|hernoem|delete|cancel|annuleer)\b", text
         ):
             raise ValueError("Use the editor for this change.")
-        label = _TEXT_EDIT.fullmatch(_words(message.content))
+        label = ROLE_TEXT_EDIT.fullmatch(_words(message.content))
         if label:
             title = label[1].casefold() in {"title", "titel"}
             if len(label[2]) > (100 if title else 2000):
@@ -154,7 +148,7 @@ async def show(
         words,
         re.I,
     )
-    old = _active.get(key) if revising else None
+    old = role_drafts.get(key) if revising else None
     if revising and (
         not old
         or old.is_finished()
@@ -191,7 +185,7 @@ async def show(
         else old.channel
     )
     if old:
-        if _TEXT_EDIT.fullmatch(words):
+        if ROLE_TEXT_EDIT.fullmatch(words):
             channel = old.channel
         if channel is None and old.channel is not None:
             await reply.edit(
@@ -227,7 +221,7 @@ async def show(
         view=view,
         allowed_mentions=discord.AllowedMentions.none(),
     )
-    _active[key] = view
+    role_drafts[key] = view
     if old:
         old.stop()
         await reply.edit(
