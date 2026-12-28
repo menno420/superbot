@@ -1850,7 +1850,19 @@ async def _role_menus_save_handler(request: web.Request) -> web.Response:
         allowed = {int(a) for a in map(str, allow) if a.isascii() and a.isdigit()}
         draft = None if do else RoleMenuDraft.from_json(body.get("draft"))
     except DraftError as wrong:
-        return _json_response({"error": str(wrong)}, status=400)
+        # Only fixed guidance crosses the control API boundary.
+        reason = "reload the page and try again"
+        for fragment, guidance in (
+            ("too long", "That text is too long. Shorten it and try again."),
+            ("a name", "Give the new role a name."),
+            ("not an emoji", "That is not an emoji. Choose one emoji per role."),
+            ("colour", "Choose a valid role colour."),
+            ("at most", "A menu holds 25 roles at most."),
+        ):
+            if fragment in str(wrong):
+                reason = guidance
+                break
+        return _json_response({"error": reason}, status=400)
     except _ControlError as err:
         return _json_response({"error": err.message}, status=err.status)
     bot = request.app["bot"]
