@@ -1,0 +1,1 @@
+- `claude/filters-check-forwards` · **BUG-0045: the filters check forwarded messages** — blocked words, word lists, invites, caps and !cleanuphistory · `disbot/utils/message_text.py` `disbot/cogs/cleanup/word_filter.py` `disbot/cogs/cleanup_cog.py` `disbot/cogs/automod/listener.py` `disbot/services/automod_service.py` `disbot/services/history_cleanup.py` · 2026-12-28 · draft PR
