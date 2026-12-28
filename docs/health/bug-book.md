@@ -61,6 +61,8 @@
 - **Checked:** no new hit in 25,851 lines of this repository's docs with 25 common words. An earlier version read "a 5 s" as a swear word.
 - **Stays-fixed guard:** `test_a_spaced_out_word_behind_other_text` and `test_single_letters_in_ordinary_text_are_not_a_word`
   in `tests/unit/utils/test_word_matcher.py`, and the history case in `test_history_cleanup.py`.
+- **Live:** 2026-12-28 on the test server, by the word lists session: `such a b l o r p` was removed; `wait for a 5 s window` and
+  `s k i l l` stayed with "ass" and "kill" blocked. `!cleanuphistory` found the old spaced message.
 - **Status:** FIXED (root) 2026-12-28
 
 ## BUG-0041 — Automod and Cleanup lose normalized wildcard stems — FIXED (root)
@@ -72,6 +74,7 @@
   `a*` reads entries the same way, otherwise `a\uff0a` would now block every word that starts with an a. One that was saved before matches nothing. Non-strict matching is unchanged.
 - **Stays-fixed guard:** `test_a_disguised_star_is_a_star` and its neighbour in `tests/unit/utils/test_word_matcher.py`,
   `test_prohibited_mode_reads_a_disguised_star_as_a_star` (history), `test_a_word_that_matches_everything_is_refused`.
+- **Live:** 2026-12-28 on the test server, by the word lists session: `blorp＊` removed `blorping all day`, and `a＊` was refused.
 - **Status:** FIXED (root) 2026-12-28
 
 ## BUG-0040 — Swearjar fails on invisible-only messages — FIXED (root)
@@ -82,6 +85,7 @@
   error, so nobody was charged and later stages still ran.
 - **Stays-fixed guard:** `test_only_invisible_characters_is_zero` (matcher) and
   `test_a_message_of_invisible_characters_costs_nothing` (service and enabled stage). See the [comparison](../audits/platform-2026-12-28.md#one-message-one-moderation-decision).
+- **Live:** 2026-12-28 on the test server, by the word lists session: a message of only U+3164 was not counted; a normal one was.
 - **Status:** FIXED (root) 2026-12-28
 
 ## BUG-0039 — "Apply all recommended" could never finish: its own log channel was in the way — FIXED (root)
