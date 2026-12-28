@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T01:51:31Z",
+    "generated_at": "2026-12-28T13:18:36Z",
     "build": {
-      "commit": "a7ce9407",
-      "subject": "Refresh generated feeds after merge",
-      "committed_at": "2026-12-28T01:51:31Z"
+      "commit": "4e434aef7",
+      "subject": "Merge pull request #2766 from menno420/claude/one-punishment",
+      "committed_at": "2026-12-28T13:18:36Z"
     },
     "schema_version": 1
   },
@@ -13,6 +13,14 @@
       "file": "2026-12-28-word-lists.md",
       "date": "2026-12-28",
       "title": "2026-12-28 — Named word lists",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-28-vision-28.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 — Vision and image requests",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -50,6 +58,22 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-28-ready-made-lists.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 — Ready-made word lists",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-28-one-punishment.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 — One message is punished once",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": true
+    },
+    {
       "file": "2026-12-28-matcher-reliability.md",
       "date": "2026-12-28",
       "title": "2026-12-28 — Word matcher: three bugs, and a look at the message flow",
@@ -63,6 +87,14 @@
       "title": "2026-12-28 — Dashboard History and competing saves",
       "status": "complete",
       "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-28-haiku-baseline.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 - Everyday Haiku compatibility",
+      "status": "complete",
+      "run_type": "manual",
       "self_initiated": false
     },
     {
@@ -456,38 +488,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-my-superbot.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — My SuperBot is about you",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-help-details.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Restricted Help details",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-guides.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Guides and handy commands",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-fishing-destinations.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Verified fishing destinations",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
     }
   ],
   "ideas": {
@@ -502,20 +502,15 @@
     "total": 45,
     "by_status": {
       "expected": 1,
-      "fixed": 39,
-      "open": 3,
+      "fixed": 40,
+      "open": 2,
       "partially fixed": 2
     },
-    "open_count": 5,
+    "open_count": 4,
     "open": [
       {
         "id": "BUG-0045",
         "title": "A forwarded message passes the word and invite filters",
-        "status": "open"
-      },
-      {
-        "id": "BUG-0044",
-        "title": "One message can be punished twice when it is edited while it is removed",
         "status": "open"
       },
       {
@@ -536,6 +531,12 @@
     ]
   },
   "bot_changelog": [
+    {
+      "date": "2026-12-28",
+      "kind": "feature",
+      "summary": "You no longer have to type every word yourself. Pick a ready-made list: swearing in English, Dutch or German, slurs, sexual words, or gift scams. You see all words first and can change them. The list is then your own, and stays off until you switch it on. You find them on the filters page under \"Your own lists\" and in !automod under \"New word list\".",
+      "title": "Start with a ready-made list of blocked words"
+    },
     {
       "date": "2026-12-28",
       "kind": "feature",
@@ -1054,62 +1055,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-22-ai-sees-pictures",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "feature build",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-22-who-said-what",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-22-earlier-pictures",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-22-stop-import-growth",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-22-dashboard-finish",
       "date": "2026-12-22",
@@ -3841,6 +3786,20 @@
       }
     },
     {
+      "session": "2026-12-28-one-punishment",
+      "date": "2026-12-28",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
       "session": "2026-12-28-reconcile-2764",
       "date": "2026-12-28",
       "model": "opus-4.8",
@@ -3849,6 +3808,48 @@
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-28-vision-28",
+      "date": "2026-12-28",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-28-haiku-baseline",
+      "date": "2026-12-28",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-28-ready-made-lists",
+      "date": "2026-12-28",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
         "checker_findings": null,
         "merged_pr": null,
         "reverted_within_window": null

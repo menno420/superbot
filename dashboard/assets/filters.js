@@ -247,19 +247,27 @@ if (typeof document !== "undefined") (() => {
     const own = lists();
     const name = keeps(h("input", { type: "text", maxlength: "40", required: true, class: `${field} w-full`, placeholder: "Name, such as Swearing or Spoilers", "aria-label": "Name of the new list" }));
     const words = wordsField("Words of the new list", 4);
-    const make = h("form", { class: "space-y-2 py-3", onsubmit: (e) => {
-      e.preventDefault();
+    const create = (made, typed) => {
       const id = `list:${Date.now()}`;
-      const made = name.value.trim();
-      saveList(null, { values: JSON.stringify({ name: made }), add: words.value }, () => data.filters.push({
+      saveList(null, { values: JSON.stringify({ name: made }), add: typed }, () => data.filters.push({
         key: id, feature: "word_list", setting: `${id}_enabled`, emoji: "📃", name: made, about: "Messages with one of its words.", on: false, action: "remove",
         action_setting: `${id}_action`, within: null, numbers: {}, place_settings: [`${id}_action`], text: "", text_setting: `${id}_text`, our_text: filter("words").our_text,
-        words: wordsIn(words.value).sort(), letters: wordsIn(words.value).some((w) => w.replace(/\*/g, "").length < 2) }));
-    } },
+        words: wordsIn(typed).sort(), letters: wordsIn(typed).some((w) => w.replace(/\*/g, "").length < 2) }));
+    };
+    const make = h("form", { class: "space-y-2 py-3", onsubmit: (e) => { e.preventDefault(); create(name.value.trim(), words.value); } },
       h("p", { class: "text-sm font-medium" }, own.length ? "Another list" : "Make a list"),
       name, words, h("button", { type: "submit", class: quiet }, "Make the list"),
       h("p", { class: "text-xs text-slate-400" }, "A new list is off, and only removes: no warnings. A single letter catches every message with that letter, so such a list works only in channels you choose."));
-    return [heading("Your own lists"), box(...own.map(drawOneList), own.length < 10 ? make : h("p", { class: "py-3 text-sm text-slate-300" }, "This server has 10 lists, and that is the most."))];
+    const room = own.length < 10;
+    const taken = own.map((f) => f.name.toLowerCase());
+    const ready = room ? (data.ready || []).filter((one) => !taken.includes(one.name.toLowerCase())) : [];
+    const start = ready.length > 0 && more("ready", `Start with a ready-made list (${ready.length})`,
+      h("p", { class: "text-xs text-slate-400" }, "Look through the words first. The list you add is yours: it starts off, and you can change it."),
+      ...ready.map((one) => row(
+        text(one.name, one.about),
+        side(h("button", { type: "button", class: quiet, "aria-label": `Add the list ${one.name}`, onclick: () => create(one.name, one.words.join("\n")) }, "Add")),
+        more(`ready-${one.key}`, `See the ${counted(one.words.length)}`, h("p", { class: "break-words text-sm text-slate-300" }, one.words.join(", "))))));
+    return [heading("Your own lists"), box(...own.map(drawOneList), start, room ? make : h("p", { class: "py-3 text-sm text-slate-300" }, "This server has 10 lists, and that is the most."))];
   };
 
   const untold = (list) => !data.staff_log && list.some((f) => f.on && f.action === "staff");

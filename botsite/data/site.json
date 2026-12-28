@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T01:51:31Z",
+    "generated_at": "2026-12-28T13:18:36Z",
     "build": {
-      "commit": "a7ce9407",
-      "subject": "Refresh generated feeds after merge",
-      "committed_at": "2026-12-28T01:51:31Z"
+      "commit": "4e434aef7",
+      "subject": "Merge pull request #2766 from menno420/claude/one-punishment",
+      "committed_at": "2026-12-28T13:18:36Z"
     }
   },
   "counts": {
@@ -17380,6 +17380,22 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-28",
+      "title": "Start with a ready-made list of blocked words",
+      "kind": "feature",
+      "audience": "staff",
+      "where": [
+        "bot",
+        "website"
+      ],
+      "features": [
+        "automod",
+        "cleanup"
+      ],
+      "summary": "You no longer have to type every word yourself. Pick a ready-made list: swearing in English, Dutch or German, slurs, sexual words, or gift scams. You see all words first and can change them. The list is then your own, and stays off until you switch it on. You find them on the filters page under \"Your own lists\" and in !automod under \"New word list\".",
+      "points": []
+    },
     {
       "date": "2026-12-28",
       "title": "Make your own lists of blocked words",
