@@ -292,3 +292,28 @@ async def test_prohibited_mode_reads_disguised_words_when_the_filter_does(strict
         channel, limit=10, mode="prohibited", prohibited_words=["badword"], strict=strict
     )
     assert [m.id for m in plan.matched] == found
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("entry", ["bad*", "bad\uff0a", "bad*\u200b"])
+async def test_prohibited_mode_reads_a_disguised_star_as_a_star(entry):
+    """BUG-0041: the sweep finds what the live strict filter finds."""
+    channel = _make_channel(
+        [_content_msg(1, content="that went badly"), _content_msg(2, content="abad")]
+    )
+    plan = await build_history_cleanup_plan(
+        channel, limit=10, mode="prohibited", prohibited_words=[entry], strict=True
+    )
+    assert [m.id for m in plan.matched] == [1]
+
+
+@pytest.mark.asyncio
+async def test_prohibited_mode_reads_a_spaced_out_word_behind_other_text():
+    """BUG-0042: the sweep finds what the live strict filter finds."""
+    channel = _make_channel(
+        [_content_msg(1, content="such a b a d"), _content_msg(2, content="a 5 s wait")]
+    )
+    plan = await build_history_cleanup_plan(
+        channel, limit=10, mode="prohibited", prohibited_words=["bad", "ass"], strict=True
+    )
+    assert [m.id for m in plan.matched] == [1]
