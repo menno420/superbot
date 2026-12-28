@@ -32,7 +32,9 @@ def test_task_contract_keeps_verify_or_disclaim_for_recall():
 def test_task_contract_does_not_overclaim_attachment_access():
     """It must not claim it can read arbitrary uploads / full history."""
     tc = instr._TASK_CONTRACT
-    assert "cannot read uploaded attachments" in tc
+    assert "cannot read uploaded attachments" not in tc
+    assert "images supplied with THIS request" in tc
+    assert "cannot open arbitrary files" in tc
 
 
 def test_task_contract_treats_user_standing_span_as_authoritative():

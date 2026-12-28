@@ -61,6 +61,11 @@ Through #2751 on main. [Platform review](audits/platform-2026-12-28.md) covers v
 #2750 shared word matching and reposts, #2751 Pig Latin. [Known matcher regressions](health/bug-book.md)
 remain. Deployment and guild activation were not checked in this review.
 
+28 December, #2767. [Image analysis and redraws](operations/ai-image-generation.md#chat-vision-and-redraws)
+use scoped Discord references, explicit avatar consent and the existing Quick and Quality paths.
+Verify the deployed worker and [acceptance evidence](https://github.com/menno420/superbot/pull/2767)
+before assuming availability. Preserve the vision gates when integrating the held AI candidate.
+
 27 December: setup consent and recovery, role renewal, fishing guidance, channel
 filter rules, staff logs, private and public game panel navigation and administrator History with undo.
 The [AI operator guide](operations/ai-operator-handoff.md) distinguishes experiments

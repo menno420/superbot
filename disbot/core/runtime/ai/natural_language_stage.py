@@ -29,7 +29,7 @@ import re
 import time
 import uuid
 from contextlib import AbstractAsyncContextManager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any
 
 import discord
@@ -49,6 +49,7 @@ from services import (
     ai_reply_context,
     ai_review_log_service,
     ai_task_router,
+    ai_visual_context,
     bot_guide,
 )
 from services.ai_natural_language_policy import MessageContext
@@ -556,9 +557,28 @@ class AINaturalLanguageStage:
         # still remembered so a later 👎 / correction on a preset reply is logged.
         from services import ai_preset_service
 
-        has_picture = ai_pictures.any_in(message)
-        preset_answer = (
-            None if has_picture else await ai_preset_service.lookup(guild_id, user_text)
+        correlation_id = uuid.uuid4().hex
+        try:
+            visual = await ai_visual_context.prepare(
+                message,
+                user_text,
+                allowed=decision.sees_images,
+                bot_id=bot_user_id,
+                addressed=is_mention,
+                correlation_id=correlation_id,
+            )
+        except Exception:  # noqa: BLE001 - never include Discord URLs or request text
+            logger.warning(
+                "ai_pictures: request=%s stage=resolve reason=internal", correlation_id
+            )
+            visual = ai_visual_context.VisualTurn(
+                answer="I couldn’t check that picture. Please upload it again."
+            )
+        pictures = visual.pictures
+        preset_answer = visual.answer or (
+            None
+            if pictures.note or pictures.images
+            else await ai_preset_service.lookup(guild_id, user_text)
         )
         if preset_answer:
             preset_sent = None
@@ -605,7 +625,12 @@ class AINaturalLanguageStage:
                     channel_id,
                     user_id,
                     preset_answer,
+                    avatar_grant=visual.grant,
                 )
+                if visual.answer:
+                    ai_permission_service.mark_reply_sent(guild_id, user_id)
+                    if decision.used_fresh_allowance:
+                        ai_permission_service.consume_fresh_allowance(guild_id, user_id)
                 ai_review_log_service.remember_answer(
                     preset_sent.id,
                     guild_id=guild_id,
@@ -805,7 +830,6 @@ class AINaturalLanguageStage:
                 bot_knowledge_blocks=bot_knowledge_blocks,
                 replied_to=reply_target,
             )
-            correlation_id = uuid.uuid4().hex
             built = ai_context_service.build(
                 task=routed.task,
                 guild_id=guild_id,
@@ -825,11 +849,13 @@ class AINaturalLanguageStage:
             # Show "Bot is typing…" while the provider call runs so a
             # multi-second reply does not look like a dropped message.
             async with _maybe_typing(message.channel):
-                pictures = await ai_pictures.look(
-                    message,
-                    allowed=decision.sees_images,
-                    guild_id=guild_id,
-                    user_id=user_id,
+                pictures = replace(
+                    pictures,
+                    note=(
+                        ai_visual_context.status(pictures, decision.sees_images)
+                        + " "
+                        + pictures.note
+                    ).strip(),
                 )
                 response = await _invoke_gateway(
                     stack,
@@ -844,9 +870,23 @@ class AINaturalLanguageStage:
                 if (
                     pictures.images
                     and response.degraded
-                    and not (response.fallback_reason or "").startswith("timeout")
+                    and not tool_events
+                    and response.fallback_reason
+                    in (
+                        "vision:provider_rejected",
+                        "vision:provider_incompatible",
+                    )
                 ):
-                    pictures = ai_pictures.unseen()
+                    pictures = replace(
+                        ai_pictures.unseen(
+                            "the AI service did not accept this image request"
+                        ),
+                        outcomes=(
+                            ai_pictures.PictureOutcome(
+                                1, "provider", "rejected", "provider"
+                            ),
+                        ),
+                    )
                     response = await _invoke_gateway(
                         stack,
                         built,
@@ -911,6 +951,21 @@ class AINaturalLanguageStage:
             if response.degraded:
                 audit_decision = "degraded"
                 audit_reason = PolicyDenialReason.PROVIDER_UNAVAILABLE
+                if (
+                    is_mention
+                    and visual.pictures.images
+                    and response.fallback_reason != "guild_ai_off"
+                ):
+                    with contextlib.suppress(discord.HTTPException):
+                        await message.channel.send(
+                            ai_visual_context.provider_notice(
+                                user_text, response.fallback_reason
+                            ),
+                            reference=message.to_reference(fail_if_not_exists=False),
+                            allowed_mentions=discord.AllowedMentions.none(),
+                        )
+                        ai_permission_service.mark_reply_sent(guild_id, user_id)
+                        sent_refusal = True
             elif routed.task is AITask.BTD6_ANSWER:
                 # Healthy but empty on an in-domain BTD6 question: serve the
                 # deterministic roster for a list request, else the refusal.
@@ -1219,6 +1274,8 @@ class AINaturalLanguageStage:
             _truthful_reply_text(reply_text, tool_events),
             raw_text,
         )
+        if wanted_picture and pictures.images:
+            reply_text = ai_visual_context.drawing_notice(user_text)
         ticket_offer_posted = TOOL_EVENT_TICKET_OFFER in tool_events
         offer = None if wanted_picture or ticket_offer_posted else _offer(tool_events)
 
@@ -1322,6 +1379,14 @@ class AINaturalLanguageStage:
             user_id=user_id,
             role="assistant",
             text=reply_text,
+            visual=(
+                replace(visual.reference, answer_id=sent_message.id)
+                if sent_message
+                and visual.reference
+                and pictures.images
+                and not response.degraded
+                else None
+            ),
         )
 
         await ai_decision_audit_service.record(
@@ -2071,6 +2136,32 @@ async def _invoke_gateway(
                 ledger,
             )
         asked = getattr(stack, "user_message", "") or ""
+        # No tool may convert an unreadable reference, a quoted line or text in
+        # a screenshot into a paid drawing. Restrict both declaration and dispatch.
+        # The instruction stack surrounds the question with containment markers.
+        # Parse only the current Discord message, never OCR or the wrapped history.
+        raw = getattr(message, "content", None)
+        visual_ask = (
+            _strip_bot_mention(
+                raw,
+                bot_user_id=getattr(
+                    getattr(getattr(_ctx, "bot", None), "user", None), "id", None
+                ),
+            )
+            if isinstance(raw, str)
+            else asked
+        )
+        redraw = bool(pictures.images and picture_requests.requests_redraw(visual_ask))
+        if (
+            pictures.failures
+            or picture_requests.picture_blocked(visual_ask)
+            or (not pictures.images and ai_pictures.file_in(message))
+            or (pictures.images and not redraw)
+        ):
+            specs = tuple(s for s in specs if s.name != "make_picture")
+            handlers = {n: h for n, h in handlers.items() if n != "make_picture"}
+            if tool_choice.tool_name == "make_picture":
+                tool_choice = AIToolChoice()
         if not offer_requests.asks_to_change(asked):
             # Only the asker's own words can start a proposal, never a quoted text.
             specs = tuple(s for s in specs if s.name != "propose_setting")
@@ -2091,8 +2182,9 @@ async def _invoke_gateway(
         elif (
             tool_choice.mode is ToolRequirementMode.AUTO
             and any(s.name == "make_picture" for s in specs)
-            and picture_requests.asks_for_picture(
-                getattr(stack, "user_message", "") or "",
+            and (
+                redraw
+                or (not pictures.images and picture_requests.asks_for_picture(asked))
             )
         ):
             # A small model likes to say it can't draw; a plain request is one.
@@ -2161,6 +2253,12 @@ async def _invoke_gateway(
         system_prompt = f"{system_prompt}\n\n{workflow_block}"
     if grounding_constraint:
         system_prompt = f"{system_prompt}\n\n{grounding_constraint}"
+    if pictures.images and any(s.name == "make_picture" for s in specs):
+        system_prompt += (
+            "\n\nFor a requested redraw, use make_picture with a self-contained English "
+            "visual description. Only text reaches the generator. Preserve visible details "
+            "and the requested changes without promising an exact edit."
+        )
     if pictures.note:
         system_prompt = f"{system_prompt}\n\n{pictures.note}"
 

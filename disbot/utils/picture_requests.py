@@ -23,6 +23,60 @@ _ABOUT = re.compile(
 )
 
 
+_WITHDRAWN = re.compile(
+    r"\b(?:cancel(?: that| it)?|never mind|nevermind|laat maar|annuleer|"
+    r"toch niet|do not (?:draw|generate|make|create)|don['’]?t (?:draw|generate|make|create)|"
+    r"maak geen|teken geen)\b",
+    re.IGNORECASE,
+)
+_MOTION = re.compile(
+    r"\b(?:into|to|naar|tot|generate|create|make|maak|genereer)\s+"
+    r"(?:(?:a|an|een)\s+)?(?:(?:five|vijf|\d+)[ -](?:seconds?|seconden|s)\s+)?"
+    r"(?:video|gif|animation|filmpje|animatie)\b"
+    r"(?![ -](?:game|thumbnail|cover|poster|still|camera|icon)\b)",
+    re.IGNORECASE,
+)
+
+
+def picture_blocked(text: str) -> bool:
+    """Avoid a paid still when the request was withdrawn or asks for motion."""
+    return bool(_WITHDRAWN.search(text) or _MOTION.search(text))
+
+
 def asks_for_picture(text: str) -> bool:
     """True for "make a picture of a cat", False for "how do I make a picture of it"."""
-    return bool(_ASKS.search(text)) and not _ABOUT.search(text)
+    return (
+        bool(_ASKS.search(text))
+        and not _ABOUT.search(text)
+        and not picture_blocked(text)
+    )
+
+
+# Only an explicit instruction in the current member's words can turn a visual
+# reference into a paid generation. Never infer this from OCR or quoted history.
+_REDRAW = re.compile(
+    r"^(?:(?:please|can you|could you|would you|kun je|kan je|wil je|graag)\s+)*"
+    r"(?:(?:re)?draw|paint|illustrate|sketch|teken|schilder)\s+(?:me\s+)?"
+    r"(?:(?:this|that|it|my|the|these|a|an|dit|dat|deze|mijn|het|die|een)\b|<@!?\d+>)"
+    r"|^(?:(?:please|can you|could you|kun je|kan je)\s+)*"
+    r"(?:make|turn|change|create|generate|maak|verander|gebruik|use)\s+(?:me\s+)?"
+    r"(?:something similar|a (?:variation|drawing|picture|copy|version)|an (?:image|illustration)|"
+    r"(?:it|this|that|my (?:avatar|pfp|profile pic(?:ture)?)|the (?:background|character)|"
+    r"dit|de achtergrond|hem|het|mijn (?:avatar|profielfoto))\s+(?:into|look|in|more|realistic|blue|red|green|"
+    r"realistisch|blauw|rood|groen|als|from)|the character from|een (?:variant|tekening))\b",
+    re.IGNORECASE,
+)
+
+
+def requests_redraw(text: str) -> bool:
+    """An explicit variation, meaningful only with actual reference pixels."""
+    return (
+        bool(_REDRAW.match(text.strip()))
+        and not _ABOUT.search(text)
+        and not picture_blocked(text)
+        and not re.search(
+            r"\b(?:conclusion|attention|line|card|don’t|stop|without|zonder|if|unless|explain|als je|can i)\b|[‘“\"]",
+            text,
+            re.I,
+        )
+    )

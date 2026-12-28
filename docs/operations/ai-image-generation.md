@@ -235,3 +235,74 @@ gets a picture, a warrior covered in blood does not.
 **Not seen, tests only:** a member reaching 10 in a day, the daily and monthly ceilings,
 and a changed budget variable. A server reached its share for adventures on 2026-12-25; no budget number was changed. Also not seen: the other 19
 scenes, a picture for a member who is not the owner, and an adventure fight through the new check.
+
+## Chat vision and redraws
+
+An administrator chooses whether the server can send images to the configured AI
+provider. The Pictures setting defaults off. Chat policy, ticket exclusions and
+cooldowns apply before image acquisition. This setting is separate from making
+pictures and from automatic image moderation. No additional key is needed.
+
+- Mention SuperBot with an upload or reply to it with a picture. An image without
+  words needs a direct bot mention, including a Discord reply that mentions it.
+  A new upload takes precedence over a referenced picture. To restore a missing
+  picture, reply to the original upload or attach it again.
+- PNG, JPEG, GIF and WebP travel as JPEG stills. Transparent areas become white.
+  Discord image and GIF picker previews need a Discord-hosted asset. A delayed
+  preview gets one refresh. A picker video typically provides one still.
+  An animation yields up to four frames from the first 256 frames or 300 million
+  animation pixels. The longest side is 1024 for stills and 512 for frames.
+  Crop tightly for tiny text. Arbitrary websites, redirects and video files
+  are outside this reader.
+- Up to three sources per request, 8 MiB each and 40 million pixels per image.
+  Discord's alternate asset URL can rescue a failed download within one eight-second
+  budget. Each successfully decoded source counts once against both daily allowances
+  (10 per member and 50 per server, UTC, process-local and reset by restart).
+  Failures before decoding return their slots. A model rejection still counts.
+  Provider token usage includes frames and tool hops, which can differ from quota counts.
+- For five minutes the assistant's answer can point back to the asker's own
+  upload. Reply to that answer with a visual question such as “What colour is
+  the hoop?” or ask “Make it realistic” about the latest subject. Explicit replies
+  can select an older answer. Editing or removing the original, losing history or
+  channel access, eviction, clearing the chat or restarting invalidates recovery.
+  The bot fetches the source again and each new look costs an allowance. An explicit
+  reply to a visible original upload can still address that upload directly.
+  Conversation memory stores the IDs and expiry with the usual text. It never
+  stores the pixels. Existing answer and review policies still apply to descriptions.
+- Ask “Describe my avatar” or “Beschrijf mijn profielfoto”. The server display
+  avatar wins unless you explicitly request your global one. To let another member
+  use yours once, mention SuperBot and write **Allow @requester to send my avatar
+  to AI once**, with their actual mention. They can then mention SuperBot and
+  ask “Compare my avatar and @owner's avatar” in the same channel. Each other
+  owner must opt in separately. The permission expires after five minutes, is
+  consumed on use even if downloading fails and can be cancelled by deleting
+  the permission message before use. Answers are visible in that channel.
+  The bot never chooses another person by a guessed name or stores an avatar for reuse.
+- “Draw this” with an upload uses the vision model to describe it in English to
+  the existing make_picture tool. Both Quick and Quality receive text only.
+  Composition, lettering and likeness can change. Existing prompt, person and
+  output screening, posting access and generation budgets still apply. A failed
+  or partial reference blocks generation. No generator receives the source file.
+
+### Diagnosing a missing image
+
+Match the worker revision and UTC time. Search for `ai_pictures:` and group by
+request. Read the source, stage, attempt and final reason, HTTP status, dimensions,
+bytes, frames and elapsed time. Check the discovered/opened summary against
+`ai tokens` provider, model and images per hop. Usage records and the channel reply
+provide separate evidence. A zero count after rejection can be the text fallback.
+
+| Observation | Recovery |
+|---|---|
+| disabled, member_limit, server_limit, request_limit | Check the admin switch or wait for reset. Select fewer sources. |
+| timeout, cdn_rejected, unavailable, preview_missing | Re-upload the file directly. Check whether the alternate download ran. |
+| unsupported, invalid, decode, dimensions, too_large | Export a smaller PNG or JPEG and try it directly. |
+| internal | Check the revision and stage against synthetic fixtures. Keep member files, signed URLs and exception bodies out of tickets. |
+| vision:provider_incompatible or vision:provider_rejected | Inspect the route. One text-only retry is possible before any tool action. A rejected request alone does not establish a damaged image. |
+| vision:policy_unavailable, vision:disabled, vision:provider_unavailable, vision:provider_error or timeout | Check permission, service health and funding. No additional chat-level text retry. |
+
+Run the [vision probes](../../tests/evals/README.md) offline first. A live evaluation
+uses provider credit and is separate from the default comparison. For acceptance use
+an isolated server and synthetic fixtures with neutral filenames. Match the answer
+to the actual features and provider counts. Recheck a deleted source, a different
+member and a refused redraw before expanding access.

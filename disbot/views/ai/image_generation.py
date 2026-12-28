@@ -231,7 +231,7 @@ async def deliver_requested(
             message.channel.id,
             user_id=message.author.id,
             role="assistant",
-            text=f'No picture was posted for "{prompt[:100]}": {text}',
+            text=f"No picture was posted. {text}",
         )
         with contextlib.suppress(discord.HTTPException):
             if reply is not None:

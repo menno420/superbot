@@ -43,8 +43,34 @@ _PICTURES_TODAY: dict[tuple[int, int], int] = defaultdict(int)
 _pictures_day = ""
 
 
+@dataclass
+class PictureReservation:
+    """Reserve before async downloads. Only decoded sources count, once per day."""
+
+    guild_id: int
+    user_id: int
+    day: str
+    granted: int
+    reason: str
+    _settled: bool = False
+
+    def settle(self, seen: int) -> None:
+        if self._settled or self.day != _pictures_day:
+            return
+        self._settled = True
+        refund = self.granted - min(self.granted, max(0, seen))
+        for key in ((self.guild_id, self.user_id), (self.guild_id, 0)):
+            if key in _PICTURES_TODAY:
+                _PICTURES_TODAY[key] = max(0, _PICTURES_TODAY[key] - refund)
+
+
 def take_pictures(guild_id: int, user_id: int, wanted: int) -> int:
-    """How many of ``wanted`` pictures may still be looked at today; counts them."""
+    """Immediately count all accepted pictures for callers with no download step."""
+    return reserve_pictures(guild_id, user_id, wanted).granted
+
+
+def reserve_pictures(guild_id: int, user_id: int, wanted: int) -> PictureReservation:
+    """Hold both allowances synchronously so concurrent downloads cannot overspend."""
     global _pictures_day
     today = time.strftime("%Y-%m-%d", time.gmtime())
     if today != _pictures_day:
@@ -61,7 +87,14 @@ def take_pictures(guild_id: int, user_id: int, wanted: int) -> int:
     )
     _PICTURES_TODAY[member] += granted
     _PICTURES_TODAY[server] += granted
-    return granted
+    reason = ""
+    if granted < wanted:
+        reason = (
+            "member_limit"
+            if _PICTURES_TODAY[member] >= PICTURES_PER_MEMBER
+            else "server_limit"
+        )
+    return PictureReservation(guild_id, user_id, today, granted, reason)
 
 
 async def snapshot(guild_id: int, user_id: int) -> UserPermissionSnapshot:
@@ -160,5 +193,6 @@ __all__ = [
     "is_on_cooldown",
     "mark_reply_sent",
     "snapshot",
+    "reserve_pictures",
     "take_pictures",
 ]
