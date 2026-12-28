@@ -166,7 +166,9 @@ class _ResultButton(discord.ui.Button):  # type: ignore[type-arg]
             return
         try:
             if self.entry.panel_permission:
-                embed, panel = await open_task_action(interaction, self.entry)
+                embed, panel = await open_task_action(
+                    interaction, self.entry, results=view
+                )
             else:
                 embed, panel = await open_destination(
                     interaction, self.entry.destination
@@ -175,11 +177,18 @@ class _ResultButton(discord.ui.Button):  # type: ignore[type-arg]
             await safe_followup(interaction, str(exc), ephemeral=True)
             return
 
-        if view.channel_role_menu:
-            # The role list already has a Back button to the role hub.
-            await safe_edit(
-                interaction, embed=embed, view=panel, attachments=[], replace_panel=True
-            )
+        if self.entry.action == "role_menu":
+            # The list owns Back to results, including after a redraw.
+            if view.channel_role_menu:
+                await safe_edit(
+                    interaction,
+                    embed=embed,
+                    view=panel,
+                    attachments=[],
+                    replace_panel=True,
+                )
+            else:
+                await private_response(interaction, embed, panel)
             return
 
         attach_back_button(
@@ -213,6 +222,7 @@ class FindResultsView(BaseView):
     ) -> None:
         super().__init__(author)
         self.query = query
+        self.results = results
         self.channel_role_menu = (
             prefix_search
             and len(results) == 1
@@ -225,6 +235,18 @@ class FindResultsView(BaseView):
                 _ResultButton(entry, first=position == 0, row=position // 2),
             )
         self.add_item(FindButton(custom_id="finder:again", row=3, label="Search again"))
+
+    def build_embed(self) -> discord.Embed:
+        if not self.channel_role_menu:
+            return build_results_embed(self.query, self.results)
+        # Do not echo a query on the public prefix route.
+        return discord.Embed(
+            title="Let members pick their own roles",
+            description=(
+                "Open role menus here to preview buttons or a dropdown. "
+                "Everyone here can see the menus and drafts. Only you can edit them."
+            ),
+        )
 
 
 class FindModal(discord.ui.Modal, title="Find something"):  # type: ignore[call-arg]

@@ -666,6 +666,11 @@ async def test_prefix_menu_opens_in_place_after_recheck(role_search, monkeypatch
         panel = edit.await_args.kwargs["view"]
         assert type(panel).__name__ == "RoleMenuListView"
         assert len([b for b in panel.children if "Back" in str(b.label)]) == 1
+        assert panel.parent is view
+        assert _button(panel, "↩ Back to results")
+        assert view.build_embed().to_dict() == sent["embed"].to_dict()
+        await panel.build_embed()
+        assert _button(panel, "↩ Back to results")
         with patch("services.help_projection.advertises_action", return_value=False):
             await button.callback(i)
         edit.assert_awaited_once()
