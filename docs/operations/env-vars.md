@@ -31,7 +31,7 @@ only — never a value**; the values live in Railway service variables
 |---|---|---|
 | `AI_DEFAULT_PROVIDER` | config, core | `disbot/config.py:241` *(default)*<br>`disbot/core/runtime/ai/feature_flags.py:72` *(default)* |
 | `AI_ENABLED` | config | `disbot/config.py:240` *(default)* |
-| `AI_FALLBACK_PROVIDER` | core | `disbot/core/runtime/ai/routing.py:140` *(default)* |
+| `AI_FALLBACK_PROVIDER` | core | `disbot/core/runtime/ai/routing.py:146` *(default)* |
 | `AI_IMAGE_ADVENTURE_DAILY_NEURONS` | core | `disbot/core/runtime/ai/image_budget.py:94` *(default)* |
 | `AI_IMAGE_DAILY_NEURONS` | core | `disbot/core/runtime/ai/image_budget.py:80` *(default)* |
 | `AI_IMAGE_GENERATION_TEST_GUILD_ID` | core | `disbot/core/runtime/ai/image_gateway.py:85` *(default)* |
@@ -39,7 +39,7 @@ only — never a value**; the values live in Railway service variables
 | `AI_IMAGE_MEMBER_DAILY_IMAGES` | core | `disbot/core/runtime/ai/image_budget.py:108` *(default)* |
 | `AI_IMAGE_MONTHLY_NEURONS` | core | `disbot/core/runtime/ai/image_budget.py:101` *(default)* |
 | `AI_IMAGE_SERVER_SHARE_PERCENT` | core | `disbot/core/runtime/ai/image_budget.py:115` *(default)* |
-| `ANTHROPIC_API_KEY` | config, core | `disbot/config.py:224` *(default)*<br>`disbot/core/runtime/ai/providers/anthropic_provider.py:98` *(default)* |
+| `ANTHROPIC_API_KEY` | config, core | `disbot/config.py:224` *(default)*<br>`disbot/core/runtime/ai/providers/anthropic_provider.py:99` *(default)* |
 | `AUTOMATION_SCHEDULER_ENABLED` | services | `disbot/services/automation_scheduler.py:569` *(default)* |
 | `AUTO_SYNC_COMMANDS` | config | `disbot/config.py:287` *(default)* |
 | `BOT_OWNER_USER_ID` | config | `disbot/config.py:40` *(default)* |
