@@ -30,6 +30,7 @@
     <h2 id="place-name" tabindex="-1" class="text-2xl font-semibold"></h2>
     <div class="said-line flex min-h-6 flex-wrap items-center gap-3">
       <p id="said" role="status" class="text-sm"></p>
+      {% if not demo %}<a href="/admin/{{ guild.id }}/history?topic=filters" class="py-1 text-sm font-medium text-sky-300 underline">Review and undo in History</a>{% endif %}
       <button type="button" id="undo" class="py-1 text-sm font-medium text-sky-300 underline" hidden>Undo</button>
     </div>
     <div id="body"></div>

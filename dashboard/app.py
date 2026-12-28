@@ -1361,8 +1361,11 @@ async def post_filters(request: Request, guild_id: str):
             payload["add"] = form.get("add", "")
     status, body = await control_client.post(path, payload)
     ok = status == 200 and bool(body.get("ok"))
+    refreshed = await _fetch_filters(int(guild_id), user_id)
     if ok:
-        message = str(body.get("warning") or "") or "Saved. It works right away."
+        message = str(body.get("warning") or "") or "Saved."
+        if refreshed is None:
+            message += " The latest filters could not be loaded. Reload before editing again."
     elif status >= 500:
         message = "Save not confirmed. Reload and check before retrying."
     else:
@@ -1373,7 +1376,7 @@ async def post_filters(request: Request, guild_id: str):
             "message": message,
             "before": body.get("before"),
             "before_values": body.get("before_values"),
-            "filters": await _fetch_filters(int(guild_id), user_id),
+            "filters": refreshed,
         },
     )
 
