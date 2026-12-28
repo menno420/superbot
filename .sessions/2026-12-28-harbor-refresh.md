@@ -37,20 +37,33 @@ Combined offline Python 3.10 run with existing time-zone data passed 19,554 test
 warnings. Counts include the focused tests. Reviewed the separate PR diffs for unintended
 scope changes. Remote branch search cannot rule out unpublished work.
 
+## Authenticated follow-up after #2793
+
+Separate owner authentication completed. The server appeared under You own it. The live
+AI draft, private cross-account refusal, explicit publication and two-way editing passed.
+See the role record for the message, dismissal, stale saves and removal checks. No change
+to providers, levels or limits. Master off and natural language on restored. A routine XP
+level-up occurred during testing.
+
+A style-only follow-up got a name error. The model arguments were not captured. The offline
+regression covers repeated choices and an omitted revision flag when the user explicitly
+asks to change a draft. Unrequested new names remain refused. The hourglass on two other
+mentions denotes cooldown, not a queued operation. Test again after the interval.
+
 ## Context delta
 
 - **Needed but missing:** distinguish an old open page from the signed-in session snapshot.
 - **Pointed to but didn't need:** migration allocation. No schema change.
 - **Discovered by hand:** only the OAuth callback replaces the list.
 - **Decisions made alone:** share the refresh link across both server lists without extra scopes.
-- **Flagged for maintainer:** owner login and cross-surface acceptance pending.
+- **Flagged for maintainer:** live chat revision and admin Help acceptance pending.
 - **Improvement:** keep restart evidence separate from interrupted draft recovery.
 
 ## 📊 Telemetry
 
 | Metric | Value |
 |---|---|
-| PRs merged this session | 3 before evidence update |
+| PRs merged this session | 4 before chat fix |
 | CI-red rounds | 0 at submission |
 | Repo-rule trips | 0 |
 | New ideas contributed | 0 |

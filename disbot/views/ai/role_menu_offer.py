@@ -26,6 +26,12 @@ def _destination(message: discord.Message) -> publishing.GuildMessageable | None
     if guild is None or not isinstance(message.author, discord.Member):
         return None
     targets = re.findall(r"<#(\d+)>|#([\w-]+)", message.content)
+    if not targets and re.search(r"\b(here|hier)\b", _words(message.content), re.I):
+        if re.search(r"\b(not|niet|never|nooit)\b", _words(message.content), re.I):
+            return None
+        here = publishing.as_messageable(message.channel)
+        if here and here.permissions_for(message.author).view_channel:
+            return here
     if len(targets) != 1:
         return None
     number, name = targets[0]
@@ -53,7 +59,12 @@ def prepare(
         draft.set_rule("one")
     elif re.search(r"\b(several|multiple|many|meerdere)\b", text):
         draft.set_rule("any")
+    existing = {role.name.casefold() for role in draft.roles}
     for name in names:
+        # A model may repeat the whole list on a style-only follow-up. Keep the
+        # original identities and colours. Never adopt a new role from memory.
+        if isinstance(name, str) and name.casefold() in existing:
+            continue
         if (
             not isinstance(name, str)
             or not re.fullmatch(r"[\w][\w +.'-]{0,99}", name)
@@ -93,8 +104,14 @@ async def show(
         return
     key = (guild.id, message.channel.id, message.author.id)
     data = wanted["value"]
-    old = _active.get(key) if data.get("revise") else None
-    if data.get("revise") and (
+    words = _words(message.content)
+    revising = data.get("revise") or re.search(
+        r"\b(?:change|edit|update|switch|verander|wijzig)\b.*\b(?:draft|concept)\b",
+        words,
+        re.I,
+    )
+    old = _active.get(key) if revising else None
+    if revising and (
         not old
         or old.is_finished()
         or old._busy
@@ -114,7 +131,11 @@ async def show(
         )
         return
     channel = (
-        _destination(message) if "#" in message.content or not old else old.channel
+        _destination(message)
+        if not old
+        or "#" in message.content
+        or re.search(r"\b(here|hier)\b", words, re.I)
+        else old.channel
     )
     parent = RoleMenuListView(message.author, guild, message.channel)
     view = RoleMenuBuilder(message.author, guild, channel, parent=parent, draft=draft)
@@ -123,6 +144,12 @@ async def show(
         return
     embed, files = view.build_message()
     note = "Everyone here sees this draft. Only you can edit it."
+    example = (
+        "Use dropdown instead" if draft.style == "button" else "Use buttons instead"
+    )
+    note += (
+        f" Mention me to revise it, e.g. “{example}”. ⏳ means wait, then ask again."
+    )
     if channel is None:
         note += " Choose a destination with Channel."
     if not draft.roles:

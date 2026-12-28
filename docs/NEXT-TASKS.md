@@ -10,10 +10,10 @@
 **build shipped** (#2773 preview in every step · #2778 one author-controlled message · #2775 website menus
 beside each choice · #2779 Help/chat guidance · #2789 server-list refresh and acceptance · #2790 editor exit and
 unsaved-change guard · #2791 overlapping edits no longer overwrite one menu · #2793 authenticated-dashboard
-limitation and verified role journeys recorded). What remains is the **live acceptance journey**, not more
-building: check the active Discord web account before refreshing the signed-in server list, then edit one post
-from both sides on desktop and mobile; verify live chat revisions, Help navigation, simultaneous saves and draft
-recovery; recheck delegation and member choices after changes. Use the resulting journey as the reference for the
+limitation and verified role journeys recorded). Owner sign-in and the two-way Discord and mobile
+dashboard edit passed on the same message, including stale saves in both directions. Retest a live
+chat revision after cooldown, administrator Help navigation, delegation, interrupted drafts and
+simultaneous saves. Check emoji targeting separately. Use the resulting journey as the reference for the
 [website plan](planning/website-stages-ai-help-plan-2026-12-26.md).
 Keep urgent reliability fixes and model retirement moving independently.
 
