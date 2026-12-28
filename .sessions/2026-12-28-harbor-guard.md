@@ -29,6 +29,24 @@ responses cleared a copy only after acceptance. A second copy preserved the orig
 The cause of the earlier browser timeout is unknown. The Discord library registers a
 replacement after the HTTP response, but no event trace ties this to the prior retries.
 
+## 2026-12-28 | role | guided regression | #2803
+
+- **Automated pass, Discord forms.** Simulated editor author with Manage Roles.
+  A valid form was accepted. After stop, save in progress, changed draft or changed screen,
+  the same form was refused privately. Expected no stale replacement. Initial checks found an
+  assertion allowing just one private refusal and a local publisher predating #2791. Tightened
+  the test to require both refusals to be private and refreshed the publisher from main.
+  190 focused tests passed, mypy clean across 1,170 files. Earlier broad snapshot passed
+  19,557 with 236 skipped and two expected failures. That run does not cover the final tree.
+- **Inspected and simulated, rapid clicks.** Local discord.py 2.7.1, mocked HTTP response.
+  Dispatching a new button during acknowledgement reached zero callbacks and immediately after
+  registration reached one. Synthetic ordering only. Check actual event delivery before attributing
+  a missed click to registration, rendering or client automation.
+- **Blocked, live.** Only one connected Chrome profile at inventory. No live changes or cleanup.
+  Next supervised controller should leave a form open, revise from a second client as the same
+  author and submit the old form. Confirm private refusal and the newer draft still visible.
+  Recheck delegated reaction setup after revocation. No owner decision inferred.
+
 ## Context delta
 
 - **Needed but missing:** delivery evidence for the two rapid clicks.

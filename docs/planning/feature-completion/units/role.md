@@ -127,6 +127,10 @@
   destination, navigation raised the unsaved guard, rejecting discard kept the draft and accepting
   cleared it. Copying the original again worked. Real Chrome focus and closure remain unverified.
 
+- Role forms now refuse stale submissions privately. [Guided checks and open live retest](../../../../.sessions/2026-12-28-harbor-guard.md)
+  cover replacement, active saves, changed drafts and changed screens. The simulated dispatch
+  window does not establish why the earlier live clicks needed a retry.
+
 ## Rubric (server function)
 
 ### A. Functional completeness — "does its job, in every case"

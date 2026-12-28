@@ -1,1 +1,0 @@
-- `codex/harbor-role-modal-28` · **Q-0291** — reject outdated role forms · `disbot/views/roles/role_menu_builder.py` `tests/unit/views/test_role_menu_builder.py` · 2026-12-28 · #2803
