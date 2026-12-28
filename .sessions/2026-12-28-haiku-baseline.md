@@ -1,13 +1,13 @@
 # 2026-12-28 - Everyday Haiku compatibility
 
-> **Status:** `complete` · review candidate only
+> **Status:** `complete`
 > **Run type:** manual
 > 📊 Model: GPT-6
 > 📍 Venue: supervised Windows session, offline SDK doubles, GitHub and Railway readback
 
 ## Previous-session review
 
-Verified main a1e5f34e and held #2760 at 327373cb. Reused the adapter and tool guards independently of migration 142, funding, level preferences and the retirement change. Keep #2740 and #2760 held. Coordinate #2767 before release.
+Verified main a1e5f34e and held #2760 at 327373cb. Reused the adapter and tool guards independently of migration 142, funding, level preferences and the retirement change. Keep #2740 and #2760 held. Preserve #2767 visual permission checks and its narrow retry allowlist.
 
 ## Context delta
 
@@ -21,5 +21,5 @@ Verified main a1e5f34e and held #2760 at 327373cb. Reused the adapter and tool g
 ## Run report
 
 - Did: isolated Anthropic defaults and meter fixes. No provider, sharing, billing or schema changes.
-- Outcome: 677 focused offline checks passed on initial main, one database integration skipped locally. Check CI on final head.
+- Outcome: 677 focused offline checks passed on initial main, one database integration skipped locally. Reconciled the #2767 candidate f630a081, 892 focused checks passed with one isolated DB skip. Review caught a second-policy-read race and a possible ambiguous retry, now guarded by tests. Check CI on final head.
 - Next: owner release decision, then verify the deployed revision, logs, private usage, actual replies and rollback as in the [operator handoff](../docs/operations/ai-operator-handoff.md).

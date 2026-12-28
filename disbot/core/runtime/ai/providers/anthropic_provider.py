@@ -154,7 +154,9 @@ class AnthropicProvider:
                 kwargs["tool_choice"] = _anthropic_tool_choice(choice, hop)
 
             with (
-                state.guard_submission(),
+                state.guard_submission(
+                    terminal=model == "claude-haiku-5-5", images=bool(request.images)
+                ),
                 meter.observe(
                     "provider",
                     "text." + request.context.task.value,

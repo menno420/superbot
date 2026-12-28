@@ -385,3 +385,20 @@ def test_baseline_keeps_dedicated_routes():
         AITask.VIDEO_QA,
     ):
         assert default_model_for("anthropic", task) == "claude-haiku-4-5"
+
+
+async def test_haiku_ambiguous_failure_never_replayed(monkeypatch, caplog):
+    monkeypatch.setenv("AI_ENABLED","1")
+    monkeypatch.setenv("AI_DEFAULT_PROVIDER","anthropic")
+    monkeypatch.setenv("AI_FALLBACK_PROVIDER","openai")
+    client=_FakeAnthropic([])
+    fault=RuntimeError("sentinel_private_body")
+    fault.status_code=503
+    client.messages.create=AsyncMock(side_effect=fault)
+    other=SimpleNamespace(name="openai", execute=AsyncMock(return_value="unexpected"))
+    gateway=AIGateway(providers={"anthropic":AnthropicProvider(client=client),"openai":other})
+    result=await gateway.execute(_request())
+    assert result.degraded and result.fallback_reason=="model_policy"
+    assert "sentinel_private_body" not in caplog.text
+    client.messages.create.assert_awaited_once()
+    other.execute.assert_not_awaited()

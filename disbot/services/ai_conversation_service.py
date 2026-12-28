@@ -47,6 +47,24 @@ _CHANNEL_LRU_CAP: int = 50
 
 
 @dataclass(frozen=True)
+class VisualReference:
+    """IDs only, never persisted, never populated from quoted text or a history scan."""
+
+    source_id: int
+    answer_id: int
+    expires: float
+
+
+@dataclass
+class AvatarGrant:
+    """One explicit, short-lived permission. Scoped by the containing channel turn."""
+
+    requester: int
+    message_id: int
+    used: bool = False
+
+
+@dataclass(frozen=True)
 class ConversationTurn:
     user_id: int
     role: str  # 'user' | 'assistant'
@@ -63,6 +81,8 @@ class ConversationTurn:
     # for backwards compat with callers that don't yet pass it; in
     # that case the assembler falls back to a pseudonym.
     display_name: str | None = None
+    visual: VisualReference | None = None
+    avatar_grant: AvatarGrant | None = None
 
 
 # OrderedDict so we can do channel-level LRU eviction cheaply.
@@ -92,6 +112,8 @@ def append(
     text: str,
     ts: float | None = None,
     display_name: str | None = None,
+    visual: VisualReference | None = None,
+    avatar_grant: AvatarGrant | None = None,
 ) -> None:
     """Append one turn to the channel's rolling buffer.
 
@@ -116,6 +138,8 @@ def append(
             text=text,
             ts=ts if ts is not None else time.time(),
             display_name=display_name,
+            visual=visual,
+            avatar_grant=avatar_grant,
         ),
     )
 

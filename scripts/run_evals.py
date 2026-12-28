@@ -78,7 +78,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--category",
         default=None,
-        help="run only one category (e.g. tool_use, btd6_grounding)",
+        help="run one category (e.g. tool_use), or vision for synthetic images only",
     )
     parser.add_argument(
         "--btd6",
@@ -186,13 +186,22 @@ def main(argv: list[str] | None = None) -> int:
         from tests.evals.harness import run_suite
         from tests.evals.smoke import SMOKE_MATRIX_VERSION
 
-        cases = [c for c in CASES if args.category in (None, c.category)]
+        if args.category == "vision":
+            from tests.evals.vision import VISION_VERSION, vision_cases
+
+            cases = vision_cases()
+            suite = f"vision v{VISION_VERSION}"
+            label = "vision"
+        else:
+            cases = [c for c in CASES if args.category in (None, c.category)]
+            suite = f"golden set v{GOLDEN_SET_VERSION}"
+            label = "golden"
         if not cases:
             print(f"No cases match category {args.category!r}.")
             return 2
 
         print(
-            f"Eval record — golden set v{GOLDEN_SET_VERSION} "
+            f"Eval record — {suite} "
             f"(live) · smoke matrix v{SMOKE_MATRIX_VERSION} (offline, run --smoke)",
         )
         card = asyncio.run(run_suite(cases, providers=providers))
@@ -200,7 +209,7 @@ def main(argv: list[str] | None = None) -> int:
         golden_ok = card.pass_rate >= args.threshold
         overall_ok = overall_ok and golden_ok
         print(
-            f"\n{'PASS' if golden_ok else 'FAIL'} — golden {card.pass_rate:.0%} "
+            f"\n{'PASS' if golden_ok else 'FAIL'} — {label} {card.pass_rate:.0%} "
             f"(threshold {args.threshold:.0%})",
         )
 

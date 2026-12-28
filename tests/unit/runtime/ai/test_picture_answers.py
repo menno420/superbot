@@ -10,7 +10,13 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from core.runtime.ai import natural_language_stage as stage
-from core.runtime.ai.contracts import AIImage, AIRequest, AIRequestContext, AIScope, AITask
+from core.runtime.ai.contracts import (
+    AIImage,
+    AIRequest,
+    AIRequestContext,
+    AIScope,
+    AITask,
+)
 from core.runtime.ai.gateway import AIGateway
 from core.runtime.ai.providers.anthropic_provider import AnthropicProvider
 from core.runtime.ai.providers.openai_provider import OpenAIProvider
@@ -43,21 +49,28 @@ def _openai():
     create = AsyncMock(
         return_value=SimpleNamespace(choices=[SimpleNamespace(message=message)])
     )
-    client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+    client = SimpleNamespace(
+        chat=SimpleNamespace(completions=SimpleNamespace(create=create))
+    )
     return OpenAIProvider(client=client), create
 
 
 def _anthropic():
     block = SimpleNamespace(type="text", text="a cat")
     create = AsyncMock(return_value=SimpleNamespace(content=[block]))
-    return AnthropicProvider(client=SimpleNamespace(messages=SimpleNamespace(create=create))), create
+    return AnthropicProvider(
+        client=SimpleNamespace(messages=SimpleNamespace(create=create))
+    ), create
 
 
 @pytest.mark.parametrize("make", [_openai, _anthropic])
 async def test_without_pictures_the_request_is_what_it_always_was(make):
     provider, create = make()
     await provider.execute(_request(), model="m")
-    assert create.await_args.kwargs["messages"][-1]["content"] == '{"text": "what is this?"}'
+    assert (
+        create.await_args.kwargs["messages"][-1]["content"]
+        == '{"text": "what is this?"}'
+    )
 
 
 async def test_openai_gets_the_picture_before_the_words():
@@ -177,7 +190,9 @@ async def test_only_a_video_is_explained(chat, content, sees):
 
 
 async def test_a_model_that_takes_no_pictures_still_answers_the_words(chat):
-    refused = _make_response(text=None, degraded=True, fallback_reason="provider_error")
+    refused = _make_response(
+        text=None, degraded=True, fallback_reason="vision:provider_rejected"
+    )
     first, second = await chat(_with_picture(), refused, _make_response(text="hi"))
     assert first.images
     assert not second.images
@@ -195,8 +210,57 @@ async def test_names_read_from_a_picture_are_not_called_unfounded(chat, monkeypa
     check = MagicMock(return_value=True)
     monkeypatch.setattr(btd6_grounding_service, "general_path_should_verify", check)
     message = _with_picture()
-    assert len(await chat(message, _make_response(text="The Glaive Lord is there"))) == 1
+    assert (
+        len(await chat(message, _make_response(text="The Glaive Lord is there"))) == 1
+    )
     check.assert_not_called()
+
+
+async def test_image_only_failure_is_explained_without_a_provider(
+    stub_services, monkeypatch
+):
+    message = _with_picture("")
+    monkeypatch.setattr(
+        stage.ai_natural_language_policy,
+        "resolve",
+        AsyncMock(return_value=replace(_make_allowed_decision(), sees_images=True)),
+    )
+    monkeypatch.setattr(
+        ai_pictures,
+        "look",
+        AsyncMock(
+            return_value=ai_pictures.Pictures(
+                outcomes=(
+                    ai_pictures.PictureOutcome(1, "attachment", "too_large", "prepare"),
+                )
+            )
+        ),
+    )
+    execute = AsyncMock()
+    monkeypatch.setattr(ai_gateway, "execute", execute)
+    ctx = _make_ctx(message)
+    ctx.bot.user.id = 7
+    await stage.AINaturalLanguageStage().process(ctx)
+    assert "8 MiB" in message.channel.send.await_args.args[0]
+    execute.assert_not_awaited()
+    assert len(stub_services) == 1
+
+
+@pytest.mark.parametrize(
+    "reason",
+    ["vision:provider_unavailable", "vision:disabled", "vision:provider_error"],
+)
+async def test_no_retry_after_permission_or_provider_failure(chat, reason):
+    msg = _with_picture()
+    assert (
+        len(
+            await chat(
+                msg, _make_response(text=None, degraded=True, fallback_reason=reason)
+            )
+        )
+        == 1
+    )
+    msg.channel.send.assert_awaited_once()
 
 
 async def test_no_retry_after_haiku_terminal_stop(chat):
