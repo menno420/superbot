@@ -1,0 +1,1 @@
+- `codex/harbor-role-modal-28` · **Q-0291** — draft-only chat corrections · `disbot/views/ai/role_menu_offer.py` `tests/unit/runtime/ai/test_offers.py` · 2026-12-28 · #2803
