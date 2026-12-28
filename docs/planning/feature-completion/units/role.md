@@ -9,10 +9,16 @@
   60b22cfb, the owner opened `!help`, `!roles`, `!rolemenu`, `!selfroles`, `!reactroles` and
   `!reactionroles`. The two menu commands agreed, as did the two emoji commands. New menu updated
   one message and offered Games first. No menu or binding existed at baseline.
-- #2775 supplies the administrator page and shared publisher. The website preview must describe
+- The owner published Games in four actions counting the command, New menu, template selection
+  and Post. The other account received a private refusal on Change. Its profile showed Minecraft
+  and Roblox after selecting both, then only Minecraft after deselecting Roblox. A separate emoji
+  binding added and removed Roblox while keeping Minecraft. The binding was removed.
+- The ordinary member saw guidance. With only Manage Roles added, the same member opened Role
+  Menus. Revoking the permission blocked New menu on that open panel.
+- #2775 merged and all three services reached 80bc66df. It supplies the administrator page and shared publisher. The website preview must describe
   multi-selection exactly as Discord does. No role-menu History or Undo guarantee.
-- **Still to verify before certification.** Signed-in mobile, cross-surface edits, two-account
-  delegation and revocation, actual add/remove, recovery after restart and concurrent edits.
+- **Still to verify before certification.** Signed-in mobile, cross-surface edits, single-choice swaps,
+  recovery after restart and concurrent edits.
   Chat revision and emoji targeting need separate evidence. See [the queue](../../../NEXT-TASKS.md).
 
 > **Unit:** `role` · **Type:** server-fn · **Family:** management

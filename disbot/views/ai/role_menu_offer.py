@@ -108,8 +108,10 @@ async def show(
         return
     try:
         draft = prepare(message, data["roles"], old.draft if old else None)
-    except ValueError as exc:
-        await reply.edit(content=str(exc))
+    except ValueError:
+        await reply.edit(
+            content="Check the names and choose up to 25 unambiguous, non-staff roles in `!rolemenu`."
+        )
         return
     channel = (
         _destination(message) if "#" in message.content or not old else old.channel
