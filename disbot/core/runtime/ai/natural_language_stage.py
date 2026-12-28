@@ -575,6 +575,18 @@ class AINaturalLanguageStage:
                 answer="I couldn’t check that picture. Please upload it again."
             )
         pictures = visual.pictures
+        if pictures.images:
+            refined = ai_task_router.with_picture(routed, user_text)
+            if refined is not routed:
+                routed = refined
+                pictures = replace(
+                    pictures,
+                    note=(
+                        "Read visible labels and values from the picture. Do not infer "
+                        "a game or game mechanics from generic UI labels. "
+                        + pictures.note
+                    ),
+                )
         preset_answer = visual.answer or (
             None
             if pictures.note or pictures.images

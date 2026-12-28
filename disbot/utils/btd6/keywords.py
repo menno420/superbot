@@ -3,9 +3,8 @@ answer-faithfulness guard.
 
 Promoted verbatim from :mod:`services.ai_task_router` so the router's
 fast-path hint and the natural-language stage's general-path leak guard read
-**one** list (no drift). The router imports :data:`BTD6_CONTEXT_KEYWORDS` back
-as its private ``_BTD6_KEYWORDS`` — the values are identical, so the router's
-keyword tests are unaffected.
+**one** list through :func:`has_btd6_context`. The word "round" needs
+a left boundary so "background" and "foreground" stay out of game routing.
 
 Curated to avoid over-routing: bare ``event`` / ``active`` / ``leaderboard``
 are deliberately absent (they would over-route server events, "is the bot
@@ -124,6 +123,9 @@ BTD6_CONTEXT_KEYWORDS: tuple[str, ...] = (
 )
 
 
+_ROUND_WORD = re.compile(r"\bround ")
+
+
 def has_btd6_context(text: str) -> bool:
     """True when ``text`` contains any curated BTD6 context keyword.
 
@@ -135,7 +137,10 @@ def has_btd6_context(text: str) -> bool:
     guard on their own and do not depend on this predicate.
     """
     lowered = (text or "").lower()
-    return any(keyword in lowered for keyword in BTD6_CONTEXT_KEYWORDS)
+    return any(
+        keyword in lowered and (keyword != "round " or _ROUND_WORD.search(lowered))
+        for keyword in BTD6_CONTEXT_KEYWORDS
+    )
 
 
 __all__ = [
