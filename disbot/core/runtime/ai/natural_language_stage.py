@@ -839,11 +839,12 @@ class AINaturalLanguageStage:
                     tool_events=tool_events,
                     pictures=pictures,
                 )
-                # A model that takes no pictures, or refuses this one, can still
-                # answer the words. After a timeout a second wait helps nobody.
+                # A model that takes no pictures can still
+                # answer the words. Never retry a terminal refusal or uncertain Haiku call.
                 if (
                     pictures.images
                     and response.degraded
+                    and response.fallback_reason != "model_policy"
                     and not (response.fallback_reason or "").startswith("timeout")
                 ):
                     pictures = ai_pictures.unseen()

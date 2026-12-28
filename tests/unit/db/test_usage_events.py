@@ -122,6 +122,45 @@ async def test_migrate_replay_read_restart_retention_and_self(monkeypatch):
             await db.prune(start - timedelta(days=29))
             assert await pool.fetchval("SELECT COUNT(*) FROM usage_events") == 4
             assert await pool.fetchval("SELECT COUNT(*) FROM ai_image_usage") == 2
+            # A missing receipt must not suppress the short and long estimates.
+            await db.insert(
+                [
+                    astuple(
+                        replace(
+                            event,
+                            event_id=uuid4(),
+                            guild=3,
+                            model="claude-haiku-5-5",
+                            fresh=99_985,
+                            input_total=total,
+                            written=total - 99_998,
+                            output=output,
+                        )
+                    )
+                    for total, output in [
+                        (100_000, 5),
+                        (100_000, 5),
+                        (100_001, 5),
+                        (100_001, None),
+                    ]
+                ]
+            )
+            priced = usage_service.Report(1, start, True)
+            for row in await db.summary(start, start + timedelta(days=1), 3):
+                priced.add(row)
+            assert priced.timeline == {0: usage_service.Interval(0, 4, None, None)}
+            assert (priced.text_calls, priced.priced_calls, priced.incomplete) == (
+                4,
+                3,
+                1,
+            )
+            assert priced.estimated_nano_usd == (
+                2 * (99_985 * 100 + 13 * 10 + 2 * 125 + 5 * 500)
+                + 99_985 * 500
+                + 13 * 50
+                + 3 * 625
+                + 5 * 2500
+            )
             from types import SimpleNamespace
 
             from core.runtime import usage_commands

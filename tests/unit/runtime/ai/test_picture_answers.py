@@ -197,3 +197,8 @@ async def test_names_read_from_a_picture_are_not_called_unfounded(chat, monkeypa
     message = _with_picture()
     assert len(await chat(message, _make_response(text="The Glaive Lord is there"))) == 1
     check.assert_not_called()
+
+
+async def test_no_retry_after_haiku_terminal_stop(chat):
+    denied = _make_response(text=None, degraded=True, fallback_reason="model_policy")
+    assert len(await chat(_with_picture(), denied)) == 1

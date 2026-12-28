@@ -14,15 +14,47 @@ from services import ai_gateway
 from services.usage_writer import midnight, writer
 from utils.db import usage as db
 
-# Standard text rates in nano-USD per token, 2026-12-24. See
+# Standard text rates in nano-USD per token, 2026-12-28. See
 # docs/operations/usage-meter.md for source links and exclusions.
 # Order: fresh input, cache read, five-minute cache write, output.
 _RATES = {
     ("openai", "gpt-4o-mini"): (150, 75, 0, 600),
     ("openai", "gpt-5.4-mini"): (750, 75, 0, 4500),
     ("anthropic", "claude-haiku-4-5"): (1000, 100, 1250, 5000),
+    ("anthropic", "claude-haiku-4-5-20251001"): (1000, 100, 1250, 5000),
     ("anthropic", "claude-sonnet-4-6"): (3000, 300, 3750, 15000),
 }
+
+
+def _rates_for(key: tuple[str, str], inputs: int) -> tuple[int, int, int, int] | None:
+    if key == ("anthropic", "claude-haiku-5-5"):
+        if inputs > 1_000_000:
+            return None
+        return (500, 50, 625, 2500) if inputs > 100_000 else (100, 10, 125, 500)
+    return _RATES.get(key)
+
+
+def _text_estimate(row: dict[str, Any]) -> int | None:
+    """Nano-USD for complete calls sharing one rate, never a provider debit."""
+    key = row["provider"], row["model"]
+    single = row["input_total"] if row["n"] == 1 else None
+    low, high = row.get("min_input", single), row.get("max_input", single)
+    if low is None or high is None or low <= 0 or high < low:
+        return None
+    rates = _rates_for(key, high)
+    if not rates or _rates_for(key, low) != rates:
+        return None
+    # A missing write count is normal only for models without a write charge.
+    counts = (row["fresh"], row["cached"], row["written"], row["output"])
+    if rates[2] == 0:
+        if row["written"]:
+            return None
+        counts = (row["fresh"], row["cached"], 0, row["output"])
+    if any(value is None or value < 0 for value in counts):
+        return None
+    if sum(counts[:3]) != row["input_total"]:
+        return None
+    return sum(int(n) * rate for n, rate in zip(counts, rates, strict=True))
 
 
 @dataclass(frozen=True)
@@ -119,16 +151,14 @@ class Report:
                 self.slowest_ms = max(self.slowest_ms or 0, int(row["slowest_ms"]))
             if name.startswith("text."):
                 self.text_calls += n
-                rates = _RATES.get((row["provider"], row["model"]))
-                if rates and not row["incomplete"] and row["fresh"] is not None:
-                    self.estimated_nano_usd += sum(
-                        int(row[key] or 0) * rate
-                        for key, rate in zip(
-                            ("fresh", "cached", "written", "output"), rates, strict=True
-                        )
-                    )
+                incomplete = (
+                    n if row.get("prompt_band") == -1 else int(row.get("incomplete", 0))
+                )
+                self.incomplete += incomplete
+                estimate = None if incomplete else _text_estimate(row)
+                if estimate is not None:
+                    self.estimated_nano_usd += estimate
                     self.priced_calls += n
-                self.incomplete += int(row["incomplete"])
                 for key in ("fresh", "cached", "written", "output", "input_total"):
                     if row[key] is not None:
                         self.tokens[key] = self.tokens.get(key, 0) + int(row[key])

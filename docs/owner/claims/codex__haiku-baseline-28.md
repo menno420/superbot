@@ -1,1 +1,0 @@
-- `codex/haiku-baseline-28` · **AI** — Haiku compatibility and everyday default only, no Discord slot or restart · `disbot/core/runtime/ai/providers/anthropic_provider.py` `disbot/core/runtime/ai/routing.py` · 2026-12-28 · held for review

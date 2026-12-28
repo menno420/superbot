@@ -56,7 +56,12 @@ from core.runtime.ai.providers.base import ToolDispatch, ToolHandler
 from core.runtime.ai.providers.openai_moderation import (
     default_provider as default_moderator,
 )
-from core.runtime.ai.routing import RoutingTarget, default_model_for, resolve
+from core.runtime.ai.routing import (
+    ModelPolicyError,
+    RoutingTarget,
+    default_model_for,
+    resolve,
+)
 from core.runtime.ai.safety import precheck
 from services import metrics
 from utils.db import ai as ai_db
@@ -189,7 +194,7 @@ async def _overlay_guild_policy(
     resolved_provider = provider or target.provider
     if model:
         resolved_model = model
-    elif provider:
+    elif provider and provider != target.provider:
         # Provider overridden without an explicit model — pick that
         # provider's default for the task so an OpenAI model string never
         # reaches Anthropic (or vice versa).
@@ -466,6 +471,14 @@ class AIGateway:
             provider_override is None
             and request.context.task != AITask.SETUP_SUGGEST
             and response.degraded
+            and response.fallback_reason != "model_policy"
+            and (
+                effective_model != "claude-haiku-5-5"
+                or (
+                    request.context.guild_id is None
+                    and request.context.actor_id is None
+                )
+            )
             and not (response.fallback_reason or "").startswith("invalid_json")
         ):
             fallback = self._resolve_fallback(target.provider, request.context.task)
@@ -574,6 +587,15 @@ class AIGateway:
                 provider_name=provider.name,
                 reason=f"timeout:{timeout}s",
                 latency_ms=latency_ms,
+            )
+        except ModelPolicyError:
+            self._collector.record_failure(
+                provider_active=provider.name,
+                error_type="ModelPolicyError",
+                fallback_reason="model_policy",
+            )
+            return _degraded_response(
+                request, provider_name=provider.name, reason="model_policy"
             )
         except DeterministicFallbackError as exc:
             latency_ms = (time.perf_counter() - started) * 1000.0

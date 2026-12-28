@@ -22,12 +22,20 @@ from __future__ import annotations
 
 import logging
 import time
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any, Protocol, runtime_checkable
 
 from core.runtime import usage as meter
-from core.runtime.ai.contracts import AIRequest, AIToolBudget
+from core.runtime.ai.contracts import (
+    AIRequest,
+    AIToolBudget,
+    AIToolChoice,
+    AIToolSpec,
+    ToolRequirementMode,
+)
+from core.runtime.ai.routing import ModelPolicyError
 
 logger = logging.getLogger("bot.runtime.ai.usage")
 
@@ -96,7 +104,7 @@ def record_tokens(
                 )
     logger.info(
         "ai tokens task=%s provider=%s model=%s input=%d cache_read=%d "
-        "cache_write=%d output=%d images=%d guild=%s",
+        "cache_write=%d output=%d images=%d",
         request.context.task.value,
         provider,
         model,
@@ -105,7 +113,6 @@ def record_tokens(
         cache_write,
         output,
         len(request.images),
-        request.context.guild_id,
     )
 
 
@@ -113,6 +120,35 @@ def token_count(usage: object, name: str) -> int:
     """One number from an SDK usage object; 0 when it is missing."""
     value = getattr(usage, name, None)
     return value if isinstance(value, int) else 0
+
+
+def _accepts(schema: dict[str, Any], value: Any) -> bool:
+    """The primitive and array constraints used by the shared tool catalogue."""
+    kind = schema.get("type")
+    if kind == "array":
+        return isinstance(value, list) and all(
+            _accepts(schema["items"], item) for item in value
+        )
+    if type(value) is not {"string": str, "integer": int, "boolean": bool}.get(kind):
+        return False
+    if "enum" in schema and value not in schema["enum"]:
+        return False
+    return kind != "integer" or schema.get("minimum", value) <= value <= schema.get(
+        "maximum", value
+    )
+
+
+def validate_arguments(schema: dict[str, Any], args: Any) -> None:
+    """Validate before dispatch. Neither SDK guarantees schema compliance."""
+    if not isinstance(args, dict) or not set(schema.get("required", ())).issubset(args):
+        raise ModelPolicyError("missing tool arguments")
+    properties = schema.get("properties", {})
+    for key, value in args.items():
+        if key in properties:
+            if not _accepts(properties[key], value):
+                raise ModelPolicyError("invalid tool argument")
+        elif schema.get("additionalProperties") is False:
+            raise ModelPolicyError("unexpected tool argument")
 
 
 def cap_tool_result(result: str, max_chars: int | None) -> str:
@@ -154,6 +190,57 @@ class ToolLoopState:
                 return False
         return True
 
+    @contextmanager
+    def guard_submission(self, *, terminal: bool = False) -> Iterator[None]:
+        """Do not cascade after tool progress or a definitive SDK rejection.
+
+        Keep this outside Usage Meter so it can still recognize a rate limit.
+        Cancellation propagates unchanged to the gateway.
+        """
+        try:
+            yield
+        except ModelPolicyError:
+            raise
+        except Exception as exc:
+            status = getattr(exc, "status_code", None)
+            if (
+                terminal
+                or self.calls_made
+                or (isinstance(status, int) and 400 <= status < 500)
+            ):
+                raise ModelPolicyError("provider submission rejected") from None
+            raise
+
+    def check_offer(
+        self, choice: AIToolChoice, offered: tuple[AIToolSpec, ...]
+    ) -> None:
+        """Avoid a paid call that cannot meet a required tool policy."""
+        if choice.mode in (ToolRequirementMode.NONE, ToolRequirementMode.AUTO):
+            return
+        if not offered or (
+            choice.mode is ToolRequirementMode.REQUIRED_TOOL
+            and choice.tool_name not in {spec.name for spec in offered}
+        ):
+            raise ModelPolicyError("required tool unavailable")
+
+    def check_choice(self, hop: int, choice: AIToolChoice, names: list[str]) -> None:
+        """Require the requested grounding before accepting or dispatching a turn."""
+        if hop or choice.mode in (ToolRequirementMode.NONE, ToolRequirementMode.AUTO):
+            return
+        if not names or (
+            choice.mode is ToolRequirementMode.REQUIRED_TOOL
+            and (not choice.tool_name or names != [choice.tool_name])
+        ):
+            raise ModelPolicyError("required tool missing or ambiguous")
+
+    def check_batch(self, hop: int, size: int) -> None:
+        """A model can request multiple calls at once or outlive the offer."""
+        limit = self.budget.max_calls
+        if not self.may_offer_tools(hop) or (
+            limit is not None and self.calls_made + size > limit
+        ):
+            raise ModelPolicyError("tool budget exhausted")
+
     def note_for_next_hop(self, hop: int, *, wrote_text: bool) -> str:
         """What the model has to know before it writes on, or ``""``.
 
@@ -174,8 +261,10 @@ class ToolLoopState:
             )
         return "".join(f"\n[note: {note}]" for note in notes)
 
-    def record_call(self) -> None:
-        """Count one dispatched tool call against the budget."""
+    def record_call(self, hop: int | None = None) -> None:
+        """Recheck the deadline after previous dispatches in the same batch."""
+        if hop is not None:
+            self.check_batch(hop, 1)
         self.calls_made += 1
 
 
