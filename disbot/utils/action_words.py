@@ -20,6 +20,7 @@ ACTIONS: dict[str, tuple[str, str]] = {
 }
 RULES: dict[str, str] = {
     "cleanup.prohibited_words": "blocked word",
+    "cleanup.word_list": "word on a list",
     "cleanup.command_access": "command not allowed there",
     "cleanup.command_policy": "command not allowed there",
     "automod.spam": "spam",

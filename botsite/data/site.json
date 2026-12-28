@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T01:51:07Z",
+    "generated_at": "2026-12-28T01:51:31Z",
     "build": {
-      "commit": "6a769474",
-      "subject": "Merge branch 'claude/reconcile-2764' of https://github.com/menno420/superbot into claude/reconcile-2764",
-      "committed_at": "2026-12-28T01:51:07Z"
+      "commit": "a7ce9407",
+      "subject": "Refresh generated feeds after merge",
+      "committed_at": "2026-12-28T01:51:31Z"
     }
   },
   "counts": {
@@ -17380,6 +17380,22 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-28",
+      "title": "Make your own lists of blocked words",
+      "kind": "feature",
+      "audience": "staff",
+      "where": [
+        "bot",
+        "website"
+      ],
+      "features": [
+        "automod",
+        "cleanup"
+      ],
+      "summary": "Next to Blocked words you can now make lists of your own, such as \"Swearing\" or \"Spoilers\". Each list has its own channels and does its own thing: remove, remove and warn, or only tell staff. A new list is off and never warns until you say so. Put in one letter and every message with that letter goes, only in the channels you pick. You find them on the filters page and in !automod.",
+      "points": []
+    },
     {
       "date": "2026-12-28",
       "title": "Uwulock is now called speechlock",

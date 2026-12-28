@@ -19,6 +19,7 @@ from typing import Any
 
 from services import change_words
 from utils.db import change_history as db
+from utils.db import word_lists as word_lists_db
 from utils.db.change_history import ConflictError, Restore, restore
 
 logger = logging.getLogger("bot.services.change_history")
@@ -40,6 +41,7 @@ KINDS = frozenset(
         "prohibited_word_add",
         "prohibited_word_remove",
         "wordfilter_strict",
+        "set_word_list",
         "set_ai_place",
     }
 )
@@ -190,8 +192,7 @@ def _said_value(row: dict[str, Any], key: str, value: Any, above: str) -> str:
     if kind == "set_place_filters":
         return "Filter" if value else "Allow"
     if kind == "set_place_filter_values":
-        feature = "cleanup" if key.startswith("words_") else "automod"
-        return change_words.setting_value(feature, key, str(value))
+        return change_words.filter_value(key, value)
     return "On" if value else "Off"
 
 
@@ -203,16 +204,13 @@ def _parts(row: dict[str, Any]) -> list[tuple[str, Any, Any]]:
     return [("", before, after)]
 
 
-def _part_name(row: dict[str, Any], key: str) -> str:
+def _part_name(row: dict[str, Any], key: str, guild: Any) -> str:
     from services.command_routing import FILTER_PREFIX
-    from services.message_filters import BY_KEY
 
     if row["kind"] == "set_place_filters":
-        known = BY_KEY.get(key.removeprefix(FILTER_PREFIX))
-        return known.name if known else key
+        return change_words.filter_name(guild, key.removeprefix(FILTER_PREFIX)) or key
     if row["kind"] == "set_place_filter_values":
-        feature = "cleanup" if key.startswith("words_") else "automod"
-        return change_words.setting_name(feature, key)
+        return change_words.filter_setting(guild, key)
     return change_words.part_name(key) if key else ""
 
 
@@ -223,6 +221,15 @@ def say(row: dict[str, Any], guild: Any) -> Said:
         word = row["after"] if kind.endswith("add") else row["before"]
         done = "added" if kind.endswith("add") else "taken off the list"
         return Said(f"Blocked word {done}: {word}")
+    if kind == "set_word_list":
+        from services.word_lists import name_of
+
+        name = (row["after"] or {}).get("name") or (row["before"] or {}).get("name")
+        list_key = target.removeprefix("word_")
+        title, parts = change_words.word_list_change(
+            row["before"], row["after"], name or name_of(guild.id, list_key)
+        )
+        return Said(title, tuple(parts))
     if kind == "wordfilter_strict":
         title = "Hidden spellings of blocked words"
     elif kind == "set_value":
@@ -252,7 +259,7 @@ def say(row: dict[str, Any], guild: Any) -> Said:
         _named(guild, title),
         tuple(
             (
-                _part_name(row, key),
+                _part_name(row, key, guild),
                 _named(guild, _said_value(row, key, before, above)),
                 _named(guild, _said_value(row, key, after, above)),
             )
@@ -303,6 +310,9 @@ async def _put_back(guild: Any, member: Any, row: dict[str, Any]) -> str:
         elif not await words.add_prohibited_word(guild.id, before, actor_id=member.id):
             raise UndoError("it is like that already")
         return ""
+    if kind == "set_word_list":
+        await _word_list_back(guild, member, row)
+        return ""
     from services import command_routing
 
     if kind == "set_cog_routing":
@@ -352,6 +362,23 @@ async def _put_back(guild: Any, member: Any, row: dict[str, Any]) -> str:
             what=kind.removeprefix("set_place_"),
         )
     return ""
+
+
+async def _word_list_back(guild: Any, member: Any, row: dict[str, Any]) -> None:
+    from services import word_lists
+
+    list_id, before = int(row["target"].rpartition(":")[2]), row["before"]
+    try:
+        if before is None:
+            await word_lists.delete(guild.id, list_id, actor_id=member.id)
+        elif row["after"] is None:
+            await word_lists.create(
+                guild.id, before, actor_id=member.id, list_id=list_id
+            )
+        else:
+            await word_lists.change(guild.id, list_id, before, actor_id=member.id)
+    except word_lists.WordListError as refused:
+        raise UndoError(refused.words) from refused
 
 
 def _keeps_protection(choices: Mapping[str, bool | None]) -> None:
@@ -406,6 +433,15 @@ async def _snapshot(conn: Any, guild_id: int, row: dict[str, Any]) -> Any:
         return await db.word_choice(conn, guild_id, target.removeprefix("word:"))
     if kind == "wordfilter_strict":
         return await db.word_choice(conn, guild_id, None)
+    if kind == "set_word_list":
+        found = await word_lists_db.locked(
+            conn, guild_id, int(target.rpartition(":")[2])
+        )
+        if row["before"] is None or row["after"] is None:
+            return found
+        if found is None:
+            raise UndoError("that list was deleted. Put the list back first")
+        return {name: found[name] for name in row["after"]}
     if kind == "set_value":
         from services.settings_mutation import SettingsMutationPipeline
 
@@ -454,6 +490,8 @@ def _restore(
         kind = "upsert_binding" if old else "clear_binding"
     elif kind == "set_place_filter_values":
         owner = "values"
+    elif kind == "set_word_list":
+        owner = "word_list"
     else:
         owner = "routing"
         if kind == "set_cog_routing" and target.startswith("guild:"):
@@ -520,6 +558,8 @@ async def _conflict(
     )
     if row["kind"].startswith("prohibited_word"):
         words = "on the list" if now else "not on the list"
+    elif row["kind"] == "set_word_list" and not words:
+        words = f"a list with {len(now['words'])} words" if now else "deleted"
     later = await _changed_by(guild.id, row, now)
     key = _review_key(guild.id, member.id, row, now, later)
     return ChangedSinceError(words, key, later)
@@ -539,6 +579,9 @@ async def undo(
     checks what it always checks. Raises :class:`ChangedSinceError` when it was changed
     again, unless *seen* is the key of what it is now: then the person knows.
     """
+    from services import word_lists
+
+    await word_lists.for_messages(guild.id)  # so that say() knows their names
     row = await db.get(guild.id, change_id)
     if row is None:
         raise UndoError("that change is no longer in the history")
@@ -595,8 +638,11 @@ async def _changed_by(
     after = row["after"]
     keys = None
     if isinstance(after, dict):
-        changed = [key for key, value in after.items() if now.get(key) != value]
+        there = now if isinstance(now, dict) else {}
+        changed = [key for key, value in after.items() if there.get(key) != value]
         keys = changed or list(after)
+    if row["kind"] == "set_word_list":
+        keys = None  # a list that was deleted since has no keys
     kinds = sorted(k for k in KINDS if _subject(k) == _subject(row["kind"]))
     return await db.last_for(
         guild_id, row["target"], row["id"], kinds=kinds, keys=keys, conn=conn
@@ -629,6 +675,9 @@ async def entries(
         older_than=older_than,
         limit=PAGE + 1,
     )
+    from services import word_lists
+
+    await word_lists.for_messages(guild.id)  # so that say() knows their names
     shown = []
     for row in rows[:PAGE]:
         try:

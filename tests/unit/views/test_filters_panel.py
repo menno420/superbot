@@ -353,3 +353,96 @@ async def test_every_filter_fits_on_the_screen_with_a_way_back(panel, key):
         panel.add_item(back)
         assert len(panel.to_components()) <= 5
         panel.remove_item(back)
+
+
+# ── a server's own word lists ───────────────────────────────────────────────
+
+
+@pytest.fixture
+def listed(panel, monkeypatch):
+    """The panel of a server with a list that works in one channel."""
+    panel.state["filters"].append(
+        {
+            "key": "list:4", "feature": "word_list", "setting": "list:4_enabled", "emoji": "📃",
+            "name": "Spoilers", "about": "Messages with one of its 2 words.", "on": False,
+            "action": "remove", "words": ["ending", "twist"], "text": "", "our_text": "ours",
+        }
+    )
+    panel.state["choices"][0]["filters"]["list:4"] = True
+    monkeypatch.setattr(panel, "refresh", AsyncMock())
+    owner = {name: AsyncMock(return_value=9) for name in ("create", "change", "delete")}
+    for name, call in owner.items():
+        monkeypatch.setattr(filters_panel.word_lists, name, call)
+    panel.picked = "list:4"
+    panel._draw()
+    return panel, owner
+
+
+async def test_a_list_stands_between_the_other_filters(listed):
+    panel, _ = listed
+    said = panel.build_embed().description
+    assert "⚫ 📃 **Spoilers**" in said and "Works in <#5>." in said
+    for place in (None, 7):
+        panel.place = place and panel.guild.get_channel(place)
+        panel._draw()
+        panel.add_item(discord.ui.Button(label="Back to Help", row=4))
+        assert len(panel.to_components()) <= 5
+        panel.remove_item(panel.children[-1])
+
+
+async def test_a_list_is_switched_and_set_through_its_own_owner(listed, writes):
+    panel, owner = listed
+    await panel.choose(_click(), True)
+    assert owner["change"].await_args.args[1:] == (4, {"enabled": True})
+    pick = _of(panel, filters_panel._ActionSelect)
+    pick._values = ["warn"]
+    await pick.callback(_click())
+    assert owner["change"].await_args.args[1:] == (4, {"action": "warn"})
+    writes.assert_not_awaited()
+
+
+async def test_a_list_goes_after_the_second_press(listed):
+    panel, owner = listed
+    await _of(panel, filters_panel._DeleteListButton).callback(_click())
+    owner["delete"].assert_not_awaited()
+    assert "allowed again" in panel.note
+    panel._draw()
+    await _of(panel, filters_panel._DeleteListButton).callback(_click())
+    assert owner["delete"].await_args.args[1] == 4
+
+
+async def test_words_are_typed_in_one_window(listed):
+    panel, owner = listed
+    window = filters_panel._ListModal(panel, panel._by_key("list:4"))
+    assert window.words.default == "ending\ntwist"
+    window.name._value, window.words._value, window.text._value = "Spoilers", "ending\ntwist", "no"
+    await window.on_submit(_click())
+    # Untouched words are not sent: somebody else can have added one meanwhile.
+    assert owner["change"].await_args.args[2] == {"name": "Spoilers", "member_text": "no"}
+    window.words._value = "ending, new"
+    await window.on_submit(_click())
+    assert owner["change"].await_args.args[2]["words"] == ["ending", " new"]
+
+    new = filters_panel._ListModal(panel)
+    new.name._value, new.words._value, new.text._value = "Swearing", "", ""
+    await new.on_submit(_click())
+    assert panel.picked == "list:9" and "still off" in panel.note
+
+
+async def test_a_list_too_long_for_discord_keeps_its_words(listed):
+    panel, owner = listed
+    panel._filter("list:4")["words"] = [f"{n:050d}" for n in range(100)]
+    window = filters_panel._ListModal(panel, panel._by_key("list:4"))
+    assert window.words is None
+    window.name._value, window.text._value = "Spoilers", ""
+    await window.on_submit(_click())
+    assert "words" not in owner["change"].await_args.args[2] and "website" in panel.note
+
+
+async def test_somebody_without_rights_makes_no_list(listed):
+    panel, owner = listed
+    for kind in (filters_panel._NewListButton, filters_panel._EditListButton, filters_panel._DeleteListButton):
+        click = _click(admin=False)
+        await _of(panel, kind).callback(click)
+        click.response.send_modal.assert_not_called()
+    assert not any(call.await_count for call in owner.values())

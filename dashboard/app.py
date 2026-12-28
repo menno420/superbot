@@ -1317,7 +1317,7 @@ _FILTER_SETTINGS = frozenset({"automod", "cleanup", "image_moderation"})
 
 @app.post("/admin/{guild_id}/filters")
 async def post_filters(request: Request, guild_id: str):
-    """One change on the filters page: a place, a setting or a word.
+    """One change on the filters page: a place, a setting, a word or a list of words.
 
     Always answers with JSON: this page needs its script. ``before`` puts a choice
     back, and ``filters`` is how the bot sees the server after it.
@@ -1343,6 +1343,18 @@ async def post_filters(request: Request, guild_id: str):
             for part in ("choices", "values"):
                 if part in form:
                     payload[part] = json.loads(form[part])
+        except ValueError:
+            return JSONResponse(
+                {"ok": False, "message": "Not saved: reload the page and try again."},
+            )
+    elif "list" in form:
+        path = "/control/filters/list"
+        payload["list"] = form["list"]
+        payload.update({k: form[k] for k in ("add", "remove") if k in form})
+        if form.get("delete") == "true":
+            payload["delete"] = True
+        try:
+            payload["values"] = json.loads(form.get("values") or "{}")
         except ValueError:
             return JSONResponse(
                 {"ok": False, "message": "Not saved: reload the page and try again."},

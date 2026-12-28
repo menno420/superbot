@@ -120,6 +120,7 @@ def test_every_rule_has_words_and_an_action():
     ("known", "words", "pictures", "saved"),
     [
         ("default", [], "default", True),
+        ("default", "a list of its own", "default", False),
         ("legacy_kv", [], "default", False),
         ("default", ["x"], "default", False),
         ("default", [], "legacy_kv", False),
@@ -133,6 +134,9 @@ async def test_only_a_server_that_starts_now_leaves_staff_alone(
 
     set_value = AsyncMock()
     monkeypatch.setattr("services.settings_resolution.resolve_setting", resolve)
+    lists = (words,) if isinstance(words, str) else ()
+    words = [] if lists else words
+    monkeypatch.setattr("services.word_lists.lists_of", AsyncMock(return_value=lists))
     monkeypatch.setattr("utils.db.get_prohibited_words", AsyncMock(return_value=words))
     monkeypatch.setattr(
         "services.settings_mutation.SettingsMutationPipeline.set_value", set_value
