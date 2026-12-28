@@ -21,6 +21,12 @@ records ancestry, independent reviews, activation gates, rollback and release or
   preflight reasons. Fixed a separate setup fake that fabricated a function call.
   The subsequent targeted run including all evaluations passed 2,462 checks.
   Offline smoke 18/18. Image plans only, six Quick and six Quality jobs.
+- Simulated 15 January 2027 at the routing clock. Fixed 16 failing tests
+  by explicitly selecting an approved successor in success-path fixtures.
+  All 2,170 tests in that selection passed. Retired pins still deny.
+  Price review compared 7,000 synthetic receipts
+  with independently calculated charges. Covered full-request price changes,
+  cache lifetimes and worst-case bounds. Inconsistent receipts stay pending.
 - PostgreSQL CI selection passed 80 tests. Replayed startup from clean and
   migration 140 with concurrent loaders and retained data. Also tested 142
   from #2763 at `940d245b` already installed before 141. Racing two synthetic
@@ -41,7 +47,7 @@ records ancestry, independent reviews, activation gates, rollback and release or
   successor setting, keep staff on standard routes, require explicit vendor
   permission and prefer a refusal over retrying an ambiguous charge.
 - **Flagged for maintainer:** funded mode is unsuitable for the shared worker.
-  Resolve unsupported paths, identity binding, long usage and correction rounds.
+  Resolve unsupported paths, identity binding, receipt recovery and correction rounds.
   Current production pins and provider access remain unknown.
 
 ## Session idea

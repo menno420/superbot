@@ -228,6 +228,7 @@ def test_split_for_discord_short_text_is_single_chunk():
 
 
 async def test_gateway_no_dispatch_when_tools_flag_off(monkeypatch):
+    monkeypatch.setenv("AI_OPENAI_MINI_SUCCESSOR", "gpt-6-luna")
     monkeypatch.setenv("AI_ENABLED", "1")
     monkeypatch.delenv("AI_TOOLS_ENABLED", raising=False)
     provider = _CapturingProvider()
@@ -246,6 +247,7 @@ async def test_gateway_no_dispatch_when_tools_flag_off(monkeypatch):
 
 
 async def test_gateway_dispatch_routes_redacts_and_isolates(monkeypatch):
+    monkeypatch.setenv("AI_OPENAI_MINI_SUCCESSOR", "gpt-6-luna")
     monkeypatch.setenv("AI_ENABLED", "1")
     monkeypatch.setenv("AI_TOOLS_ENABLED", "1")
     provider = _CapturingProvider()
@@ -293,6 +295,7 @@ async def test_gateway_dispatch_routes_redacts_and_isolates(monkeypatch):
 
 
 async def test_gateway_end_to_end_tool_loop(monkeypatch):
+    monkeypatch.setenv("AI_OPENAI_MINI_SUCCESSOR", "gpt-6-luna")
     monkeypatch.setenv("AI_ENABLED", "1")
     monkeypatch.setenv("AI_TOOLS_ENABLED", "1")
     monkeypatch.setenv("AI_DEFAULT_PROVIDER", "openai")

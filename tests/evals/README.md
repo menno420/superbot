@@ -216,7 +216,9 @@ portrait checks. Setup probes are suggestions only and do not exercise consent.
 Only standard direct endpoints with default write lifetimes qualify. Resolve billed
 reads and writes separately. Reject missing GPT-6 cache breakdowns, longer writes
 and unknown tiers. Thinking counts inside total output. Reconcile estimates against
-provider billing. The current short-request quote stops above 100,000 input tokens.
+provider billing. [Price revision 2026-12-28.1](../../docs/operations/ai-answer-levels.md#price-revision-2026-12-281)
+prices the full submission, including reads and writes, at its verified tier.
+Do not resume an older journal under a new price revision.
 Keep results outside the checkout. Read blind panels first and record preferences
 before opening the mapping. Never reuse a directory across revisions or retry an
 interrupted submission without reconciliation.

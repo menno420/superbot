@@ -29,6 +29,17 @@ def enabled() -> bool:
     return any(key in os.environ for key in _PERIODS.values())
 
 
+def _check_writes(details: object, default: str, total: int) -> None:
+    """Optional breakdowns must agree with the default-lifetime charge."""
+    if details is None:
+        return
+    if not isinstance(details, dict) or default not in details:
+        raise ValueError("unverified cache lifetime")
+    for bucket, tokens in details.items():
+        if type(tokens) is not int or tokens != (total if bucket == default else 0):
+            raise ValueError("unverified cache lifetime")
+
+
 def usage_units(provider: str, usage: dict[str, Any]) -> Units:
     """Require disjoint cache counts. Never settle missing quantities as zero."""
     if provider not in _SOURCES:
@@ -36,8 +47,11 @@ def usage_units(provider: str, usage: dict[str, Any]) -> Units:
     if provider == "anthropic":
         if usage.get("inference_geo") not in {None, "global"}:
             raise ValueError("unverified inference region")
-        if (usage.get("cache_creation") or {}).get("ephemeral_1h_input_tokens"):
-            raise ValueError("long cache")
+        _check_writes(
+            usage.get("cache_creation"),
+            "ephemeral_5m_input_tokens",
+            usage["cache_creation_input_tokens"],
+        )
         if usage.get("service_tier") not in {None, "standard"} or any(
             (usage.get("server_tool_use") or {}).values()
         ):
@@ -54,9 +68,8 @@ def usage_units(provider: str, usage: dict[str, Any]) -> Units:
     out = "completion_tokens" if chat else "output_tokens"
     detail = usage[key + "_details"]
     read, write = detail["cached_tokens"], detail["cache_write_tokens"]
-    if any(type(n) is not int for n in (usage[key], usage[out], read, write)) or (
-        detail.get("cache_write_tokens_details") or {}
-    ).get("ttl_12h_tokens"):
+    _check_writes(detail.get("cache_write_tokens_details"), "ttl_30m_tokens", write)
+    if any(type(n) is not int for n in (usage[key], usage[out], read, write)):
         raise ValueError("unverified cache")
     if "total_tokens" in usage and (
         type(usage["total_tokens"]) is not int

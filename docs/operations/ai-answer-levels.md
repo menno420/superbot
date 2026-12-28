@@ -77,11 +77,28 @@ Missing stable event, actor or guild identity, image inputs, legacy classifier
 pricing and unsupported models deny admission. This can stop setup, adventure
 and other callers. Arithmetic and grounding corrections reuse hop zero and
 currently hit the replay guard. Keep deterministic recovery and test separate
-bounded phases before permitting a paid correction. More than 100,000 input
-tokens, uncertain identity, premium tiers or incomplete cache usage can leave
+bounded phases before permitting a paid correction. Out-of-window receipts,
+uncertain identity, premium tiers or incomplete cache usage can leave
 an unresolved hold **after** a submission. Image neurons, moderation and Lab
 campaigns have separate controls. Usage Meter records provider invocations
 and budget outcomes. Never add those counts to ledger costs.
+
+### Price revision 2026-12-28.1
+
+Confirm the project uses the standard global rates and default cache lifetimes
+before issuing a fresh period. The [OpenAI price table](https://developers.openai.com/api/docs/pricing)
+charges the four reviewed GPT-6 models twice the input, read and 30-minute
+write rate and 1.5 times output above 272,000 input tokens.
+[Anthropic pricing](https://platform.claude.com/docs/en/about-claude/pricing)
+charges Haiku 5.5 five times each short rate above 100,000. Count fresh input,
+reads and writes together and price the entire submission at that tier. Charge
+reasoning inside output once. Never infer the tier from a daily aggregate.
+The same per-model windows bound admission and receipt validation. Older
+periods do not authorize a new revision. Unrecognized tier, region, extended
+write lifetime or other surcharge requires reconciliation. When supplied,
+the provider's cache lifetime breakdown must assign all writes to the
+default lifetime. Contradictory counts and nonzero unknown buckets stop
+settlement in both the adapters and the Lab.
 
 For QA use only the authorized Harbor server. Verify private save/reset,
 downgrade while a panel is open, revoked AI, equal pins, inaccessible tools,

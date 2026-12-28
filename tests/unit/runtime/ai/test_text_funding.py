@@ -197,7 +197,10 @@ async def test_unverifiable_usage_preserves_hold(ledger, case):
                 "cached_tokens": 0,
                 "cache_write_tokens": 1,
                 "audio_tokens": int(case == "audio"),
-                "cache_write_tokens_details": {"ttl_12h_tokens": int(case == "cache")},
+                "cache_write_tokens_details": {
+                    "ttl_30m_tokens": 1,
+                    "ttl_12h_tokens": int(case == "cache"),
+                },
             },
             completion_tokens=5,
             total_tokens=26 if case == "total" else 25,
@@ -384,3 +387,97 @@ async def test_unpriced_inference_region_keeps_hold(ledger):
         "submitted",
         "uncertain",
     ]
+
+
+@pytest.mark.parametrize(
+    ("provider", "model", "boundary", "window", "short", "long"),
+    [
+        (
+            "openai",
+            "gpt-6-luna",
+            272000,
+            1050000,
+            (100, 10, 125, 500),
+            (200, 20, 250, 750),
+        ),
+        (
+            "openai",
+            "gpt-6.1-terra",
+            272000,
+            1050000,
+            (1000, 50, 1250, 5000),
+            (2000, 100, 2500, 7500),
+        ),
+        (
+            "openai",
+            "gpt-6.2-sol",
+            272000,
+            1050000,
+            (2000, 100, 2500, 10000),
+            (4000, 200, 5000, 15000),
+        ),
+        (
+            "openai",
+            "gpt-6.3-astra",
+            272000,
+            1050000,
+            (8000, 400, 10000, 40000),
+            (16000, 800, 20000, 60000),
+        ),
+        (
+            "anthropic",
+            "claude-haiku-5-5",
+            100000,
+            1000000,
+            (100, 10, 125, 500),
+            (500, 50, 625, 2500),
+        ),
+    ],
+)
+def test_whole_request_tier_and_worst_case_bound(
+    provider, model, boundary, window, short, long
+):
+    from core.runtime.ai.pricing import Units, quote, text_ceiling
+
+    for extra, rates in [(0, short), (1, long)]:
+        units = Units(boundary - 3000, 2000, 1000 + extra, 128, reasoning=99)
+        expected = (
+            (boundary - 3000) * rates[0]
+            + 2000 * rates[1]
+            + (1000 + extra) * rates[2]
+            + 128 * rates[3]
+            + 999
+        ) // 1000
+        assert quote(provider, model, units) == expected
+        assert expected <= text_ceiling(provider, model, 128)
+    assert quote(provider, model, Units(0, 0, window, 128)) == text_ceiling(
+        provider, model, 128
+    )
+    assert quote(provider, model, Units(window, 1, 0, 1)) is None
+
+
+@pytest.mark.parametrize("provider", ["openai", "anthropic"])
+def test_cache_lifetime_receipt_must_match_known_writes(provider):
+    if provider == "openai":
+        name = "ttl_30m_tokens"
+        detail = {}
+        receipt = {
+            "input_tokens": 30,
+            "input_tokens_details": {
+                "cached_tokens": 0,
+                "cache_write_tokens": 15,
+                "cache_write_tokens_details": detail,
+            },
+            "output_tokens": 5,
+        }
+    else:
+        name = "ephemeral_5m_input_tokens"
+        detail = {}
+        receipt = {**claude().usage.model_dump(), "cache_creation": detail}
+    detail.update({name: 15, "other_lifetime": 0})
+    assert funding.usage_units(provider, receipt).write == 15
+    for invalid in ({}, {name: 14}, {name: 15, "other_lifetime": 1}, {name: 15.0}):
+        detail.clear()
+        detail.update(invalid)
+        with pytest.raises(ValueError, match="cache lifetime"):
+            funding.usage_units(provider, receipt)

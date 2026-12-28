@@ -157,6 +157,7 @@ def enabled_setup(monkeypatch):
     from utils.db import ai as ai_db
 
     monkeypatch.setenv("AI_ENABLED", "1")
+    monkeypatch.setenv("AI_OPENAI_MINI_SUCCESSOR", "gpt-6-luna")
     monkeypatch.setattr(
         ai_db, "get_guild_policy", AsyncMock(return_value={"enabled": True})
     )

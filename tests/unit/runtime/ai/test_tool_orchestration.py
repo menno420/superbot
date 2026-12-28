@@ -398,6 +398,7 @@ class _CaptureProvider:
 
 
 async def test_gateway_redaction_preserves_tool_choice_and_budget(monkeypatch):
+    monkeypatch.setenv("AI_OPENAI_MINI_SUCCESSOR", "gpt-6-luna")
     monkeypatch.setenv("AI_ENABLED", "1")
     monkeypatch.setenv("AI_TOOLS_ENABLED", "1")
     provider = _CaptureProvider()

@@ -47,7 +47,9 @@ def _request(*images):
 def _openai():
     message = SimpleNamespace(content="a cat", tool_calls=None)
     create = AsyncMock(
-        return_value=SimpleNamespace(choices=[SimpleNamespace(message=message)])
+        return_value=SimpleNamespace(
+            choices=[SimpleNamespace(message=message, finish_reason="stop")]
+        )
     )
     client = SimpleNamespace(
         chat=SimpleNamespace(completions=SimpleNamespace(create=create))
@@ -101,9 +103,11 @@ async def test_claude_gets_the_picture_before_the_words():
     assert content[-1]["type"] == "text"
 
 
-async def test_the_gateway_passes_pictures_on():
+async def test_the_gateway_passes_pictures_on(monkeypatch):
+    monkeypatch.setenv("AI_OPENAI_MINI_SUCCESSOR", "gpt-6-luna")
     provider, create = _openai()
-    await AIGateway().execute(_request(STILL), provider_override=provider)
+    response = await AIGateway().execute(_request(STILL), provider_override=provider)
+    assert response.text == "a cat" and response.model == "gpt-6-luna"
     assert len(create.await_args.kwargs["messages"][-1]["content"]) == 3
 
 

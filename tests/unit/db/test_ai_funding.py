@@ -23,7 +23,7 @@ def test_reserve_and_prices():
     assert ledger.available(100, 20, 0, 0) == 0
     assert ledger.available(100, 101, 0, 0) == 0
     assert quote("openai", "unknown", Units(1, 0, 0, 0)) is None
-    assert quote("anthropic", "claude-haiku-5-5", Units(100001, 0, 0, 0)) is None
+    assert quote("anthropic", "claude-haiku-5-5", Units(1_000_001, 0, 0, 0)) is None
     assert quote("openai", "gpt-6-luna", Units(1, 0, 0, 0)) == 1
     assert quote("openai", "gpt-6-luna", Units(0, 0, 0, 2, 2), fees_nano=(1001,)) == 3
 
