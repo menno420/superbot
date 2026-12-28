@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
@@ -43,7 +44,8 @@ def _message():
 )
 async def test_the_server_decides_what_happens(did, action, gone, removed, warned, told):
     message = _message()
-    for _ in range(2):  # a burst: every message goes, but one line and one note is enough
+    # A burst: every message goes, but one line and one note is enough.
+    for message.id in (1, 2):
         assert (
             await filter_actions.act(
                 message, rule="automod.caps", reason="loud", action=action
@@ -65,6 +67,42 @@ async def test_nobody_is_warned_when_the_message_is_still_there(did, action):
     )
     message.channel.send.assert_not_awaited()
     did.warn.assert_not_awaited()
+
+
+def _act(message):
+    return filter_actions.act(
+        message, rule="cleanup.prohibited_words", reason="word", action="warn"
+    )
+
+
+async def test_an_edit_during_the_removal_is_not_punished_again(did):
+    """BUG-0044: two warnings for one message, and warnings add up to a timeout."""
+
+    async def slow(*_args, **_kwargs):
+        await asyncio.sleep(0)
+        return True
+
+    did.auto_delete.side_effect = slow
+    message = _message()
+    assert await asyncio.gather(_act(message), _act(message)) == [True, True]
+    assert await _act(message)  # an event that comes in late
+    assert did.auto_delete.await_count == did.warn.await_count == 1
+
+
+async def test_a_failed_removal_leaves_the_next_event_free(did):
+    did.auto_delete.side_effect = [False, True]
+    message = _message()
+    assert await asyncio.gather(_act(message), _act(message)) == [False, True]
+    assert did.auto_delete.await_count == 2
+    assert did.warn.await_count == 1
+
+
+async def test_an_error_or_a_stop_never_leaves_the_other_event_waiting(did):
+    did.auto_delete.side_effect = [asyncio.CancelledError(), True]
+    message = _message()
+    done = await asyncio.gather(_act(message), _act(message), return_exceptions=True)
+    assert isinstance(done[0], asyncio.CancelledError)
+    assert done[1] is True
 
 
 def test_the_sentences_say_what_the_filters_do():

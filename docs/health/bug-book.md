@@ -28,14 +28,18 @@
   `message_snapshots`, and only `services/message_repost.py` looks at that.
 - **To decide first:** removing forwards is new behavior for members, so it waits for a yes from the owner.
 
-## BUG-0044 — One message can be punished twice when it is edited while it is removed — OPEN
+## BUG-0044 — One message can be punished twice when it is edited while it is removed — FIXED (root)
 
 - **Symptom:** two warnings and two log lines for one message. Warnings add up to a timeout.
 - **Evidence:** reproduced offline 2026-12-28: two calls of `filter_actions.act` for the same message, the second before the
   first delete is done. Both return true, with two records and two warnings. Not seen live.
 - **Cause:** new and edited messages are separate events, and `moderation_service.auto_delete` reads "already gone" as removed.
-- **Fix waits for:** #2763, which changes the same function.
-- **Stays-fixed guard:** two overlapping events give one record and one warning; a failed delete leaves the next event free to act.
+- **Fix (root):** `filter_actions` remembers which messages it is removing or removed. A second event of the same message waits
+  for the first one and adds nothing. When the first removal fails, the second event may act.
+- **Not changed:** a member who deletes their own message just before the bot does still gets the log line and the warning.
+- **Stays-fixed guard:** `test_an_edit_during_the_removal_is_not_punished_again` and the two tests behind it in
+  `tests/unit/services/test_filter_actions.py`.
+- **Status:** FIXED (root) 2026-12-28
 
 ## BUG-0043 — History can overwrite an intervening save — OPEN
 
