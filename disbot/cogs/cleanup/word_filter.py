@@ -12,7 +12,7 @@ from collections.abc import Sequence
 from typing import Any
 
 from core.runtime.permission_checks import member_has_perms_or_owner
-from services import filter_actions, message_filters
+from services import filter_actions, message_filters, word_lists
 from utils.text_obfuscation import matcher_for
 
 
@@ -57,12 +57,50 @@ def is_prohibited(content: str, words: Sequence[str], *, strict: bool) -> bool:
     return matcher_for(words).find(content, strict=strict) is not None
 
 
-async def act(message: Any) -> bool:
-    """Do what the server chose for a blocked word; whether the message went.
+async def check(bot: Any, message: Any, words: Sequence[str], strict: bool) -> bool:
+    """Whether *message* went because of the blocked words or another word list.
 
-    Still there, because the bot may not remove it or staff are only told: the later
-    checks, such as spam, look at the message too.
+    Every list that catches it counts. The strictest one acts, so a list that only tells
+    staff never keeps a message in the channel that another list removes. Still there,
+    because the bot may not remove it or staff are only told: the later checks, such as
+    spam, look at the message too.
     """
+    guild_id, channel = message.guild.id, message.channel
+    lists = await word_lists.for_messages(guild_id)
+    if not words and not lists:
+        return False
+    text = await text_to_check(bot, message)
+    if not text:
+        return False
+    # Where a list works is asked only now: nearly every message ends here.
+    caught: list[tuple[str, word_lists.WordList | None]] = []
+    if (
+        words
+        and is_prohibited(text, words, strict=strict)
+        and await message_filters.words_work_in(guild_id, channel)
+    ):
+        caught.append((await _words_action(message), None))
+    for one in lists:
+        if one.catches(text, strict=strict) and await message_filters.list_works_in(
+            guild_id, channel, one
+        ):
+            name = message_filters.of_list(one).action
+            action = await message_filters.words_action_in(
+                guild_id, channel, one.action, name
+            )
+            caught.append((action, one))
+    if not caught or await message_filters.skips_staff(guild_id, message.author):
+        return False
+    for action, which in sorted(
+        caught, key=lambda found: filter_actions.ACTIONS.index(found[0])
+    ):
+        if await _act(message, action, which):
+            return True
+    return False
+
+
+async def _words_action(message: Any) -> str:
+    """What this server, or this channel, does with a blocked word."""
     from services.settings_resolution import resolve_value
 
     try:
@@ -71,9 +109,22 @@ async def act(message: Any) -> bool:
         )
     except Exception:  # noqa: BLE001 — an unreadable choice: as it always was
         action = filter_actions.REMOVE
-    action = await message_filters.words_action_in(
+    return await message_filters.words_action_in(
         message.guild.id, message.channel, action
     )
+
+
+async def _act(message: Any, action: str, one: word_lists.WordList | None) -> bool:
+    if one is not None:
+        return await filter_actions.act(
+            message,
+            rule="cleanup.word_list",
+            reason=f"Word list “{one.name}”",
+            action=action,
+            prefix="Blocked words",
+            text=one.member_text,
+            which=one.key,
+        )
     return await filter_actions.act(
         message,
         rule="cleanup.prohibited_words",

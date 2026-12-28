@@ -227,6 +227,9 @@ async def teardown(guild_id: int) -> None:
     await _teardown_adventurer_start(guild_id)
     await _teardown_adventures(guild_id)
 
+    # 41. Word lists — the guild's own lists of blocked words.
+    await _teardown_word_lists(guild_id)
+
     logger.info("guild_lifecycle.teardown: complete for guild=%d", guild_id)
 
 
@@ -932,6 +935,28 @@ async def _teardown_uwulock_locks(guild_id: int) -> None:
     except Exception as exc:
         logger.warning(
             "guild_lifecycle: uwulock teardown failed for guild=%d: %s",
+            guild_id,
+            exc,
+        )
+
+
+async def _teardown_word_lists(guild_id: int) -> None:
+    """Delete the departed guild's own lists of blocked words."""
+    try:
+        from services.word_lists import forget_guild
+        from utils.db.word_lists import delete_for_guild as _word_lists_delete
+
+        count = await _word_lists_delete(guild_id)
+        forget_guild(guild_id)
+        if count:
+            logger.debug(
+                "guild_lifecycle: deleted %d word list(s) for guild=%d",
+                count,
+                guild_id,
+            )
+    except Exception as exc:
+        logger.warning(
+            "guild_lifecycle: word list teardown failed for guild=%d: %s",
             guild_id,
             exc,
         )

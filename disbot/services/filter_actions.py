@@ -34,6 +34,7 @@ WHY = {
     "automod.mass_mentions": "it mentions too many people.",
     "automod.caps": "it is mostly in CAPITALS.",
     "cleanup.prohibited_words": "it has a word that is blocked here.",
+    "cleanup.word_list": "it has a word that is blocked here.",
     "image_moderation": "the picture is not allowed here.",
 }
 
@@ -66,22 +67,30 @@ def reset_for_tests() -> None:
 
 
 async def act(
-    message: Any, *, rule: str, reason: str, action: str, prefix: str = "Automod"
+    message: Any,
+    *,
+    rule: str,
+    reason: str,
+    action: str,
+    prefix: str = "Automod",
+    text: str = "",
+    which: str = "",
 ) -> bool:
     """Do what the server chose for this filter; whether the message is gone.
 
-    ``prefix`` stands in front of the reason of a warning. Never raises. A message that
+    ``prefix`` stands in front of the reason of a warning. ``text`` is the server's own
+    line for the member and ``which`` tells filters apart that share a rule. Never raises. A message that
     the bot may not remove gets no warning: warnings add up to a timeout, for something
     that everybody can still read.
     """
     if action == STAFF:
-        if _told_staff(message, rule):
+        if _told_staff(message, which or rule):
             await moderation_service.flag(message, reason=reason, rule=rule)
         return False
     removed = await moderation_service.auto_delete(message, reason=reason, rule=rule)
     if not removed:
         return False
-    await _tell_member(message, rule)
+    await _tell_member(message, rule, text)
     if action == WARN and isinstance(message.author, discord.Member):
         try:
             await moderation_service.warn(
@@ -102,7 +111,7 @@ def our_text(rule: str) -> str:
     return f"your message was removed: {why}" if why else ""
 
 
-async def _text_for(guild_id: int, rule: str) -> str:
+async def _text_for(guild_id: int, rule: str, own: str = "") -> str:
     """The line for the member in this server; "" when it does not want one."""
     from services.message_filters import FILTERS
     from services.settings_resolution import resolve_value
@@ -111,7 +120,9 @@ async def _text_for(guild_id: int, rule: str) -> str:
     try:
         if await resolve_value(guild_id, "automod", "tell_member", True) is not True:
             return ""
-        if rule == "cleanup.prohibited_words":
+        if rule == "cleanup.word_list":
+            pass  # a list brings its own line
+        elif rule == "cleanup.prohibited_words":
             own = await resolve_value(guild_id, "cleanup", "words_text", "")
         elif rule.partition(".")[0] == "image_moderation":
             own = await resolve_value(guild_id, "image_moderation", "member_text", "")
@@ -124,11 +135,11 @@ async def _text_for(guild_id: int, rule: str) -> str:
     return ours
 
 
-async def _tell_member(message: Any, rule: str) -> None:
+async def _tell_member(message: Any, rule: str, own: str = "") -> None:
     """Say in the channel why a message went. Short, and gone after a few seconds."""
     if not our_text(rule) or not _told_member(message, rule):
         return
-    text = await _text_for(message.guild.id, rule)
+    text = await _text_for(message.guild.id, rule, own)
     if not text:
         return
     try:

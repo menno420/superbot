@@ -277,22 +277,11 @@ class Cleanup(commands.Cog):
         return False
 
     async def _check_prohibited(self, message) -> bool:
-        """Delete *message* if it contains a prohibited word; return whether it did."""
+        """Delete *message* if a word on one of the lists says so; whether it did."""
         guild_id = message.guild.id
         words = await self._get_words(guild_id)  # also loads strict
-        if not words:
-            return False
-        text = await word_filter.text_to_check(self.bot, message)
-        if text is not None and word_filter.is_prohibited(
-            text, words, strict=self._strict_cache.get(guild_id, False)
-        ):
-            # Asked only now: nearly every message ends above.
-            if not await message_filters.words_work_in(guild_id, message.channel):
-                return False
-            if await message_filters.skips_staff(guild_id, message.author):
-                return False
-            return await word_filter.act(message)
-        return False
+        strict = self._strict_cache.get(guild_id, False)
+        return await word_filter.check(self.bot, message, words, strict)
 
     @commands.Cog.listener()
     async def on_guild_remove(self, guild: discord.Guild) -> None:
@@ -373,6 +362,9 @@ class Cleanup(commands.Cog):
             return
 
         prohibited_words = await db.get_prohibited_words(ctx.guild.id)
+        prohibited_words += await message_filters.words_to_sweep(
+            ctx.guild.id, ctx.channel
+        )
         spam_window = await _resolve_spam_window(ctx.guild.id)
         plan = await build_history_cleanup_plan(
             ctx.channel,
