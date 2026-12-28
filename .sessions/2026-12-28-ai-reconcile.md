@@ -34,7 +34,10 @@ records ancestry, independent reviews, activation gates, rollback and release or
 - Ruff, formatting and mypy clean. Strict architecture had zero errors and
   35 existing warnings. OpenAI SDK 2.54.0 and Anthropic 0.125.0 were available
   for offline protocol tests. Check final GitHub Actions on the reviewed head.
-  The first card intentionally held Code Quality. No automatic release.
+  The first card intentionally held Code Quality. CI on 0887051b also caught
+  the old `anthropic:any-model` readiness fixture. Use a valid route in the
+  success case and test malformed and cross-provider routes separately.
+  All 38 readiness and B3 checks passed on rerun. No automatic release.
 
 ## Context delta
 
@@ -72,7 +75,7 @@ format even if model and prompt labels match.
 | Metric | Value |
 |---|---|
 | PRs merged this session | 0 |
-| CI-red rounds | 2 in-progress card pushes |
+| CI-red rounds | 2 in-progress card pushes and a stale readiness fixture on subsequent heads |
 | Repo-rule trips | 0 architecture errors |
 | New ideas contributed | 1 |
 | Ideas groomed | 1 |

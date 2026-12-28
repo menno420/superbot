@@ -26,7 +26,8 @@ _QUESTION = "how do you get a degree 100 paragon?"
 def _route_to(monkeypatch, provider: str | None) -> None:
     monkeypatch.setenv("AI_DEFAULT_PROVIDER", "openai")
     if provider:
-        monkeypatch.setenv("AI_ROUTING_GENERAL_NL_ANSWER", f"{provider}:any-model")
+        model = {"anthropic": "claude-haiku-4-5", "openai": "gpt-6-luna"}[provider]
+        monkeypatch.setenv("AI_ROUTING_GENERAL_NL_ANSWER", f"{provider}:{model}")
     else:
         monkeypatch.delenv("AI_ROUTING_GENERAL_NL_ANSWER", raising=False)
 
@@ -58,6 +59,23 @@ def test_readiness_ok_detail_names_the_route_not_bot_default(monkeypatch):
     assert finding.status == svc.STATUS_OK
     assert "anthropic (from the bot's reply routing)" in finding.detail
     assert "bot default" not in finding.detail
+
+
+@pytest.mark.parametrize("model", ["any-model", "gpt-6-luna"])
+def test_readiness_rejects_bad_anthropic_route(monkeypatch, model):
+    from services.ai_config_projection_service import PolicySnapshot
+
+    _route_to(monkeypatch, "anthropic")
+    monkeypatch.setenv("AI_ROUTING_GENERAL_NL_ANSWER", f"anthropic:{model}")
+    finding = svc._check_provider_configured(
+        SimpleNamespace(
+            default_provider="openai", degraded=False, last_error_type=None
+        ),
+        PolicySnapshot(guild_id=1, enabled=True, default_provider=""),
+    )
+    assert finding.status == svc.STATUS_ERROR
+    assert "does not match the provider" in finding.detail
+    assert model not in finding.detail
 
 
 def test_bot_reply_provider_without_route_reads_the_bot_default(monkeypatch):
