@@ -701,7 +701,7 @@ async def entries(
                 "source": row["source"],
                 "is_undo": row["undo_of"] is not None,
                 "can_undo": can_undo(row),
-                "place_ai": row["kind"] == "set_ai_place",
+                **({"place_ai": True} if row["kind"] == "set_ai_place" else {}),
                 "undone": (
                     {
                         "who": person(guild, row["undone_by"]),

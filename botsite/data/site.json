@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T02:00:21Z",
+    "generated_at": "2026-12-28T02:20:14Z",
     "build": {
-      "commit": "271ef0283",
-      "subject": "Word lists: migration 142, and a wide star is a star",
-      "committed_at": "2026-12-28T02:00:21Z"
+      "commit": "22e9dd9d4",
+      "subject": "Word lists: migration 141, as the owner decided",
+      "committed_at": "2026-12-28T02:20:14Z"
     }
   },
   "counts": {
@@ -13776,7 +13776,7 @@
       "description": "Adds a word to the prohibited words list (end it with * to also match longer forms: fuck* → fucking).",
       "use_cases": null,
       "examples": [],
-      "status": "in-progress",
+      "status": "finished",
       "linked_ideas": [],
       "notes": null
     },
@@ -13856,7 +13856,7 @@
       "description": "Open the Cleanup hub panel — overview + routing to subviews.",
       "use_cases": null,
       "examples": [],
-      "status": "in-progress",
+      "status": "finished",
       "linked_ideas": [],
       "notes": null
     },
@@ -13874,7 +13874,7 @@
       "description": "Clean channel history by keyword, commands, prohibited words, spam, embeds, links, or attachments.",
       "use_cases": null,
       "examples": [],
-      "status": "in-progress",
+      "status": "finished",
       "linked_ideas": [],
       "notes": null
     },
@@ -13989,7 +13989,7 @@
       "description": "Shows all prohibited words.",
       "use_cases": null,
       "examples": [],
-      "status": "in-progress",
+      "status": "finished",
       "linked_ideas": [],
       "notes": null
     },
@@ -14152,7 +14152,7 @@
       "description": "Removes a word from the prohibited words list.",
       "use_cases": null,
       "examples": [],
-      "status": "in-progress",
+      "status": "finished",
       "linked_ideas": [],
       "notes": null
     },
@@ -14324,7 +14324,7 @@
       "description": "Manage prohibited words. Subcommands: add, remove, list.",
       "use_cases": null,
       "examples": [],
-      "status": "in-progress",
+      "status": "finished",
       "linked_ideas": [],
       "notes": null
     },
@@ -14342,7 +14342,7 @@
       "description": "Open the interactive prohibited words management panel.",
       "use_cases": null,
       "examples": [],
-      "status": "in-progress",
+      "status": "finished",
       "linked_ideas": [],
       "notes": null
     },
@@ -16974,7 +16974,7 @@
       "description": null,
       "use_cases": null,
       "examples": [],
-      "status": "in-progress",
+      "status": "finished",
       "linked_ideas": [],
       "notes": null
     },
@@ -16992,7 +16992,7 @@
       "description": null,
       "use_cases": null,
       "examples": [],
-      "status": "in-progress",
+      "status": "finished",
       "linked_ideas": [],
       "notes": null
     },
@@ -17106,7 +17106,7 @@
       "description": null,
       "use_cases": null,
       "examples": [],
-      "status": "in-progress",
+      "status": "finished",
       "linked_ideas": [],
       "notes": null
     },
@@ -17224,7 +17224,7 @@
       "examples": [
         "!swearjar [@member]"
       ],
-      "status": "in-progress",
+      "status": "finished",
       "linked_ideas": [],
       "notes": null
     },
@@ -17244,7 +17244,7 @@
       "examples": [
         "!swearjar [@member]"
       ],
-      "status": "in-progress",
+      "status": "finished",
       "linked_ideas": [],
       "notes": null
     },

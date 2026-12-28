@@ -35,7 +35,7 @@ async def add(
         names, given = ["id", *names], [list_id, *given]
     places = ", ".join(f"${n}" for n in range(2, len(given) + 2))
     try:
-        async with change_history.transaction(guild_id, "word_list") as conn:
+        async with change_history.history_transaction(guild_id, "word_list") as conn:
             return int(
                 await conn.fetchval(
                     f"INSERT INTO word_lists (guild_id, {', '.join(names)}) "  # noqa: S608
@@ -58,7 +58,7 @@ async def change(
     The row is locked meanwhile, so two people who add words at once both keep theirs.
     Returns what changed, before and after; ``None`` when there is no such list.
     """
-    async with change_history.transaction(guild_id, "word_list") as conn:
+    async with change_history.history_transaction(guild_id, "word_list") as conn:
         row = await conn.fetchrow(
             f"SELECT {_COLUMNS} FROM word_lists "  # noqa: S608
             "WHERE guild_id = $1 AND id = $2 FOR UPDATE",
@@ -90,7 +90,7 @@ async def change(
 
 async def delete(guild_id: int, list_id: int) -> dict[str, Any] | None:
     """Delete one list. What it was, or ``None``."""
-    async with change_history.transaction(guild_id, "word_list") as conn:
+    async with change_history.history_transaction(guild_id, "word_list") as conn:
         row = await conn.fetchrow(
             f"DELETE FROM word_lists WHERE guild_id = $1 AND id = $2 RETURNING {_COLUMNS}",  # noqa: S608
             guild_id,
