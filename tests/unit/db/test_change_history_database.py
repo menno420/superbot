@@ -230,6 +230,19 @@ async def test_intervening_save_is_never_overwritten(monkeypatch, old):
         assert await settings_audit.count_for_guild(GUILD) == 2
         assert len((await change_history.entries(guild))["entries"]) == 2
         monkeypatch.setattr(change_history, "_now", read)
+        # Losing permission at execution and failing the History insert both
+        # roll back the owner write and its audit. Neither consumes confirmation.
+        rights = iter([True, True, False])
+        with pytest.raises(change_history.UndoError, match="permission"):
+            await change_history.undo(
+                guild, member, change, seen=conflict.value.seen, authorize=lambda: next(rights)
+            )
+        with monkeypatch.context() as failed:
+            failed.setattr(table, "add", AsyncMock(side_effect=OSError("history insert")))
+            with pytest.raises(OSError, match="history insert"):
+                await change_history.undo(guild, member, change, seen=conflict.value.seen)
+        assert await db.get_setting(GUILD, key) == "90"
+        assert await settings_audit.count_for_guild(GUILD) == 2
         await change_history.undo(guild, member, change, seen=conflict.value.seen)
         assert await db.get_setting(GUILD, key) == (old or "")
         with pytest.raises(change_history.UndoError):

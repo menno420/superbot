@@ -1585,7 +1585,8 @@ async def test_undo_asks_the_owner_of_the_choice_and_says_what_changed_since(mon
     handler = control_api._history_undo_handler
     resp, _, member = await _choose(monkeypatch, handler=handler, id="5")
     assert json.loads(resp.text)["changes"] == [{"name": "", "before": "Off", "after": "On"}]
-    assert undo.await_args.args[1:] == (member, 5) and undo.await_args.kwargs == {"seen": None}
+    assert undo.await_args.args[1:] == (member, 5) and undo.await_args.kwargs["seen"] is None
+    assert undo.await_args.kwargs["authorize"]()
 
     undo.side_effect = change_history.ChangedSinceError("On", "true", None)
     resp, _, _ = await _choose(monkeypatch, handler=handler, id="5")

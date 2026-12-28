@@ -6,7 +6,13 @@ back by itself (:mod:`utils.db.codec`).
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass
 from typing import Any
+
+import asyncpg
 
 from utils.db import pool
 
@@ -28,9 +34,10 @@ async def add(
     before: Any,
     after: Any,
     undo_of: int | None,
+    conn: asyncpg.Connection | None = None,
 ) -> None:
     """Remember one saved change."""
-    await pool.get().execute(
+    await (conn if conn is not None else pool.get()).execute(
         """
         INSERT INTO change_history
             (guild_id, actor_id, source, topic, subsystem, kind, target,
@@ -52,6 +59,116 @@ async def add(
     )
 
 
+class ConflictError(Exception):
+    """The reviewed choice changed before its owner could save."""
+
+
+@dataclass
+class Restore:
+    """One reviewed write. Any follow-up settings are separate mutations."""
+
+    guild_id: int
+    owner: str
+    entry: dict[str, Any]
+    check: Callable[[asyncpg.Connection, bool], Awaitable[None]]
+    committed: bool = False
+
+
+restore: ContextVar[Restore | None] = ContextVar("history_restore", default=None)
+
+
+@asynccontextmanager
+async def transaction(guild_id: int, owner: str) -> AsyncIterator[asyncpg.Connection]:
+    """Reuse the owning transaction. Never hold it over cache or event delivery.
+
+    Routing has multiple names for one feature, so serialize its writers per
+    guild, including inserts under another name. For single-key upserts and
+    multi-key filter values, repeatable read rejects even an insert racing
+    a missing row. Never retry a serialization failure without review.
+    """
+    pending = restore.get()
+    if pending and pending.committed:
+        pending = None
+    if pending and (pending.guild_id != guild_id or pending.owner != owner):
+        raise ConflictError
+    routing = owner == "routing"
+    options = {"isolation": "repeatable_read"} if pending and not routing else {}
+    try:
+        async with pool.get().acquire() as conn, conn.transaction(**options):
+            if routing:
+                await conn.execute(
+                    "SELECT pg_advisory_xact_lock(hashtextextended('routing', $1))",
+                    guild_id,
+                )
+            if pending:
+                await pending.check(conn, False)
+            yield conn
+            if pending:
+                await pending.check(conn, True)
+                await add(conn=conn, **pending.entry)
+    except asyncpg.SerializationError as exc:
+        if not pending:
+            raise
+        raise ConflictError from exc
+    if pending:
+        pending.committed = True
+
+
+async def read_current(read: Callable[[asyncpg.Connection], Awaitable[Any]]) -> Any:
+    async with pool.transaction() as conn:
+        return await read(conn)
+
+
+async def setting(conn: asyncpg.Connection, guild_id: int, key: str) -> str | None:
+    return (
+        await conn.fetchval(
+            "SELECT value FROM guild_settings WHERE guild_id=$1 AND key=$2 FOR UPDATE",
+            guild_id,
+            key,
+        )
+        or None
+    )
+
+
+async def binding(
+    conn: asyncpg.Connection, guild_id: int, feature: str, name: str
+) -> str | None:
+    found = await conn.fetchval(
+        "SELECT target_id FROM subsystem_bindings WHERE guild_id=$1 "
+        "AND subsystem=$2 AND binding_name=$3 FOR UPDATE",
+        guild_id,
+        feature,
+        name,
+    )
+    return str(found) if found is not None else None
+
+
+async def place(
+    conn: asyncpg.Connection,
+    guild_id: int,
+    scope: str,
+    place_id: int | None,
+    *,
+    values: bool,
+) -> list[asyncpg.Record]:
+    if values:
+        return await conn.fetch(
+            "SELECT name, value FROM filter_place_values WHERE guild_id=$1 "
+            "AND scope_type=$2 AND scope_id=$3 ORDER BY name FOR UPDATE",
+            guild_id,
+            scope,
+            place_id,
+        )
+    return await conn.fetch(
+        "SELECT cog_name, enabled FROM command_routing_policy WHERE guild_id=$1 "
+        "AND scope_type=$2 AND scope_id IS NOT DISTINCT FROM $3 "
+        "ORDER BY updated_at, cog_name FOR UPDATE",
+        guild_id,
+        scope,
+        place_id,
+    )
+
+
 async def page(
     guild_id: int,
     *,
@@ -68,8 +185,8 @@ async def page(
           FROM change_history h
           LEFT JOIN LATERAL (
             SELECT x.id, x.actor_id, x.at FROM change_history x
-             WHERE x.undo_of = h.id
-               AND NOT EXISTS (SELECT 1 FROM change_history y WHERE y.undo_of = x.id)
+             WHERE x.guild_id = h.guild_id AND x.undo_of = h.id
+               AND NOT EXISTS (SELECT 1 FROM change_history y WHERE y.guild_id = h.guild_id AND y.undo_of = x.id)
              ORDER BY x.id DESC LIMIT 1
           ) u ON TRUE
          WHERE h.guild_id = $1
