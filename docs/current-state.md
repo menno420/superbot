@@ -37,6 +37,9 @@ An empty directory does not prove a task is free.
 
 ## Recently shipped
 
+- #2761 guards History restores against intervening saves. Filters now opens History for Undo.
+  See [the dashboard guide](../dashboard/README.md#the-history-page) for the AI place exception and acceptance limits.
+
 - #2752 restored shared navigation and rebuilt context packs. #2754 consolidated the queue,
   archived earlier owner decisions and recorded four open bugs. #2756 corrected five idea badges
   and refreshed the generated feeds. No bot behavior changed.

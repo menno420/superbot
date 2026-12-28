@@ -935,7 +935,7 @@
    },
    {
     "at": "2026-12-27T18:20:00+00:00",
-    "can_undo": true,
+    "can_undo": false,
     "changes": [
      {
       "after": "Stays quiet",
@@ -945,6 +945,7 @@
     ],
     "id": "4",
     "is_undo": false,
+    "place_ai": true,
     "source": "website",
     "title": "AI answers in #rules",
     "topic": "ai",

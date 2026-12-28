@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from utils.db import pool
+from utils.db import change_history, pool
 
 
 async def list_for_guild(guild_id: int) -> list[dict[str, Any]]:
@@ -28,7 +28,7 @@ async def write(
 ) -> None:
     """Save these values for one place, all or nothing; ``None`` removes one."""
     gone = [name for name, value in values.items() if value is None]
-    async with pool.get().acquire() as conn, conn.transaction():
+    async with change_history.history_transaction(guild_id, "values") as conn:
         await conn.execute(
             """
             DELETE FROM filter_place_values

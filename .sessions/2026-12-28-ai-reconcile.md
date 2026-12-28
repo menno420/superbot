@@ -39,6 +39,23 @@ records ancestry, independent reviews, activation gates, rollback and release or
   success case and test malformed and cross-provider routes separately.
   All 38 readiness and B3 checks passed on rerun. No automatic release.
 
+### Integration evidence
+
+- [Actions at 6b285dc1](https://github.com/menno420/superbot/actions/runs/52201067408)
+  passed 19,115 checks plus 80 PostgreSQL tests. The cloud suite passed
+  19,117 checks twice, once normally and once with the routing clock set to
+  15 January 2027. Each had 245 skips and two expected failures.
+- Confirmed unchanged baseline defaults across 22 tasks and two providers.
+  Opt-in moves 19 OpenAI defaults. Nine IDs stop at the date boundary.
+  Exercised 46,464 combinations of workload, role of the task, ceiling,
+  requested level, pin, provider and vendor permission.
+- Integrated #2761 from main at 90bb6aea after the green run. Preserved
+  all 354 telemetry rows and the AI review link in the History demo. The
+  combined rehearsal passed 85 PostgreSQL and 271 History and AI tests
+  with one skip. A separate disposable combination with #2763 at 940d245b
+  passed 81 PostgreSQL tests. Recheck that branch after its History update.
+  Use the final PR checks for the landing decision.
+
 ## Context delta
 
 - **Needed but not pointed to:** immutable snapshot ancestry inside #2740.
