@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T13:46:31Z",
+    "generated_at": "2026-12-28T13:53:22Z",
     "build": {
-      "commit": "d3cca79ad",
-      "subject": "Merge pull request #2769 from menno420/codex/vision-readout",
-      "committed_at": "2026-12-28T13:46:31Z"
+      "commit": "d3b49be0e",
+      "subject": "Merge main into role-menu-preview",
+      "committed_at": "2026-12-28T13:53:22Z"
     },
     "schema_version": 1
   },
@@ -42,6 +42,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-28-role-menu-preview.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 — Role menus with a preview, in one message",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-28-reconcile.md",
       "date": "2026-12-28",
       "title": "2026-12-28 — SuperBot documentation catch-up",
@@ -72,14 +80,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-28-ready-list-twice.md",
-      "date": "2026-12-28",
-      "title": "2026-12-28 — A ready-made list can be picked twice",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": true
     },
     {
       "file": "2026-12-28-one-punishment.md",
@@ -531,6 +531,12 @@
     ]
   },
   "bot_changelog": [
+    {
+      "date": "2026-12-28",
+      "kind": "improvement",
+      "summary": "!rolemenu now shows the menu exactly as members will see it, in every step. Choose what it is for, such as name colours, games or notifications, and suitable roles are filled in.",
+      "title": "See your role menu while you make it"
+    },
     {
       "date": "2026-12-28",
       "kind": "feature",
@@ -3842,11 +3848,11 @@
       }
     },
     {
-      "session": "2026-12-28-ready-list-twice",
+      "session": "2026-12-28-role-menu-preview",
       "date": "2026-12-28",
       "model": "opus-5.6",
       "effort": "low",
-      "task_class": "bug fix",
+      "task_class": "feature",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,

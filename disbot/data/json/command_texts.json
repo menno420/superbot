@@ -209,7 +209,7 @@
   "rodrecipes": "Shows which fish you need for each fishing rod, and how many you have.",
   "rolecreator": "Opens the role menu.",
   "roleinfo": "Shows the details of a role.",
-  "rolemenu": "Makes a menu where members pick their own roles.",
+  "rolemenu": "Makes a menu where members pick their own roles (autoroles). You see it before it is posted.",
   "roles": "Opens the menu for roles.",
   "rolesettings": "Opens the role menu.",
   "roll": "Rolls dice. For example: !roll d20, !roll 2d6+3, !roll 10-20 or !roll d20 best.",

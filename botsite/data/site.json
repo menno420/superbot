@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T13:46:31Z",
+    "generated_at": "2026-12-28T13:53:22Z",
     "build": {
-      "commit": "d3cca79ad",
-      "subject": "Merge pull request #2769 from menno420/codex/vision-readout",
-      "committed_at": "2026-12-28T13:46:31Z"
+      "commit": "d3b49be0e",
+      "subject": "Merge main into role-menu-preview",
+      "committed_at": "2026-12-28T13:53:22Z"
     }
   },
   "counts": {
@@ -941,7 +941,7 @@
     {
       "key": "role",
       "display_name": "Roles",
-      "description": "Gives roles automatically, by level or by time in the server.",
+      "description": "Members pick their own roles, or get them by level or by time in the server.",
       "emoji": "🎭",
       "category": "management",
       "tags": [
@@ -952,7 +952,7 @@
       "section": "server",
       "stage": "",
       "why_trial": "",
-      "words": "automatic role menu level time reaction rollen",
+      "words": "autorole autoroles self roles automatic role menu level time reaction rollen",
       "parts": [],
       "badges": [
         "management"
@@ -13484,7 +13484,7 @@
       "category": "management",
       "cooldown": null,
       "permissions": "manage_roles",
-      "text": "Makes a menu where members pick their own roles.",
+      "text": "Makes a menu where members pick their own roles (autoroles). You see it before it is posted.",
       "usage": "Build a self-assign role menu (dropdown or buttons) for members.",
       "description": "Build a self-assign role menu (dropdown or buttons) for members.",
       "use_cases": null,
@@ -17380,6 +17380,26 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-28",
+      "title": "See your role menu while you make it",
+      "kind": "improvement",
+      "audience": "staff",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "role"
+      ],
+      "summary": "!rolemenu now shows the menu exactly as members will see it, in every step. Choose what it is for, such as name colours, games or notifications, and suitable roles are filled in.",
+      "points": [
+        "Everything happens in one message. No loose messages underneath.",
+        "New roles are only made when you post, and the button says how many.",
+        "Roles you added stay when you add more.",
+        "A role with staff rights needs an extra yes.",
+        "\"Autoroles\" now finds these menus too."
+      ]
+    },
     {
       "date": "2026-12-28",
       "title": "Start with a ready-made list of blocked words",
