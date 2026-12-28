@@ -24,6 +24,7 @@ from services import (
     filter_places,
     message_filters,
     own_invites,
+    server_logging,
     word_lists,
 )
 from services.automod_config import AutomodPolicy
@@ -260,3 +261,42 @@ async def test_the_scan_window_finds_a_forward_by_its_words():
     interaction.channel.history = history
     await window.on_submit(interaction)
     assert [c.args[0].id for c in cog.remove_unwanted_message.await_args_list] == [1]
+
+
+# ── the whole way ───────────────────────────────────────────
+
+
+def _from_discord(forwarded: str) -> discord.Message:
+    """A forward as the gateway sends it."""
+    author = {"id": "5", "username": "ann", "discriminator": "0", "avatar": None}
+    bare = {"content": "", "embeds": [], "attachments": [], "edited_timestamp": None}
+    bare["timestamp"] = "2026-12-28T12:00:00+00:00"
+    data = bare | {
+        "id": "555", "channel_id": "1", "author": author, "type": 0, "tts": False,
+        "pinned": False, "mention_everyone": False, "mentions": [], "mention_roles": [],
+        "message_reference": {"type": 1, "message_id": "9", "channel_id": "1"},
+        "message_snapshots": [{"message": bare | {"type": 0, "content": forwarded}}],
+    }
+    channel = MagicMock(spec=discord.TextChannel, id=1, category_id=2, guild=MagicMock(id=GUILD))
+    message = discord.Message(state=MagicMock(), channel=channel, data=data)
+    message.author = MagicMock(spec=discord.Member, id=5, bot=False, roles=[])
+    return message
+
+
+async def test_a_real_forward_goes_through_the_cleanup_stage(server, monkeypatch):
+    monkeypatch.setattr(cleanup_cog.db, "get_prohibited_words", AsyncMock(return_value=["ending"]))
+    monkeypatch.setattr(cleanup_cog.db, "get_wordfilter_strict", AsyncMock(return_value=False))
+    stage = cleanup_cog.CleanupStage(cleanup_cog.Cleanup(_bot()))
+    for text, gone in [("the ending", True), ("the bending", False)]:
+        message = _from_discord(text)
+        assert message.content == ""
+        result = await stage.process(SimpleNamespace(message=message))
+        assert (result.deleted, result.short_circuit) == (gone, gone)
+
+
+def test_staff_can_read_in_the_log_what_was_forwarded():
+    message = _from_discord("the ending")
+    shown = {f.name: f.value for f in server_logging.format_message_delete_embed(message).fields}
+    assert shown["Content"] == "the ending"
+    hidden = server_logging.format_message_delete_embed(message, redact=True)
+    assert "the ending" not in str(hidden.to_dict())

@@ -21,12 +21,21 @@
 > later empty-fire dispatch run can pick them up instead of them sitting un-promoted (the
 > trap BUG-0018 hit). Advisory by default; `--strict` exits 1 on a non-empty backlog.
 
-## BUG-0045 — A forwarded message passes the word and invite filters — OPEN
+## BUG-0045 — A forwarded message passes the word and invite filters — FIXED (root)
 
-- **Symptom (expected, not tried live):** a forwarded message with a blocked word or an invite stays.
-- **Evidence:** source review 2026-12-28. The filters read `message.content`, which is empty on a forward; the text is in
-  `message_snapshots`, and only `services/message_repost.py` looks at that.
-- **To decide first:** removing forwards is new behavior for members, so it waits for a yes from the owner.
+- **Symptom:** a forwarded message with a blocked word or an invite stays.
+- **Evidence:** seen live 2026-12-28 on a test server: a typed blocked word was removed, the same word in a forward stayed. Also
+  reproduced offline with a snapshot made by discord.py itself.
+- **Cause:** `message.content` is empty on a forward; the words are in `message_snapshots`. Each filter read `content` on its own.
+- **Decision:** the owner said yes on 2026-12-28 to checking forwarded messages, with each server's existing filter settings.
+- **Fix (root):** `utils/message_text.py` gives the typed and the forwarded words together. Blocked words, word lists, invites
+  (also "links to this server"), capitals, `!cleanuphistory` (words, keyword, links) and the scan window in `!cleanup` use it.
+  A forwarded `!word add` is text, not a command, so it has no exemption. The staff log of deleted messages shows forwarded words
+  too; it said "no text content".
+- **Not changed:** repeated messages, spam, mentions, swear jar and XP do not look inside a forward. Pictures and embeds in a
+  forward are not checked; the word filters do not read embeds in a normal message either.
+- **Stays-fixed guard:** `tests/unit/cogs/test_filters_forwarded.py`.
+- **Status:** FIXED (root) 2026-12-28
 
 ## BUG-0044 — One message can be punished twice when it is edited while it is removed — FIXED (root)
 

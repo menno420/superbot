@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T13:53:22Z",
+    "generated_at": "2026-12-28T16:04:48Z",
     "build": {
-      "commit": "d3b49be0e",
-      "subject": "Merge main into role-menu-preview",
-      "committed_at": "2026-12-28T13:53:22Z"
+      "commit": "8e61d1eb1",
+      "subject": "The filters read the words of a forwarded message",
+      "committed_at": "2026-12-28T16:04:48Z"
     },
     "schema_version": 1
   },
@@ -82,6 +82,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-28-ready-list-twice.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 — A ready-made list can be picked twice",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": true
+    },
+    {
       "file": "2026-12-28-one-punishment.md",
       "date": "2026-12-28",
       "title": "2026-12-28 — One message is punished once",
@@ -112,6 +120,14 @@
       "status": "complete",
       "run_type": "manual",
       "self_initiated": false
+    },
+    {
+      "file": "2026-12-28-filters-check-forwards.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 — The filters check forwarded messages",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": true
     },
     {
       "file": "2026-12-27-workspace-routes.md",
@@ -472,22 +488,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": true
-    },
-    {
-      "file": "2026-12-26-portrait-trial.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Portrait trial",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-portrait-live-test.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Portrait trial, seen live",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "ideas": {
@@ -502,17 +502,12 @@
     "total": 45,
     "by_status": {
       "expected": 1,
-      "fixed": 40,
-      "open": 2,
+      "fixed": 41,
+      "open": 1,
       "partially fixed": 2
     },
-    "open_count": 4,
+    "open_count": 3,
     "open": [
-      {
-        "id": "BUG-0045",
-        "title": "A forwarded message passes the word and invite filters",
-        "status": "open"
-      },
       {
         "id": "BUG-0019",
         "title": "AI replies to messages aimed at *other* bots and claims \"you've just pinged me\" — PARTIALLY FIXED (mechanism #2 hardened; #1 awaits one owner behavior decision)",
@@ -531,6 +526,12 @@
     ]
   },
   "bot_changelog": [
+    {
+      "date": "2026-12-28",
+      "kind": "fix",
+      "summary": "Forwarding a message was a way around the filters. If a server blocks certain words, invite links or messages in capitals, a forwarded message now follows the same rules as one you type.",
+      "title": "The filters read forwarded messages too"
+    },
     {
       "date": "2026-12-28",
       "kind": "improvement",
@@ -1061,34 +1062,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-22-ai-mix-up-remeasured",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "docs",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-22-stop-public-backups",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "docs",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-22-website-front-door",
       "date": "2026-12-22",
@@ -3848,11 +3821,39 @@
       }
     },
     {
+      "session": "2026-12-28-ready-list-twice",
+      "date": "2026-12-28",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
       "session": "2026-12-28-role-menu-preview",
       "date": "2026-12-28",
       "model": "opus-5.6",
       "effort": "low",
       "task_class": "feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-28-filters-check-forwards",
+      "date": "2026-12-28",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "bug fix",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,

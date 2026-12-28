@@ -1147,9 +1147,10 @@ def format_message_delete_embed(
     if redact:
         embed.add_field(name="Content", value=_REDACTED_CONTENT, inline=False)
         return embed
+    from utils.message_text import all_text
     from utils.player_privacy import redact_player_keys
 
-    content = redact_player_keys(message.content or "")
+    content = redact_player_keys(all_text(message))
     embed.add_field(
         name="Content",
         value=_truncate(content) if content else "*(no text content)*",

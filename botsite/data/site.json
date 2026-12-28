@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T13:53:22Z",
+    "generated_at": "2026-12-28T16:04:48Z",
     "build": {
-      "commit": "d3b49be0e",
-      "subject": "Merge main into role-menu-preview",
-      "committed_at": "2026-12-28T13:53:22Z"
+      "commit": "8e61d1eb1",
+      "subject": "The filters read the words of a forwarded message",
+      "committed_at": "2026-12-28T16:04:48Z"
     }
   },
   "counts": {
@@ -17380,6 +17380,24 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-28",
+      "title": "The filters read forwarded messages too",
+      "kind": "fix",
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "automod",
+        "cleanup"
+      ],
+      "summary": "Forwarding a message was a way around the filters. If a server blocks certain words, invite links or messages in capitals, a forwarded message now follows the same rules as one you type.",
+      "points": [
+        "Nothing to set up: each server's own choices count, also per channel.",
+        "Staff can find old forwards with !cleanuphistory."
+      ]
+    },
     {
       "date": "2026-12-28",
       "title": "See your role menu while you make it",

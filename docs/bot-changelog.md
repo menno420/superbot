@@ -49,6 +49,16 @@ After a change run `scripts/export_dashboard_data.py`.
 
 ---
 
+## 2026-12-28 — The filters read forwarded messages too (fix)
+
+> For everyone · bot · automod, cleanup
+
+Forwarding a message was a way around the filters. If a server blocks certain words, invite links or messages in capitals, a forwarded
+message now follows the same rules as one you type.
+
+- Nothing to set up: each server's own choices count, also per channel.
+- Staff can find old forwards with `!cleanuphistory`.
+
 ## 2026-12-28 — See your role menu while you make it (improvement)
 
 > For staff · bot · role
