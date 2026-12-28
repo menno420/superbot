@@ -120,6 +120,13 @@
   and both mode steps, plus a permitted post with mentions disabled. The post still precedes
   role selection. Check the actual Discord picker and form after revocation before signing off.
 
+- Offline chat checks cover removing a single named choice, English title and Dutch description,
+  numeric limits, unchanged edits, unresolved channels and isolation between authors, channels
+  and guilds. These are handler tests. Live tool selection and draft recovery are still open.
+- Offline dashboard script with simulated form controls and confirmation responses. Copy had no
+  destination, navigation raised the unsaved guard, rejecting discard kept the draft and accepting
+  cleared it. Copying the original again worked. Real Chrome focus and closure remain unverified.
+
 ## Rubric (server function)
 
 ### A. Functional completeness — "does its job, in every case"
