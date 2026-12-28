@@ -5,7 +5,10 @@
   <div class="mb-6 rounded-xl border border-rose-900/60 bg-rose-950/30 px-4 py-3 text-sm text-rose-200">The bot does not answer right now. It may be restarting; try again in a minute.</div>
 {% elif not authority.member_found %}
   <div class="mb-6 rounded-xl border border-amber-900/60 bg-amber-950/30 px-4 py-3 text-sm text-amber-200">
-    {% if authority.guild_found %}The bot can't find you in this server.{% else %}SuperBot is not in this server yet.
+    {% if authority.guild_found %}SuperBot couldn't confirm your membership yet. If it just restarted, wait a minute and
+    <a class="underline" href="">check again</a>. Still blocked? Check which Discord account you're using on
+    <a class="underline" href="/admin">My servers</a>.
+    {% else %}SuperBot is not in this server yet.
     {% if site_url %}<a class="underline" href="{{ site_url }}/#/start">Add it first</a>, then come back.{% else %}Add it first, then come back.{% endif %}{% endif %}
   </div>
 {% elif not authority.is_admin %}
