@@ -1,0 +1,1 @@
+- `codex/reaction-mode-recovery-28` · **Q-0291** — reaction modes and picker · `disbot/views/roles/reaction_panel.py` `tests/unit/views/test_reaction_roles_refinement.py` · 2026-12-28 · active
