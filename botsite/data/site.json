@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T14:20:56Z",
+    "generated_at": "2026-12-28T14:52:41Z",
     "build": {
-      "commit": "79b0ce0b3",
-      "subject": "Name the deletion of a menu, and refresh the exports",
-      "committed_at": "2026-12-28T14:20:56Z"
+      "commit": "6aad89466",
+      "subject": "Merge main into role-menu-website",
+      "committed_at": "2026-12-28T14:52:41Z"
     }
   },
   "counts": {
