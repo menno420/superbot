@@ -1,0 +1,1 @@
+- `codex/acceptance-28` · **acceptance preparation** — shared test route and scenarios only, no live resources · `docs/planning/feature-completion/` `docs/AGENT_ORIENTATION.md` `README.md` `.sessions/2026-12-28-acceptance.md` `telemetry/model-usage.jsonl` · 2026-12-28 · preparing
