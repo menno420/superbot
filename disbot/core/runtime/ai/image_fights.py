@@ -18,9 +18,10 @@ from core.runtime.ai.contracts import (
     AIScope,
     AITask,
 )
+from core.runtime.ai.routing import LEGACY_MINI
 
 #: The answers were measured with this model, so the question always goes to it.
-PROVIDER, MODEL = "openai", "gpt-4o-mini"
+PROVIDER, MODEL = "openai", LEGACY_MINI
 TIMEOUT = 8.0
 
 _MAKE_BELIEVE, _OTHER = "make_believe", "other"
@@ -72,4 +73,4 @@ def question(description: str, guild_id: int) -> AIRequest:
 
 
 def is_yes(answer: AIResponse) -> bool:
-    return not answer.degraded and (answer.data or {}).get("kind") == _MAKE_BELIEVE
+    return not answer.degraded and answer.data == {"kind": _MAKE_BELIEVE}

@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T13:53:22Z",
+    "generated_at": "2026-12-28T14:04:56Z",
     "build": {
-      "commit": "d3b49be0e",
-      "subject": "Merge main into role-menu-preview",
-      "committed_at": "2026-12-28T13:53:22Z"
+      "commit": "8ac409be7",
+      "subject": "Merge the released screenshot fix into held AI routing and address Harbor QA findings",
+      "committed_at": "2026-12-28T14:04:56Z"
     },
     "schema_version": 1
   },
@@ -109,6 +109,22 @@
       "file": "2026-12-28-haiku-baseline.md",
       "date": "2026-12-28",
       "title": "2026-12-28 - Everyday Haiku compatibility",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-28-ai-reconcile.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 — Reconcile held AI drafts",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-28-ai-capacity.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 - Haiku routing and daily incentives",
       "status": "complete",
       "run_type": "manual",
       "self_initiated": false
@@ -242,6 +258,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-27-haiku-grounded.md",
+      "date": "2026-12-27",
+      "title": "2026-12-27 - Grounded comparisons and media routing",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-27-filters-rest.md",
       "date": "2026-12-27",
       "title": "2026-12-27 — The rest of the automatic filters, and a staff log in plain words",
@@ -314,9 +338,57 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-27-ai-review.md",
+      "date": "2026-12-27",
+      "title": "2026-12-27 - AI release review",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-27-ai-retirement-guard.md",
+      "date": "2026-12-27",
+      "title": "2026-12-27 — Guard retired OpenAI routes and support stateless Responses hops",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-27-ai-policy.md",
+      "date": "2026-12-27",
+      "title": "2026-12-27 - Member AI levels and migration candidate",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-27-ai-paired-trials.md",
+      "date": "2026-12-27",
+      "title": "2026-12-27 — Compare paired synthetic AI trials under per-hop limits",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-27-ai-operator-handoff.md",
       "date": "2026-12-27",
       "title": "2026-12-27 — AI operator handoff and session review",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-27-ai-integration-review.md",
+      "date": "2026-12-27",
+      "title": "2026-12-27 — AI integration review and supervised screen",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": true
+    },
+    {
+      "file": "2026-12-27-ai-attempt-ledger.md",
+      "date": "2026-12-27",
+      "title": "2026-12-27 — Reserve AI attempts against a verified period in PostgreSQL",
       "status": "complete",
       "run_type": "manual",
       "self_initiated": false
@@ -415,78 +487,6 @@
       "title": "2026-12-26 — Check the reviewed role at confirmation",
       "status": "complete",
       "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-role-form-access.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Authority on role forms",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-role-access-retest.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Role access and restricted Help retest",
-      "status": "final",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-recovery-diagnostics.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Private recovery and permission diagnosis",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-readable-changes.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — setup changes in plain words",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-private-search-results.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Search result privacy and cloud handoff",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-private-delivery.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Private delivery checks",
-      "status": "final",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-portraits-everywhere.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Portraits everywhere, from level 5",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": true
-    },
-    {
-      "file": "2026-12-26-portrait-trial.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Portrait trial",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-portrait-live-test.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Portrait trial, seen live",
-      "status": "complete",
-      "run_type": "",
       "self_initiated": false
     }
   ],
@@ -1061,132 +1061,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-22-ai-mix-up-remeasured",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "docs",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-22-stop-public-backups",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "docs",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-22-website-front-door",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "code",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": null,
-        "merged_pr": 2520,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-22-bloons-import",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "bug",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-22-website-live",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "docs",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-22-bloons-player-stats",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "feature",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-22-bloons-remember-key",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "feature",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-23-event-signups",
-      "date": "2026-12-23",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "feature",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-23-event-signups-live-test",
-      "date": "2026-12-23",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-23-settings-move-all-servers",
       "date": "2026-12-23",
@@ -3722,6 +3596,118 @@
       }
     },
     {
+      "session": "2026-12-27-ai-retirement-guard",
+      "date": "2026-12-27",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-27-ai-attempt-ledger",
+      "date": "2026-12-27",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-27-ai-paired-trials",
+      "date": "2026-12-27",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-27-ai-integration-review",
+      "date": "2026-12-27",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "review",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-27-haiku-grounded",
+      "date": "2026-12-27",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "review",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-27-ai-policy",
+      "date": "2026-12-27",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-27-ai-review",
+      "date": "2026-12-27",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "review",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-28-ai-reconcile",
+      "date": "2026-12-28",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
       "session": "2026-12-28-word-lists",
       "date": "2026-12-28",
       "model": "opus-5.6",
@@ -3814,6 +3800,20 @@
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-28-ai-capacity",
+      "date": "2026-12-28",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
         "checker_findings": null,
         "merged_pr": null,
         "reverted_within_window": null

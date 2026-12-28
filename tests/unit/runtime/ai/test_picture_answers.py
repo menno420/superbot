@@ -47,7 +47,9 @@ def _request(*images):
 def _openai():
     message = SimpleNamespace(content="a cat", tool_calls=None)
     create = AsyncMock(
-        return_value=SimpleNamespace(choices=[SimpleNamespace(message=message)])
+        return_value=SimpleNamespace(
+            choices=[SimpleNamespace(message=message, finish_reason="stop")]
+        )
     )
     client = SimpleNamespace(
         chat=SimpleNamespace(completions=SimpleNamespace(create=create))
@@ -101,9 +103,11 @@ async def test_claude_gets_the_picture_before_the_words():
     assert content[-1]["type"] == "text"
 
 
-async def test_the_gateway_passes_pictures_on():
+async def test_the_gateway_passes_pictures_on(monkeypatch):
+    monkeypatch.setenv("AI_OPENAI_MINI_SUCCESSOR", "gpt-6-luna")
     provider, create = _openai()
-    await AIGateway().execute(_request(STILL), provider_override=provider)
+    response = await AIGateway().execute(_request(STILL), provider_override=provider)
+    assert response.text == "a cat" and response.model == "gpt-6-luna"
     assert len(create.await_args.kwargs["messages"][-1]["content"]) == 3
 
 
@@ -189,14 +193,43 @@ async def test_only_a_video_is_explained(chat, content, sees):
     message.channel.send.assert_not_awaited()
 
 
-async def test_a_model_that_takes_no_pictures_still_answers_the_words(chat):
-    refused = _make_response(
-        text=None, degraded=True, fallback_reason="vision:provider_rejected"
+@pytest.mark.parametrize(
+    "reason",
+    ["vision:provider_rejected", "vision:provider_incompatible", "images_unsupported"],
+)
+async def test_a_model_that_takes_no_pictures_still_answers_the_words(chat, reason):
+    unsupported = _make_response(
+        text=None, degraded=True, fallback_reason=reason
     )
-    first, second = await chat(_with_picture(), refused, _make_response(text="hi"))
+    first, second = await chat(_with_picture(), unsupported, _make_response(text="hi"))
     assert first.images
     assert not second.images
+    assert first.context.correlation_id == second.context.correlation_id
+    assert first.workload == second.workload == "dedicated"
+    assert first.level_override is second.level_override is None
     assert "can not see" in second.system_prompt
+
+
+@pytest.mark.parametrize(
+    "reason",
+    ["model_policy", "model_retired", "funding_unconfigured", "provider_error", None],
+)
+async def test_picture_policy_or_unknown_failure_is_terminal(chat, reason):
+    refusal = _make_response(text=None, degraded=True, fallback_reason=reason)
+    assert len(await chat(_with_picture(), refusal)) == 1
+
+
+async def test_no_replay_after_a_visual_tool_event(chat, monkeypatch):
+    async def partial(*args, tool_events, **kwargs):
+        tool_events.append(stage.TOOL_EVENT_TICKET_OFFER)
+        return _make_response(
+            text=None, degraded=True, fallback_reason="vision:provider_rejected"
+        )
+
+    invoke = AsyncMock(side_effect=partial)
+    monkeypatch.setattr(stage, "_invoke_gateway", invoke)
+    await chat(_with_picture())
+    invoke.assert_awaited_once()
 
 
 async def test_after_a_timeout_nobody_waits_twice(chat):

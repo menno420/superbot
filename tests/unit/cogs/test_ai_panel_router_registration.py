@@ -21,6 +21,7 @@ from cogs.ai_cog import AICog
 from core.runtime import interaction_router
 from views.ai.panel import (
     AI_ROUTER_PREFIX,
+    AIPanelView,
     handle_ai_interaction,
 )
 
@@ -100,6 +101,29 @@ async def test_ai_prefix_registration_replaces_foreign_handler(caplog):
 # ---------------------------------------------------------------------------
 # handle_ai_interaction behaviour
 # ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("view_first", [True, False])
+@pytest.mark.parametrize("admin", [True, False])
+async def test_one_panel_response_while_discord_ack_is_pending(view_first, admin):
+    interaction = _make_interaction(admin=admin)
+    interaction.extras = {}
+    view = AIPanelView()
+    # is_done deliberately remains false even after the first path returns.
+    async def dispatch_view():
+        if await view.interaction_check(interaction):
+            await view.usage_btn.callback(interaction)
+
+    async def dispatch_router():
+        await handle_ai_interaction(interaction, "usage", None, "req-1")
+
+    paths = (dispatch_view, dispatch_router)
+    with patch("views.ai.usage.open_usage", new_callable=AsyncMock) as opened:
+        for dispatch in paths if view_first else reversed(paths):
+            await dispatch()
+        assert opened.await_count == int(admin)
+        assert interaction.response.send_message.await_count == int(not admin)
 
 
 @pytest.mark.asyncio

@@ -30,7 +30,7 @@ import logging
 import os
 from typing import Any
 
-from core.runtime import usage as meter
+from core.runtime.ai import funding
 from core.runtime.ai.contracts import (
     AIRequest,
     AIResponseMode,
@@ -112,8 +112,11 @@ class AnthropicProvider:
         dispatch: ToolDispatch | None = None,
     ) -> str:
         client = self._ensure_client()
-        if request.context.task == AITask.SETUP_SUGGEST or getattr(
-            client, "max_retries", 0
+        billing = funding.TextBilling(request, self.name)
+        if (
+            billing.active
+            or request.context.task == AITask.SETUP_SUGGEST
+            or getattr(client, "max_retries", 0)
         ):
             # Injected SDK clients must not turn one hop into several paid calls.
             client = client.with_options(max_retries=0)
@@ -153,35 +156,29 @@ class AnthropicProvider:
                 kwargs["tools"] = tool_params
                 kwargs["tool_choice"] = _anthropic_tool_choice(choice, hop)
 
-            with (
-                state.guard_submission(
-                    terminal=model == "claude-haiku-5-5", images=bool(request.images)
-                ),
-                meter.observe(
-                    "provider",
-                    "text." + request.context.task.value,
-                    provider="anthropic",
-                    model=model,
-                ) as hop_usage,
+            with state.guard_submission(
+                terminal=model == "claude-haiku-5-5", images=bool(request.images)
             ):
-                response = await client.messages.create(**kwargs)
-                if (
-                    model == "claude-haiku-5-5"
-                    and getattr(response, "model", None) != model
-                ):
-                    raise ModelPolicyError("unexpected model identity")
-                usage = getattr(response, "usage", None)
-                record_tokens(
-                    request,
-                    provider=self.name,
-                    observed=hop_usage,
-                    reported=usage,
-                    model=model,
-                    fresh=token_count(usage, "input_tokens"),
-                    cache_read=token_count(usage, "cache_read_input_tokens"),
-                    cache_write=token_count(usage, "cache_creation_input_tokens"),
-                    output=token_count(usage, "output_tokens"),
-                )
+                async with billing.observed_submission(
+                    hop, client.messages.create, kwargs
+                ) as (response, hop_usage):
+                    if (
+                        model == "claude-haiku-5-5"
+                        and getattr(response, "model", None) != model
+                    ):
+                        raise ModelPolicyError("unexpected model identity")
+                    usage = getattr(response, "usage", None)
+                    record_tokens(
+                        request,
+                        provider=self.name,
+                        observed=hop_usage,
+                        reported=usage,
+                        model=model,
+                        fresh=token_count(usage, "input_tokens"),
+                        cache_read=token_count(usage, "cache_read_input_tokens"),
+                        cache_write=token_count(usage, "cache_creation_input_tokens"),
+                        output=token_count(usage, "output_tokens"),
+                    )
             blocks = _blocks_of(response)
             tool_uses = _tool_uses(blocks)
             expected = "tool_use" if tool_uses else "end_turn"

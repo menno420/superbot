@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T13:53:22Z",
+    "generated_at": "2026-12-28T14:04:56Z",
     "build": {
-      "commit": "d3b49be0e",
-      "subject": "Merge main into role-menu-preview",
-      "committed_at": "2026-12-28T13:53:22Z"
+      "commit": "8ac409be7",
+      "subject": "Merge the released screenshot fix into held AI routing and address Harbor QA findings",
+      "committed_at": "2026-12-28T14:04:56Z"
     }
   },
   "counts": {

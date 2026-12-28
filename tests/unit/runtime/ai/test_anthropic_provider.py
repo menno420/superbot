@@ -15,6 +15,7 @@ shape, and pins the provider-neutral wiring:
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import replace
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
@@ -37,7 +38,12 @@ from core.runtime.ai.providers.anthropic_provider import (
     _TOOL_HOP_LIMIT,
     AnthropicProvider,
 )
-from core.runtime.ai.routing import clear_overrides, default_model_for, resolve
+from core.runtime.ai.routing import (
+    ModelPolicyError,
+    clear_overrides,
+    default_model_for,
+    resolve,
+)
 
 # --- fakes -------------------------------------------------------------
 
@@ -263,7 +269,10 @@ def test_routing_picks_claude_models_for_anthropic(monkeypatch):
     assert (
         default_model_for("anthropic", AITask.SETTINGS_PROPOSE) == "claude-sonnet-4-6"
     )
+    monkeypatch.delenv("AI_OPENAI_MINI_SUCCESSOR", raising=False)
     assert default_model_for("openai", AITask.HELP_ANSWER) == "gpt-4o-mini"
+    monkeypatch.setenv("AI_OPENAI_MINI_SUCCESSOR", "gpt-6-luna")
+    assert default_model_for("openai", AITask.HELP_ANSWER) == "gpt-6-luna"
 
 
 async def test_gateway_end_to_end_tool_loop_via_anthropic(monkeypatch):
@@ -388,17 +397,84 @@ def test_baseline_keeps_dedicated_routes():
 
 
 async def test_haiku_ambiguous_failure_never_replayed(monkeypatch, caplog):
-    monkeypatch.setenv("AI_ENABLED","1")
-    monkeypatch.setenv("AI_DEFAULT_PROVIDER","anthropic")
-    monkeypatch.setenv("AI_FALLBACK_PROVIDER","openai")
-    client=_FakeAnthropic([])
-    fault=RuntimeError("sentinel_private_body")
-    fault.status_code=503
-    client.messages.create=AsyncMock(side_effect=fault)
-    other=SimpleNamespace(name="openai", execute=AsyncMock(return_value="unexpected"))
-    gateway=AIGateway(providers={"anthropic":AnthropicProvider(client=client),"openai":other})
-    result=await gateway.execute(_request())
-    assert result.degraded and result.fallback_reason=="model_policy"
+    monkeypatch.setenv("AI_ENABLED", "1")
+    monkeypatch.setenv("AI_DEFAULT_PROVIDER", "anthropic")
+    monkeypatch.setenv("AI_FALLBACK_PROVIDER", "openai")
+    client = _FakeAnthropic([])
+    fault = RuntimeError("sentinel_private_body")
+    fault.status_code = 503
+    client.messages.create = AsyncMock(side_effect=fault)
+    other = SimpleNamespace(name="openai", execute=AsyncMock(return_value="unexpected"))
+    gateway = AIGateway(
+        providers={"anthropic": AnthropicProvider(client=client), "openai": other}
+    )
+    result = await gateway.execute(_request())
+    assert result.degraded and result.fallback_reason == "model_policy"
     assert "sentinel_private_body" not in caplog.text
     client.messages.create.assert_awaited_once()
     other.execute.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    ("status", "code", "image_rejection"),
+    [
+        (413, None, True),
+        (415, None, True),
+        (400, "image_input_not_supported", True),
+        (422, "unsupported_image", True),
+        (400, None, False),
+        (403, "unsupported_image", False),
+        (429, None, False),
+        (503, None, False),
+    ],
+)
+async def test_image_guard_preserves_only_definite_first_hop_rejections(
+    status,
+    code,
+    image_rejection,
+):
+    client = _FakeAnthropic([])
+    fault = RuntimeError("private")
+    fault.status_code = status
+    fault.code = code
+    client.messages.create = AsyncMock(side_effect=fault)
+    req = replace(_request(), images=(AIImage(b"synthetic", "example"),))
+    with pytest.raises(RuntimeError) as error:
+        await AnthropicProvider(client=client).execute(req, model="claude-haiku-5-5")
+    if image_rejection:
+        assert error.value is fault
+    else:
+        assert isinstance(error.value, ModelPolicyError)
+    client.messages.create.assert_awaited_once()
+
+
+async def test_haiku_preserves_cancellation():
+    client = _FakeAnthropic([])
+    client.messages.create = AsyncMock(side_effect=asyncio.CancelledError)
+    with pytest.raises(asyncio.CancelledError):
+        await AnthropicProvider(client=client).execute(
+            _request(), model="claude-haiku-5-5"
+        )
+    client.messages.create.assert_awaited_once()
+
+
+async def test_image_rejection_after_dispatch_never_replays_tool():
+    client = _FakeAnthropic([])
+    fault = RuntimeError("private")
+    fault.status_code = 413
+    client.messages.create = AsyncMock(
+        side_effect=[
+            _response([_tool_use_block("a", "lookup", {})], stop_reason="tool_use"),
+            fault,
+        ]
+    )
+    req = replace(_request("lookup"), images=(AIImage(b"synthetic", "example"),))
+    handler = AsyncMock(return_value="{}")
+    with pytest.raises(ModelPolicyError):
+        await AnthropicProvider(client=client).execute(
+            req,
+            model="claude-haiku-5-5",
+            dispatch=handler,
+        )
+    handler.assert_awaited_once_with("lookup", {})
+    assert client.messages.create.await_count == 2

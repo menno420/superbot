@@ -50,6 +50,7 @@ async def summary(
                           OR ((provider='anthropic' OR model LIKE 'gpt-6%') AND written IS NULL)
                           OR input_total <> fresh::numeric + cached + COALESCE(written, 0)
                           THEN -1
+                      WHEN input_total > 272000 THEN 2
                       WHEN input_total > 100000 THEN 1
                       ELSE 0
                   END AS prompt_band,

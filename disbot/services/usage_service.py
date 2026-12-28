@@ -10,28 +10,10 @@ from typing import Any
 
 import config
 from core.runtime.ai import image_budget
+from core.runtime.ai.pricing import rates_for
 from services import ai_gateway
 from services.usage_writer import midnight, writer
 from utils.db import usage as db
-
-# Standard text rates in nano-USD per token, 2026-12-28. See
-# docs/operations/usage-meter.md for source links and exclusions.
-# Order: fresh input, cache read, five-minute cache write, output.
-_RATES = {
-    ("openai", "gpt-4o-mini"): (150, 75, 0, 600),
-    ("openai", "gpt-5.4-mini"): (750, 75, 0, 4500),
-    ("anthropic", "claude-haiku-4-5"): (1000, 100, 1250, 5000),
-    ("anthropic", "claude-haiku-4-5-20251001"): (1000, 100, 1250, 5000),
-    ("anthropic", "claude-sonnet-4-6"): (3000, 300, 3750, 15000),
-}
-
-
-def _rates_for(key: tuple[str, str], inputs: int) -> tuple[int, int, int, int] | None:
-    if key == ("anthropic", "claude-haiku-5-5"):
-        if inputs > 1_000_000:
-            return None
-        return (500, 50, 625, 2500) if inputs > 100_000 else (100, 10, 125, 500)
-    return _RATES.get(key)
 
 
 def _text_estimate(row: dict[str, Any]) -> int | None:
@@ -41,8 +23,8 @@ def _text_estimate(row: dict[str, Any]) -> int | None:
     low, high = row.get("min_input", single), row.get("max_input", single)
     if low is None or high is None or low <= 0 or high < low:
         return None
-    rates = _rates_for(key, high)
-    if not rates or _rates_for(key, low) != rates:
+    rates = rates_for(key, high)
+    if not rates or rates_for(key, low) != rates:
         return None
     # A missing write count is normal only for models without a write charge.
     counts = (row["fresh"], row["cached"], row["written"], row["output"])
@@ -79,6 +61,7 @@ class Report:
     outcomes: Counter[str] = field(default_factory=Counter)
     attempts: Counter[str] = field(default_factory=Counter)
     breakdowns: dict[str, Counter[str]] = field(default_factory=dict)
+    text_budget: Counter[str] = field(default_factory=Counter)
     tasks: Counter[str] = field(default_factory=Counter)
     games: Counter[str] = field(default_factory=Counter)
     economy: Counter[str] = field(default_factory=Counter)
@@ -170,6 +153,8 @@ class Report:
             self.economy[name.removeprefix("economy.")] += n
         elif kind == "task":
             self.tasks[f"{name} · {outcome}"] += n
+        elif kind == "budget" and name.startswith("ai.text."):
+            self.text_budget[f"{name} · {outcome}"] += n
         elif kind in {"budget", "delivery"}:
             self.images[f"{kind} · {name} · {outcome}"] += n
         elif kind == "stage":

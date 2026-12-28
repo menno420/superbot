@@ -3,14 +3,12 @@
 > **Status:** `plan` — 27 December 2026. Owner-directed design with a draft implementation.
 > [NEXT-TASKS](../NEXT-TASKS.md) ranks work. No production change is authorized by this plan.
 
-**28 December review.** [Combined draft #2740](https://github.com/menno420/superbot/pull/2740)
-at `439d8179` incorporates #2733–35. Review that integration once. The closing prompt records the
-original assignment. Follow the [operator handoff](../operations/ai-operator-handoff.md) before
-integration. Main at `63179d87` still names the retiring family in
-[routing](../../disbot/core/runtime/ai/routing.py). Keep pins and safety classifiers in the audit.
-Draft funding SQL collides with 138 and History occupies 139–140. Recheck all branches before
-renumbering unpublished SQL. Test an upgrade, clean boot and repeat start with fake providers.
-Model availability, data sharing, funding and rollout remain separate decisions.
+**28 December integration.** [Held draft #2760](https://github.com/menno420/superbot/pull/2760)
+uses #2740 once and retains the original #2733–35 evidence. Migration 142 is AI funding.
+Keep 138–140 intact and retain #2763 at 141. See the [integration decision
+and release sequence](../operations/ai-operator-handoff.md#held-integration-on-28-december).
+The [retirement switch](../operations/ai-mini-retirement.md) is off. Provider access,
+data sharing, production defaults, funding and member rollout need separate evidence.
 
 **Owner goal.** Give members better answers at expected demand while protecting at least
 20% of each verified promotional grant across projects. Improve the answer when the extra
@@ -43,11 +41,18 @@ API-key Codex under the terms accepted at activation.
 
 ## 2. Baseline and model candidates
 
+**Owner revision, December 27.** Preserve Haiku 4.5 as the responsive tool control.
+Compare Haiku 5.5 first. Test alternatives by task, with identical access and privacy.
+Credits are a ceiling. No promotion by default. Correctness, permission safety,
+successful tools and user-visible speed take precedence over price.
+The assignments and upgrade ladder below are historical hypotheses only.
+Use [paired trials](../../tests/evals/README.md) for pilot gates.
+
 Worker token observations for **23–26 December 2026 UTC**, four full days. Calls include
 tool hops. They are neither distinct member requests nor a representative month. One day
 was unusually quiet. No message bodies or guild identifiers are needed to repeat this analysis.
 
-| Task | Calls | Input including cache | Output | Observed provider | First candidate |
+| Task | Calls | Input including cache | Output | Observed provider | Historical hypothesis |
 |---|---:|---:|---:|---|---|
 | General natural language | 121 | 2,196,868 | 10,075 | Haiku 4.5 | Terra for ordinary questions, Sol for multi-step help |
 | BTD6 answers | 99 | 2,042,329 | 13,959 | Haiku 4.5 | Sol with game data tools, Terra for simple lookups |
@@ -88,7 +93,7 @@ must be configured or reconciled, never assumed. Do not include an outside expen
 | Sol across the three rows | $74.80 | $81.53 |
 | Astra across the three rows (comparison only) | $263.21 | $290.12 |
 
-Start with the first mix in a pilot. The second row describes affordability, not a random
+Do not adopt a mix before evidence. The second row describes affordability, not a random
 routing percentage. Cache reuse could reduce cost. Larger reasoning outputs, repeated
 tools and growth could raise it. Re-estimate after seven normal days using cost per
 successful answer, total calls per answer, p50/p95 latency, refusal rate, retries,
@@ -198,8 +203,7 @@ reservation invalidates approval, refuse and require a fresh preview.
   measured cost per completed answer. Start conservatively when sparse. Use separate
   promotion and demotion thresholds with a cooldown to avoid flapping. Hard admission
   always overrides a forecast. Test a traffic spike, abrupt quiet and end-of-cycle rush.
-- Remove optional evaluations first, then step eligible Sol work down to Terra, then Luna
-  or deterministic help. A budget denial is not a provider fault. No paid cross-provider
+- Remove optional evaluations first, then offer deterministic help. A budget denial is not a provider fault. No paid cross-provider
   escape, no weakened safety check, and no retry of an already committed action.
   Keep Anthropic available for explicit rollback within existing policy and authorization.
 
@@ -239,23 +243,269 @@ consent or use local behavior. Preserve holds, history and schema. An old binary
 the guard must have paid routes disabled before rollback. Record exact head, checks,
 effective flags, operator decisions and outstanding live proof in the session card.
 
-## 5. Cloud continuation prompt
 
-```text
-Implement the SuperBot AI plan in the cloud. Start with menno420/fleet-manager boot,
-router and SuperBot status, then menno420/superbot instructions, live state, claims,
-session cards, open PRs and NEXT-TASKS. Read docs/planning/ai-routing-and-budget-2026-12-27.md
-in full. Refresh main, verify deployed revision separately and claim a non-overlapping
-branch. Follow sections 1–4, delivering tested code in reviewable draft PRs.
+## 5. Evidence and release decisions, 27 December
 
-Audit every retiring route, build provider compatibility, share prices with the meter,
-reserve and reconcile per attempt in PostgreSQL, then add deterministic routing and
-owner-only diagnostics. Keep new routes and enforcement off by default. Preserve consent,
-tenant isolation, tool permissions and manual controls. Test with synthetic fixtures,
-fake providers and isolated PostgreSQL. Prove concurrent budget safety and safe rollback.
-Run repository gates and check CI on each exact head. Update docs, claims and handoff
-with evidence, outstanding risks and the next supervised Harbor pilot.
+**Inspection at 405457bc.** The owner supplied a later aggregate of 222 Haiku 4.5 calls
+and zero 5.5 calls for December 23–27. The narrower four-day table above counts 220.
+Neither source proves today's deployed overrides, team entitlement or current balance.
+Check those separately without copying secrets. Runtime order is task override, environment
+and provider default with the gateway's guild overlay and explicit call overrides.
+Optional AI_FALLBACK_PROVIDER handles transport failures. Setup suppresses the cascade.
+Never count a fallback answer as evidence for the original candidate.
 
-No local computer, secrets, paid requests, live Discord, production changes, merges,
-auto-merge or deployments. Stop before activation and request separate owner approval.
-```
+| Path | Current evidence and cost driver | Decision and failure mode |
+|---|---|---|
+| General, Help, command and channel guidance | Haiku 4.5 on observed general traffic. About 18.2k input per call including cache. Help uses Haiku when Anthropic is selected. System policy, profile, history, member-visible tools and results repeat on hops. | Resolve known commands, allowed channels and permission failures locally. Test typo and Dutch routing. No hidden channel names or guessed commands. |
+| BTD6 answers and strategy | Haiku 4.5 answers average 20.6k input. Anthropic strategy review defaults to Sonnet 4.6. Grounded facts, catalogue, tools and regeneration can add hops. | Keep list and round-cash floors. Trim irrelevant tool schemas and duplicate facts only after corpus parity. Test Sol for multi-step strategy. |
+| Setup, settings, diagnostics | Anthropic Sonnet 4.6 for suggestions, proposals, code context and triage. Haiku for explanations and status. OpenAI setup legacy config defaults to mini. Advisor stores a model field, verify the final gateway target separately. | Small reviewed inputs and strict proposals. No silent consent reuse, admin context in public answers or automatic apply. |
+| Adventure | Observed mini for intent and narration, about 378 and 831 input each. Invention 5.4 mini about 2,882 input per call. | Local verbs first, schema second. Blind score chapter continuity. State changes stay in game services. Test Luna before retirement. |
+| Vision and moderation | Still frames for describe, compare and QA follow provider defaults. Fight and portrait classifiers explicitly pin mini. Dedicated omni-moderation-latest remains separate from Sonnet moderation advice. | Preserve repeated independent portrait questions until adversarial parity. Fail closed on missing checks. No generic fallback to bypass a refusal. |
+| Images | Cloudflare Schnell and Klein 4B at estimated 57.6 and 104.2 neurons per 1024² generation. | Keep current quotas, safety and typed gateway. No automatic regeneration. |
+
+Group stable instructions, fixed tool definitions and static game rules before dynamic
+context. Anthropic already marks the system prefix ephemeral. Measure cache reads vs
+writes by hop before reordering. Never share private data across actors or guilds.
+Treat repair calls, validator retries and authorization checks as distinct. Input counts
+above include cache and are per invocation. Missing per-task costs remain unknown.
+
+### Provider evidence
+
+Published standard text prices in dollars per million input/output tokens.
+Availability on a public endpoint does not establish access for this project.
+
+- [Haiku 4.5](https://platform.claude.com/docs/en/models/haiku-4-5/overview)
+  claude-haiku-4-5-20251001, legacy active, 200k context, $1/$5.
+  [Haiku 5.5](https://platform.claude.com/docs/en/models/haiku-5-5/overview)
+  claude-haiku-5-5, 1M context, $0.10/$0.50 through 100k input, then $0.50/$2.50.
+  Short read/write (5 min) $0.01/$0.125. Expect tokenizer differences, roughly 30%
+  more tokens per provider guidance. Compare disabled, adaptive low and medium
+  [effort](https://platform.claude.com/docs/en/build-with-claude/effort).
+- [Sonnet 4.6](https://platform.claude.com/docs/en/models/sonnet-4-6/overview)
+  claude-sonnet-4-6 at $3/$15. [5.5](https://platform.claude.com/docs/en/models/sonnet-5-5/overview)
+  and [5.6](https://platform.claude.com/docs/en/models/sonnet-5-6/overview)
+  use claude-sonnet-5-5 and claude-sonnet-5-6 at $2/$10. Test 5.6 with adaptive thinking.
+  Published earliest retirement dates are lower bounds only. Verify Messages SDK
+  support for output_config, images, thinking blocks, schemas and tool replay.
+- GPT-6 family above has 1.05M context and image input. Above 272k input,
+  double input/cache and multiply output by 1.5 for the whole call. Short cache reads
+  in table order $0.01/$0.05/$0.10/$0.40. Use Responses for Terra, Sol and Astra
+  functions. Luna Chat uses none. [5.4 mini](https://developers.openai.com/api/docs/models/gpt-5.4-mini)
+  has 400k context and $0.75/$4.50. Legacy mini $0.15/$0.60.
+  Recheck SDK ranges openai >=2.53,<3 and anthropic >=0.121,<1 before live trials.
+- The mini sunset guard only stops submissions. Before January 14 stage an approved
+  supported default for unpinned routes, reissue setup previews, test both forced checks
+  and show explicit pin repair instructions to administrators. Never change stored pins.
+  Do not use 4.1 mini as a bridge. Retain historical fixtures and meter prices.
+- Review [OpenAI data controls](https://developers.openai.com/api/docs/guides/your-data)
+  and [Anthropic retention](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention).
+  Stateless requests can still produce abuse logs. Verify retention exceptions and
+  image policies before consent. No secrets, production messages or live URLs in trials.
+
+**Scenario forecast.** General plus BTD6 only, four days scaled to 30. Fresh rates,
+no retries beyond observed hops. At half/observed/double volume Haiku 4.5 costs
+$16.35/$32.70/$65.39. Haiku 5.5 short with 30% more input and output costs
+$2.13/$4.25/$8.50. Thinking, real caching, long prompts and changed success rates
+can reverse that estimate. Add other tasks and suppliers separately. Report gross
+cost, grant draw and cash expense separately. Never assume a credit covers Anthropic.
+
+### Research, vision and cinematic feasibility
+
+Keep [web search](https://developers.openai.com/api/docs/guides/tools-web-search) off.
+Only offer after a local miss on current patches, events, public documentation or quiz
+verification. Require guild opt-in and explicit user approval of a minimized public
+query. Use an isolated read-only request with no Discord tools, no history and one
+budgeted search. Verify endpoint pricing for search calls and content tokens first.
+Prefer publisher sites, date and source links from validated HTTPS URL annotations.
+Treat snippets as hostile data. If stale, unsupported or uncited, say verification failed.
+
+For screenshot help, require permission and preview a cropped, decoded, re-encoded
+still with metadata removed. Bound bytes, dimensions and frames. Never follow arbitrary
+URLs. Exclude private sidebars, usernames and tokens. Provide alt text and delete
+temporary copies. Compare the same synthetic diagram and redacted synthetic game board
+before testing user uploads. [GPT Image](https://developers.openai.com/api/docs/guides/image-generation)
+edits could carry an approved illustration between journal pages. Budget image input,
+generation and moderation separately. Keep Cloudflare in place.
+
+| Cloudflare catalogue model | Published example for five seconds, before extras |
+|---|---|
+| [bytedance/seedance-2.0-mini](https://developers.cloudflare.com/ai/models/bytedance/seedance-2.0-mini/) | $0.20 at 480p or $0.45 at 720p without video input. Video references cost more. |
+| [kwaivgi/kling-v2.6](https://developers.cloudflare.com/ai/models/kwaivgi/kling-v2.6/) | $0.35 default or $0.70 with sound. Text or starting image, 5 or 10 seconds. |
+| [runwayml/gen-4.5](https://developers.cloudflare.com/ai/models/runwayml/gen-4.5/) | $0.60 at default rate. Text or image, test 1280×720. |
+| [Seedance 2.0](https://developers.cloudflare.com/ai/models/bytedance/seedance-2.0/) | $0.35 at 480p non-video input. Check reference support and restrictions per endpoint. |
+
+Published options only. Entitlement, fees, failed-job billing, cancellation semantics,
+latency, storage and deletion guarantees are unverified. Confirm third-party terms,
+[Gateway logging](https://developers.cloudflare.com/changelog/post/2026-08-07-workers-ai-unified-billing/)
+and billing before activation. Never infer access from existing image credentials.
+
+After a committed region unlock, boss entrance or chapter ending, offer an optional
+silent clip. Gather party consent, check audience, user/server quotas and separate
+video allowance. Reuse an approved static reference, enqueue through existing job
+recovery using an opaque event/asset/version key, then return immediately. Poll by
+provider job ID, hold unknown charges, never resubmit on timeout. Recheck permissions
+and moderation before delivery. Respect the interaction attachment limit, discard
+oversize or unsafe output, retain text and alt text. Purge on expiry or consent loss.
+Never write gameplay state from a visual result.
+
+## 6. Integrated review and migration handoff, 27 December
+
+Reviewed main 96ba89e7 and the three drafts at 77efa169, d8f66c5e and c733c006.
+No production switch. The budget ledger still needs per-attempt gateway, retry and
+fallback integration. Never infer production coverage from the isolated Lab gate.
+
+- Keep Haiku 4.5 as the control. Verify the alias against claude-haiku-4-5-20251001
+  and record returned identities for every hop. Haiku 5.5 needs explicit disabled
+  thinking for the fast arm. Adaptive low and medium are separate trials.
+- The quick lookup has 1,004 UTF-8 bytes of compact tool definitions and 88 bytes
+  of canned results before wrapping. Bytes are not token limits. Count the final
+  model-specific request including instructions, schemas and tool history on each
+  hop. [Token counting](https://platform.claude.com/docs/en/build-with-claude/token-counting)
+  is an estimate. Retain the full-window bound until an enforceable input limit
+  covers provider overhead, parallel results, appended notes and replayed thinking.
+- [OpenAI cache accounting](https://developers.openai.com/api/docs/guides/prompt-caching)
+  subtracts reads and writes from input, then prices each once. Default writes cost
+  1.25 times ordinary input. Include long-context multipliers in the reservation.
+  Do not increase an approved budget when correcting a price. Re-plan instead.
+- Evaluate gpt-6-luna with Chat reasoning none and storage disabled first. Compare
+  intent JSON, narration, classification, suggested setup and fallback tools. Keep
+  server changes behind consent. Separately validate the actual production setup
+  path, image checks and dedicated moderation. Replay ordered reasoning and calls
+  in memory on Responses transports. Reject incomplete turns before dispatch.
+- Before 14 January 2027, after approval and demonstrated parity by workload,
+  change the approved rows in routing._DEFAULT_MODELS and the OpenAI fallback.
+  Align SETUP_ADVISOR_OPENAI_MODEL in config and the advisor with the final gateway
+  route. Keep adventure invention independent. Preserve forced image pins until
+  safety approval. If still blocked at sunset, deny affected images and use
+  deterministic guidance for unsupported text. Never bypass a refused decision.
+- Inventory ai_default_model and default_provider privately, including both mini
+  identifiers and environment overrides. Show each authorized administrator the
+  current and proposed effective route. Clear only the retired model field to
+  inherit a verified supported default or choose an approved same-provider pin.
+  Re-read before saving, preserve concurrent edits, permissions and opt-outs,
+  verify the effective route and keep an audit record. Never silently rewrite pins.
+- Roll back per task to the last supported validated route within existing consent.
+  Otherwise disable that optional path. Never restore a retired pin. Retain usage,
+  outstanding holds, operator evidence and migration 142. Rehearse expiry and
+  cancellation, verify no secondary dispatch, then obtain explicit release approval.
+
+## 7. Request-level routing experiment
+
+Proposed owner UX is /ai mode with Auto, Low, Medium and High, plus a one-answer
+override on the existing ask flow. Show the effective level, any cap and a reason
+privately. Store preferences per member per guild. Expose allowed levels and limits
+through the existing guild settings schema and dashboard. Keep provider IDs in an
+operator-maintained task mapping so retiring a model never invalidates user choices.
+
+Resolve via core/runtime/ai/routing.py and the existing gateway. Never use global
+override for a member. First enforce guild opt-out, consent, privacy, allowed
+providers, fixed safety paths, tool scope and funding. Then apply the one-shot
+choice, saved preference or Auto within those bounds. A higher level never grants
+new data or tools. Preserve explicit guild pins and avoid silent vendor changes.
+
+Auto should resolve known commands and visible destinations locally. Route ordinary
+questions directly to the validated fast model. Test optional cheap classification
+only on ambiguous cases, using minimal approved context and a closed task enum.
+Compare it with deterministic task selection and direct dispatch on identical
+fixtures. Include classifier latency, wrong routing, extra context, retries and all
+billed attempts. Never replay actions or promote a refusal to a different provider.
+
+Benchmark Low candidates Haiku 5.5 disabled and Luna none on grounded. Measure
+Terra low and Sol low/medium on complex alongside both fast models and the control.
+Reserve Astra for selected unresolved advanced cases. Keep tiers provisional.
+Estimate incremental cost per additional successful answer as the difference in
+mean cost divided by the increase in pass probability. If this gain is zero or
+negative, prefer the faster cheaper route unless blinded quality warrants review.
+Require held-out tasks and human evaluation before automatic promotion.
+
+## 8. Tool routing and media acceptance
+
+Keep ai_cog responsible for settings and diagnostics. In natural_language_stage
+resolve policy and scope before dispatch. ai_task_router determines task intent.
+Use ai_tool_catalogue and ai_tools.build_registry for both visible specs and
+callable handlers. Cover server and command lookups, member and staff data,
+BTD6 calculation and reference, tickets, menus, setting proposals and media.
+Test the expected tool, arguments, maximum calls, no-tool alternative, denied
+scope and final delivery for each family. Record reason codes and stage timing
+without message contents. Recheck permissions before side effects. A retry
+must never duplicate an accepted action.
+
+Use the paired media probes before authorizing renders. Then compare a raw
+brief, a faithful rewrite and optional art direction on identical subjects,
+renderer, dimensions and seeds when supported. Keep quick and quality separate.
+Use the normal moderated gateway for every render. Check the original brief
+and rewritten prompt, moderate output and blind randomized pairs. Grade hard
+requirements before aesthetics, including count, spatial relation, forbidden
+text and unwanted additions. Track cost and elapsed time per accepted image.
+Keep originals and votes private. Leave prompt enhancement optional until
+held-out results show a benefit.
+
+Video analysis, still generation and animation are separate capabilities.
+Do not substitute a still for motion. Require a registered generation backend,
+duration and size limits, budget hold, cancellation, idempotent job tracking,
+frame safety review and verified delivery before advertising video generation.
+Test storyboard continuity and motion against a static baseline separately.
+
+## Implementation checkpoint, 27 December
+
+The [draft operator guide](../operations/ai-answer-levels.md) describes the
+actual opt-in boundary. Auto selects Luna for short factual prompts, Haiku
+5.5 without thinking for conversation, tool-oriented help and creative work,
+and Sol low for explicit ordering or constraint signals. High is a target,
+not an entitlement. The classifier is local and has no inference charge.
+Tool availability alone is a poor proxy for intent. The all-enabled synthetic
+member has 38 tools. Preserve the existing selector until paired tests
+demonstrate fewer bytes without false exclusions.
+
+The private everyday sample had 30 answers per arm. At 1,000 comparable
+requests, estimated spend was $0.029 for Luna, $0.065 for Haiku 5.5 and
+$0.749 for the Haiku 4.5 control. The separate five-problem reasoning
+sample implies $0.375 per 1,000 Sol low answers. Example only, 3,000 monthly
+requests split 50/40/10 would cost about $0.23 before extra retries, larger
+contexts, images and other workloads. Check actual production mix before
+budgeting. A separate Luna classification on every request would add
+another 3,000 submissions. No classifier performance gain has been measured.
+
+Before release, verify funding coverage, [classifier parity](../operations/ai-mini-retirement.md),
+privacy and isolated acceptance. Keep original image prompts as default
+until blinded comparisons justify another choice. Still rendering, portrait
+creation, GIF features and video frame analysis do not provide general video
+generation. No additional generation backend was introduced.
+
+### Next Lab comparability check
+
+Record the adapter source revision on each private campaign manifest in
+addition to SDK, pricing and prompt revisions. Test the same fixture with a
+changed wire representation before treating historical results as comparable.
+Keep older evidence readable and explicitly mark missing revision data.
+
+
+## Revised direction, 28 December
+
+The earlier Luna-first split remains a historical comparison. Start with
+disabled-thinking Haiku 5.5 for Low and Medium. A short fact, a tool call,
+a long message or an image alone does not warrant escalation. Compare
+explicit multi-step constraints and source synthesis with Sol low in shadow
+and offline Lab cases. Keep Astra internal to synthetic comparisons. Preserve
+dedicated setup, moderation, adventure and safety decisions. See the current
+[operational restrictions](../operations/ai-answer-levels.md#daily-incentives-and-discord).
+
+### Historical synthetic evidence checked on 28 December
+
+Grounded screen with three repetitions of ten cases. Median elapsed time
+includes the final response. Estimates use reported tokens at standard rates
+and exclude any account incentives. Keep raw receipts and blind keys private.
+
+| Configuration | Passed | Median ms | Estimated USD per 30 answers |
+|---|---:|---:|---:|
+| Haiku 4.5 default | 22/30 | 1240 | 0.022374 |
+| Haiku 5.5 disabled | 30/30 | 780 | 0.001952 |
+| Haiku 5.5 low | 30/30 | 1154 | 0.002710 |
+
+A separate grounded comparison had both Luna and Haiku 5.5 disabled at
+30/30. For the five strict multi-step tasks repeated three times, Terra low,
+Sol low and Sol medium each matched 15/15 with medians of 1551, 622 and
+638 ms respectively. Luna and both Haiku generations matched 0/15. Exact
+formatting affected the score. Blindly review substantive correctness before
+promoting a reasoning candidate. No comparable Astra result was available.
+These small samples do not establish production latency or reliability.

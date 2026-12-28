@@ -11,9 +11,8 @@ Each :class:`SmokeCase` drives the *real* :class:`AIGateway` pipeline with
 seven dimensions:
 
 * ``gate``         — global / per-task / tool kill switches degrade or withhold.
-* ``fallback``     — a transport fault on the primary recovers on the configured
-  fallback; a bad-JSON degrade does **not** (model-output problem, not outage);
-  an explicit ``provider_override`` never triggers fallback.
+* ``fallback``     — a typed preflight failure can use an approved secondary.
+  Ambiguous, funded, malformed and explicitly overridden attempts stop.
 * ``tool_dispatch``— an offered tool dispatches; an un-offered name is rejected;
   a faulting handler is contained (never raises).
 * ``audit``        — every call updates the :class:`DiagnosticsCollector`
@@ -59,7 +58,7 @@ from core.runtime.ai.providers.base import Provider, ProviderUnavailableError
 
 # Date-stamped version of this matrix. Bump when cases are added/removed so a
 # rendered scorecard names the contract revision it proves.
-SMOKE_MATRIX_VERSION = "2026-06-14.1"
+SMOKE_MATRIX_VERSION = "2026-12-28.1"
 
 # Env keys the runner owns: cleared per case for hermeticity, then the case's
 # own ``env`` is applied. Every ``AI_TASK_*`` / ``AI_ROUTING_*`` key currently
@@ -68,6 +67,9 @@ _MANAGED_KEYS = (
     "AI_ENABLED",
     "AI_DEFAULT_PROVIDER",
     "AI_FALLBACK_PROVIDER",
+    "AI_OPENAI_MINI_SUCCESSOR",
+    "AI_ANTHROPIC_FUNDING_PERIOD",
+    "AI_OPENAI_FUNDING_PERIOD",
     "AI_TOOLS_ENABLED",
     "AI_SERVER_MEMBER_LOOKUP_ENABLED",
     "SETUP_ADVISOR_PROVIDER",
@@ -482,8 +484,9 @@ SMOKE_CASES: list[SmokeCase] = [
     SmokeCase(
         id="fallback.primary_fault_recovers",
         category="fallback",
-        description="A transport fault on the primary recovers on the fallback provider.",
-        env={"AI_ENABLED": "1", "AI_DEFAULT_PROVIDER": "anthropic", "AI_FALLBACK_PROVIDER": "openai"},
+        description="An unavailable client before submission may use a configured fallback.",
+        env={"AI_ENABLED": "1", "AI_DEFAULT_PROVIDER": "anthropic",
+             "AI_FALLBACK_PROVIDER": "openai", "AI_OPENAI_MINI_SUCCESSOR": "gpt-6-luna"},
         providers=lambda: {
             "anthropic": ScriptedProvider("anthropic", exc=ProviderUnavailableError("down")),
             "openai": ScriptedProvider("openai", text="recovered on fallback"),
@@ -500,7 +503,31 @@ SMOKE_CASES: list[SmokeCase] = [
         description="With no AI_FALLBACK_PROVIDER, the degraded primary response stands.",
         env={"AI_ENABLED": "1", "AI_DEFAULT_PROVIDER": "anthropic"},
         providers=_one("anthropic", exc=ProviderUnavailableError("primary down")),
-        expect=all_(degraded_because("primary down"), audit(degraded=True, min_failures=1)),
+        expect=all_(degraded_because("provider_unavailable"), audit(degraded=True, min_failures=1)),
+    ),
+    SmokeCase(
+        id="fallback.funded_no_retry",
+        category="fallback",
+        description="A single configured funding key blocks unfunded fallback.",
+        env={"AI_ENABLED":"1", "AI_DEFAULT_PROVIDER":"anthropic", "AI_FALLBACK_PROVIDER":"openai",
+             "AI_OPENAI_MINI_SUCCESSOR":"gpt-6-luna", "AI_ANTHROPIC_FUNDING_PERIOD":""},
+        providers=lambda: {
+            "anthropic": ScriptedProvider("anthropic", exc=ProviderUnavailableError("down")),
+            "openai": ScriptedProvider("openai", text="unapproved"),
+        },
+        expect=all_(degraded_because("provider_unavailable"), provider_untouched("openai")),
+    ),
+    SmokeCase(
+        id="fallback.ambiguous_no_retry",
+        category="fallback",
+        description="A potentially billed error stops without a cross-provider replay.",
+        env={"AI_ENABLED":"1", "AI_DEFAULT_PROVIDER":"anthropic",
+             "AI_FALLBACK_PROVIDER":"openai", "AI_OPENAI_MINI_SUCCESSOR":"gpt-6-luna"},
+        providers=lambda: {
+            "anthropic": ScriptedProvider("anthropic", exc=RuntimeError("ambiguous")),
+            "openai": ScriptedProvider("openai", text="unapproved"),
+        },
+        expect=all_(degraded_because("provider_error:RuntimeError"), provider_untouched("openai")),
     ),
     SmokeCase(
         id="fallback.bad_json_not_retried",
@@ -525,7 +552,7 @@ SMOKE_CASES: list[SmokeCase] = [
         env={"AI_ENABLED": "1", "AI_FALLBACK_PROVIDER": "openai"},
         providers=_one("openai", text="should not be used"),
         provider_override=lambda: ScriptedProvider("forced", exc=RuntimeError("forced fault")),
-        expect=all_(degraded_because("forced fault"), provider_untouched("openai")),
+        expect=all_(degraded_because("provider_error:RuntimeError"), provider_untouched("openai")),
     ),
     # --- audit visibility ------------------------------------------------- #
     SmokeCase(
@@ -544,7 +571,7 @@ SMOKE_CASES: list[SmokeCase] = [
         providers=_one("anthropic", exc=RuntimeError("kaboom")),
         expect=all_(
             audit(degraded=True, min_failures=1, error_type="RuntimeError"),
-            degraded_because("kaboom"),
+            degraded_because("provider_error:RuntimeError"),
         ),
     ),
     # --- safety prechecks ------------------------------------------------- #

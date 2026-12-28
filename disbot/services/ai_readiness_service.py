@@ -270,9 +270,37 @@ def _check_provider_configured(
             detail=(
                 f"Gateway is degraded "
                 f"(last error: {provider.last_error_type or 'unknown'}); "
-                f"replies will fall back to the deterministic provider."
+                f"some replies may be unavailable."
             ),
         )
+    if effective in {"openai", "anthropic"}:
+        from core.runtime.ai import routing
+        from core.runtime.ai.contracts import AITask
+
+        pin = ((policy.default_model if policy else None) or "").strip()
+        if not pin and source != "server":
+            route = routing.resolve(AITask.GENERAL_NL_ANSWER)
+            if route.provider == effective:
+                pin = route.model
+        if not pin:
+            pin = routing.default_model_for(effective, AITask.GENERAL_NL_ANSWER)
+        if not routing.model_matches_provider(effective, pin):
+            return AIReadinessFinding(
+                name="provider_configured",
+                status=STATUS_ERROR,
+                detail="The model does not match the provider. Check `!ai settings` and the task route before retrying.",
+            )
+        if routing.retiring(effective, pin):
+            fix = (
+                "Review Default model in `!ai settings` and verify the replacement before clearing it."
+                if policy and (policy.default_model or "").strip()
+                else "Ask the bot operator to review AI_ROUTING_GENERAL_NL_ANSWER and the approved OpenAI default."
+            )
+            return AIReadinessFinding(
+                name="provider_configured",
+                status=STATUS_ERROR if routing.retired(effective, pin) else STATUS_WARN,
+                detail=f"OpenAI support for `{pin}` ends 14 January 2027. {fix}",
+            )
     return AIReadinessFinding(
         name="provider_configured",
         status=STATUS_OK,

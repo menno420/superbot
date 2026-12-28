@@ -15,40 +15,91 @@ Resolution order:
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass
+from datetime import date, datetime, timezone
 
 from core.runtime.ai.contracts import AITask
 from core.runtime.ai.feature_flags import ai_default_provider
 
 DEFAULT_TIMEOUT_SECONDS = 20.0
 
+LEGACY_MINI = "gpt-4o-mini"
+MINI_SUCCESSOR = "gpt-6-luna"
+_RETIRING = frozenset(
+    {
+        LEGACY_MINI,
+        "gpt-4o-mini-2024-07-18",
+        "gpt-4o",
+        "gpt-4o-2024-08-06",
+        "gpt-4o-2024-11-20",
+        "gpt-4.1",
+        "gpt-4.1-2025-04-14",
+        "gpt-4.1-mini",
+        "gpt-4.1-mini-2025-04-14",
+    },
+)
+
 
 class ModelPolicyError(RuntimeError):
     """Terminal refusal or incompatible model. Never cascade to another vendor."""
 
 
-# Default per-task model. Kept conservative; operators can override
-# via env var or :func:`override` without code change. The setup
-# advisor used gpt-4o-mini historically; that's the safe default.
+def model_matches_provider(provider: str, model: str) -> bool:
+    """Reject malformed or cross-vendor pins before a provider or the meter sees them."""
+    prefix = {"anthropic": "claude-", "openai": "gpt-"}.get(provider)
+    if prefix is None:
+        return True
+    return model.startswith(prefix) and bool(
+        re.fullmatch(r"[a-zA-Z0-9_.-]{1,64}", model[len(prefix) :])
+    )
+
+
+def retiring(provider: str, model: str) -> bool:
+    """Published January shutdown list, including stored snapshots."""
+    return provider == "openai" and model in _RETIRING
+
+
+def retired(provider: str, model: str, today: date | None = None) -> bool:
+    """Fail closed from the published shutdown day, including explicit pins."""
+    day = today or datetime.now(timezone.utc).date()
+    return retiring(provider, model) and day >= date(2027, 1, 14)
+
+
+@dataclass(frozen=True)
+class OpenAITransport:
+    """Reviewed stateless transport and fixed effort for explicit selections."""
+
+    responses: bool
+    effort: str
+
+
+OPENAI_TRANSPORTS = {
+    MINI_SUCCESSOR: OpenAITransport(False, "none"),
+    "gpt-6.1-terra": OpenAITransport(True, "low"),
+    "gpt-6.2-sol": OpenAITransport(True, "low"),
+    "gpt-6.3-astra": OpenAITransport(True, "low"),
+}
+
 _DEFAULT_MODELS: dict[AITask, str] = {
-    AITask.SETUP_SUGGEST: "gpt-4o-mini",
-    AITask.SETUP_EXPLAIN: "gpt-4o-mini",
-    AITask.PLATFORM_EXPLAIN_STATUS: "gpt-4o-mini",
-    AITask.PLATFORM_EXPLAIN_CONSISTENCY: "gpt-4o-mini",
-    AITask.LOGS_TRIAGE: "gpt-4o-mini",
-    AITask.SETTINGS_EXPLAIN: "gpt-4o-mini",
-    AITask.SETTINGS_PROPOSE: "gpt-4o-mini",
-    AITask.HELP_ANSWER: "gpt-4o-mini",
-    AITask.CODE_CONTEXT_EXPLAIN: "gpt-4o-mini",
-    AITask.MODERATION_ASSIST: "gpt-4o-mini",
-    AITask.VIDEO_DESCRIBE: "gpt-4o-mini",
-    AITask.VIDEO_COMPARE: "gpt-4o-mini",
-    AITask.VIDEO_QA: "gpt-4o-mini",
-    AITask.ADVENTURE_TELL: "gpt-4o-mini",
-    AITask.ADVENTURE_UNDERSTAND: "gpt-4o-mini",
-    AITask.IMAGE_FIGHT_CHECK: "gpt-4o-mini",
-    AITask.PORTRAIT_CHECK: "gpt-4o-mini",
-    # Three times a day at most, and gpt-4o-mini writes dull stories.
+    AITask.SETUP_SUGGEST: MINI_SUCCESSOR,
+    AITask.SETUP_EXPLAIN: MINI_SUCCESSOR,
+    AITask.PLATFORM_EXPLAIN_STATUS: MINI_SUCCESSOR,
+    AITask.PLATFORM_EXPLAIN_CONSISTENCY: MINI_SUCCESSOR,
+    AITask.LOGS_TRIAGE: MINI_SUCCESSOR,
+    AITask.SETTINGS_EXPLAIN: MINI_SUCCESSOR,
+    AITask.SETTINGS_PROPOSE: MINI_SUCCESSOR,
+    AITask.HELP_ANSWER: MINI_SUCCESSOR,
+    AITask.CODE_CONTEXT_EXPLAIN: MINI_SUCCESSOR,
+    AITask.MODERATION_ASSIST: MINI_SUCCESSOR,
+    AITask.VIDEO_DESCRIBE: MINI_SUCCESSOR,
+    AITask.VIDEO_COMPARE: MINI_SUCCESSOR,
+    AITask.VIDEO_QA: MINI_SUCCESSOR,
+    AITask.ADVENTURE_TELL: MINI_SUCCESSOR,
+    AITask.ADVENTURE_UNDERSTAND: MINI_SUCCESSOR,
+    AITask.IMAGE_FIGHT_CHECK: LEGACY_MINI,
+    AITask.PORTRAIT_CHECK: LEGACY_MINI,
+    # Keep the existing, independently selected story model.
     AITask.ADVENTURE_INVENT: "gpt-5.4-mini",
 }
 
@@ -119,7 +170,7 @@ _ANTHROPIC_DEFAULT_MODELS: dict[AITask, str] = {
     AITask.ADVENTURE_INVENT: "claude-haiku-4-5",
 }
 
-_OPENAI_FALLBACK_MODEL = "gpt-4o-mini"
+_OPENAI_FALLBACK_MODEL = MINI_SUCCESSOR
 _ANTHROPIC_FALLBACK_MODEL = "claude-sonnet-4-6"
 
 
@@ -132,7 +183,15 @@ def default_model_for(provider: str, task: AITask) -> str:
     """
     if provider == "anthropic":
         return _ANTHROPIC_DEFAULT_MODELS.get(task, _ANTHROPIC_FALLBACK_MODEL)
-    return _DEFAULT_MODELS.get(task, _OPENAI_FALLBACK_MODEL)
+    model = _DEFAULT_MODELS.get(task, _OPENAI_FALLBACK_MODEL)
+    # The candidate is dormant even on a worker that already selects OpenAI.
+    # A missing or malformed approval never migrates a default or a safety pin.
+    if (
+        model == MINI_SUCCESSOR
+        and os.getenv("AI_OPENAI_MINI_SUCCESSOR", "") != MINI_SUCCESSOR
+    ):
+        return LEGACY_MINI
+    return model
 
 
 def fallback_provider() -> str:
@@ -168,4 +227,224 @@ def resolve(task: AITask) -> RoutingTarget:
         provider=provider,
         model=default_model_for(provider, task),
         timeout_seconds=DEFAULT_TIMEOUT_SECONDS,
+    )
+
+
+# Only bounded, reviewed profiles are selectable. Effort belongs to the adapter.
+_PROFILES = {
+    "luna": ("openai", MINI_SUCCESSOR),
+    "haiku": ("anthropic", "claude-haiku-5-5"),
+    "sol": ("openai", "gpt-6.2-sol"),
+    "terra": ("openai", "gpt-6.1-terra"),
+}
+_DEFAULT_PROFILE = {"low": "haiku", "medium": "haiku", "high": "sol"}
+_MEMBER_TASKS = {AITask.GENERAL_NL_ANSWER, AITask.BTD6_ANSWER, AITask.PROJMOON_ANSWER}
+_BALANCED = {
+    "conversation",
+    "creative",
+    "command",
+    "server",
+    "tools",
+    "game",
+    "troubleshooting",
+}
+
+
+def task_pinned(task: AITask) -> bool:
+    return task in _OVERRIDES or bool(os.getenv(f"AI_ROUTING_{task.name}", "").strip())
+
+
+def cross_provider_allowed(guild_id: int | None) -> bool:
+    """A level or a spending period alone never grants another vendor access."""
+    ids = os.getenv("AI_INTELLIGENCE_CROSS_PROVIDER_GUILDS", "").split(",")
+    return bool(guild_id and str(guild_id) in map(str.strip, ids))
+
+
+def intelligence_rollout(guild_id: int | None) -> str:
+    """Explicit guild IDs only. Shadow wins on overlapping configuration."""
+    if guild_id:
+        for mode, ids in (
+            ("shadow", os.getenv("AI_INTELLIGENCE_SHADOW_GUILDS", "")),
+            ("active", os.getenv("AI_INTELLIGENCE_ACTIVE_GUILDS", "")),
+        ):
+            if str(guild_id) in map(str.strip, ids.split(",")):
+                return mode
+    return "off"
+
+
+def classify_workload(text: str, task: AITask) -> str:
+    """Classify only the current utterance, never its history or tool results."""
+    if task not in _MEMBER_TASKS:
+        return "dedicated"
+    # Match words, not substrings such as "story" inside "history".
+    value = (
+        " " + " ".join(re.findall(r"[\w']+", text.casefold().replace("’", "'"))) + " "
+    )
+    if (
+        any(
+            f" {x} " in value
+            for x in (
+                "constraints",
+                "step by step",
+                "stap voor stap",
+                "compare sources",
+                "compare these sources",
+                "vergelijk bronnen",
+                "conflicting requirements",
+                "conflicting permissions",
+                "conflicterende rechten",
+                "tegenstrijdige eisen",
+                "beperkingen",
+                "afhankelijkheden",
+                "rolhiërarchie",
+                "rol hiërarchie",
+                "schritt für schritt",
+                "paso a paso",
+                "dependencies",
+                "role hierarchy",
+                "in welke volgorde",
+                "in what order",
+            )
+        )
+        or value.count(" then ") + value.count(" daarna ") >= 2
+    ):
+        return "reasoning"
+    if task != AITask.GENERAL_NL_ANSWER:
+        return "game"
+    for family, hints in (
+        (
+            "troubleshooting",
+            (
+                "doesn't work",
+                "error",
+                "werkt niet",
+                "failed",
+                "foutmelding",
+                "does not work",
+                "werkt dit niet",
+            ),
+        ),
+        ("creative", ("story", "poem", "verhaal", "gedicht", "narrate")),
+        (
+            "command",
+            (
+                "command",
+                "commands",
+                "commando",
+                "commando's",
+                "how do i",
+                "hoe kan ik",
+                "help",
+            ),
+        ),
+        (
+            "server",
+            (
+                "server",
+                "channel",
+                "channels",
+                "role",
+                "roles",
+                "permission",
+                "permissions",
+                "kanaal",
+                "kanalen",
+                "rechten",
+                "rol",
+                "rollen",
+                "leden",
+            ),
+        ),
+        (
+            "tools",
+            (
+                "lookup",
+                "look up",
+                "roll",
+                "zoek",
+                "leaderboard",
+                "wallet",
+                "saldo",
+                "inventaris",
+            ),
+        ),
+    ):
+        if any(f" {hint} " in value for hint in hints):
+            return family
+    if re.search(r"(?<!\S)[!/]\w", text):
+        return "command"
+    if len(text) <= 150 and value.startswith(
+        (
+            " what ",
+            " wat ",
+            " who ",
+            " wie ",
+            " when ",
+            " wanneer ",
+            " how many ",
+            " hoeveel ",
+            " qué es ",
+            " was ist ",
+            " qui est ",
+        )
+    ):
+        return "fact"
+    return "conversation"
+
+
+@dataclass(frozen=True)
+class RouteDecision:
+    target: RoutingTarget
+    level: str
+    reason: str
+
+
+def select_level(
+    task: AITask,
+    target: RoutingTarget,
+    workload: str,
+    level: str,
+    ceiling: str,
+    *,
+    pinned: bool,
+    allow_cross_provider: bool = False,
+    shadow: bool = False,
+) -> RouteDecision:
+    """Pure except for operator profile and task configuration. No tool or context changes."""
+    if task not in _MEMBER_TASKS or workload not in _BALANCED | {"fact", "reasoning"}:
+        return RouteDecision(target, "default", "dedicated")
+    if pinned or task_pinned(task) or target.provider not in {"openai", "anthropic"}:
+        return RouteDecision(target, "default", "pinned")
+    if ceiling not in _DEFAULT_PROFILE or level not in (*_DEFAULT_PROFILE, "auto"):
+        return RouteDecision(target, "default", "standard")
+    chosen = (
+        level
+        if level != "auto"
+        else {"fact": "low", "reasoning": "high"}.get(workload, "medium")
+    )
+    reason = "auto" if level == "auto" else "member"
+    levels = tuple(_DEFAULT_PROFILE)
+    if levels.index(chosen) > levels.index(ceiling):
+        chosen, reason = ceiling, "capped"
+    profile = {
+        "low": os.getenv("AI_INTELLIGENCE_LOW_PROFILE", _DEFAULT_PROFILE["low"]),
+        "medium": os.getenv(
+            "AI_INTELLIGENCE_MEDIUM_PROFILE", _DEFAULT_PROFILE["medium"]
+        ),
+        "high": os.getenv("AI_INTELLIGENCE_HIGH_PROFILE", _DEFAULT_PROFILE["high"]),
+    }[chosen]
+    # An operator typo must never promote a Low-only guild to a reasoning model.
+    allowed = {"sol", "terra"} if chosen == "high" else {_DEFAULT_PROFILE[chosen]}
+    if profile not in allowed:
+        return RouteDecision(target, "default", "invalid_profile")
+    provider, model = _PROFILES[profile]
+    if provider != target.provider and not allow_cross_provider:
+        return RouteDecision(target, "default", "provider_restricted")
+    # No Discord payload is eligible for a GPT upgrade until a non-sharing
+    # project is bound to the worker and separate funding is verified.
+    # A shadow candidate is observational only. The caller never dispatches it.
+    if provider == "openai" and not shadow:
+        return RouteDecision(target, "default", "project_unverified")
+    return RouteDecision(
+        RoutingTarget(provider, model, target.timeout_seconds), chosen, reason
     )

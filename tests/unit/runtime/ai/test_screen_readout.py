@@ -94,4 +94,6 @@ async def test_visible_numbers_survive_the_real_stage(chat, monkeypatch):
     assert request.images
     assert request.context.task is AITask.GENERAL_NL_ANSWER
     assert "Read visible labels" in request.system_prompt
+    assert "answer only the details requested" in request.system_prompt
+    assert "missing or unreadable" in request.system_prompt
     assert "T9K7" in message.channel.send.await_args.args[0]

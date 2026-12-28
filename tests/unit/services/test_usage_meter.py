@@ -20,8 +20,8 @@ from core.runtime.ai.contracts import (
     AIToolSpec,
 )
 from core.runtime.ai.providers.anthropic_provider import AnthropicProvider
-from core.runtime.ai.providers.openai_moderation import OpenAIModerationProvider
 from core.runtime.ai.providers.openai_provider import OpenAIProvider
+from core.runtime.ai.providers.openai_moderation import OpenAIModerationProvider
 from services import usage_service, usage_writer, youtube_diagnostics
 
 
@@ -146,10 +146,10 @@ async def test_openai_breakdown_missing_details_timeout_rate_limit(events):
     )
     provider = OpenAIProvider(client=NS(chat=NS(completions=NS(create=create))))
     for _ in range(2):
-        await provider.execute(request(), model="gpt-4o-mini")
+        await provider.execute(request(), model="gpt-5.4-mini")
     for exc in (asyncio.TimeoutError, RuntimeError):
         with pytest.raises(exc):
-            await provider.execute(request(), model="gpt-4o-mini")
+            await provider.execute(request(), model="gpt-5.4-mini")
     a, b, c, d = events
     assert (a.fresh, a.cached, a.written, a.input_total) == (11, 20, None, 31)
     assert b.fresh is None and b.cached is None and b.input_total == 9 and b.output == 0
@@ -299,3 +299,32 @@ def test_leave_mixed_or_unknown_tier_and_inconsistent_receipts_unpriced():
     text_receipt(r, cached=16)
     assert r.priced_calls == r.estimated_nano_usd == 0
     assert (r.incomplete, r.text_calls) == (1, 8)
+
+
+def test_sol_tiers_and_text_budget_events_are_not_image_or_provider_calls():
+    r = usage_service.Report(1, datetime.now(timezone.utc), False)
+    for extra in (0, 1):
+        text_receipt(
+            r,
+            provider="openai",
+            model="gpt-6.2-sol",
+            fresh=271_980,
+            input_total=272_000 + extra,
+            written=5 + extra,
+        )
+    assert r.estimated_nano_usd == (
+        271_980 * 2000
+        + 15 * 100
+        + 5 * 2500
+        + 10 * 10_000
+        + 271_980 * 4000
+        + 15 * 200
+        + 6 * 5000
+        + 10 * 15_000
+    )
+    text_receipt(r, provider="openai", model="gpt-6.2-sol", written=None, fresh=99_985)
+    text_receipt(r, kind="budget", feature="ai.text.reserve", outcome="denied")
+    text_receipt(r, kind="budget", feature="ai.text.settled")
+    assert r.priced_calls == 2 and r.text_calls == r.providers.total() == 3
+    assert r.text_budget.total() == 2
+    assert not r.images and not r.tasks

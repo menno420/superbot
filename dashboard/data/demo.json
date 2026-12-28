@@ -2178,6 +2178,24 @@
     "value_type": "str"
    },
    {
+    "allowed_values": [
+     "auto",
+     "low",
+     "medium",
+     "high"
+    ],
+    "capability_required": "ai.settings.configure",
+    "default": "auto",
+    "hint": "Highest AI answer level members can choose. Auto alone keeps the usual routing. Requires rollout and no server pin. This does not enable AI or increase allowances.",
+    "input_hint": "",
+    "name": "ai_intelligence_ceiling",
+    "provenance": "default",
+    "settings_key": "ai_intelligence_ceiling",
+    "valid": true,
+    "value": "auto",
+    "value_type": "str"
+   },
+   {
     "allowed_values": [],
     "capability_required": "ai.settings.configure",
     "default": 2,

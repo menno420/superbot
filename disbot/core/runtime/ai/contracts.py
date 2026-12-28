@@ -323,6 +323,9 @@ class AIRequest:
     # Pictures the model looks at along with ``payload``. Text redaction can not
     # reach what is drawn in them; the server switch says so.
     images: tuple[AIImage, ...] = ()
+    # Internal classification only. Never include conversation history in this field.
+    workload: str = "dedicated"
+    level_override: str | None = None
 
 
 @dataclass(frozen=True)

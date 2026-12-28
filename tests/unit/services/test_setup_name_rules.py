@@ -127,6 +127,7 @@ async def test_registered_setup_dispatch_is_read_only(
     from utils.db import ai as ai_db
 
     monkeypatch.setenv("AI_ENABLED", "1")
+    monkeypatch.setenv("AI_OPENAI_MINI_SUCCESSOR", "gpt-6-luna")
     monkeypatch.setenv("AI_FALLBACK_PROVIDER", "anthropic")
     mutations = []
     for method in (
@@ -168,7 +169,7 @@ async def test_registered_setup_dispatch_is_read_only(
     )
     content = json.dumps({"recommendations": [item, dict(item, channel="c2")]})
     response = SimpleNamespace(
-        choices=[SimpleNamespace(message=SimpleNamespace(content=content))]
+        choices=[SimpleNamespace(finish_reason="stop", message=SimpleNamespace(content=content))]
     )
     client = MagicMock()
     client.with_options.return_value = client

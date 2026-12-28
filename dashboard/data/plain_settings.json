@@ -5,6 +5,7 @@
   "ai_enabled": ["AI on", "The main switch. Off means the bot never uses AI in this server."],
   "ai_natural_language_enabled": ["Answer normal messages", "Let the bot join a conversation without a command. A channel with its own AI choice keeps that."],
   "ai_default_provider": ["Which AI answers", "Leave it unless you know you want a certain one.", {"": "The bot's usual choice", "openai": "OpenAI (ChatGPT)", "anthropic": "Anthropic (Claude)", "deterministic": "None: the bot does not answer mentions"}],
+  "ai_intelligence_ceiling": ["Highest AI answer level", "Applies when answer levels are available here and no AI provider or model is fixed. Leaves permissions and budgets as they are.", {"auto": "Keep usual routing", "low": "Up to Low", "medium": "Up to Medium", "high": "Up to High"}],
   "ai_default_model": ["Exact AI model", "Leave empty to use the usual one."],
   "ai_minimum_level_default": ["Level needed to talk to the bot", "Members below this level get no AI answer, apart from their first tries."],
   "ai_cooldown_seconds": ["Seconds between answers, per member", "0 means no wait."],

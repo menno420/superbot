@@ -36,6 +36,7 @@ from services import (
     ai_config_projection_service,
     ai_decision_audit_service,
     ai_permission_service,
+    ai_research,
     ai_setting_proposals,
     ai_tool_catalogue,
 )
@@ -2669,6 +2670,27 @@ class ToolRegistry:
     handlers: Mapping[str, ToolHandler]
 
 
+def research_only(turn: ai_research.ResearchTurn) -> ToolRegistry:
+    """Bind an isolated lookup with no NL history, member tools or actions.
+
+    Deliberately unavailable to build_registry and its policy previews. No
+    production caller until a separate context and adapter have been reviewed.
+    """
+    if not turn.available():
+        return ToolRegistry((), {})
+    spec = AIToolSpec(
+        name="public_references",
+        description=(
+            "Return dated publisher links for the selected public topic only. "
+            "Cite only returned links and dates. Never infer page content or "
+            "claim that a result is current when verification is unavailable."
+        ),
+        parameters=_NO_ARGS_SCHEMA,
+        min_scope=AIScope.USER,
+    )
+    return ToolRegistry((spec,), {spec.name: turn.lookup})
+
+
 # Tools whose results are BTD6 *facts* and may therefore ground a BTD6 answer.
 # The natural-language stage captures ONLY these tools' outputs into the
 # faithfulness ledger — server/user/config tools (member counts, timestamps,
@@ -2730,7 +2752,12 @@ _OPEN_SUPPORT_TICKET_SPEC = AIToolSpec(
 
 
 def _make_open_support_ticket(guild: Any, member: Any, channel: Any) -> ToolHandler:
+    # One registry per turn, shared by continuation hops and provider fallback.
+    # A publish may have been accepted even if its await is interrupted.
+    attempted = False
+
     async def handler(arguments: dict[str, Any]) -> dict[str, Any]:
+        nonlocal attempted
         subject = str(arguments.get("subject") or "").strip()
         if not subject:
             return {
@@ -2758,6 +2785,13 @@ def _make_open_support_ticket(guild: Any, member: Any, channel: Any) -> ToolHand
         # No ticket is created here — the write waits for the user's click.
         from core.events import bus
 
+        if attempted:
+            return {
+                "requested": False,
+                "reason": "already_attempted",
+                "note": "Check for the earlier confirmation. No ticket was opened by this tool.",
+            }
+        attempted = True
         try:
             await bus.emit(
                 "ticket.open_requested",

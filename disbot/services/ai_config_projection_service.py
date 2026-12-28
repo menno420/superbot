@@ -51,6 +51,7 @@ logger = logging.getLogger("bot.services.ai_config_projection")
 _MEMORY_RAW_SCALAR_KEYS: tuple[str, ...] = (
     "ai_memory_window_minutes",
     "ai_memory_channel_scan_enabled",
+    "ai_intelligence_ceiling",
     "ai_guild_instruction_profile",
 )
 

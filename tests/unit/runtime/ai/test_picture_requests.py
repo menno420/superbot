@@ -83,6 +83,28 @@ def _ctx():
     return SimpleNamespace(message=message, bot=None)
 
 
+@pytest.mark.parametrize("text", [
+    "Make a picture of a boat. Wait, cancel that.",
+    "Maak een afbeelding van een boot. Laat maar.",
+    "Can you make a picture of a boat into a video?",
+    "Don't make a picture of a boat.",
+    "Turn this picture into a five-second video.",
+    "Maak een video van deze foto.",
+])
+async def test_no_paid_still_on_cancellation_or_motion(asked, text):
+    assert not asks_for_picture(text)
+    await nls._invoke_gateway(_stack(text), _built(), _ctx(), tool_events=[])
+    assert "make_picture" not in asked["handlers"]
+    assert all(t.name != "make_picture" for t in asked["request"].tools)
+
+
+async def test_video_game_art_still_allowed(asked):
+    text = "Make a video game illustration of a boat."
+    assert asks_for_picture(text)
+    await nls._invoke_gateway(_stack(text), _built(), _ctx(), tool_events=[])
+    assert "make_picture" in asked["handlers"]
+
+
 async def test_one_request_and_the_bots_own_words(asked):
     events = []
     await nls._invoke_gateway(

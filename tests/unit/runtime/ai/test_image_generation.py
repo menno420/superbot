@@ -212,6 +212,9 @@ async def test_gateway_success_and_redaction(pipeline, profile):
     (None, 20, "library", "guild_restricted"),
     (11, 20, "library", "guild_restricted"),
     (10, 20, "  ", "invalid_prompt"),
+    (10, 20, "Can you make a 5-second video of a fox?", "motion_unsupported"),
+    (10, 20, "Maak een korte animatie van een boot", "motion_unsupported"),
+    (10, 20, "Animated GIF: sailing", "motion_unsupported"),
     (10, 20, "x" * 2049, "invalid_prompt"),
 ])
 async def test_admission_denies_before_any_external_call(pipeline, guild, user, prompt, status):
@@ -461,3 +464,9 @@ async def test_meter_counts_real_http_and_safety_boundaries(monkeypatch,pipeline
         assert calls[2].feature=="moderation.output"
         assert calls[2].outcome==("blocked" if refusal else "ok")
     assert "secret" not in repr(events) and "data:image" not in repr(events)
+
+@pytest.mark.parametrize("prompt", ["Video game poster", "A video camera", "Storyboard for a video"])
+async def test_still_about_video_is_allowed(pipeline, prompt):
+    gateway, _, reserve, _, _ = pipeline
+    assert (await gateway.execute(request(prompt=prompt))).status == "success"
+    reserve.assert_awaited_once()

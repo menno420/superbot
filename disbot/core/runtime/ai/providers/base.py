@@ -80,7 +80,15 @@ def record_tokens(
             )
             detail = getattr(reported, "prompt_tokens_details", None)
             observed.cached = meter.quantity(getattr(detail, "cached_tokens", None))
-            if observed.input_total is not None and observed.cached is not None:
+            if model.startswith("gpt-6"):
+                observed.written = meter.quantity(
+                    getattr(detail, "cache_write_tokens", None)
+                )
+            if (
+                observed.input_total is not None
+                and observed.cached is not None
+                and (not model.startswith("gpt-6") or observed.written is not None)
+            ):
                 observed.fresh = meter.quantity(fresh)
             observed.output = meter.quantity(
                 getattr(reported, "completion_tokens", None)
@@ -278,10 +286,9 @@ class ToolLoopState:
             )
         return "".join(f"\n[note: {note}]" for note in notes)
 
-    def record_call(self, hop: int | None = None) -> None:
+    def record_call(self, hop: int = 0) -> None:
         """Recheck the deadline after previous dispatches in the same batch."""
-        if hop is not None:
-            self.check_batch(hop, 1)
+        self.check_batch(hop, 1)
         self.calls_made += 1
 
 

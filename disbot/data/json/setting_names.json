@@ -25,6 +25,15 @@
           "deterministic": "None: the bot does not answer mentions"
         }
       },
+      "ai_intelligence_ceiling": {
+        "label": "Highest AI answer level",
+        "values": {
+          "auto": "Keep usual routing",
+          "low": "Up to Low",
+          "medium": "Up to Medium",
+          "high": "Up to High"
+        }
+      },
       "ai_default_model": {
         "label": "Exact AI model"
       },

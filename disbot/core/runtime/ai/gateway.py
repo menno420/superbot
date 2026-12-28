@@ -34,8 +34,14 @@ from dataclasses import replace
 from typing import Any
 
 from core.runtime import usage
-from core.runtime.ai import image_fights, image_people, redaction
-from core.runtime.ai.contracts import AIRequest, AIResponse, AIResponseMode, AITask
+from core.runtime.ai import funding, image_fights, image_people, redaction
+from core.runtime.ai.contracts import (
+    AIRequest,
+    AIResponse,
+    AIResponseMode,
+    AIScope,
+    AITask,
+)
 from core.runtime.ai.diagnostics import DiagnosticsCollector, get_default_collector
 from core.runtime.ai.feature_flags import ai_tools_enabled, task_enabled
 from core.runtime.ai.image_contracts import (
@@ -59,14 +65,38 @@ from core.runtime.ai.providers.openai_moderation import (
 from core.runtime.ai.routing import (
     ModelPolicyError,
     RoutingTarget,
+    cross_provider_allowed,
     default_model_for,
+    intelligence_rollout,
+    model_matches_provider,
     resolve,
+    retired,
+    select_level,
+    task_pinned,
 )
 from core.runtime.ai.safety import precheck
 from services import metrics
 from utils.db import ai as ai_db
 
+_FUNDING_STOPS = frozenset(
+    {
+        "funding_unconfigured",
+        "funding_unavailable",
+        "funding_unresolved",
+        "media_price_unverified",
+    }
+)
+_TERMINAL_STOPS = _FUNDING_STOPS | {"model_retired", "model_policy"}
+
 logger = logging.getLogger("bot.runtime.ai.gateway")
+
+
+def _classifier_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """A later field must never overwrite an earlier safety flag."""
+    data = dict(pairs)
+    if len(data) != len(pairs):
+        raise json.JSONDecodeError("duplicate classifier field", "", 0)
+    return data
 
 
 def _redact_payload(payload: dict[str, Any]) -> dict[str, Any]:
@@ -100,37 +130,13 @@ def _degraded_response(
     )
 
 
-def _model_matches_provider(provider: str, model: str) -> bool:
-    """True if ``model`` looks like it belongs to ``provider``'s family.
-
-    A crude prefix check used to catch a stored model that can't work
-    with the resolved provider — a stale cross-provider value
-    (``gpt-4o-mini`` under ``anthropic``) or a typo'd id (``sonnet-4-6``
-    instead of ``claude-sonnet-4-6``). Either 404s at the provider and
-    degrades the response.
-
-    Only the two real network providers are constrained; ``deterministic``
-    (and any unknown provider) impose no constraint — deterministic
-    ignores the model entirely. An empty model is treated as a match;
-    "auto-pick" is handled by the caller.
-    """
-    if not model:
-        return True
-    if provider == "anthropic":
-        return model.startswith("claude")
-    if provider == "openai":
-        return model.startswith("gpt")
-    return True
-
-
 # Why a request was refused because this server has AI switched off.
 GUILD_AI_OFF = "guild_ai_off"
 _VISION_DENIALS = {GUILD_AI_OFF, "vision:disabled", "vision:policy_unavailable"}
-_VISION_REJECTIONS = {"vision:provider_rejected", "vision:provider_incompatible"}
 
 
 async def _vision_denial(request: AIRequest) -> str | None:
-    """Recheck permission immediately before each provider, including fallback."""
+    """Recheck permission immediately before visual dispatch."""
     guild_id = request.context.guild_id
     if not request.images or guild_id is None:  # Synthetic evals have no guild.
         return None
@@ -145,27 +151,34 @@ async def _vision_denial(request: AIRequest) -> str | None:
 
 
 def _provider_failure(request: AIRequest, exc: Exception) -> str:
-    """Never put visual provider bodies, URLs or encoded images in diagnostics."""
+    """Never expose provider bodies. Only recognized image errors permit text retry."""
     if request.context.task == AITask.SETUP_SUGGEST:
         return "setup provider unavailable"
-    if not request.images:
-        if isinstance(exc, (DeterministicFallbackError, ProviderUnavailableError)):
-            return str(exc)
-        return f"{type(exc).__name__}: {exc}"
-    status = getattr(exc, "status_code", None)
-    if isinstance(
+    if isinstance(exc, ProviderUnavailableError) and str(exc) in {
+        "model_retired",
+        "images_unsupported",
+    }:
+        return str(exc)
+    unavailable = isinstance(
         exc, (DeterministicFallbackError, ProviderUnavailableError)
-    ) or status in (
-        401,
-        402,
-        403,
-        429,
-    ):
+    )
+    if not request.images:
+        return (
+            "provider_unavailable"
+            if unavailable
+            else f"provider_error:{type(exc).__name__}"
+        )
+    status = getattr(exc, "status_code", None)
+    if unavailable or status in (401, 402, 403, 429):
         return "vision:provider_unavailable"
-    if getattr(exc, "code", None) in ("unsupported_image", "image_input_not_supported"):
-        return "vision:provider_incompatible"
-    if status in (400, 413, 415, 422):
+    if status in (413, 415):
         return "vision:provider_rejected"
+    if status in (400, 422):
+        code = getattr(exc, "code", None)
+        if code in ("unsupported_image", "image_input_not_supported"):
+            return "vision:provider_incompatible"
+        if code == "invalid_image":
+            return "vision:provider_rejected"
     return "vision:provider_error"
 
 
@@ -179,11 +192,7 @@ async def _guild_ai_is_off(guild_id: int) -> bool:
     try:
         policy = await ai_db.get_guild_policy(guild_id)
     except Exception:  # noqa: BLE001 — execute() must never raise
-        logger.warning(
-            "ai gateway: could not read the AI switch for guild_id=%s",
-            guild_id,
-            exc_info=True,
-        )
+        logger.warning("ai gateway: could not read the AI switch")
         return True
     return not (policy or {}).get("enabled")
 
@@ -205,8 +214,9 @@ async def _overlay_guild_policy(
     3. Hardcoded :data:`routing._DEFAULT_MODELS` (already baked into
        ``target.model`` by the resolver).
 
-    Live dispatch requires a fresh enabled row and compatible pins.
-    A read-only projection can request the original target on a missing row.
+    Live dispatch requires the routing read to confirm the switch is still on.
+    Return None on revocation, missing row or read failure. Only a standalone
+    projection without require_enabled may keep the original target.
     Failure must never raise — the gateway contract requires that
     ``execute`` cannot raise to callers.
     """
@@ -242,15 +252,8 @@ async def _overlay_guild_policy(
         resolved_model = default_model_for(resolved_provider, task)
     else:
         resolved_model = target.model
-    # Provider-aware safety net: a stored model that doesn't belong to the
-    # resolved provider's family (stale cross-provider value, or a typo'd
-    # id) would 404 at the provider. Deny live dispatch. Non-dispatching
-    # previews retain the legacy per-task suggestion.
-    if not _model_matches_provider(resolved_provider, resolved_model):
-        logger.warning("ai gateway: incompatible provider and model")
-        if require_enabled:
-            return None
-        resolved_model = default_model_for(resolved_provider, task)
+    # Keep explicit pins intact. Dispatch rejects incompatible families without
+    # sending the request to a substitute model or exposing the value in logs.
     return RoutingTarget(
         provider=resolved_provider,
         model=resolved_model,
@@ -356,6 +359,17 @@ class AIGateway:
         scope = usage.child(ctx.guild_id, "member" if ctx.actor_id else "unknown")
         with usage.bind(scope), usage.observe("task", ctx.task.value) as observed:
             target = resolve(request.context.task)
+            pinned = task_pinned(ctx.task)
+            rollout = (
+                intelligence_rollout(ctx.guild_id)
+                if ctx.actor_id
+                and request.workload != "dedicated"
+                and ctx.scope == AIScope.USER
+                and not request.images
+                and not provider_override
+                and not model_override
+                else "off"
+            )
             setup = ctx.task in (AITask.SETUP_SUGGEST, AITask.SETUP_EXPLAIN)
             if (
                 setup or provider_override is None
@@ -380,6 +394,54 @@ class AIGateway:
                         provider_name=target.provider,
                         reason=GUILD_AI_OFF,
                     )
+                pinned = pinned or routed is not target
+                if rollout != "off":
+                    from services.ai_intelligence import resolve_mode
+
+                    mode = await resolve_mode(
+                        ctx.guild_id, ctx.actor_id, request.level_override
+                    )
+                    decision = select_level(
+                        ctx.task,
+                        routed,
+                        request.workload,
+                        mode.level,
+                        mode.ceiling,
+                        pinned=pinned,
+                        allow_cross_provider=cross_provider_allowed(ctx.guild_id),
+                        shadow=rollout == "shadow",
+                    )
+                    usage.record(
+                        "stage",
+                        f"ai.route.{rollout}.{decision.level}.{decision.reason}",
+                    )
+                    logger.info(
+                        "ai route rollout=%s task=%s level=%s reason=%s preference=%s candidate=%s effective=%s",
+                        rollout,
+                        ctx.task.value,
+                        decision.level,
+                        decision.reason,
+                        mode.reason,
+                        decision.target.model
+                        if decision.level != "default"
+                        else "unchanged",
+                        decision.target.model
+                        if rollout == "active" and decision.level != "default"
+                        else "standard",
+                    )
+                    if (
+                        rollout == "active"
+                        and decision.level != "default"
+                        and not funding.enabled()
+                    ):
+                        observed.outcome = "denied"
+                        return _degraded_response(
+                            request,
+                            provider_name=routed.provider,
+                            reason="funding_unconfigured",
+                        )
+                    if rollout == "active":
+                        routed = decision.target
                 target = routed
             # No setup route, including an override, may bypass the preview.
             # Consume only after all asynchronous routing/policy reads.
@@ -407,15 +469,25 @@ class AIGateway:
                 provider_override=provider_override,
                 tool_handlers=tool_handlers,
                 model_override=model_override,
+                pinned=pinned,
             )
             if result.degraded:
                 reason = result.fallback_reason or ""
-                if reason.startswith("feature_flag:") or reason in _VISION_DENIALS:
+                if (
+                    reason.startswith("feature_flag:")
+                    or reason in _FUNDING_STOPS
+                    or reason in _VISION_DENIALS
+                ):
                     observed.outcome = "denied"
                 elif reason.startswith("timeout:"):
                     observed.outcome = "timeout"
                 elif reason.startswith(
-                    ("provider_missing:", "provider=", "vision:provider_unavailable")
+                    (
+                        "provider_missing:",
+                        "provider=",
+                        "provider_unavailable",
+                        "vision:provider_unavailable",
+                    )
                 ):
                     observed.outcome = "unavailable"
                 else:
@@ -427,6 +499,7 @@ class AIGateway:
         request: AIRequest,
         target: RoutingTarget,
         *,
+        pinned: bool,
         provider_override: Provider | None = None,
         tool_handlers: Mapping[str, ToolHandler] | None = None,
         model_override: str | None = None,
@@ -500,36 +573,27 @@ class AIGateway:
             tool_handlers=tool_handlers,
         )
 
-        # Provider-fault fallback. When no explicit ``provider_override``
-        # pins the provider and a distinct ``AI_FALLBACK_PROVIDER`` is
-        # configured, retry once on a transport fault (timeout /
-        # unavailable / provider exception) so a single-provider outage
-        # does not take AI down for the whole guild. A bad-JSON degrade is
-        # a model-output problem, not an outage, so it is not retried.
+        # Only a typed preflight failure may use an explicitly configured
+        # secondary. A timeout or failed SDK call can already have been billed.
         if (
-            provider_override is None
-            and request.context.task != AITask.SETUP_SUGGEST
-            and response.degraded
-            and response.fallback_reason != "model_policy"
-            and (
-                effective_model != "claude-haiku-5-5"
-                or (
-                    request.context.guild_id is None
-                    and request.context.actor_id is None
-                    and request.context.channel_id is None
-                )
-            )
-            and response.fallback_reason not in _VISION_DENIALS
-            and not (response.fallback_reason or "").startswith("invalid_json")
+            response.degraded
+            and response.fallback_reason == "provider_unavailable"
+            and provider_override is None
+            and model_override is None
+            and not pinned
+            and request.context.guild_id is None
+            and request.context.channel_id is None
+            and request.context.actor_id is None
+            and not request.images
+            and not request.tools
+            and request.context.scope == AIScope.USER
+            and request.context.task in (AITask.GENERAL_NL_ANSWER, AITask.HELP_ANSWER)
+            and not funding.enabled()
+            and intelligence_rollout(request.context.guild_id) != "active"
         ):
             fallback = self._resolve_fallback(target.provider, request.context.task)
             if fallback is not None:
                 fb_provider, fb_model = fallback
-                # Nobody saw what the first model's tools did: a die it rolled
-                # must not be shown next to the second model's.
-                start_again = getattr(tool_handlers, "start_again", None)
-                if start_again is not None:
-                    start_again()
                 fb_response = await self._attempt(
                     request,
                     redacted_request,
@@ -538,13 +602,10 @@ class AIGateway:
                     timeout=timeout,
                     tool_handlers=tool_handlers,
                 )
-                # Only a refusal can justify trying again without pixels. Do
-                # not hide a later timeout, permission or funding failure behind it.
+                # Preserve terminal decisions for callers considering a text-only retry.
                 if (
                     not fb_response.degraded
-                    or fb_response.fallback_reason == "model_policy"
-                    or fb_response.fallback_reason in _VISION_DENIALS
-                    or response.fallback_reason in _VISION_REJECTIONS
+                    or fb_response.fallback_reason in _TERMINAL_STOPS
                 ):
                     return fb_response
         return response
@@ -588,6 +649,16 @@ class AIGateway:
         :class:`AIResponse`. Never raises — this is where the gateway's
         never-raise contract is enforced for a single provider call.
         """
+        if not model_matches_provider(provider.name, model):
+            return _degraded_response(
+                request, provider_name=provider.name, reason="model_policy"
+            )
+        if retired(provider.name, model):
+            return _degraded_response(
+                request,
+                provider_name=provider.name,
+                reason="model_retired",
+            )
         if denial := await _vision_denial(request):
             return _degraded_response(
                 request, provider_name=provider.name, reason=denial
@@ -640,7 +711,7 @@ class AIGateway:
                 reason=f"timeout:{timeout}s",
                 latency_ms=latency_ms,
             )
-        except ModelPolicyError:
+        except ModelPolicyError as exc:
             latency_ms = (time.perf_counter() - started) * 1000.0
             metrics.ai_request_total.labels(
                 task=request.context.task.value, outcome="error"
@@ -648,15 +719,17 @@ class AIGateway:
             metrics.ai_request_seconds.labels(
                 task=request.context.task.value, provider=provider.name
             ).observe(latency_ms / 1000.0)
+            # Expose only bounded reason codes, never arbitrary provider text.
+            outcome = str(exc) if str(exc) in _FUNDING_STOPS else "model_policy"
             self._collector.record_failure(
                 provider_active=provider.name,
                 error_type="ModelPolicyError",
-                fallback_reason="model_policy",
+                fallback_reason=outcome,
             )
             return _degraded_response(
                 request,
                 provider_name=provider.name,
-                reason="model_policy",
+                reason=outcome,
                 latency_ms=latency_ms,
             )
         except DeterministicFallbackError as exc:
@@ -682,6 +755,7 @@ class AIGateway:
                 latency_ms=latency_ms,
             )
         except ProviderUnavailableError as exc:
+            reason = _provider_failure(request, exc)
             latency_ms = (time.perf_counter() - started) * 1000.0
             outcome = "unavailable"
             metrics.ai_request_total.labels(
@@ -692,16 +766,15 @@ class AIGateway:
                 task=request.context.task.value,
                 provider=provider.name,
             ).observe(latency_ms / 1000.0)
-            failure = _provider_failure(request, exc)
             self._collector.record_failure(
                 provider_active=provider.name,
                 error_type=type(exc).__name__,
-                fallback_reason=failure,
+                fallback_reason=reason,
             )
             return _degraded_response(
                 request,
                 provider_name=provider.name,
-                reason=failure,
+                reason=reason,
                 latency_ms=latency_ms,
             )
         except Exception as exc:  # noqa: BLE001 — provider exception boundary
@@ -715,14 +788,12 @@ class AIGateway:
                 task=request.context.task.value,
                 provider=provider.name,
             ).observe(latency_ms / 1000.0)
-            setup = request.context.task == AITask.SETUP_SUGGEST
             failure = _provider_failure(request, exc)
             logger.error(
-                "AI provider %r raised on task %s reason=%s",
+                "AI provider %r raised on task %s",
                 provider.name,
                 request.context.task.value,
-                failure if request.images else type(exc).__name__,
-                exc_info=not (setup or request.images),
+                exc_info=False,  # SDK exceptions can echo prompts and request bodies.
             )
             self._collector.record_failure(
                 provider_active=provider.name,
@@ -752,7 +823,13 @@ class AIGateway:
         fallback_reason: str | None = None
         if request.mode is AIResponseMode.JSON:
             try:
-                parsed = json.loads(raw_text)
+                if request.context.task in (
+                    AITask.IMAGE_FIGHT_CHECK,
+                    AITask.PORTRAIT_CHECK,
+                ):
+                    parsed = json.loads(raw_text, object_pairs_hook=_classifier_object)
+                else:
+                    parsed = json.loads(raw_text)
             except json.JSONDecodeError as exc:
                 degraded = True
                 fallback_reason = f"invalid_json:{exc}"
@@ -803,10 +880,9 @@ class AIGateway:
                 result = await tool_handlers[name](arguments)
             except Exception as exc:  # noqa: BLE001 — tool faults must not break the loop
                 logger.warning(
-                    "ai gateway: tool %r raised: %s",
+                    "ai gateway: tool %r failed (%s)",
                     name,
-                    type(exc).__name__ if request.images else exc,
-                    exc_info=not request.images,
+                    type(exc).__name__,
                 )
                 self._collector.record_failure(
                     provider_active=provider_name,

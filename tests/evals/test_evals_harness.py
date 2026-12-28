@@ -218,6 +218,7 @@ async def test_run_case_forces_provider_appropriate_model(monkeypatch):
     # Regression: forcing a provider must also force a model it serves —
     # an OpenAI run must never be handed a Claude model name (or vice versa).
     monkeypatch.setenv("AI_ENABLED", "1")
+    monkeypatch.setenv("AI_OPENAI_MINI_SUCCESSOR", "gpt-6-luna")
     openai_p = _ModelRecordingProvider("openai")
     anthropic_p = _ModelRecordingProvider("anthropic")
     gateway = AIGateway(providers={"openai": openai_p, "anthropic": anthropic_p})
@@ -226,7 +227,7 @@ async def test_run_case_forces_provider_appropriate_model(monkeypatch):
     await run_case(case, gateway=gateway, provider_override=openai_p)
     await run_case(case, gateway=gateway, provider_override=anthropic_p)
 
-    assert openai_p.model == "gpt-4o-mini"
+    assert openai_p.model == "gpt-6-luna"
     assert anthropic_p.model.startswith("claude-")
 
 
@@ -234,6 +235,7 @@ async def test_run_case_treats_degraded_as_failure(monkeypatch):
     # no_tool_called() would trivially "pass" on an empty/errored response;
     # the degraded short-circuit must override that so a non-answer fails.
     monkeypatch.setenv("AI_ENABLED", "1")
+    monkeypatch.setenv("AI_OPENAI_MINI_SUCCESSOR", "gpt-6-luna")
     provider = _FailingProvider()
     gateway = AIGateway(providers={"openai": provider})
     case = EvalCase(

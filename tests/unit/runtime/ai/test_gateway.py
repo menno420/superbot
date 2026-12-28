@@ -43,7 +43,7 @@ def _make_request(
     return AIRequest(
         context=AIRequestContext(
             task=AITask.HELP_ANSWER,
-            scope=AIScope.ADMIN,
+            scope=AIScope.USER,
             source="test",
         ),
         system_prompt=system_prompt,
@@ -105,7 +105,7 @@ async def test_gateway_returns_typed_ai_response():
 
 
 @pytest.mark.asyncio
-async def test_gateway_degrades_on_provider_exception():
+async def test_gateway_degrades_on_provider_exception(caplog):
     provider = _FakeProvider(exc=RuntimeError("upstream rate limit"))
     gateway, collector = _gateway_with(provider)
 
@@ -115,7 +115,8 @@ async def test_gateway_degrades_on_provider_exception():
     )
 
     assert response.degraded is True
-    assert "rate limit" in (response.fallback_reason or "")
+    assert response.fallback_reason == "provider_error:RuntimeError"
+    assert "upstream rate limit" not in caplog.text
     snap = collector.snapshot()
     assert snap.failures_observed == 1
     assert snap.degraded is True
@@ -149,7 +150,7 @@ async def test_gateway_degrades_on_provider_unavailable():
     response = await gateway.execute(_make_request(), provider_override=provider)
 
     assert response.degraded is True
-    assert "OPENAI_API_KEY missing" in (response.fallback_reason or "")
+    assert response.fallback_reason == "provider_unavailable"
 
 
 @pytest.mark.asyncio
@@ -312,7 +313,7 @@ async def test_no_fallback_without_env(monkeypatch):
     )
     response = await gateway.execute(_make_request(mode=AIResponseMode.TEXT))
     assert response.degraded is True
-    assert "primary down" in (response.fallback_reason or "")
+    assert response.fallback_reason == "provider_unavailable"
 
 
 @pytest.mark.asyncio
@@ -346,4 +347,127 @@ async def test_bad_json_does_not_trigger_fallback(monkeypatch):
     response = await gateway.execute(_make_request(mode=AIResponseMode.JSON))
     assert response.degraded is True
     assert "invalid_json" in (response.fallback_reason or "")
+    assert backup.received_request is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "detail, reason",
+    [
+        ("blocked", "model_policy"),
+        ("funding_unavailable", "funding_unavailable"),
+        ("funding_unresolved", "funding_unresolved"),
+    ],
+)
+async def test_fallback_refusal_is_terminal(monkeypatch, detail, reason):
+    from core.runtime.ai.routing import ModelPolicyError
+
+    monkeypatch.setenv("AI_FALLBACK_PROVIDER", "backup")
+    primary = _FakeProvider(exc=ProviderUnavailableError("primary down"))
+    primary.name = "deterministic"
+    backup = _FakeProvider(exc=ModelPolicyError(detail))
+    backup.name = "backup"
+    gateway = AIGateway(
+        providers={"deterministic": primary, "backup": backup},
+        collector=DiagnosticsCollector(),
+    )
+    response = await gateway.execute(_make_request(mode=AIResponseMode.TEXT))
+    assert response.degraded
+    assert response.provider == "backup"
+    assert response.fallback_reason == reason
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "timeout",
+        "error",
+        "tools",
+        "image",
+        "admin",
+        "model",
+        "task",
+        "guild",
+        "funding",
+        "retired",
+    ],
+)
+async def test_no_replay_after_uncertain_or_sensitive_attempt(monkeypatch, case):
+    from dataclasses import replace
+    from unittest.mock import AsyncMock
+    from utils.db import ai as ai_db
+
+    monkeypatch.setenv("AI_FALLBACK_PROVIDER", "backup")
+    failure = {
+        "timeout": asyncio.TimeoutError(),
+        "error": RuntimeError("private"),
+        "retired": ProviderUnavailableError("model_retired"),
+    }.get(case, ProviderUnavailableError("private"))
+    primary = _FakeProvider(exc=failure)
+    primary.name = "deterministic"
+    backup = _FakeProvider(text="unexpected")
+    bot = AIGateway(providers={"deterministic": primary, "backup": backup})
+    req = _make_request(mode=AIResponseMode.TEXT)
+    if case == "tools":
+        req = replace(req, tools=(object(),))
+    if case == "image":
+        req = replace(req, images=(object(),))
+    if case == "admin":
+        req = replace(req, context=replace(req.context, scope=AIScope.ADMIN))
+    if case == "task":
+        monkeypatch.setenv("AI_ROUTING_HELP_ANSWER", "deterministic:fixed")
+    if case == "guild":
+        req = replace(req, context=replace(req.context, guild_id=42))
+        monkeypatch.setattr(
+            ai_db,
+            "get_guild_policy",
+            AsyncMock(
+                return_value={"enabled": True, "default_provider": "deterministic"}
+            ),
+        )
+    if case == "funding":
+        monkeypatch.setenv("AI_OPENAI_FUNDING_PERIOD", "")
+    response = await bot.execute(
+        req, model_override="fixed" if case == "model" else None
+    )
+    assert primary.received_request is not None
+    assert response.degraded and "private" not in repr(response)
+    assert backup.received_request is None
+
+
+async def test_tool_error_diagnostics_never_include_arguments(caplog):
+    from dataclasses import replace
+    from core.runtime.ai.contracts import AIToolSpec
+
+    async def broken(args):
+        raise ValueError(args["private"])
+
+    bot = AIGateway()
+    req = replace(_make_request(), tools=(AIToolSpec("lookup", "fixture", {}),))
+    dispatch = bot._build_dispatch(req, {"lookup": broken}, "fake")
+    with caplog.at_level("WARNING", logger="bot.runtime.ai.gateway"):
+        result = await dispatch("lookup", {"private": "sensitive-sentinel"})
+    assert "tool_failed" in result
+    assert "ValueError" in caplog.text
+    assert "sensitive-sentinel" not in result + caplog.text
+
+
+async def test_member_history_never_falls_back_to_another_vendor(monkeypatch):
+    from dataclasses import replace
+    from unittest.mock import AsyncMock
+    from utils.db import ai as ai_db
+
+    monkeypatch.setattr(
+        ai_db, "get_guild_policy", AsyncMock(return_value={"enabled": True})
+    )
+    monkeypatch.setenv("AI_FALLBACK_PROVIDER", "backup")
+    primary = _FakeProvider(exc=ProviderUnavailableError("primary unavailable"))
+    primary.name = "deterministic"
+    backup = _FakeProvider(text="unexpected")
+    bot = AIGateway(providers={"deterministic": primary, "backup": backup})
+    req = _make_request(mode=AIResponseMode.TEXT, payload={"text": "synthetic history"})
+    for guild in (None, 42):
+        scoped = replace(req, context=replace(req.context, guild_id=guild, actor_id=7))
+        response = await bot.execute(scoped)
+        assert response.degraded and response.fallback_reason == "provider_unavailable"
     assert backup.received_request is None
