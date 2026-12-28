@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import asyncio
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -562,3 +563,51 @@ async def test_another_editor_changed_only_the_title(world) -> None:
     await view._commit(_press())
     world.service.update_menu.assert_not_awaited()
     assert "Reopen" in world.shown[-1]["content"]
+
+
+@pytest.mark.asyncio
+async def test_two_editors_cannot_both_save_the_same_version(world, monkeypatch) -> None:
+    options = [RoleOption(1, None, "Regular")]
+    menu = world.saved[6] = _saved_menu(options=options)
+    monkeypatch.setattr(rmb.resources, "resolve_channel", lambda *_a, **_k: None)
+
+    async def write(**fields):
+        # Yield after validation so the second editor sees the same stored title.
+        await asyncio.sleep(0)
+        menu["title"] = fields["title"]
+
+    world.service.update_menu.side_effect = write
+
+    async def edit(title):
+        draft = RoleMenuDraft.from_menu(menu, options)
+        expected = rmb.publishing.snapshot(draft)
+        draft.title = title
+        return await rmb.publishing.publish(
+            _press().client,
+            world.guild,
+            _press().user,
+            draft,
+            menu_id=6,
+            saved={1},
+            expected=expected,
+        )
+
+    results = await asyncio.gather(edit("Monday"), edit("Tuesday"))
+    assert sorted(result.kind for result in results) == ["refused", "unreached"]
+    assert world.service.update_menu.await_count == 1
+    assert (await edit("Wednesday")).done
+    assert menu["title"] == "Wednesday"
+
+
+@pytest.mark.asyncio
+async def test_interrupted_save_releases_the_editor(world) -> None:
+    world.service.get_menu.side_effect = asyncio.CancelledError
+    with pytest.raises(asyncio.CancelledError):
+        await rmb.publishing.publish(
+            _press().client, world.guild, _press().user, RoleMenuDraft(), menu_id=6
+        )
+    world.service.get_menu.side_effect = lambda mid: None
+    result = await rmb.publishing.publish(
+        _press().client, world.guild, _press().user, RoleMenuDraft(), menu_id=6
+    )
+    assert result.kind == "gone"

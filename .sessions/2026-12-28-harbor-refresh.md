@@ -11,6 +11,16 @@ reload. Both account pages now offer the existing Discord sign-in flow without s
 Python 3.10 offline copy with current changed files, 297 dashboard tests passed. GitHub connector
 branch because shell DNS failed. Branch search and open PR checks cannot see unpublished work.
 
+## Follow-up verification
+
+#2789 merged at 8f37d980 after applicable checks passed. Panel succeeded, worker and site
+skipped. Local full run had 29 time-zone failures, all passed on rerun with existing IANA data.
+#2790 addresses accidental draft loss observed in the demo. No persistent browser storage.
+A separate regression test yielded during the first database write. Before the guard both
+editors saved. After it just one wrote, a later fresh edit succeeded and cancellation released
+the menu. 398 dashboard and editor tests passed together in the offline copy. No new schema.
+Live owner refresh, member outcomes and final release checks are separate from these results.
+
 ## Context delta
 
 - **Needed but missing:** distinguish an old open page from the signed-in session snapshot.
@@ -24,7 +34,7 @@ branch because shell DNS failed. Branch search and open PR checks cannot see unp
 
 | Metric | Value |
 |---|---|
-| PRs merged this session | 0 at submission |
+| PRs merged this session | 1 before follow-up review |
 | CI-red rounds | 0 at submission |
 | Repo-rule trips | 0 |
 | New ideas contributed | 0 |
