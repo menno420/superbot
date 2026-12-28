@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T18:06:50Z",
+    "generated_at": "2026-12-28T20:44:58Z",
     "build": {
-      "commit": "3c5bb66aa",
-      "subject": "Merge main, lock pending saves and recheck menu choices before creating roles",
-      "committed_at": "2026-12-28T18:09:49Z"
+      "commit": "36ce5668c",
+      "subject": "Give role editors a clear exit and guard unsaved changes (#2790)",
+      "committed_at": "2026-12-28T20:44:58Z"
     },
     "schema_version": 1
   },
@@ -54,6 +54,14 @@
       "date": "2026-12-28",
       "title": "2026-12-28 — Role menus with a preview, in one message",
       "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-28-role-discovery.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 - Role menu entry, drafts and rechecking choices",
+      "status": "ready",
       "run_type": "",
       "self_initiated": false
     },
@@ -126,6 +134,14 @@
       "date": "2026-12-28",
       "title": "2026-12-28 — Dashboard History and competing saves",
       "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-28-harbor-refresh.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 — Refresh dashboard access for role acceptance",
+      "status": "ready",
       "run_type": "",
       "self_initiated": false
     },
@@ -469,22 +485,6 @@
       "file": "2026-12-26-recovery-diagnostics.md",
       "date": "2026-12-26",
       "title": "2026-12-26 — Private recovery and permission diagnosis",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-readable-changes.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — setup changes in plain words",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-private-search-results.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Search result privacy and cloud handoff",
       "status": "complete",
       "run_type": "manual",
       "self_initiated": false
@@ -1074,34 +1074,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-22-website-live",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "docs",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-22-bloons-player-stats",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "feature",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-22-bloons-remember-key",
       "date": "2026-12-22",
@@ -3865,6 +3837,34 @@
       "date": "2026-12-28",
       "model": "opus-5.6",
       "effort": "low",
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-28-role-discovery",
+      "date": "2026-12-28",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-28-harbor-refresh",
+      "date": "2026-12-28",
+      "model": "gpt-6",
+      "effort": null,
       "task_class": "bug fix",
       "tokens_out": null,
       "outcome": {

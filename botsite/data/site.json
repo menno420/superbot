@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T18:06:50Z",
+    "generated_at": "2026-12-28T20:44:58Z",
     "build": {
-      "commit": "3c5bb66aa",
-      "subject": "Merge main, lock pending saves and recheck menu choices before creating roles",
-      "committed_at": "2026-12-28T18:09:49Z"
+      "commit": "36ce5668c",
+      "subject": "Give role editors a clear exit and guard unsaved changes (#2790)",
+      "committed_at": "2026-12-28T20:44:58Z"
     }
   },
   "counts": {
