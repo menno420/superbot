@@ -14,6 +14,7 @@ from unittest.mock import AsyncMock, MagicMock
 import discord
 import pytest
 
+from cogs import cleanup_cog
 from cogs.automod import listener
 from cogs.cleanup import word_filter
 from services import (
@@ -240,3 +241,22 @@ async def test_history_finds_old_forwards(mode, found):
         prohibited_words=["ending"],
     )
     assert [message.id for message in plan.matched] == found
+
+
+async def test_the_scan_window_finds_a_forward_by_its_words():
+    messages = [_message(forwarded="The Ending", id=1), _message(forwarded="hello", id=2)]
+
+    async def history(*, limit):
+        for message in messages[:limit]:
+            yield message
+
+    cog = MagicMock(remove_unwanted_message=AsyncMock(return_value=True))
+    window = cleanup_cog._ScanHistoryModal(cog)
+    window.limit._value, window.keyword._value = "10", "ending"
+    interaction = MagicMock()
+    interaction.response.is_done = MagicMock(return_value=False)
+    interaction.response.defer = AsyncMock()
+    interaction.followup.send = AsyncMock()
+    interaction.channel.history = history
+    await window.on_submit(interaction)
+    assert [c.args[0].id for c in cog.remove_unwanted_message.await_args_list] == [1]

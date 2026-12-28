@@ -13,11 +13,21 @@ from typing import Any
 
 from core.runtime.permission_checks import member_has_perms_or_owner
 from services import filter_actions, message_filters, word_lists
+from utils.message_text import with_forwarded
 from utils.text_obfuscation import matcher_for
 
 
-async def text_to_check(bot: Any, message: Any) -> str | None:
-    """The part of *message* the word filter judges; ``None`` when it is exempt.
+async def text_to_check(bot: Any, message: Any) -> str:
+    """The words of *message* the word filter judges; "" when there are none.
+
+    What the member typed, as far as :func:`_typed_to_check` does not exempt it, and what
+    was forwarded. A command in a forward does not run, so it is text like any other.
+    """
+    return with_forwarded(message, await _typed_to_check(bot, message))
+
+
+async def _typed_to_check(bot: Any, message: Any) -> str | None:
+    """What the member typed; ``None`` when it is exempt.
 
     Everything, unless the message really runs a command of this bot: then the
     text after the command's name. Only two commands may carry a banned word:

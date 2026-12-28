@@ -39,6 +39,8 @@ from collections import defaultdict, deque
 from dataclasses import dataclass
 from typing import Any
 
+from utils.message_text import all_text
+
 # discord.gg/CODE, discord.com/invite/CODE, discordapp.com/invite/CODE.
 _INVITE_RE = re.compile(
     r"\b(?:discord\.gg|discord(?:app)?\.com/invite)/\S+",
@@ -301,6 +303,7 @@ def evaluate(
     if _is_exempt(message, policy):
         return None
 
+    # Typed only: the rules that count messages do not look inside a forward.
     content = getattr(message, "content", "") or ""
     guild_id = getattr(getattr(message, "guild", None), "id", 0) or 0
     author_id = getattr(getattr(message, "author", None), "id", 0) or 0
@@ -371,14 +374,15 @@ def evaluate(
                 ),
             )
 
-    if policy.invites_enabled and find_invite(content):
+    words = all_text(message)
+    if policy.invites_enabled and find_invite(words):
         return AutomodVerdict(
             rule="automod.invite_link",
             reason="Posted a Discord invite link",
         )
 
     if policy.caps_enabled and exceeds_caps(
-        content,
+        words,
         percent=policy.caps_percent,
         min_letters=_caps_min_letters(),
     ):

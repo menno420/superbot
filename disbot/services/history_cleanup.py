@@ -8,6 +8,7 @@ from typing import Literal
 
 import discord
 
+from utils.message_text import all_text
 from utils.text_obfuscation import matcher_for
 
 logger = logging.getLogger("bot.history_cleanup")
@@ -94,10 +95,9 @@ async def build_history_cleanup_plan(
             continue
         if message.author.bot:
             continue
-        content = (message.content or "").lower()
         include = False
         if mode == "keyword":
-            include = bool(keyword_norm and keyword_norm in content)
+            include = bool(keyword_norm and keyword_norm in all_text(message).lower())
         elif mode == "commands":
             include = (
                 _extract_command_name(
@@ -107,11 +107,11 @@ async def build_history_cleanup_plan(
                 is not None
             )
         elif mode == "prohibited":
-            include = prohibited.find(message.content or "", strict=strict) is not None
+            include = prohibited.find(all_text(message), strict=strict) is not None
         elif mode == "embeds":
             include = bool(message.embeds)
         elif mode == "links":
-            include = bool(_LINK_RE.search(message.content or ""))
+            include = bool(_LINK_RE.search(all_text(message)))
         elif mode == "attachments":
             include = bool(message.attachments)
         elif mode == "spam":
