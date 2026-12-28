@@ -10,7 +10,13 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from core.runtime.ai import natural_language_stage as stage
-from core.runtime.ai.contracts import AIImage, AIRequest, AIRequestContext, AIScope, AITask
+from core.runtime.ai.contracts import (
+    AIImage,
+    AIRequest,
+    AIRequestContext,
+    AIScope,
+    AITask,
+)
 from core.runtime.ai.gateway import AIGateway
 from core.runtime.ai.providers.anthropic_provider import AnthropicProvider
 from core.runtime.ai.providers.openai_provider import OpenAIProvider
@@ -41,23 +47,32 @@ def _request(*images):
 def _openai():
     message = SimpleNamespace(content="a cat", tool_calls=None)
     create = AsyncMock(
-        return_value=SimpleNamespace(choices=[SimpleNamespace(message=message)])
+        return_value=SimpleNamespace(
+            choices=[SimpleNamespace(message=message, finish_reason="stop")]
+        )
     )
-    client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+    client = SimpleNamespace(
+        chat=SimpleNamespace(completions=SimpleNamespace(create=create))
+    )
     return OpenAIProvider(client=client), create
 
 
 def _anthropic():
     block = SimpleNamespace(type="text", text="a cat")
     create = AsyncMock(return_value=SimpleNamespace(content=[block]))
-    return AnthropicProvider(client=SimpleNamespace(messages=SimpleNamespace(create=create))), create
+    return AnthropicProvider(
+        client=SimpleNamespace(messages=SimpleNamespace(create=create))
+    ), create
 
 
 @pytest.mark.parametrize("make", [_openai, _anthropic])
 async def test_without_pictures_the_request_is_what_it_always_was(make):
     provider, create = make()
     await provider.execute(_request(), model="m")
-    assert create.await_args.kwargs["messages"][-1]["content"] == '{"text": "what is this?"}'
+    assert (
+        create.await_args.kwargs["messages"][-1]["content"]
+        == '{"text": "what is this?"}'
+    )
 
 
 async def test_openai_gets_the_picture_before_the_words():
@@ -88,9 +103,11 @@ async def test_claude_gets_the_picture_before_the_words():
     assert content[-1]["type"] == "text"
 
 
-async def test_the_gateway_passes_pictures_on():
+async def test_the_gateway_passes_pictures_on(monkeypatch):
+    monkeypatch.setenv("AI_OPENAI_MINI_SUCCESSOR", "gpt-6-luna")
     provider, create = _openai()
-    await AIGateway().execute(_request(STILL), provider_override=provider)
+    response = await AIGateway().execute(_request(STILL), provider_override=provider)
+    assert response.text == "a cat" and response.model == "gpt-6-luna"
     assert len(create.await_args.kwargs["messages"][-1]["content"]) == 3
 
 
@@ -177,11 +194,22 @@ async def test_only_a_video_is_explained(chat, content, sees):
 
 
 async def test_a_model_that_takes_no_pictures_still_answers_the_words(chat):
-    refused = _make_response(text=None, degraded=True, fallback_reason="provider_error")
-    first, second = await chat(_with_picture(), refused, _make_response(text="hi"))
+    unsupported = _make_response(
+        text=None, degraded=True, fallback_reason="images_unsupported"
+    )
+    first, second = await chat(_with_picture(), unsupported, _make_response(text="hi"))
     assert first.images
     assert not second.images
     assert "can not see" in second.system_prompt
+
+
+@pytest.mark.parametrize(
+    "reason",
+    ["model_policy", "model_retired", "funding_unconfigured", "provider_error", None],
+)
+async def test_picture_policy_or_unknown_failure_is_terminal(chat, reason):
+    refusal = _make_response(text=None, degraded=True, fallback_reason=reason)
+    assert len(await chat(_with_picture(), refusal)) == 1
 
 
 async def test_after_a_timeout_nobody_waits_twice(chat):
@@ -195,5 +223,7 @@ async def test_names_read_from_a_picture_are_not_called_unfounded(chat, monkeypa
     check = MagicMock(return_value=True)
     monkeypatch.setattr(btd6_grounding_service, "general_path_should_verify", check)
     message = _with_picture()
-    assert len(await chat(message, _make_response(text="The Glaive Lord is there"))) == 1
+    assert (
+        len(await chat(message, _make_response(text="The Glaive Lord is there"))) == 1
+    )
     check.assert_not_called()

@@ -1,6 +1,6 @@
 # Operating SuperBot AI across sessions
 
-> **Status:** `reference` · evidence from 27 December 2026. Recheck the running revision before acting.
+> **Status:** `reference` · evidence from 27–28 December 2026. Recheck the running revision before acting.
 
 Use this when an answer comes from the wrong model, a test costs less than expected,
 or one session can reach a control that another cannot. Keep the [AI configuration
@@ -93,7 +93,70 @@ funding decision and final Discord delivery. Record missing evidence explicitly.
 Count a retry or tool continuation as another possible submission. A refusal
 must terminate that path. Keep deterministic answers local.
 
+## Held integration on 28 December
+
+[Review #2760](https://github.com/menno420/superbot/pull/2760) against main.
+The release hold covers the combined runtime and Lab. Review the final CI head
+and [cloud test record](../../.sessions/2026-12-28-ai-reconcile.md). No deployed
+revision, key permissions, current balances or guild pins were read in this run.
+
+| Original | Relationship to the candidate |
+|---|---|
+| #2733 `77efa169` | Provider guard, stateless protocol and retirement tests. |
+| #2734 `d8f66c5e` | PostgreSQL attempts and integer pricing. Unpublished 138 becomes 142. |
+| #2735 `c733c006` | Paired campaign on the existing harness. Requires shared pricing and providers. |
+| #2740 `439d8179` | Includes snapshots of the above via `2df5f0c4` and subsequent fixes. Separate commit ancestry. Preserved as a parent of #2760. |
+
+All four source drafts were open and conflicting. No inline threads or review
+submissions were returned. Preserve their cards and commits. Do not merge any
+of them separately. The integration keeps both PostgreSQL CI lanes, the filter
+and History schema at 138–140, and the merged History and matching fixes
+from #2761 and #2762. [Owner coordination](https://github.com/menno420/superbot/pull/2760#issuecomment-8135383444)
+assigns 141 to #2763 word lists and 142 to AI funding. This supersedes
+the initial draft numbering. Land word lists first. Never deploy the
+earlier AI SQL at 141 or edit a migration already applied. On an unexpected
+version or table mismatch, suspend rollout and investigate before startup.
+Recheck migration owners, tests, exports and every telemetry row on the exact
+base before landing. Do not interrupt supervised acceptance.
+
+### Independent findings and release order
+
+1. **Review the held code.** Provider review corrected Responses image input,
+   encrypted continuation and forced-tool validation. Routing review stopped
+   retries of ambiguous submissions, masked tool errors and preserved pins.
+   Accounting review added per-event, actor and guild caps, late-debit coverage
+   and separation of admission from metered calls. Lab review corrected arm
+   ordering, repeated control disclosure, unpriced vision and changed receipts.
+   [Offline Lab procedures](../../tests/evals/README.md#ai-lab-campaigns-owner-supervised-separate-from-legacy-paid-commands)
+   retain Haiku 4.5 as the last measured general control. Verify the current
+   production route before treating it as today's control. No paid workflow.
+2. **Before January 14**, verify each project, data-sharing scope, pin and
+   capability. Separately approve exact synthetic spend and blind comparisons.
+   [Retirement guide](ai-mini-retirement.md) covers every affected family.
+   Without classifier parity, close the two exceptions. If funding or member
+   work delays the release, seek separate authorization for a guard and
+   compatibility subset from this head. Do not merge an old draft as a shortcut.
+3. **Runtime approval is separate.** Once gaps in the [funding and level
+   guide](ai-answer-levels.md) are cleared or excluded from the release, obtain
+   owner approval for the specific diff, coordinate an idle worker window on
+   the active PRs and recheck final CI. Land only the approved candidate.
+   Verify deployment, one healthy worker, database versions, panel and error
+   rates before any activation. A deployment alone must leave defaults,
+   funding and member experiments unchanged.
+4. **Activation needs its own decisions.** Validate an isolated, credential-
+   separated pilot, then approve supported OpenAI defaults independently of
+   any funded rollout. Keep guild and task choices. Require a verified period
+   and privacy review before activating member traffic or another vendor.
+   Shadow first, then one authorized guild. Compare owner, ordinary member and
+   revoked access, settings parity, export/erasure and restart recovery.
+5. **Rollback** by suspending affected requests, retaining the guard and
+   preserving all attempt rows. Restore only supported approved routes.
+   Disable optional experiments and reconcile outstanding charges. Never
+   remove a funding gate to bypass a denial or downgrade to unguarded code.
+
 ## What the AI review established
+
+Historical evidence for #2740 follows. For #2760 use the sequence above.
 
 [Draft #2740](https://github.com/menno420/superbot/pull/2740) at
 `439d8179ba4ba6955a1db5195fd556ab0a8d9db1` integrated #2733–2735 and #2741.

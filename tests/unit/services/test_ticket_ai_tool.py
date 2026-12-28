@@ -107,3 +107,15 @@ async def test_handler_requests_confirmation_without_opening(monkeypatch):
     assert payload["channel_id"] == 42
     assert payload["user_id"] == 2
     assert payload["subject"] == "my printer is broken"
+
+
+@pytest.mark.asyncio
+async def test_confirmation_is_attempted_once_per_turn(monkeypatch):
+    emit = AsyncMock(side_effect=TimeoutError)
+    monkeypatch.setattr("core.events.bus.emit", emit)
+    handler = _handler(monkeypatch, eligible=True)
+    assert (await handler({"subject": "first"}))["reason"] == "post_failed"
+    assert (await handler({"subject": "second"}))["reason"] == "already_attempted"
+    emit.assert_awaited_once()
+    await _handler(monkeypatch, eligible=True)({"subject": "new turn"})
+    assert emit.await_count == 2

@@ -25,6 +25,7 @@ from core.runtime.subsystem_schema import (
     SettingSpec,
     SubsystemSchema,
 )
+from services.ai_intelligence import LEVELS, PREFERENCE
 from utils.settings_keys import (
     AI_COOLDOWN_SECONDS,
     AI_DEFAULT_MODEL,
@@ -32,6 +33,7 @@ from utils.settings_keys import (
     AI_ENABLED,
     AI_FRESH_USER_MENTION_ALLOWANCE,
     AI_GUILD_INSTRUCTION_PROFILE,
+    AI_INTELLIGENCE_CEILING,
     AI_MEMORY_CHANNEL_SCAN_ENABLED,
     AI_MEMORY_WINDOW_MINUTES,
     AI_MINIMUM_LEVEL_DEFAULT,
@@ -44,6 +46,11 @@ _CAPABILITY = "ai.settings.configure"
 def _validate_bool(value: object) -> None:
     if not isinstance(value, bool):
         raise ValueError(f"expected bool, got {type(value).__name__}")
+
+
+def _validate_ceiling(value: object) -> None:
+    if value not in LEVELS:
+        raise ValueError("Choose auto, low, medium or high.")
 
 
 def _validate_provider(value: object) -> None:
@@ -181,6 +188,21 @@ AI_SETTINGS: tuple[SettingSpec, ...] = (
         validator=_validate_str,
     ),
     SettingSpec(
+        name="ai_intelligence_ceiling",
+        value_type=str,
+        default="auto",
+        settings_key=AI_INTELLIGENCE_CEILING,
+        capability_required=_CAPABILITY,
+        hint=(
+            "Highest AI answer level members can choose. Auto alone keeps "
+            "the usual routing. Requires rollout and no server pin. "
+            "This does not enable AI or increase allowances."
+        ),
+        validator=_validate_ceiling,
+        # The static dashboard exporter reads literals. Tests enforce parity with LEVELS.
+        allowed_values=("auto", "low", "medium", "high"),
+    ),
+    SettingSpec(
         name="ai_minimum_level_default",
         value_type=int,
         default=2,
@@ -288,9 +310,14 @@ def register_schemas() -> None:
 
     Re-registration-safe (the underlying registry logs and replaces).
     """
-    from core.runtime import subsystem_schema
+    from core.runtime import participation_schema, subsystem_schema
 
     subsystem_schema.register(AI_CONFIG_SCHEMA)
+    participation_schema.register(
+        participation_schema.ParticipationSchema(
+            subsystem="ai", preference_specs=(PREFERENCE,)
+        )
+    )
 
 
 __all__ = [

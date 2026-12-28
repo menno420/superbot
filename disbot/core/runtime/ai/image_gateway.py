@@ -40,6 +40,17 @@ from utils.db import ai_image_usage as usage
 logger = logging.getLogger("bot.runtime.ai.image")
 
 _KEY_PART = re.compile(r"[a-z0-9_-]{1,48}")
+# Only explicit moving-output requests. A video game poster or storyboard
+# remains a valid still. Do this before reserving a member's image.
+_MOTION_REQUEST = re.compile(
+    r"^(?:please\s+)?(?:(?:can|could|would) you\s+|(?:kun|kan) je\s+)?"
+    r"(?:(?:make|generate|create|render|maak|genereer)(?: (?:me|voor mij))?\s+)?"
+    r"(?:(?:an?|een)\s+)?(?:(?:short|animated|looping|korte?|bewegende?|"
+    r"geanimeerde?|\d+[- ]?(?:s|seconds?|seconden))\s+)*"
+    r"(?:video(?:clip)?|animation|gif|filmpje|animatie)"
+    r"(?:[.!?]?\s*$|\s*[:,-]|\s+(?:of|showing|about|with|where|van|met|over|waarin)\b)",
+    re.IGNORECASE,
+)
 
 
 @dataclass(frozen=True)
@@ -235,6 +246,8 @@ class ImageGateway:
         prompt = job.prompt.strip()
         if not prompt or len(prompt) > MAX_PROMPT_CHARS:
             return ImageResult("invalid_prompt")
+        if job.source is ImageSource.MANUAL and _MOTION_REQUEST.match(prompt):
+            return ImageResult("motion_unsupported")
         if not self._provider.configured():
             return ImageResult("unavailable")
         # Fail closed on missing guild policy or reservation, before any

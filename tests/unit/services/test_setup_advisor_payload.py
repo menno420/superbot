@@ -157,6 +157,7 @@ def enabled_setup(monkeypatch):
     from utils.db import ai as ai_db
 
     monkeypatch.setenv("AI_ENABLED", "1")
+    monkeypatch.setenv("AI_OPENAI_MINI_SUCCESSOR", "gpt-6-luna")
     monkeypatch.setattr(
         ai_db, "get_guild_policy", AsyncMock(return_value={"enabled": True})
     )
@@ -178,7 +179,7 @@ def _advisor(*recommendations):
     client = MagicMock()
     client.with_options.return_value = client
     client.chat.completions.create = AsyncMock(
-        return_value=MagicMock(choices=[SimpleNamespace(message=message)])
+        return_value=MagicMock(choices=[SimpleNamespace(message=message, finish_reason="stop")])
     )
     return OpenAISetupAdvisor(
         client=client, api_key="sk-test"

@@ -179,3 +179,20 @@ async def test_postgres_month_counts_earlier_days_and_not_last_month(isolated_po
         await earlier("this-month", first, 2_789_000)
         assert (await usage.totals())["today"] == 576
         assert await reserve(request(3)) == "monthly_limit"
+
+
+async def test_batch_counts_prior_member_usage(conn, monkeypatch):
+    monkeypatch.setenv("AI_IMAGE_MEMBER_DAILY_IMAGES", "10")
+    db = usage.pool.get()
+    db.fetchrow = AsyncMock(return_value=used(member_jobs=5))
+    args = dict(guild_id=100, user_id=10, cost=3456, jobs=6, limits=image_budget.current().limits("manual"))
+    assert await usage.manual_batch_denial(**args) == "member_limit"
+    db.fetchrow.return_value = used(member_jobs=4)
+    assert await usage.manual_batch_denial(**args) is None
+    conn.execute.assert_not_called()
+
+
+async def test_missing_settlement_is_not_success(conn):
+    usage.pool.get().execute = AsyncMock(return_value="UPDATE 0")
+    with pytest.raises(RuntimeError, match="not settled"):
+        await usage.settle("manual:1", "success")

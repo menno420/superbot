@@ -10,19 +10,10 @@ from typing import Any
 
 import config
 from core.runtime.ai import image_budget
+from core.runtime.ai.pricing import RATES as _RATES
 from services import ai_gateway
 from services.usage_writer import midnight, writer
 from utils.db import usage as db
-
-# Standard text rates in nano-USD per token, 2026-12-24. See
-# docs/operations/usage-meter.md for source links and exclusions.
-# Order: fresh input, cache read, five-minute cache write, output.
-_RATES = {
-    ("openai", "gpt-4o-mini"): (150, 75, 0, 600),
-    ("openai", "gpt-5.4-mini"): (750, 75, 0, 4500),
-    ("anthropic", "claude-haiku-4-5"): (1000, 100, 1250, 5000),
-    ("anthropic", "claude-sonnet-4-6"): (3000, 300, 3750, 15000),
-}
 
 
 @dataclass(frozen=True)

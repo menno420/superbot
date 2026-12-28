@@ -254,7 +254,10 @@ def test_routing_picks_claude_models_for_anthropic(monkeypatch):
     assert (
         default_model_for("anthropic", AITask.SETTINGS_PROPOSE) == "claude-sonnet-4-6"
     )
+    monkeypatch.delenv("AI_OPENAI_MINI_SUCCESSOR", raising=False)
     assert default_model_for("openai", AITask.HELP_ANSWER) == "gpt-4o-mini"
+    monkeypatch.setenv("AI_OPENAI_MINI_SUCCESSOR", "gpt-6-luna")
+    assert default_model_for("openai", AITask.HELP_ANSWER) == "gpt-6-luna"
 
 
 async def test_gateway_end_to_end_tool_loop_via_anthropic(monkeypatch):

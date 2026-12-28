@@ -74,8 +74,11 @@ with incomplete token breakdowns are excluded. Standard prices checked
 | [Claude Sonnet 4.6](https://platform.claude.com/docs/en/about-claude/pricing) | 3 | 0.30 | 3.75 | 15 |
 
 The estimate excludes images, non-text tasks, special rates, discounts and
-taxes. Review the dated rates in `services/usage_service.py` when models or
-prices change. Archived Discord reports retain the estimate shown when sent.
+taxes. The candidate shares historical rates from `core/runtime/ai/pricing.py` with
+`services/usage_service.py`. Never apply short-context rates to grouped rows that
+could span tiers. An unknown estimate stays unknown. See the [funded text
+boundary](ai-answer-levels.md#limits-and-failure-handling) for the separate
+accounting authority. Archived Discord reports retain the estimate shown when sent.
 
 ## Coverage matrix · v1
 
@@ -90,7 +93,7 @@ prices change. Archived Discord reports retain the estimate shown when sent.
 | Private setup review (#2618) | One terminal per dispatched review control via the existing scoped observer. Includes refresh, navigation, manual selection and blocked attempts | Fixed setup action names and interaction identity for deduplication. No selected values, channel names or permission lists | Commands and persistent launchers keep their existing owners. No events per capability probe. Wizard subviews outside the review still need separate coverage. |
 | Message pipeline | Deleted, short-circuit or moderation decisions and stage errors grouped by UTC minute, guild, stage, outcome | System, registered stage, existing metrics retain stage timing | Partial. No ordinary message rows, action content or passive stage calls |
 | Scheduled runs | Claimed automations, media purge, each claimed reminder delivery, daily role assignment, temporary role expiry sweep, eligible counter sync and health retention | The new jobs run as system, per guild where known. Reminder identity uses its claim. Counter backoff and empty reminder polls are excluded. The other sweeps count runs, including completed runs with no changes | Activity shows job outcomes. Handled item failures inside a successful sweep are not separate job failures |
-| AI gateway | One task with terminal degradation or success. Text calls per OpenAI or Anthropic SDK invocation | Task registry, bounded model, guild/actor when known. Existing routing, token logs and AI diagnostics unchanged | Yes. Reported tokens and cache fields preserved separately. Offline providers have no paid attempt. Tool internals and hidden retries incomplete |
+| AI gateway | One task with terminal degradation or success. Text calls per OpenAI or Anthropic SDK invocation | Task registry, bounded model, guild/actor when known. Denied preflights count as budget events, not provider submissions | Yes. Reported tokens and cache fields preserved separately. Offline providers have no paid attempt. Tool internals and hidden retries incomplete |
 | Images and moderation | Manual Quick/Quality, natural-language pictures, Adventure job, quota decision, generation, prompt/output and upload checks, attachment delivery | Existing `ai_image_usage` alone owns limits. Manual root follows Discord ID. Adventure follows the existing scene key and system actor. Upload checks include URL fallback | Partial. Generation measured at HTTP boundary. Upload checks per SDK call, including self-test. Preflight permissions tracked on submit. Early invalid/disabled requests, stale scenes, suppressed duplicates and every cache race are not comprehensively observed |
 | Adventure publication | File post from stored art or edit with fresh art. Reuse recorded separately | Publisher from #2588, system and guild, no prompt or scene text | Yes for file attempts. A successful text fallback after file rejection does not convert it to image success |
 | YouTube, BTD6 and Paragon | YouTube metadata GET and context-cache hits, BTD6 registry/player and fixture GET, calculator POST | Adapter category, inherited scope when available. Diagnostics retain fetch reasons | Per adapter call. No API keys, URLs, video or player IDs. Missing key before dispatch consumes no call. Quota units, transcript requests, redirects and most local caches are unknown |

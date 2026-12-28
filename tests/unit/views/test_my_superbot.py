@@ -149,6 +149,14 @@ async def test_a_new_member_gets_a_first_step():
     assert not {"My adventures", "My collections", "Collect coins"} & _labels(view)
 
 
+async def test_answer_level_shortcut_only_for_active_servers(monkeypatch):
+    monkeypatch.setenv("AI_INTELLIGENCE_ACTIVE_GUILDS", "1")
+    monkeypatch.delenv("AI_INTELLIGENCE_SHADOW_GUILDS", raising=False)
+    assert "AI answer level" in _labels(home.MyHomeView(_member(), Home()))
+    monkeypatch.setenv("AI_INTELLIGENCE_SHADOW_GUILDS", "1")
+    assert "AI answer level" not in _labels(home.MyHomeView(_member(), Home()))
+
+
 async def test_buttons_follow_what_there_is():
     fish = Collection("game:fishing", "🎣", "Fish", 1, 32)
     about = Home(ME, [MagicMock()], ["Work"], [fish], {"hub:games": "Games"})
@@ -182,7 +190,9 @@ async def test_the_picture_is_left_out_quietly():
         patch.object(my_superbot, "gather", AsyncMock(return_value=Home(ME))),
         patch.object(home, "may_attach", return_value=True),
         patch.object(
-            home.member_card_service, "picture", AsyncMock(side_effect=[RuntimeError, b"x"])
+            home.member_card_service,
+            "picture",
+            AsyncMock(side_effect=[RuntimeError, b"x"]),
         ),
     ):
         embed, view = await home.build_home(press)

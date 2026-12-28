@@ -16,6 +16,8 @@ AI_COOLDOWN_SECONDS = "ai_cooldown_seconds"
 AI_FRESH_USER_MENTION_ALLOWANCE = "ai_fresh_user_mention_allowance"
 AI_GUILD_INSTRUCTION_PROFILE = "ai_guild_instruction_profile"
 
+AI_INTELLIGENCE_CEILING = "ai_intelligence_ceiling"
+
 # Chat memory (off by default).
 # AI_MEMORY_WINDOW_MINUTES: 0 disables the time-window memory; the bot
 # still keeps the last ``MIN_FLOOR`` (3) messages per channel as a

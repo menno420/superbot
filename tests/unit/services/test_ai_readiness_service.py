@@ -155,7 +155,7 @@ def _enabled_policy_row(**overrides):
         "enabled": True,
         "natural_language_enabled": True,
         "default_provider": "openai",
-        "default_model": "gpt-4o-mini",
+        "default_model": "gpt-6-luna",
         "minimum_level_default": 2,
         "cooldown_seconds": 30,
         "fresh_user_mention_allowance": 1,
@@ -575,7 +575,8 @@ def test_server_pinned_to_deterministic_is_an_error():
     assert "`openai`" in finding.detail  # names the working bot default
 
 
-def test_server_inherits_working_bot_default():
+def test_server_inherits_working_bot_default(monkeypatch):
+    monkeypatch.setenv("AI_OPENAI_MINI_SUCCESSOR", "gpt-6-luna")
     finding = ai_readiness_service._check_provider_configured(
         _provider("openai"),
         _policy(""),

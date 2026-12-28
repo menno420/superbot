@@ -68,6 +68,11 @@ def _run_smoke() -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    arguments = sys.argv[1:] if argv is None else argv
+    if arguments[:1] == ["--lab"]:
+        from tests.evals.lab import main as lab_main
+
+        return int(lab_main(arguments[1:]))
     parser = argparse.ArgumentParser(description="Run AI capability evals.")
     parser.add_argument(
         "--provider",
