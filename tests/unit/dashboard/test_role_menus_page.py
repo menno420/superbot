@@ -244,3 +244,30 @@ def test_every_ready_made_menu_can_be_sent_back(demo):  # noqa: F811
     assert len(drafts) >= 7
     for sent in drafts:
         assert RoleMenuDraft.from_json(sent).as_json() == sent
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node")
+def test_unsaved_role_menu_changes():
+    subprocess.run(  # noqa: S603 - our own script
+        [
+            shutil.which("node"),
+            "-e",
+            """
+            const assert = require('node:assert/strict');
+            const {hasChanges} = require(process.argv[1]);
+            const saved = {title: 'Games', roles: [{id: '1'}, {id: '2'}]};
+            const draft = structuredClone(saved);
+            assert.equal(hasChanges(draft, saved, '', 0), false);
+            assert.equal(hasChanges(draft, saved, '42', 0), true);
+            assert.equal(hasChanges(draft, saved, '', 1), true);
+            draft.roles.reverse();
+            assert.equal(hasChanges(draft, saved, '', 0), true);
+            draft.roles.reverse();
+            draft.title = 'New';
+            assert.equal(hasChanges(draft, saved, '', 0), true);
+            assert.equal(hasChanges(draft, structuredClone(draft), '', 0), false);
+            """,
+            str(SCRIPT),
+        ],
+        check=True,
+    )
