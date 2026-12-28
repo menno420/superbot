@@ -595,6 +595,18 @@ class AINaturalLanguageStage:
                 answer="I couldn’t check that picture. Please upload it again."
             )
         pictures = visual.pictures
+        if pictures.images:
+            refined = ai_task_router.with_picture(routed, user_text)
+            if refined is not routed:
+                routed = refined
+                pictures = replace(
+                    pictures,
+                    note=(
+                        "Read visible labels and values from the picture. Do not infer "
+                        "a game or game mechanics from generic UI labels. "
+                        + pictures.note
+                    ),
+                )
         preset_answer = visual.answer or (
             None
             if pictures.note or pictures.images
@@ -2274,6 +2286,12 @@ async def _invoke_gateway(
             "\n\nFor a requested redraw, use make_picture with a self-contained English "
             "visual description. Only text reaches the generator. Preserve visible details "
             "and the requested changes without promising an exact edit."
+        )
+    elif pictures.images:
+        system_prompt += (
+            "\n\nFor a visual question, answer only the details requested. "
+            "Check the current picture before correcting a count. "
+            "If a detail is missing or unreadable, say so without guessing."
         )
     if pictures.note:
         system_prompt = f"{system_prompt}\n\n{pictures.note}"

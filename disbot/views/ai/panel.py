@@ -12,8 +12,7 @@ registers :func:`handle_ai_interaction` with
 "Unhandled interaction prefix 'ai'" warnings when a button is
 clicked. The View's own ``@discord.ui.button`` callbacks remain the
 primary dispatcher for ``PersistentView`` buttons; the router
-handler is a safety net that bails immediately when
-``interaction.response.is_done()`` is true.
+handler is a safety net. Both enter the same per-interaction gate.
 """
 
 from __future__ import annotations
@@ -172,6 +171,15 @@ def build_ai_panel_embed() -> discord.Embed:
 
 
 async def _panel_access(interaction: discord.Interaction) -> bool:
+    # Discord dispatches one Interaction to both the persistent view and
+    # on_interaction. is_done() stays false during the acknowledgement HTTP
+    # request. Claim before the first await, including for access denials.
+    extras = getattr(interaction, "extras", None)
+    if isinstance(extras, dict):
+        if "superbot.ai_panel" in extras:
+            return False
+        extras["superbot.ai_panel"] = True
+
     # Canonical admin gate — honours the platform owner (config.BOT_OWNER_USER_ID).
     from views.base import interaction_is_admin
 
@@ -515,8 +523,8 @@ async def handle_ai_interaction(
     ``AIPanelView`` (PersistentView) is the primary dispatcher — its
     button callbacks run concurrently with this handler and usually win
     the race.  This handler is the post-restart fallback for when the
-    view is not alive in memory.  All response calls are wrapped in
-    try/except so a concurrent view response never surfaces as an ERROR.
+    view is not alive in memory. Both paths claim the same interaction
+    in _panel_access before any response or data load.
     """
     if interaction.response.is_done():
         return

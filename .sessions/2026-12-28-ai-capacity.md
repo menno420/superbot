@@ -47,3 +47,25 @@ The combined isolated database run passed all 88 checks, including Usage Meter
 and both delivery races. The first run lacked IANA time zone data on Windows
 and failed 54 scheduling checks. Using a process-local PYTHONTZPATH resolved
 all of them without a change to the application, dependencies or host settings.
+
+## Supervised recovery and integration
+
+Released #2769 at d3cca79a after owner approval. Verified Railway success and
+Discord connection. The synthetic board and its Dutch reply each used one
+image on general Haiku 5.5. The requested labels, colour and absent name were
+correct. The follow-up also volunteered a contradictory count. Another actor
+received no visual context. A real game question stayed on BTD6. The private
+Usage Meter matched the four successful Haiku calls. Restored test settings.
+
+Merged that main into the held branch only. Retained migrations 141 and 142.
+Tightened visual instructions, connected owner Help search to the private
+meter and guarded the two AI panel dispatch paths before acknowledgement.
+The live Usage click reproduced Discord 40060. Verify all three changes after
+a separately approved release. Native GIF picker and distinct guild avatar
+remain open. No billing change, promotion, live Lab or hosted search.
+
+Before the follow-ups, 579 runtime tests passed on the release combination
+and 7,399 tests passed with 103 skips on the combined AI snapshot. On the
+reconciled tree 533 focused tests passed including both dispatch orders,
+access revocation, provider funding, picture handling and offline Lab checks.
+The seven-arm plan covers supplied source conflicts, not live web retrieval.

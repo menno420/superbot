@@ -148,8 +148,12 @@ that. Do not build on `gpt-4o-mini`: it stops on 14 January 2027. The AI steps u
    `speechlock`; `uwulock` stays as typed alias and as the inner name (settings, table, stage).
 3. **Built on 2026-12-28.** Named lists with own channels and action, letters, history and undo, teardown: `services/word_lists.py`,
    table `word_lists`. A list is a filter with the key `list:<id>`. At most 10 lists of 500 words. A spaced-out word next to
-   other words ("such a b a d") was closed separately, as BUG-0042 (#2762).
-4. Ready-made sets and lists.
+   other words ("such a b a d") was closed separately, as BUG-0042 (#2762). Seen live the same day on two test servers: made,
+   changed, switched on in one channel and deleted, from Discord and from the website; listed words removed there and left alone
+   in another channel; the list's own line for the member; Undo of a delete with its words and channel. Only tests show: two
+   lists that catch the same message, warn and staff only for a list, single letters, the limits, `!cleanuphistory` with a list.
+4. **Lists built on 2026-12-28** after his yes: `services/ready_word_lists.py`, copied into a list of the server's own, so nothing new
+   is stored. The sets for the filters (Relaxed, Normal, Strict) are not built and wait for a yes.
 5. Lists by AI, with the try-out. Stand-in answer until the owner agrees to the cost.
 6. Translation. The same.
 7. Reply packs on the same lists (Q-0287), "swap the word", and Discord's own block as an extra.

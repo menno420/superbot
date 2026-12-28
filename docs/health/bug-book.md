@@ -28,14 +28,19 @@
   `message_snapshots`, and only `services/message_repost.py` looks at that.
 - **To decide first:** removing forwards is new behavior for members, so it waits for a yes from the owner.
 
-## BUG-0044 — One message can be punished twice when it is edited while it is removed — OPEN
+## BUG-0044 — One message can be punished twice when it is edited while it is removed — FIXED (root)
 
 - **Symptom:** two warnings and two log lines for one message. Warnings add up to a timeout.
 - **Evidence:** reproduced offline 2026-12-28: two calls of `filter_actions.act` for the same message, the second before the
   first delete is done. Both return true, with two records and two warnings. Not seen live.
 - **Cause:** new and edited messages are separate events, and `moderation_service.auto_delete` reads "already gone" as removed.
-- **Fix waits for:** #2763, which changes the same function.
-- **Stays-fixed guard:** two overlapping events give one record and one warning; a failed delete leaves the next event free to act.
+- **Fix (root):** `filter_actions` remembers which messages it is removing or removed. A second event of the same message waits
+  for the first one and adds nothing. When a removal fails, one of the waiting events tries again. The first filter decides
+  what happens: a stricter one that catches the edit adds no warning.
+- **Not changed:** a member who deletes their own message just before the bot does still gets the log line and the warning.
+- **Stays-fixed guard:** `test_an_edit_during_the_removal_is_not_punished_again` and the four tests behind it in
+  `tests/unit/services/test_filter_actions.py`.
+- **Status:** FIXED (root) 2026-12-28
 
 ## BUG-0043 — History can overwrite an intervening save — FIXED (root)
 
@@ -56,6 +61,8 @@
 - **Checked:** no new hit in 25,851 lines of this repository's docs with 25 common words. An earlier version read "a 5 s" as a swear word.
 - **Stays-fixed guard:** `test_a_spaced_out_word_behind_other_text` and `test_single_letters_in_ordinary_text_are_not_a_word`
   in `tests/unit/utils/test_word_matcher.py`, and the history case in `test_history_cleanup.py`.
+- **Live:** 2026-12-28 on the test server, by the word lists session: `such a b l o r p` was removed; `wait for a 5 s window` and
+  `s k i l l` stayed with "ass" and "kill" blocked. `!cleanuphistory` found the old spaced message.
 - **Status:** FIXED (root) 2026-12-28
 
 ## BUG-0041 — Automod and Cleanup lose normalized wildcard stems — FIXED (root)
@@ -67,6 +74,7 @@
   `a*` reads entries the same way, otherwise `a\uff0a` would now block every word that starts with an a. One that was saved before matches nothing. Non-strict matching is unchanged.
 - **Stays-fixed guard:** `test_a_disguised_star_is_a_star` and its neighbour in `tests/unit/utils/test_word_matcher.py`,
   `test_prohibited_mode_reads_a_disguised_star_as_a_star` (history), `test_a_word_that_matches_everything_is_refused`.
+- **Live:** 2026-12-28 on the test server, by the word lists session: `blorp＊` removed `blorping all day`, and `a＊` was refused.
 - **Status:** FIXED (root) 2026-12-28
 
 ## BUG-0040 — Swearjar fails on invisible-only messages — FIXED (root)
@@ -77,6 +85,7 @@
   error, so nobody was charged and later stages still ran.
 - **Stays-fixed guard:** `test_only_invisible_characters_is_zero` (matcher) and
   `test_a_message_of_invisible_characters_costs_nothing` (service and enabled stage). See the [comparison](../audits/platform-2026-12-28.md#one-message-one-moderation-decision).
+- **Live:** 2026-12-28 on the test server, by the word lists session: a message of only U+3164 was not counted; a normal one was.
 - **Status:** FIXED (root) 2026-12-28
 
 ## BUG-0039 — "Apply all recommended" could never finish: its own log channel was in the way — FIXED (root)

@@ -78,6 +78,36 @@ async def test_an_admin_is_offered_them():
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "query", ["Where can I see the usage meter for AI costs?", "AI verbruik en kosten"]
+)
+async def test_usage_meter_is_private_and_rechecks_ownership(query, monkeypatch):
+    i = _interaction(admin=True)
+    with _seen_as("administrator"), patch(
+        "services.governance_service.GovernanceContext.from_interaction"
+    ):
+        monkeypatch.setattr(finder.config, "is_platform_owner", lambda uid: uid == 5)
+        found = await finder.find_for(i, query)
+        entry = found[0]
+        assert entry.destination == "hub:ai_usage"
+        assert finder.private_result(entry)
+        view = finder.FindResultsView(i.user, query, found)
+        button = _button(view, entry.title)
+        with patch("views.ai.usage._show", new_callable=AsyncMock) as show:
+            await button.callback(i)
+            show.assert_awaited_once()
+            i.response.defer.assert_awaited_once()
+            assert i.response.defer.await_args.kwargs["ephemeral"]
+            monkeypatch.setattr(finder.config, "is_platform_owner", lambda uid: False)
+            assert entry not in await finder.find_for(i, query)
+            stale = _interaction(admin=True)
+            await button.callback(stale)
+            stale.response.defer.assert_not_awaited()
+            assert stale.response.send_message.await_args.kwargs["ephemeral"]
+            show.assert_awaited_once()
+
+
+@pytest.mark.asyncio
 async def test_a_result_opens_in_place_with_a_way_back():
     view = finder.FindResultsView(MagicMock(id=5), "game", [MEMBER_THING])
     i = _interaction()

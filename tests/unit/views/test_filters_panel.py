@@ -446,3 +446,50 @@ async def test_somebody_without_rights_makes_no_list(listed):
         await _of(panel, kind).callback(click)
         click.response.send_modal.assert_not_called()
     assert not any(call.await_count for call in owner.values())
+
+READY = {"key": "scams", "name": "Scams", "about": "Free Nitro.", "words": ["free nitro", "nitro*"]}
+
+
+async def test_a_ready_made_list_is_shown_before_it_is_saved(listed):
+    panel, owner = listed
+    panel.state["ready"] = [READY]
+    click = _click()
+    await _of(panel, filters_panel._NewListButton).callback(click)
+    click.response.send_modal.assert_not_called()
+    panel._draw()
+    assert not any(isinstance(item, filters_panel._ActionSelect) for item in panel.children)
+    start = _of(panel, filters_panel._StartSelect)
+    assert [option.value for option in start.options] == ["empty", "scams"]
+
+    start._values = ["scams"]
+    click = _click()
+    click.response.send_modal = AsyncMock()
+    await start.callback(click)
+    window = click.response.send_modal.await_args.args[0]
+    assert (window.name.default, window.words.default) == ("Scams", "free nitro\nnitro*")
+    owner["create"].assert_not_awaited()  # looking is not saving
+    window.name._value, window.words._value, window.text._value = "Scams", "free nitro\nnitro*", ""
+    await window.on_submit(_click())
+    assert owner["create"].await_args.args[1] == {
+        "name": "Scams",
+        "member_text": "",
+        "words": ["free nitro", "nitro*"],
+    }
+    assert "still off" in panel.note and not panel.starting
+
+
+async def test_an_empty_list_is_one_of_the_choices(listed):
+    panel, _ = listed
+    panel.state["ready"], panel.picked, panel.starting = [READY], None, True
+    panel._draw()
+    start = _of(panel, filters_panel._StartSelect)
+    start._values = ["empty"]
+    click = _click()
+    click.response.send_modal = AsyncMock()
+    await start.callback(click)
+    window = click.response.send_modal.await_args.args[0]
+    assert not window.name.default and not window.words.default
+    refused = _click(admin=False)
+    refused.response.send_modal = AsyncMock()
+    await start.callback(refused)
+    refused.response.send_modal.assert_not_awaited()

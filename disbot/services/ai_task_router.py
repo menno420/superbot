@@ -17,7 +17,7 @@ import threading
 from dataclasses import dataclass
 
 from core.runtime.ai.contracts import AITask
-from utils.btd6.keywords import BTD6_CONTEXT_KEYWORDS, degree_in_text
+from utils.btd6.keywords import degree_in_text, has_btd6_context
 from utils.projmoon.keywords import has_limbus_context
 
 _YOUTUBE_URL_RE = re.compile(
@@ -72,9 +72,7 @@ def _has_question_intent(text: str) -> bool:
 # follow-up.
 #
 # The curated tuple itself now lives in ``utils.btd6.keywords`` so the
-# natural-language answer guard reads the exact same list (no drift). Imported
-# back here under the original name; values are identical.
-_BTD6_KEYWORDS = BTD6_CONTEXT_KEYWORDS
+# router and answer guard share the same keywords and word boundaries.
 
 
 # ---------------------------------------------------------------------------
@@ -696,7 +694,7 @@ def classify(
     """
     lowered = (message_text or "").lower()
     via_cue = False
-    looks_btd6 = any(keyword in lowered for keyword in _BTD6_KEYWORDS)
+    looks_btd6 = has_btd6_context(lowered)
     if not looks_btd6:
         looks_btd6 = _looks_like_btd6_entity(lowered)
     if not looks_btd6:
@@ -767,4 +765,38 @@ def classify(
     )
 
 
-__all__ = ["RoutedTask", "classify"]
+_SCREEN_READING = re.compile(
+    r"\b(?:read|transcribe|what colou?r|which colou?r|look again|can you see|"
+    r"what does (?:the |this )?(?:highlighted |selected )?(?:tower|hero|label) say|"
+    r"(?:which|what) (?:tower|hero|round|number|label) (?:is )?(?:highlighted|selected|circled|pictured|shown|visible)|"
+    r"lees|welke kleur|kijk nog|welke (?:tower|toren|held|ronde) (?:is )?(?:geselecteerd|gemarkeerd|omcirkeld|zichtbaar))\b",
+    re.I,
+)
+_GAME_QUESTION = re.compile(
+    r"\b(?:costs?|prices?|stats?|upgrades?|damage|pops?|income|best|should|"
+    r"strategy|unlock|range|attacks?|speed|pierce|cooldown|ability|abilities|when|"
+    r"can(?! you (?:see|read|transcribe))|does(?! (?:the |this )?(?:highlighted |selected )?(?:tower|hero|label) say)|"
+    r"how|why|kost|prijs|schade|beste|waarom|hoe|aanval|bereik|snelheid|wanneer)\b",
+    re.I,
+)
+_GENERIC_LABELS = re.compile(r"\b(?:towers?|hero(?:es)?|rounds?)\b", re.I)
+
+
+def with_picture(routed: RoutedTask, user_text: str) -> RoutedTask:
+    """Refine a weak game hint only after decoding the actual image.
+
+    A visible tower label can belong to any game. Keep named game entities,
+    mechanics, strategy intake and independent routing signals authoritative.
+    """
+    if (
+        routed.task is AITask.BTD6_ANSWER
+        and _SCREEN_READING.search(user_text)
+        and not _GAME_QUESTION.search(user_text)
+    ):
+        remaining = classify(_GENERIC_LABELS.sub(" ", user_text))
+        if remaining.task is AITask.GENERAL_NL_ANSWER:
+            return remaining
+    return routed
+
+
+__all__ = ["RoutedTask", "classify", "with_picture"]

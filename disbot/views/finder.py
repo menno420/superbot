@@ -14,6 +14,7 @@ from uuid import uuid4
 
 import discord
 
+import config
 from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
 from services.task_finder import MAX_RESULTS, Entry, find
 from utils.ui_constants import INFO_COLOR
@@ -64,6 +65,8 @@ async def find_for(
     gates: dict[tuple[str, str], bool] = {}
 
     def allowed(entry: Entry) -> bool:
+        if entry.destination == "hub:ai_usage":
+            return config.is_platform_owner(getattr(member, "id", None))
         if entry.panel_permission:
             return gates.setdefault((entry.subsystem, entry.panel_permission), False)
         if needs_admin(entry.destination):
@@ -162,6 +165,13 @@ class _ResultButton(discord.ui.Button):  # type: ignore[type-arg]
 
     async def callback(self, interaction: discord.Interaction) -> None:
         view: FindResultsView = self.view  # type: ignore[assignment]
+        if self.entry.destination == "hub:ai_usage":
+            # The meter rechecks ownership and owns its private chart response.
+            # Do not acknowledge the interaction twice or edit a shared result.
+            from views.ai.usage import open_usage
+
+            await open_usage(interaction)
+            return
         if not await safe_defer(interaction):
             return
         try:

@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T02:54:28Z",
+    "generated_at": "2026-12-28T13:05:43Z",
     "build": {
-      "commit": "19cc2d51",
-      "subject": "Reconcile merged #2763 at 141, install AI funding at 142 and inventory optional AI switches",
-      "committed_at": "2026-12-28T02:54:28Z"
+      "commit": "90ad2f141",
+      "subject": "Reconcile the deployed image and Haiku releases with the held AI work",
+      "committed_at": "2026-12-28T13:05:43Z"
     },
     "schema_version": 1,
     "counts": {
@@ -22,7 +22,7 @@
       "typed_settings": 145,
       "visible_subsystems": 48,
       "synonyms": 90,
-      "bot_changelog": 86
+      "bot_changelog": 87
     }
   },
   "catalogue": [
@@ -3765,8 +3765,8 @@
     },
     {
       "id": "BUG-0044",
-      "title": "One message can be punished twice when it is edited while it is removed",
-      "status": "OPEN",
+      "title": "One message can be punished twice when it is edited while it is removed — FIXED (root)",
+      "status": "FIXED",
       "summary": "two warnings and two log lines for one message. Warnings add up to a timeout."
     },
     {
@@ -4039,6 +4039,22 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-28-word-lists-seen-live.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 — Named word lists, seen live",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-28-vision-28.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 — Vision and image requests",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-28-speechlock-and-picture-errors.md",
       "date": "2026-12-28",
       "title": "2026-12-28 — Uwulock becomes speechlock, and clearer picture errors",
@@ -4071,6 +4087,22 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-28-ready-made-lists.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 — Ready-made word lists",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-28-one-punishment.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 — One message is punished once",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": true
+    },
+    {
       "file": "2026-12-28-matcher-reliability.md",
       "date": "2026-12-28",
       "title": "2026-12-28 — Word matcher: three bugs, and a look at the message flow",
@@ -4087,9 +4119,25 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-28-haiku-baseline.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 - Everyday Haiku compatibility",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-28-ai-reconcile.md",
       "date": "2026-12-28",
       "title": "2026-12-28 — Reconcile held AI drafts",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-28-ai-capacity.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 - Haiku routing and daily incentives",
       "status": "complete",
       "run_type": "manual",
       "self_initiated": false
@@ -4461,57 +4509,25 @@
       "status": "complete",
       "run_type": "manual",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-role-access-retest.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Role access and restricted Help retest",
-      "status": "final",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-recovery-diagnostics.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Private recovery and permission diagnosis",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-readable-changes.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — setup changes in plain words",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-private-search-results.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Search result privacy and cloud handoff",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-private-delivery.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Private delivery checks",
-      "status": "final",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-portraits-everywhere.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Portraits everywhere, from level 5",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": true
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-28",
+      "title": "Start with a ready-made list of blocked words",
+      "kind": "feature",
+      "audience": "staff",
+      "where": [
+        "bot",
+        "website"
+      ],
+      "features": [
+        "automod",
+        "cleanup"
+      ],
+      "summary": "You no longer have to type every word yourself. Pick a ready-made list: swearing in English, Dutch or German, slurs, sexual words, or gift scams. You can look at all words first and change them. The list is then your own, and stays off until you switch it on. You find them on the filters page under \"Your own lists\" and in !automod under \"New word list\".",
+      "points": []
+    },
     {
       "date": "2026-12-28",
       "title": "Make your own lists of blocked words",
@@ -5802,90 +5818,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-22-website-front-door",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "code",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": null,
-        "merged_pr": 2520,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-22-bloons-import",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "bug",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-22-website-live",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "docs",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-22-bloons-player-stats",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "feature",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-22-bloons-remember-key",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "feature",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-23-event-signups",
-      "date": "2026-12-23",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "feature",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-23-event-signups-live-test",
       "date": "2026-12-23",
@@ -8589,6 +8521,20 @@
       }
     },
     {
+      "session": "2026-12-28-one-punishment",
+      "date": "2026-12-28",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
       "session": "2026-12-28-reconcile-2764",
       "date": "2026-12-28",
       "model": "opus-4.8",
@@ -8597,6 +8543,76 @@
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-28-vision-28",
+      "date": "2026-12-28",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-28-haiku-baseline",
+      "date": "2026-12-28",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-28-ai-capacity",
+      "date": "2026-12-28",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-28-ready-made-lists",
+      "date": "2026-12-28",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-28-word-lists-seen-live",
+      "date": "2026-12-28",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "docs only",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
         "checker_findings": null,
         "merged_pr": null,
         "reverted_within_window": null
@@ -8712,7 +8728,7 @@
       "usages": [
         {
           "file": "disbot/core/runtime/ai/funding.py",
-          "line": 28,
+          "line": 30,
           "layer": "core",
           "has_default": true
         }
@@ -8767,7 +8783,7 @@
       "usages": [
         {
           "file": "disbot/core/runtime/ai/routing.py",
-          "line": 204,
+          "line": 205,
           "layer": "core",
           "has_default": true
         }
@@ -8895,7 +8911,7 @@
       "usages": [
         {
           "file": "disbot/core/runtime/ai/routing.py",
-          "line": 267,
+          "line": 268,
           "layer": "core",
           "has_default": true
         }
@@ -8911,7 +8927,7 @@
       "usages": [
         {
           "file": "disbot/core/runtime/ai/routing.py",
-          "line": 258,
+          "line": 259,
           "layer": "core",
           "has_default": true
         }
@@ -8927,7 +8943,7 @@
       "usages": [
         {
           "file": "disbot/core/runtime/ai/routing.py",
-          "line": 429,
+          "line": 434,
           "layer": "core",
           "has_default": true
         }
@@ -8943,7 +8959,7 @@
       "usages": [
         {
           "file": "disbot/core/runtime/ai/routing.py",
-          "line": 425,
+          "line": 430,
           "layer": "core",
           "has_default": true
         }
@@ -8959,7 +8975,7 @@
       "usages": [
         {
           "file": "disbot/core/runtime/ai/routing.py",
-          "line": 426,
+          "line": 431,
           "layer": "core",
           "has_default": true
         }
@@ -8975,7 +8991,7 @@
       "usages": [
         {
           "file": "disbot/core/runtime/ai/routing.py",
-          "line": 266,
+          "line": 267,
           "layer": "core",
           "has_default": true
         }
@@ -8991,7 +9007,7 @@
       "usages": [
         {
           "file": "disbot/core/runtime/ai/funding.py",
-          "line": 27,
+          "line": 29,
           "layer": "core",
           "has_default": true
         }
@@ -9007,7 +9023,7 @@
       "usages": [
         {
           "file": "disbot/core/runtime/ai/routing.py",
-          "line": 190,
+          "line": 191,
           "layer": "core",
           "has_default": true
         }

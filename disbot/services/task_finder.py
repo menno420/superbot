@@ -464,6 +464,14 @@ TASKS: tuple[Entry, ...] = (
         "🚪",
     ),
     _task(
+        "Check AI usage and costs",
+        "hub:ai_usage",
+        "ai",
+        "usage meter provider calls tokens report costs spending verbruik kosten gebruik overzicht",
+        "Private bot owner report. Also available with `/ai usage`.",
+        "📊",
+    ),
+    _task(
         "Choose what the AI does in this channel",
         "hub:ai_here",
         "ai",
