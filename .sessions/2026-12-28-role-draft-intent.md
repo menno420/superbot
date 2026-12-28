@@ -15,6 +15,19 @@
   with the changed files current. Next operator should retry both edits in an isolated guild.
   Revert this change to restore automatic selection for these edits.
 
+## 2026-12-28 | role | guided reaction regression
+
+On ee23f79a the owner made a custom coloured role, declined XP automation and
+matched the role in the dashboard. The Custom form created the role on Submit.
+Reviewed the Apps submenu and all four Add routes. See the role certificate.
+The stale mode could not be reached even with Manage Roles. Provide an explicit
+reset via the existing service and stop offering roles the bot cannot assign.
+36 focused tests passed plus mypy on 1,170 files. A test initially called the
+class function as a bound Discord button and was corrected. No automatic deletion
+of messages, roles or other users' reactions. After release the controller should
+clear only the test mode using the recorded private identifier. #2805 deployed
+on 84098b14. No role sign-off.
+
 ## Context delta
 
 - **Needed but missing:** an end-to-end assertion for choosing the tool.

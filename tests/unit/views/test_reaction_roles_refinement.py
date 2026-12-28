@@ -37,7 +37,8 @@ def _panel(roles: list[_FakeRole]) -> SimpleNamespace:
 @pytest.mark.asyncio
 async def test_bind_emotes_view_binds_each_emote_to_its_own_role() -> None:
     panel = _panel([_FakeRole(10, "A"), _FakeRole(20, "B")])
-    view = reaction_panel._BindEmotesView(panel, 555, ["💀", "❤️"])
+    with patch.object(reaction_panel, "can_bind", return_value=True):
+        view = reaction_panel._BindEmotesView(panel, 555, ["💀", "❤️"])
     # The first prompt names the first emote + its position in the run.
     assert "💀" in view.prompt()
     assert "1/2" in view.prompt()
@@ -118,9 +119,53 @@ async def test_new_post_suppresses_mentions_and_explains_next_step():
     interaction.channel = MagicMock(spec=discord.TextChannel)
     interaction.channel.send = AsyncMock(return_value=SimpleNamespace(id=555))
     interaction.response.send_message = AsyncMock()
-    with patch.object(reaction_panel, "_can_manage", return_value=True):
+    with patch.object(reaction_panel, "_can_manage", return_value=True), patch.object(reaction_panel, "can_bind", return_value=True):
         await modal.on_submit(interaction)
     sent = interaction.channel.send.await_args.kwargs
     assert sent["allowed_mentions"].to_dict() == {"parse": []}
     receipt = interaction.response.send_message.await_args.kwargs
     assert receipt["ephemeral"] and "No roles linked yet" in receipt["content"]
+
+
+@pytest.mark.asyncio
+async def test_no_assignable_choices_does_not_post_a_message():
+    modal = reaction_panel._NewMessageModal(_panel([_FakeRole(30)]))
+    modal.emoji_in._value = "🔥"
+    interaction = MagicMock(guild_id=1)
+    interaction.response.send_message = AsyncMock()
+    with patch.object(reaction_panel, "_can_manage", return_value=True), patch.object(reaction_panel, "can_bind", return_value=False):
+        await modal.on_submit(interaction)
+    interaction.channel.send.assert_not_called()
+    reply = interaction.response.send_message.await_args
+    assert "Create" in reply.args[0] and reply.kwargs["ephemeral"]
+
+
+@pytest.mark.asyncio
+async def test_unlinked_mode_can_only_be_cleared():
+    from services import reaction_role_service as service
+
+    panel = _panel([])
+    panel._apply_mode = AsyncMock()
+    panel._pick_mode = AsyncMock()
+    interaction = MagicMock()
+    interaction.user.id = 42
+    interaction.response.send_message = AsyncMock()
+    interaction.response.edit_message = AsyncMock()
+    with (
+        patch.object(reaction_panel, "_can_manage", return_value=True),
+        patch.object(service, "list_bindings", AsyncMock(return_value=[])),
+        patch.object(service, "list_message_modes", AsyncMock(return_value={555:"unique"})),
+        patch.object(service, "clear_message_mode") as clear,
+        patch.object(service, "set_message_mode") as change,
+        patch.object(reaction_panel, "PaginatedSelectView") as picker,
+    ):
+        cls = reaction_panel.ReactionRolesPanel
+        await cls.mode_btn(panel, interaction, None)
+        assert [o.value for o in picker.call_args.args[1]] == ["555"]
+        await cls._pick_mode(panel, interaction, ["555"])
+        assert [o.value for o in picker.call_args.args[1]] == ["555:normal"]
+        await cls._apply_mode(panel, interaction, ["555:verify"])
+        change.assert_not_called()
+        clear.assert_not_called()
+        await cls._apply_mode(panel, interaction, ["555:normal"])
+        clear.assert_awaited_once_with(guild_id=1, message_id=555, actor_id=42)

@@ -145,6 +145,15 @@
   AI master restored off and ordinary messages on after reload. No roles created. Recheck chat
   after the routing change. Two owner tabs do not establish delegated access.
 
+- Reaction walk on ee23f79a, owner only. New message posted before linking and explained
+  that state. Anchor binding seeded one reaction. The member profile gained the role on
+  reaction and lost it on removal. Unique saved with an explanation. Pick recent and Apps →
+  SuperBot → Add reaction role reached the same target ID at role selection. Removing the
+  binding left the seed visible. By ID added a wave binding. After deleting the role and
+  post, Clean up removed one dead binding. Dashboard no longer offered the role. Mode still
+  displayed Unique for the deleted post while refusing access without bindings. Reset pending.
+  Verify two independent members and isolated message deletion separately.
+
 ## Rubric (server function)
 
 ### A. Functional completeness — "does its job, in every case"

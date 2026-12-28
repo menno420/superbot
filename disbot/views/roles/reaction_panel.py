@@ -232,7 +232,7 @@ class ReactionRolesPanel(BaseView):
             actor_id=interaction.user.id,
         )
         await interaction.response.edit_message(
-            content="🗑️ Binding removed.",
+            content="Unlinked this emoji. Existing roles and reactions stay. Use Mode to reset the message’s rules.",
             view=None,
         )
         await self._rerender()
@@ -251,24 +251,29 @@ class ReactionRolesPanel(BaseView):
         from services import reaction_role_service
 
         rows = await reaction_role_service.list_bindings(self.ctx.guild.id)
-        message_ids = sorted({int(r["message_id"]) for r in rows})
+        bound = {int(r["message_id"]) for r in rows}
+        modes = await reaction_role_service.list_message_modes(self.ctx.guild.id)
+        message_ids = sorted(bound.union(modes))
         if not message_ids:
             await interaction.response.send_message(
                 "Choose Add first. Mode changes how members use reactions on a message.",
                 ephemeral=True,
             )
             return
-        modes = await reaction_role_service.list_message_modes(self.ctx.guild.id)
         options = [
             discord.SelectOption(
                 label=f"message {mid}"[:100],
                 value=str(mid),
-                description=f"current: {modes.get(mid, 'normal')}"[:100],
+                description=(
+                    _MODE_LABEL.get(modes.get(mid, "normal"), "Normal")
+                    if mid in bound
+                    else f"No linked roles · Clear saved mode ({modes[mid]})"
+                ),
             )
             for mid in message_ids
         ]
         await interaction.response.send_message(
-            "Pick a message to set its mode:",
+            "Choose a message to change how reactions work or clear a saved mode:",
             view=PaginatedSelectView(
                 interaction.user,
                 options,
@@ -286,13 +291,29 @@ class ReactionRolesPanel(BaseView):
         if not _can_manage(interaction):
             await _deny(interaction)
             return
+        from services import reaction_role_service
+
         message_id = int(values[0])
-        options = [
-            discord.SelectOption(label=_MODE_LABEL[m], value=f"{message_id}:{m}")
-            for m in ("normal", "unique", "verify")
-        ]
+        rows = await reaction_role_service.list_bindings(self.ctx.guild.id)
+        linked = any(int(row["message_id"]) == message_id for row in rows)
+        options = (
+            [
+                discord.SelectOption(label=_MODE_LABEL[m], value=f"{message_id}:{m}")
+                for m in ("normal", "unique", "verify")
+            ]
+            if linked
+            else [
+                discord.SelectOption(
+                    label="Clear saved mode", value=f"{message_id}:normal"
+                )
+            ]
+        )
         await interaction.response.edit_message(
-            content=f"How should reactions behave on message `{message_id}`?",
+            content=(
+                f"How should reactions behave on message `{message_id}`?"
+                if linked
+                else f"Message `{message_id}` has no linked roles. Clear its saved mode? No roles or messages will change."
+            ),
             view=PaginatedSelectView(
                 interaction.user,
                 options,
@@ -312,14 +333,30 @@ class ReactionRolesPanel(BaseView):
         from services import reaction_role_service
 
         message_id_str, mode = values[0].split(":", 1)
-        await reaction_role_service.set_message_mode(
-            guild_id=self.ctx.guild.id,
-            message_id=int(message_id_str),
-            mode=mode,
-            actor_id=interaction.user.id,
-        )
+        if mode == "normal":
+            await reaction_role_service.clear_message_mode(
+                guild_id=self.ctx.guild.id,
+                message_id=int(message_id_str),
+                actor_id=interaction.user.id,
+            )
+            note = f"Cleared the saved mode for `{message_id_str}`. New reactions use Normal."
+        else:
+            rows = await reaction_role_service.list_bindings(self.ctx.guild.id)
+            if not any(int(r["message_id"]) == int(message_id_str) for r in rows):
+                await interaction.response.edit_message(
+                    content="No roles are linked to that message anymore. Nothing changed.",
+                    view=None,
+                )
+                return
+            await reaction_role_service.set_message_mode(
+                guild_id=self.ctx.guild.id,
+                message_id=int(message_id_str),
+                mode=mode,
+                actor_id=interaction.user.id,
+            )
+            note = f"⚙️ Message `{message_id_str}` now uses **{_MODE_LABEL[mode]}**."
         await interaction.response.edit_message(
-            content=f"⚙️ Message `{message_id_str}` now uses **{_MODE_LABEL[mode]}**.",
+            content=note,
             view=None,
         )
         await self._rerender()
@@ -598,6 +635,19 @@ class _AddSourceView(BaseView):
         await interaction.response.send_modal(_AddBindingModal(self.panel))
 
 
+async def _has_choices(
+    panel: ReactionRolesPanel, interaction: discord.Interaction
+) -> bool:
+    guild = panel.ctx.guild
+    if any(can_bind(guild, interaction.user, role) for role in guild.roles):
+        return True
+    await interaction.response.send_message(
+        "Nothing changed. Create a non-staff role below both your top role and SuperBot’s first. Use `!roles` → Create.",
+        ephemeral=True,
+    )
+    return False
+
+
 class _NewMessageModal(discord.ui.Modal, title="Post a reaction-role message"):  # type: ignore[call-arg]
     """Post a fresh message/embed, then bind reaction roles to it."""
 
@@ -629,6 +679,8 @@ class _NewMessageModal(discord.ui.Modal, title="Post a reaction-role message"): 
             or interaction.guild_id != self.panel.ctx.guild.id
         ):
             await _deny(interaction)
+            return
+        if not await _has_choices(self.panel, interaction):
             return
         emotes = parse_emotes(self.emoji_in.value)
         if not emotes:
@@ -707,6 +759,8 @@ class _AddBindingModal(discord.ui.Modal, title="Add reaction role"):  # type: ig
                 ephemeral=True,
             )
             return
+        if not await _has_choices(self.panel, interaction):
+            return
         emotes = parse_emotes(self.emoji_in.value)
         if not emotes:
             await interaction.response.send_message(
@@ -747,6 +801,8 @@ class _EmotesModal(discord.ui.Modal, title="Add reaction emotes"):  # type: igno
             or interaction.guild_id != self.panel.ctx.guild.id
         ):
             await _deny(interaction)
+            return
+        if not await _has_choices(self.panel, interaction):
             return
         emotes = parse_emotes(self.emoji_in.value)
         if not emotes:
@@ -796,6 +852,9 @@ class _BindEmotesView(BaseView):
             self,
             self.panel.ctx.guild.roles,
             self._on_pick,
+            role_filter=lambda role: can_bind(
+                self.panel.ctx.guild, self.panel.ctx.author, role
+            ),
             placeholder=f"Role for {self._current}…",
         )
 
