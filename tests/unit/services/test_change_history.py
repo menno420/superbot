@@ -360,3 +360,14 @@ async def test_a_page_says_when_there_is_more(guild, table):
     assert found["entries"][0]["undone"] == {"who": "Menno", "at": NOW.isoformat()}
     assert found["people"] == [{"id": "8", "name": "Menno"}]
     assert table.page.await_args.kwargs["topic"] is None
+
+
+async def test_old_confirmation_refused_even_when_value_returns_to_original(guild, table, now, place):
+    table.get.return_value = FILTER
+    now.return_value = {"filter:caps": True}
+    with pytest.raises(history.ChangedSinceError) as review:
+        await history.undo(guild, MEMBER, 3)
+    now.return_value = FILTER["after"]
+    with pytest.raises(history.ChangedSinceError):
+        await history.undo(guild, MEMBER, 3, seen=review.value.seen)
+    place.assert_not_awaited()

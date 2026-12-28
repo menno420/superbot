@@ -182,3 +182,59 @@ async def test_a_setting_can_be_nobodys_choice_again():
         await _clear()
         await db.close()
 
+
+@pytest.mark.parametrize("old", ["70", None])
+async def test_intervening_save_is_never_overwritten(monkeypatch, old):
+    """Stop after History's read. Another admin commits before the writer starts."""
+    from core.events import bus
+    from services.settings_mutation import SettingsMutationPipeline
+    from utils.db import settings_audit
+
+    monkeypatch.setattr(bus, "emit", AsyncMock())
+    monkeypatch.setattr(SettingsMutationPipeline, "_validate_authority", AsyncMock())
+    guild = SimpleNamespace(id=GUILD, me=None, get_member=lambda _: None)
+    member = SimpleNamespace(id=8)
+    writer = SettingsMutationPipeline()
+    put = change_history._put_back
+
+    async def competing_save(*args, **kwargs):
+        await writer.set_value(guild, "automod", "caps_percent", 90, SimpleNamespace(id=9))
+        return await put(*args, **kwargs)
+
+    async def clear():
+        await _clear()
+        await pool.execute("DELETE FROM guild_settings WHERE guild_id = $1", (GUILD,))
+
+    await db.init()
+    try:
+        await clear()
+        saved = await writer.set_value(guild, "automod", "caps_percent", 80, member)
+        key = saved.settings_key
+        writer._invalidate_cache(GUILD, key)
+        # A migration-139 row can have no source. Recreate both restore and clear.
+        await pool.execute(
+            "UPDATE change_history SET before = COALESCE($2::jsonb, 'null'::jsonb), "
+            "source = NULL WHERE guild_id = $1", (GUILD, old),
+        )
+        (entry,) = (await change_history.entries(guild))["entries"]
+        change = int(entry["id"])
+        assert await table.get(GUILD + 1, change) is None
+        monkeypatch.setattr(change_history, "_put_back", competing_save)
+        with pytest.raises(change_history.ChangedSinceError) as conflict:
+            await change_history.undo(guild, member, change)
+        assert await db.get_setting(GUILD, key) == "90"
+        assert await settings_audit.count_for_guild(GUILD) == 2
+        assert len((await change_history.entries(guild))["entries"]) == 2
+        monkeypatch.setattr(change_history, "_put_back", put)
+        await change_history.undo(guild, member, change, seen=conflict.value.seen)
+        assert await db.get_setting(GUILD, key) == (old or "")
+        with pytest.raises(change_history.UndoError):
+            await change_history.undo(guild, member, change, seen=conflict.value.seen)
+        rows = await table.page(GUILD, topic=None, actor_id=None, older_than=None, limit=9)
+        assert len(rows) == 3 and rows[0]["undo_of"] == change
+        assert rows[0]["before"] == "90" and rows[0]["after"] == old
+        assert rows[0]["actor_id"] == 8 and rows[1]["actor_id"] == 9
+        assert await settings_audit.count_for_guild(GUILD) == 3
+    finally:
+        await clear()
+        await db.close()
