@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T01:58:29Z",
+    "generated_at": "2026-12-28T02:00:21Z",
     "build": {
-      "commit": "49913e9b1",
-      "subject": "Add named word lists with their own channels and action",
-      "committed_at": "2026-12-28T01:58:29Z"
+      "commit": "271ef0283",
+      "subject": "Word lists: migration 142, and a wide star is a star",
+      "committed_at": "2026-12-28T02:00:21Z"
     },
     "schema_version": 1,
     "counts": {

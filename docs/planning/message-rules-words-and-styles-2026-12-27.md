@@ -147,8 +147,8 @@ that. Do not build on `gpt-4o-mini`: it stops on 14 January 2027. The AI steps u
    finding only the disguised word, no reposts in the server log. The speed was only measured. On 2026-12-28 the command became
    `speechlock`; `uwulock` stays as typed alias and as the inner name (settings, table, stage).
 3. **Built on 2026-12-28.** Named lists with own channels and action, letters, history and undo, teardown: `services/word_lists.py`,
-   table `word_lists`. A list is a filter with the key `list:<id>`. At most 10 lists of 500 words. Strict matching also finds a
-   spaced-out word next to other words ("such a b a d").
+   table `word_lists`. A list is a filter with the key `list:<id>`. At most 10 lists of 500 words. A spaced-out word next to
+   other words ("such a b a d") is BUG-0042, in #2762.
 4. Ready-made sets and lists.
 5. Lists by AI, with the try-out. Stand-in answer until the owner agrees to the cost.
 6. Translation. The same.

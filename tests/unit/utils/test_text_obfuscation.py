@@ -233,36 +233,3 @@ def test_elongation_has_no_catastrophic_backtracking():
     start = time.perf_counter()
     assert find_obfuscated_match("x" * 2000 + "a", ["xxx", "tiktok"]) is None
     assert time.perf_counter() - start < 0.5
-
-
-@pytest.mark.parametrize(
-    "text",
-    [
-        "such b a d ones",  # it was glued to its neighbours: "suchbadones"
-        "such a b a d",
-        "am i b a d a lot",
-        "such b.a.d",
-        "such b 4 d",
-        "such b_a_d",
-    ],
-)
-def test_a_spaced_out_word_is_found_next_to_other_words(text):
-    assert find_obfuscated_match(text, ["bad"]) == "bad"
-
-
-def test_letters_glued_to_the_word_before_are_still_found():
-    assert find_obfuscated_match("fu c k", ["fuck"]) == "fuck"
-
-
-@pytest.mark.parametrize(
-    ("text", "word"),
-    [
-        ("we have c l a s s today", "ass"),
-        ("the rapist", "therapist"),
-        ("a b c d e", "bad"),
-        ("plan b and a dog", "bad"),
-        ("1 2 3 4", "bad"),
-    ],
-)
-def test_a_spaced_out_word_is_not_found_inside_another(text, word):
-    assert find_obfuscated_match(text, [word]) is None

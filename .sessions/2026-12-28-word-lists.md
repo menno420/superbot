@@ -20,7 +20,8 @@ Improvement: the plan said single letters were refused; only a letter with a sta
 - A single letter counts anywhere in a message, and only in a list that is not on for the whole server.
 - When several lists catch a message, the strictest one acts. A list for staff never keeps a message that another list removes.
 - `!cleanuphistory` also looks for the words of the lists that remove messages in that channel.
-- Hidden spellings: a spaced-out word right next to other words is found ("such a b a d"). What was found before still is.
+- The spaced-out word next to other words ("such a b a d", BUG-0042) is not in here. A first version also read "a 5 s" as a word, so
+  #2762 does it with the other matcher bugs.
 
 ## Context delta
 
