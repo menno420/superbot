@@ -409,7 +409,9 @@ async def _handle_roster(
     menu = getattr(view, "menu", None)
     options = getattr(view, "options", None) or []
     embed = role_menu_counter.build_roster_embed(menu, options, interaction.guild)
-    await interaction.response.send_message(embed=embed, ephemeral=True, delete_after=45)
+    await interaction.response.send_message(
+        embed=embed, ephemeral=True, delete_after=45
+    )
 
 
 def _require_member(
