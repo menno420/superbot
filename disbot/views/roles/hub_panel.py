@@ -26,7 +26,7 @@ def _build_role_hub_embed() -> discord.Embed:
         [
             ("📝 Create", "Make a role, or several at once", True),
             ("🗂️ Manage", "Rename, recolour or delete roles", True),
-            ("🧾 Role Menus", "Let members choose roles with buttons or a dropdown", True),
+            ("🧾 Role Menus", "Members pick roles by button or dropdown", True),
             ("💬 Reaction Roles", "Members react to a message to get a role", True),
             ("⏳ Temp Roles", "Give someone a role for a limited time", True),
             ("⚡ XP Roles", "Reward a role at a chat level", True),
