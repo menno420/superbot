@@ -42,7 +42,10 @@ class SeesPictures(ScopedSetting):
             notes=(
                 "When on, pictures in a message the bot answers, or in the message "
                 "it replies to, are sent to the AI company the bot uses. The bot "
-                "keeps no copy. Of a GIF it sees a few moments.",
+                "keeps no copy. GIFs use a few stills. Visual follow-ups may re-open "
+                "your own upload for five minutes. Each new look counts.",
+                "Members can request their own avatar or explicitly allow another "
+                "member to use theirs once in this channel.",
                 f"At most {limits.PICTURES_PER_MEMBER} pictures a day for each "
                 f"member and {limits.PICTURES_PER_SERVER} for the server.",
             ),

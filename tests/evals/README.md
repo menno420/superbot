@@ -40,6 +40,28 @@ rubric).
   `services.ai_tools` but executes deterministic stubs (no DB).
 - `test_evals_harness.py` — the CI machinery test (fake provider, **no API**).
 
+## Image analysis
+
+Run `python -m pytest tests/evals/test_vision.py` offline. It sends generated
+diagrams through the production image converter, gateway and a fake provider.
+It checks the transmitted pixels and attachment counts, verifies that the graders
+reject wrong answers and confirms that the paid path requires opt-in.
+
+For an approved **paid** comparison, use the same credentials and `RUN_EVALS=1`
+as above with `python scripts/run_evals.py --category vision --provider both`.
+Select one provider to reduce cost. The versioned suite in `vision.py` runs six
+cases per provider, with four stills per provider and no judge or image generation.
+This legacy vision runner has separate costs. The paired Lab's text caps
+do not cover it. Keep the synthetic diagram in text plans offline and
+obtain separate approval for image input. The default golden set and
+smoke matrix are unchanged.
+
+The English and Dutch probes cover counting, shapes, colour order across
+uploads, small text and a misleading instruction drawn into the image. Three
+multiple-choice cases distinguish a download timeout, disabled vision and
+an earlier description without pixels. These check how the model interprets
+supplied context. They do not measure Discord retrieval or conversational tone.
+
 ## Adding a case
 
 Append an `EvalCase` to `CASES` in `cases.py`. Grow the set from real failures —

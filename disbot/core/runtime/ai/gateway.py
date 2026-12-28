@@ -132,6 +132,54 @@ def _degraded_response(
 
 # Why a request was refused because this server has AI switched off.
 GUILD_AI_OFF = "guild_ai_off"
+_VISION_DENIALS = {GUILD_AI_OFF, "vision:disabled", "vision:policy_unavailable"}
+
+
+async def _vision_denial(request: AIRequest) -> str | None:
+    """Recheck permission immediately before visual dispatch."""
+    guild_id = request.context.guild_id
+    if not request.images or guild_id is None:  # Synthetic evals have no guild.
+        return None
+    try:
+        policy = await ai_db.get_guild_policy(guild_id)
+    except Exception:  # noqa: BLE001 - never send pixels without positive consent
+        logger.warning("ai gateway: vision policy unavailable")
+        return "vision:policy_unavailable"
+    if not policy or policy.get("enabled") is not True:
+        return GUILD_AI_OFF
+    return None if policy.get("see_images") is True else "vision:disabled"
+
+
+def _provider_failure(request: AIRequest, exc: Exception) -> str:
+    """Never expose provider bodies. Only recognized image errors permit text retry."""
+    if request.context.task == AITask.SETUP_SUGGEST:
+        return "setup provider unavailable"
+    if isinstance(exc, ProviderUnavailableError) and str(exc) in {
+        "model_retired",
+        "images_unsupported",
+    }:
+        return str(exc)
+    unavailable = isinstance(
+        exc, (DeterministicFallbackError, ProviderUnavailableError)
+    )
+    if not request.images:
+        return (
+            "provider_unavailable"
+            if unavailable
+            else f"provider_error:{type(exc).__name__}"
+        )
+    status = getattr(exc, "status_code", None)
+    if unavailable or status in (401, 402, 403, 429):
+        return "vision:provider_unavailable"
+    if status in (413, 415):
+        return "vision:provider_rejected"
+    if status in (400, 422):
+        code = getattr(exc, "code", None)
+        if code in ("unsupported_image", "image_input_not_supported"):
+            return "vision:provider_incompatible"
+        if code == "invalid_image":
+            return "vision:provider_rejected"
+    return "vision:provider_error"
 
 
 async def _guild_ai_is_off(guild_id: int) -> bool:
@@ -144,11 +192,7 @@ async def _guild_ai_is_off(guild_id: int) -> bool:
     try:
         policy = await ai_db.get_guild_policy(guild_id)
     except Exception:  # noqa: BLE001 — execute() must never raise
-        logger.warning(
-            "ai gateway: could not read the AI switch for guild_id=%s",
-            guild_id,
-            exc_info=True,
-        )
+        logger.warning("ai gateway: could not read the AI switch")
         return True
     return not (policy or {}).get("enabled")
 
@@ -429,11 +473,22 @@ class AIGateway:
             )
             if result.degraded:
                 reason = result.fallback_reason or ""
-                if reason.startswith("feature_flag:") or reason in _FUNDING_STOPS:
+                if (
+                    reason.startswith("feature_flag:")
+                    or reason in _FUNDING_STOPS
+                    or reason in _VISION_DENIALS
+                ):
                     observed.outcome = "denied"
                 elif reason.startswith("timeout:"):
                     observed.outcome = "timeout"
-                elif reason.startswith(("provider_missing:", "provider=")):
+                elif reason.startswith(
+                    (
+                        "provider_missing:",
+                        "provider=",
+                        "provider_unavailable",
+                        "vision:provider_unavailable",
+                    )
+                ):
                     observed.outcome = "unavailable"
                 else:
                     observed.outcome = "degraded"
@@ -604,6 +659,10 @@ class AIGateway:
                 provider_name=provider.name,
                 reason="model_retired",
             )
+        if denial := await _vision_denial(request):
+            return _degraded_response(
+                request, provider_name=provider.name, reason=denial
+            )
         self._collector.record_request(provider_active=provider.name)
         dispatch: ToolDispatch | None = None
         if tool_handlers is not None and request.tools and ai_tools_enabled():
@@ -653,6 +712,13 @@ class AIGateway:
                 latency_ms=latency_ms,
             )
         except ModelPolicyError as exc:
+            latency_ms = (time.perf_counter() - started) * 1000.0
+            metrics.ai_request_total.labels(
+                task=request.context.task.value, outcome="error"
+            ).inc()
+            metrics.ai_request_seconds.labels(
+                task=request.context.task.value, provider=provider.name
+            ).observe(latency_ms / 1000.0)
             # Expose only bounded reason codes, never arbitrary provider text.
             outcome = str(exc) if str(exc) in _FUNDING_STOPS else "model_policy"
             self._collector.record_failure(
@@ -664,6 +730,7 @@ class AIGateway:
                 request,
                 provider_name=provider.name,
                 reason=outcome,
+                latency_ms=latency_ms,
             )
         except DeterministicFallbackError as exc:
             latency_ms = (time.perf_counter() - started) * 1000.0
@@ -679,9 +746,7 @@ class AIGateway:
             self._collector.record_failure(
                 provider_active=provider.name,
                 error_type="DeterministicFallbackError",
-                fallback_reason="setup provider unavailable"
-                if request.context.task == AITask.SETUP_SUGGEST
-                else str(exc),
+                fallback_reason=_provider_failure(request, exc),
             )
             return _degraded_response(
                 request,
@@ -690,13 +755,7 @@ class AIGateway:
                 latency_ms=latency_ms,
             )
         except ProviderUnavailableError as exc:
-            reason = (
-                "setup provider unavailable"
-                if request.context.task == AITask.SETUP_SUGGEST
-                else str(exc)
-                if str(exc) in {"model_retired", "images_unsupported"}
-                else "provider_unavailable"
-            )
+            reason = _provider_failure(request, exc)
             latency_ms = (time.perf_counter() - started) * 1000.0
             outcome = "unavailable"
             metrics.ai_request_total.labels(
@@ -729,12 +788,7 @@ class AIGateway:
                 task=request.context.task.value,
                 provider=provider.name,
             ).observe(latency_ms / 1000.0)
-            setup = request.context.task == AITask.SETUP_SUGGEST
-            failure = (
-                "setup provider unavailable"
-                if setup
-                else f"provider_error:{type(exc).__name__}"
-            )
+            failure = _provider_failure(request, exc)
             logger.error(
                 "AI provider %r raised on task %s",
                 provider.name,

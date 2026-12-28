@@ -156,7 +156,9 @@ class AnthropicProvider:
                 kwargs["tools"] = tool_params
                 kwargs["tool_choice"] = _anthropic_tool_choice(choice, hop)
 
-            with state.guard_submission():
+            with state.guard_submission(
+                terminal=model == "claude-haiku-5-5", images=bool(request.images)
+            ):
                 async with billing.observed_submission(
                     hop, client.messages.create, kwargs
                 ) as (response, hop_usage):

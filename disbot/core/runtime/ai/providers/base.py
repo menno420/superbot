@@ -199,7 +199,9 @@ class ToolLoopState:
         return True
 
     @contextmanager
-    def guard_submission(self) -> Iterator[None]:
+    def guard_submission(
+        self, *, terminal: bool = False, images: bool = False
+    ) -> Iterator[None]:
         """Do not cascade after tool progress or a definitive SDK rejection.
 
         Keep this outside Usage Meter so it can still recognize a rate limit.
@@ -211,7 +213,26 @@ class ToolLoopState:
             raise
         except Exception as exc:
             status = getattr(exc, "status_code", None)
-            if self.calls_made or (isinstance(status, int) and 400 <= status < 500):
+            # A positive image-format rejection before any tool work can
+            # follow the gateway's sanitized, text-only compatibility path.
+            if (
+                images
+                and not self.calls_made
+                and (
+                    status in (413, 415)
+                    or (
+                        status in (400, 422)
+                        and getattr(exc, "code", None)
+                        in ("unsupported_image", "image_input_not_supported")
+                    )
+                )
+            ):
+                raise
+            if (
+                terminal
+                or self.calls_made
+                or (isinstance(status, int) and 400 <= status < 500)
+            ):
                 raise ModelPolicyError("provider submission rejected") from None
             raise
 

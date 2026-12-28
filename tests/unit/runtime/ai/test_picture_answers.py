@@ -193,13 +193,20 @@ async def test_only_a_video_is_explained(chat, content, sees):
     message.channel.send.assert_not_awaited()
 
 
-async def test_a_model_that_takes_no_pictures_still_answers_the_words(chat):
+@pytest.mark.parametrize(
+    "reason",
+    ["vision:provider_rejected", "vision:provider_incompatible", "images_unsupported"],
+)
+async def test_a_model_that_takes_no_pictures_still_answers_the_words(chat, reason):
     unsupported = _make_response(
-        text=None, degraded=True, fallback_reason="images_unsupported"
+        text=None, degraded=True, fallback_reason=reason
     )
     first, second = await chat(_with_picture(), unsupported, _make_response(text="hi"))
     assert first.images
     assert not second.images
+    assert first.context.correlation_id == second.context.correlation_id
+    assert first.workload == second.workload == "dedicated"
+    assert first.level_override is second.level_override is None
     assert "can not see" in second.system_prompt
 
 
@@ -210,6 +217,19 @@ async def test_a_model_that_takes_no_pictures_still_answers_the_words(chat):
 async def test_picture_policy_or_unknown_failure_is_terminal(chat, reason):
     refusal = _make_response(text=None, degraded=True, fallback_reason=reason)
     assert len(await chat(_with_picture(), refusal)) == 1
+
+
+async def test_no_replay_after_a_visual_tool_event(chat, monkeypatch):
+    async def partial(*args, tool_events, **kwargs):
+        tool_events.append(stage.TOOL_EVENT_TICKET_OFFER)
+        return _make_response(
+            text=None, degraded=True, fallback_reason="vision:provider_rejected"
+        )
+
+    invoke = AsyncMock(side_effect=partial)
+    monkeypatch.setattr(stage, "_invoke_gateway", invoke)
+    await chat(_with_picture())
+    invoke.assert_awaited_once()
 
 
 async def test_after_a_timeout_nobody_waits_twice(chat):
@@ -227,3 +247,55 @@ async def test_names_read_from_a_picture_are_not_called_unfounded(chat, monkeypa
         len(await chat(message, _make_response(text="The Glaive Lord is there"))) == 1
     )
     check.assert_not_called()
+
+
+async def test_image_only_failure_is_explained_without_a_provider(
+    stub_services, monkeypatch
+):
+    message = _with_picture("")
+    monkeypatch.setattr(
+        stage.ai_natural_language_policy,
+        "resolve",
+        AsyncMock(return_value=replace(_make_allowed_decision(), sees_images=True)),
+    )
+    monkeypatch.setattr(
+        ai_pictures,
+        "look",
+        AsyncMock(
+            return_value=ai_pictures.Pictures(
+                outcomes=(
+                    ai_pictures.PictureOutcome(1, "attachment", "too_large", "prepare"),
+                )
+            )
+        ),
+    )
+    execute = AsyncMock()
+    monkeypatch.setattr(ai_gateway, "execute", execute)
+    ctx = _make_ctx(message)
+    ctx.bot.user.id = 7
+    await stage.AINaturalLanguageStage().process(ctx)
+    assert "8 MiB" in message.channel.send.await_args.args[0]
+    execute.assert_not_awaited()
+    assert len(stub_services) == 1
+
+
+@pytest.mark.parametrize(
+    "reason",
+    ["vision:provider_unavailable", "vision:disabled", "vision:provider_error"],
+)
+async def test_no_retry_after_permission_or_provider_failure(chat, reason):
+    msg = _with_picture()
+    assert (
+        len(
+            await chat(
+                msg, _make_response(text=None, degraded=True, fallback_reason=reason)
+            )
+        )
+        == 1
+    )
+    msg.channel.send.assert_awaited_once()
+
+
+async def test_no_retry_after_haiku_terminal_stop(chat):
+    denied = _make_response(text=None, degraded=True, fallback_reason="model_policy")
+    assert len(await chat(_with_picture(), denied)) == 1

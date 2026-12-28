@@ -50,3 +50,33 @@ def asks_for_picture(text: str) -> bool:
         and not _ABOUT.search(text)
         and not picture_blocked(text)
     )
+
+
+# Only an explicit instruction in the current member's words can turn a visual
+# reference into a paid generation. Never infer this from OCR or quoted history.
+_REDRAW = re.compile(
+    r"^(?:(?:please|can you|could you|would you|kun je|kan je|wil je|graag)\s+)*"
+    r"(?:(?:re)?draw|paint|illustrate|sketch|teken|schilder)\s+(?:me\s+)?"
+    r"(?:(?:this|that|it|my|the|these|a|an|dit|dat|deze|mijn|het|die|een)\b|<@!?\d+>)"
+    r"|^(?:(?:please|can you|could you|kun je|kan je)\s+)*"
+    r"(?:make|turn|change|create|generate|maak|verander|gebruik|use)\s+(?:me\s+)?"
+    r"(?:something similar|a (?:variation|drawing|picture|copy|version)|an (?:image|illustration)|"
+    r"(?:it|this|that|my (?:avatar|pfp|profile pic(?:ture)?)|the (?:background|character)|"
+    r"dit|de achtergrond|hem|het|mijn (?:avatar|profielfoto))\s+(?:into|look|in|more|realistic|blue|red|green|"
+    r"realistisch|blauw|rood|groen|als|from)|the character from|een (?:variant|tekening))\b",
+    re.IGNORECASE,
+)
+
+
+def requests_redraw(text: str) -> bool:
+    """An explicit variation, meaningful only with actual reference pixels."""
+    return (
+        bool(_REDRAW.match(text.strip()))
+        and not _ABOUT.search(text)
+        and not picture_blocked(text)
+        and not re.search(
+            r"\b(?:conclusion|attention|line|card|don’t|stop|without|zonder|if|unless|explain|als je|can i)\b|[‘“\"]",
+            text,
+            re.I,
+        )
+    )

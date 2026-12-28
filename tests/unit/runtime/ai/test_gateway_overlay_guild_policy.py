@@ -372,3 +372,36 @@ async def test_provider_only_preserves_matching_task_pin(monkeypatch):
     pin = RoutingTarget("anthropic", "claude-haiku-4-5-20251001", 12)
     result = await _overlay_guild_policy(pin, 99, AITask.GENERAL_NL_ANSWER)
     assert result.model == pin.model
+
+
+@pytest.mark.parametrize(
+    "later",
+    [
+        None,
+        {"enabled": False},
+        RuntimeError("unavailable"),
+        {
+            "enabled": True,
+            "default_provider": "anthropic",
+            "default_model": "gpt-4o-mini",
+        },
+    ],
+)
+async def test_live_dispatch_requires_fresh_policy_and_compatible_pins(
+    monkeypatch, later
+):
+    from utils.db import ai as ai_db
+
+    monkeypatch.setenv("AI_DEFAULT_PROVIDER", "anthropic")
+    monkeypatch.setattr(
+        ai_db,
+        "get_guild_policy",
+        AsyncMock(side_effect=[{"enabled": True, "default_provider": "openai"}, later]),
+    )
+    provider = _FakeProvider()
+    provider.name = "anthropic"
+    other = _FakeProvider()
+    gateway = AIGateway(providers={"anthropic": provider, "openai": other})
+    response = await gateway.execute(_request(42))
+    assert response.degraded
+    assert provider.received_model is None and other.received_model is None
