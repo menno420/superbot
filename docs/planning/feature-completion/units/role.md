@@ -28,6 +28,12 @@
   Member and empty menu/binding state were checked.
 - The owner server list omitted a newer server even after reload. The list comes from Discord
   at sign-in. Test Refresh my servers with Discord before starting a new cross-surface trial.
+- In the 360px demo the existing editor fit horizontally but Make another silently replaced
+  work. This was a demo layout check only. A deterministic overlap test at the shared publisher
+  reproduced two accepted writes from the same version. The worker now refuses an overlapping
+  edit until the first finishes. Cancellation releases the reservation. This test simulates
+  an unreachable Discord message and checks stored edits, not actual delivery. It covers one
+  worker loop, not competing workers, deletion, reposting or two independent new posts.
 - **Still to verify before certification.** Signed-in mobile, cross-surface edits, interrupted
   drafts, simultaneous saves, live chat revision and emoji targeting. See [the queue](../../../NEXT-TASKS.md).
 
