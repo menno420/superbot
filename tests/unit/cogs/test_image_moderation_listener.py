@@ -187,3 +187,108 @@ async def test_dm_message_is_a_noop():
     msg.guild = None
     result = await listener.process_message(MagicMock(), msg)
     assert result.deleted is False
+
+
+# ── pictures in a forward ───────────────────────────────────
+
+
+def _forward(*names):
+    """A forward as discord.py reads it from what Discord sends."""
+    files = [
+        {
+            "id": str(number),
+            "filename": name,
+            "size": 0,
+            "url": f"http://cdn/{name}",
+            "proxy_url": f"http://proxy/{name}",
+        }
+        for number, name in enumerate(names, 1)
+    ]
+    msg = _message(with_image=False)
+    msg.content = ""
+    msg.message_snapshots = [
+        discord.MessageSnapshot(
+            MagicMock(),
+            {
+                "type": 0, "content": "", "embeds": [], "attachments": files,
+                "timestamp": "2026-12-28T12:00:00+00:00", "edited_timestamp": None,
+            },
+        )
+    ]
+    return msg
+
+
+@pytest.fixture
+def acted(monkeypatch):
+    monkeypatch.setattr(moderation_service, "auto_delete", AsyncMock())
+    monkeypatch.setattr(moderation_service, "warn", AsyncMock())
+    monkeypatch.setattr(listener, "_emit", AsyncMock())
+    return moderation_service.auto_delete
+
+
+def _use(monkeypatch, policy):
+    monkeypatch.setattr(
+        listener.image_moderation_config, "load_policy", AsyncMock(return_value=policy)
+    )
+
+
+@pytest.mark.asyncio
+async def test_a_flagged_picture_in_a_forward_is_removed(monkeypatch, acted):
+    _use(monkeypatch, _enabled_policy())
+    seen = []
+
+    async def classify(url):
+        seen.append(url)
+        return {"sexual": 0.97 if url.endswith("bad.png") else 0.0}
+
+    result = await listener.process_message(
+        MagicMock(), _forward("ok.png", "notes.txt", "bad.png"), classifier=classify
+    )
+    assert result.deleted and result.short_circuit
+    assert seen == ["http://cdn/ok.png", "http://cdn/bad.png"]  # never the text file
+    assert acted.await_args.kwargs["rule"] == "image_moderation.sexual"
+
+
+@pytest.mark.asyncio
+async def test_a_clean_picture_in_a_forward_stays(monkeypatch, acted):
+    _use(monkeypatch, _enabled_policy())
+    classifier = AsyncMock(return_value={"sexual": 0.1})
+    result = await listener.process_message(MagicMock(), _forward("ok.png"), classifier=classifier)
+    assert not result.deleted
+    classifier.assert_awaited_once()
+    acted.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "why", ["filter off", "channel exempt", "role exempt", "off in this channel", "staff"]
+)
+async def test_a_forwarded_picture_is_not_sent_out_where_the_filter_is_off(monkeypatch, acted, why):
+    policy = _enabled_policy()
+    message = _forward("bad.png")
+    if why == "filter off":
+        policy = _enabled_policy(enabled=False)
+    elif why == "channel exempt":
+        policy = _enabled_policy(exempt_channel_ids=frozenset({100}))
+    elif why == "role exempt":
+        policy = _enabled_policy(exempt_role_ids=frozenset({9}))
+        message.author.roles = [MagicMock(id=9)]
+    elif why == "off in this channel":
+        rules = {("channel", 100): {"filter:pictures": False}}
+        monkeypatch.setattr(
+            "services.command_routing.get_filter_rules", AsyncMock(return_value=rules)
+        )
+    else:
+        monkeypatch.setattr(listener.message_filters, "skips_staff", AsyncMock(return_value=True))
+    _use(monkeypatch, policy)
+    classifier = AsyncMock(return_value={"sexual": 0.97})
+    result = await listener.process_message(MagicMock(), message, classifier=classifier)
+    assert not result.deleted
+    classifier.assert_not_awaited()
+
+
+def test_staff_see_which_forwarded_picture_went():
+    from services import server_logging
+
+    fields = server_logging.format_message_delete_embed(_forward("bad.png")).fields
+    assert "bad.png" in [field.value for field in fields]

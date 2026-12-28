@@ -105,8 +105,11 @@ def adopt(guild: Any, mine: DraftRole) -> DraftRole:
     """*mine* as the role of that name in the server, when there is one."""
     if not mine.is_new:
         return mine
-    role = resources.resolve_role(guild, name=mine.name)
-    return with_id(mine, role.id, role.name) if role is not None else mine
+    matches = [r for r in guild.roles if r.name.casefold() == mine.name.casefold()]
+    if len(matches) != 1:
+        return mine
+    role = matches[0]
+    return with_id(mine, role.id, role.name)
 
 
 def power(guild: Any, mine: DraftRole) -> str | None:
@@ -121,9 +124,13 @@ def refused(
 ) -> str | None:
     """Why this role can not be given by the bot or by this person.
 
-    A role in ``saved`` is in the menu already; it was checked when it was added.
+    Even previously saved roles may have moved above the actor or bot.
     """
-    if mine.is_new or mine.role_id in saved:
+    if mine.is_new:
+        if sum(r.name.casefold() == mine.name.casefold() for r in guild.roles) > 1:
+            return (
+                f"Several roles match **{mine.name}**. Choose one from existing roles."
+            )
         return None
     role = resources.resolve_role(guild, role_id=mine.role_id)
     if role is None:
@@ -159,17 +166,35 @@ async def publish(
     ``allowed`` holds the staff roles somebody said yes to. New roles are only made
     after every check, and *draft* remembers them, so a retry makes no doubles.
     """
+    if menu_id is not None:
+        from services import reaction_role_service as service
+
+        current = await service.get_menu(menu_id)
+        if current is None or int(current["guild_id"]) != guild.id:
+            return Published(
+                "gone", "This menu is no longer available. Reopen Role Menus."
+            )
+        options = await service.get_menu_options(menu_id)
+        if {o.role_id for o in options} != set(saved):
+            return Published(
+                "refused", "The choices changed. Reopen this menu before editing."
+            )
+    elif channel is not None and getattr(channel, "guild", None) is not None:
+        if isinstance(channel.guild, discord.Guild) and channel.guild.id != guild.id:
+            return Published("refused", "Choose a channel in this server.")
+
     # Somebody may have made, changed or deleted a role in the meantime.
     draft.roles = [adopt(guild, role) for role in draft.roles]
+    for mine in draft.roles:
+        if mine.role_id and resources.resolve_role(guild, role_id=mine.role_id) is None:
+            return Published(
+                "refused",
+                f"**{mine.name}** was deleted. Remove it or choose another role.",
+            )
     draft.roles = [
         role
         for index, role in enumerate(draft.roles)
-        if (
-            role.is_new
-            or resources.resolve_role(guild, role_id=role.role_id) is not None
-        )
-        # Two names can turn out to be one role.
-        and not any(role.same_as(other) for other in draft.roles[:index])
+        if not any(role.same_as(other) for other in draft.roles[:index])
     ]
     if not draft.roles:
         return Published("refused", "Add at least one role first.")

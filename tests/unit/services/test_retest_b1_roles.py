@@ -185,7 +185,7 @@ def test_role_hub_offers_self_roles_and_temp_roles():
 
     embed = _build_role_hub_embed()
     text = " ".join(f"{f.name} {f.value}" for f in embed.fields) + (embed.description or "")
-    for kind in ("Self-Roles", "Reaction Roles", "Temp Roles", "XP Roles", "Time Roles"):
+    for kind in ("Role Menus", "Reaction Roles", "Temp Roles", "XP Roles", "Time Roles"):
         assert kind in text, kind
     assert "new members" in (embed.footer.text or "")
     ids = {getattr(c, "custom_id", None) for c in RoleHubPanelView().children}

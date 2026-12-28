@@ -472,9 +472,9 @@ class RoleMenuBuilder(_OneMessageView):
         self.menu_id = menu_id
         self.draft = draft or RoleMenuDraft()
         self.screen = "main" if draft is not None else "start"
-        # Staff roles somebody said yes to; those of a saved menu were chosen before.
-        self._allowed = {role.role_id for role in self.draft.roles if role.role_id}
-        self._saved = frozenset(self._allowed)
+        # A previous save says nothing about the permissions a role has today.
+        self._allowed: set[int] = set()
+        self._saved = frozenset(r.role_id for r in self.draft.roles if r.role_id)
         self._asking: list[DraftRole] = []
         self._after_asking = "roles"
         self._choices: list[DraftRole] = []

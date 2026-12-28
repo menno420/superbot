@@ -26,7 +26,7 @@ def _build_role_hub_embed() -> discord.Embed:
         [
             ("📝 Create", "Make a role, or several at once", True),
             ("🗂️ Manage", "Rename, recolour or delete roles", True),
-            ("🧾 Self-Roles", "A dropdown or buttons members use to pick roles", True),
+            ("🧾 Role Menus", "Members pick roles by button or dropdown", True),
             ("💬 Reaction Roles", "Members react to a message to get a role", True),
             ("⏳ Temp Roles", "Give someone a role for a limited time", True),
             ("⚡ XP Roles", "Reward a role at a chat level", True),
@@ -246,7 +246,7 @@ class RoleHubPanelView(PersistentView):
         await private_response(interaction, await panel.build_embed(), panel)
 
     @discord.ui.button(
-        label="🧾 Self-Roles",
+        label="🧾 Role Menus",
         style=discord.ButtonStyle.green,
         row=2,
         custom_id="role:selfroles",
@@ -270,9 +270,7 @@ class RoleHubPanelView(PersistentView):
             interaction.channel,
             parent=self,
         )
-        await private_response(interaction, await view.build_embed(), view)
-        # A public launcher token points at the shared card. Refresh via
-        # the bound private message until a press on that message takes over.
+        await view.show_list(interaction)
 
     @discord.ui.button(
         label="⏳ Temp Roles",

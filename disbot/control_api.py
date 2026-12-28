@@ -1871,7 +1871,7 @@ async def _role_menus_save_handler(request: web.Request) -> web.Response:
                 draft or RoleMenuDraft(),
                 channel=publishing.as_messageable(channel),
                 menu_id=int(menu["menu_id"]) if menu else None,
-                allowed=allowed | saved,
+                allowed=allowed,
                 saved=saved,
             )
     except Exception as exc:  # noqa: BLE001 - mapped by _seam_error_or_500

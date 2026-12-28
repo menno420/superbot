@@ -60,6 +60,23 @@ you type.
 - Change, copy, post again or delete the menus you have, also those made in Discord.
 - Try it without an account in the demo server.
 
+## 2026-12-28 — The picture filter checks forwarded pictures too (fix)
+
+> For everyone · bot · image_moderation
+
+Where a server has the picture filter on, a picture in a forwarded message is now checked like one you upload. That means it is sent to
+OpenAI to be checked, as uploaded pictures already were. Nothing changes where the filter is off.
+
+## 2026-12-28 — The filters read forwarded messages too (fix)
+
+> For everyone · bot · automod, cleanup
+
+Forwarding a message was a way around the filters. If a server blocks certain words, invite links or messages in capitals, a forwarded
+message now follows the same rules as one you type.
+
+- Nothing to set up: each server's own choices count, also per channel.
+- Staff can find old forwards with `!cleanuphistory`.
+
 ## 2026-12-28 — See your role menu while you make it (improvement)
 
 > For staff · bot · role

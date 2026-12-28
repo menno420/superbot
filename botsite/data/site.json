@@ -1,11 +1,7 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T14:52:41Z",
-    "build": {
-      "commit": "6aad89466",
-      "subject": "Merge main into role-menu-website",
-      "committed_at": "2026-12-28T14:52:41Z"
-    }
+    "generated_at": "2026-12-28T18:06:50Z",
+    "build": {}
   },
   "counts": {
     "commands": 552,
@@ -17396,6 +17392,38 @@
         "Start from a ready-made menu, or empty. Use roles you have, or make new ones with a name and a colour.",
         "Change, copy, post again or delete the menus you have, also those made in Discord.",
         "Try it without an account in the demo server."
+      ]
+    },
+    {
+      "date": "2026-12-28",
+      "title": "The picture filter checks forwarded pictures too",
+      "kind": "fix",
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "image_moderation"
+      ],
+      "summary": "Where a server has the picture filter on, a picture in a forwarded message is now checked like one you upload. That means it is sent to OpenAI to be checked, as uploaded pictures already were. Nothing changes where the filter is off.",
+      "points": []
+    },
+    {
+      "date": "2026-12-28",
+      "title": "The filters read forwarded messages too",
+      "kind": "fix",
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "automod",
+        "cleanup"
+      ],
+      "summary": "Forwarding a message was a way around the filters. If a server blocks certain words, invite links or messages in capitals, a forwarded message now follows the same rules as one you type.",
+      "points": [
+        "Nothing to set up: each server's own choices count, also per channel.",
+        "Staff can find old forwards with !cleanuphistory."
       ]
     },
     {

@@ -25,6 +25,7 @@ from services import (
     message_filters,
     own_invites,
 )
+from utils.message_text import all_text
 
 logger = logging.getLogger("bot.cogs.automod.listener")
 
@@ -66,7 +67,7 @@ async def process_message(
         if (
             policy.invites_enabled
             and not policy.own_invites_enabled
-            and await own_invites.only_to_this_server(bot, guild.id, message.content)
+            and await own_invites.only_to_this_server(bot, guild.id, all_text(message))
         ):
             policy = dataclasses.replace(policy, invites_enabled=False)
         if not policy.any_rule_enabled:

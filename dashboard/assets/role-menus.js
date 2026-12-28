@@ -33,7 +33,7 @@ const preview = (data, draft) => {
     foot,
     counts: draft.show_counts,
     buttons: draft.style === "button",
-    closed: draft.rule === "one" ? "Pick one…" : "Pick your roles…",
+    closed: draft.rule === "one" ? "Pick one…" : "Select all roles you want to keep…",
   };
 };
 
@@ -211,7 +211,7 @@ if (typeof document !== "undefined") (() => {
     group = "";
     said = null;
     // The roles of a saved menu were chosen before; a copy asks nothing twice either.
-    allowed = key === "" ? draft.roles.map((r) => r.id).filter(Boolean) : [];
+    allowed = [];
     if (key) {
       // Suggestions only: leave out what is staff or can not be given here.
       const wanted = draft.roles;
@@ -319,13 +319,21 @@ if (typeof document !== "undefined") (() => {
   /** The demo keeps the change on this page: `change` does what the bot would do. */
   const save = async (fields, change) => {
     if (busy) return null;
+    // Lock the whole editor, including text fields, selects and keyboard input.
+    root.inert = true;
+    root.setAttribute("aria-busy", "true");
     busy = true;
-    said = null;
-    draw();
-    const answer = demo ? { ok: true, message: "Done. This is the demo, so nothing is posted.", ...change() } : await send(fields);
-    busy = false;
-    if (answer.state) data = answer.state;
-    return answer;
+    try {
+      said = null;
+      draw();
+      const answer = demo ? { ok: true, message: "Done. This is the demo, so nothing is posted.", ...change() } : await send(fields);
+      if (answer.state) data = answer.state;
+      return answer;
+    } finally {
+      busy = false;
+      root.inert = false;
+      root.removeAttribute("aria-busy");
+    }
   };
   async function post() {
     const was = menu;
@@ -345,12 +353,12 @@ if (typeof document !== "undefined") (() => {
       const saved = data.menus.find((m) => m.id === menu);
       // The new roles exist now; a second save must not ask for them again.
       if (saved) draft = structuredClone(saved.draft);
-      allowed = draft.roles.map((r) => r.id).filter(Boolean);
+      allowed = [];
     } else if (was && answer.state && !data.menus.some((m) => m.id === was)) menu = "";
     const staff = answer.staff || [];
     if (staff.length) asking = data.roles.filter((r) => staff.includes(r.id)).map((r) => ({ ...r, emoji: "" }));
     // After a failed post some roles may exist already: use those.
-    if (!answer.ok) draft.roles = draft.roles.map((r) => { const real = !r.id && data.roles.find((x) => x.name === r.name); return real ? { ...r, id: real.id } : r; });
+    if (!answer.ok) draft.roles = draft.roles.map((r) => { const matches = data.roles.filter((x) => x.name === r.name); const real = !r.id && matches.length === 1 && matches[0]; return real ? { ...r, id: real.id } : r; });
     said = staff.length ? null : { ok: answer.ok, text: answer.ok && answer.reached === false ? `${answer.message} Use “Post it again” above.` : answer.message, url: answer.url };
     draw();
     (staff.length ? $("steps").querySelector("[role=alert]") : $("finish")).scrollIntoView({ block: "nearest", behavior: "smooth" });

@@ -1,11 +1,7 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T14:52:41Z",
-    "build": {
-      "commit": "6aad89466",
-      "subject": "Merge main into role-menu-website",
-      "committed_at": "2026-12-28T14:52:41Z"
-    },
+    "generated_at": "2026-12-28T18:06:50Z",
+    "build": {},
     "schema_version": 1,
     "counts": {
       "functions": 48,
@@ -22,7 +18,7 @@
       "typed_settings": 144,
       "visible_subsystems": 48,
       "synonyms": 90,
-      "bot_changelog": 89
+      "bot_changelog": 91
     }
   },
   "catalogue": [
@@ -3759,8 +3755,8 @@
   "bugs": [
     {
       "id": "BUG-0045",
-      "title": "A forwarded message passes the word and invite filters",
-      "status": "OPEN",
+      "title": "A forwarded message passes the word and invite filters — FIXED (root)",
+      "status": "FIXED",
       "summary": "a forwarded message with a blocked word or an invite stays."
     },
     {
@@ -4119,6 +4115,14 @@
       "self_initiated": true
     },
     {
+      "file": "2026-12-28-picture-filter-forwards.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 — The picture filter checks forwarded pictures",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": true
+    },
+    {
       "file": "2026-12-28-one-punishment.md",
       "date": "2026-12-28",
       "title": "2026-12-28 — One message is punished once",
@@ -4149,6 +4153,14 @@
       "status": "complete",
       "run_type": "manual",
       "self_initiated": false
+    },
+    {
+      "file": "2026-12-28-filters-check-forwards.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 — The filters check forwarded messages",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": true
     },
     {
       "file": "2026-12-27-workspace-routes.md",
@@ -4493,22 +4505,6 @@
       "status": "complete",
       "run_type": "manual",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-private-delivery.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Private delivery checks",
-      "status": "final",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-portraits-everywhere.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Portraits everywhere, from level 5",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": true
     }
   ],
   "bot_changelog": [
@@ -4528,6 +4524,38 @@
         "Start from a ready-made menu, or empty. Use roles you have, or make new ones with a name and a colour.",
         "Change, copy, post again or delete the menus you have, also those made in Discord.",
         "Try it without an account in the demo server."
+      ]
+    },
+    {
+      "date": "2026-12-28",
+      "title": "The picture filter checks forwarded pictures too",
+      "kind": "fix",
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "image_moderation"
+      ],
+      "summary": "Where a server has the picture filter on, a picture in a forwarded message is now checked like one you upload. That means it is sent to OpenAI to be checked, as uploaded pictures already were. Nothing changes where the filter is off.",
+      "points": []
+    },
+    {
+      "date": "2026-12-28",
+      "title": "The filters read forwarded messages too",
+      "kind": "fix",
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "automod",
+        "cleanup"
+      ],
+      "summary": "Forwarding a message was a way around the filters. If a server blocks certain words, invite links or messages in capitals, a forwarded message now follows the same rules as one you type.",
+      "points": [
+        "Nothing to set up: each server's own choices count, also per channel.",
+        "Staff can find old forwards with !cleanuphistory."
       ]
     },
     {
@@ -5856,34 +5884,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-22-website-front-door",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "code",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": null,
-        "merged_pr": 2520,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-22-bloons-import",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "bug",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-22-website-live",
       "date": "2026-12-22",
@@ -8648,6 +8648,34 @@
       "model": "opus-5.6",
       "effort": "low",
       "task_class": "feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-28-filters-check-forwards",
+      "date": "2026-12-28",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-28-picture-filter-forwards",
+      "date": "2026-12-28",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "bug fix",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,

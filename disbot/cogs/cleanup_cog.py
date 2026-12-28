@@ -34,6 +34,7 @@ from services.history_cleanup import (
     build_history_cleanup_plan,
 )
 from utils import db
+from utils.message_text import all_text
 from utils.ui_constants import ADMIN_COLOR
 from views.base import HubView
 from views.private_panel import launch_private
@@ -767,7 +768,7 @@ class _ScanHistoryModal(discord.ui.Modal, title="Scan Channel History"):  # type
         async for message in interaction.channel.history(limit=scan_limit):  # type: ignore[union-attr]
             if message.author.bot:
                 continue
-            if kw and kw not in message.content.lower():
+            if kw and kw not in all_text(message).lower():
                 continue
             scanned += 1
             if await self.cog.remove_unwanted_message(message):

@@ -1758,7 +1758,7 @@ async def test_changing_a_role_menu_keeps_what_was_chosen_before(
     await _role_menu_post(monkeypatch, draft=_MENU_DRAFT, menu="7")
     options = role_menus.publish.call_args.kwargs
     assert options["menu_id"] == 7
-    assert options["saved"] == {55} and options["allowed"] == {55}
+    assert options["saved"] == {55} and options["allowed"] == set()
 
 
 @pytest.mark.parametrize("menu", ["8", "99", "x", "-7"])

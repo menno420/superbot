@@ -88,12 +88,27 @@ def _reads(function: ast.AST, *attributes: str) -> bool:
     )
 
 
+def _calls(function: ast.AST, *names: str) -> bool:
+    return any(
+        isinstance(node, ast.Call)
+        and (getattr(node.func, "id", None) or getattr(node.func, "attr", None)) in names
+        for node in ast.walk(function)
+    )
+
+
+def _quotes(function: ast.AST) -> bool:
+    """Reads a message's words itself or through ``utils.message_text``."""
+    return _reads(function, "content", "clean_content") or _calls(
+        function, "all_text", "with_forwarded"
+    )
+
+
 def _quoting_functions() -> set[str]:
     return {
         f"{path.relative_to(_DISBOT).as_posix()}::{name}"
         for path in _DISBOT.rglob("*.py")
         for name, function in _functions(path).items()
-        if _reads(function, "content", "clean_content") and _reads(function, "Embed")
+        if _quotes(function) and _reads(function, "Embed")
     }
 
 
