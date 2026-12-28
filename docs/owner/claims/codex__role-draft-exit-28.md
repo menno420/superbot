@@ -1,0 +1,1 @@
+- `codex/role-draft-exit-28` · **Q-0291** — prevent accidental dashboard draft loss · `dashboard/assets/role-menus.js` `tests/unit/dashboard/test_role_menus_page.py` · 2026-12-28 · active
