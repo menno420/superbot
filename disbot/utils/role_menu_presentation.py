@@ -12,7 +12,7 @@ builder (PR 2) and, later, the web builder (Surface A) read the same catalogue.
   menu is two taps away. The template only *pre-fills* the builder; the operator
   then tweaks the title/description that actually get stored.
 
-Layer note: lives in ``utils/`` (may import stdlib + discord only) so any view
+Layer note: lives in ``utils/`` (may import stdlib, discord and ``utils``) so any view
 can import it without crossing a layer boundary.
 """
 
@@ -23,6 +23,7 @@ from dataclasses import dataclass
 import discord
 
 from utils import ui_constants
+from utils.role_packs import PackRole, get_pack
 
 # The key persisted when a menu has no explicit theme.
 DEFAULT_THEME_KEY = "default"
@@ -55,6 +56,15 @@ class MenuTemplate:
     style: str = "dropdown"
     mode: str = "normal"
     show_counts: bool = False
+    about: str = ""  # one line under the name in the list of choices
+    roles: tuple[PackRole, ...] = ()  # suggestions; made only when posted
+
+
+def _from_pack(key: str, *names: str) -> tuple[PackRole, ...]:
+    """The roles called *names* of a pack, or the whole pack."""
+    pack = get_pack(key)
+    roles = pack.roles if pack else ()
+    return tuple(role for role in roles if not names or role.name in names)
 
 
 # Ordered so the builder renders them deterministically.  Colours reference
@@ -75,7 +85,7 @@ _THEMES: tuple[MenuTheme, ...] = (
         "announcement",
         "Announcement",
         ui_constants.ECONOMY_COLOR,  # gold
-        footer="React below to opt in.",
+        footer="Pick what you want to hear about.",
     ),
     MenuTheme(
         "neon",
@@ -108,6 +118,15 @@ _TEMPLATES: tuple[MenuTemplate, ...] = (
             "Use the menu below to add or remove your game roles."
         ),
         theme="game",
+        about="Pick as many as you like, to find teammates.",
+        roles=_from_pack(
+            "gaming",
+            "Valorant",
+            "Minecraft",
+            "Fortnite",
+            "Rocket League",
+            "Roblox",
+        ),
     ),
     MenuTemplate(
         "notification_roles",
@@ -118,6 +137,14 @@ _TEMPLATES: tuple[MenuTemplate, ...] = (
             "Only opt into what you care about — you can change this anytime."
         ),
         theme="announcement",
+        about="Members choose which pings they get.",
+        roles=_from_pack(
+            "notifications",
+            "Announcements",
+            "Events",
+            "Giveaways",
+            "Updates",
+        ),
     ),
     MenuTemplate(
         "colour_roles",
@@ -130,6 +157,23 @@ _TEMPLATES: tuple[MenuTemplate, ...] = (
         theme="pastel",
         # A colour menu is naturally single-choice.
         mode="unique",
+        about="Members pick one colour for their name.",
+        roles=(
+            PackRole("Red", "#e74c3c", emoji="🔴"),
+            PackRole("Orange", "#e67e22", emoji="🟠"),
+            PackRole("Gold", "#f1c40f", emoji="🟡"),
+            PackRole("Green", "#2ecc71", emoji="🟢"),
+            PackRole("Blue", "#3498db", emoji="🔵"),
+            PackRole("Purple", "#9b59b6", emoji="🟣"),
+        ),
+    ),
+    MenuTemplate(
+        "pronoun_roles",
+        "🏷️ Pronouns",
+        title="🏷️ Pronouns",
+        description="Choose how people may refer to you.",
+        about="Pick as many as you like.",
+        roles=_from_pack("pronouns"),
     ),
     MenuTemplate(
         "verify",
@@ -142,6 +186,8 @@ _TEMPLATES: tuple[MenuTemplate, ...] = (
         theme="minimal",
         style="button",
         mode="verify",
+        about="One button that gives a role to enter the server.",
+        roles=_from_pack("essentials", "Verified"),
     ),
     MenuTemplate(
         "event_rsvp",
@@ -159,6 +205,8 @@ _TEMPLATES: tuple[MenuTemplate, ...] = (
         style="button",
         mode="unique",
         show_counts=True,
+        about="Going, maybe or not, with a live count.",
+        roles=_from_pack("event_rsvp"),
     ),
 )
 

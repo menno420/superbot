@@ -267,8 +267,12 @@ again. No migration or experimental funding switch is required.
 
 The independent [Haiku candidate](https://github.com/menno420/superbot/pull/2768)
 carries the ordinary Anthropic default and tier-aware Usage Meter changes.
-Both it and the #2767 visual controls are reconciled here against main at
-3efa1da9. Review #2769 separately before releasing the larger integration. Preserve permission rechecks, model identity, terminal
+The held [#2770](https://github.com/menno420/superbot/pull/2770) includes
+the released visual controls, Haiku baseline and #2769 screenshot routing.
+See the [acceptance record](../../.sessions/2026-12-28-ai-capacity.md).
+Low and Medium currently share the same Haiku 5.5 profile with thinking
+disabled. The earlier Luna experiment is historical. Check task and server
+pins before attributing any answer to a profile. Preserve permission rechecks, model identity, terminal
 failure handling, pin safety, tests and telemetry. Never separately merge a
 source draft or release this comparison PR. Keep migration 142 reserved.
 

@@ -3,6 +3,9 @@
 > **Status:** `living-ledger` — per-unit completion certificate; updated as the unit is assessed /
 > certified. Source + merged PRs win. System: [`../README.md`](../README.md).
 
+> **Update 2026-12-28 (Q-0291):** the role-menu builder is one message with a constant preview. Saving a change edits the posted
+> menu in place. Still open: the page on the website, and the other role pages that open extra messages.
+
 > **Unit:** `role` · **Type:** server-fn · **Family:** management
 > **State:** ◐ assessed · **Assessed:** 2026-06-28 · **Certified:** —
 > Source: `disbot/cogs/role_cog.py` (`RoleHubPanelView` + commands + Help hook) ·

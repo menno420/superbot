@@ -1016,7 +1016,7 @@
     "visibility_tier": "staff"
    },
    {
-    "description": "Gives roles automatically, by level or by time in the server.",
+    "description": "Members pick their own roles, or get them by level or by time in the server.",
     "display_name": "Roles",
     "emoji": "🎭",
     "key": "role",

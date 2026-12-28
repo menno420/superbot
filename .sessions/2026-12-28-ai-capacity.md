@@ -69,3 +69,8 @@ and 7,399 tests passed with 103 skips on the combined AI snapshot. On the
 reconciled tree 533 focused tests passed including both dispatch orders,
 access revocation, provider funding, picture handling and offline Lab checks.
 The seven-arm plan covers supplied source conflicts, not live web retrieval.
+
+A separate read-only tool question later produced two general Haiku hops
+and no image. Restored replies to Off again. The subsequent role-menu
+release at 11a5c0b2 touched the shared finder. Retained both sets of search
+entries and regenerated the dashboard from the combined sources.
