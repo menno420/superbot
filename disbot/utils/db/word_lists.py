@@ -1,4 +1,4 @@
-"""CRUD for ``word_lists`` (migration 142): named lists of blocked words."""
+"""CRUD for ``word_lists`` (migration 141): named lists of blocked words."""
 
 from __future__ import annotations
 
