@@ -1,16 +1,20 @@
 # SuperBot — next tasks
 
-> **Status:** `living-ledger` — the only work order, reviewed 28 December 2026 against #2751.
+> **Status:** `living-ledger` — the only work order, reviewed 28 December 2026 against #2790.
 > [Current state](current-state.md) records delivery. [Roadmap](roadmap.md) explains scope and dependencies.
 > Check [claims](owner/claims/README.md), open PRs and main before taking the highest available task.
 
 ## Immediate order
 
-**First administration task (28 December, Q-0291).** Finish [role menus](planning/feature-completion/units/role.md)
-across Discord and the administrator website. Check the active Discord web account before refreshing the server list, then edit
-one post from both sides on desktop and mobile. Verify live chat revisions, Help navigation,
-simultaneous saves and draft recovery. Recheck delegation and member choices after changes. Use the resulting
-journey as the reference for the [website plan](planning/website-stages-ai-help-plan-2026-12-26.md).
+**First administration task (28 December, Q-0291).** The [role-menu](planning/feature-completion/units/role.md)
+**build shipped** (#2773 preview in every step · #2778 one author-controlled message · #2775 website menus
+beside each choice · #2779 Help/chat guidance · #2789 server-list refresh and acceptance · #2790 editor exit and
+unsaved-change guard · #2791 overlapping edits no longer overwrite one menu · #2793 authenticated-dashboard
+limitation and verified role journeys recorded). What remains is the **live acceptance journey**, not more
+building: check the active Discord web account before refreshing the signed-in server list, then edit one post
+from both sides on desktop and mobile; verify live chat revisions, Help navigation, simultaneous saves and draft
+recovery; recheck delegation and member choices after changes. Use the resulting journey as the reference for the
+[website plan](planning/website-stages-ai-help-plan-2026-12-26.md).
 Keep urgent reliability fixes and model retirement moving independently.
 
 Keep the five communities working. Fix confirmed defects first. Combine supervised testing with fixes
@@ -19,9 +23,9 @@ Only use an authorized test server and accounts. A release needs its own authori
 
 | Order | Work | Evidence to bring back |
 |---|---|---|
-| 1 | Repair [word matching](health/bug-book.md) before extending lists. Coordinate with the author of #2750 and #2751. | BUG-0040–0042. Compare empty views, normalized stems and embedded words across live moderation, cleanup and jar counts. Retain the long-list speed check. |
+| 1 | Word matching **repaired** (#2762, BUG-0040–0042 FIXED) and named lists extended (#2771/#2772/#2774). Remaining is evidence, not building. | Compare empty views, normalized stems and embedded words across live moderation, cleanup and jar counts. Retain the long-list speed check. |
 | 2 | Finish the [filter checks](planning/filters-per-channel-and-reply-packs-2026-12-27.md) and [History](planning/website-stages-ai-help-plan-2026-12-26.md#the-order-he-chose-on-27-december) safety work. | Staff defaults, foreign-server actor log and signed-in mobile view. Verify #2761 in isolated QA with two editors after deployment. Keep AI place Undo off until its policy writer supports the same transaction check. Verify an old row after migration 140, revoked access, and one uncoached undo. Leave external image review off. |
-| 3 | Continue [message rules](planning/message-rules-words-and-styles-2026-12-27.md) from the first unclaimed, approved step. | Investigation and steps 1–2 are built. Test Pig Latin with protected text and a denied repost. Review named lists next. Approval for steps 1–2 alone does not authorize later steps. |
+| 3 | Continue [message rules](planning/message-rules-words-and-styles-2026-12-27.md) from the first unclaimed, approved step. | Steps 1–2 and named lists (#2771/#2772/#2774) are built. Test Pig Latin with protected text and a denied repost. Presets, AI drafts and translation remain proposals. Approval for steps 1–2 alone does not authorize later steps. |
 | 4 | Follow Q-0289 for the website. Start with roles and channels, then scheduled posts, then copying settings. | [Design and order](planning/website-stages-ai-help-plan-2026-12-26.md). Compare an ordinary choice and advanced detail with Discord. No broader scope on either surface. |
 | 5 | Verify [new and returning setup](planning/test-round-plan-2026-12-24.md) including Welcome draft [#2729](https://github.com/menno420/superbot/pull/2729) under its release hold. | Compare pending, saved and active values, real join, missing permissions, partial save and restart. Preserve existing channels, disabled choices and committed rows. |
 | 6 | Retest [discovery](audits/discovery-2026-12-26.md) and [member privacy](operations/member-experience.md). | Search with Manage Roles alone (#2675), revoke it on an old panel. Compare public prefix and private slash Back actions (#2743/#2746), cross-account denial, wallet, inventory, invitations, notification privacy and OAK recovery. Check private report delivery before changing overwrites. |

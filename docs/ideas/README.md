@@ -84,6 +84,13 @@ only the header block is read, so a `**Subsystem:**` *example* in an idea's body
 
 Dated descriptions below retain their original scope. Read a **Review** line first where present.
 
+- [`checker-interpreter-fallback-when-python310-absent-2026-12-28.md`](./checker-interpreter-fallback-when-python310-absent-2026-12-28.md) —
+  **session ender (2026-12-28, Q-0107 reconciliation for #2792, Q-0089):** the band-#2790 pass ran in a
+  cloud container with **no `python3.10`** (only 3.11/3.12/3.13), so every documented
+  `python3.10 scripts/check_*.py` command failed; it only proceeded because the docs checkers are pure
+  stdlib and safe under 3.11. Add a Quick-reference note (+ optional `PY=$(command -v python3.10 ||
+  command -v python3)` shim) that the docs tooling runs under any 3.11+ while the `python3.10` pin binds
+  only the CI-parity tools. Doc fix, not a new checker. Subsystem: operations / agent-workflow.
 - [`claim-on-trigger-for-issue-fired-routines-2026-12-28.md`](./claim-on-trigger-for-issue-fired-routines-2026-12-28.md) —
   **session ender (2026-12-28, Q-0107 reconciliation close-out, Q-0089):** `reconcile` issue #2755
   fired **four** overlapping agent PRs within an hour (#2752/#2754/#2756/#2757 content + this

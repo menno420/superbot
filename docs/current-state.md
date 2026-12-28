@@ -5,7 +5,7 @@
 >
 > **▶ Next action:** the one ranked list in [`NEXT-TASKS.md`](NEXT-TASKS.md). No other page sets the order.
 >
-> **Last reconciliation pass:** PR #2763 (2026-12-28, band-#2760 — [record](../.sessions/2026-12-28-reconcile-2764.md)). Next boundary at PR 2790.
+> **Last reconciliation pass:** PR #2793 (2026-12-28, band-#2790 — [record](../.sessions/2026-12-28-reconcile-2792.md)). Next boundary at PR 2820.
 
 - **The bot is live and actively improved.** Work resumed on 2026-12-16 after a stop since July. See [service watch paths](operations/production-deployment.md). Nothing in this repo is frozen.
 - **It is free for everyone** (Q-0190). A new feature is on by default when it stays silent until staff start it,
@@ -37,39 +37,35 @@ An empty directory does not prove a task is free.
 
 ## Recently shipped
 
-- #2763 added named word lists with their own channels and action (migrations 141–142), with
-  guarded undo, as the owner decided.
+Band reconciled to PR #2793 on 2026-12-28. Older notes: [`current-state-archive.md`](current-state-archive.md).
 
-- #2762 repaired the word matcher: invisible-only messages, disguised stars and spaced-out words
-  behind other text now match (BUG-0040–0042 FIXED, root). See [bug-book](health/bug-book.md).
+- **Role menus across Discord and the website** (the first administration task, Q-0291): #2773 shows
+  the real role menu, in one message, at every step; #2778 opens Role Menus in a single
+  author-controlled message with private receipts; #2775 builds role menus on the website with the
+  menu beside every choice; #2779 guides admins from Help or chat to one editable menu; #2789
+  refreshes the signed-in server list from Discord and records role-menu acceptance; #2790 gives
+  editors a clear exit and guards against losing unsaved changes; #2791 prevents overlapping edits
+  from overwriting one menu; #2793 records the authenticated-dashboard limitation and verified role
+  journeys.
 
-- #2761 guards History restores against intervening saves. Filters now opens History for Undo.
-  See [the dashboard guide](../dashboard/README.md#the-history-page) for the AI place exception and acceptance limits.
+- **Named word lists**: #2772 starts a list from a ready-made one; #2774 fixed a ready-made list
+  being pickable twice in a row; #2771 recorded what was seen live of the named lists.
 
-- Docs housekeeping (no bot behavior changed): #2757 recorded the catch-up through #2756 and
-  aligned contributor routes; #2758 captured the #2755 four-PR reconciliation collision as a
-  guard idea (Q-0089); #2759 recorded the out-of-order #2753 (speechlock) merge in the ledger.
+- **Forwarded content filters**: #2776 made every protection filter read a forwarded message with
+  each server's own choices (BUG-0045 FIXED, one helper `utils/message_text.py`); #2777 extends the
+  picture filter to forwarded pictures.
 
-- #2752 restored shared navigation and rebuilt context packs. #2754 consolidated the queue,
-  archived earlier owner decisions and recorded four open bugs. #2756 corrected five idea badges
-  and refreshed the generated feeds. No bot behavior changed.
-- #2753 renamed uwulock to **speechlock** (four styles; `!uwulock` stays an alias, stored names
-  unchanged) and made failed-picture errors name the failing step. Merged out of number order
-  (after #2756), so recorded here.
+- #2766 punishes one message once even when it is edited during removal (BUG-0044 FIXED).
 
-Through #2751 on main. [Platform review](audits/platform-2026-12-28.md) covers verification gaps.
-#2750 shared word matching and reposts, #2751 Pig Latin. [Known matcher regressions](health/bug-book.md)
-remain. Deployment and guild activation were not checked in this review.
+- **AI/vision**: #2768 staged everyday Haiku 5.5 with bounded tool responses and a tier-aware Usage
+  Meter; #2769 keeps screenshot readings out of game fact lookups when pixels are present; #2767
+  recovers failed Discord pictures and grounds drawing requests in available images (see
+  [image analysis and redraws](operations/ai-image-generation.md#chat-vision-and-redraws)). Verify
+  the deployed worker before assuming availability.
 
-28 December, #2767. [Image analysis and redraws](operations/ai-image-generation.md#chat-vision-and-redraws)
-use scoped Discord references, explicit avatar consent and the existing Quick and Quality paths.
-Verify the deployed worker and [acceptance evidence](https://github.com/menno420/superbot/pull/2767)
-before assuming availability. Preserve the vision gates when integrating the held AI candidate.
-
-27 December: setup consent and recovery, role renewal, fishing guidance, channel
-filter rules, staff logs, private and public game panel navigation and administrator History with undo.
-The [AI operator guide](operations/ai-operator-handoff.md) distinguishes experiments
-from the deployed routes. Check migration numbers before integrating new work.
+Through #2763 and earlier: [`current-state-archive.md`](current-state-archive.md). [Known matcher
+regressions](health/bug-book.md) and [platform verification gaps](audits/platform-2026-12-28.md)
+remain; deployment and guild activation are verified separately, not by a merge.
 
 16 to 24 December 2026: swear jar, speech styles, giveaways, Bloons import, website, event sign-ups, quiz,
 one leaderboard, trivia, duels, adventures, characters, skill trees, one fight engine, image generation,
