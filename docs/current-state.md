@@ -40,6 +40,9 @@ An empty directory does not prove a task is free.
 - #2752 restored shared navigation and rebuilt context packs. #2754 consolidated the queue,
   archived earlier owner decisions and recorded four open bugs. #2756 corrected five idea badges
   and refreshed the generated feeds. No bot behavior changed.
+- #2753 renamed uwulock to **speechlock** (four styles; `!uwulock` stays an alias, stored names
+  unchanged) and made failed-picture errors name the failing step. Merged out of number order
+  (after #2756), so recorded here.
 
 Through #2751 on main. [Platform review](audits/platform-2026-12-28.md) covers verification gaps.
 #2750 shared word matching and reposts, #2751 Pig Latin. [Known matcher regressions](health/bug-book.md)
