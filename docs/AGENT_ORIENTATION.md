@@ -19,6 +19,7 @@ Then choose the affected surface. The rest is lookup material.
 
 | Task | Start with | Then check |
 |---|---|---|
+| Test SuperBot alone or with other sessions | [Claim and record a journey](planning/feature-completion/acceptance.md) | [Coverage and prior evidence](planning/feature-completion/journeys.md) · [Multiplayer and AI](planning/feature-completion/shared-tests.md) |
 | A setting differs across interfaces | [Settings](subsystems/settings-bindings-provisioning.md) | [History and ownership](audits/platform-2026-12-28.md#one-setting-across-discord-and-the-dashboard) |
 | Staff cannot find or use an action | [Server management](subsystems/server-management.md) | [Capabilities](capability-authority.md) and [member journeys](operations/member-experience.md) |
 | A message is removed, counted or rewritten | [Message decisions](audits/platform-2026-12-28.md#one-message-one-moderation-decision) | [Bug book](health/bug-book.md) |

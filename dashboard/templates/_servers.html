@@ -4,6 +4,12 @@
     <a href="/auth/login" class="underline hover:text-sky-300">Refresh my servers with Discord</a>
     using the account that manages the server.</p>
 {% endif %}
+<details class="mb-4 text-sm text-slate-300">
+  <summary class="cursor-pointer">Have Manage Roles but can’t see your server?</summary>
+  <p class="mt-2">This list shows servers you own or administer. With Manage Roles alone,
+    open Discord in that server and type <code>!roles</code>. Choose <strong>Role Menus</strong>
+    for buttons or a dropdown, or <strong>Reaction Roles</strong> for emoji.</p>
+</details>
 {% if guilds %}
   <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
     {% for g in guilds %}

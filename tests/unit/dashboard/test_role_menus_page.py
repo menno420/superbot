@@ -271,3 +271,20 @@ def test_unsaved_role_menu_changes():
         ],
         check=True,
     )
+
+
+def test_delegated_role_manager_gets_a_discord_route_only(client, bot):
+    import auth
+    import websession
+
+    guilds = auth.admin_guilds([{"id": "111", "name": "Harbor", "permissions": str(1 << 28)}])
+    assert not guilds
+    session = {"user": {"id": "42", "username": "mod"}, "guilds": guilds}
+    client.cookies.set(websession.COOKIE_NAME, websession.encode(session))
+    page = client.get("/admin")
+    assert page.status_code == 200 and "!roles" in page.text
+    assert "Reaction Roles" in page.text and "Role Menus" in page.text
+    assert "/admin/111" not in page.text
+    assert client.get("/admin/111/role-menus", follow_redirects=False).status_code == 302
+    assert not any(path == "/control/role-menus" for path, _ in bot.asked)
+    assert not bot.sent

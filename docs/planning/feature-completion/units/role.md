@@ -131,6 +131,10 @@
   cover replacement, active saves, changed drafts and changed screens. The simulated dispatch
   window does not establish why the earlier live clicks needed a retry.
 
+- Dashboard delegation, automated only. Manage Roles alone leaves the administrator editor
+  inaccessible. The server list now points these moderators to the Discord hub. Verify with a
+  real account after deployment. No access policy change.
+
 ## Rubric (server function)
 
 ### A. Functional completeness — "does its job, in every case"

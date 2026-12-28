@@ -47,6 +47,13 @@ replacement after the HTTP response, but no event trace ties this to the prior r
   author and submit the old form. Confirm private refusal and the newer draft still visible.
   Recheck delegated reaction setup after revocation. No owner decision inferred.
 
+- **Automated pass, dashboard.** A synthetic Manage Roles account saw the Discord route
+  on the server list. A direct editor URL redirected without fetching the role menus.
+  No additional dashboard rights. The first run used an older local script and failed the
+  unsaved changes test. All 12 page tests passed with the current script. Check both accounts
+  live after the panel release. A separate offline role selection ran 49 test files with
+  653 passes and three skips before the page change. Counts overlap.
+
 ## Context delta
 
 - **Needed but missing:** delivery evidence for the two rapid clicks.

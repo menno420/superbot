@@ -1,1 +1,0 @@
-- `codex/harbor-role-modal-28` · **Q-0291** — delegated dashboard guidance · `dashboard/templates/_servers.html` `tests/unit/dashboard/test_role_menus_page.py` · 2026-12-28 · #2803
