@@ -39,6 +39,9 @@
     <button class="{{ quiet }}">Show</button>
   </form>
   {% endif %}
+  {% if ask and not history.entries|selectattr('id', 'equalto', ask.id)|list %}
+  <p id="ask" role="alert" tabindex="-1" class="mb-5 text-amber-200">This changed while you were reviewing it. Nothing was overwritten. Use Show older or clear the filters to find the change and review it again.</p>
+  {% endif %}
   {% if history.entries %}
   <ol class="divide-y divide-slate-800 rounded-xl border border-slate-800 bg-slate-900/70 px-4">
     {% for e in history.entries %}
@@ -52,14 +55,16 @@
       </div>
       {% if e.undone %}
         <span class="text-xs text-slate-400">Put back by {{ e.undone.who }}, {{ when(e.undone.at) }}</span>
+      {% elif e.place_ai|default(false) %}
+        <a class="{{ quiet }}" href="{{ home }}/channels">Review in Channels</a>
       {% elif not e.can_undo %}
         <span class="text-xs text-slate-400">Can only be changed in Discord</span>
       {% elif not asked %}
         <form method="post" action="{{ home }}/history">{{ keep(e.id) }}<button class="{{ quiet }}" aria-label="Undo: {{ e.title }}">Undo</button></form>
       {% endif %}
-      {% if asked %}
+      {% if asked and not e.undone and e.can_undo %}
       <div id="ask" role="alert" tabindex="-1" class="flex basis-full flex-wrap items-center gap-3 rounded-xl border border-amber-900/60 bg-amber-950/30 px-4 py-3 text-sm text-amber-200">
-        <span class="min-w-0 flex-1 basis-56"><strong>Changed again since.</strong> It is now “{{ ask.now }}”{% if ask.who %}, by {{ ask.who }}{% if ask.at %}, {{ when(ask.at) }}{% endif %}{% endif %}. Put the old one back anyway?</span>
+        <span class="min-w-0 flex-1 basis-56 break-words"><strong>Changed again since.</strong> Nothing was overwritten. It is now “{{ ask.now }}”{% if ask.who %}, by {{ ask.who }}{% if ask.at %}, {{ when(ask.at) }}{% endif %}{% endif %}. Review the old value above before putting it back.</span>
         <form method="post" action="{{ home }}/history">{{ keep(e.id) }}<input type="hidden" name="seen" value="{{ ask.seen }}" /><button class="rounded-lg border border-amber-700 px-4 py-2 font-medium text-amber-200 hover:bg-amber-950">Yes, put it back</button></form>
         <a href="{{ history_address(topic, who, older|default('')) }}" class="{{ quiet }}">Leave it</a>
       </div>
