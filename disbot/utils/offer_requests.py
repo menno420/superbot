@@ -9,6 +9,18 @@ worded, can never start a proposal.
 from __future__ import annotations
 
 import re
+from typing import Any
+from weakref import WeakValueDictionary
+
+ROLE_TEXT_EDIT = re.compile(
+    r"(?:change|set|wijzig|verander|zet) (?:the |de )?"
+    r"(title|titel|description|beschrijving) (?:to|naar|op|in) (.+)",
+    re.I,
+)
+
+
+# Weak ownership: the Discord editor controls lifetime and checks permission.
+role_drafts: WeakValueDictionary[tuple[int, int, int], Any] = WeakValueDictionary()
 
 _OPENS = re.compile(
     r"^(?:(?:can|could|will|kun|kan|wil)\s+(?:you|je|jij)\s+)?(?:please\s+)?"
@@ -59,3 +71,34 @@ def asks_to_change(text: str) -> bool:
     """True for "turn the welcome picture off", False for a question about it."""
     words = _words(text)
     return bool(_CHANGES.search(words)) and not _ASKS_HOW.search(words)
+
+
+def role_revision(message: Any) -> bool:
+    """Force only a narrowly worded edit of the author's current draft."""
+    raw = getattr(message, "content", None)
+    if not isinstance(raw, str):
+        return False
+    guild = getattr(message, "guild", None)
+    if not guild or not role_drafts:
+        return False
+    draft = role_drafts.get((guild.id, message.channel.id, message.author.id))
+    if draft is None or draft.is_finished() or draft.menu_id is not None:
+        return False
+    own = _words(raw)
+    remove = re.fullmatch(
+        r"(?:please )?(?:remove|drop|verwijder|haal) (.+?)(?: weg)?[.!]?", own, re.I
+    )
+    if remove:
+        return any(r.name.casefold() == remove[1].casefold() for r in draft.draft.roles)
+    return bool(
+        ROLE_TEXT_EDIT.fullmatch(own)
+        or re.fullmatch(
+            r"(?:please )?(?:(?:change|switch|set|wijzig|verander|zet) "
+            r"(?:(?:my|the|mijn|het) )?(?:(?:role menu|rollenmenu) )?(?:draft|concept) "
+            r"(?:to|naar|op|in) (?:a |een )?(?:buttons?|dropdown|knoppen)"
+            r"|(?:use|gebruik) (?:buttons?|dropdown|knoppen)(?: instead)?"
+            r"|(?:let members pick up to|laat leden maximaal) \d+(?: kiezen)?)[.!]?",
+            own,
+            re.I,
+        )
+    )

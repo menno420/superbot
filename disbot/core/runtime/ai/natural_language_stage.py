@@ -2174,7 +2174,8 @@ async def _invoke_gateway(
             handlers = {n: h for n, h in handlers.items() if n != "make_picture"}
             if tool_choice.tool_name == "make_picture":
                 tool_choice = AIToolChoice()
-        if not offer_requests.asks_to_change(asked):
+        revision = offer_requests.role_revision(message)
+        if not offer_requests.asks_to_change(asked) or revision:
             # Only the asker's own words can start a proposal, never a quoted text.
             specs = tuple(s for s in specs if s.name != "propose_setting")
             handlers = {n: h for n, h in handlers.items() if n != "propose_setting"}
@@ -2207,12 +2208,21 @@ async def _invoke_gateway(
         elif (
             tool_choice.mode is ToolRequirementMode.AUTO
             and any(s.name == "show_menu" for s in specs)
-            and offer_requests.asks_to_open(asked)
+            and (revision or offer_requests.asks_to_open(asked))
         ):
             tool_choice = AIToolChoice(
                 ToolRequirementMode.REQUIRED_TOOL,
                 tool_name="show_menu",
             )
+            if revision and "show_menu" in handlers:
+                # The author already specified the edit. Do not let the model
+                # turn it into a fresh menu or introduce additional roles.
+                show_menu = handlers["show_menu"]
+
+                async def revise_menu(_arguments: dict[str, object]) -> object:
+                    return await show_menu({"what": "role menu", "revise": True})
+
+                handlers = {**handlers, "show_menu": revise_menu}
         if tool_events is not None:
             handlers = _wrap_handlers_for_events(handlers, tool_events)
         # Phase 4 MVP (Q-0046): the deterministic round-cash plan→execute→
