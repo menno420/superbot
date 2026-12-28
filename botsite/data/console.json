@@ -1,7 +1,11 @@
 {
   "meta": {
     "generated_at": "2026-12-28T18:06:50Z",
-    "build": {},
+    "build": {
+      "commit": "3c5bb66aa",
+      "subject": "Merge main, lock pending saves and recheck menu choices before creating roles",
+      "committed_at": "2026-12-28T18:09:49Z"
+    },
     "schema_version": 1
   },
   "sessions": [
