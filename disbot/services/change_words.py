@@ -187,6 +187,84 @@ def setting_value(subsystem: str, name: str, value: str | None) -> str:
     return _clip(value)
 
 
+def filter_setting(guild: Any, name: str) -> str:
+    """What a filter's own setting for one place is called."""
+    if name.startswith("list:"):
+        from services.word_lists import name_of
+
+        known = name_of(getattr(guild, "id", None), name.removesuffix("_action"))
+        return f"{known}: what happens"
+    feature = "cleanup" if name.startswith("words_") else "automod"
+    return setting_name(feature, name)
+
+
+def filter_value(name: str, value: Any) -> str:
+    """An action or a number that a filter has in one place."""
+    if name.startswith("list:"):
+        return setting_value("cleanup", "words_action", str(value))
+    feature = "cleanup" if name.startswith("words_") else "automod"
+    return setting_value(feature, name, str(value))
+
+
+def filter_name(guild: Any, key: str) -> str | None:
+    """What a filter is called, a server's own word list too."""
+    from services.message_filters import BY_KEY
+
+    if key.startswith("list:"):
+        from services.word_lists import name_of
+
+        return name_of(getattr(guild, "id", None), key)
+    return BY_KEY[key].name if key in BY_KEY else None
+
+
+def _count(words: Any) -> str:
+    return "1 word" if len(words) == 1 else f"{len(words)} words"
+
+
+def word_list_change(
+    before: dict[str, Any] | None, after: dict[str, Any] | None, name: str
+) -> tuple[str, list[tuple[str, str, str]]]:
+    """A saved change of a word list: a title, and each old and new value.
+
+    A new or deleted list has only a title. Of the words, only those that came or went
+    are named: a list can have hundreds.
+    """
+    if before is None or after is None:
+        one, done = (after, "made") if before is None else (before, "deleted")
+        count = _count(one["words"]) if one else "no words"
+        return f"Word list {done}: {name} ({count})", []
+    labels = {
+        "name": "Name",
+        "enabled": "For the whole server",
+        "action": "What happens",
+        "member_text": "What the member reads",
+    }
+    parts = []
+    for key, value in after.items():
+        was = before.get(key)
+        if key == "words":
+            old, new = set(was or ()), set(value or ())
+            more, less = sorted(new - old), sorted(old - new)
+            said = [f"added {', '.join(more)}"] if more else []
+            said += [f"taken off {', '.join(less)}"] if less else []
+            now = f"{_count(new)}: {'; '.join(said)}" if said else _count(new)
+            parts.append(("Words", _count(old), _clip(now)))
+        elif key == "enabled":
+            on_off = {True: "On", False: "Off"}
+            parts.append((labels[key], on_off[bool(was)], on_off[bool(value)]))
+        elif key == "action":
+            old_does, new_does = (
+                setting_value("cleanup", "words_action", v) for v in (was, value)
+            )
+            parts.append((labels[key], old_does, new_does))
+        else:
+            empty = "Our own line" if key == "member_text" else "Nothing"
+            parts.append(
+                (labels.get(key, key), _clip(was or empty), _clip(value or empty))
+            )
+    return f"Word list changed: {name}", parts
+
+
 def moderation_card(action: str) -> Card:
     """The title and category of something done to a member or a message."""
     emoji, title = action_words(action)
@@ -194,10 +272,10 @@ def moderation_card(action: str) -> Card:
     return Card(_OF_ACTION.get(root, OTHER), emoji, title)
 
 
-def _place_choices(what: str, text: str | None, above: str) -> dict[str, str]:
+def _place_choices(
+    what: str, text: str | None, above: str, guild: Any
+) -> dict[str, str]:
     """``invites on, caps no choice`` → what each of them is called and says."""
-    from services.message_filters import BY_KEY
-
     on, off = ("Filter", "Allow") if what == "filters" else ("On", "Off")
     said = {"on": on, "off": off, "no choice": above}
     found = {}
@@ -205,8 +283,8 @@ def _place_choices(what: str, text: str | None, above: str) -> dict[str, str]:
         for ending, words in said.items():
             if part.endswith(f" {ending}"):
                 key = part[: -len(ending) - 1]
-                known = BY_KEY.get(key) if what == "filters" else None
-                found[known.name if known else part_name(key)] = words
+                known = filter_name(guild, key) if what == "filters" else None
+                found[known or part_name(key)] = words
                 break
     return found
 
@@ -231,18 +309,13 @@ def _own_value_lines(
     above = above_words(target, guild)
 
     def said(name: str, value: Any) -> str:
-        if value is None:
-            return above
-        feature = "cleanup" if name.startswith("words_") else "automod"
-        return setting_value(feature, name, str(value))
+        return above if value is None else filter_value(name, value)
 
     return (
         ("Where", f"<#{target.partition(':')[2]}>"),
         *(
             (
-                setting_name(
-                    "cleanup" if name.startswith("words_") else "automod", name
-                ),
+                filter_setting(guild, name),
                 f"{said(name, was.get(name))} → {said(name, value)}",
             )
             for name, value in is_now.items()
@@ -254,7 +327,8 @@ def _place_lines(
     what: str, target: str, before: str | None, now: str | None, guild: Any
 ) -> tuple[tuple[str, str], ...]:
     place, above = target.partition(":")[2], above_words(target, guild)
-    was, is_now = _place_choices(what, before, above), _place_choices(what, now, above)
+    was = _place_choices(what, before, above, guild)
+    is_now = _place_choices(what, now, above, guild)
     return (
         ("Where", f"<#{place}>"),
         *((name, f"{was.get(name, above)} → {new}") for name, new in is_now.items()),
@@ -330,6 +404,12 @@ def change_card(
                 ("Now", AI_MODES.get(str(new_value), above)),
             ),
         )
+    if mutation_type == "set_word_list":
+        title, *said = (new_value or "Word list changed").split("\n")
+        parts = (line.partition(": ") for line in said)
+        return Card(
+            SETTINGS, "🚫", title, tuple((what, words) for what, _, words in parts)
+        )
     if mutation_type == "set_place_filter_values":
         return Card(
             SETTINGS,
@@ -400,7 +480,11 @@ __all__ = [
     "above_words",
     "change_card",
     "moderation_card",
+    "filter_name",
+    "filter_setting",
+    "filter_value",
     "part_name",
     "setting_name",
     "setting_value",
+    "word_list_change",
 ]

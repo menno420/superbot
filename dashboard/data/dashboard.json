@@ -1,20 +1,20 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T02:00:16Z",
+    "generated_at": "2026-12-28T02:45:28Z",
     "build": {
-      "commit": "f527404a",
-      "subject": "Reconcile #2740 on #2759, move funding to 141 and harden admission, provider calls and trials",
-      "committed_at": "2026-12-28T02:00:16Z"
+      "commit": "86e4e617",
+      "subject": "Reserve AI funding 142 after word lists 141 per owner coordination on #2760",
+      "committed_at": "2026-12-28T02:45:28Z"
     },
     "schema_version": 1,
     "counts": {
       "functions": 48,
       "ideas": 259,
-      "bugs": 43,
+      "bugs": 45,
       "reviews": 0,
       "reviews_open": 0,
       "updates": 60,
-      "env_vars": 51,
+      "env_vars": 58,
       "cogs": 60,
       "commands": 552,
       "setting_keys": 167,
@@ -22,7 +22,7 @@
       "typed_settings": 145,
       "visible_subsystems": 48,
       "synonyms": 90,
-      "bot_changelog": 85
+      "bot_changelog": 86
     }
   },
   "catalogue": [
@@ -3750,27 +3750,39 @@
   ],
   "bugs": [
     {
-      "id": "BUG-0043",
-      "title": "History can overwrite an intervening save",
+      "id": "BUG-0045",
+      "title": "A forwarded message passes the word and invite filters",
       "status": "OPEN",
+      "summary": "a forwarded message with a blocked word or an invite stays."
+    },
+    {
+      "id": "BUG-0044",
+      "title": "One message can be punished twice when it is edited while it is removed",
+      "status": "OPEN",
+      "summary": "two warnings and two log lines for one message. Warnings add up to a timeout."
+    },
+    {
+      "id": "BUG-0043",
+      "title": "History can overwrite an intervening save — FIXED (root)",
+      "status": "FIXED",
       "summary": "An undo can replace a newer choice made by another administrator."
     },
     {
       "id": "BUG-0042",
-      "title": "Automod misses an embedded disguised word in strict mode",
-      "status": "OPEN",
+      "title": "Automod misses an embedded disguised word in strict mode — FIXED (root)",
+      "status": "FIXED",
       "summary": "A disguised word can pass a strict filter when it follows ordinary text."
     },
     {
       "id": "BUG-0041",
-      "title": "Automod and Cleanup lose normalized wildcard stems",
-      "status": "OPEN",
+      "title": "Automod and Cleanup lose normalized wildcard stems — FIXED (root)",
+      "status": "FIXED",
       "summary": "A normalized wildcard can miss a word that the same ASCII wildcard matches."
     },
     {
       "id": "BUG-0040",
-      "title": "Swearjar fails on invisible-only messages",
-      "status": "OPEN",
+      "title": "Swearjar fails on invisible-only messages — FIXED (root)",
+      "status": "FIXED",
       "summary": "An invisible-only message can raise an exception in the swear jar."
     },
     {
@@ -4011,6 +4023,14 @@
   "reviews": [],
   "updates": [
     {
+      "file": "2026-12-28-word-lists.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 — Named word lists",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-28-speechlock-and-picture-errors.md",
       "date": "2026-12-28",
       "title": "2026-12-28 — Uwulock becomes speechlock, and clearer picture errors",
@@ -4032,6 +4052,22 @@
       "title": "2026-12-28 — SuperBot reconciliation run (collision + idea capture)",
       "status": "complete",
       "run_type": "routine",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-28-matcher-reliability.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 — Word matcher: three bugs, and a look at the message flow",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-28-history-fence.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 — Dashboard History and competing saves",
+      "status": "complete",
+      "run_type": "",
       "self_initiated": false
     },
     {
@@ -4465,33 +4501,25 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-portrait-live-test.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Portrait trial, seen live",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-portrait-ai-off.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Say beforehand that the AI is off",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-one-changelog.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — One changelog for the bot and the website",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-28",
+      "title": "Make your own lists of blocked words",
+      "kind": "feature",
+      "audience": "staff",
+      "where": [
+        "bot",
+        "website"
+      ],
+      "features": [
+        "automod",
+        "cleanup"
+      ],
+      "summary": "Next to Blocked words you can now make lists of your own, such as \"Swearing\" or \"Spoilers\". Each list has its own channels and does its own thing: remove, remove and warn, or only tell staff. A new list is off and never warns until you say so. Put in one letter and every message with that letter goes, only in the channels you pick. You find them on the filters page and in !automod.",
+      "points": []
+    },
     {
       "date": "2026-12-28",
       "title": "Uwulock is now called speechlock",
@@ -5766,48 +5794,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-22-dashboard-finish",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "feature build",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-22-ai-remembers-more",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-22-ai-mix-up-remeasured",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "docs",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-22-stop-public-backups",
       "date": "2026-12-22",
@@ -8565,25 +8551,51 @@
         "merged_pr": null,
         "reverted_within_window": null
       }
+    },
+    {
+      "session": "2026-12-28-word-lists",
+      "date": "2026-12-28",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-28-matcher-reliability",
+      "date": "2026-12-28",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-28-history-fence",
+      "date": "2026-12-28",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
     }
   ],
   "env_usage": [
-    {
-      "name": "AI_OPENAI_MINI_SUCCESSOR",
-      "required": true,
-      "usage_count": 1,
-      "layers": [
-        "core"
-      ],
-      "usages": [
-        {
-          "file": "disbot/core/runtime/ai/routing.py",
-          "line": 190,
-          "layer": "core",
-          "has_default": false
-        }
-      ]
-    },
     {
       "name": "CLOUDFLARE_ACCOUNT_ID",
       "required": true,
@@ -8661,29 +8673,6 @@
       ]
     },
     {
-      "name": "SETUP_ADVISOR_OPENAI_MODEL",
-      "required": true,
-      "usage_count": 2,
-      "layers": [
-        "config",
-        "services"
-      ],
-      "usages": [
-        {
-          "file": "disbot/config.py",
-          "line": 223,
-          "layer": "config",
-          "has_default": true
-        },
-        {
-          "file": "disbot/services/setup_ai_advisor.py",
-          "line": 202,
-          "layer": "services",
-          "has_default": false
-        }
-      ]
-    },
-    {
       "name": "YOUTUBE_API_KEY",
       "required": true,
       "usage_count": 2,
@@ -8702,6 +8691,22 @@
           "line": 23,
           "layer": "services",
           "has_default": false
+        }
+      ]
+    },
+    {
+      "name": "AI_ANTHROPIC_FUNDING_PERIOD",
+      "required": false,
+      "usage_count": 1,
+      "layers": [
+        "core"
+      ],
+      "usages": [
+        {
+          "file": "disbot/core/runtime/ai/funding.py",
+          "line": 28,
+          "layer": "core",
+          "has_default": true
         }
       ]
     },
@@ -8873,6 +8878,22 @@
       ]
     },
     {
+      "name": "AI_INTELLIGENCE_ACTIVE_GUILDS",
+      "required": false,
+      "usage_count": 1,
+      "layers": [
+        "core"
+      ],
+      "usages": [
+        {
+          "file": "disbot/core/runtime/ai/routing.py",
+          "line": 267,
+          "layer": "core",
+          "has_default": true
+        }
+      ]
+    },
+    {
       "name": "AI_INTELLIGENCE_CROSS_PROVIDER_GUILDS",
       "required": false,
       "usage_count": 1,
@@ -8883,6 +8904,102 @@
         {
           "file": "disbot/core/runtime/ai/routing.py",
           "line": 258,
+          "layer": "core",
+          "has_default": true
+        }
+      ]
+    },
+    {
+      "name": "AI_INTELLIGENCE_HIGH_PROFILE",
+      "required": false,
+      "usage_count": 1,
+      "layers": [
+        "core"
+      ],
+      "usages": [
+        {
+          "file": "disbot/core/runtime/ai/routing.py",
+          "line": 429,
+          "layer": "core",
+          "has_default": true
+        }
+      ]
+    },
+    {
+      "name": "AI_INTELLIGENCE_LOW_PROFILE",
+      "required": false,
+      "usage_count": 1,
+      "layers": [
+        "core"
+      ],
+      "usages": [
+        {
+          "file": "disbot/core/runtime/ai/routing.py",
+          "line": 425,
+          "layer": "core",
+          "has_default": true
+        }
+      ]
+    },
+    {
+      "name": "AI_INTELLIGENCE_MEDIUM_PROFILE",
+      "required": false,
+      "usage_count": 1,
+      "layers": [
+        "core"
+      ],
+      "usages": [
+        {
+          "file": "disbot/core/runtime/ai/routing.py",
+          "line": 426,
+          "layer": "core",
+          "has_default": true
+        }
+      ]
+    },
+    {
+      "name": "AI_INTELLIGENCE_SHADOW_GUILDS",
+      "required": false,
+      "usage_count": 1,
+      "layers": [
+        "core"
+      ],
+      "usages": [
+        {
+          "file": "disbot/core/runtime/ai/routing.py",
+          "line": 266,
+          "layer": "core",
+          "has_default": true
+        }
+      ]
+    },
+    {
+      "name": "AI_OPENAI_FUNDING_PERIOD",
+      "required": false,
+      "usage_count": 1,
+      "layers": [
+        "core"
+      ],
+      "usages": [
+        {
+          "file": "disbot/core/runtime/ai/funding.py",
+          "line": 27,
+          "layer": "core",
+          "has_default": true
+        }
+      ]
+    },
+    {
+      "name": "AI_OPENAI_MINI_SUCCESSOR",
+      "required": false,
+      "usage_count": 1,
+      "layers": [
+        "core"
+      ],
+      "usages": [
+        {
+          "file": "disbot/core/runtime/ai/routing.py",
+          "line": 190,
           "layer": "core",
           "has_default": true
         }
@@ -9209,7 +9326,7 @@
       "usages": [
         {
           "file": "disbot/control_api.py",
-          "line": 123,
+          "line": 124,
           "layer": "control_api",
           "has_default": true
         }
@@ -9427,6 +9544,29 @@
           "file": "disbot/core/runtime/command_manifest.py",
           "line": 243,
           "layer": "core",
+          "has_default": true
+        }
+      ]
+    },
+    {
+      "name": "SETUP_ADVISOR_OPENAI_MODEL",
+      "required": false,
+      "usage_count": 2,
+      "layers": [
+        "config",
+        "services"
+      ],
+      "usages": [
+        {
+          "file": "disbot/config.py",
+          "line": 223,
+          "layer": "config",
+          "has_default": true
+        },
+        {
+          "file": "disbot/services/setup_ai_advisor.py",
+          "line": 202,
+          "layer": "services",
           "has_default": true
         }
       ]

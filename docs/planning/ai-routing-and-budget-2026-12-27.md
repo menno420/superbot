@@ -4,8 +4,8 @@
 > [NEXT-TASKS](../NEXT-TASKS.md) ranks work. No production change is authorized by this plan.
 
 **28 December integration.** [Held draft #2760](https://github.com/menno420/superbot/pull/2760)
-uses #2740 once and retains the original #2733–35 evidence. Migration 141 is AI funding.
-Keep 138–140 intact and coordinate with #2763 at 142. See the [integration decision
+uses #2740 once and retains the original #2733–35 evidence. Migration 142 is AI funding.
+Keep 138–140 intact and retain #2763 at 141. See the [integration decision
 and release sequence](../operations/ai-operator-handoff.md#held-integration-on-28-december).
 The [retirement switch](../operations/ai-mini-retirement.md) is off. Provider access,
 data sharing, production defaults, funding and member rollout need separate evidence.
@@ -386,7 +386,7 @@ fallback integration. Never infer production coverage from the isolated Lab gate
   verify the effective route and keep an audit record. Never silently rewrite pins.
 - Roll back per task to the last supported validated route within existing consent.
   Otherwise disable that optional path. Never restore a retired pin. Retain usage,
-  outstanding holds, operator evidence and migration 141. Rehearse expiry and
+  outstanding holds, operator evidence and migration 142. Rehearse expiry and
   cancellation, verify no secondary dispatch, then obtain explicit release approval.
 
 ## 7. Request-level routing experiment

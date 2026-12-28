@@ -28,8 +28,8 @@ records ancestry, independent reviews, activation gates, rollback and release or
   with independently calculated charges. Covered full-request price changes,
   cache lifetimes and worst-case bounds. Inconsistent receipts stay pending.
 - PostgreSQL CI selection passed 80 tests. Replayed startup from clean and
-  migration 140 with concurrent loaders and retained data. Also tested 142
-  from #2763 at `940d245b` already installed before 141. Racing two synthetic
+  migration 140 with concurrent loaders and retained data under the earlier
+  allocation. The final allocation below supersedes it. Racing two synthetic
   deliveries reached the fake SDK once and settled once through the gateway.
 - Ruff, formatting and mypy clean. Strict architecture had zero errors and
   35 existing warnings. OpenAI SDK 2.54.0 and Anthropic 0.125.0 were available
@@ -56,6 +56,21 @@ records ancestry, independent reviews, activation gates, rollback and release or
   passed 81 PostgreSQL tests. Recheck that branch after its History update.
   Use the final PR checks for the landing decision.
 
+### Final migration allocation
+
+- [Owner coordination on #2760](https://github.com/menno420/superbot/pull/2760#issuecomment-8135383444)
+  takes priority over the first rehearsal. Word lists use 141. AI funding
+  uses 142. Only the unpublished AI SQL moved. Preserve 138–141 as applied.
+  After #2762, the updated #2763 at `8df6e68b` contains word lists at 141.
+  Keep both database test files in the CI command. Check applied versions
+  and tables before replaying the SQL. The upgrade from 141 to 142 with
+  two simultaneous loaders and repeat startup preserved an economy balance
+  and a word list. The combined PostgreSQL suite passed 86 checks.
+- Rebuilt the environment inventory and derived dashboard data from
+  reconciled sources. Rollout keys and both funding UUIDs are optional.
+  A blank funding key still arms both adapters. Do not populate one to
+  satisfy a startup checklist. The operator guide covers activation gates.
+
 ## Context delta
 
 - **Needed but not pointed to:** immutable snapshot ancestry inside #2740.
@@ -80,7 +95,7 @@ format even if model and prompt labels match.
 ## Run report
 
 - **Outcome:** held implementation, no release. Removed the session claim.
-  Migration 141 stays reserved on the draft. Recheck #2761–63 before integration.
+  Migration 142 stays reserved on the draft after #2763 at 141.
 - **Owner decisions needed:** separate approval for supported default migration,
   data sharing, capped pilots, worker restart, funding and member activation.
 - **Owner manual steps:** none during this session.

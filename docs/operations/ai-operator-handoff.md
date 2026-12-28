@@ -103,16 +103,19 @@ revision, key permissions, current balances or guild pins were read in this run.
 | Original | Relationship to the candidate |
 |---|---|
 | #2733 `77efa169` | Provider guard, stateless protocol and retirement tests. |
-| #2734 `d8f66c5e` | PostgreSQL attempts and integer pricing. Unpublished 138 becomes 141. |
+| #2734 `d8f66c5e` | PostgreSQL attempts and integer pricing. Unpublished 138 becomes 142. |
 | #2735 `c733c006` | Paired campaign on the existing harness. Requires shared pricing and providers. |
 | #2740 `439d8179` | Includes snapshots of the above via `2df5f0c4` and subsequent fixes. Separate commit ancestry. Preserved as a parent of #2760. |
 
 All four source drafts were open and conflicting. No inline threads or review
 submissions were returned. Preserve their cards and commits. Do not merge any
 of them separately. The integration keeps both PostgreSQL CI lanes, the filter
-and History schema at 138–140, and AI funding at 141. #2761 owns History,
-#2762 matching and #2763 word lists at 142. The loader compares applied versions
-individually. Synthetic startup also passed with 142 applied before 141.
+and History schema at 138–140, and the merged History and matching fixes
+from #2761 and #2762. [Owner coordination](https://github.com/menno420/superbot/pull/2760#issuecomment-8135383444)
+assigns 141 to #2763 word lists and 142 to AI funding. This supersedes
+the initial draft numbering. Land word lists first. Never deploy the
+earlier AI SQL at 141 or edit a migration already applied. On an unexpected
+version or table mismatch, suspend rollout and investigate before startup.
 Recheck migration owners, tests, exports and every telemetry row on the exact
 base before landing. Do not interrupt supervised acceptance.
 

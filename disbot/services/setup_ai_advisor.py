@@ -199,7 +199,7 @@ class OpenAISetupAdvisor:
         self._client = client
         self._model = (
             model
-            or os.getenv("SETUP_ADVISOR_OPENAI_MODEL")
+            or os.getenv("SETUP_ADVISOR_OPENAI_MODEL", "")
             or default_model_for("openai", AITask.SETUP_SUGGEST)
         )
         self._api_key = api_key

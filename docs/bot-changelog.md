@@ -49,6 +49,14 @@ After a change run `scripts/export_dashboard_data.py`.
 
 ---
 
+## 2026-12-28 — Make your own lists of blocked words (feature)
+
+> For staff · bot, website · automod, cleanup
+
+Next to Blocked words you can now make lists of your own, such as "Swearing" or "Spoilers". Each list has its own channels and does
+its own thing: remove, remove and warn, or only tell staff. A new list is off and never warns until you say so. Put in one letter and
+every message with that letter goes, only in the channels you pick. You find them on the filters page and in `!automod`.
+
 ## 2026-12-28 — Uwulock is now called speechlock (improvement)
 
 > For everyone · bot, website · uwulock

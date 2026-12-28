@@ -187,7 +187,7 @@ def default_model_for(provider: str, task: AITask) -> str:
     # A missing or malformed approval never migrates a default or a safety pin.
     if (
         model == MINI_SUCCESSOR
-        and os.getenv("AI_OPENAI_MINI_SUCCESSOR") != MINI_SUCCESSOR
+        and os.getenv("AI_OPENAI_MINI_SUCCESSOR", "") != MINI_SUCCESSOR
     ):
         return LEGACY_MINI
     return model
@@ -262,9 +262,11 @@ def cross_provider_allowed(guild_id: int | None) -> bool:
 def intelligence_rollout(guild_id: int | None) -> str:
     """Explicit guild IDs only. Shadow wins on overlapping configuration."""
     if guild_id:
-        for mode in ("shadow", "active"):
-            ids = os.getenv(f"AI_INTELLIGENCE_{mode.upper()}_GUILDS", "").split(",")
-            if str(guild_id) in map(str.strip, ids):
+        for mode, ids in (
+            ("shadow", os.getenv("AI_INTELLIGENCE_SHADOW_GUILDS", "")),
+            ("active", os.getenv("AI_INTELLIGENCE_ACTIVE_GUILDS", "")),
+        ):
+            if str(guild_id) in map(str.strip, ids.split(",")):
                 return mode
     return "off"
 
@@ -419,9 +421,13 @@ def select_level(
     levels = tuple(_DEFAULT_PROFILE)
     if levels.index(chosen) > levels.index(ceiling):
         chosen, reason = ceiling, "capped"
-    profile = os.getenv(
-        f"AI_INTELLIGENCE_{chosen.upper()}_PROFILE", _DEFAULT_PROFILE[chosen]
-    )
+    profile = {
+        "low": os.getenv("AI_INTELLIGENCE_LOW_PROFILE", _DEFAULT_PROFILE["low"]),
+        "medium": os.getenv(
+            "AI_INTELLIGENCE_MEDIUM_PROFILE", _DEFAULT_PROFILE["medium"]
+        ),
+        "high": os.getenv("AI_INTELLIGENCE_HIGH_PROFILE", _DEFAULT_PROFILE["high"]),
+    }[chosen]
     # An operator typo must never promote a Low-only guild to a reasoning model.
     allowed = {"sol", "terra"} if chosen == "high" else {_DEFAULT_PROFILE[chosen]}
     if profile not in allowed:

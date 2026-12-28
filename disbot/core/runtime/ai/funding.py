@@ -16,17 +16,22 @@ from core.runtime.ai.pricing import VERSION, Units, quote, text_ceiling
 from core.runtime.ai.routing import ModelPolicyError
 from utils.db import ai_funding as ledger
 
-_PERIODS = {
-    "openai": "AI_OPENAI_FUNDING_PERIOD",
-    "anthropic": "AI_ANTHROPIC_FUNDING_PERIOD",
-}
 _SOURCES = {"openai": "openai_promo", "anthropic": "anthropic"}
 logger = logging.getLogger("bot.runtime.ai.funding")
 
 
+def _periods() -> dict[str, str | None]:
+    # Explicit optional reads keep the operator inventory accurate. A blank
+    # value differs from an absent key and still arms the funding gate.
+    return {
+        "openai": os.getenv("AI_OPENAI_FUNDING_PERIOD", None),
+        "anthropic": os.getenv("AI_ANTHROPIC_FUNDING_PERIOD", None),
+    }
+
+
 def enabled() -> bool:
     """Even a blank or partial configuration gates BOTH providers."""
-    return any(key in os.environ for key in _PERIODS.values())
+    return any(value is not None for value in _periods().values())
 
 
 def _check_writes(details: object, default: str, total: int) -> None:
@@ -130,7 +135,7 @@ class TextBilling:
         if request.images:
             raise ModelPolicyError("media_price_unverified")
         try:
-            self.period = UUID(os.environ[_PERIODS[provider]])
+            self.period = UUID(_periods()[provider] or "")
         except (KeyError, ValueError):
             raise ModelPolicyError("funding_unconfigured") from None
         context = request.context

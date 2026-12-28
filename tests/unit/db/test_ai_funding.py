@@ -14,7 +14,7 @@ from utils import db as database
 
 from core.runtime.ai.pricing import VERSION, Units, quote
 from utils.db import ai_funding as ledger
-from utils.db import pool
+from utils.db import migrations, pool
 
 
 def test_reserve_and_prices():
@@ -41,8 +41,12 @@ async def postgres():
 @pytest.mark.skipif(not os.getenv("REQUIRE_POSTGRES"), reason="isolated CI only")
 async def test_last_slot_and_reconciliation(postgres):
     db = postgres
+    # Verify the real loader before manually replaying the idempotent SQL.
+    assert {141, 142} <= await migrations.applied_migration_versions()
+    for table in ("word_lists", "ai_funding", "ai_attempts"):
+        assert await db.fetchval("SELECT to_regclass($1)::text IS NOT NULL", table)
     migration = (
-        Path(__file__).resolve().parents[3] / "disbot/migrations/141_ai_funding.sql"
+        Path(__file__).resolve().parents[3] / "disbot/migrations/142_ai_funding.sql"
     )
     await db.execute(migration.read_text(encoding="utf-8"))
     await db.execute(migration.read_text(encoding="utf-8"))

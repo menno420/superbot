@@ -1470,6 +1470,50 @@ async def test_the_word_list_from_the_website(monkeypatch, status, body, called)
     assert calls == ([called] if called else [])
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("status", "body", "called"),
+    [
+        (200, {"values": {"name": "A"}, "add": "one\ntwo"}, ("create", {"name": "A", "words": ["one", "two"]})),
+        (200, {"list": "5", "add": "x, y"}, ("change", {"add": ["x", " y"], "remove": []})),
+        (200, {"list": "5", "delete": True}, ("delete", {})),
+        (400, {"list": "5; drop", "delete": True}, None),
+        (400, {"list": "5", "values": "no"}, None),
+        (403, {"administrator": False, "list": "5", "delete": True}, None),
+    ],
+)
+async def test_a_list_of_words_from_the_website(monkeypatch, status, body, called):
+    from services import word_lists
+
+    calls = []
+    for name in ("create", "change", "delete"):
+
+        async def save(_guild, given, *_values, name=name, **more):
+            more.pop("actor_id")
+            calls.append((name, given if name == "create" else more))
+            return 5
+
+        monkeypatch.setattr(word_lists, name, save)
+    resp, _, _ = await _choose(
+        monkeypatch, handler=control_api._filters_list_handler, **body
+    )
+    assert resp.status == status
+    assert calls == ([called] if called else [])
+
+
+@pytest.mark.asyncio
+async def test_a_refused_list_says_why(monkeypatch):
+    from services import word_lists
+
+    monkeypatch.setattr(
+        word_lists, "create", AsyncMock(side_effect=word_lists.WordListError("give the list a name"))
+    )
+    resp, _, _ = await _choose(
+        monkeypatch, handler=control_api._filters_list_handler, values={}
+    )
+    assert resp.status == 400 and json.loads(resp.text)["error"] == "give the list a name"
+
+
 # ---------------------------------------------------------------------------
 # The bot's owner in a server that others run (Q-0212, Q-0227)
 # ---------------------------------------------------------------------------

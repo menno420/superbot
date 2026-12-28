@@ -4,7 +4,7 @@
 
 ## Enablement order
 
-1. Review the [retirement guide](ai-mini-retirement.md) and migration 141.
+1. Review the [retirement guide](ai-mini-retirement.md) and migration 142.
    Before enabling funding, verify live provider identifiers, project access,
    pricing, account balance, expiry, other commitments and coverage of all
    tasks in an isolated worker. The period is the spending authority.
@@ -50,7 +50,7 @@
 
 ## Limits and failure handling
 
-Migration 141 adds funding periods and private attempts. Amounts and caps
+Migration 142 adds funding periods and private attempts. Amounts and caps
 are integer micro-USD. Bind each grant to one opaque scope, source, UTC
 interval, price revision, freshness deadline, external commitments and explicit
 per-event, actor and guild limits. Do not split one grant across aliases.
@@ -119,5 +119,5 @@ test deployment with isolated ingress, no production bot token and no
 production jobs for early tests. Do not start a second gateway session
 with the same Discord token. For rollback, suspend experimental traffic,
 remove the guild from active routing and keep outstanding holds intact.
-Retain migration 141 and the retirement guard. After sunset never roll
+Retain migration 142 and the retirement guard. After sunset never roll
 back to a release that can dispatch the retired identifiers.

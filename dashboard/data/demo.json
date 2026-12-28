@@ -79,7 +79,8 @@
    },
    {
     "filters": {
-     "caps": false
+     "caps": false,
+     "list:1": true
     },
     "id": "103",
     "scope": "channel",
@@ -97,6 +98,7 @@
     "emoji": "🔗",
     "feature": "automod",
     "key": "invites",
+    "letters": false,
     "name": "Invite links",
     "numbers": {},
     "on": true,
@@ -107,7 +109,8 @@
     "setting": "invites_enabled",
     "text": "",
     "text_setting": "invites_text",
-    "within": null
+    "within": null,
+    "words": null
    },
    {
     "about": "An invite link to this server itself.",
@@ -116,6 +119,7 @@
     "emoji": "🏠",
     "feature": "automod",
     "key": "own_invites",
+    "letters": false,
     "name": "Links to this server",
     "numbers": {},
     "on": true,
@@ -124,7 +128,8 @@
     "setting": "own_invites_enabled",
     "text": "",
     "text_setting": null,
-    "within": "invites"
+    "within": "invites",
+    "words": null
    },
    {
     "about": "{spam_count} or more messages in {spam_window_seconds} seconds.",
@@ -133,6 +138,7 @@
     "emoji": "💬",
     "feature": "automod",
     "key": "spam",
+    "letters": false,
     "name": "Spam",
     "numbers": {
      "spam_count": 5,
@@ -148,7 +154,8 @@
     "setting": "spam_enabled",
     "text": "",
     "text_setting": "spam_text",
-    "within": null
+    "within": null,
+    "words": null
    },
    {
     "about": "The same message {duplicate_count} times in {spam_window_seconds} seconds.",
@@ -157,6 +164,7 @@
     "emoji": "🔁",
     "feature": "automod",
     "key": "duplicate",
+    "letters": false,
     "name": "Repeated messages",
     "numbers": {
      "duplicate_count": 3
@@ -169,7 +177,8 @@
     "setting": "duplicate_enabled",
     "text": "",
     "text_setting": "duplicate_text",
-    "within": null
+    "within": null,
+    "words": null
    },
    {
     "about": "{cross_channel_spam_count} or more messages in different channels in {spam_window_seconds} seconds.",
@@ -178,6 +187,7 @@
     "emoji": "🌐",
     "feature": "automod",
     "key": "cross_channel",
+    "letters": false,
     "name": "Spam across channels",
     "numbers": {
      "cross_channel_spam_count": 4
@@ -190,7 +200,8 @@
     "setting": "cross_channel_spam_enabled",
     "text": "",
     "text_setting": "cross_channel_spam_text",
-    "within": null
+    "within": null,
+    "words": null
    },
    {
     "about": "{mentions_count} or more mentions in one message.",
@@ -199,6 +210,7 @@
     "emoji": "📣",
     "feature": "automod",
     "key": "mentions",
+    "letters": false,
     "name": "Mass pings",
     "numbers": {
      "mentions_count": 4
@@ -212,7 +224,8 @@
     "setting": "mentions_enabled",
     "text": "",
     "text_setting": "mentions_text",
-    "within": null
+    "within": null,
+    "words": null
    },
    {
     "about": "{caps_percent}% or more of a message in CAPITALS. Messages with fewer than 10 letters never count.",
@@ -221,6 +234,7 @@
     "emoji": "🔠",
     "feature": "automod",
     "key": "caps",
+    "letters": false,
     "name": "Caps",
     "numbers": {
      "caps_percent": 70
@@ -234,7 +248,8 @@
     "setting": "caps_enabled",
     "text": "",
     "text_setting": "caps_text",
-    "within": null
+    "within": null,
+    "words": null
    },
    {
     "about": "Messages with a word from your list.",
@@ -243,6 +258,7 @@
     "emoji": "🚫",
     "feature": "cleanup",
     "key": "words",
+    "letters": false,
     "name": "Blocked words",
     "numbers": {},
     "on": true,
@@ -253,7 +269,8 @@
     "setting": "words_enabled",
     "text": "",
     "text_setting": "words_text",
-    "within": null
+    "within": null,
+    "words": null
    },
    {
     "about": "Pictures are sent to OpenAI to be checked.",
@@ -262,6 +279,7 @@
     "emoji": "🖼️",
     "feature": "image_moderation",
     "key": "pictures",
+    "letters": false,
     "name": "Pictures",
     "numbers": {},
     "on": false,
@@ -270,7 +288,33 @@
     "setting": "enabled",
     "text": "",
     "text_setting": "member_text",
-    "within": null
+    "within": null,
+    "words": null
+   },
+   {
+    "about": "Messages with one of its 3 words.",
+    "action": "remove",
+    "action_setting": "list:1_action",
+    "emoji": "📃",
+    "feature": "word_list",
+    "key": "list:1",
+    "letters": false,
+    "name": "Spoilers",
+    "numbers": {},
+    "on": false,
+    "our_text": "your message was removed: it has a word that is blocked here.",
+    "place_settings": [
+     "list:1_action"
+    ],
+    "setting": "list:1_enabled",
+    "text": "",
+    "text_setting": "list:1_text",
+    "within": null,
+    "words": [
+     "ending",
+     "plot twist",
+     "spoiler*"
+    ]
    }
   ],
   "main": true,
