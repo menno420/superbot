@@ -1,1 +1,0 @@
-- `codex/ai-capacity-28` · **AI** — Held successor #2760, privacy guard, synthetic Lab, search and funding, no migration changes · `disbot/core/runtime/ai/funding.py` `disbot/services/ai_intelligence.py` `tests/evals` · 2026-12-28 · held for review

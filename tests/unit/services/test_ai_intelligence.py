@@ -69,29 +69,29 @@ def test_registered_ceiling():
 
 async def test_member_guild_isolation_override_and_reset(store):
     panel = AnswerLevel()
-    await panel.write(store.interaction, "high")
-    assert (await panel.read(store.interaction)).picked == "high"
+    await panel.write(store.interaction, "medium")
+    assert (await panel.read(store.interaction)).picked == "medium"
     assert (await levels.resolve_mode(43, 11)).level == "auto"
     assert (await levels.resolve_mode(42, 12)).level == "auto"
     assert (await levels.resolve_mode(42, 11, "low")).level == "low"
-    assert (await levels.resolve_mode(42, 11)).level == "high"
+    assert (await levels.resolve_mode(42, 11)).level == "medium"
     await panel.write(store.interaction, "auto")
     assert not store.state
 
 
 async def test_recheck_server_cap_on_stale_panel_and_override(store):
     panel = AnswerLevel()
-    await panel.write(store.interaction, "high")
+    await panel.write(store.interaction, "medium")
     store.cap.return_value = "low"
     with pytest.raises(ScopeError):
         await panel.write(store.interaction, "medium")
     state = await panel.read(store.interaction)
-    assert state.own == "high"
+    assert state.own == "medium"
     assert state.picked == "auto"
     assert [c.value for c in panel.choices] == ["auto", "low"]
     assert (await levels.resolve_mode(42, 11, "high")).reason == "restricted"
     store.cap.return_value = "high"
-    assert (await panel.read(store.interaction)).picked == "high"
+    assert (await panel.read(store.interaction)).picked == "medium"
 
 
 @pytest.mark.parametrize(
@@ -150,11 +150,16 @@ async def test_unknown_cap_and_failure_never_raise_level(store):
 
 async def test_partial_provider_approval_and_staff_revocation(store, monkeypatch):
     panel = AnswerLevel()
-    await panel.write(store.interaction, "high")
+    # Preserve a previous High selection, but do not expose an unavailable
+    # option even when both the ceiling and cross-provider switch permit it.
+    store.state[(11, 42, "ai.intelligence")] = "high"
+    state = await panel.read(store.interaction)
+    assert state.picked == "auto" and "paused" in str(state.notes)
+    assert [c.value for c in panel.choices] == ["auto", "low", "medium"]
     monkeypatch.delenv("AI_INTELLIGENCE_CROSS_PROVIDER_GUILDS")
     state = await panel.read(store.interaction)
     assert state.picked == "auto" and "paused" in str(state.notes)
-    assert [c.value for c in panel.choices] == ["auto", "medium"]
+    assert [c.value for c in panel.choices] == ["auto", "low", "medium"]
     with pytest.raises(ScopeError):
         await panel.write(store.interaction, "high")
     await panel.write(store.interaction, "medium")

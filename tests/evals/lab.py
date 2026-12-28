@@ -14,7 +14,7 @@ from statistics import pstdev
 from math import sqrt
 
 from core.runtime.ai.funding import model_matches
-from core.runtime.ai.pricing import VERSION as PRICE_VERSION, lab_ceiling, quote
+from core.runtime.ai.pricing import VERSION as PRICE_VERSION, Units, lab_ceiling, quote
 from core.runtime.ai.routing import LEGACY_MINI, retired
 from tests.evals.cases import GOLDEN_SET_VERSION
 from tests.evals.paired import (Arm, Gate, Reading, blind, paired_summary, preflight, schedule,
@@ -41,6 +41,7 @@ ARMS = {
     "astra": candidate("openai","gpt-6.3-astra","low"),
 }
 GROUPS = {"haiku":"control,fast", "thinking":"control,fast,low,medium",
+          "routing":"control,fast,low,luna,terra,sol,astra",
           "broad":"control,fast,low,sonnet,luna,terra,sol,sol-medium",
           "advanced":"control,sonnet,sol-medium,astra"}
 
@@ -76,6 +77,22 @@ def charge(arm, endpoint, args, usage):
     if units.output > arm.output:
         raise ValueError("unexpected output overrun")
     return quote(arm.provider,arm.model,units)
+
+
+def screen_estimate(arms, hops):
+    """Illustrative spend, never an admission bound or account credit."""
+    by_provider = {}
+    for arm in arms:
+        rate = quote(arm.provider, arm.model, Units(4096, 0, 0, arm.output))
+        if rate is None:
+            raise ValueError("unpriced screening model")
+        by_provider[arm.provider] = by_provider.get(arm.provider, 0) + rate * hops
+    return {
+        "fresh_per_hop": 4096,
+        "output_per_hop": arms[0].output,
+        "provider_micro": by_provider,
+        "total_micro": sum(by_provider.values()),
+    }
 
 
 def write(path, data, *, markdown=False):
@@ -350,7 +367,12 @@ def main(argv):
         or args.timeout != cases[0].timeout
     ):
         raise ValueError("use mini,luna with the production classifier cap and timeout")
-    if ARMS["astra"].model in {a.model for a in arms}:
+    screen = args.profile == "routing-screen"
+    if args.matrix == "routing" and not screen:
+        raise ValueError("use routing-screen for the seven-arm routing comparison")
+    if screen and args.repeat < 2:
+        raise ValueError("routing-screen requires at least two repeats")
+    if not screen and ARMS["astra"].model in {a.model for a in arms}:
         cases = tuple(c for c in cases if c.category in {"creative","btd6","reasoning","setup"})
     if not cases:
         raise ValueError("no eligible scenarios for this matrix")
@@ -365,8 +387,13 @@ def main(argv):
             "arms":[asdict(a) for a in arms],"control":arms[0].label,"repeat":args.repeat,
             "expected":len(cases)*args.repeat*len(arms),"requests":count,"maximum_micro":maximum,
             "provider_micro":provider}
+    if screen:
+        plan["illustrative_only"] = screen_estimate(arms, hops)
+        plan["provider_requests"] = {
+            p: sum(hops for a in arms if a.provider == p) for p in provider
+        }
     if args.rolling_micro:
-        if (args.profile not in {"grounded","complex","progressive"}
+        if (args.profile not in {"grounded","complex","progressive","routing-screen"}
                 or not max(a.maximum for a in arms) <= args.rolling_micro <= maximum):
             raise ValueError("invalid rolling campaign")
         plan["unsettled_full_run_micro"] = maximum

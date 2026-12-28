@@ -7,13 +7,15 @@ import logging
 import os
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import NAMESPACE_URL, UUID, uuid5
 
 from core.runtime import usage as meter
 from core.runtime.ai.contracts import AIRequest
 from core.runtime.ai.pricing import VERSION, Units, quote, text_ceiling
-from core.runtime.ai.routing import ModelPolicyError
+from core.runtime.ai.routing import ModelPolicyError, retired
 from utils.db import ai_funding as ledger
 
 _SOURCES = {"openai": "openai_promo", "anthropic": "anthropic"}
@@ -32,6 +34,99 @@ def _periods() -> dict[str, str | None]:
 def enabled() -> bool:
     """Even a blank or partial configuration gates BOTH providers."""
     return any(value is not None for value in _periods().values())
+
+
+def incentive_selected() -> bool:
+    """Distinguish a daily token pool from a promotional credit UUID."""
+    value = _periods()["openai"] or ""
+    return value.strip().lower().startswith("incentive:")
+
+
+# Reviewed subset of the two published pools, 28 December 2026.
+# https://help.openai.com/en/articles/10306912
+# Never inherit eligibility from a model family, price, or previous free receipt.
+_INCENTIVE_POOLS = {
+    "gpt-6-luna": "primary",
+    "gpt-4o-mini-2024-07-18": "secondary",
+}
+_DAILY_LIMITS = {
+    "build": {"primary": 250_000, "secondary": 2_500_000},
+    "launch": {"primary": 1_000_000, "secondary": 10_000_000},
+    "grow": {"primary": 1_000_000, "secondary": 10_000_000},
+}
+
+
+@dataclass(frozen=True)
+class IncentiveSnapshot:
+    """Offline organization-wide evidence. Never a dispatch permit.
+
+    All values are tokens, never dollars. Consumed includes all projects and
+    models in this pool. Outstanding holds and unobserved external traffic
+    must be disjoint from it. Unknown exposure must not be estimated as zero.
+    """
+
+    period: str
+    tier: str
+    observed: datetime
+    consumed: int
+    outstanding: int
+    external_hold: int
+
+
+def incentive_denial(
+    period: str,
+    model: str,
+    *,
+    now: datetime,
+    snapshot: IncentiveSnapshot | None = None,
+    input_bound: int | None = None,
+    output_cap: int | None = None,
+) -> str:
+    """Explain a blocked hop. Even a fresh snapshot cannot reserve at OpenAI.
+
+    Count every input token (including cache reads and writes) and the entire
+    generation cap (including reasoning once). Crossing bills the whole request.
+    Only synthetic, text-only estimates belong here, without tools or media.
+    """
+    if now.utcoffset() is None:
+        return "period"
+    utc = now.astimezone(timezone.utc)
+    pool = _INCENTIVE_POOLS.get(model)
+    if pool is None or retired("openai", model, utc.date()):
+        return "model"
+    if period != f"incentive:{pool}:{utc.date().isoformat()}":
+        return "period"
+    if snapshot is None or snapshot.period != period:
+        return "unverified"
+    if (
+        snapshot.observed.utcoffset() is None
+        or snapshot.observed.astimezone(timezone.utc).date() != utc.date()
+        or not timedelta(0) <= utc - snapshot.observed <= timedelta(minutes=5)
+        or (utc + timedelta(minutes=1)).date() != utc.date()
+    ):
+        return "stale"
+    limit = _DAILY_LIMITS.get(snapshot.tier, {}).get(pool)
+    if limit is None or any(
+        type(n) is not int or n < 0
+        for n in (snapshot.consumed, snapshot.outstanding, snapshot.external_hold)
+    ):
+        return "unverified"
+    if (
+        type(input_bound) is not int
+        or input_bound <= 0
+        or type(output_cap) is not int
+        or not 1 <= output_cap <= 4096
+    ):
+        return "bound"
+    # Same 20% reserve as the monetary ledger. Do not mix units in its tables.
+    room = ledger.available(
+        limit, limit - snapshot.consumed, snapshot.external_hold, snapshot.outstanding
+    )
+    if input_bound + output_cap > room:
+        return "exhausted"
+    # No atomic provider-side reservation, shared-project isolation or free-only
+    # contract. A local estimate must never authorize the crossing request.
+    return "no_guarantee"
 
 
 def _check_writes(details: object, default: str, total: int) -> None:
@@ -130,6 +225,19 @@ class TextBilling:
         self.provider = provider
         self.feature = "text." + request.context.task.value
         self.period: UUID | None = None
+        self._incentive = provider == "openai" and incentive_selected()
+        if self._incentive:
+            # Never bind an incentive selector to a monetary ledger entry.
+            self._private = any(
+                item is not None
+                for item in (
+                    request.context.guild_id,
+                    request.context.actor_id,
+                    request.context.channel_id,
+                )
+            )
+            self._unsupported = bool(request.images or request.tools)
+            return
         if not self.active:
             return
         if request.images:
@@ -199,6 +307,23 @@ class TextBilling:
         args: dict[str, Any],
     ) -> AsyncIterator[tuple[Any, meter.Observation]]:
         """Only actual SDK calls count as provider attempts. Settle before parsing."""
+        # Recheck on continuations, including a change from monetary to token
+        # funding after the first hop. A previous token-only route stays closed.
+        if self.provider == "openai" and (self._incentive or incentive_selected()):
+            reason = "changed"
+            if self._incentive:
+                if self._private:
+                    reason = "private"
+                elif self._unsupported or args.get("tools") or hop:
+                    reason = "unsupported"
+                else:
+                    reason = incentive_denial(
+                        _periods()["openai"] or "",
+                        args["model"],
+                        now=datetime.now(timezone.utc),
+                    )
+            meter.record("budget", f"ai.text.incentive.{reason}", "denied")
+            raise ModelPolicyError("funding_unavailable")
         pending = None
         if self.active:
             try:
@@ -208,6 +333,16 @@ class TextBilling:
                 logger.warning("ai funding denied provider=%s", self.provider)
                 raise ModelPolicyError("funding_unavailable") from None
         try:
+            # A monetary hold may have yielded to a configuration change while
+            # waiting for the database. Keep a submitted hold for review even
+            # when the last check stops dispatch. Never turn it back into cash.
+            if (
+                pending is not None
+                and self.provider == "openai"
+                and incentive_selected()
+            ):
+                meter.record("budget", "ai.text.incentive.changed", "denied")
+                raise ModelPolicyError("funding_unresolved")
             # Let the meter see original SDK errors, including 429 and timeout,
             # before converting funded failures to a terminal policy denial.
             with meter.observe(

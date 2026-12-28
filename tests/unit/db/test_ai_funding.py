@@ -249,7 +249,10 @@ async def test_rollover_waits_for_interrupted_submission_and_late_receipt(postgr
 
 
 @pytest.mark.skipif(not os.getenv("REQUIRE_POSTGRES"), reason="isolated CI only")
-async def test_member_event_crosses_real_gateway_and_ledger_once(postgres, monkeypatch):
+@pytest.mark.parametrize("pinned_luna", [False, True])
+async def test_member_event_crosses_real_gateway_and_ledger_once(
+    postgres, monkeypatch, pinned_luna
+):
     """Two deliveries race the same event. Only one can reach the fake SDK."""
     from types import SimpleNamespace as Obj
     from unittest.mock import AsyncMock, MagicMock
@@ -263,25 +266,33 @@ async def test_member_event_crosses_real_gateway_and_ledger_once(postgres, monke
         AITask,
     )
     from core.runtime.ai.providers import OpenAIProvider
+    from core.runtime.ai.providers.anthropic_provider import AnthropicProvider
     from services import ai_intelligence
 
     period = uuid4()
     await _grant(postgres, period, uuid4())
+    # Leave room above the $15 Anthropic floor for one full-window hold.
     await postgres.execute(
-        """UPDATE ai_funding SET amount=10000000, remaining=10000000,
-           request_cap=500000, actor_cap=1000000, guild_cap=2000000 WHERE period_id=$1""",
+        """UPDATE ai_funding SET amount=20000000, remaining=20000000,
+           source=$2, request_cap=800000, actor_cap=1000000, guild_cap=2000000 WHERE period_id=$1""",
         period,
+        "openai_promo" if pinned_luna else "anthropic",
     )
     for name, value in {
         "AI_ENABLED": "true",
         "AI_DEFAULT_PROVIDER": "anthropic",
         "AI_INTELLIGENCE_ACTIVE_GUILDS": "42",
         "AI_INTELLIGENCE_CROSS_PROVIDER_GUILDS": "42",
-        "AI_OPENAI_FUNDING_PERIOD": str(period),
+        (
+            "AI_OPENAI_FUNDING_PERIOD" if pinned_luna else "AI_ANTHROPIC_FUNDING_PERIOD"
+        ): str(period),
         "AI_FALLBACK_PROVIDER": "anthropic",
     }.items():
         monkeypatch.setenv(name, value)
-    monkeypatch.delenv("AI_ROUTING_GENERAL_NL_ANSWER", raising=False)
+    if pinned_luna:
+        monkeypatch.setenv("AI_ROUTING_GENERAL_NL_ANSWER", "openai:gpt-6-luna")
+    else:
+        monkeypatch.delenv("AI_ROUTING_GENERAL_NL_ANSWER", raising=False)
     monkeypatch.setattr(
         gateway.ai_db, "get_guild_policy", AsyncMock(return_value={"enabled": True})
     )
@@ -312,10 +323,30 @@ async def test_member_event_crosses_real_gateway_and_ledger_once(postgres, monke
             ],
         )
     )
-    other = Obj(name="anthropic", execute=AsyncMock())
-    bot = gateway.AIGateway(
-        providers={"anthropic": other, "openai": OpenAIProvider(client=sdk)}
-    )
+    if pinned_luna:
+        other = Obj(name="anthropic", execute=AsyncMock())
+        bot = gateway.AIGateway(
+            providers={"anthropic": other, "openai": OpenAIProvider(client=sdk)}
+        )
+    else:
+        other = Obj(name="openai", execute=AsyncMock())
+        units = dict(
+            input_tokens=10,
+            output_tokens=2,
+            cache_creation_input_tokens=0,
+            cache_read_input_tokens=0,
+        )
+        create = sdk.messages.create = AsyncMock(
+            return_value=Obj(
+                model="claude-haiku-5-5",
+                stop_reason="end_turn",
+                content=[Obj(type="text", text="ok")],
+                usage=Obj(**units, model_dump=lambda: units),
+            )
+        )
+        bot = gateway.AIGateway(
+            providers={"anthropic": AnthropicProvider(client=sdk), "openai": other}
+        )
     event = AIRequest(
         AIRequestContext(
             AITask.GENERAL_NL_ANSWER, AIScope.USER, 42, 7, correlation_id=uuid4().hex
@@ -330,7 +361,11 @@ async def test_member_event_crosses_real_gateway_and_ledger_once(postgres, monke
     assert sum(a.fallback_reason == "funding_unavailable" for a in answers) == 1
     create.assert_awaited_once()
     other.execute.assert_not_awaited()
-    assert create.await_args.kwargs["service_tier"] == "default"
+    assert create.await_args.kwargs["service_tier"] == (
+        "default" if pinned_luna else "standard_only"
+    )
+    if not pinned_luna:
+        assert create.await_args.kwargs["thinking"] == {"type": "disabled"}
     rows = await postgres.fetch(
         "SELECT state,actual FROM ai_attempts WHERE period_id=$1", period
     )

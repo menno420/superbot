@@ -450,3 +450,24 @@ async def test_tool_error_diagnostics_never_include_arguments(caplog):
     assert "tool_failed" in result
     assert "ValueError" in caplog.text
     assert "sensitive-sentinel" not in result + caplog.text
+
+
+async def test_member_history_never_falls_back_to_another_vendor(monkeypatch):
+    from dataclasses import replace
+    from unittest.mock import AsyncMock
+    from utils.db import ai as ai_db
+
+    monkeypatch.setattr(
+        ai_db, "get_guild_policy", AsyncMock(return_value={"enabled": True})
+    )
+    monkeypatch.setenv("AI_FALLBACK_PROVIDER", "backup")
+    primary = _FakeProvider(exc=ProviderUnavailableError("primary unavailable"))
+    primary.name = "deterministic"
+    backup = _FakeProvider(text="unexpected")
+    bot = AIGateway(providers={"deterministic": primary, "backup": backup})
+    req = _make_request(mode=AIResponseMode.TEXT, payload={"text": "synthetic history"})
+    for guild in (None, 42):
+        scoped = replace(req, context=replace(req.context, guild_id=guild, actor_id=7))
+        response = await bot.execute(scoped)
+        assert response.degraded and response.fallback_reason == "provider_unavailable"
+    assert backup.received_request is None

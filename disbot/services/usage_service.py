@@ -10,10 +10,33 @@ from typing import Any
 
 import config
 from core.runtime.ai import image_budget
-from core.runtime.ai.pricing import RATES as _RATES
+from core.runtime.ai.pricing import rates_for
 from services import ai_gateway
 from services.usage_writer import midnight, writer
 from utils.db import usage as db
+
+
+def _text_estimate(row: dict[str, Any]) -> int | None:
+    """Nano-USD for complete calls sharing one rate, never a provider debit."""
+    key = row["provider"], row["model"]
+    single = row["input_total"] if row["n"] == 1 else None
+    low, high = row.get("min_input", single), row.get("max_input", single)
+    if low is None or high is None or low <= 0 or high < low:
+        return None
+    rates = rates_for(key, high)
+    if not rates or rates_for(key, low) != rates:
+        return None
+    # A missing write count is normal only for models without a write charge.
+    counts = (row["fresh"], row["cached"], row["written"], row["output"])
+    if rates[2] == 0:
+        if row["written"]:
+            return None
+        counts = (row["fresh"], row["cached"], 0, row["output"])
+    if any(value is None or value < 0 for value in counts):
+        return None
+    if sum(counts[:3]) != row["input_total"]:
+        return None
+    return sum(int(n) * rate for n, rate in zip(counts, rates, strict=True))
 
 
 @dataclass(frozen=True)
@@ -38,6 +61,7 @@ class Report:
     outcomes: Counter[str] = field(default_factory=Counter)
     attempts: Counter[str] = field(default_factory=Counter)
     breakdowns: dict[str, Counter[str]] = field(default_factory=dict)
+    text_budget: Counter[str] = field(default_factory=Counter)
     tasks: Counter[str] = field(default_factory=Counter)
     games: Counter[str] = field(default_factory=Counter)
     economy: Counter[str] = field(default_factory=Counter)
@@ -110,16 +134,14 @@ class Report:
                 self.slowest_ms = max(self.slowest_ms or 0, int(row["slowest_ms"]))
             if name.startswith("text."):
                 self.text_calls += n
-                rates = _RATES.get((row["provider"], row["model"]))
-                if rates and not row["incomplete"] and row["fresh"] is not None:
-                    self.estimated_nano_usd += sum(
-                        int(row[key] or 0) * rate
-                        for key, rate in zip(
-                            ("fresh", "cached", "written", "output"), rates, strict=True
-                        )
-                    )
+                incomplete = (
+                    n if row.get("prompt_band") == -1 else int(row.get("incomplete", 0))
+                )
+                self.incomplete += incomplete
+                estimate = None if incomplete else _text_estimate(row)
+                if estimate is not None:
+                    self.estimated_nano_usd += estimate
                     self.priced_calls += n
-                self.incomplete += int(row["incomplete"])
                 for key in ("fresh", "cached", "written", "output", "input_total"):
                     if row[key] is not None:
                         self.tokens[key] = self.tokens.get(key, 0) + int(row[key])
@@ -131,6 +153,8 @@ class Report:
             self.economy[name.removeprefix("economy.")] += n
         elif kind == "task":
             self.tasks[f"{name} · {outcome}"] += n
+        elif kind == "budget" and name.startswith("ai.text."):
+            self.text_budget[f"{name} · {outcome}"] += n
         elif kind in {"budget", "delivery"}:
             self.images[f"{kind} · {name} · {outcome}"] += n
         elif kind == "stage":

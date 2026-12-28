@@ -36,6 +36,7 @@ from services import (
     ai_config_projection_service,
     ai_decision_audit_service,
     ai_permission_service,
+    ai_research,
     ai_setting_proposals,
     ai_tool_catalogue,
 )
@@ -2664,6 +2665,27 @@ class ToolRegistry:
 
     specs: tuple[AIToolSpec, ...]
     handlers: Mapping[str, ToolHandler]
+
+
+def research_only(turn: ai_research.ResearchTurn) -> ToolRegistry:
+    """Bind an isolated lookup with no NL history, member tools or actions.
+
+    Deliberately unavailable to build_registry and its policy previews. No
+    production caller until a separate context and adapter have been reviewed.
+    """
+    if not turn.available():
+        return ToolRegistry((), {})
+    spec = AIToolSpec(
+        name="public_references",
+        description=(
+            "Return dated publisher links for the selected public topic only. "
+            "Cite only returned links and dates. Never infer page content or "
+            "claim that a result is current when verification is unavailable."
+        ),
+        parameters=_NO_ARGS_SCHEMA,
+        min_scope=AIScope.USER,
+    )
+    return ToolRegistry((spec,), {spec.name: turn.lookup})
 
 
 # Tools whose results are BTD6 *facts* and may therefore ground a BTD6 answer.

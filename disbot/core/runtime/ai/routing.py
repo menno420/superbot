@@ -150,14 +150,15 @@ _ANTHROPIC_DEFAULT_MODELS: dict[AITask, str] = {
     AITask.MODERATION_ASSIST: "claude-sonnet-4-6",
     AITask.BTD6_STRATEGY_REVIEW: "claude-sonnet-4-6",
     # Live chat (user is waiting) → fast Haiku.
-    AITask.BTD6_ANSWER: "claude-haiku-4-5",
-    AITask.GENERAL_NL_ANSWER: "claude-haiku-4-5",
+    AITask.BTD6_ANSWER: "claude-haiku-5-5",
+    AITask.PROJMOON_ANSWER: "claude-haiku-5-5",
+    AITask.GENERAL_NL_ANSWER: "claude-haiku-5-5",
     # Lighter explain / answer tasks → Haiku.
     AITask.SETUP_EXPLAIN: "claude-haiku-4-5",
     AITask.SETTINGS_EXPLAIN: "claude-haiku-4-5",
     AITask.PLATFORM_EXPLAIN_STATUS: "claude-haiku-4-5",
     AITask.PLATFORM_EXPLAIN_CONSISTENCY: "claude-haiku-4-5",
-    AITask.HELP_ANSWER: "claude-haiku-4-5",
+    AITask.HELP_ANSWER: "claude-haiku-5-5",
     AITask.VIDEO_DESCRIBE: "claude-haiku-4-5",
     AITask.VIDEO_COMPARE: "claude-haiku-4-5",
     AITask.VIDEO_QA: "claude-haiku-4-5",
@@ -236,7 +237,7 @@ _PROFILES = {
     "sol": ("openai", "gpt-6.2-sol"),
     "terra": ("openai", "gpt-6.1-terra"),
 }
-_DEFAULT_PROFILE = {"low": "luna", "medium": "haiku", "high": "sol"}
+_DEFAULT_PROFILE = {"low": "haiku", "medium": "haiku", "high": "sol"}
 _MEMBER_TASKS = {AITask.GENERAL_NL_ANSWER, AITask.BTD6_ANSWER, AITask.PROJMOON_ANSWER}
 _BALANCED = {
     "conversation",
@@ -286,6 +287,9 @@ def classify_workload(text: str, task: AITask) -> str:
                 "constraints",
                 "step by step",
                 "stap voor stap",
+                "compare sources",
+                "compare these sources",
+                "vergelijk bronnen",
                 "conflicting requirements",
                 "conflicting permissions",
                 "conflicterende rechten",
@@ -404,6 +408,7 @@ def select_level(
     *,
     pinned: bool,
     allow_cross_provider: bool = False,
+    shadow: bool = False,
 ) -> RouteDecision:
     """Pure except for operator profile and task configuration. No tool or context changes."""
     if task not in _MEMBER_TASKS or workload not in _BALANCED | {"fact", "reasoning"}:
@@ -435,6 +440,11 @@ def select_level(
     provider, model = _PROFILES[profile]
     if provider != target.provider and not allow_cross_provider:
         return RouteDecision(target, "default", "provider_restricted")
+    # No Discord payload is eligible for a GPT upgrade until a non-sharing
+    # project is bound to the worker and separate funding is verified.
+    # A shadow candidate is observational only. The caller never dispatches it.
+    if provider == "openai" and not shadow:
+        return RouteDecision(target, "default", "project_unverified")
     return RouteDecision(
         RoutingTarget(provider, model, target.timeout_seconds), chosen, reason
     )

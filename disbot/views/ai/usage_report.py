@@ -277,6 +277,8 @@ def build_usage_embed(r: Report, detail: str = "Overview") -> discord.Embed:
         )
 
     if r.meter_available and (overview or detail == "Providers"):
+        if r.text_budget and not overview:
+            add("Text funding decisions", _ranked(r.text_budget, 12))
         total = r.providers.total()
         if total:
             header = f"🌐 {total:,} {'call' if total == 1 else 'calls'}"

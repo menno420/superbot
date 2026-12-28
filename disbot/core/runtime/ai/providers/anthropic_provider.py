@@ -160,6 +160,11 @@ class AnthropicProvider:
                 async with billing.observed_submission(
                     hop, client.messages.create, kwargs
                 ) as (response, hop_usage):
+                    if (
+                        model == "claude-haiku-5-5"
+                        and getattr(response, "model", None) != model
+                    ):
+                        raise ModelPolicyError("unexpected model identity")
                     usage = getattr(response, "usage", None)
                     record_tokens(
                         request,
@@ -175,7 +180,11 @@ class AnthropicProvider:
             blocks = _blocks_of(response)
             tool_uses = _tool_uses(blocks)
             expected = "tool_use" if tool_uses else "end_turn"
-            if getattr(response, "stop_reason", expected) != expected or any(
+            if getattr(
+                response,
+                "stop_reason",
+                None if model == "claude-haiku-5-5" else expected,
+            ) != expected or any(
                 getattr(block, "type", None)
                 not in {"text", "tool_use", "thinking", "redacted_thinking"}
                 or (

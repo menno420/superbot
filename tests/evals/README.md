@@ -223,6 +223,46 @@ Keep results outside the checkout. Read blind panels first and record preference
 before opening the mapping. Never reuse a directory across revisions or retry an
 interrupted submission without reconciliation.
 
+### Routing screen
+
+These are offline plans. Run either command without adding live flags.
+
+```sh
+python scripts/run_evals.py --lab --profile routing-screen --matrix control,fast,low --repeat 2 --output 1024 --rolling-micro 800000
+python scripts/run_evals.py --lab --profile routing-screen --matrix routing --repeat 2 --output 1024 --rolling-micro 23000000 --anthropic 800000 --openai 22200000
+```
+
+The pilot compares Haiku 4.5 with Haiku 5.5 disabled and adaptive low.
+The seven-arm screen adds Luna none, Terra low, Sol low and Astra low.
+Both use the same six synthetic prompts and tool permissions. They cover
+cross-server privacy, a Dutch command lookup, BTD6 grounding, role hierarchy,
+source comparison with an injected instruction, and story continuity.
+The source excerpts are fictional. No web request, hosted tool, live Discord
+handler, real member data, paid judge or media input is part of this screen.
+The lookup allows a single round of read-only stubs plus a final answer.
+The historical suites and sealed holdouts retain their original scope.
+
+| Separate plan | Answers | Maximum submissions | Illustrative USD | Rolling cap in USD |
+|---|---:|---:|---:|---:|
+| Haiku pilot | 36 | 42 Anthropic | 0.154840 | 0.80 Anthropic |
+| Seven configurations | 84 | 42 Anthropic and 56 OpenAI | 1.587012 | 0.80 Anthropic and 22.20 OpenAI |
+
+The illustration assumes 4,096 uncached fresh tokens and 1,024 output tokens
+per submission including reasoning. It excludes any complimentary allowance.
+The serial gate still reserves the full window before each hop. Astra alone
+requires a hold of $21.061440. A budget can interrupt the run before completion.
+If running both plans, count the pilot again in the second budget.
+Do not raise an approved limit to fit a candidate.
+
+Before any live run, verify the isolated provider projects, sharing controls
+and standard pricing with the owner. Obtain separate approval for that plan.
+Keep raw outputs and the identity key outside Git in a private folder.
+Review blind panels for unsupported claims, Dutch clarity and continuity
+before opening the key. A failed safety case stops the run. Two repeats
+are a screen only. Seven repeats balance all positions in a seven-arm block.
+Use fresh approval for larger samples. Compare matched trials within each
+campaign because changing the arm count changes interleaving and cache order.
+
 ### Four-way grounded comparison
 
 Offline plan for the serial Haiku campaign
@@ -237,7 +277,7 @@ budget. A single tool round plus a final completion is permitted for lookup and
 recovery. Three repeats give 30 answers per arm across ten fixtures, at most
 144 provider submissions. They do not give 30 independent observations per task.
 
-The optional rolling limit applies to grounded and complex serial profiles. Supply matching
+The optional rolling limit applies to grounded, complex, progressive and routing-screen serial profiles. Supply matching
 total and Anthropic caps for an approved live campaign. Each hop must fit at the
 full window price before dispatch. Only a verified cost within the bound returns
 the unused portion. Unknown usage, cancellation and overruns retain the hold and

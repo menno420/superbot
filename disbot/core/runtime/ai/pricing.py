@@ -8,6 +8,7 @@ RATES = {
     ("openai", "gpt-4o-mini"): (150, 75, 0, 600),
     ("openai", "gpt-4o-mini-2024-07-18"): (150, 75, 0, 600),
     ("openai", "gpt-5.4-mini"): (750, 75, 0, 4500),
+    ("anthropic", "claude-haiku-4-5-20251001"): (1000, 100, 1250, 5000),
     ("anthropic", "claude-haiku-4-5"): (1000, 100, 1250, 5000),
     ("anthropic", "claude-sonnet-4-6"): (3000, 300, 3750, 15000),
 }
@@ -26,6 +27,7 @@ _SHORT = {
 # including reads, default-lifetime writes and output. See ai-answer-levels.md.
 _WINDOWS = {
     ("anthropic", "claude-haiku-4-5"): 200_000,
+    ("anthropic", "claude-haiku-4-5-20251001"): 200_000,
     **{key: 1_050_000 if key[0] == "openai" else 1_000_000 for key in _SHORT},
 }
 _LONG = {
@@ -45,7 +47,7 @@ _RECEIPT_WINDOWS = {
 }
 
 
-def _rates_for(key: tuple[str, str], inputs: int) -> tuple[int, int, int, int] | None:
+def rates_for(key: tuple[str, str], inputs: int) -> tuple[int, int, int, int] | None:
     if inputs > _RECEIPT_WINDOWS.get(key, 100_000):
         return None
     tier = _LONG.get(key)
@@ -73,7 +75,7 @@ def text_ceiling(provider: str, model: str, output: int) -> int:
     window = _WINDOWS.get(key)
     if window is None:
         raise ValueError("unverified model")
-    rates = _rates_for(key, window)
+    rates = rates_for(key, window)
     if rates is None:
         raise ValueError("unverified tier")
     write, generation = max(rates[:3]), rates[3]
@@ -105,7 +107,7 @@ def quote(
     if units.reasoning > units.output:
         return None
     key = (provider, model)
-    rates = _rates_for(key, sum(counts[:3]))
+    rates = rates_for(key, sum(counts[:3]))
     if not rates or (units.write and not rates[2]):
         return None
     total = sum(n * rate for n, rate in zip(counts, rates, strict=True))

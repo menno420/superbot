@@ -231,3 +231,30 @@ Before closing, compare the remote head with current main and the deployed SHA.
 Record what was tested offline, what a member actually saw, what remains blocked,
 how to reverse the change and who owns the next check. Update the session card
 and telemetry, release only your claims, and avoid declaring acceptance from CI alone.
+
+
+## Subsequent supervised review
+
+The independent [Haiku candidate](https://github.com/menno420/superbot/pull/2768)
+carries the ordinary Anthropic default and tier-aware Usage Meter changes.
+Reconcile its final tree and the visual controls from #2767 before releasing
+the larger integration. Preserve permission rechecks, model identity, terminal
+failure handling, pin safety, tests and telemetry. Never separately merge a
+source draft or release the stacked comparison PR. Keep migration 142 reserved.
+
+The [daily incentive rules](ai-answer-levels.md#daily-incentives-and-discord)
+keep GPT upgrades observational, including when guild consent is present.
+Check the organization sharing scope, project attribution, UTC service-tier
+usage and remaining grants separately. Record sensitive results only privately.
+A token incentive cannot replace a monetary period. Inspect both existing
+classifier routes, default chat, setup, moderation and other services sharing
+the credential before changing the project. Roll back by suspending affected
+requests and retaining unresolved holds. Never silently transfer prompts.
+
+Use the [Lab routing screen](../../tests/evals/README.md) offline first. No
+live comparison approval travels with a branch. Search is an isolated
+research_only registry with a single predefined topic, an injected read-only
+lookup and no live binding. Unknown fees, a sufficient local answer, missing
+permission or a second call block lookup. Verify publication dates and original
+sources before binding a backend. Do not send history, grant admin tools or
+enable paid search as part of this release.

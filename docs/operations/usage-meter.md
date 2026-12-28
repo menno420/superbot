@@ -76,7 +76,10 @@ with incomplete token breakdowns are excluded. Standard prices checked
 The estimate excludes images, non-text tasks, special rates, discounts and
 taxes. The candidate shares historical rates from `core/runtime/ai/pricing.py` with
 `services/usage_service.py`. Never apply short-context rates to grouped rows that
-could span tiers. An unknown estimate stays unknown. See the [funded text
+could span tiers. Group complete receipts before summing, split at 100k
+for Haiku 5.5 and 272k for GPT-6, and keep incomplete receipts separate.
+Text funding decisions appear separately from media and provider calls.
+Neither an estimate nor a denial establishes an account balance. An unknown estimate stays unknown. See the [funded text
 boundary](ai-answer-levels.md#limits-and-failure-handling) for the separate
 accounting authority. Archived Discord reports retain the estimate shown when sent.
 

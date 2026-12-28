@@ -50,6 +50,7 @@ def test_workload(text, expected):
             "high",
             pinned=False,
             allow_cross_provider=True,
+            shadow=True,
         ).level
         == expected
     )
@@ -65,6 +66,7 @@ def test_restrictions(monkeypatch):
             cap,
             pinned=pinned,
             allow_cross_provider=True,
+            shadow=True,
         )
 
     assert choose().reason == "capped"
@@ -91,7 +93,7 @@ def test_restrictions(monkeypatch):
 
 @pytest.mark.parametrize(
     ("rollout", "expected"),
-    [("shadow", "anthropic"), ("active", "openai"), ("off", "anthropic")],
+    [("shadow", "anthropic"), ("active", "anthropic"), ("off", "anthropic")],
 )
 async def test_gateway(monkeypatch, rollout, expected):
     monkeypatch.setenv("AI_DEFAULT_PROVIDER", "anthropic")
@@ -123,6 +125,11 @@ async def test_gateway(monkeypatch, rollout, expected):
     assert send.await_args.args[1].provider == expected
     assert routing.intelligence_rollout(4) == "off"
     if rollout == "active":
+        monkeypatch.setattr(
+            ai_intelligence,
+            "resolve_mode",
+            AsyncMock(return_value=ai_intelligence.Mode("low", "high")),
+        )
         monkeypatch.setattr(gateway.funding, "enabled", lambda: False)
         assert (await bot.execute(request)).fallback_reason == "funding_unconfigured"
         send.assert_awaited_once()
@@ -132,7 +139,7 @@ def test_level_does_not_authorize_another_vendor(monkeypatch):
     for ids in ("", "*", "142", "42x"):
         monkeypatch.setenv("AI_INTELLIGENCE_CROSS_PROVIDER_GUILDS", ids)
         assert not routing.cross_provider_allowed(42)
-    for level in ("low", "high", "auto"):
+    for level in ("high", "auto"):
         decision = routing.select_level(
             TASK, BASE, "reasoning", level, "high", pinned=False
         )
@@ -142,3 +149,51 @@ def test_level_does_not_authorize_another_vendor(monkeypatch):
         routing.select_level(TASK, BASE, "fact", "medium", "high", pinned=False).level
         == "medium"
     )
+
+
+@pytest.mark.parametrize("level", ["low", "medium", "auto"])
+@pytest.mark.parametrize(
+    "family",
+    ["fact", "conversation", "tools", "creative", "game", "troubleshooting", "command"],
+)
+def test_routine_haiku(level, family):
+    decision = routing.select_level(TASK, BASE, family, level, "high", pinned=False)
+    assert decision.target.model == "claude-haiku-5-5"
+    assert decision.level in ("low", "medium")
+
+
+@pytest.mark.parametrize("task", [TASK, AITask.BTD6_ANSWER, AITask.PROJMOON_ANSWER])
+def test_sol_shadow_only_even_with_consent(task):
+    def choose(shadow):
+        return routing.select_level(
+            task,
+            BASE,
+            "reasoning",
+            "auto",
+            "high",
+            pinned=False,
+            allow_cross_provider=True,
+            shadow=shadow,
+        )
+
+    assert choose(True).target.model == "gpt-6.2-sol"
+    actual = choose(False)
+    assert actual.target is BASE and actual.reason == "project_unverified"
+    assert (
+        routing.select_level(
+            task,
+            BASE,
+            "reasoning",
+            "auto",
+            "medium",
+            pinned=False,
+            allow_cross_provider=True,
+            shadow=True,
+        ).target.model
+        == "claude-haiku-5-5"
+    )
+
+
+@pytest.mark.parametrize("text", ["Compare these sources", "Vergelijk bronnen"])
+def test_source_comparison_is_local_candidate(text):
+    assert routing.classify_workload(text, TASK) == "reasoning"

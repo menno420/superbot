@@ -61,6 +61,7 @@ def claude(*blocks):
     return Obj(
         model="claude-haiku-5-5",
         content=list(blocks),
+        stop_reason="tool_use" if any(getattr(b,"type",None)=="tool_use" for b in blocks) else "end_turn",
         usage=usage(
             input_tokens=10,
             output_tokens=5,

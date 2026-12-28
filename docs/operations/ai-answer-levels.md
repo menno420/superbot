@@ -33,13 +33,13 @@
    to work around a denial. Suspend AI and reconcile before recovery.
 5. Active selections require funding. Task, provider and guild pins win.
    AI_INTELLIGENCE_LOW_PROFILE, AI_INTELLIGENCE_MEDIUM_PROFILE and
-   AI_INTELLIGENCE_HIGH_PROFILE default to luna, haiku and sol respectively.
-   Only High also accepts terra. Invalid names retain standard routing. Keep all global
+   AI_INTELLIGENCE_HIGH_PROFILE default to haiku, haiku and sol respectively.
+   High also accepts terra for shadow comparison only. Invalid names retain standard routing. Keep all global
    mappings unchanged for isolated acceptance.
    An exact guild entry in AI_INTELLIGENCE_CROSS_PROVIDER_GUILDS is separately
    required to change vendor. Treat inclusion as a data-sharing decision for
    eligible context, history and tools. Absent permission retains the standard
-   route. A missing choice is hidden individually. Staff scopes, attachments
+   route. Live GPT upgrades are blocked with project_unverified. A missing choice is hidden individually. Staff scopes, attachments
    and dedicated tasks keep standard routes. Check both accounts. A staff role
    change can suspend a saved choice. Reset remains available.
 6. Inspect stage counts ai.route.<rollout>.<level>.<reason>, candidate logs,
@@ -121,3 +121,50 @@ with the same Discord token. For rollback, suspend experimental traffic,
 remove the guild from active routing and keep outstanding holds intact.
 Retain migration 142 and the retirement guard. After sunset never roll
 back to a release that can dispatch the retired identifiers.
+
+
+## Daily incentives and Discord
+
+[OpenAI's program](https://help.openai.com/en/articles/10306912) uses two
+organization-wide token pools resetting at 00:00 UTC. Build has 250,000 and
+2,500,000. Launch and Grow have 1 million and 10 million. At review on 28
+December, only gpt-6-luna of the requested four exact GPT-6 identifiers appeared
+in the first pool. Review the list again before evaluating. Do not extrapolate
+from earlier incentive receipts to Terra 6.1, Sol 6.2 or Astra 6.3. An entire
+crossing call can be billed. Account credit, ChatGPT benefits, Codex usage,
+request throughput limits and token incentives are distinct. A positive API
+balance is required. [Spend limits](https://developers.openai.com/api/docs/guides/spend-limits)
+can lag. An alert does not suspend traffic.
+
+An existing UUID is a monetary period only. In isolated testing,
+`AI_OPENAI_FUNDING_PERIOD=incentive:primary:YYYY-MM-DD` (or secondary)
+selects a **denial-only** check, including when a configuration changes
+during a monetary reservation. Do not set these variables on the shared worker.
+There is no atomic provider-side reservation or verified zero-overage contract.
+The calculator rejects unknowns, reserves 20 percent, subtracts outstanding
+and external holds, and rejects evidence older than five minutes or in the
+last minute of a UTC day. Include all input, cache reads and writes plus the
+output cap including reasoning once. Do not assume discounts for cache,
+images, reasoning, hosted search, web content, tools or evaluation products.
+Every result, even sufficient projected headroom, blocks submission. The
+budget counter records ai.text.incentive followed by a bounded reason. Never
+retry by clearing a period. No migration or daily token credit is issued.
+
+[Discord policy item 21](https://support-dev.discord.com/hc/en-us/articles/8563934450327-Discord-Developer-Policy)
+requires express Discord permission for training on API message content.
+Server permission is insufficient. Use a separate non-sharing production
+project, verified credential binding and explicit provider consent before any
+promotion. Treat DMs, images, staff channels, moderation, configuration,
+profiles, prior turns, tool results and adventure state as out of scope for
+incentives. Only independently authored synthetic data belongs in a sharing
+project. Disabling storage per call does not opt out of training. Check
+[retention controls](https://developers.openai.com/api/docs/guides/your-data)
+independently, including default abuse monitoring up to 30 days and endpoint
+exceptions. Test a future funding source separately from the sharing decision.
+
+Low and Medium use disabled-thinking Haiku 5.5. High uses Sol low only as
+an observational candidate. Astra is a Lab arm only. A blocked promotion keeps
+the permitted standard route before any submission. If no funded route exists,
+deny rather than bypassing a pin. No post-failure fallback for member requests.
+Existing task pins can suppress all classification results, including the
+current provider-only general and game overrides. Do not remove them for QA.

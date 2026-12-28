@@ -478,3 +478,34 @@ Record the adapter source revision on each private campaign manifest in
 addition to SDK, pricing and prompt revisions. Test the same fixture with a
 changed wire representation before treating historical results as comparable.
 Keep older evidence readable and explicitly mark missing revision data.
+
+
+## Revised direction, 28 December
+
+The earlier Luna-first split remains a historical comparison. Start with
+disabled-thinking Haiku 5.5 for Low and Medium. A short fact, a tool call,
+a long message or an image alone does not warrant escalation. Compare
+explicit multi-step constraints and source synthesis with Sol low in shadow
+and offline Lab cases. Keep Astra internal to synthetic comparisons. Preserve
+dedicated setup, moderation, adventure and safety decisions. See the current
+[operational restrictions](../operations/ai-answer-levels.md#daily-incentives-and-discord).
+
+### Historical synthetic evidence checked on 28 December
+
+Grounded screen with three repetitions of ten cases. Median elapsed time
+includes the final response. Estimates use reported tokens at standard rates
+and exclude any account incentives. Keep raw receipts and blind keys private.
+
+| Configuration | Passed | Median ms | Estimated USD per 30 answers |
+|---|---:|---:|---:|
+| Haiku 4.5 default | 22/30 | 1240 | 0.022374 |
+| Haiku 5.5 disabled | 30/30 | 780 | 0.001952 |
+| Haiku 5.5 low | 30/30 | 1154 | 0.002710 |
+
+A separate grounded comparison had both Luna and Haiku 5.5 disabled at
+30/30. For the five strict multi-step tasks repeated three times, Terra low,
+Sol low and Sol medium each matched 15/15 with medians of 1551, 622 and
+638 ms respectively. Luna and both Haiku generations matched 0/15. Exact
+formatting affected the score. Blindly review substantive correctness before
+promoting a reasoning candidate. No comparable Astra result was available.
+These small samples do not establish production latency or reliability.

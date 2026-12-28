@@ -29,10 +29,10 @@ only — never a value**; the values live in Railway service variables
 
 | Variable | Layers | Usages |
 |---|---|---|
-| `AI_ANTHROPIC_FUNDING_PERIOD` | core | `disbot/core/runtime/ai/funding.py:28` *(default)* |
+| `AI_ANTHROPIC_FUNDING_PERIOD` | core | `disbot/core/runtime/ai/funding.py:30` *(default)* |
 | `AI_DEFAULT_PROVIDER` | config, core | `disbot/config.py:242` *(default)*<br>`disbot/core/runtime/ai/feature_flags.py:72` *(default)* |
 | `AI_ENABLED` | config | `disbot/config.py:241` *(default)* |
-| `AI_FALLBACK_PROVIDER` | core | `disbot/core/runtime/ai/routing.py:204` *(default)* |
+| `AI_FALLBACK_PROVIDER` | core | `disbot/core/runtime/ai/routing.py:205` *(default)* |
 | `AI_IMAGE_ADVENTURE_DAILY_NEURONS` | core | `disbot/core/runtime/ai/image_budget.py:94` *(default)* |
 | `AI_IMAGE_DAILY_NEURONS` | core | `disbot/core/runtime/ai/image_budget.py:80` *(default)* |
 | `AI_IMAGE_GENERATION_TEST_GUILD_ID` | core | `disbot/core/runtime/ai/image_gateway.py:96` *(default)* |
@@ -40,14 +40,14 @@ only — never a value**; the values live in Railway service variables
 | `AI_IMAGE_MEMBER_DAILY_IMAGES` | core | `disbot/core/runtime/ai/image_budget.py:108` *(default)* |
 | `AI_IMAGE_MONTHLY_NEURONS` | core | `disbot/core/runtime/ai/image_budget.py:101` *(default)* |
 | `AI_IMAGE_SERVER_SHARE_PERCENT` | core | `disbot/core/runtime/ai/image_budget.py:115` *(default)* |
-| `AI_INTELLIGENCE_ACTIVE_GUILDS` | core | `disbot/core/runtime/ai/routing.py:267` *(default)* |
-| `AI_INTELLIGENCE_CROSS_PROVIDER_GUILDS` | core | `disbot/core/runtime/ai/routing.py:258` *(default)* |
-| `AI_INTELLIGENCE_HIGH_PROFILE` | core | `disbot/core/runtime/ai/routing.py:429` *(default)* |
-| `AI_INTELLIGENCE_LOW_PROFILE` | core | `disbot/core/runtime/ai/routing.py:425` *(default)* |
-| `AI_INTELLIGENCE_MEDIUM_PROFILE` | core | `disbot/core/runtime/ai/routing.py:426` *(default)* |
-| `AI_INTELLIGENCE_SHADOW_GUILDS` | core | `disbot/core/runtime/ai/routing.py:266` *(default)* |
-| `AI_OPENAI_FUNDING_PERIOD` | core | `disbot/core/runtime/ai/funding.py:27` *(default)* |
-| `AI_OPENAI_MINI_SUCCESSOR` | core | `disbot/core/runtime/ai/routing.py:190` *(default)* |
+| `AI_INTELLIGENCE_ACTIVE_GUILDS` | core | `disbot/core/runtime/ai/routing.py:268` *(default)* |
+| `AI_INTELLIGENCE_CROSS_PROVIDER_GUILDS` | core | `disbot/core/runtime/ai/routing.py:259` *(default)* |
+| `AI_INTELLIGENCE_HIGH_PROFILE` | core | `disbot/core/runtime/ai/routing.py:434` *(default)* |
+| `AI_INTELLIGENCE_LOW_PROFILE` | core | `disbot/core/runtime/ai/routing.py:430` *(default)* |
+| `AI_INTELLIGENCE_MEDIUM_PROFILE` | core | `disbot/core/runtime/ai/routing.py:431` *(default)* |
+| `AI_INTELLIGENCE_SHADOW_GUILDS` | core | `disbot/core/runtime/ai/routing.py:267` *(default)* |
+| `AI_OPENAI_FUNDING_PERIOD` | core | `disbot/core/runtime/ai/funding.py:29` *(default)* |
+| `AI_OPENAI_MINI_SUCCESSOR` | core | `disbot/core/runtime/ai/routing.py:191` *(default)* |
 | `ANTHROPIC_API_KEY` | config, core | `disbot/config.py:225` *(default)*<br>`disbot/core/runtime/ai/providers/anthropic_provider.py:99` *(default)* |
 | `AUTOMATION_SCHEDULER_ENABLED` | services | `disbot/services/automation_scheduler.py:569` *(default)* |
 | `AUTO_SYNC_COMMANDS` | config | `disbot/config.py:288` *(default)* |

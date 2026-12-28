@@ -201,7 +201,7 @@ async def _overlay_guild_policy(
     resolved_provider = provider or target.provider
     if model:
         resolved_model = model
-    elif provider:
+    elif provider and provider != target.provider:
         # Provider overridden without an explicit model — pick that
         # provider's default for the task so an OpenAI model string never
         # reaches Anthropic (or vice versa).
@@ -365,6 +365,7 @@ class AIGateway:
                         mode.ceiling,
                         pinned=pinned,
                         allow_cross_provider=cross_provider_allowed(ctx.guild_id),
+                        shadow=rollout == "shadow",
                     )
                     usage.record(
                         "stage",
@@ -525,6 +526,9 @@ class AIGateway:
             and provider_override is None
             and model_override is None
             and not pinned
+            and request.context.guild_id is None
+            and request.context.channel_id is None
+            and request.context.actor_id is None
             and not request.images
             and not request.tools
             and request.context.scope == AIScope.USER
