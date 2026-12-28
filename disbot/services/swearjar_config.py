@@ -95,6 +95,8 @@ def parse_extra_words(raw: object) -> tuple[str, ...]:
 
 def validate_extra_words(value: object) -> None:
     """Raise ``ValueError`` unless ``value`` is a valid extra-words list."""
+    from utils.text_obfuscation import normalized_entry
+
     if not isinstance(value, str):
         raise ValueError(f"expected text, got {value!r}")
     parts = [p.strip() for p in value.split(",") if p.strip()]
@@ -105,6 +107,11 @@ def validate_extra_words(value: object) -> None:
         if not (len(bare) >= MIN_WORD_LEN and len(part) <= MAX_WORD_LEN):
             raise ValueError(
                 f"{part!r}: each word must be {MIN_WORD_LEN}–{MAX_WORD_LEN} characters",
+            )
+        clean, open_ended = normalized_entry(part)
+        if open_ended and len(clean.strip()) < MIN_WORD_LEN:
+            raise ValueError(
+                f"{part!r}: too short for a '*'; it would count every word"
             )
         if "*" in bare:
             raise ValueError(f"{part!r}: '*' is only allowed at the end of a word")
