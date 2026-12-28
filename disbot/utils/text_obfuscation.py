@@ -317,6 +317,16 @@ def _squeeze(text: str) -> str:
     return _REPEATED.sub(r"\1", text.casefold().translate(_DOTS))
 
 
+def normalized_entry(word: str) -> tuple[str, bool]:
+    """A listed word as a reader sees it, without its ``*``; and whether it had one.
+
+    The ``*`` is looked for after de-obfuscation: a fullwidth one, or one with an
+    invisible character behind it, is the same ``*``.
+    """
+    clean = deobfuscate(word)
+    return clean.rstrip(STEM_MARKER), clean.endswith(STEM_MARKER)
+
+
 @dataclasses.dataclass(frozen=True)
 class _Entry:
     word: str
@@ -339,13 +349,12 @@ class WordMatcher:
         entries = []
         for word in words:
             bare = word.rstrip(STEM_MARKER)
-            clean = deobfuscate(bare)
-            stem = STEM_MARKER if word.endswith(STEM_MARKER) else ""
+            clean, stem = normalized_entry(word)
             entries.append(
                 _Entry(
                     word,
                     _squeeze(bare) if bare.strip() else "",
-                    clean + stem if clean else "",
+                    clean + STEM_MARKER * stem if clean else "",
                     _squeeze(clean),
                 )
             )
@@ -477,7 +486,8 @@ def count_occurrences(content: str, words: Iterable[str]) -> int:
     for _, pattern in matcher.disguised(views):
         for spans, view in zip(per_view, views, strict=True):
             spans.extend(m.span() for m in pattern.finditer(view))
-    return max(_merged_count(raw), *(_merged_count(spans) for spans in per_view))
+    # One list: a message of only invisible characters has no views at all.
+    return max([_merged_count(raw), *(_merged_count(spans) for spans in per_view)])
 
 
 # ---------------------------------------------------------------- censored spellings
@@ -601,4 +611,5 @@ __all__ = [
     "deobfuscate",
     "find_obfuscated_match",
     "matcher_for",
+    "normalized_entry",
 ]

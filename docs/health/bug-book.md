@@ -34,17 +34,26 @@
 - **Evidence:** both the pre-#2750 and #2751 matchers miss `such a b a d` and `this is b.a.d` for `bad`. A standalone spaced word matches.
 - **Stays-fixed guard:** cover the preceding single-letter token, benign prose, punctuation and strict versus ordinary matching. Preserve the 1,000-entry performance case.
 
-## BUG-0041 — Automod and Cleanup lose normalized wildcard stems — OPEN
+## BUG-0041 — Automod and Cleanup lose normalized wildcard stems — FIXED (root)
 
 - **Symptom:** A normalized wildcard can miss a word that the same ASCII wildcard matches.
 - **Evidence:** [#2750 review](https://github.com/menno420/superbot/pull/2750#discussion_r5068818485). The candidate filter keeps a marker the exact stem strips. On #2751 `bad＊` and `bad*\u200b` miss `badly`.
-- **Stays-fixed guard:** compare both with ASCII `bad*` and bare `bad` in strict detection, cleanup history and counts. Keep non-strict behavior.
+- **Root cause:** the `*` was looked for in the entry as typed, but matched in its de-obfuscated form.
+- **Fix (root):** `text_obfuscation.normalized_entry` de-obfuscates first and then splits off the `*`. The check that refuses
+  `a*` reads entries the same way, otherwise `a\uff0a` would now block every word that starts with an a. Non-strict matching is unchanged.
+- **Stays-fixed guard:** `test_a_disguised_star_is_a_star` and its neighbour in `tests/unit/utils/test_word_matcher.py`,
+  `test_prohibited_mode_reads_a_disguised_star_as_a_star` (history), `test_a_word_that_matches_everything_is_refused`.
+- **Status:** FIXED (root) 2026-12-28
 
-## BUG-0040 — Swearjar fails on invisible-only messages — OPEN
+## BUG-0040 — Swearjar fails on invisible-only messages — FIXED (root)
 
 - **Symptom:** An invisible-only message can raise an exception in the swear jar.
 - **Evidence:** [#2750 review](https://github.com/menno420/superbot/pull/2750#discussion_r5068818479). Reproduced on #2751. A lone U+200B or U+3164 leaves no normalized view. Calling `max` on a single integer raises TypeError.
-- **Stays-fixed guard:** expect zero for each input through `text_obfuscation.count_occurrences`, `swearjar_service.count_swears` and the enabled stage. No charge or error. See the [comparison](../audits/platform-2026-12-28.md#one-message-one-moderation-decision).
+- **Fix (root):** `count_occurrences` takes the largest of one list of counts, which is never empty. The pipeline had caught the
+  error, so nobody was charged and later stages still ran.
+- **Stays-fixed guard:** `test_only_invisible_characters_is_zero` (matcher) and
+  `test_a_message_of_invisible_characters_costs_nothing` (service and enabled stage). See the [comparison](../audits/platform-2026-12-28.md#one-message-one-moderation-decision).
+- **Status:** FIXED (root) 2026-12-28
 
 ## BUG-0039 — "Apply all recommended" could never finish: its own log channel was in the way — FIXED (root)
 

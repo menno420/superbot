@@ -37,6 +37,31 @@ def test_without_strict_only_the_word_as_typed():
     assert matcher.find("such a b.a.d.w.o.r.d") is None
 
 
+@pytest.mark.parametrize("content", ["\u200b", "\u3164", "\u200b\u3164\u2800"])
+def test_only_invisible_characters_is_zero(content):
+    """BUG-0040: nothing is left to read, which raised instead of counting zero."""
+    assert count_occurrences(content, ["bad"]) == 0
+    assert matcher_for(["bad"]).find(content, strict=True) is None
+
+
+@pytest.mark.parametrize(
+    "entry",
+    ["bad\uff0a", "bad*\u200b", "bad\uff0a\u3164", "bad\u200b*", "\uff42\uff41\uff44*"],
+)
+@pytest.mark.parametrize("text", ["bad", "badly", "b4dly", "a badge", "abad", "ba", "x"])
+def test_a_disguised_star_is_a_star(entry, text):
+    """BUG-0041: strict matching and counting read the entry as ``bad*``."""
+    hit = matcher_for(["bad*"]).find(text, strict=True) is not None
+    assert (matcher_for([entry]).find(text, strict=True) == entry) is hit
+    assert count_occurrences(text, [entry]) == count_occurrences(text, ["bad*"])
+
+
+def test_a_disguised_star_changes_nothing_without_strict_or_without_a_star():
+    assert matcher_for(["bad\uff0a"]).find("badly") is None
+    assert matcher_for(["bad\u200b"]).find("badly", strict=True) is None
+    assert matcher_for(["\uff0a", "*\u200b"]).find("hello", strict=True) is None
+
+
 def test_the_quick_look_never_hides_a_word():
     """Random messages: the same answer as trying every pattern on every message."""
     rng = random.Random(3)

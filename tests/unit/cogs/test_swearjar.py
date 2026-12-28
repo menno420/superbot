@@ -327,6 +327,20 @@ async def test_stage_skips_game_channels_commands_and_clean_text():
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("content", ["\u200b", "\u3164", "\u200b \u3164"])
+async def test_a_message_of_invisible_characters_costs_nothing(content):
+    """BUG-0040: it raised in the stage instead of counting zero."""
+    assert swearjar_service.count_swears(content, ("shit",)) == 0
+    msg = _message(content)
+    p_enabled, p_policy, p_record = _stage_patches()
+    with p_enabled, p_policy, p_record as record:
+        result = await SwearJarStage().process(_ctx(msg))
+    assert not result.short_circuit
+    record.assert_not_awaited()
+    msg.add_reaction.assert_not_awaited()
+
+
+@pytest.mark.asyncio
 async def test_stage_counts_even_when_the_reaction_fails_or_is_off():
     msg = _message()
     msg.add_reaction = AsyncMock(

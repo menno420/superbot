@@ -18,7 +18,7 @@ from datetime import datetime, timezone
 
 from services.audit_events import emit_audit_action
 from utils import db
-from utils.text_obfuscation import STEM_MARKER
+from utils.text_obfuscation import STEM_MARKER, normalized_entry
 
 # Goes up with every change, so that a cache of the list knows it is old.
 _versions: dict[int, int] = {}
@@ -45,7 +45,11 @@ class WordTooBroadError(ValueError):
 
 def _too_broad(word: str) -> bool:
     stem = word.strip(f"{STEM_MARKER} ")
-    return len(stem) < (2 if STEM_MARKER in word else 1)
+    if len(stem) < (2 if STEM_MARKER in word else 1):
+        return True
+    # Strict matching reads the entry without its disguise: "a\uff0a" is "a*" there.
+    clean, open_ended = normalized_entry(word)
+    return open_ended and len(clean.strip()) < 2
 
 
 async def add_prohibited_word(
