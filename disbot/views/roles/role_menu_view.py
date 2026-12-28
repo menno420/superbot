@@ -143,7 +143,7 @@ def build_menu_message(
 
 def select_placeholder(mode: str) -> str:
     """What the closed list says: the rule of the menu, not always "roles"."""
-    return "Pick one…" if mode == "unique" else "Pick your roles…"
+    return "Pick one…" if mode == "unique" else "Select all roles you want to keep…"
 
 
 def select_bounds(mode: str, max_roles: int, option_count: int) -> tuple[int, int]:
@@ -362,6 +362,7 @@ async def _handle_toggle(
     await interaction.response.send_message(
         _format_outcome(guild, outcome),
         ephemeral=True,
+        delete_after=15,
     )
     if show_counts and outcome.changed:
         role_menu_counter.schedule_count_refresh(interaction.message, menu_id)
@@ -388,6 +389,7 @@ async def _handle_selection(
     await interaction.response.send_message(
         _format_outcome(guild, outcome),
         ephemeral=True,
+        delete_after=15,
     )
     if show_counts and outcome.changed:
         role_menu_counter.schedule_count_refresh(interaction.message, menu_id)
@@ -407,7 +409,7 @@ async def _handle_roster(
     menu = getattr(view, "menu", None)
     options = getattr(view, "options", None) or []
     embed = role_menu_counter.build_roster_embed(menu, options, interaction.guild)
-    await interaction.response.send_message(embed=embed, ephemeral=True)
+    await interaction.response.send_message(embed=embed, ephemeral=True, delete_after=45)
 
 
 def _require_member(
