@@ -185,7 +185,10 @@ class RoleCog(commands.Cog):
         from views.roles.role_menu_builder import RoleMenuListView
 
         view = RoleMenuListView(
-            ctx.author, ctx.guild, ctx.channel, parent=RoleHubPanelView.for_actor(ctx.author)
+            ctx.author,
+            ctx.guild,
+            ctx.channel,
+            parent=RoleHubPanelView.for_actor(ctx.author),
         )
         embed = await view.build_embed()
         embed.set_footer(text="Everyone here can see the draft. Only you can edit it.")
