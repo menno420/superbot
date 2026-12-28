@@ -6,7 +6,7 @@ never reaches a list that a server already has.
 
 What goes in: words that are nearly always meant that way. Out: an ordinary word, name or
 word in another language with the same spelling ("kut" is in, "eikel" and "Schwanz" are
-not). A star only where every longer word is meant too.
+not). Digits count too: with hidden spellings on, "900k" reads as "gook". A star only where every longer word is meant too.
 ``tests/unit/services/test_ready_word_lists.py`` keeps a list of words that must stay.
 """
 
@@ -19,9 +19,13 @@ from typing import Any
 from services.swearjar_config import DEFAULT_WORDS
 
 #: Fine to count in a jar, too wide to remove: "douche" is a shower in Dutch and French,
-#: Dick is a name, "damnificar" is Spanish and "pissenlit" a flower.
-_TOO_WIDE = {"damn*", "dick", "douche*", "goddamn*", "piss*"}
-_INSTEAD = ("damn", "damned", "douchebag*", "goddamn", "piss", "pissed", "pissing")
+#: Dick is a name, "damnificar" is Spanish, "pissenlit" a flower, "craps" a game, you
+#: prick a finger, and with hidden spellings on "A55" and "45s" read as "ass".
+_TOO_WIDE = {"ass", "crap", "damn*", "dick", "douche*", "goddamn*", "piss*", "prick"}
+_INSTEAD = (
+    *("damn", "damned", "damnit", "douchebag*", "goddamn", "goddamned", "goddamnit"),
+    *("piss", "pissed", "pisses", "pissing", "pissoff"),
+)
 
 
 @dataclass(frozen=True)
@@ -48,11 +52,13 @@ READY: tuple[ReadyList, ...] = (
     ReadyList(
         "swearing_nl",
         "Swearing (Dutch)",
-        "Common Dutch swear words. An illness only counts as part of an insult.",
+        "Common Dutch swear words. An illness only counts as part of an insult. Danish: take out slet.",
         _words(
             """
-            godver, godverdomme, godverdorie, gvd, geneukt, hoer, hoeren, hoerenjong*,
-            hoerenkind*, hoerenzoon*, kankerhoer*, kankerkind*, kankerkop*, kankerlijer*,
+            godver, godverd*, gvd, geneukt, hoer, hoeren, hoerenjong*,
+            hoerenkind*, hoerenzoon*, hoerejong*, hoerezoon*, kankerhond*, kankerwijven*,
+            kutwijven*, neukte, neukten, optiefen, pokkewijven*, rotwijven*,
+            teringwijven*, tyfuswijven*, kankerhoer*, kankerkind*, kankerkop*, kankerlijer*,
             kankermongool*, kankerwijf*, kankerzooi, klootviool*, klootzak*, klote,
             klotezooi, kolerelijer*, kut, kuthoer*, kutkind*, kutkop*, kutwijf*, kutzooi,
             lulhannes*, neuk, neuken, neukt, opgekankerd, opkankeren, optyfen,
@@ -69,9 +75,10 @@ READY: tuple[ReadyList, ...] = (
         _words(
             """
             arsch, arschgeige*, arschgesicht*, arschloch*, arschlöcher*, dreckskerl*,
-            drecksau, ficken, ficker, fickt, fick dich, fotze*, gefickt, hackfresse*,
-            hure, hurensohn*, hurensöhne*, kacke, miststück*, mistkerl*, scheiss,
-            scheisse, scheiß, scheiße, scheißkerl*, schlampe*, verfickt*, verpiss*,
+            drecksau, arschloecher*, beschissen*, ficken, fickst, fickt, fick deine,
+            fick dich, hurensoehne*, miststueck*, fotze*, gefickt*, hackfresse*,
+            hure, hurensohn*, hurensöhne*, kacke, miststück*, mistkerl*, scheiss*,
+            scheiß*, schlampe*, verfickt*, verpiss*,
             wichser*, wixer*, wixxer*
             """
         ),
@@ -83,11 +90,11 @@ READY: tuple[ReadyList, ...] = (
         "means late.",
         _words(
             """
-            beaner*, chinaman, ching chong, faggot*, gook, jigaboo*, kike, nigga,
+            beaner*, chinaman, ching chong, faggot*, jigaboo*, nigga,
             niggaz, nigger*, paki, porch monkey*, raghead*, retard, retarded, sandnigger*,
-            shemale*, spic, towelhead*, trannies, tranny, wetback*, zipperhead*,
+            shemale*, towelhead*, trannies, tranny, wetback*, zipperhead*,
             geitenneuker*, kankerflikker*, kankerhomo*, kankerjood, kankerjoden,
-            kankermarokkaan*, kankerneger*, kankerturk*, kutmarokkaan*, kutneger*,
+            kankermarokk*, kankerneger*, kankerturk*, kutmarokk*, kutneger*,
             roetmop*, spleetogen, spleetoog, zandneger*,
             judensau*, kanake, kanaken, schlitzauge*, schwuchtel*
             """
@@ -102,14 +109,14 @@ READY: tuple[ReadyList, ...] = (
             anal, blow job, blowjob*, boobs, cocksucker*, creampie*, cumshot*, dildo*,
             gangbang*, handjob*, hentai, horny, jerk off, jerking off, masturbat*, milf,
             nudes, onlyfans, orgasm*, penis, porn, pornhub, porno, pornstar*, pussies,
-            pussy, rule 34, rule34, tits, titties, vagina, xvideos
+            pussy, rule34, titties, vagina, xvideos
             """
         ),
     ),
     ReadyList(
         "scams",
         "Gift and money scams",
-        "What hacked accounts post, such as free Nitro. A warning with those words goes too.",
+        "Phrases of hacked accounts, such as free Nitro. A warning with those words goes too.",
         _words(
             """
             claim your gift, claim your nitro, claim your prize, crypto giveaway*,

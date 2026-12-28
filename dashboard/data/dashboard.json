@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T13:18:36Z",
+    "generated_at": "2026-12-28T13:30:29Z",
     "build": {
-      "commit": "4e434aef7",
-      "subject": "Merge pull request #2766 from menno420/claude/one-punishment",
-      "committed_at": "2026-12-28T13:18:36Z"
+      "commit": "582d451b5",
+      "subject": "Offer ready-made word lists to start from",
+      "committed_at": "2026-12-28T13:30:29Z"
     },
     "schema_version": 1,
     "counts": {
@@ -4525,7 +4525,7 @@
         "automod",
         "cleanup"
       ],
-      "summary": "You no longer have to type every word yourself. Pick a ready-made list: swearing in English, Dutch or German, slurs, sexual words, or gift scams. You see all words first and can change them. The list is then your own, and stays off until you switch it on. You find them on the filters page under \"Your own lists\" and in !automod under \"New word list\".",
+      "summary": "You no longer have to type every word yourself. Pick a ready-made list: swearing in English, Dutch or German, slurs, sexual words, or gift scams. You can look at all words first and change them. The list is then your own, and stays off until you switch it on. You find them on the filters page under \"Your own lists\" and in !automod under \"New word list\".",
       "points": []
     },
     {

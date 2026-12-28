@@ -113,12 +113,12 @@ if (typeof document !== "undefined") (() => {
     return answer;
   };
   /** Do `change` to what the page knows: only in the demo. */
-  const save = async (fields, change, back = null) => {
+  const save = async (fields, change, back = null, typed = []) => {
     const answer = demo ? { ok: true, message: "Changed. This is the demo, so it is not saved." } : await send(fields);
     if (!answer) return;
     if (answer.filters) { data = answer.filters; choices = choicesOf(data); values = valuesOf(data); }
     else if (answer.ok && demo) change();
-    if (answer.ok && "add" in fields) typedWords = {};
+    if (answer.ok) for (const label of typed) delete typedWords[label];
     if (answer.ok && demo) undo = back && (typeof back === "function" ? back(answer) : back);
     draw();
     say(answer.ok, answer.message);
@@ -148,7 +148,7 @@ if (typeof document !== "undefined") (() => {
   /** A server's own word list is a filter too, but it is saved as one thing. */
   const isList = (f) => f.feature === "word_list";
   const lists = () => data.filters.filter(isList);
-  const saveList = (f, fields, change) => save({ list: f ? f.key.split(":")[1] : "", ...fields }, change);
+  const saveList = (f, fields, change, typed) => save({ list: f ? f.key.split(":")[1] : "", ...fields }, change, null, typed);
   /** Save `on`, `action` or `text` of a filter for the whole server. */
   const put = (f, what, value) => {
     const change = () => (f[what] = value);
@@ -231,7 +231,7 @@ if (typeof document !== "undefined") (() => {
       side(toggle(f.on, f.name, (on) => put(f, "on", on))),
       does(f),
       more(`words-${f.key}`, `Words (${f.words.length})`,
-        h("form", { class: "space-y-2", onsubmit: (e) => { e.preventDefault(); const added = wordsIn(typed.value); saveList(f, { add: typed.value }, () => (f.words = [...new Set([...f.words, ...added])].sort())); } }, typed, h("button", { type: "submit", class: quiet }, "Add")),
+        h("form", { class: "space-y-2", onsubmit: (e) => { e.preventDefault(); const added = wordsIn(typed.value); saveList(f, { add: typed.value }, () => (f.words = [...new Set([...f.words, ...added])].sort()), [`Words to add: ${f.name}`]); } }, typed, h("button", { type: "submit", class: quiet }, "Add")),
         f.words.length > 0 && h("ul", { class: "flex flex-wrap gap-2" }, ...f.words.map((w) => h("li", {}, h("button", { type: "button", class: "rounded-full border border-slate-700 px-3 py-1.5 text-sm hover:border-rose-300", "aria-label": `Take ${w} off ${f.name}`, onclick: () => saveList(f, { remove: w }, () => (f.words = f.words.filter((x) => x !== w))) }, `${w} ✕`))))),
       f.action !== "staff" && data.tell_member && reads(f),
       more(`list-${f.key}`, "Name, or delete",
@@ -247,14 +247,17 @@ if (typeof document !== "undefined") (() => {
     const own = lists();
     const name = keeps(h("input", { type: "text", maxlength: "40", required: true, class: `${field} w-full`, placeholder: "Name, such as Swearing or Spoilers", "aria-label": "Name of the new list" }));
     const words = wordsField("Words of the new list", 4);
-    const create = (made, typed) => {
+    /** `fields` are what was typed for it, to empty once it is saved. */
+    const create = async (made, typed, fields = []) => {
       const id = `list:${Date.now()}`;
-      saveList(null, { values: JSON.stringify({ name: made }), add: typed }, () => data.filters.push({
+      await saveList(null, { values: JSON.stringify({ name: made }), add: typed }, () => data.filters.push({
         key: id, feature: "word_list", setting: `${id}_enabled`, emoji: "📃", name: made, about: "Messages with one of its words.", on: false, action: "remove",
         action_setting: `${id}_action`, within: null, numbers: {}, place_settings: [`${id}_action`], text: "", text_setting: `${id}_text`, our_text: filter("words").our_text,
-        words: wordsIn(typed).sort(), letters: wordsIn(typed).some((w) => w.replace(/\*/g, "").length < 2) }));
+        words: wordsIn(typed).sort(), letters: wordsIn(typed).some((w) => w.replace(/\*/g, "").length < 2) }), fields);
+      // The button for it is gone: go on with the new list.
+      if (document.activeElement === document.body) [...document.querySelectorAll("[role=switch]")].find((el) => el.getAttribute("aria-label") === made)?.focus({ preventScroll: true });
     };
-    const make = h("form", { class: "space-y-2 py-3", onsubmit: (e) => { e.preventDefault(); create(name.value.trim(), words.value); } },
+    const make = h("form", { class: "space-y-2 py-3", onsubmit: (e) => { e.preventDefault(); create(name.value.trim(), words.value, ["Name of the new list", "Words of the new list"]); } },
       h("p", { class: "text-sm font-medium" }, own.length ? "Another list" : "Make a list"),
       name, words, h("button", { type: "submit", class: quiet }, "Make the list"),
       h("p", { class: "text-xs text-slate-400" }, "A new list is off, and only removes: no warnings. A single letter catches every message with that letter, so such a list works only in channels you choose."));

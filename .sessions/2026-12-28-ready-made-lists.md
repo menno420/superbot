@@ -18,6 +18,8 @@ Improvement: the swear jar's words were chosen to count, not to remove. Check a 
   on the website they can be opened first. A list that is there by name is not offered again.
 - Every list went through the English, Spanish and French dictionaries of LibreOffice (about 290,000 entries), plain and strict. That
   took out `douche*` (a shower in Dutch and French), Dick, `nigga*` (niggardly) and `milf*` (milfoil).
+- An independent review also read digits as letters ("900k" is "gook" and "A55" is "ass" when hidden spellings count), found names and
+  games, and missing plurals ("kutwijven"). Those are changed and in the test.
 
 ## Context delta
 

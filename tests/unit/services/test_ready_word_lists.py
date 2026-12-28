@@ -28,6 +28,10 @@ STAYS = (
     "un poco damnificado, le pissenlit, prendre une douche",
     "I got a free gift from a friend, the first 10 people get a role, Nitro is nice",
     "LUL that was funny",
+    "I have 900k coins and 600k views, wait 45s, my Samsung A55 costs 455",
+    "Kike Hernandez hit a homer, spic and span, a game of craps, prick your finger",
+    "rule 34: no spam. Blue tits in the garden, a fag end",
+    "Jag fick ett brev. Das Ass im Ärmel, Herr Ficker",
 )
 
 
@@ -58,7 +62,12 @@ def test_ordinary_words_stay(one, strict):
         ("swearing_en", "what the FUCKING hell"),
         ("swearing_nl", "wat een klootzakken"),
         ("swearing_nl", "jij kankerlijer"),
+        ("swearing_nl", "stelletje kutwijven, godverdomse"),
+        ("swearing_en", "damnit"),
         ("swearing_de", "so eine Scheiße"),
+        ("swearing_de", "Scheißegal"),
+        ("swearing_de", "ihr Arschloecher"),
+        ("slurs", "kutmarokkanen"),
         ("swearing_de", "du Arschlöcher"),
         ("slurs", "you faggots"),
         ("sexual", "send nudes"),
