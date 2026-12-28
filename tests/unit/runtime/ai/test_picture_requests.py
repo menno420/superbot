@@ -253,6 +253,10 @@ async def test_the_ai_remembers_that_there_was_no_picture(monkeypatch):
     "text,draw",
     [
         ("Draw this", True),
+        ("Draw this, cancel that", False),
+        ("Turn this into a video", False),
+        ("Turn my profile picture into a painting", True),
+        ("Maak een tekening, laat maar", False),
         ("Turn my avatar into a fantasy character", True),
         ("Make the background blue", True),
         ("Maak een tekening van dit personage", True),

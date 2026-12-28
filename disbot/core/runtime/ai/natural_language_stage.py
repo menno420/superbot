@@ -2154,6 +2154,7 @@ async def _invoke_gateway(
         redraw = bool(pictures.images and picture_requests.requests_redraw(visual_ask))
         if (
             pictures.failures
+            or picture_requests.picture_blocked(visual_ask)
             or (not pictures.images and ai_pictures.file_in(message))
             or (pictures.images and not redraw)
         ):
