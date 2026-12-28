@@ -10,7 +10,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from utils.db import pool
+from utils.db import change_history, pool
 
 logger = logging.getLogger("bot.db.command_routing")
 
@@ -70,24 +70,25 @@ async def set_one(
         raise ValueError(
             f"scope_type must be one of {sorted(_KNOWN_SCOPES)}, got {scope_type!r}",
         )
-    await pool.get().execute(
-        """
-        INSERT INTO command_routing_policy
-            (guild_id, scope_type, scope_id, cog_name, enabled, actor_id)
-        VALUES ($1, $2, $3, $4, $5, $6)
-        ON CONFLICT (guild_id, scope_type, COALESCE(scope_id, -1), cog_name)
-        DO UPDATE SET
-            enabled    = EXCLUDED.enabled,
-            actor_id   = EXCLUDED.actor_id,
-            updated_at = NOW()
-        """,
-        guild_id,
-        scope_type,
-        scope_id,
-        cog_name,
-        enabled,
-        actor_id,
-    )
+    async with change_history.history_transaction(guild_id, "routing") as conn:
+        await conn.execute(
+            """
+            INSERT INTO command_routing_policy
+                (guild_id, scope_type, scope_id, cog_name, enabled, actor_id)
+            VALUES ($1, $2, $3, $4, $5, $6)
+            ON CONFLICT (guild_id, scope_type, COALESCE(scope_id, -1), cog_name)
+            DO UPDATE SET
+                enabled    = EXCLUDED.enabled,
+                actor_id   = EXCLUDED.actor_id,
+                updated_at = NOW()
+            """,
+            guild_id,
+            scope_type,
+            scope_id,
+            cog_name,
+            enabled,
+            actor_id,
+        )
 
 
 async def replace_in_scope(
@@ -104,7 +105,7 @@ async def replace_in_scope(
         raise ValueError(
             f"scope_type must be one of {sorted(_KNOWN_SCOPES)}, got {scope_type!r}",
         )
-    async with pool.get().acquire() as conn, conn.transaction():
+    async with change_history.history_transaction(guild_id, "routing") as conn:
         await conn.execute(
             """
             DELETE FROM command_routing_policy

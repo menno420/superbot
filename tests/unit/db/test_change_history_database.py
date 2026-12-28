@@ -1,5 +1,6 @@
 """The history on a real database: what was there before, a page, and an undo."""
 
+import asyncio
 import os
 from pathlib import Path
 from types import SimpleNamespace
@@ -21,7 +22,10 @@ GUILD, CHANNEL = 1398000000000990041, 1398000000000990042
 
 
 async def _clear():
-    for name in ("change_history", "command_routing_policy", "settings_mutation_audit"):
+    for name in (
+        "change_history", "command_routing_policy", "settings_mutation_audit",
+        "filter_place_values", "wordfilter_config", "prohibited_words",
+    ):
         await pool.execute(f"DELETE FROM {name} WHERE guild_id = $1", (GUILD,))  # noqa: S608
     command_routing._forget(GUILD)
 
@@ -182,3 +186,155 @@ async def test_a_setting_can_be_nobodys_choice_again():
         await _clear()
         await db.close()
 
+
+@pytest.mark.parametrize("old", ["70", "070", None])
+async def test_intervening_save_is_never_overwritten(monkeypatch, old):
+    """Stop after History's read. Another admin commits before the writer starts."""
+    from core.events import bus
+    from cogs.automod.schemas import AUTOMOD_CONFIG_SCHEMA
+    from core.runtime import subsystem_schema
+    from services.settings_mutation import SettingsMutationPipeline
+    from utils.db import settings_audit
+
+    monkeypatch.setattr(bus, "emit", AsyncMock())
+    monkeypatch.setitem(subsystem_schema._REGISTRY, "automod", AUTOMOD_CONFIG_SCHEMA)
+    monkeypatch.setattr(SettingsMutationPipeline, "_validate_authority", AsyncMock())
+    guild = SimpleNamespace(id=GUILD, me=None, get_member=lambda _: None)
+    member = SimpleNamespace(id=8)
+    writer = SettingsMutationPipeline()
+    read = change_history._now
+
+    async def competing_save(*args, **kwargs):
+        reviewed = await read(*args, **kwargs)
+        await writer.set_value(guild, "automod", "caps_percent", 90, SimpleNamespace(id=9))
+        return reviewed
+
+    async def clear():
+        await _clear()
+        await pool.execute("DELETE FROM guild_settings WHERE guild_id = $1", (GUILD,))
+
+    await db.init()
+    try:
+        await clear()
+        saved = await writer.set_value(guild, "automod", "caps_percent", 80, member)
+        key = saved.settings_key
+        writer._invalidate_cache(GUILD, key)
+        # A migration-139 row can have no source. Recreate both restore and clear.
+        await pool.execute(
+            "UPDATE change_history SET before = COALESCE($2::jsonb, 'null'::jsonb), "
+            "source = NULL WHERE guild_id = $1", (GUILD, old),
+        )
+        (entry,) = (await change_history.entries(guild))["entries"]
+        change = int(entry["id"])
+        assert await table.get(GUILD + 1, change) is None
+        monkeypatch.setattr(change_history, "_now", competing_save)
+        with pytest.raises(change_history.ChangedSinceError) as conflict:
+            await change_history.undo(guild, member, change)
+        assert await db.get_setting(GUILD, key) == "90"
+        assert await settings_audit.count_for_guild(GUILD) == 2
+        assert len((await change_history.entries(guild))["entries"]) == 2
+        monkeypatch.setattr(change_history, "_now", read)
+        # Losing permission at execution and failing the History insert both
+        # roll back the owner write and its audit. Neither consumes confirmation.
+        rights = iter([True, True, False])
+        with pytest.raises(change_history.UndoError, match="permission"):
+            await change_history.undo(
+                guild, member, change, seen=conflict.value.seen, authorize=lambda: next(rights)
+            )
+        with monkeypatch.context() as failed:
+            failed.setattr(table, "add", AsyncMock(side_effect=OSError("history insert")))
+            with pytest.raises(OSError, match="history insert"):
+                await change_history.undo(guild, member, change, seen=conflict.value.seen)
+        assert await db.get_setting(GUILD, key) == "90"
+        assert await settings_audit.count_for_guild(GUILD) == 2
+        await change_history.undo(guild, member, change, seen=conflict.value.seen)
+        assert await db.get_setting(GUILD, key) == ("70" if old else "")
+        with pytest.raises(change_history.UndoError):
+            await change_history.undo(guild, member, change, seen=conflict.value.seen)
+        rows = await table.page(GUILD, topic=None, actor_id=None, older_than=None, limit=9)
+        assert len(rows) == 3 and rows[0]["undo_of"] == change
+        assert rows[0]["before"] == "90" and rows[0]["after"] == ("70" if old else None)
+        assert rows[0]["actor_id"] == 8 and rows[1]["actor_id"] == 9
+        assert await settings_audit.count_for_guild(GUILD) == 3
+    finally:
+        await clear()
+        await db.close()
+
+
+async def test_two_undo_clicks_and_multi_value_conflict(monkeypatch):
+    from core.events import bus
+    from services import filter_places
+
+    monkeypatch.setattr(bus, "emit", AsyncMock())
+    channel = SimpleNamespace(id=CHANNEL, name="games", type="text", category_id=None)
+    guild = SimpleNamespace(id=GUILD, me=None, get_channel={CHANNEL: channel}.get, get_member=lambda _: None)
+    member = SimpleNamespace(id=8)
+    place = dict(guild_id=GUILD, scope_type="channel", scope_id=CHANNEL)
+    both = asyncio.Event()
+    reads = 0
+    read = change_history._now
+
+    async def overlap(*args):
+        nonlocal reads
+        value = await read(*args)
+        reads += 1
+        if reads == 2:
+            both.set()
+        await asyncio.wait_for(both.wait(), 5)
+        return value
+
+    await db.init()
+    try:
+        await _clear()
+        await command_routing.set_policy(**place, cog_name="fishing", enabled=False, actor_id=8)
+        (first,) = (await change_history.entries(guild))["entries"]
+        with monkeypatch.context() as paused:
+            paused.setattr(change_history, "_now", overlap)
+            results = await asyncio.gather(
+                *(change_history.undo(guild, member, int(first["id"]), authorize=lambda: True)
+                  for _ in range(2)), return_exceptions=True,
+            )
+        assert sum(isinstance(r, tuple) for r in results) == 1, results
+        assert sum(isinstance(r, change_history.UndoError) for r in results) == 1, results
+        second, original = (await change_history.entries(guild))["entries"]
+        assert second["is_undo"] and original["undone"]
+        await filter_places.write(**place, values={"caps_percent": 70, "caps_action": "staff"}, actor_id=8)
+        entry = (await change_history.entries(guild))["entries"][0]
+
+        async def change_one(*args):
+            reviewed = await read(*args)
+            await filter_places.write(**place, values={"caps_percent": 90}, actor_id=9)
+            return reviewed
+
+        with monkeypatch.context() as paused:
+            paused.setattr(change_history, "_now", change_one)
+            with pytest.raises(change_history.ChangedSinceError):
+                await change_history.undo(guild, member, int(entry["id"]))
+        assert (await filter_places.values_of(GUILD))[("channel", CHANNEL)] == {
+            "caps_percent": 90, "caps_action": "staff",
+        }
+    finally:
+        await _clear()
+        await db.close()
+
+
+async def test_word_restores_and_audit_delivery_warning(monkeypatch):
+    from core.events import bus
+    from services import prohibited_words_service as words
+
+    monkeypatch.setattr(bus, "emit", AsyncMock(side_effect=RuntimeError("offline")))
+    guild = SimpleNamespace(id=GUILD, me=None, get_member=lambda _: None)
+    await db.init()
+    try:
+        await _clear()
+        await words.add_prohibited_word(GUILD, "example", actor_id=8)
+        await words.set_wordfilter_strict(GUILD, True, actor_id=8)
+        for entry in (await change_history.entries(guild))["entries"]:
+            _, warning = await change_history.undo(guild, SimpleNamespace(id=9), int(entry["id"]))
+            assert "Saved" in warning and "notification failed" in warning
+        assert not await db.get_wordfilter_strict(GUILD)
+        assert not await db.get_prohibited_words(GUILD)
+        assert len((await change_history.entries(guild))["entries"]) == 4
+    finally:
+        await _clear()
+        await db.close()

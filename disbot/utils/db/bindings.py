@@ -19,7 +19,7 @@ import logging
 from datetime import datetime
 from typing import Any
 
-from utils.db import pool
+from utils.db import change_history, pool
 
 logger = logging.getLogger("bot.db.bindings")
 
@@ -155,7 +155,7 @@ async def upsert_with_audit(
     pipeline) only invalidates caches and emits events after this
     returns successfully.
     """
-    async with pool.get().acquire() as conn, conn.transaction():
+    async with change_history.history_transaction(guild_id, "binding") as conn:
         await conn.execute(
             """
                 INSERT INTO subsystem_bindings
@@ -219,7 +219,7 @@ async def clear_with_audit(
     exists but is unbound" rather than "this binding was never
     declared".
     """
-    async with pool.get().acquire() as conn, conn.transaction():
+    async with change_history.history_transaction(guild_id, "binding") as conn:
         await conn.execute(
             """
                 UPDATE subsystem_bindings
