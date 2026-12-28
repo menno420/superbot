@@ -287,6 +287,11 @@ async def on_offer_requested(
             launcher = PrivateLauncher(message, build, permission=None)
             launcher.message = await reply.edit(view=launcher)
             return
+        if wanted.get("what") == "role menu" and isinstance(wanted.get("value"), dict):
+            from views.ai.role_menu_offer import show
+
+            await show(message, reply, wanted)
+            return
         made = await _menu(message, wanted)
         if made is None:
             await reply.edit(

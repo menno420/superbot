@@ -24,10 +24,18 @@ def _build_role_hub_embed() -> discord.Embed:
     embed = stats_block(
         "🎭 Role Hub",
         [
-            ("📝 Create", "Make a role, or several at once", True),
+            (
+                "🧾 Role Menus",
+                "Let members choose roles with buttons or a dropdown. Try Games first.",
+                False,
+            ),
+            (
+                "💬 Reaction Roles",
+                "React to a message with an emoji to get a role.",
+                False,
+            ),
+            ("📝 Create", "Make one role or a group of roles", True),
             ("🗂️ Manage", "Rename, recolour or delete roles", True),
-            ("🧾 Role Menus", "Members pick roles by button or dropdown", True),
-            ("💬 Reaction Roles", "Members react to a message to get a role", True),
             ("⏳ Temp Roles", "Give someone a role for a limited time", True),
             ("⚡ XP Roles", "Reward a role at a chat level", True),
             ("⏱️ Time Roles", "Reward a role after days in the server", True),
@@ -104,12 +112,17 @@ class RoleHubPanelView(PersistentView):
             embed.set_footer(
                 text="You and SuperBot can manage only roles below your highest roles."
             )
+        if len(embed.fields) == total:
+            embed.description = (
+                "**Give roles on join** · `!settings` → Welcome → Entry role.\n"
+                "**Manage roles** · Create or Manage below. `!assignroles` runs time rewards for everyone."
+            )
         return embed
 
     @discord.ui.button(
         label="📝 Create",
         style=discord.ButtonStyle.green,
-        row=0,
+        row=1,
         custom_id="role:create",
     )
     async def create_btn(
@@ -138,7 +151,7 @@ class RoleHubPanelView(PersistentView):
     @discord.ui.button(
         label="🗂️ Manage",
         style=discord.ButtonStyle.blurple,
-        row=0,
+        row=1,
         custom_id="role:manage",
     )
     async def manage_btn(
@@ -160,7 +173,7 @@ class RoleHubPanelView(PersistentView):
     @discord.ui.button(
         label="⏱️ Time Roles",
         style=discord.ButtonStyle.blurple,
-        row=0,
+        row=2,
         custom_id="role:time",
     )
     async def time_roles_btn(
@@ -182,7 +195,7 @@ class RoleHubPanelView(PersistentView):
     @discord.ui.button(
         label="⚡ XP Roles",
         style=discord.ButtonStyle.blurple,
-        row=1,
+        row=2,
         custom_id="role:xp",
     )
     async def xp_roles_btn(
@@ -204,7 +217,7 @@ class RoleHubPanelView(PersistentView):
     @discord.ui.button(
         label="💬 Reaction Roles",
         style=discord.ButtonStyle.blurple,
-        row=1,
+        row=0,
         custom_id="role:reaction",
     )
     async def reaction_btn(
@@ -226,7 +239,7 @@ class RoleHubPanelView(PersistentView):
     @discord.ui.button(
         label="🔧 Diagnostics",
         style=discord.ButtonStyle.grey,
-        row=1,
+        row=3,
         custom_id="role:diagnostics",
     )
     async def diagnostics_btn(
@@ -248,7 +261,7 @@ class RoleHubPanelView(PersistentView):
     @discord.ui.button(
         label="🧾 Role Menus",
         style=discord.ButtonStyle.green,
-        row=2,
+        row=0,
         custom_id="role:selfroles",
     )
     async def self_roles_btn(
@@ -275,7 +288,7 @@ class RoleHubPanelView(PersistentView):
     @discord.ui.button(
         label="⏳ Temp Roles",
         style=discord.ButtonStyle.blurple,
-        row=2,
+        row=1,
         custom_id="role:temp",
     )
     async def temp_roles_btn(
@@ -310,7 +323,7 @@ class RoleHubPanelView(PersistentView):
     @discord.ui.button(
         label="🚫 Exemptions",
         style=discord.ButtonStyle.grey,
-        row=2,
+        row=3,
         custom_id="role:exemptions",
     )
     async def exemptions_btn(

@@ -45,7 +45,14 @@ def _words(text: str) -> str:
 
 def asks_to_open(text: str) -> bool:
     """True for "open the shop", False for "how do I open the shop"."""
-    return bool(_OPENS.search(_words(text)))
+    own = _words(text)
+    role_request = re.search(
+        r"^(?:please )?(?:(?:make|build|create|maak)\b.*\bmenu\b.*(?:#|roles?|pick|choose|rollen)|"
+        r"(?:use|gebruik) (?:buttons|dropdown|knoppen) (?:instead|on the role menu))",
+        own,
+        re.I,
+    )
+    return bool(_OPENS.search(own) or role_request)
 
 
 def asks_to_change(text: str) -> bool:

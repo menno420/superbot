@@ -1874,7 +1874,16 @@ async def _role_menus_save_handler(request: web.Request) -> web.Response:
         if menu is not None and do == "again":
             result = await publishing.post_again(bot, guild, menu, options)
         else:
-            # A role that was in the menu already was chosen before.
+            expected = None
+            if menu is not None:
+                try:
+                    expected = publishing.snapshot(
+                        RoleMenuDraft.from_json(body.get("original"))
+                    )
+                except DraftError:
+                    return _json_response(
+                        {"error": "Reopen the menu before editing."}, status=400
+                    )
             saved = {int(option.role_id) for option in options}
             result = await publishing.publish(
                 bot,
@@ -1885,6 +1894,7 @@ async def _role_menus_save_handler(request: web.Request) -> web.Response:
                 menu_id=int(menu["menu_id"]) if menu else None,
                 allowed=allowed,
                 saved=saved,
+                expected=expected,
             )
     except Exception as exc:  # noqa: BLE001 - mapped by _seam_error_or_500
         return _seam_error_or_500(exc, "role_menus_save")

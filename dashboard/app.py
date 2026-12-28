@@ -1547,6 +1547,8 @@ async def post_role_menus(request: Request, guild_id: str):
         if not form.get("do"):
             payload["draft"] = json.loads(form.get("draft") or "")
             payload["allow"] = json.loads(form.get("allow") or "[]")
+            if form.get("menu"):
+                payload["original"] = json.loads(form.get("original") or "null")
     except ValueError:
         return JSONResponse(
             {"ok": False, "message": "Not saved: reload the page and try again."},

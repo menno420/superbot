@@ -130,16 +130,26 @@ def test_every_task_goes_somewhere_real():
             assert schema and (schema.settings or schema.bindings), task
 
 
-@pytest.mark.parametrize("phrase", ["personal settings", "my superbot", "mijn superbot", "persoonlijke instellingen"])
+@pytest.mark.parametrize(
+    "phrase",
+    ["personal settings", "my superbot", "mijn superbot", "persoonlijke instellingen"],
+)
 def test_private_preferences(phrase):
     assert _first(phrase) == "member:preferences"
 
 
-@pytest.mark.parametrize("phrase, hint", [
-    ("channel info", "!channelinfo"), ("check channel permissions", "!channelinfo"),
-    ("kanaalrechten controleren", "!channelinfo"), ("rename a channel", "!rename"),
-    ("kanaal hernoemen", "!rename"), ("create a category", "Custom names"), ("categorie maken", "Custom names"),
-])
+@pytest.mark.parametrize(
+    "phrase, hint",
+    [
+        ("channel info", "!channelinfo"),
+        ("check channel permissions", "!channelinfo"),
+        ("kanaalrechten controleren", "!channelinfo"),
+        ("rename a channel", "!rename"),
+        ("kanaal hernoemen", "!rename"),
+        ("create a category", "Custom names"),
+        ("categorie maken", "Custom names"),
+    ],
+)
 def test_channel_discovery(phrase, hint):
     top = tf.find(phrase)[0]
     assert top.destination == "panel:channel" and hint in top.detail
@@ -154,16 +164,25 @@ def test_task_titles_are_plain():
         assert len(task.title) <= 80  # a button label
 
 
-@pytest.mark.parametrize("words,destination", [
-    ("welcome settings", "settings:welcome"), ("games menu", "panel:games"),
-    ("quiz settings", "settings:quiz"), ("moderation settings", "settings:moderation"),
-    ("shop menu", "panel:economy"), ("bloons", "panel:btd6"), ("settings", "hub:settings"),
-])
+@pytest.mark.parametrize(
+    "words,destination",
+    [
+        ("welcome settings", "settings:welcome"),
+        ("games menu", "panel:games"),
+        ("quiz settings", "settings:quiz"),
+        ("moderation settings", "settings:moderation"),
+        ("shop menu", "panel:economy"),
+        ("bloons", "panel:btd6"),
+        ("settings", "hub:settings"),
+    ],
+)
 def test_the_word_menu_or_settings_does_not_decide_what_is_meant(words, destination):
     assert tf.find(words)[0].destination == destination
 
 
-@pytest.mark.parametrize("query", ["play a game", "block a word", "sell fish", "fish bait"])
+@pytest.mark.parametrize(
+    "query", ["play a game", "block a word", "sell fish", "fish bait"]
+)
 def test_other_requests_are_not_rewritten_as_history(query):
     assert tf.search_terms(query) == tf.tokens(query)
 
@@ -176,12 +195,29 @@ def test_unavailable_role_delete_never_suggests_message_purges():
     assert not tf.find("delete a role", allowed=lambda entry: entry.subsystem != "role")
 
 
-@pytest.mark.parametrize("query, title", [
-    ("create a role", "Create a role"),
-    ("hoe kan ik een rol aanmaken", "Create a role"),
-    ("rename a role", "Rename or delete a role"),
-    ("rol hernoemen", "Rename or delete a role"),
-])
+@pytest.mark.parametrize(
+    "query, title",
+    [
+        ("create a role", "Create a role"),
+        ("hoe kan ik een rol aanmaken", "Create a role"),
+        ("rename a role", "Rename or delete a role"),
+        ("rol hernoemen", "Rename or delete a role"),
+    ],
+)
 def test_role_actions_do_not_fall_back_to_channel_or_self_roles(query, title):
     assert tf.find(query)[0].title == title
     assert not tf.find(query, allowed=lambda entry: not entry.panel_permission)
+
+
+@pytest.mark.parametrize(
+    ("query", "action"),
+    [
+        ("let members choose games", "role_menu"),
+        ("reaction roles", "role_reaction"),
+        ("zelf rollen kiezen", "role_menu"),
+        ("rollen bij binnenkomst", "settings:welcome"),
+    ],
+)
+def test_role_setup_destinations(query, action):
+    first = tf.find(query)[0]
+    assert (first.action or first.destination) == action

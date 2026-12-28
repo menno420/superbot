@@ -185,6 +185,21 @@ async def open_task_action(
         raise DestinationError(
             "That action is no longer available here. Open `/help` for current options."
         )
+    if entry.action in {"role_menu", "role_reaction"}:
+        from views.roles.hub_panel import RoleHubPanelView, _CtxAdapter
+        from views.roles.reaction_panel import ReactionRolesPanel
+        from views.roles.role_menu_builder import RoleMenuListView
+
+        if interaction.guild is None:
+            raise DestinationError("Open this inside a server.")
+        parent = RoleHubPanelView.for_actor(interaction.user)
+        if entry.action == "role_menu":
+            menus = RoleMenuListView(
+                interaction.user, interaction.guild, interaction.channel, parent=parent
+            )
+            return await menus.build_embed(), menus
+        reactions = ReactionRolesPanel(_CtxAdapter(interaction), parent=parent)
+        return await reactions.build_embed(), reactions
     return await _build_panel(interaction, entry.subsystem)
 
 

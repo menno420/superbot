@@ -48,6 +48,7 @@ if (typeof document !== "undefined") (() => {
   const empty = () => ({ title: "Pick your roles", description: "", style: "dropdown", rule: "any", theme: data.themes[0].key, card_template: "", card_text: "", show_counts: false, roles: [] });
   let draft = empty();
   let ready = null; // the ready-made menu that was chosen, "" for an empty one
+  let original = null;
   let menu = ""; // the menu that is being changed; empty for a new one
   let channel = "";
   let allowed = []; // staff roles somebody said yes to
@@ -190,7 +191,12 @@ if (typeof document !== "undefined") (() => {
     said = null;
     for (const role of wanted) {
       // A role of that name may be there already: use that one, as the bot does.
-      const real = role.id ? inServer(role) : data.roles.find((r) => r.name === role.name);
+      const matches = data.roles.filter((r) => r.name.toLowerCase() === role.name.toLowerCase());
+      if (!role.id && matches.length > 1) {
+        said = { ok: false, text: `Several roles match ${role.name}. Choose one from existing roles.` };
+        continue;
+      }
+      const real = role.id ? inServer(role) : matches[0];
       const mine = real ? { ...role, id: real.id, name: real.name, color: real.color } : { secondary: "", emoji: "", id: "", ...role };
       if ([...draft.roles, ...asking].some((r) => same(r, mine))) continue;
       if (real && real.refused) said = { ok: false, text: real.refused };
@@ -206,6 +212,7 @@ if (typeof document !== "undefined") (() => {
     draft.roles = draft.roles.map((r) => ({ ...r }));
     ready = key;
     menu = id;
+    original = id ? structuredClone(from) : null;
     asking = [];
     removing = "";
     group = "";
@@ -336,9 +343,8 @@ if (typeof document !== "undefined") (() => {
     }
   };
   async function post() {
-    const was = menu;
     const answer = await save(
-      { draft: JSON.stringify(draft), allow: JSON.stringify(allowed), ...(menu ? { menu } : { channel_id: channel }) },
+      { draft: JSON.stringify(draft), allow: JSON.stringify(allowed), ...(menu ? { menu, original: JSON.stringify(original) } : { channel_id: channel }) },
       () => {
         const id = menu || `demo-${Date.now()}`;
         const old = data.menus.find((m) => m.id === menu);
@@ -352,9 +358,9 @@ if (typeof document !== "undefined") (() => {
       menu = answer.menu;
       const saved = data.menus.find((m) => m.id === menu);
       // The new roles exist now; a second save must not ask for them again.
-      if (saved) draft = structuredClone(saved.draft);
+      if (saved) { draft = structuredClone(saved.draft); original = structuredClone(saved.draft); }
       allowed = [];
-    } else if (was && answer.state && !data.menus.some((m) => m.id === was)) menu = "";
+    }
     const staff = answer.staff || [];
     if (staff.length) asking = data.roles.filter((r) => staff.includes(r.id)).map((r) => ({ ...r, emoji: "" }));
     // After a failed post some roles may exist already: use those.

@@ -6,6 +6,12 @@
 
 ## Immediate order
 
+**First administration task (28 December, Q-0291).** Finish [role menus](planning/feature-completion/units/role.md)
+across Discord and the administrator website. Check the same posted message from both sides,
+then test delegation, member choices, cancellation, stale drafts and recovery. Use the resulting
+journey as the reference for the [website plan](planning/website-stages-ai-help-plan-2026-12-26.md).
+Keep urgent reliability fixes and model retirement moving independently.
+
 Keep the five communities working. Fix confirmed defects first. Combine supervised testing with fixes
 and [test through SuperBot first](operations/member-experience.md#test-through-superbot-first).
 Only use an authorized test server and accounts. A release needs its own authority.

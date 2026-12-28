@@ -615,3 +615,24 @@ async def test_each_permission_gated_task_obeys_routing_after_search(
     assert entry not in await finder.find_for(i, entry.title)
     with pytest.raises(destinations.DestinationError, match="no longer available"):
         await destinations.open_task_action(i, entry)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("query","label","screen"),[
+    ("role menu","Let members pick their own roles","RoleMenuListView"),
+    ("let members choose games","Let members pick their own roles","RoleMenuListView"),
+    ("zelf rollen kiezen","Let members pick their own roles","RoleMenuListView"),
+    ("reaction roles","React to a message for roles","ReactionRolesPanel"),
+])
+async def test_help_opens_the_requested_role_action(role_search,monkeypatch,query,label,screen):
+    from services import reaction_role_service
+
+    for name in ("list_menus","list_bindings","list_message_modes"):
+        monkeypatch.setattr(reaction_role_service,name,AsyncMock(return_value=[]))
+    i = role_search
+    await HelpCog.help_slash.callback(HelpCog(i.client),i,name=query)
+    reply = i.response.send_message.await_args.kwargs
+    await _button(reply["view"],label).callback(i)
+    opened = i.followup.send.await_args.kwargs
+    assert opened["ephemeral"]
+    assert type(opened["view"]).__name__ == screen

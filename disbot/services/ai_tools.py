@@ -280,11 +280,20 @@ _SHOW_MENU_SPEC = AIToolSpec(
         "this bot. Call this when the user asks you to open or show one ('open the "
         "shop', 'show me the welcome settings', 'laat het spelletjesmenu zien'), or "
         "wants to change a setting that propose_setting does not have. Do not call it "
-        "for a question you can answer in words."
+        "for a question you can answer in words. To draft a menu for members to choose roles, use what=role menu and role_names. For a follow-up such as use buttons instead and add Roblox, set revise=true and include only new names. For emoji reactions use what=reaction roles without role_names. Never claim anything was published."
     ),
     parameters={
         "type": "object",
         "properties": {
+            "role_names": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "Only role names explicitly requested by this author, in their spelling. No staff roles.",
+            },
+            "revise": {
+                "type": "boolean",
+                "description": "Revise an open role menu draft.",
+            },
             "what": {
                 "type": "string",
                 "description": (
@@ -304,6 +313,22 @@ async def _show_menu(arguments: dict[str, Any]) -> dict[str, Any]:
     from services import task_finder
 
     what = " ".join(str(arguments.get("what") or "").split())[:80]
+    if what.casefold() == "role menu" and (
+        "role_names" in arguments or arguments.get("revise")
+    ):
+        roles = arguments.get("role_names", [])
+        if (
+            not isinstance(roles, list)
+            or len(roles) > 25
+            or not all(isinstance(r, str) and 0 < len(r) <= 100 for r in roles)
+        ):
+            return {"offered": False, "note": "List up to 25 role names."}
+        return {
+            "offered": True,
+            "what": "role menu",
+            "value": {"roles": roles, "revise": arguments.get("revise") is True},
+            "note": "Only a preview. The author must publish.",
+        }
     if not what or not task_finder.find(what, allowed=lambda _entry: True):
         return {
             "offered": False,

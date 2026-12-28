@@ -474,6 +474,9 @@ class RoleMenuBuilder(_OneMessageView):
         self.screen = "main" if draft is not None else "start"
         # A previous save says nothing about the permissions a role has today.
         self._allowed: set[int] = set()
+        self._expected = (
+            publishing.snapshot(self.draft) if menu_id is not None else None
+        )
         self._saved = frozenset(r.role_id for r in self.draft.roles if r.role_id)
         self._asking: list[DraftRole] = []
         self._after_asking = "roles"
@@ -557,7 +560,25 @@ class RoleMenuBuilder(_OneMessageView):
                 f"👀 **This is what members will see in {where}.** "
                 "Your changes are not saved yet."
             )
+        if self.screen in {"main", "guide", "review"}:
+            new = ", ".join(r.name for r in self.draft.new_roles)
+            existing = len(self.draft.roles) - len(self.draft.new_roles)
+            style = "Buttons" if self.draft.style == "button" else "Dropdown"
+            top += f"\n{style} · {self.draft.rule_words} · {existing} existing"
+            if new:
+                top += (
+                    f"\nCreate on publish: {discord.utils.escape_mentions(new[:350])}"
+                )
+            if self.screen == "review":
+                top += f"\nPeople who can see {where} can use this menu. Check the destination before publishing."
         asks = {
+            "cancel": "Discard these changes? The posted menu and existing roles stay as they are.",
+            "guide": (
+                "**What can members choose?** Check the roles below, or edit Roles.\n"
+                "**How?** Buttons show short lists. A dropdown saves space.\n"
+                "**One or several?** One colour, several games. Keep the current rule or change it.\n"
+                "**Where?** Check the channel above, then review."
+            ),
             "roles": "🏷️ Tick the roles members may pick.",
             "ready": "📦 Choose a group, then tick its roles.",
             "rule": "How many may one member pick?",
@@ -635,8 +656,43 @@ class RoleMenuBuilder(_OneMessageView):
         self._button(f"{verb}{roles}", self._commit, 3, discord.ButtonStyle.success)
         if self.menu_id is None:
             self._button("🎭 Another kind", self._go("start"), 3)
+
+        self._button("Guide", self._go("guide"), 3)
         if self.parent is not None:
-            self._button("↩ All menus", self._leave, 3)
+            self._button("Cancel", self._go("cancel"), 3)
+
+    def _draw_cancel(self) -> None:
+        self._button("Keep editing", self._go("main"), 1)
+        self._button("Discard draft", self._leave, 1, discord.ButtonStyle.danger)
+
+    def _draw_guide(self) -> None:
+        self._button("Roles", self._open_roles, 1)
+        self._button(
+            "Use buttons" if self.draft.style == "dropdown" else "Use dropdown",
+            self._swap_style,
+            1,
+        )
+        self._button("One or several?", self._go("rule"), 1)
+        if self.menu_id is None:
+            self._button("Where?", self._go("channel"), 1)
+        self._button("Back to editor", self._go("main"), 2)
+        self._button("Advanced", self._go("look"), 2)
+        self._button("Review", self._go("review"), 2, discord.ButtonStyle.primary)
+
+    def _draw_review(self) -> None:
+        self._button("Back", self._go("guide"), 1)
+        self._button("Edit", self._go("main"), 1)
+        if self.menu_id is None and self.channel is None:
+            self._button("Choose channel", self._go("channel"), 1)
+        elif self.draft.roles:
+            self._button(
+                "Save changes" if self.menu_id else "Publish",
+                self._commit,
+                1,
+                discord.ButtonStyle.success,
+            )
+        else:
+            self._button("Choose roles", self._open_roles, 1)
 
     def _draw_roles(self) -> None:
         self._draw_ticks(self._choices, row=1)
@@ -822,6 +878,7 @@ class RoleMenuBuilder(_OneMessageView):
 
     async def _leave(self, interaction: discord.Interaction) -> None:
         if isinstance(self.parent, RoleMenuListView):
+            self.stop()
             await self.parent.show_list(interaction)
 
     async def _another(self, interaction: discord.Interaction) -> None:
@@ -849,7 +906,10 @@ class RoleMenuBuilder(_OneMessageView):
             r for r in suggested if not self._refused(r) and not self._power(r)
         ]
         self.draft = draft
-        await self._show(interaction, "main")
+        note = ""
+        if len(draft.roles) < len(suggested):
+            note = "I left out protected or ambiguous matches. Check Roles to choose specific roles."
+        await self._show(interaction, "main", note)
 
     def _adopt(self, mine: DraftRole) -> DraftRole:
         return publishing.adopt(self.guild, mine)
@@ -1054,12 +1114,16 @@ class RoleMenuBuilder(_OneMessageView):
             menu_id=self.menu_id,
             allowed=self._allowed,
             saved=self._saved,
+            expected=self._expected,
         )
         if result.kind == "staff":
             self._asking, self._after_asking = list(result.asks), "main"
             await self._show(interaction, "staff")
         elif result.kind in ("posted", "saved"):
             self.menu_id, self._posted_url = result.menu_id, result.url
+            self._saved = frozenset(r.role_id for r in self.draft.roles if r.role_id)
+            self._allowed.clear()
+            self._expected = publishing.snapshot(self.draft)
             await self._show(interaction, "posted", result.words)
         elif result.kind == "unreached":
             await self._show(

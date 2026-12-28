@@ -9,6 +9,11 @@ Where both speak about setup or command advice, the technical rules of the aware
 
 ## The order he chose on 27 December
 
+**28 December clarification.** Start with the [role journey](feature-completion/units/role.md).
+Apply [Q-0291](../owner/maintainer-question-router.md#q-0291---role-menus-a-preview-always-and-menus-that-update-in-place-2026-12-28)
+to each later feature. Compare the direct command, Help, guide, chat draft and signed-in page
+against the same setting, including who can use it and what happens after a failed save.
+
 He asked what the website still misses, and said yes to this order (Q-0289). It starts after the rest of the
 [filters](filters-per-channel-and-reply-packs-2026-12-27.md#what-is-left-of-part-1).
 

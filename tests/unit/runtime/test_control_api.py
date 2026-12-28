@@ -1755,7 +1755,7 @@ async def test_a_role_menu_is_posted_with_the_checks_of_discord(
 async def test_changing_a_role_menu_keeps_what_was_chosen_before(
     monkeypatch, role_menus
 ):
-    await _role_menu_post(monkeypatch, draft=_MENU_DRAFT, menu="7")
+    await _role_menu_post(monkeypatch, draft=_MENU_DRAFT, menu="7", original=_MENU_DRAFT)
     options = role_menus.publish.call_args.kwargs
     assert options["menu_id"] == 7
     assert options["saved"] == {55} and options["allowed"] == set()

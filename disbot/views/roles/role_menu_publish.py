@@ -150,6 +150,13 @@ def refused(
 # ---------------------------------------------------------------------------
 
 
+def snapshot(draft: RoleMenuDraft) -> dict[str, Any]:
+    """Compare editable values. Live role labels and colours follow Discord."""
+    state = draft.as_json()
+    state["roles"] = [(r.role_id, r.emoji or "") for r in draft.roles]
+    return state
+
+
 async def publish(
     bot: Any,
     guild: Any,
@@ -160,6 +167,7 @@ async def publish(
     menu_id: int | None = None,
     allowed: Collection[int | None] = (),
     saved: Collection[int | None] = (),
+    expected: dict[str, Any] | None = None,
 ) -> Published:
     """Post *draft* in *channel*, or change menu *menu_id* where it is.
 
@@ -175,6 +183,13 @@ async def publish(
                 "gone", "This menu is no longer available. Reopen Role Menus."
             )
         options = await service.get_menu_options(menu_id)
+        if (
+            expected is not None
+            and snapshot(RoleMenuDraft.from_menu(current, options)) != expected
+        ):
+            return Published(
+                "refused", "This menu changed. Reopen it before making more changes."
+            )
         if {o.role_id for o in options} != set(saved):
             return Published(
                 "refused", "The choices changed. Reopen this menu before editing."

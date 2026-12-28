@@ -538,3 +538,27 @@ async def test_changed_choices_stop_creation_before_save(world) -> None:
     await view._commit(_press())
     world.service.ensure_color_role.assert_not_awaited()
     world.service.update_menu.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_guide_and_advanced_keep_the_same_unpublished_draft(world) -> None:
+    draft = RoleMenuDraft(roles=[DraftRole("Regular", 1), DraftRole("Blue")])
+    view = _builder(world, draft)
+    for screen in ("guide", "look", "main", "guide", "review", "cancel", "main"):
+        await view._show(_press(), screen)
+        assert view.draft is draft
+        assert len(draft.roles) == 2
+        assert len(view.children) <= 25
+    world.service.ensure_color_role.assert_not_awaited()
+    world.channel.send.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_another_editor_changed_only_the_title(world) -> None:
+    options = [RoleOption(1, None, "Regular")]
+    menu = _saved_menu(options=options)
+    view = rmb.RoleMenuBuilder.from_menu(_press().user, world.guild, menu, options, channel=world.channel)
+    world.saved[6] = {**menu, "title":"Edited elsewhere"}
+    await view._commit(_press())
+    world.service.update_menu.assert_not_awaited()
+    assert "Reopen" in world.shown[-1]["content"]

@@ -11,8 +11,9 @@ The role-menu builder has its own tests in ``test_role_menu_builder.py``.
 from __future__ import annotations
 
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
+import discord
 import pytest
 
 from views.roles import reaction_panel
@@ -45,10 +46,14 @@ async def test_bind_emotes_view_binds_each_emote_to_its_own_role() -> None:
         user=SimpleNamespace(id=42),
         response=SimpleNamespace(edit_message=AsyncMock()),
         edit_original_response=AsyncMock(),
-        channel=SimpleNamespace(),  # not Messageable → reaction-seeding is skipped
+        guild_id=1,
+        channel=MagicMock(spec=discord.TextChannel),  # Messageable → reaction-seeding is skipped
     )
 
     with (
+        patch.object(reaction_panel, "_can_manage", return_value=True),
+        patch.object(reaction_panel, "can_bind", return_value=True),
+        patch.object(view, "_add_reactions", new=AsyncMock(return_value="")),
         patch("services.reaction_role_service.bind_emoji", new=AsyncMock()) as bind,
         patch.object(
             reaction_panel.resources,
