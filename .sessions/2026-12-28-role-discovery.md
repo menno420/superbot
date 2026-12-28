@@ -1,6 +1,6 @@
 # 2026-12-28 - Role menu entry, drafts and rechecking choices
 
-> **Status:** reference
+> **Status:** `ready`
 > **Run type:** owner-directed
 
 ## Work and checks
@@ -14,6 +14,16 @@ Before rollout the owner account opened the six command paths and posted the Gam
 isolated QA. Four actions counting the command and template selection once each. No earlier timing
 comparison. Offline tests covered direct Help actions in English and Dutch, the permission gates,
 the show_menu offer and same-message follow-up with synthetic inputs. No provider trial.
+
+## Release evidence
+
+#2775 merged as 80bc66df. All three Railway services succeeded. The original dropdown
+still applied changes after restart. A test account could open the menu with Manage Roles,
+then received a private refusal on the same panel after revocation. Delegation removed.
+The local full check passed (19,547 passed, 236 skipped, two expected failures). Strict
+architecture had zero errors and 35 existing warnings. Final feedback wording, documentation
+and validation changes received a focused rerun (291 passed). Signed-in dashboard testing
+initially redirected to a cached list predating the test server. No certification yet.
 
 ## Context delta
 
