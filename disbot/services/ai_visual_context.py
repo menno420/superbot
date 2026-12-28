@@ -8,6 +8,7 @@ import time
 from dataclasses import dataclass, replace
 from typing import Any
 
+from core.runtime import guild_resources
 from services import ai_conversation_service as memory
 from services import ai_pictures
 from utils import picture_requests
@@ -114,7 +115,11 @@ async def _avatars(message: Any, text: str, bot_id: int | None) -> tuple[str, ..
     urls: list[str] = []
     grants: list[memory.AvatarGrant] = []
     for owner in owners:
-        member = message.author if owner == actor else message.guild.get_member(owner)
+        member = (
+            message.author
+            if owner == actor
+            else guild_resources.resolve_member(message.guild, owner)
+        )
         if (
             not member
             or member.bot
