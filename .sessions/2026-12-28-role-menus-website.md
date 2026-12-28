@@ -19,6 +19,9 @@ Improvement: when a thing gets a second front, take the saving out of the first 
 - The preview is worked out in the browser. A test compares it with the message of the bot for every rule, theme and style.
 - A staff role needs a yes on the page too, and the bot asks again when it got its rights in the meantime.
 
+- Seen live in Discord after #2773: making, picking, changing in place and deleting work. A role called Staff without any staff right
+  got no question; a staff name asks now too, because such a role can open private channels.
+
 ## Context delta
 
 - The page is for administrators, like the rest of the panel; in Discord Manage Roles is enough.

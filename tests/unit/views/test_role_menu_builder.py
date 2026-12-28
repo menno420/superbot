@@ -481,3 +481,18 @@ def test_a_colour_by_name_or_code(text, colour) -> None:
 def test_an_ordinary_role_has_no_staff_power() -> None:
     assert staff_power(_Role(1, "Regular", send_messages=True)) is None
     assert staff_power(_Role(2, "Boss", administrator=True)) == "can do everything"
+
+
+@pytest.mark.parametrize(
+    ("name", "asks"),
+    [
+        ("Staff", True),
+        ("Senior Mod", True),
+        ("🛡️ admins", True),
+        ("Modern art", False),
+        ("Regular", False),
+    ],
+)
+def test_a_staff_name_asks_without_any_right(name: str, asks: bool) -> None:
+    """Seen live on 28 December: such a role can still open private channels."""
+    assert bool(staff_power(_Role(1, name))) is asks

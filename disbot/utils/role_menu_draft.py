@@ -52,12 +52,20 @@ _STAFF_POWERS: tuple[tuple[str, str], ...] = (
 )
 
 
+# Without such a right it can still open the private channels of the staff.
+_STAFF_NAME = re.compile(
+    r"\b(staff|mods?|moderators?|admins?|administrators?|owners?)\b", re.IGNORECASE
+)
+
+
 def staff_power(role: object) -> str | None:
     """The strongest thing *role* may do that ordinary members may not, in words."""
     perms = getattr(role, "permissions", None)
     for name, words in _STAFF_POWERS:
         if getattr(perms, name, False) is True:
             return words
+    if _STAFF_NAME.search(str(getattr(role, "name", ""))):
+        return "looks like a staff role, which may open private channels"
     return None
 
 
