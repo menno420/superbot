@@ -2873,7 +2873,7 @@
     "allowed_values": [],
     "capability_required": "moderation.settings.configure",
     "default": false,
-    "hint": "Master switch for image moderation.  When off, no image is scanned or sent anywhere regardless of the per-category toggles.  Off by default — a fresh server is unaffected.  When on, uploaded images are sent to OpenAI's free moderation endpoint for scanning — disclose external image analysis in your server rules.",
+    "hint": "Master switch for image moderation.  When off, no image is scanned or sent anywhere regardless of the per-category toggles.  Off by default — a fresh server is unaffected.  When on, uploaded and forwarded images are sent to OpenAI's free moderation endpoint for scanning — disclose external image analysis in your server rules.",
     "input_hint": "",
     "name": "enabled",
     "provenance": "default",
