@@ -187,19 +187,23 @@ async def test_a_setting_can_be_nobodys_choice_again():
 async def test_intervening_save_is_never_overwritten(monkeypatch, old):
     """Stop after History's read. Another admin commits before the writer starts."""
     from core.events import bus
+    from cogs.automod.schemas import AUTOMOD_CONFIG_SCHEMA
+    from core.runtime import subsystem_schema
     from services.settings_mutation import SettingsMutationPipeline
     from utils.db import settings_audit
 
     monkeypatch.setattr(bus, "emit", AsyncMock())
+    monkeypatch.setitem(subsystem_schema._REGISTRY, "automod", AUTOMOD_CONFIG_SCHEMA)
     monkeypatch.setattr(SettingsMutationPipeline, "_validate_authority", AsyncMock())
     guild = SimpleNamespace(id=GUILD, me=None, get_member=lambda _: None)
     member = SimpleNamespace(id=8)
     writer = SettingsMutationPipeline()
-    put = change_history._put_back
+    read = change_history._now
 
     async def competing_save(*args, **kwargs):
+        reviewed = await read(*args, **kwargs)
         await writer.set_value(guild, "automod", "caps_percent", 90, SimpleNamespace(id=9))
-        return await put(*args, **kwargs)
+        return reviewed
 
     async def clear():
         await _clear()
@@ -219,13 +223,13 @@ async def test_intervening_save_is_never_overwritten(monkeypatch, old):
         (entry,) = (await change_history.entries(guild))["entries"]
         change = int(entry["id"])
         assert await table.get(GUILD + 1, change) is None
-        monkeypatch.setattr(change_history, "_put_back", competing_save)
+        monkeypatch.setattr(change_history, "_now", competing_save)
         with pytest.raises(change_history.ChangedSinceError) as conflict:
             await change_history.undo(guild, member, change)
         assert await db.get_setting(GUILD, key) == "90"
         assert await settings_audit.count_for_guild(GUILD) == 2
         assert len((await change_history.entries(guild))["entries"]) == 2
-        monkeypatch.setattr(change_history, "_put_back", put)
+        monkeypatch.setattr(change_history, "_now", read)
         await change_history.undo(guild, member, change, seen=conflict.value.seen)
         assert await db.get_setting(GUILD, key) == (old or "")
         with pytest.raises(change_history.UndoError):
