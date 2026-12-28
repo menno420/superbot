@@ -23,7 +23,7 @@ from services.audit_events import emit_audit_action
 from services.automod_config import ACTIONS, MAX_TEXT_LENGTH
 from utils.db import word_lists as db
 from utils.guild_config_accessors import TypedAccessor
-from utils.text_obfuscation import STEM_MARKER, matcher_for
+from utils.text_obfuscation import STEM_MARKER, deobfuscate, matcher_for
 
 logger = logging.getLogger("bot.services.word_lists")
 
@@ -69,7 +69,7 @@ class WordList:
     @property
     def broad(self) -> bool:
         """Whether an entry catches so much that it may not count for a whole server."""
-        return any(_is_broad(word) for word in self.words)
+        return any(is_broad(word) for word in self.words)
 
     def catches(self, text: str, *, strict: bool) -> bool:
         """Whether *text* has one of the words. A single letter counts anywhere."""
@@ -80,8 +80,17 @@ class WordList:
         return bool(words) and matcher_for(words).find(text, strict=strict) is not None
 
 
-def _is_broad(word: str) -> bool:
-    return len(word.strip(STEM_MARKER)) < 2
+def _stem(word: str) -> str:
+    """What is left of *word* to look for, the way strict matching reads it.
+
+    So a wide star is a star, and a letter with something invisible is one letter.
+    """
+    return deobfuscate(word).strip(f"{STEM_MARKER} ")
+
+
+def is_broad(word: str) -> bool:
+    """Whether *word* is a single letter, with or without a star."""
+    return len(_stem(word)) < 2
 
 
 def _of_row(row: dict[str, Any]) -> WordList:
@@ -152,7 +161,7 @@ def checked_words(words: Iterable[Any]) -> list[str]:
         word = " ".join(given.lower().split())
         if not word:
             continue
-        if not word.strip(f"{STEM_MARKER} "):
+        if not _stem(word):
             raise WordListError("a * alone would remove every message")
         if len(word) > MAX_WORD_LENGTH:
             raise WordListError(f"a word has at most {MAX_WORD_LENGTH} letters")
@@ -200,7 +209,7 @@ def _checked(values: dict[str, Any]) -> dict[str, Any]:
 
 
 def _fits(values: dict[str, Any]) -> None:
-    if values["enabled"] and any(_is_broad(word) for word in values["words"]):
+    if values["enabled"] and any(is_broad(word) for word in values["words"]):
         raise WordListError(_LETTERS_NEED_A_CHANNEL)
 
 
@@ -343,6 +352,7 @@ __all__ = [
     "for_messages",
     "forget_guild",
     "get",
+    "is_broad",
     "lists_of",
     "name_of",
     "split",

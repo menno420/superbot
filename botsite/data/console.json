@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T00:12:56Z",
+    "generated_at": "2026-12-28T01:58:29Z",
     "build": {
-      "commit": "0e395c2a6",
-      "subject": "Record #2753 (speechlock) in the ledger — out-of-order merge drift (#2759)",
-      "committed_at": "2026-12-28T00:12:56Z"
+      "commit": "49913e9b1",
+      "subject": "Add named word lists with their own channels and action",
+      "committed_at": "2026-12-28T01:58:29Z"
     },
     "schema_version": 1
   },

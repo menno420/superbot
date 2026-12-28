@@ -97,6 +97,9 @@ async def test_a_whole_list_is_one_line_in_the_log_and_history(table):
         ({"name": "x", "guild_id": 5}, "does not have"),
         ({"name": "x", "words": ["e"], "enabled": True}, "choose the channels"),
         ({"name": "x", "words": ["e*"], "enabled": True}, "choose the channels"),
+        ({"name": "x", "words": ["e\uff0a"], "enabled": True}, "choose the channels"),
+        ({"name": "x", "words": ["e\u200b*"], "enabled": True}, "choose the channels"),
+        ({"name": "x", "words": ["\uff0a"]}, "every message"),
     ],
 )
 async def test_what_can_not_be_is_refused_in_words(table, values, why):

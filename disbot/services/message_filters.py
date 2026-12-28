@@ -447,7 +447,9 @@ async def words_to_sweep(guild_id: int, channel: Any) -> list[str]:
             name = of_list(one).action
             action = await words_action_in(guild_id, channel, one.action, name)
             if action != "staff":
-                found.update(word for word in one.words if len(word.strip("*")) > 1)
+                found.update(
+                    word for word in one.words if not word_lists.is_broad(word)
+                )
     return sorted(found)
 
 

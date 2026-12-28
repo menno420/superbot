@@ -1,4 +1,4 @@
--- Migration 141: named lists of blocked words, next to the one in prohibited_words.
+-- Migration 142: named lists of blocked words, next to the one in prohibited_words.
 --
 -- One row is one list: its words, whether it works for the whole server, what happens to
 -- a message, and the server's own line for the member. Where a list works per channel is
