@@ -130,8 +130,8 @@ async def test_there_is_a_most(table):
         (["ending"], "the ENDING was sad", False, True),
         (["ending"], "the bending", False, False),
         (["plot twist"], "what a plot twist!", False, True),
-        (["ending"], "the e n d i n g was", False, False),
-        (["ending"], "the e n d i n g was", True, True),
+        (["ending"], "e n d i n g", False, False),
+        (["ending"], "e n d i n g", True, True),
         (["e"], "Hello", False, True),
         (["e"], "sad", False, False),
         # A link, a mention or an emoji is not a letter that somebody wrote.
