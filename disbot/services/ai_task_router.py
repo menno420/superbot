@@ -767,4 +767,35 @@ def classify(
     )
 
 
-__all__ = ["RoutedTask", "classify"]
+_SCREEN_READING = re.compile(
+    r"\b(?:read|transcribe|highlighted|selected|circled|pictured|shown|visible|"
+    r"what colou?r|which colou?r|look again|lees|geselecteerd|gemarkeerd|"
+    r"omcirkeld|zichtbaar|welke kleur|kijk nog)\b",
+    re.I,
+)
+_GAME_QUESTION = re.compile(
+    r"\b(?:costs?|prices?|stats?|upgrades?|damage|pops?|income|best|should|"
+    r"strategy|unlock|can(?! you (?:read|transcribe))|does|how|why|kost|prijs|schade|beste|waarom|hoe)\b",
+    re.I,
+)
+_GENERIC_LABELS = re.compile(r"\b(?:towers?|hero(?:es)?|rounds?)\b", re.I)
+
+
+def with_picture(routed: RoutedTask, user_text: str) -> RoutedTask:
+    """Refine a weak game hint only after decoding the actual image.
+
+    A visible tower label can belong to any game. Keep named game entities,
+    mechanics, strategy intake and independent routing signals authoritative.
+    """
+    if (
+        routed.task is AITask.BTD6_ANSWER
+        and _SCREEN_READING.search(user_text)
+        and not _GAME_QUESTION.search(user_text)
+    ):
+        remaining = classify(_GENERIC_LABELS.sub(" ", user_text))
+        if remaining.task is AITask.GENERAL_NL_ANSWER:
+            return remaining
+    return routed
+
+
+__all__ = ["RoutedTask", "classify", "with_picture"]

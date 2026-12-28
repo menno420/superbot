@@ -1,1 +1,0 @@
-- `codex/vision-readout` · **Screen readings** — separate visible labels from BTD6 lookups during #2767 acceptance · `disbot/services/ai_task_router.py` `disbot/core/runtime/ai/natural_language_stage.py` `tests/unit/runtime/ai/test_screen_readout.py` · 2026-12-28 · active, Harbor QA in use, coordinate #2768
