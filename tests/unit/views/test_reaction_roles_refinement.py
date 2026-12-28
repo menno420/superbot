@@ -70,3 +70,57 @@ async def test_bind_emotes_view_binds_each_emote_to_its_own_role() -> None:
     assert bind.await_args_list[0].args == (1, 555, "💀", 10)
     assert bind.await_args_list[1].args == (1, 555, "❤️", 20)
     panel._rerender.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", ["new", "id", "emoji"])
+@pytest.mark.parametrize("allowed,guild_id", [(False, 1), (True, 2)])
+async def test_open_reaction_forms_recheck_access(kind, allowed, guild_id):
+    panel = _panel([])
+    modal = {
+        "new": reaction_panel._NewMessageModal(panel),
+        "id": reaction_panel._AddBindingModal(panel),
+        "emoji": reaction_panel._EmotesModal(panel, 555),
+    }[kind]
+    interaction = MagicMock(guild_id=guild_id)
+    interaction.response.send_message = AsyncMock()
+    with patch.object(reaction_panel, "_can_manage", return_value=allowed):
+        await modal.on_submit(interaction)
+    interaction.channel.send.assert_not_called()
+    interaction.response.send_message.assert_awaited_once()
+    reply = interaction.response.send_message.await_args
+    assert reply.kwargs["ephemeral"] and "Manage Roles" in reply.args[0]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("action", ["_do_remove", "_pick_mode", "_apply_mode"])
+async def test_open_reaction_picker_refuses_after_revocation(action):
+    interaction = MagicMock()
+    interaction.response.send_message = AsyncMock()
+    with (
+        patch.object(reaction_panel, "_can_manage", return_value=False),
+        patch("services.reaction_role_service.unbind_emoji") as remove,
+        patch("services.reaction_role_service.set_message_mode") as change,
+    ):
+        await getattr(reaction_panel.ReactionRolesPanel, action)(_panel([]), interaction, ["555"])
+    remove.assert_not_called()
+    change.assert_not_called()
+    interaction.response.send_message.assert_awaited_once()
+    assert interaction.response.send_message.await_args.kwargs["ephemeral"]
+
+
+@pytest.mark.asyncio
+async def test_new_post_suppresses_mentions_and_explains_next_step():
+    modal = reaction_panel._NewMessageModal(_panel([_FakeRole(10)]))
+    modal.text_in._value = "@everyone"
+    modal.emoji_in._value = "🔥"
+    interaction = MagicMock(guild_id=1)
+    interaction.channel = MagicMock(spec=discord.TextChannel)
+    interaction.channel.send = AsyncMock(return_value=SimpleNamespace(id=555))
+    interaction.response.send_message = AsyncMock()
+    with patch.object(reaction_panel, "_can_manage", return_value=True):
+        await modal.on_submit(interaction)
+    sent = interaction.channel.send.await_args.kwargs
+    assert sent["allowed_mentions"].to_dict() == {"parse": []}
+    receipt = interaction.response.send_message.await_args.kwargs
+    assert receipt["ephemeral"] and "No roles linked yet" in receipt["content"]

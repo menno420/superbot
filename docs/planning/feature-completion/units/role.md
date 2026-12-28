@@ -114,6 +114,12 @@
 > (the gated web builder, exclusive role groups / per-menu limits, emoji-triggered *temp* roles, bulk
 > member grants) — feature scope, not defects.
 
+- Delegated reaction roles, offline only. Inspection found that New message could post after
+  Manage Roles was revoked while the form was open. All three forms and the recent-message
+  selection now recheck access. Tests cover revoked and wrong-server forms, revoked removal
+  and both mode steps, plus a permitted post with mentions disabled. The post still precedes
+  role selection. Check the actual Discord picker and form after revocation before signing off.
+
 ## Rubric (server function)
 
 ### A. Functional completeness — "does its job, in every case"
