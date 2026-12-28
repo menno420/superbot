@@ -766,14 +766,17 @@ def classify(
 
 
 _SCREEN_READING = re.compile(
-    r"\b(?:read|transcribe|highlighted|selected|circled|pictured|shown|visible|"
-    r"what colou?r|which colou?r|look again|can you see|lees|geselecteerd|gemarkeerd|"
-    r"omcirkeld|zichtbaar|welke kleur|kijk nog)\b",
+    r"\b(?:read|transcribe|what colou?r|which colou?r|look again|can you see|"
+    r"what does (?:the |this )?(?:highlighted |selected )?(?:tower|hero|label) say|"
+    r"(?:which|what) (?:tower|hero|round|number|label) (?:is )?(?:highlighted|selected|circled|pictured|shown|visible)|"
+    r"lees|welke kleur|kijk nog|welke (?:tower|toren|held|ronde) (?:is )?(?:geselecteerd|gemarkeerd|omcirkeld|zichtbaar))\b",
     re.I,
 )
 _GAME_QUESTION = re.compile(
     r"\b(?:costs?|prices?|stats?|upgrades?|damage|pops?|income|best|should|"
-    r"strategy|unlock|can(?! you (?:see|read|transcribe))|does|how|why|kost|prijs|schade|beste|waarom|hoe)\b",
+    r"strategy|unlock|range|attacks?|speed|pierce|cooldown|ability|abilities|when|"
+    r"can(?! you (?:see|read|transcribe))|does(?! (?:the |this )?(?:highlighted |selected )?(?:tower|hero|label) say)|"
+    r"how|why|kost|prijs|schade|beste|waarom|hoe|aanval|bereik|snelheid|wanneer)\b",
     re.I,
 )
 _GENERIC_LABELS = re.compile(r"\b(?:towers?|hero(?:es)?|rounds?)\b", re.I)

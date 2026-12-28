@@ -28,6 +28,8 @@ QUESTION = "What is this? Read the wave, coins and seed and tell me which tower 
         "Read the round number",
         "Can you read the selected tower name?",
         "Can you see the tower in the screenshot?",
+        "What does the highlighted tower say?",
+        "Which hero is selected?",
     ],
 )
 def test_generic_labels_only_change_route_with_pixels(question):
@@ -40,6 +42,11 @@ def test_generic_labels_only_change_route_with_pixels(question):
     "question",
     [
         "Which tower should I use?",
+        "What is the range of the selected tower?",
+        "When will the selected tower attack?",
+        "Read the attack speed for this tower",
+        "What is the selected hero good against?",
+        "Welke tower is gemarkeerd en wat is het bereik?",
         "What does this highlighted tower cost?",
         "Read the BTD6 round number",
         "What colour is the dart monkey tower?",
