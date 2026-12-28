@@ -1,1 +1,0 @@
-- `codex/role-evidence-final-28` · **Q-0291** — live evidence only · role certificate, Harbor refresh card and `docs/NEXT-TASKS.md` · 2026-12-28 · active

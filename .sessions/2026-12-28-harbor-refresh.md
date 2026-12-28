@@ -48,7 +48,25 @@ level-up occurred during testing.
 A style-only follow-up got a name error. The model arguments were not captured. The offline
 regression covers repeated choices and an omitted revision flag when the user explicitly
 asks to change a draft. Unrequested new names remain refused. The hourglass on two other
-mentions denotes cooldown, not a queued operation. Test again after the interval.
+mentions denotes cooldown, not a queued operation. The repeat after cooldown passed on #2795.
+
+## Live closeout
+
+- Live single-message draft → conversational dropdown revision → same preview → Post passed.
+  The website and Discord submitted competing edits. One succeeded, one was refused, and
+  the member saw only the winning version. Both temporary posts and all four roles removed.
+- #2797 recovery guidance and #2798 transient membership retry deployed. Guide after restart
+  gave a private expiry reply. The fresh editor was empty. No draft was resumed.
+- #2796 superseded by #2799 after checkout stalled. The public single-result path worked,
+  but Back opened a hub without a role anchor. #2801 fixed that. Re-entry and discard
+  succeeded through Help on worker 206cd4ea. #2800 returned from reaction setup in one
+  message. Two rapid clicks needed a retry on the final pass. No cause established.
+- The emoji chat test reached a private recent-message picker. No binding created.
+  Master off and normal messages on confirmed again. No change to providers or limits.
+- Combined offline snapshot through reaction work 19,565 passed, 236 skipped, two expected
+  failures. Strict architecture zero errors, 35 existing warnings. Final Help change
+  382 focused passes and mypy clean. GitHub checks passed on each merged runtime head.
+  See the certificate for scope and remaining tests.
 
 ## Context delta
 
@@ -56,14 +74,14 @@ mentions denotes cooldown, not a queued operation. Test again after the interval
 - **Pointed to but didn't need:** migration allocation. No schema change.
 - **Discovered by hand:** only the OAuth callback replaces the list.
 - **Decisions made alone:** share the refresh link across both server lists without extra scopes.
-- **Flagged for maintainer:** live chat revision and admin Help acceptance pending.
+- **Flagged for maintainer:** repeat rapid transitions and delegated reaction actions.
 - **Improvement:** keep restart evidence separate from interrupted draft recovery.
 
 ## 📊 Telemetry
 
 | Metric | Value |
 |---|---|
-| PRs merged this session | 4 before chat fix |
+| PRs merged this session | 10 before evidence closeout |
 | CI-red rounds | 0 at submission |
 | Repo-rule trips | 0 |
 | New ideas contributed | 0 |

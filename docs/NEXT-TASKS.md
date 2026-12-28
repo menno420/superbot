@@ -11,9 +11,10 @@
 beside each choice · #2779 Help/chat guidance · #2789 server-list refresh and acceptance · #2790 editor exit and
 unsaved-change guard · #2791 overlapping edits no longer overwrite one menu · #2793 authenticated-dashboard
 limitation and verified role journeys recorded). Owner sign-in and the two-way Discord and mobile
-dashboard edit passed on the same message, including stale saves in both directions. Retest a live
-chat revision after cooldown, administrator Help navigation, delegation, interrupted drafts and
-simultaneous saves. Check emoji targeting separately. Use the resulting journey as the reference for the
+dashboard edit passed on the same message, including stale saves in both directions. Live chat revision and publication, concurrent edit refusal, Help re-entry after discard,
+and private expiry after a restart passed (#2795, #2797–#2801). Unsaved work does not resume.
+Repeat delegated reaction actions after permission loss, check rapid navigation during redraw,
+and finish explicit emoji target acceptance. Keep owner sign-off open. Use the resulting journey as the reference for the
 [website plan](planning/website-stages-ai-help-plan-2026-12-26.md).
 Keep urgent reliability fixes and model retirement moving independently.
 

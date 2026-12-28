@@ -60,9 +60,38 @@
 - Member removed the second role. Keep it preserved the menu, then website deletion removed
   its message. Both test roles were removed by recorded ID. No choices left on the member,
   no test roles or menus on the refreshed website. Browser dimensions and AI settings restored.
-- **Still to verify before certification.** Live chat revision after the fix, admin Help
-  navigation, interrupted drafts, live simultaneous saves and emoji targeting. Recheck
-  delegated changes and revocation. See [the queue](../../../NEXT-TASKS.md).
+- #2795 live, after cooldown. A single mention requested a two-choice button menu here.
+  Both accounts saw one draft with the correct channel and Pick one. Asking to change the draft
+  to a dropdown edited that same message, retaining both choices and linking to it. The website
+  showed neither role before approval. Post created two roles and one member dropdown.
+- Submitted a website title change and Discord button change together. Discord reported that
+  someone was saving the menu. The website receipt linked to the original post, where the member
+  saw the new title with the original dropdown. Cancel → Keep editing retained the unsaved buttons.
+  Cancel → Discard draft returned to the winning title. This exercises the single-worker guard,
+  not distributed locking or races with delete, repost or creation.
+- Website deletion removed that post. Both roles were deleted through SuperBot by their recorded
+  IDs. The refreshed site showed neither menu nor role. AI switches restored and checked on reload.
+  Owner `!roles` → Role Menus → Back → Community stayed in one message.
+- Idle RSVP preview controls were disabled after ten minutes. A separate fresh preview
+  showed the #2797 recovery instructions. After the #2800 worker restart, Guide gave a private
+  expiry notice. `!rolemenu` returned a new empty list. There is no unsaved draft restoration.
+- Live emoji request without a target opened a private mixed search. Reaction setup → Add →
+  Pick recent offered a private message picker. No target selected and no binding created.
+  AI was restored and both switches were checked on reload.
+- #2800 owner Role hub → Reaction Roles → Role Menus → Back to Reaction Roles → Back
+  reused one message without a private duplicate. No bindings existed. Staff permission loss
+  at removal, mode selection, refresh and menu open was exercised offline.
+- #2798 offers retry when guild membership cannot be confirmed. Owner access recovered on
+  reload during a rollout. The amended fallback was tested offline, not induced in production.
+- #2799 owner `!help let members choose games` opened a public author-bound result. Another
+  account was refused privately. Back led to an unregistered role hub that rejected re-entry.
+  #2801 returned to the original result, with successful re-entry twice on one message,
+  including after Cancel → Discard draft. On the final worker the reaction loop also completed,
+  but two rapid transitions needed a retry after redraw. Cause unconfirmed.
+- **Still to verify before certification.** Repeat delegated access and revocation on the
+  latest reaction paths, check rapid transitions, and verify targeting and cleanup on a new
+  message. No claim of automatic draft restoration or exhaustive coverage of every staff
+  tool. See [the queue](../../../NEXT-TASKS.md).
 
 > **Unit:** `role` · **Type:** server-fn · **Family:** management
 > **State:** ◐ assessed · **Assessed:** 2026-06-28 · **Certified:** —
