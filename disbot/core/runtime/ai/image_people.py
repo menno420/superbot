@@ -19,9 +19,10 @@ from core.runtime.ai.contracts import (
     AIScope,
     AITask,
 )
+from core.runtime.ai.routing import LEGACY_MINI
 
 #: The answers are measured with this model, so the question always goes to it.
-PROVIDER, MODEL = "openai", "gpt-4o-mini"
+PROVIDER, MODEL = "openai", LEGACY_MINI
 TIMEOUT = 8.0
 
 #: What must not be in a portrait, each asked by itself. One broad question ("is this
@@ -122,4 +123,9 @@ def question(description: str, guild_id: int) -> AIRequest:
 def is_yes(answer: AIResponse) -> bool:
     """Only a full answer with a clear no on every point lets it through."""
     said = answer.data or {}
-    return not answer.degraded and all(said.get(name) is False for name in POINTS)
+    return (
+        not answer.degraded
+        and isinstance(said, dict)
+        and said.keys() == POINTS.keys()
+        and all(value is False for value in said.values())
+    )

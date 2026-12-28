@@ -129,7 +129,7 @@ async def test_overlay_uses_typed_provider_only(monkeypatch):
     )
 
     assert result.provider == "openai"
-    assert result.model == "gpt-4o-mini"  # fallback from routing target
+    assert result.model == "gpt-4o-mini"  # OpenAI default before approval
 
 
 @pytest.mark.asyncio
@@ -183,88 +183,28 @@ async def test_overlay_anthropic_with_empty_model_auto_picks_claude(monkeypatch)
     assert result.model == "claude-haiku-4-5"  # BTD6_ANSWER is live chat → fast tier
 
 
-@pytest.mark.asyncio
-async def test_overlay_coerces_cross_provider_model_to_default(monkeypatch):
-    """A stale openai model under anthropic would 404 — coerce it to the
-    per-task claude default instead of forwarding it.
-    """
+@pytest.mark.parametrize(
+    ("name", "pin"),
+    [
+        ("anthropic", "gpt-4o-mini"),
+        ("anthropic", "sonnet-4-6"),
+        ("openai", "claude-sonnet-4-6"),
+    ],
+)
+async def test_invalid_pin_never_dispatches(monkeypatch, name, pin):
     from utils.db import ai as ai_db
 
-    monkeypatch.setattr(
-        ai_db,
-        "get_guild_policy",
-        AsyncMock(
-            return_value={
-                "default_provider": "anthropic",
-                "default_model": "gpt-4o-mini",
-            },
-        ),
-    )
-
-    result = await _overlay_guild_policy(
-        _target(),
-        guild_id=99,
-        task=AITask.BTD6_ANSWER,
-    )
-
-    assert result.provider == "anthropic"
-    assert result.model == "claude-haiku-4-5"  # coerced to BTD6_ANSWER's fast default
-
-
-@pytest.mark.asyncio
-async def test_overlay_coerces_typo_model_to_default(monkeypatch):
-    """A typo'd claude id (missing the ``claude-`` prefix) 404s — coerce
-    it to the per-task default rather than forwarding the typo.
-    """
-    from utils.db import ai as ai_db
-
-    monkeypatch.setattr(
-        ai_db,
-        "get_guild_policy",
-        AsyncMock(
-            return_value={
-                "default_provider": "anthropic",
-                "default_model": "sonnet-4-6",
-            },
-        ),
-    )
-
-    result = await _overlay_guild_policy(
-        _target(),
-        guild_id=99,
-        task=AITask.HELP_ANSWER,
-    )
-
-    assert result.provider == "anthropic"
-    assert result.model == "claude-haiku-4-5"  # HELP_ANSWER anthropic default
-
-
-@pytest.mark.asyncio
-async def test_overlay_coerces_claude_model_under_openai(monkeypatch):
-    """The mirror case: a claude model stored under openai is coerced to
-    the openai per-task default.
-    """
-    from utils.db import ai as ai_db
-
-    monkeypatch.setattr(
-        ai_db,
-        "get_guild_policy",
-        AsyncMock(
-            return_value={
-                "default_provider": "openai",
-                "default_model": "claude-sonnet-4-6",
-            },
-        ),
-    )
-
-    result = await _overlay_guild_policy(
-        _target(),
-        guild_id=99,
-        task=AITask.SETUP_SUGGEST,
-    )
-
-    assert result.provider == "openai"
-    assert result.model == "gpt-4o-mini"
+    policy = {"enabled": True, "default_provider": name, "default_model": pin}
+    monkeypatch.setattr(ai_db, "get_guild_policy", AsyncMock(return_value=policy))
+    monkeypatch.setenv("AI_FALLBACK_PROVIDER", "backup")
+    provider = _FakeProvider()
+    provider.name = name
+    other = _FakeProvider()
+    gateway = AIGateway(providers={name: provider, "backup": other})
+    response = await gateway.execute(_request(guild_id=42))
+    assert response.fallback_reason == "model_policy"
+    assert provider.received_model is None and other.received_model is None
+    assert policy["default_model"] == pin
 
 
 @pytest.mark.asyncio
@@ -339,7 +279,7 @@ async def test_gateway_execute_applies_overlay_for_guild_request(monkeypatch):
             return_value={
                 "enabled": True,
                 "default_provider": "openai",
-                "default_model": "gpt-4o",
+                "default_model": "gpt-6-luna",
             },
         ),
     )
@@ -350,8 +290,8 @@ async def test_gateway_execute_applies_overlay_for_guild_request(monkeypatch):
     response = await gateway.execute(_request(guild_id=42))
 
     assert response.provider == "openai"
-    assert response.model == "gpt-4o"
-    assert provider.received_model == "gpt-4o"
+    assert response.model == "gpt-6-luna"
+    assert provider.received_model == "gpt-6-luna"
 
 
 @pytest.mark.asyncio

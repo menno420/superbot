@@ -41,7 +41,8 @@ def _msg(*, content=None, tool_calls=None):
 
 
 def _response(message):
-    return SimpleNamespace(choices=[SimpleNamespace(message=message)])
+    reason = "tool_calls" if message.tool_calls else "stop"
+    return SimpleNamespace(choices=[SimpleNamespace(message=message, finish_reason=reason)])
 
 
 def _tool_call(call_id, name, arguments):
@@ -391,3 +392,82 @@ async def test_stage_invoke_gateway_no_tools_when_flag_off(monkeypatch):
 
     assert captured["tools"] == ()
     assert captured["handlers"] is None
+
+
+async def test_no_retry_or_fallback_for_rejected_submission(caplog):
+    """Use real SDKs with synthetic errors and no network or private input."""
+    import anthropic
+    import httpx
+    import openai
+    import pytest
+    from core.runtime.ai.providers.anthropic_provider import AnthropicProvider
+    from core.runtime.ai.routing import ModelPolicyError
+
+    for sdk_type, adapter, model in (
+        (openai.AsyncOpenAI, OpenAIProvider, "gpt-6-luna"),
+        (openai.AsyncOpenAI, OpenAIProvider, "gpt-6.2-sol"),
+        (anthropic.AsyncAnthropic, AnthropicProvider, "claude-haiku-4-5"),
+    ):
+        for status in (403, 404, 429):
+            attempted = []
+            def reject(request):
+                attempted.append(request.url.path)
+                return httpx.Response(status, json={"error": {"message": "synthetic-private"}})
+
+            async with sdk_type(
+                api_key="offline", base_url="https://invalid.invalid/v1",
+                http_client=httpx.AsyncClient(transport=httpx.MockTransport(reject)),
+            ) as sdk:
+                assert sdk.max_retries > 0
+                with pytest.raises(ModelPolicyError, match="submission rejected"):
+                    await adapter(client=sdk).execute(_tool_request(), model=model)
+            assert len(attempted) == 1
+    assert "synthetic-private" not in caplog.text
+
+
+async def test_required_tool_must_be_the_only_call_before_dispatch():
+    from dataclasses import replace
+    from unittest.mock import AsyncMock
+    import pytest
+    from core.runtime.ai.contracts import AIToolChoice, ToolRequirementMode
+    from core.runtime.ai.providers.anthropic_provider import AnthropicProvider
+    from core.runtime.ai.routing import ModelPolicyError
+
+    request = replace(_tool_request("lookup", "other"),
+                      tool_choice=AIToolChoice(ToolRequirementMode.REQUIRED_TOOL, "lookup"))
+    for names in ([], ["other"], ["lookup", "other"], ["lookup", "lookup"]):
+        calls = [_tool_call(str(i), name, "{}") for i, name in enumerate(names)]
+        fake = _FakeClient([_response(_msg(content="unverified", tool_calls=calls))])
+        blocks = [
+            SimpleNamespace(id=str(i), type="tool_use", name=name, input={})
+            for i, name in enumerate(names)
+        ]
+        response = SimpleNamespace(
+            content=blocks or [SimpleNamespace(type="text", text="unverified")],
+            stop_reason="tool_use" if names else "end_turn",
+        )
+        other = SimpleNamespace(messages=SimpleNamespace(create=AsyncMock(return_value=response)))
+        for provider, model in ((OpenAIProvider(client=fake), "gpt-6-luna"),
+                                (AnthropicProvider(client=other), "claude-haiku-4-5")):
+            dispatch = AsyncMock()
+            with pytest.raises(ModelPolicyError, match="required tool"):
+                await provider.execute(request, model=model, dispatch=dispatch)
+            dispatch.assert_not_awaited()
+
+
+async def test_partial_tool_progress_stops_on_transport_error():
+    import pytest
+    from unittest.mock import AsyncMock
+    from core.runtime.ai.routing import ModelPolicyError
+
+    fake = _FakeClient([])
+    fake.chat.completions.create = AsyncMock(side_effect=[
+        _response(_msg(tool_calls=[_tool_call("c1", "lookup", "{}")])),
+        TimeoutError("synthetic-private"),
+    ])
+    dispatch = AsyncMock(return_value="done")
+    with pytest.raises(ModelPolicyError, match="submission rejected"):
+        await OpenAIProvider(client=fake).execute(
+            _tool_request("lookup"), model="gpt-6-luna", dispatch=dispatch
+        )
+    dispatch.assert_awaited_once()

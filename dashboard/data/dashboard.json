@@ -1,25 +1,25 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T00:27:00Z",
+    "generated_at": "2026-12-28T01:58:13Z",
     "build": {
-      "commit": "f85c1a12e",
-      "subject": "Refresh generated data after merging main",
-      "committed_at": "2026-12-28T00:27:00Z"
+      "commit": "5cece4bc",
+      "subject": "Integrate #2740 on #2759, move unpublished funding to 141 and retain both CI lanes",
+      "committed_at": "2026-12-28T01:58:13Z"
     },
     "schema_version": 1,
     "counts": {
       "functions": 48,
-      "ideas": 258,
+      "ideas": 259,
       "bugs": 43,
       "reviews": 0,
       "reviews_open": 0,
       "updates": 60,
-      "env_vars": 49,
+      "env_vars": 51,
       "cogs": 60,
       "commands": 552,
-      "setting_keys": 166,
+      "setting_keys": 167,
       "setting_domains": 26,
-      "typed_settings": 144,
+      "typed_settings": 145,
       "visible_subsystems": 48,
       "synonyms": 90,
       "bot_changelog": 85
@@ -1592,6 +1592,14 @@
     }
   ],
   "ideas": [
+    {
+      "file": "claim-on-trigger-for-issue-fired-routines-2026-12-28.md",
+      "title": "Idea — claim-on-trigger for issue-fired routines (stop two agents racing one `reconcile` issue)",
+      "status": "ideas",
+      "date": "2026-12-28",
+      "summary": "`reconcile` issue **#2755** fired at 23:26. Within the hour it had drawn **four overlapping agent",
+      "subsystems": null
+    },
     {
       "file": "leaderboard-bloons-step-2-2026-12-25.md",
       "title": "Leaderboard step 2: Bloons numbers within a server",
@@ -4019,6 +4027,22 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-28-reconcile-complete.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 — SuperBot reconciliation run (collision + idea capture)",
+      "status": "complete",
+      "run_type": "routine",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-28-ai-reconcile.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 — Reconcile AI drafts",
+      "status": "in-progress",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-27-workspace-routes.md",
       "date": "2026-12-27",
       "title": "2026-12-27 — SuperBot startup and parallel work review",
@@ -4147,6 +4171,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-27-haiku-grounded.md",
+      "date": "2026-12-27",
+      "title": "2026-12-27 - Grounded comparisons and media routing",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-27-filters-rest.md",
       "date": "2026-12-27",
       "title": "2026-12-27 — The rest of the automatic filters, and a staff log in plain words",
@@ -4219,9 +4251,57 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-27-ai-review.md",
+      "date": "2026-12-27",
+      "title": "2026-12-27 - AI release review",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-27-ai-retirement-guard.md",
+      "date": "2026-12-27",
+      "title": "2026-12-27 — Guard retired OpenAI routes and support stateless Responses hops",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-27-ai-policy.md",
+      "date": "2026-12-27",
+      "title": "2026-12-27 - Member AI levels and migration candidate",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-27-ai-paired-trials.md",
+      "date": "2026-12-27",
+      "title": "2026-12-27 — Compare paired synthetic AI trials under per-hop limits",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-27-ai-operator-handoff.md",
       "date": "2026-12-27",
       "title": "2026-12-27 — AI operator handoff and session review",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-27-ai-integration-review.md",
+      "date": "2026-12-27",
+      "title": "2026-12-27 — AI integration review and supervised screen",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": true
+    },
+    {
+      "file": "2026-12-27-ai-attempt-ledger.md",
+      "date": "2026-12-27",
+      "title": "2026-12-27 — Reserve AI attempts against a verified period in PostgreSQL",
       "status": "complete",
       "run_type": "manual",
       "self_initiated": false
@@ -4408,78 +4488,6 @@
       "title": "2026-12-26 — One changelog for the bot and the website",
       "status": "complete",
       "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-my-superbot.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — My SuperBot is about you",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-help-details.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Restricted Help details",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-guides.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Guides and handy commands",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-fishing-destinations.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Verified fishing destinations",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-feature-cards.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Feature cards, first version",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-discovery-parity.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Keep Help and delegated controls in agreement",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-delegated-finder.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Delegated task discovery",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-community-discovery.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Finding catches and recovering from lost access",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": true
-    },
-    {
-      "file": "2026-12-26-cloud-round.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Private channel report identity and release review",
-      "status": "complete",
-      "run_type": "manual",
       "self_initiated": false
     }
   ],
@@ -5758,118 +5766,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-22-finished-plans-to-the-archive",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "mechanical refactor",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-22-switches-privacy-stored-values",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "runtime bugfix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-22-live-ux-setup-speech",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "runtime bugfix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-22-speech-styles-stronger",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "runtime bugfix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-22-known-problems",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "runtime bugfix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-22-ai-sees-pictures",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "feature build",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-22-who-said-what",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-22-earlier-pictures",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-22-stop-import-growth",
       "date": "2026-12-22",
@@ -8557,9 +8453,137 @@
         "merged_pr": null,
         "reverted_within_window": null
       }
+    },
+    {
+      "session": "2026-12-28-reconcile-complete",
+      "date": "2026-12-28",
+      "model": "opus-4.8",
+      "effort": null,
+      "task_class": "docs-only",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-27-ai-retirement-guard",
+      "date": "2026-12-27",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-27-ai-attempt-ledger",
+      "date": "2026-12-27",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-27-ai-paired-trials",
+      "date": "2026-12-27",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-27-ai-integration-review",
+      "date": "2026-12-27",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "review",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-27-haiku-grounded",
+      "date": "2026-12-27",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "review",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-27-ai-policy",
+      "date": "2026-12-27",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-27-ai-review",
+      "date": "2026-12-27",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "review",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
     }
   ],
   "env_usage": [
+    {
+      "name": "AI_OPENAI_MINI_SUCCESSOR",
+      "required": true,
+      "usage_count": 1,
+      "layers": [
+        "core"
+      ],
+      "usages": [
+        {
+          "file": "disbot/core/runtime/ai/routing.py",
+          "line": 180,
+          "layer": "core",
+          "has_default": false
+        }
+      ]
+    },
     {
       "name": "CLOUDFLARE_ACCOUNT_ID",
       "required": true,
@@ -8637,6 +8661,29 @@
       ]
     },
     {
+      "name": "SETUP_ADVISOR_OPENAI_MODEL",
+      "required": true,
+      "usage_count": 2,
+      "layers": [
+        "config",
+        "services"
+      ],
+      "usages": [
+        {
+          "file": "disbot/config.py",
+          "line": 223,
+          "layer": "config",
+          "has_default": true
+        },
+        {
+          "file": "disbot/services/setup_ai_advisor.py",
+          "line": 202,
+          "layer": "services",
+          "has_default": false
+        }
+      ]
+    },
+    {
       "name": "YOUTUBE_API_KEY",
       "required": true,
       "usage_count": 2,
@@ -8669,7 +8716,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 241,
+          "line": 242,
           "layer": "config",
           "has_default": true
         },
@@ -8691,7 +8738,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 240,
+          "line": 241,
           "layer": "config",
           "has_default": true
         }
@@ -8707,7 +8754,7 @@
       "usages": [
         {
           "file": "disbot/core/runtime/ai/routing.py",
-          "line": 140,
+          "line": 194,
           "layer": "core",
           "has_default": true
         }
@@ -8755,7 +8802,7 @@
       "usages": [
         {
           "file": "disbot/core/runtime/ai/image_gateway.py",
-          "line": 85,
+          "line": 96,
           "layer": "core",
           "has_default": true
         }
@@ -8826,6 +8873,22 @@
       ]
     },
     {
+      "name": "AI_INTELLIGENCE_CROSS_PROVIDER_GUILDS",
+      "required": false,
+      "usage_count": 1,
+      "layers": [
+        "core"
+      ],
+      "usages": [
+        {
+          "file": "disbot/core/runtime/ai/routing.py",
+          "line": 248,
+          "layer": "core",
+          "has_default": true
+        }
+      ]
+    },
+    {
       "name": "ANTHROPIC_API_KEY",
       "required": false,
       "usage_count": 2,
@@ -8836,13 +8899,13 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 224,
+          "line": 225,
           "layer": "config",
           "has_default": true
         },
         {
           "file": "disbot/core/runtime/ai/providers/anthropic_provider.py",
-          "line": 98,
+          "line": 100,
           "layer": "core",
           "has_default": true
         }
@@ -8874,7 +8937,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 287,
+          "line": 288,
           "layer": "config",
           "has_default": true
         }
@@ -8922,7 +8985,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 279,
+          "line": 280,
           "layer": "config",
           "has_default": true
         }
@@ -8970,7 +9033,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 267,
+          "line": 268,
           "layer": "config",
           "has_default": true
         }
@@ -8986,7 +9049,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 270,
+          "line": 271,
           "layer": "config",
           "has_default": true
         }
@@ -9002,7 +9065,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 273,
+          "line": 274,
           "layer": "config",
           "has_default": true
         }
@@ -9276,7 +9339,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 223,
+          "line": 224,
           "layer": "config",
           "has_default": true
         },
@@ -9288,19 +9351,19 @@
         },
         {
           "file": "disbot/core/runtime/ai/providers/openai_provider.py",
-          "line": 79,
+          "line": 83,
           "layer": "core",
           "has_default": true
         },
         {
           "file": "disbot/services/setup_ai_advisor.py",
-          "line": 201,
+          "line": 206,
           "layer": "services",
           "has_default": true
         },
         {
           "file": "disbot/services/setup_ai_advisor.py",
-          "line": 417,
+          "line": 424,
           "layer": "services",
           "has_default": true
         }
@@ -9317,7 +9380,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 250,
+          "line": 251,
           "layer": "config",
           "has_default": true
         },
@@ -9340,7 +9403,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 254,
+          "line": 255,
           "layer": "config",
           "has_default": true
         },
@@ -9369,29 +9432,6 @@
       ]
     },
     {
-      "name": "SETUP_ADVISOR_OPENAI_MODEL",
-      "required": false,
-      "usage_count": 2,
-      "layers": [
-        "config",
-        "services"
-      ],
-      "usages": [
-        {
-          "file": "disbot/config.py",
-          "line": 222,
-          "layer": "config",
-          "has_default": true
-        },
-        {
-          "file": "disbot/services/setup_ai_advisor.py",
-          "line": 199,
-          "layer": "services",
-          "has_default": true
-        }
-      ]
-    },
-    {
       "name": "SETUP_ADVISOR_PROVIDER",
       "required": false,
       "usage_count": 3,
@@ -9415,7 +9455,7 @@
         },
         {
           "file": "disbot/services/setup_ai_advisor.py",
-          "line": 404,
+          "line": 411,
           "layer": "services",
           "has_default": true
         }
@@ -16968,6 +17008,19 @@
           "hint": "Free-text guild-wide instruction body that prefixes every AI prompt for this guild. Transitional scalar seed: M2 backfills this into a typed ai_instruction_profile row named 'default' and the typed table becomes the runtime source of truth.",
           "allowed_values": [],
           "default": ""
+        },
+        {
+          "constant": "AI_INTELLIGENCE_CEILING",
+          "key": "ai_intelligence_ceiling",
+          "type": "str",
+          "hint": "Highest AI answer level members can choose. Auto alone keeps the usual routing. Requires rollout and no server pin. This does not enable AI or increase allowances.",
+          "allowed_values": [
+            "auto",
+            "low",
+            "medium",
+            "high"
+          ],
+          "default": "auto"
         },
         {
           "constant": "AI_MEMORY_WINDOW_MINUTES",

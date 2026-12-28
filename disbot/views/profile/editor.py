@@ -433,10 +433,13 @@ async def _open_choice(
         )
         return await refreshed.build_embed(), refreshed
 
-    embed, panel = await open_scope(
-        interaction,
-        MyPreference(editor._subsystem, spec),
-    )
+    if editor._subsystem == "ai" and spec.name == "intelligence":
+        from views.profile.answer_level import AnswerLevel
+
+        setting: MyPreference = AnswerLevel()
+    else:
+        setting = MyPreference(editor._subsystem, spec)
+    embed, panel = await open_scope(interaction, setting)
     attach_back_button(
         panel,
         label="◀ Back",

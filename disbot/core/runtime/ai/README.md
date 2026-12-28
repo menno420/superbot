@@ -47,3 +47,17 @@ proposes; deterministic pipelines apply.
 
 Binding contract: `docs/ai-config-ownership.md` (read model, projection
 rules, mutation seam, UI pinning). Area entry point: `docs/subsystems/ai.md`.
+
+## Member answer levels
+
+The natural-language stage attaches only a workload code to AIRequest after
+deterministic handling. The gateway applies the guild switch and pins before
+consulting services.ai_intelligence. Routing.select_level can change a reviewed
+model target only. The prompt, visibility, scopes, redaction, tool budgets and
+delivery remain with their current owners. Dedicated setup, adventure, moderation
+and media paths keep their task policies. See the [operator guide](../../../../docs/operations/ai-answer-levels.md).
+
+Each funded SDK hop passes through funding.TextBilling. PostgreSQL owns
+reservations and settlement. Usage Meter stage and budget events are diagnostic
+counts, never a second balance. An unresolved hold remains charged against
+available headroom until reconciliation.

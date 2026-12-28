@@ -18,9 +18,8 @@ API:
 * ``AIResponseMode.JSON`` + ``response_schema`` → ``output_config.format``
   (structured outputs). The gateway parses the returned JSON.
 
-Thinking / effort are intentionally not set: the adapter must work across
-model tiers (Haiku, Sonnet, Opus) without 400s, and the gateway's callers
-are short bot replies. Per-model thinking can be layered on later.
+Haiku 5.5 uses the evaluated disabled-thinking baseline. Other models
+retain their provider defaults.
 """
 
 from __future__ import annotations
@@ -31,7 +30,7 @@ import logging
 import os
 from typing import Any
 
-from core.runtime import usage as meter
+from core.runtime.ai import funding
 from core.runtime.ai.contracts import (
     AIRequest,
     AIResponseMode,
@@ -47,7 +46,9 @@ from core.runtime.ai.providers.base import (
     cap_tool_result,
     record_tokens,
     token_count,
+    validate_arguments,
 )
+from core.runtime.ai.routing import ModelPolicyError
 
 logger = logging.getLogger("bot.runtime.ai.anthropic_provider")
 
@@ -92,7 +93,7 @@ class AnthropicProvider:
         except ImportError as exc:
             raise ProviderUnavailableError(
                 "anthropic package is not installed; install "
-                "``anthropic>=0.40,<1.0`` or set the AI provider to "
+                "``anthropic>=0.121.0,<1.0`` or set the AI provider to "
                 "``openai`` / ``deterministic``.",
             ) from exc
         api_key = self._api_key or os.getenv("ANTHROPIC_API_KEY", "")
@@ -100,7 +101,7 @@ class AnthropicProvider:
             raise ProviderUnavailableError(
                 "ANTHROPIC_API_KEY is not set; cannot construct Anthropic client.",
             )
-        self._client = AsyncAnthropic(api_key=api_key)
+        self._client = AsyncAnthropic(api_key=api_key, max_retries=0)
         return self._client
 
     async def execute(
@@ -111,8 +112,13 @@ class AnthropicProvider:
         dispatch: ToolDispatch | None = None,
     ) -> str:
         client = self._ensure_client()
-        if request.context.task == AITask.SETUP_SUGGEST:
-            # One confirmation covers one attempt, including SDK-level retries.
+        billing = funding.TextBilling(request, self.name)
+        if (
+            billing.active
+            or request.context.task == AITask.SETUP_SUGGEST
+            or getattr(client, "max_retries", 0)
+        ):
+            # Injected SDK clients must not turn one hop into several paid calls.
             client = client.with_options(max_retries=0)
         system = _system_blocks(request.system_prompt)
         messages: list[dict[str, Any]] = [
@@ -130,47 +136,64 @@ class AnthropicProvider:
         tool_params = _to_anthropic_tools(request.tools) if offer_tools else None
         max_tokens = request.max_output_tokens or _DEFAULT_MAX_TOKENS
         state = ToolLoopState(budget)
+        seen: set[str] = set()
 
         for hop in range(budget.max_hops + 1):
             allow_tools = tool_params is not None and state.may_offer_tools(hop)
+            if not hop:
+                state.check_offer(choice, request.tools if allow_tools else ())
             kwargs: dict[str, Any] = {
                 "model": model,
                 "max_tokens": max_tokens,
                 "system": system,
                 "messages": messages,
             }
+            if model == "claude-haiku-5-5":
+                kwargs["thinking"] = {"type": "disabled"}
             if output_config is not None:
                 kwargs["output_config"] = output_config
             if allow_tools:
                 kwargs["tools"] = tool_params
                 kwargs["tool_choice"] = _anthropic_tool_choice(choice, hop)
 
-            with meter.observe(
-                "provider",
-                "text." + request.context.task.value,
-                provider="anthropic",
-                model=model,
-            ) as hop_usage:
-                response = await client.messages.create(**kwargs)
-                usage = getattr(response, "usage", None)
-                record_tokens(
-                    request,
-                    provider=self.name,
-                    observed=hop_usage,
-                    reported=usage,
-                    model=model,
-                    fresh=token_count(usage, "input_tokens"),
-                    cache_read=token_count(usage, "cache_read_input_tokens"),
-                    cache_write=token_count(usage, "cache_creation_input_tokens"),
-                    output=token_count(usage, "output_tokens"),
-                )
+            with state.guard_submission():
+                async with billing.observed_submission(
+                    hop, client.messages.create, kwargs
+                ) as (response, hop_usage):
+                    usage = getattr(response, "usage", None)
+                    record_tokens(
+                        request,
+                        provider=self.name,
+                        observed=hop_usage,
+                        reported=usage,
+                        model=model,
+                        fresh=token_count(usage, "input_tokens"),
+                        cache_read=token_count(usage, "cache_read_input_tokens"),
+                        cache_write=token_count(usage, "cache_creation_input_tokens"),
+                        output=token_count(usage, "output_tokens"),
+                    )
             blocks = _blocks_of(response)
-            tool_uses = _tool_uses(blocks) if allow_tools else []
+            tool_uses = _tool_uses(blocks)
+            expected = "tool_use" if tool_uses else "end_turn"
+            if getattr(response, "stop_reason", expected) != expected or any(
+                getattr(block, "type", None)
+                not in {"text", "tool_use", "thinking", "redacted_thinking"}
+                for block in blocks
+            ):
+                raise ModelPolicyError("anthropic: refused or incomplete")
+            state.check_choice(
+                hop, choice, [getattr(call, "name", "") for call in tool_uses]
+            )
+            if tool_uses:
+                state.check_batch(hop, len(tool_uses))
+            _validate_calls(tool_uses, kwargs.get("tools", []), seen)
 
             if not tool_uses:
                 text = _extract_text(blocks)
-                if text is None:
-                    raise RuntimeError("anthropic: empty response (no text content)")
+                if text is None or not text.strip():
+                    raise ModelPolicyError(
+                        "anthropic: empty response (no text content)"
+                    )
                 return text
 
             # The model asked for one or more tools. Echo its turn (the full
@@ -184,7 +207,7 @@ class AnthropicProvider:
             for tool_use in tool_uses:
                 raw_input = getattr(tool_use, "input", None)
                 arguments = raw_input if isinstance(raw_input, dict) else {}
-                state.record_call()
+                state.record_call(hop)
                 result = cap_tool_result(
                     await dispatch(  # type: ignore[misc]
                         getattr(tool_use, "name", "") or "",
@@ -308,3 +331,24 @@ def _extract_text(blocks: list[Any]) -> str | None:
     ]
     text = "".join(part for part in parts if part)
     return text or None
+
+
+def _validate_calls(
+    calls: list[Any], tools: list[dict[str, Any]], seen: set[str]
+) -> None:
+    """Validate the entire batch before executing any calls."""
+    offered = {spec["name"]: spec["input_schema"] for spec in tools}
+    for call in calls:
+        key = getattr(call, "id", None)
+        name = getattr(call, "name", None)
+        args = getattr(call, "input", None)
+        if not isinstance(key, str) or not key.strip() or key in seen:
+            raise ModelPolicyError("anthropic: invalid tool id")
+        if (
+            not isinstance(name, str)
+            or name not in offered
+            or not isinstance(args, dict)
+        ):
+            raise ModelPolicyError("anthropic: invalid tool call")
+        validate_arguments(offered[name], args)
+        seen.add(key)

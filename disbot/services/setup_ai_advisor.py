@@ -73,6 +73,7 @@ from core.runtime.ai.contracts import (
 )
 from core.runtime.ai.gateway import GUILD_AI_OFF
 from core.runtime.ai.providers import OpenAIProvider
+from core.runtime.ai.routing import default_model_for
 from services import ai_gateway as _ai_gateway_service
 from services.guild_snapshot import GuildSnapshot
 from services.setup_advisor_payload import WELCOME_SLOT, Approved
@@ -196,7 +197,11 @@ class OpenAISetupAdvisor:
         api_key: str | None = None,
     ) -> None:
         self._client = client
-        self._model = model or os.getenv("SETUP_ADVISOR_OPENAI_MODEL", "gpt-4o-mini")
+        self._model = (
+            model
+            or os.getenv("SETUP_ADVISOR_OPENAI_MODEL")
+            or default_model_for("openai", AITask.SETUP_SUGGEST)
+        )
         self._api_key = api_key
         if client is None and not (api_key or os.getenv("OPENAI_API_KEY", "")):
             # Preserve the legacy constructor contract: build_advisor()
@@ -253,6 +258,8 @@ class OpenAISetupAdvisor:
 
         if response.degraded:
             reason = response.fallback_reason or "openai: degraded response"
+            if reason == "model_policy":
+                reason = "setup provider unavailable"
             if "invalid_json" in reason:
                 return SetupPlanDraft(
                     recommendations=(),

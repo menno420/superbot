@@ -97,6 +97,7 @@ projected scalar and upserts them into `ai_guild_policy` in a single
 |---|---|
 | `ai_memory_window_minutes` | Legitimately scalar — memory is in-process per-process state; no typed-table equivalent exists or is planned. `services.ai_memory_service.read_memory_settings` reads it directly. |
 | `ai_memory_channel_scan_enabled` | Same as above. |
+| `ai_intelligence_ceiling` | Guild maximum for member answer levels. The scalar is read by `services.ai_intelligence.resolve_mode` on each eligible request. Auto preserves standard task routes. |
 | `ai_memory_forgotten` | Not a choice but a note: when `!ai forget` cleared each channel, so the history scan does not bring it back. Only `services.ai_memory_service.forget_channel` writes it. |
 | `ai_review_channel` | Legitimately scalar — a per-guild channel pointer for the AI answer review log (set via `!aireview channel`). No typed-table equivalent; `services.ai_review_log_service.set_review_channel` is the sole writer and `core.runtime.guild_resources.resolve_settings_channel` reads it. |
 | `ai_guild_instruction_profile` | Stores a free-text instruction body. The typed-table editor in the Behavior chooser is the authoritative write path; the scalar is retained for backcompat reads only and is hidden from the primary settings panel. |
@@ -245,12 +246,12 @@ do not relitigate them.
   `core.runtime.ai.gateway` overlays the per-guild
   `ai_guild_policy.default_provider` — which the settings-UI write to
   `ai_default_provider` feeds via `services.ai_policy_mutation` /
-  `services.ai_config_projection_service`. A per-task
-  `AI_ROUTING_<TASK>` env override, if set, wins outright. Effective
-  order: `AI_ROUTING_<TASK>` → per-guild policy (the settings-UI value)
-  → `AI_DEFAULT_PROVIDER` → `"deterministic"`. So editing the setting
-  **does** take effect for that guild; the env var is only the
-  cross-guild fallback.
+  `services.ai_config_projection_service`. The gateway applies the server override
+  after task resolution. Effective order is per-guild policy (the settings-UI value)
+  → `AI_ROUTING_<TASK>` → `AI_DEFAULT_PROVIDER` → `"deterministic"`.
+  A provider-only server choice uses that provider's task default. A model-only
+  choice inherits the resolved provider. A conflicting family blocks dispatch.
+  Both server and task pins take priority over experimental answer levels.
 - **Tool orchestration is independent of reply behaviour (Phase 3).** The
   orchestration profile answers *how* tools are offered (which toolsets,
   tool-choice requirement, loop budget) — a separate axis from the reply

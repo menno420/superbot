@@ -328,7 +328,9 @@ async def test_no_preset_runs_the_normal_model_path(monkeypatch, stub_services):
     monkeypatch.setattr(ai_preset_service, "lookup", _no_preset)
 
     async def fake_execute(_request):
-        return _make_response(text="model reply", provider="openai", model="gpt-4o-mini")
+        return _make_response(
+            text="model reply", provider="openai", model="gpt-4o-mini"
+        )
 
     monkeypatch.setattr(ai_gateway, "execute", fake_execute)
 
@@ -767,6 +769,46 @@ def _gather_recent_turns_returns(monkeypatch, turns):
 
 
 @pytest.mark.asyncio
+async def test_explicit_level_is_only_for_this_direct_mention(
+    monkeypatch, stub_services
+):
+    from services import ai_gateway
+
+    _use_real_assemble(monkeypatch)
+    _gather_recent_turns_returns(
+        monkeypatch,
+        [SimpleNamespace(user_id=11, role="user", text="[ai:high] old question")],
+    )
+    captured = []
+
+    async def execute(request, **kwargs):
+        captured.append(request)
+        return _make_response(text="ok")
+
+    monkeypatch.setattr(ai_gateway, "execute", execute)
+    for rollout, content, expected in (
+        ("active", f"<@{_BOT_ID}> [AI:Low] What is a knot?", "low"),
+        ("active", f"<@{_BOT_ID}> What is a knot?", None),
+        ("active", f"<@{_BOT_ID}> [ai:auto] What is a knot?", "auto"),
+        ("active", f"<@{_BOT_ID}> They said [ai:high] What is a knot?", None),
+        ("shadow", f"<@{_BOT_ID}> [ai:high] What is a knot?", None),
+    ):
+        msg = _make_message_with_mention(content)
+        msg.attachments = []
+        monkeypatch.setenv("AI_INTELLIGENCE_ACTIVE_GUILDS", str(msg.guild.id))
+        monkeypatch.setenv(
+            "AI_INTELLIGENCE_SHADOW_GUILDS",
+            str(msg.guild.id) if rollout == "shadow" else "",
+        )
+        captured.clear()
+        await AINaturalLanguageStage().process(_make_ctx_with_bot_id(msg))
+        (request,) = captured
+        assert request.level_override == expected
+        if expected:
+            assert request.workload == "fact"
+            assert f"[ai:{expected}]" not in request.payload["text"].lower()
+
+
 async def test_payload_frames_current_user_message_directly(
     monkeypatch,
     stub_services,
@@ -2009,9 +2051,7 @@ async def test_projmoon_regenerate_once_rescues(monkeypatch, stub_services):
     _route_projmoon(monkeypatch)
     _stub_facts(monkeypatch, ("Faust: a steady, cerebral Sinner.",))
 
-    texts = iter(
-        ["Heathcliff is the answer.", "Faust is a cerebral, steady Sinner."]
-    )
+    texts = iter(["Heathcliff is the answer.", "Faust is a cerebral, steady Sinner."])
 
     async def fake_execute(_request):
         return _make_response(text=next(texts))
@@ -2116,7 +2156,7 @@ def test_missing_bot_id_or_uniterable_mentions_is_false():
 
 @pytest.mark.asyncio
 async def test_a_thread_follows_the_choice_of_its_channel(monkeypatch, stub_services):
-    """"Stays quiet" in a channel did not reach the channel's threads."""
+    """ "Stays quiet" in a channel did not reach the channel's threads."""
     from core.runtime.ai import natural_language_stage as mod
 
     resolve = AsyncMock(

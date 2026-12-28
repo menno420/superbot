@@ -1952,7 +1952,7 @@ deliberately absent — no external calls, no PII stored.
    `ai_default_model`, `ai_minimum_level_default`,
    `ai_cooldown_seconds`, `ai_fresh_user_mention_allowance`,
    `ai_guild_instruction_profile`, `ai_memory_window_minutes`, and
-   `ai_memory_channel_scan_enabled`. Each spec maps to the matching
+   `ai_memory_channel_scan_enabled`, plus `ai_intelligence_ceiling` for member answer levels. Each spec maps to the matching
    `AI_*` constant in `disbot/utils/settings_keys/ai.py`. The
    `audit_log_channel` BindingSpec is the single source of truth
    for the AI audit channel across later milestones.
@@ -1960,7 +1960,7 @@ deliberately absent — no external calls, no PII stored.
     `AI_DEFAULT_PROVIDER`, `AI_DEFAULT_MODEL`,
     `AI_MINIMUM_LEVEL_DEFAULT`, `AI_COOLDOWN_SECONDS`,
     `AI_FRESH_USER_MENTION_ALLOWANCE`, `AI_GUILD_INSTRUCTION_PROFILE`,
-    `AI_MEMORY_WINDOW_MINUTES`, `AI_MEMORY_CHANNEL_SCAN_ENABLED`,
+    `AI_MEMORY_WINDOW_MINUTES`, `AI_MEMORY_CHANNEL_SCAN_ENABLED`, `AI_INTELLIGENCE_CEILING`,
     `AI_MEMORY_FORGOTTEN` (written by `!ai forget`, not a setting to choose)
     (all in `disbot/utils/settings_keys/ai.py`).
 11. **existing_BindingSpec_entries**: `audit_log_channel` (channel,
