@@ -1,0 +1,1 @@
+- `codex/role-draft-intent-28` · **Q-0291** — explicit role draft routing · `disbot/core/runtime/ai/natural_language_stage.py` `disbot/views/ai/role_menu_offer.py` `disbot/utils/offer_requests.py` `tests/unit/runtime/ai/test_offers.py` · 2026-12-28 · active
