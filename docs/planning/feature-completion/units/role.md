@@ -17,9 +17,19 @@
   Menus. Revoking the permission blocked New menu on that open panel.
 - #2775 merged and all three services reached 80bc66df. It supplies the administrator page and shared publisher. The website preview must describe
   multi-selection exactly as Discord does. No role-menu History or Undo guarantee.
-- **Still to verify before certification.** Signed-in mobile, cross-surface edits, single-choice swaps,
-  recovery after restart and concurrent edits.
-  Chat revision and emoji targeting need separate evidence. See [the queue](../../../NEXT-TASKS.md).
+- Recovered acceptance after #2775 and #2779. The original published post survived both
+  worker releases. With Pick one, the member profile showed one choice at a time across
+  dropdown and button changes. Guide retained five choices through Advanced and Done.
+  Cancel then Discard left the saved list intact. Saving from Help updated the original
+  post. A subsequent save from an older public draft was refused. This was sequential.
+- Five English/Dutch Help searches returned actions after #2779. Welcome Entry and reaction
+  actions opened. Help still opened a private editor. Test Back and Close for leftover panels.
+  The previous run removed its menu, binding, target, five choices and delegation role.
+  Member and empty menu/binding state were checked.
+- The owner server list omitted a newer server even after reload. The list comes from Discord
+  at sign-in. Test Refresh my servers with Discord before starting a new cross-surface trial.
+- **Still to verify before certification.** Signed-in mobile, cross-surface edits, interrupted
+  drafts, simultaneous saves, live chat revision and emoji targeting. See [the queue](../../../NEXT-TASKS.md).
 
 > **Unit:** `role` · **Type:** server-fn · **Family:** management
 > **State:** ◐ assessed · **Assessed:** 2026-06-28 · **Certified:** —

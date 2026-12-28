@@ -1,1 +1,0 @@
-- `codex/harbor-role-refresh-28` · **Q-0291** — refresh server list and record role acceptance · `dashboard/templates/_servers.html` `docs/planning/feature-completion/units/role.md` `docs/NEXT-TASKS.md` · 2026-12-28 · active
