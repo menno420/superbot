@@ -239,3 +239,16 @@ async def test_reaction_picker_rechecks_permission_before_action(monkeypatch, me
     assert i.response.send_message.await_args.kwargs["ephemeral"]
     rrs.unbind_emoji.assert_not_awaited()
     rrs.set_message_mode.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("button", ["menus_btn", "refresh_btn"])
+async def test_reaction_navigation_rechecks_before_showing_data(monkeypatch, button):
+    monkeypatch.setattr(reaction_panel, "_can_manage", lambda _: False)
+    panel = reaction_panel.ReactionRolesPanel(_ctx())
+    i = MagicMock()
+    i.response.send_message = AsyncMock()
+    i.response.edit_message = AsyncMock()
+    await getattr(panel, button).callback(i)
+    assert i.response.send_message.await_args.kwargs["ephemeral"]
+    i.response.edit_message.assert_not_awaited()

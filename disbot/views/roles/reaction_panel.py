@@ -331,6 +331,9 @@ class ReactionRolesPanel(BaseView):
         interaction: discord.Interaction,
         _: discord.ui.Button,
     ) -> None:
+        if not _can_manage(interaction):
+            await _deny(interaction)
+            return
         from views.roles.role_menu_builder import RoleMenuListView
 
         view = RoleMenuListView(
@@ -352,6 +355,9 @@ class ReactionRolesPanel(BaseView):
         interaction: discord.Interaction,
         _: discord.ui.Button,
     ) -> None:
+        if not _can_manage(interaction):
+            await _deny(interaction)
+            return
         await interaction.response.edit_message(
             embed=await self.build_embed(),
             view=self,
