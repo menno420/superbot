@@ -10,6 +10,7 @@ from __future__ import annotations
 import discord
 
 from core.runtime.component_registry import stats_block
+from core.runtime.interaction_helpers import safe_defer, safe_edit
 from core.runtime.permission_checks import member_has_perms_or_owner
 from core.runtime.persistent_views import PersistentView, register
 from utils.ui_constants import ROLE_COLOR
@@ -233,8 +234,16 @@ class RoleHubPanelView(PersistentView):
             return
         from views.roles.reaction_panel import ReactionRolesPanel
 
-        panel = ReactionRolesPanel(_CtxAdapter(interaction), parent=self)
-        await private_response(interaction, await panel.build_embed(), panel)
+        if not await safe_defer(interaction):
+            return
+        panel = ReactionRolesPanel(_CtxAdapter(interaction), parent=self, summary=True)
+        await safe_edit(
+            interaction,
+            embed=await panel.build_embed(),
+            view=panel,
+            attachments=[],
+            replace_panel=True,
+        )
 
     @discord.ui.button(
         label="🔧 Diagnostics",

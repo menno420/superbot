@@ -193,3 +193,62 @@ async def test_transcript_renders_mentions_as_names():
     out = (await ticket_service.build_transcript(_Channel())).text
     assert "@Staff new ticket from @menno" in out
     assert "<@&" not in out
+
+
+@pytest.mark.asyncio
+async def test_hub_reaction_summary_and_menu_return(monkeypatch):
+    from services import reaction_role_service as rrs
+    from views.roles import hub_panel
+
+    i = MagicMock()
+    i.response.edit_message = AsyncMock()
+    monkeypatch.setattr(rrs, "list_menus", AsyncMock(return_value=[]))
+    monkeypatch.setattr(rrs, "list_message_modes", AsyncMock(return_value={99999: "secret"}))
+    rows = [{"message_id": 99999, "role_id": 55555, "emoji": "hidden"}]
+    monkeypatch.setattr(rrs, "list_bindings", AsyncMock(return_value=rows))
+    monkeypatch.setattr(hub_panel, "member_has_perms_or_owner", lambda *a, **k: True)
+    monkeypatch.setattr(hub_panel, "safe_defer", AsyncMock(return_value=True))
+    edit = AsyncMock()
+    monkeypatch.setattr(hub_panel, "safe_edit", edit)
+    hub = hub_panel.RoleHubPanelView()
+    await hub.reaction_btn.callback(i)
+    sent = edit.await_args.kwargs
+    assert sent["replace_panel"]
+    text = str(sent["embed"].to_dict())
+    assert "Emoji choices set up: 1" in text
+    assert not any(word in text for word in ("99999", "55555", "hidden", "secret"))
+    panel = sent["view"]
+    monkeypatch.setattr(reaction_panel, "_can_manage", lambda _: True)
+    await panel.menus_btn.callback(i)
+    menu = i.response.edit_message.await_args.kwargs["view"]
+    assert any(b.label == "↩ Back to Reaction Roles" for b in menu.children)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("method", ["_do_remove", "_pick_mode", "_apply_mode"])
+async def test_reaction_picker_rechecks_permission_before_action(monkeypatch, method):
+    from services import reaction_role_service as rrs
+
+    monkeypatch.setattr(reaction_panel, "_can_manage", lambda _: False)
+    monkeypatch.setattr(rrs, "unbind_emoji", AsyncMock())
+    monkeypatch.setattr(rrs, "set_message_mode", AsyncMock())
+    panel = reaction_panel.ReactionRolesPanel(_ctx())
+    i = MagicMock()
+    i.response.send_message = AsyncMock()
+    await getattr(panel, method)(i, [])
+    assert i.response.send_message.await_args.kwargs["ephemeral"]
+    rrs.unbind_emoji.assert_not_awaited()
+    rrs.set_message_mode.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("button", ["menus_btn", "refresh_btn"])
+async def test_reaction_navigation_rechecks_before_showing_data(monkeypatch, button):
+    monkeypatch.setattr(reaction_panel, "_can_manage", lambda _: False)
+    panel = reaction_panel.ReactionRolesPanel(_ctx())
+    i = MagicMock()
+    i.response.send_message = AsyncMock()
+    i.response.edit_message = AsyncMock()
+    await getattr(panel, button).callback(i)
+    assert i.response.send_message.await_args.kwargs["ephemeral"]
+    i.response.edit_message.assert_not_awaited()
