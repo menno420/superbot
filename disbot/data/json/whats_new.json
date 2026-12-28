@@ -22,6 +22,22 @@
     },
     {
       "date": "2026-12-28",
+      "title": "Start with a ready-made list of blocked words",
+      "kind": "feature",
+      "audience": "staff",
+      "where": [
+        "bot",
+        "website"
+      ],
+      "features": [
+        "automod",
+        "cleanup"
+      ],
+      "summary": "You no longer have to type every word yourself. Pick a ready-made list: swearing in English, Dutch or German, slurs, sexual words, or gift scams. You can look at all words first and change them. The list is then your own, and stays off until you switch it on. You find them on the filters page under \"Your own lists\" and in !automod under \"New word list\".",
+      "points": []
+    },
+    {
+      "date": "2026-12-28",
       "title": "Make your own lists of blocked words",
       "kind": "feature",
       "audience": "staff",
@@ -920,20 +936,6 @@
         "leaderboard"
       ],
       "summary": "Hiding yourself from the leaderboards did nothing. Now it does, on every board and in !rank, and there is a Hide me button under the leaderboard. Your scores keep counting.",
-      "points": []
-    },
-    {
-      "date": "2026-12-23",
-      "title": "Plan a quiz, and knockout",
-      "kind": "feature",
-      "audience": "staff",
-      "where": [
-        "bot"
-      ],
-      "features": [
-        "quiz"
-      ],
-      "summary": "Staff can plan a quiz for the whole channel in !quizadmin: it starts after the time you choose, once or again and again, for example every day. There is also a new way to play together: Knockout, where one wrong answer puts you out and the last one left wins.",
       "points": []
     }
   ]

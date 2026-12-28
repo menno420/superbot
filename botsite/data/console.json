@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T13:31:56Z",
+    "generated_at": "2026-12-28T13:52:33Z",
     "build": {
-      "commit": "8c54f8bc2",
-      "subject": "Merge pull request #2771 from menno420/claude/word-lists-seen-live",
-      "committed_at": "2026-12-28T13:31:56Z"
+      "commit": "be1973bbe",
+      "subject": "Show the real role menu in every step, in one message",
+      "committed_at": "2026-12-28T13:52:33Z"
     },
     "schema_version": 1
   },
@@ -71,6 +71,14 @@
       "title": "2026-12-28 — SuperBot reconciliation run (band-#2760, issue #2764)",
       "status": "complete",
       "run_type": "routine",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-28-ready-made-lists.md",
+      "date": "2026-12-28",
+      "title": "2026-12-28 — Ready-made word lists",
+      "status": "complete",
+      "run_type": "",
       "self_initiated": false
     },
     {
@@ -480,14 +488,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-26-portrait-ai-off.md",
-      "date": "2026-12-26",
-      "title": "2026-12-26 — Say beforehand that the AI is off",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "ideas": {
@@ -536,6 +536,12 @@
       "kind": "improvement",
       "summary": "!rolemenu now shows the menu exactly as members will see it, in every step. Choose what it is for, such as name colours, games or notifications, and suitable roles are filled in.",
       "title": "See your role menu while you make it"
+    },
+    {
+      "date": "2026-12-28",
+      "kind": "feature",
+      "summary": "You no longer have to type every word yourself. Pick a ready-made list: swearing in English, Dutch or German, slurs, sexual words, or gift scams. You can look at all words first and change them. The list is then your own, and stays off until you switch it on. You find them on the filters page under \"Your own lists\" and in !automod under \"New word list\".",
+      "title": "Start with a ready-made list of blocked words"
     },
     {
       "date": "2026-12-28",
@@ -1055,20 +1061,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-22-ai-remembers-more",
-      "date": "2026-12-22",
-      "model": "claude",
-      "effort": "high",
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-22-ai-mix-up-remeasured",
       "date": "2026-12-22",
@@ -3822,6 +3814,20 @@
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-28-ready-made-lists",
+      "date": "2026-12-28",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
         "checker_findings": null,
         "merged_pr": null,
         "reverted_within_window": null

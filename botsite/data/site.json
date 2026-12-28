@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T13:31:56Z",
+    "generated_at": "2026-12-28T13:52:33Z",
     "build": {
-      "commit": "8c54f8bc2",
-      "subject": "Merge pull request #2771 from menno420/claude/word-lists-seen-live",
-      "committed_at": "2026-12-28T13:31:56Z"
+      "commit": "be1973bbe",
+      "subject": "Show the real role menu in every step, in one message",
+      "committed_at": "2026-12-28T13:52:33Z"
     }
   },
   "counts": {
@@ -17399,6 +17399,22 @@
         "A role with staff rights needs an extra yes.",
         "\"Autoroles\" now finds these menus too."
       ]
+    },
+    {
+      "date": "2026-12-28",
+      "title": "Start with a ready-made list of blocked words",
+      "kind": "feature",
+      "audience": "staff",
+      "where": [
+        "bot",
+        "website"
+      ],
+      "features": [
+        "automod",
+        "cleanup"
+      ],
+      "summary": "You no longer have to type every word yourself. Pick a ready-made list: swearing in English, Dutch or German, slurs, sexual words, or gift scams. You can look at all words first and change them. The list is then your own, and stays off until you switch it on. You find them on the filters page under \"Your own lists\" and in !automod under \"New word list\".",
+      "points": []
     },
     {
       "date": "2026-12-28",

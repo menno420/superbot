@@ -662,6 +662,8 @@ async def build_demo() -> dict[str, Any]:
     ai_natural_language_policy.invalidate(GUILD_ID)
     places.pop("ok")
     filters.pop("ok")
+    # The demo is a public page; its source does not need a list of slurs.
+    filters["ready"] = [one for one in filters["ready"] if one["key"] != "slurs"]
     history.pop("ok")
     return {
         "guild": {"id": "demo", "name": SERVER, "owner": True},

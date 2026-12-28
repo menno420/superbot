@@ -61,6 +61,13 @@ notifications, and suitable roles are filled in.
 - Roles you added stay when you add more.
 - A role with staff rights needs an extra yes.
 - "Autoroles" now finds these menus too.
+## 2026-12-28 — Start with a ready-made list of blocked words (feature)
+
+> For staff · bot, website · automod, cleanup
+
+You no longer have to type every word yourself. Pick a ready-made list: swearing in English, Dutch or German, slurs, sexual words, or
+gift scams. You can look at all words first and change them. The list is then your own, and stays off until you switch it on. You find them
+on the filters page under "Your own lists" and in `!automod` under "New word list".
 
 ## 2026-12-28 — Make your own lists of blocked words (feature)
 
