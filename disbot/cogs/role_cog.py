@@ -184,15 +184,12 @@ class RoleCog(commands.Cog):
         """Build a self-assign role menu (dropdown or buttons) for members."""
         from views.roles.role_menu_builder import RoleMenuListView
 
-        async def build(
-            interaction: discord.Interaction,
-        ) -> tuple[discord.Embed, discord.ui.View]:
-            view = RoleMenuListView(
-                interaction.user, interaction.guild, interaction.channel
-            )
-            return await view.build_embed(), view
-
-        await launch_private(ctx, build, permission="manage_roles")
+        view = RoleMenuListView(
+            ctx.author, ctx.guild, ctx.channel, parent=RoleHubPanelView.for_actor(ctx.author)
+        )
+        embed = await view.build_embed()
+        embed.set_footer(text="Everyone here can see the draft. Only you can edit it.")
+        view.message = await panel_manager.get_or_render_panel(ctx, "role", embed, view)
 
     @commands.command(
         name="rolecreator",
