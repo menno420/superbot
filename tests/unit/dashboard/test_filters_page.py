@@ -279,3 +279,8 @@ def test_live_undo_uses_history_and_failed_readback_does_not_claim_activation(cl
     reply = _post(client, f'csrf_token={_TEST_CSRF}&place=channel:7&values={{"caps_percent":80}}').json()
     assert reply["ok"] and reply["filters"] is None
     assert "Reload" in reply["message"] and "right away" not in reply["message"]
+
+
+def test_the_demo_offers_ready_made_lists_without_the_slurs(demo):  # noqa: F811
+    offered = [one["key"] for one in demo["filters"]["ready"]]
+    assert "scams" in offered and "slurs" not in offered

@@ -65,6 +65,8 @@ class FiltersPanel(HubView):
         self._drawn: list[discord.ui.Item[Any]] = []
         #: The list somebody pressed Delete for; the second press does it.
         self.leaving = ""
+        #: Somebody pressed "New word list" and now chooses what to start with.
+        self.starting = False
         self._draw()
 
     @classmethod
@@ -99,6 +101,11 @@ class FiltersPanel(HubView):
                 if f["key"] not in BY_KEY
             ),
         )
+
+    @property
+    def ready(self) -> list[dict[str, Any]]:
+        """The ready-made lists this server does not have."""
+        return self.state.get("ready") or []
 
     def _by_key(self, key: str | None) -> Filter | None:
         return next((f for f in self.filters if f.key == key), None)
@@ -359,6 +366,8 @@ class FiltersPanel(HubView):
                 )
             if len(self.filters) - len(FILTERS) < word_lists.MAX_LISTS:
                 self.add_item(_NewListButton())
+                if f is None and self.starting:
+                    self.add_item(_StartSelect(self.ready))
             self.add_item(_MainButton(self.state["main"]))
             self.add_item(_WordsButton())
             self.add_item(_StaffButton(self.state["skip_staff"] is True))
@@ -427,6 +436,7 @@ class FiltersPanel(HubView):
             self.note = f"⚠️ Not saved: {refused.words}."
             return
         self.picked = f"{word_lists.PREFIX}{made}"
+        self.starting = False
         self.note = (
             "✅ The list is made, and still off. Switch it on for the whole server, or "
             "choose a channel and press Filter there."
@@ -532,6 +542,7 @@ class _PlaceSelect(discord.ui.ChannelSelect):  # type: ignore[type-arg]
         panel: FiltersPanel = self.view  # type: ignore[assignment]
         await safe_defer(interaction)
         panel.place = panel.guild.get_channel(self.values[0].id)
+        panel.starting = False
         panel.note = "" if panel.place else "I can't see that channel."
         await panel.refresh(interaction)
 
@@ -557,6 +568,7 @@ class _FilterSelect(discord.ui.Select):  # type: ignore[type-arg]
         panel: FiltersPanel = self.view  # type: ignore[assignment]
         await safe_defer(interaction)
         panel.picked, panel.note, panel.leaving = self.values[0], "", ""
+        panel.starting = False
         await panel.refresh(interaction)
 
 
@@ -683,8 +695,53 @@ class _NewListButton(discord.ui.Button):  # type: ignore[type-arg]
 
     async def callback(self, interaction: discord.Interaction) -> None:
         panel: FiltersPanel = self.view  # type: ignore[assignment]
-        if await panel.may_change(interaction):
+        if not await panel.may_change(interaction):
+            return
+        if not panel.ready:
             await interaction.response.send_modal(_ListModal(panel))
+            return
+        await safe_defer(interaction)
+        panel.starting, panel.picked, panel.leaving = True, None, ""
+        panel.note = (
+            "Choose what to start with. You see the words and can change them before "
+            "you save."
+        )
+        await panel.refresh(interaction)
+
+
+class _StartSelect(discord.ui.Select):  # type: ignore[type-arg]
+    """An empty list, or a ready-made one to look through first."""
+
+    EMPTY = "empty"
+
+    def __init__(self, ready: list[dict[str, Any]]) -> None:
+        super().__init__(
+            placeholder="Start with…",
+            options=[
+                discord.SelectOption(
+                    label="An empty list",
+                    value=self.EMPTY,
+                    emoji="📃",
+                    description="Type your own words.",
+                ),
+                *(
+                    discord.SelectOption(
+                        label=f"{one['name']} · {len(one['words'])} words",
+                        value=one["key"],
+                        description=one["about"][:100],
+                    )
+                    for one in ready
+                ),
+            ],
+            row=2,
+        )
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        panel: FiltersPanel = self.view  # type: ignore[assignment]
+        if not await panel.may_change(interaction):
+            return
+        start = next((x for x in panel.ready if x["key"] == self.values[0]), None)
+        await interaction.response.send_modal(_ListModal(panel, start=start))
 
 
 class _EditListButton(discord.ui.Button):  # type: ignore[type-arg]
@@ -744,11 +801,17 @@ class _ListModal(discord.ui.Modal):
     #: What fits in one text field of Discord.
     FITS = 4000
 
-    def __init__(self, panel: FiltersPanel, f: Filter | None = None) -> None:
+    def __init__(
+        self,
+        panel: FiltersPanel,
+        f: Filter | None = None,
+        *,
+        start: dict[str, Any] | None = None,
+    ) -> None:
         super().__init__(title=f.name[:45] if f else "New word list")
         self.panel = panel
         self.key = f.key if f else ""
-        now = panel._filter(f.key) if f else {}
+        now = panel._filter(f.key) if f else (start or {})
         self.before = "\n".join(now.get("words") or ())
         self.name: discord.ui.TextInput[Any] = discord.ui.TextInput(
             label="Name",
@@ -788,7 +851,9 @@ class _ListModal(discord.ui.Modal):
             "member_text": str(self.text.value),
         }
         # Only when typed in here: somebody else can have added words meanwhile.
-        if self.words is not None and str(self.words.value) != self.before:
+        if self.words is not None and (
+            not self.key or str(self.words.value) != self.before
+        ):
             values["words"] = word_lists.split(str(self.words.value))
         await self.panel.save_list(interaction, self.key, values)
         if self.words is None:

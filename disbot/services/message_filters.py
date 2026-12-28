@@ -29,7 +29,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 import discord
 
-from services import command_routing, filter_places, word_lists
+from services import command_routing, filter_places, ready_word_lists, word_lists
 from services.command_routing import FILTER_PREFIX, RoutingRules
 
 if TYPE_CHECKING:
@@ -575,6 +575,8 @@ async def server_state(guild: Any) -> dict[str, Any]:
             }
             for f in filters
         ],
+        # Lists to start from, without the ones that are here already.
+        "ready": ready_word_lists.ready_for(one.name for one in lists.values()),
         "choices": [
             {
                 "scope": scope,
