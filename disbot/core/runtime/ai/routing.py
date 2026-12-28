@@ -22,6 +22,11 @@ from core.runtime.ai.feature_flags import ai_default_provider
 
 DEFAULT_TIMEOUT_SECONDS = 20.0
 
+
+class ModelPolicyError(RuntimeError):
+    """Terminal refusal or incompatible model. Never cascade to another vendor."""
+
+
 # Default per-task model. Kept conservative; operators can override
 # via env var or :func:`override` without code change. The setup
 # advisor used gpt-4o-mini historically; that's the safe default.
@@ -94,14 +99,15 @@ _ANTHROPIC_DEFAULT_MODELS: dict[AITask, str] = {
     AITask.MODERATION_ASSIST: "claude-sonnet-4-6",
     AITask.BTD6_STRATEGY_REVIEW: "claude-sonnet-4-6",
     # Live chat (user is waiting) → fast Haiku.
-    AITask.BTD6_ANSWER: "claude-haiku-4-5",
-    AITask.GENERAL_NL_ANSWER: "claude-haiku-4-5",
+    AITask.BTD6_ANSWER: "claude-haiku-5-5",
+    AITask.PROJMOON_ANSWER: "claude-haiku-5-5",
+    AITask.GENERAL_NL_ANSWER: "claude-haiku-5-5",
     # Lighter explain / answer tasks → Haiku.
     AITask.SETUP_EXPLAIN: "claude-haiku-4-5",
     AITask.SETTINGS_EXPLAIN: "claude-haiku-4-5",
     AITask.PLATFORM_EXPLAIN_STATUS: "claude-haiku-4-5",
     AITask.PLATFORM_EXPLAIN_CONSISTENCY: "claude-haiku-4-5",
-    AITask.HELP_ANSWER: "claude-haiku-4-5",
+    AITask.HELP_ANSWER: "claude-haiku-5-5",
     AITask.VIDEO_DESCRIBE: "claude-haiku-4-5",
     AITask.VIDEO_COMPARE: "claude-haiku-4-5",
     AITask.VIDEO_QA: "claude-haiku-4-5",

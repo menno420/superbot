@@ -168,3 +168,33 @@ Before closing, compare the remote head with current main and the deployed SHA.
 Record what was tested offline, what a member actually saw, what remains blocked,
 how to reverse the change and who owns the next check. Update the session card
 and telemetry, release only your claims, and avoid declaring acceptance from CI alone.
+
+
+## Everyday Anthropic rollout, 28 December
+
+The candidate changes Anthropic defaults only for general chat, Help, BTD6 answers
+and Project Moon. It leaves independent setup, video, adventure, moderation and
+image classifiers in place. A matching provider-only server choice preserves a
+task model pin. A valid explicit server model still wins. Check actual routes
+before and after release. Never clear a pin to force the rollout.
+
+[Haiku 5.5](https://platform.claude.com/docs/en/models/haiku-5-5/overview)
+uses non-streaming Messages, explicit disabled thinking on every hop and the
+existing ephemeral system cache. A refusal, incomplete reply, wrong identity
+or invalid tool batch ends the turn. No vendor retry for member traffic on
+this model. Compare provider receipts with Usage Meter by individual submission.
+[Standard rates](https://platform.claude.com/docs/en/about-claude/pricing)
+per million fresh/read/5-minute write/output tokens are $0.10/0.01/0.125/0.50
+through 100,000 input including cache, then $0.50/0.05/0.625/2.50 for the
+whole call. Unknown or incomplete receipts do not prove zero spend.
+
+After green checks and owner authorization, wait for the other QA operator to
+finish. Record the current successful worker, deploy once, confirm boot and
+Discord readiness. Use synthetic Dutch and English chat, Help, one grounded
+tool, an unauthorized request and an image agreed with the image owner.
+Verify pins, no repeated calls after refusal, private delivery and the provider
+model on every hop. Pause on an unexpected model, access, cost or error.
+With approval revert the release or restore previously recorded task pins
+(Claude Haiku 4.5 snapshot claude-haiku-4-5-20251001 for former Haiku defaults).
+Project Moon previously inherited Sonnet. Check readiness and the same prompts
+again. No migration or experimental funding switch is required.

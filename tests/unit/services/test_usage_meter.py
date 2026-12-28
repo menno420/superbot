@@ -20,9 +20,9 @@ from core.runtime.ai.contracts import (
     AIToolSpec,
 )
 from core.runtime.ai.providers.anthropic_provider import AnthropicProvider
-from core.runtime.ai.providers.openai_provider import OpenAIProvider
 from core.runtime.ai.providers.openai_moderation import OpenAIModerationProvider
-from services import usage_writer, youtube_diagnostics
+from core.runtime.ai.providers.openai_provider import OpenAIProvider
+from services import usage_service, usage_writer, youtube_diagnostics
 
 
 @pytest.fixture
@@ -239,3 +239,63 @@ def test_stage_buckets_are_bounded_and_do_not_mix_days_or_servers(events):
     assert len(writer.pending) == 1
     writer.finish_minutes()
     assert [event.count for event in writer.pending] == [1, 300, 1]
+
+
+def text_receipt(report, **changes):
+    row = dict(
+        kind="provider",
+        feature="text.general",
+        outcome="ok",
+        provider="anthropic",
+        model="claude-haiku-5-5",
+        n=1,
+        first_at=report.start,
+        last_at=report.start,
+        slowest_ms=None,
+        tenths=None,
+        fresh=99_980,
+        cached=15,
+        written=5,
+        output=10,
+        input_total=100_000,
+    )
+    report.add({**row, **changes})
+
+
+def test_price_each_haiku_hop_by_all_prompt_tokens_before_summing():
+    r = usage_service.Report(1, datetime.now(timezone.utc), False)
+    text_receipt(
+        r,
+        n=2,
+        min_input=100_000,
+        max_input=100_000,
+        input_total=200_000,
+        fresh=199_960,
+        cached=30,
+        written=10,
+        output=20,
+    )
+    text_receipt(r, input_total=100_001, written=6)
+    assert r.priced_calls == r.text_calls == 3
+    assert r.tokens["input_total"] == 300_001
+    assert r.estimated_nano_usd == (
+        2 * (99_980 * 100 + 15 * 10 + 5 * 125 + 10 * 500)
+        + 99_980 * 500
+        + 15 * 50
+        + 6 * 625
+        + 10 * 2500
+    )
+
+
+def test_leave_mixed_or_unknown_tier_and_inconsistent_receipts_unpriced():
+    r = usage_service.Report(1, datetime.now(timezone.utc), False)
+    text_receipt(r, n=2)
+    text_receipt(
+        r, n=2, min_input=99_999, max_input=100_001, input_total=200_000, fresh=199_980
+    )
+    text_receipt(r, model="unknown")
+    text_receipt(r, fresh=1_000_000, input_total=1_000_020)
+    text_receipt(r, prompt_band=-1, written=None)
+    text_receipt(r, cached=16)
+    assert r.priced_calls == r.estimated_nano_usd == 0
+    assert (r.incomplete, r.text_calls) == (1, 8)

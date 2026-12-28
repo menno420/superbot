@@ -15,15 +15,22 @@ shape, and pins the provider-neutral wiring:
 
 from __future__ import annotations
 
+from dataclasses import replace
 from types import SimpleNamespace
+from unittest.mock import AsyncMock
+
+import pytest
 
 from core.runtime.ai.contracts import (
+    AIImage,
     AIRequest,
     AIRequestContext,
     AIResponseMode,
     AIScope,
     AITask,
+    AIToolChoice,
     AIToolSpec,
+    ToolRequirementMode,
 )
 from core.runtime.ai.gateway import AIGateway
 from core.runtime.ai.providers.anthropic_provider import (
@@ -44,7 +51,9 @@ def _tool_use_block(block_id, name, tool_input):
 
 
 def _response(blocks, *, stop_reason="end_turn"):
-    return SimpleNamespace(content=blocks, stop_reason=stop_reason)
+    return SimpleNamespace(
+        content=blocks, stop_reason=stop_reason, model="claude-haiku-5-5"
+    )
 
 
 class _FakeMessages:
@@ -242,13 +251,13 @@ def test_routing_picks_claude_models_for_anthropic(monkeypatch):
 
     nl = resolve(AITask.GENERAL_NL_ANSWER)
     assert nl.provider == "anthropic"
-    assert nl.model == "claude-haiku-4-5"  # live chat → fast tier
+    assert nl.model == "claude-haiku-5-5"  # live chat → fast tier
 
     proposed = resolve(AITask.SETTINGS_PROPOSE)
     assert proposed.model == "claude-sonnet-4-6"  # non-real-time → reasoning tier
 
     helped = resolve(AITask.HELP_ANSWER)
-    assert helped.model == "claude-haiku-4-5"  # light tier
+    assert helped.model == "claude-haiku-5-5"  # light tier
 
     # The helper is also usable directly.
     assert (
@@ -285,6 +294,111 @@ async def test_gateway_end_to_end_tool_loop_via_anthropic(monkeypatch):
 
     assert response.degraded is False
     assert response.provider == "anthropic"
-    assert response.model == "claude-haiku-4-5"  # GENERAL_NL_ANSWER → fast tier
+    assert response.model == "claude-haiku-5-5"  # GENERAL_NL_ANSWER → fast tier
     assert response.text == "Done at noon."
     assert seen.get("called") is True
+
+
+async def test_haiku_named_tool_image_then_answer():
+    client = _FakeAnthropic(
+        [
+            _response([_tool_use_block("a", "lookup", {})], stop_reason="tool_use"),
+            _response([_text_block("Grounded")]),
+        ]
+    )
+    handler = AsyncMock(return_value="{}")
+    request = replace(
+        _request("lookup"),
+        images=(AIImage(b"synthetic", "example"),),
+        max_output_tokens=356,
+        tool_choice=AIToolChoice(ToolRequirementMode.REQUIRED_TOOL, "lookup"),
+    )
+    result = await AnthropicProvider(client=client).execute(
+        request, model="claude-haiku-5-5", dispatch=handler
+    )
+    assert result == "Grounded"
+    handler.assert_awaited_once_with("lookup", {})
+    first, second = client.messages.calls
+    assert first["tool_choice"] == {"type": "tool", "name": "lookup"}
+    assert second["tool_choice"] == {"type": "auto"}
+    assert first["messages"][0]["content"][1]["type"] == "image"
+    for call in (first, second):
+        assert call["thinking"] == {"type": "disabled"}
+        assert call["max_tokens"] == 356
+        assert call["system"][0]["cache_control"] == {"type": "ephemeral"}
+        assert set(call).isdisjoint({"temperature", "top_p", "top_k", "stream"})
+
+
+@pytest.mark.parametrize(
+    ("model", "stop"),
+    [
+        ("claude-haiku-5-5", "refusal"),
+        ("claude-haiku-5-5", "max_tokens"),
+        ("claude-haiku-5-5", "model_context_window_exceeded"),
+        (None, "end_turn"),
+        ("claude-haiku-4-5", "end_turn"),
+        ("claude-haiku-5-5", None),
+    ],
+)
+async def test_no_vendor_retry_or_partial_text(monkeypatch, model, stop):
+    monkeypatch.setenv("AI_ENABLED", "1")
+    monkeypatch.setenv("AI_DEFAULT_PROVIDER", "anthropic")
+    monkeypatch.setenv("AI_FALLBACK_PROVIDER", "openai")
+    reply = _response([_text_block("partial")], stop_reason=stop)
+    reply.model = model
+    client = _FakeAnthropic([reply])
+    other = SimpleNamespace(name="openai", execute=AsyncMock(return_value="unexpected"))
+    gateway = AIGateway(
+        providers={"anthropic": AnthropicProvider(client=client), "openai": other}
+    )
+    result = await gateway.execute(_request())
+    assert (
+        result.degraded and result.fallback_reason == "model_policy" and not result.text
+    )
+    other.execute.assert_not_awaited()
+
+
+async def test_haiku_structured_and_rollback():
+    schema = {"type": "object", "properties": {}, "additionalProperties": False}
+    for model in ("claude-haiku-5-5", "claude-haiku-4-5-20251001"):
+        response = _response([_text_block("{}")])
+        response.model = model
+        client = _FakeAnthropic([response])
+        await AnthropicProvider(client=client).execute(
+            _request(
+                mode=AIResponseMode.JSON,
+                response_schema={"name": "sample", "schema": schema},
+            ),
+            model=model,
+        )
+        call = client.messages.calls[0]
+        assert call["output_config"]["format"]["schema"] == schema
+        assert ("thinking" in call) == (model == "claude-haiku-5-5")
+
+
+def test_baseline_keeps_dedicated_routes():
+    assert default_model_for("anthropic", AITask.PROJMOON_ANSWER) == "claude-haiku-5-5"
+    for task in (
+        AITask.PORTRAIT_CHECK,
+        AITask.IMAGE_FIGHT_CHECK,
+        AITask.ADVENTURE_TELL,
+        AITask.VIDEO_QA,
+    ):
+        assert default_model_for("anthropic", task) == "claude-haiku-4-5"
+
+
+async def test_haiku_ambiguous_failure_never_replayed(monkeypatch, caplog):
+    monkeypatch.setenv("AI_ENABLED","1")
+    monkeypatch.setenv("AI_DEFAULT_PROVIDER","anthropic")
+    monkeypatch.setenv("AI_FALLBACK_PROVIDER","openai")
+    client=_FakeAnthropic([])
+    fault=RuntimeError("sentinel_private_body")
+    fault.status_code=503
+    client.messages.create=AsyncMock(side_effect=fault)
+    other=SimpleNamespace(name="openai", execute=AsyncMock(return_value="unexpected"))
+    gateway=AIGateway(providers={"anthropic":AnthropicProvider(client=client),"openai":other})
+    result=await gateway.execute(_request())
+    assert result.degraded and result.fallback_reason=="model_policy"
+    assert "sentinel_private_body" not in caplog.text
+    client.messages.create.assert_awaited_once()
+    other.execute.assert_not_awaited()

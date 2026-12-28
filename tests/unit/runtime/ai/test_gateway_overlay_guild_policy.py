@@ -180,7 +180,7 @@ async def test_overlay_anthropic_with_empty_model_auto_picks_claude(monkeypatch)
     )
 
     assert result.provider == "anthropic"
-    assert result.model == "claude-haiku-4-5"  # BTD6_ANSWER is live chat → fast tier
+    assert result.model == "claude-haiku-5-5"  # BTD6_ANSWER is live chat → fast tier
 
 
 @pytest.mark.asyncio
@@ -208,7 +208,7 @@ async def test_overlay_coerces_cross_provider_model_to_default(monkeypatch):
     )
 
     assert result.provider == "anthropic"
-    assert result.model == "claude-haiku-4-5"  # coerced to BTD6_ANSWER's fast default
+    assert result.model == "claude-haiku-5-5"  # coerced to BTD6_ANSWER's fast default
 
 
 @pytest.mark.asyncio
@@ -236,7 +236,7 @@ async def test_overlay_coerces_typo_model_to_default(monkeypatch):
     )
 
     assert result.provider == "anthropic"
-    assert result.model == "claude-haiku-4-5"  # HELP_ANSWER anthropic default
+    assert result.model == "claude-haiku-5-5"  # HELP_ANSWER anthropic default
 
 
 @pytest.mark.asyncio
@@ -416,5 +416,30 @@ async def test_gateway_execute_calls_no_provider_when_the_switch_cannot_be_read(
 
     response = await gateway.execute(_request(guild_id=42))
 
+    assert response.degraded
+    assert provider.received_model is None
+
+
+async def test_provider_only_preserves_matching_task_pin(monkeypatch):
+    from utils.db import ai as ai_db
+
+    monkeypatch.setattr(
+        ai_db,
+        "get_guild_policy",
+        AsyncMock(return_value={"default_provider": "anthropic"}),
+    )
+    pin = RoutingTarget("anthropic", "claude-haiku-4-5-20251001", 12)
+    result = await _overlay_guild_policy(pin, 99, AITask.GENERAL_NL_ANSWER)
+    assert result.model == pin.model
+
+
+@pytest.mark.parametrize("later", [None, {"enabled":False}, RuntimeError("unavailable"), {"enabled":True,"default_provider":"anthropic","default_model":"gpt-4o-mini"}])
+async def test_live_dispatch_requires_fresh_policy_and_compatible_pins(monkeypatch, later):
+    from utils.db import ai as ai_db
+    monkeypatch.setenv("AI_DEFAULT_PROVIDER","anthropic")
+    monkeypatch.setattr(ai_db,"get_guild_policy",AsyncMock(side_effect=[{"enabled":True,"default_provider":"openai"},later]))
+    provider=_FakeProvider()
+    gateway=AIGateway(providers={"anthropic":provider,"openai":provider})
+    response=await gateway.execute(_request(42))
     assert response.degraded
     assert provider.received_model is None

@@ -56,7 +56,12 @@ from core.runtime.ai.providers.base import ToolDispatch, ToolHandler
 from core.runtime.ai.providers.openai_moderation import (
     default_provider as default_moderator,
 )
-from core.runtime.ai.routing import RoutingTarget, default_model_for, resolve
+from core.runtime.ai.routing import (
+    ModelPolicyError,
+    RoutingTarget,
+    default_model_for,
+    resolve,
+)
 from core.runtime.ai.safety import precheck
 from services import metrics
 from utils.db import ai as ai_db
@@ -200,9 +205,8 @@ async def _overlay_guild_policy(
     3. Hardcoded :data:`routing._DEFAULT_MODELS` (already baked into
        ``target.model`` by the resolver).
 
-    Setup and visual requests require the routing read to confirm the switch
-    is still on. Deny them on revocation, missing row or read failure.
-    For other tasks a missing row or failed read keeps the original target.
+    Live dispatch requires a fresh enabled row and compatible pins.
+    A read-only projection can request the original target on a missing row.
     Failure must never raise — the gateway contract requires that
     ``execute`` cannot raise to callers.
     """
@@ -231,7 +235,7 @@ async def _overlay_guild_policy(
     resolved_provider = provider or target.provider
     if model:
         resolved_model = model
-    elif provider:
+    elif provider and provider != target.provider:
         # Provider overridden without an explicit model — pick that
         # provider's default for the task so an OpenAI model string never
         # reaches Anthropic (or vice versa).
@@ -240,16 +244,12 @@ async def _overlay_guild_policy(
         resolved_model = target.model
     # Provider-aware safety net: a stored model that doesn't belong to the
     # resolved provider's family (stale cross-provider value, or a typo'd
-    # id) would 404 at the provider. Fall back to the per-task default for
-    # the resolved provider rather than forwarding a model that can't work.
+    # id) would 404 at the provider. Deny live dispatch. Non-dispatching
+    # previews retain the legacy per-task suggestion.
     if not _model_matches_provider(resolved_provider, resolved_model):
-        logger.warning(
-            "ai gateway: guild=%s default_model=%r does not match provider "
-            "%r; using the per-task default instead",
-            guild_id,
-            resolved_model,
-            resolved_provider,
-        )
+        logger.warning("ai gateway: incompatible provider and model")
+        if require_enabled:
+            return None
         resolved_model = default_model_for(resolved_provider, task)
     return RoutingTarget(
         provider=resolved_provider,
@@ -371,7 +371,7 @@ class AIGateway:
                     target,
                     request.context.guild_id,
                     request.context.task,
-                    require_enabled=setup or bool(request.images),
+                    require_enabled=True,
                 )
                 if routed is None:
                     observed.outcome = "denied"
@@ -510,6 +510,15 @@ class AIGateway:
             provider_override is None
             and request.context.task != AITask.SETUP_SUGGEST
             and response.degraded
+            and response.fallback_reason != "model_policy"
+            and (
+                effective_model != "claude-haiku-5-5"
+                or (
+                    request.context.guild_id is None
+                    and request.context.actor_id is None
+                    and request.context.channel_id is None
+                )
+            )
             and response.fallback_reason not in _VISION_DENIALS
             and not (response.fallback_reason or "").startswith("invalid_json")
         ):
@@ -533,6 +542,7 @@ class AIGateway:
                 # not hide a later timeout, permission or funding failure behind it.
                 if (
                     not fb_response.degraded
+                    or fb_response.fallback_reason == "model_policy"
                     or fb_response.fallback_reason in _VISION_DENIALS
                     or response.fallback_reason in _VISION_REJECTIONS
                 ):
@@ -628,6 +638,25 @@ class AIGateway:
                 request,
                 provider_name=provider.name,
                 reason=f"timeout:{timeout}s",
+                latency_ms=latency_ms,
+            )
+        except ModelPolicyError:
+            latency_ms = (time.perf_counter() - started) * 1000.0
+            metrics.ai_request_total.labels(
+                task=request.context.task.value, outcome="error"
+            ).inc()
+            metrics.ai_request_seconds.labels(
+                task=request.context.task.value, provider=provider.name
+            ).observe(latency_ms / 1000.0)
+            self._collector.record_failure(
+                provider_active=provider.name,
+                error_type="ModelPolicyError",
+                fallback_reason="model_policy",
+            )
+            return _degraded_response(
+                request,
+                provider_name=provider.name,
+                reason="model_policy",
                 latency_ms=latency_ms,
             )
         except DeterministicFallbackError as exc:

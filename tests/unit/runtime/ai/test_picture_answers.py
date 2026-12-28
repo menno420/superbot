@@ -261,3 +261,8 @@ async def test_no_retry_after_permission_or_provider_failure(chat, reason):
         == 1
     )
     msg.channel.send.assert_awaited_once()
+
+
+async def test_no_retry_after_haiku_terminal_stop(chat):
+    denied = _make_response(text=None, degraded=True, fallback_reason="model_policy")
+    assert len(await chat(_with_picture(), denied)) == 1
