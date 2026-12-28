@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T01:49:40Z",
+    "generated_at": "2026-12-28T01:51:07Z",
     "build": {
-      "commit": "66ff1239",
-      "subject": "Merge remote-tracking branch 'origin/main' into claude/reconcile-2764",
-      "committed_at": "2026-12-28T01:49:40Z"
+      "commit": "6a769474",
+      "subject": "Merge branch 'claude/reconcile-2764' of https://github.com/menno420/superbot into claude/reconcile-2764",
+      "committed_at": "2026-12-28T01:51:07Z"
     }
   },
   "counts": {
