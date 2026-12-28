@@ -13,6 +13,7 @@ unsaved-change guard · #2791 overlapping edits no longer overwrite one menu · 
 limitation and verified role journeys recorded). Owner sign-in and the two-way Discord and mobile
 dashboard edit passed on the same message, including stale saves in both directions. Live chat revision and publication, concurrent edit refusal, Help re-entry after discard,
 and private expiry after a restart passed (#2795, #2797–#2801). Unsaved work does not resume.
+Retest title and dropdown follow-ups after the model declined both on #2803.
 Verify delegated reaction forms, removal and mode after revocation live (offline checks passed),
 check rapid navigation during redraw,
 and finish explicit emoji target acceptance. Keep owner sign-off open. Use the resulting journey as the reference for the

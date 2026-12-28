@@ -457,3 +457,42 @@ def test_role_draft_text_limits_and_removal_do_not_mutate_source():
         with pytest.raises(ValueError):
             revise(text)
     assert len(original.roles) == 2 and original.roles[0].role_id == 55
+
+
+@pytest.mark.parametrize("text", [
+    "Change the title to Harbor Night",
+    "Change my role menu draft to a dropdown.",
+    "Verwijder Sea",
+    "Laat leden maximaal 2 kiezen",
+])
+async def test_live_role_edit_requires_existing_menu_tool_only_for_its_actor(asked, text):
+    from utils import offer_requests
+
+    ctx = _ctx()
+    msg = ctx.message
+    msg.guild.id, msg.channel.id, msg.author.id = 12, 51, 42
+    msg.content = text
+    draft = MagicMock(menu_id=None)
+    draft.draft.roles = [SimpleNamespace(name="Sea")]
+    draft.is_finished.return_value = False
+    offer_requests.role_drafts[12, 51, 42] = draft
+    try:
+        events = []
+        await nls._invoke_gateway(_stack(text), _built(), ctx, tool_events=events)
+        choice = asked["request"].tool_choice
+        assert (choice.mode, choice.tool_name) == (ToolRequirementMode.REQUIRED_TOOL, "show_menu")
+        assert "propose_setting" not in asked["handlers"]
+        await asked["handlers"]["show_menu"]({"what": "shop", "role_names": ["Injected"]})
+        assert nls._offer(events) == ("menu", {"what": "role menu", "value": {"roles": [], "revise": True}})
+        for attr in (msg.author, msg.channel, msg.guild):
+            attr.id += 1
+            assert not offer_requests.role_revision(msg)
+            attr.id -= 1
+        for other in ("How do I change the title?", '> ' + text, 'Translate "' + text + '"', "Remove the slowmode"):
+            msg.content = other
+            assert not offer_requests.role_revision(msg)
+        msg.content = text
+        draft.is_finished.return_value = True
+        assert not offer_requests.role_revision(msg)
+    finally:
+        offer_requests.role_drafts.pop((12, 51, 42), None)

@@ -135,6 +135,25 @@
   inaccessible. The server list now points these moderators to the Discord hub. Verify with a
   real account after deployment. No access policy change.
 
+- #2803 guided regression on ee23f79a, worker and panel successful. Owner server list showed
+  the new Discord route. Reaction Add explained immediate posting privately. Most recent opened
+  the emoji form and reached a role picker, but the only choice was managed by Discord. No binding.
+  Live chat created an unpublished three-choice button draft limited to two. The model declined a
+  title change and a dropdown change after an hourglass retry. In another owner tab, Look replaced
+  the screen while Words was open. Submitting the older form gave a private refusal and retained
+  the original title. Done → Cancel → Discard returned to the empty list in place.
+  AI master restored off and ordinary messages on after reload. No roles created. Recheck chat
+  after the routing change. Two owner tabs do not establish delegated access.
+
+- Reaction walk on ee23f79a, owner only. New message posted before linking and explained
+  that state. Anchor binding seeded one reaction. The member profile gained the role on
+  reaction and lost it on removal. Unique saved with an explanation. Pick recent and Apps →
+  SuperBot → Add reaction role reached the same target ID at role selection. Removing the
+  binding left the seed visible. By ID added a wave binding. After deleting the role and
+  post, Clean up removed one dead binding. Dashboard no longer offered the role. Mode still
+  displayed Unique for the deleted post while refusing access without bindings. Reset pending.
+  Verify two independent members and isolated message deletion separately.
+
 ## Rubric (server function)
 
 ### A. Functional completeness — "does its job, in every case"
