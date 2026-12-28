@@ -1,1 +1,0 @@
-- `claude/matcher-reliability` · **word matcher bugs BUG-0040, BUG-0041, BUG-0042** — empty views, normalized wildcard stems, embedded spaced words; named word lists stay with `claude/word-lists` · `disbot/utils/text_obfuscation.py` `disbot/services/prohibited_words_service.py` `tests/unit/utils/` · 2026-12-28 · in progress, no migration

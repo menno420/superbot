@@ -108,7 +108,7 @@ def test_extra_words_parse_and_validate():
     assert parse_extra_words(None) == ()
     validate_extra_words("heck*, darn")
     validate_extra_words("")
-    for bad in ("x", "he*ck", "a" * 40, ",".join(f"w{i:02}" for i in range(51))):
+    for bad in ("x", "he*ck", "a\uff0a", "a" * 40, ",".join(f"w{i:02}" for i in range(51))):
         with pytest.raises(ValueError):
             validate_extra_words(bad)
 
@@ -535,6 +535,11 @@ def test_a_token_the_plain_matcher_counts_is_not_counted_again():
 def test_censored_spellings_follow_the_server_word_list():
     assert swearjar_service.count_swears("h*ck", ("heck",)) == 1
     assert swearjar_service.count_swears("f*ck", ("heck",)) == 0
+
+
+def test_censored_spellings_read_a_disguised_star_as_a_star():
+    assert swearjar_service.count_swears("b*dly", ("bad*",)) == 1
+    assert swearjar_service.count_swears("b*dly", ("bad\uff0a",)) == 1
 
 
 def test_censored_spellings_inside_code_are_ignored():
