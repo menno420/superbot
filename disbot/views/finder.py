@@ -175,6 +175,13 @@ class _ResultButton(discord.ui.Button):  # type: ignore[type-arg]
             await safe_followup(interaction, str(exc), ephemeral=True)
             return
 
+        if view.channel_role_menu:
+            # The role list already has a Back button to the role hub.
+            await safe_edit(
+                interaction, embed=embed, view=panel, attachments=[], replace_panel=True
+            )
+            return
+
         attach_back_button(
             panel,
             label="◀ Back to results",
@@ -201,9 +208,18 @@ class FindResultsView(BaseView):
         author: discord.Member | discord.User,
         query: str,
         results: list[Entry],
+        *,
+        prefix_search: bool = False,
     ) -> None:
         super().__init__(author)
         self.query = query
+        self.channel_role_menu = (
+            prefix_search
+            and len(results) == 1
+            and results[0].action == "role_menu"
+            and results[0].destination == "panel:role"
+            and results[0].panel_permission == "manage_roles"
+        )
         for position, entry in enumerate(results):
             self.add_item(
                 _ResultButton(entry, first=position == 0, row=position // 2),
