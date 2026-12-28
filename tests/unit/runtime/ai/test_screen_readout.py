@@ -27,6 +27,7 @@ QUESTION = "What is this? Read the wave, coins and seed and tell me which tower 
         "Welke tower is gemarkeerd?",
         "Read the round number",
         "Can you read the selected tower name?",
+        "Can you see the tower in the screenshot?",
     ],
 )
 def test_generic_labels_only_change_route_with_pixels(question):
@@ -51,6 +52,22 @@ def test_game_facts_keep_their_verifier(question):
     routed = router.classify(question)
     assert routed.task is AITask.BTD6_ANSWER
     assert router.with_picture(routed, question) is routed
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Look again. What colour is the background in that picture?",
+        "Draw this with a green background and blue hat",
+        "What is in the foreground on the left?",
+    ],
+)
+def test_visual_words_do_not_invent_a_round(question):
+    assert router.classify(question).task is AITask.GENERAL_NL_ANSWER
+    assert (
+        router.classify(question + " What comes on round 63?").task
+        is AITask.BTD6_ANSWER
+    )
 
 
 def test_strategy_and_non_game_routes_stay_put():
