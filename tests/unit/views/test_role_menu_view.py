@@ -152,6 +152,7 @@ async def test_handle_roster_sends_ephemeral_embed():
     kwargs = interaction.response.send_message.await_args.kwargs
     assert kwargs["embed"] is sentinel
     assert kwargs["ephemeral"] is True
+    assert kwargs["delete_after"] == 45
 
 
 def test_select_bounds_honour_mode():
@@ -305,3 +306,24 @@ async def test_reattach_is_idempotent():
         await rmv.reattach_role_menus(bot)
         second = await rmv.reattach_role_menus(bot)  # guarded no-op
     assert second == 0
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("dropdown", [False, True])
+async def test_member_receipts_expire_without_editing_the_shared_menu(dropdown):
+    from services import reaction_role_service
+
+    interaction = MagicMock()
+    interaction.user = MagicMock(spec=discord.Member)
+    interaction.response.send_message = AsyncMock()
+    outcome = MagicMock(added=(), removed=(), note=None)
+    action = "apply_selection" if dropdown else "toggle_role"
+    with patch.object(reaction_role_service, action, AsyncMock(return_value=outcome)):
+        if dropdown:
+            await rmv._handle_selection(interaction, 1, [2])
+        else:
+            await rmv._handle_toggle(interaction, 1, 2)
+    interaction.response.send_message.assert_awaited_once_with(
+        "No changes.", ephemeral=True, delete_after=15
+    )
+    interaction.message.edit.assert_not_called()
