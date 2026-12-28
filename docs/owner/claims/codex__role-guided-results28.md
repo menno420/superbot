@@ -1,0 +1,1 @@
+- `codex/role-guided-results28` · **Q-0291** — live role evidence · `docs/planning/feature-completion/units/role.md`, `.sessions/2026-12-28-role-draft-intent.md`, Q-0291 paragraph in `docs/NEXT-TASKS.md` · 2026-12-28 · active
