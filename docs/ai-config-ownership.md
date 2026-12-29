@@ -240,19 +240,29 @@ do not relitigate them.
 - **Mentions.** Server replies supports mentions across the server via
   `set_guild_mention_only`. More specific reply rules still apply. The master
   switch gates all places.
+- **Model tiers.** Models are chosen per tier, not per task
+  (`core.runtime.ai.routing.AITier`): **quick** (chat, help, game questions,
+  explanations, video, adventure narration), **smart** (setup suggestions,
+  settings proposals, log, code and moderation analysis, strategy review,
+  adventure invention) and **safety** (the two picture checks, fixed to the
+  model they were measured with).
+
+  | Tier | OpenAI | Anthropic |
+  |---|---|---|
+  | quick | `gpt-6-luna` | `claude-haiku-5-5` |
+  | smart | `gpt-6.2-sol` | `claude-sonnet-5-6` |
+  | safety | `gpt-6-luna` | not used |
+
+  An older model named by a variable or a server's stored choice is answered by
+  the tier's model; the stored value is not changed.
 - **Provider precedence (env vs. per-guild).** `ai_default_provider`
   exists both as the `AI_DEFAULT_PROVIDER` environment default and as a
-  per-guild scalar setting. They do **not** conflict. Routing
-  (`core.runtime.ai.routing.resolve`) starts from the env default, then
-  `core.runtime.ai.gateway` overlays the per-guild
-  `ai_guild_policy.default_provider` — which the settings-UI write to
-  `ai_default_provider` feeds via `services.ai_policy_mutation` /
-  `services.ai_config_projection_service`. A per-task
-  `AI_ROUTING_<TASK>` env override, if set, wins outright. Effective
-  order: `AI_ROUTING_<TASK>` → per-guild policy (the settings-UI value)
-  → `AI_DEFAULT_PROVIDER` → `"deterministic"`. So editing the setting
-  **does** take effect for that guild; the env var is only the
-  cross-guild fallback.
+  per-guild scalar setting. `core.runtime.ai.routing.resolve` starts from the
+  environment, then `core.runtime.ai.gateway` overlays the per-guild
+  `ai_guild_policy` values, which the settings-UI writes through
+  `services.ai_policy_mutation`. Effective order: per-guild policy →
+  `AI_ROUTING_<TASK>` (deprecated) → `AI_ROUTING_QUICK` / `AI_ROUTING_SMART` →
+  `AI_DEFAULT_PROVIDER` → `"deterministic"`.
 - **Tool orchestration is independent of reply behaviour (Phase 3).** The
   orchestration profile answers *how* tools are offered (which toolsets,
   tool-choice requirement, loop budget) — a separate axis from the reply

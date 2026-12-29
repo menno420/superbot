@@ -211,7 +211,7 @@ LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
 # ==========================
 # Provider for the AI-assisted setup advisor. One of:
 #   * ``deterministic`` — name-matching rules only (default).
-#   * ``openai``        — OpenAI gpt-6-luna behind strict JSON schema.
+#   * ``openai``        — the smart-tier OpenAI model behind strict JSON schema.
 #                          Requires ``OPENAI_API_KEY``.
 #   * ``anthropic``     — Claude Sonnet / Haiku. Requires ``ANTHROPIC_API_KEY``.
 #                          Reserved; concrete adapter ships in a follow-up.
@@ -219,7 +219,6 @@ LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
 # the factory falls back to ``deterministic`` so CI / dev envs never make
 # external calls by accident.
 SETUP_ADVISOR_PROVIDER = os.getenv("SETUP_ADVISOR_PROVIDER", "deterministic").lower()
-SETUP_ADVISOR_OPENAI_MODEL = os.getenv("SETUP_ADVISOR_OPENAI_MODEL", "gpt-6-luna")
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
 
@@ -232,8 +231,8 @@ ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
 # ``AI_DEFAULT_PROVIDER``  — provider name for tasks that do not
 #                            override it. One of ``deterministic`` /
 #                            ``openai``. Default ``deterministic``.
-# Per-task overrides use ``AI_TASK_<NAME>_ENABLED`` and
-# ``AI_ROUTING_<NAME>=<provider>:<model>``; consult
+# ``AI_ROUTING_QUICK`` / ``AI_ROUTING_SMART`` = ``<provider>:<model>`` change a
+# tier's model; ``AI_TASK_<NAME>_ENABLED`` switches one task off. Consult
 # ``core.runtime.ai.feature_flags`` / ``core.runtime.ai.routing``.
 # ``SETUP_ADVISOR_PROVIDER`` remains the authoritative env var for
 # the setup advisor's provider choice (back-compat).

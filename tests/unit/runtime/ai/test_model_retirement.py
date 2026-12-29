@@ -146,7 +146,7 @@ async def test_luna_tools_are_sent_without_reasoning():
 async def test_other_models_get_no_reasoning_setting():
     client = _client()
 
-    await OpenAIProvider(client=client).execute(_request(), model="gpt-5.4-mini")
+    await OpenAIProvider(client=client).execute(_request(), model="gpt-6.1-terra")
 
     assert "reasoning_effort" not in _sent(client)
 

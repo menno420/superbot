@@ -513,7 +513,11 @@ class AIGateway:
             and response.degraded
             and response.fallback_reason != "model_policy"
             and (
-                effective_model != "claude-haiku-5-5"
+                (
+                    usable_model(provider.name, effective_model, request.context.task)
+                    or effective_model
+                )
+                != "claude-haiku-5-5"
                 or (
                     request.context.guild_id is None
                     and request.context.actor_id is None

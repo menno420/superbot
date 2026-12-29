@@ -48,7 +48,7 @@ from core.runtime.ai.providers.base import (
     token_count,
     validate_arguments,
 )
-from core.runtime.ai.routing import ModelPolicyError
+from core.runtime.ai.routing import SONNET_MODEL, ModelPolicyError
 
 logger = logging.getLogger("bot.runtime.ai.anthropic_provider")
 
@@ -59,6 +59,7 @@ _TOOL_HOP_LIMIT = 4
 # Anthropic's Messages API requires ``max_tokens``. Fall back to this when
 # the request does not set one.
 _DEFAULT_MAX_TOKENS = 1024
+_THINKING_HEADROOM_TOKENS = 4000
 
 
 class AnthropicProvider:
@@ -132,6 +133,10 @@ class AnthropicProvider:
         )
         tool_params = _to_anthropic_tools(request.tools) if offer_tools else None
         max_tokens = request.max_output_tokens or _DEFAULT_MAX_TOKENS
+        if model == SONNET_MODEL:
+            # It always thinks, and thinking counts inside the same cap.
+            max_tokens += _THINKING_HEADROOM_TOKENS
+            output_config = {**(output_config or {}), "effort": "low"}
         state = ToolLoopState(budget)
         seen: set[str] = set()
 
@@ -151,7 +156,13 @@ class AnthropicProvider:
                 kwargs["output_config"] = output_config
             if allow_tools:
                 kwargs["tools"] = tool_params
-                kwargs["tool_choice"] = _anthropic_tool_choice(choice, hop)
+                # Sonnet 5.6 rejects a forced tool; ``check_choice`` still
+                # refuses a turn that skipped a required one.
+                kwargs["tool_choice"] = (
+                    {"type": "auto"}
+                    if model == SONNET_MODEL
+                    else _anthropic_tool_choice(choice, hop)
+                )
 
             with (
                 state.guard_submission(

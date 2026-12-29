@@ -8,6 +8,7 @@ the dependency direction clean.
 
 from __future__ import annotations
 
+from core.runtime.ai import image_fights, image_people
 from core.runtime.ai.contracts import AIDiagnosticsSnapshot, AITask
 from core.runtime.ai.diagnostics import get_default_collector
 from core.runtime.ai.feature_flags import (
@@ -16,7 +17,7 @@ from core.runtime.ai.feature_flags import (
     setup_advisor_provider,
     task_enabled,
 )
-from core.runtime.ai.routing import resolve
+from core.runtime.ai.routing import resolve, tier_for
 
 __all__ = [
     "list_task_routing",
@@ -52,16 +53,26 @@ def list_task_routing() -> list[dict[str, object]]:
 
     Cogs use this to render ``/ai routing`` without invoking any
     provider. Each entry is ``{task, provider, model, timeout,
-    enabled}``.
+    enabled, tier}``.
     """
     rows: list[dict[str, object]] = []
     for task in AITask:
         target = resolve(task)
+        provider, model = target.provider, target.model
+        # The gateway forces each picture check onto the model it was measured
+        # with, whatever routing says; report what is really called.
+        check = {
+            AITask.IMAGE_FIGHT_CHECK: image_fights,
+            AITask.PORTRAIT_CHECK: image_people,
+        }.get(task)
+        if check is not None:
+            provider, model = check.PROVIDER, check.MODEL
         rows.append(
             {
                 "task": task.value,
-                "provider": target.provider,
-                "model": target.model,
+                "tier": tier_for(task).value,
+                "provider": provider,
+                "model": model,
                 "timeout_seconds": target.timeout_seconds,
                 "enabled": task_enabled(task) and ai_enabled(),
             },

@@ -18,7 +18,7 @@ the gateway/orchestration waves shipped. The AI readiness map flagged it.)*
   redaction, moderation and durable reservations. See
   [image pilot runbook](../../../../docs/operations/ai-image-generation.md).
 - `routing.py` + `feature_flags.py` — per-task provider/model routing
-  (`AI_ROUTING_<TASK>`) and task enablement (`AI_TASK_<NAME>_ENABLED`).
+  (`AI_ROUTING_QUICK` / `AI_ROUTING_SMART`) and task enablement (`AI_TASK_<NAME>_ENABLED`).
 - `natural_language_stage.py` — the NL admission/matching stage in front of
   workflows.
 - `providers/` — concrete adapters behind the gateway.
