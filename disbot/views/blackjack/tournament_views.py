@@ -138,7 +138,9 @@ class _TournBlackjackView(discord.ui.View):
                         f"✅ You finished the tournament with **{self.ps.chips}** chips!",
                     )
                 except (discord.HTTPException, OSError) as exc:
-                    logger.warning("Blackjack tournament: finish notice failed: %s", exc)
+                    logger.warning(
+                        "Blackjack tournament: finish notice failed: %s", exc
+                    )
         self.ps.done = True
         await _check_tourn_done(self.tourn, self.bot)
 
