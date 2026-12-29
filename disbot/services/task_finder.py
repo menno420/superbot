@@ -655,6 +655,17 @@ def search_terms(text: str) -> list[str]:
     """Normalize narrow intents without rewriting compound requests."""
     words = _tokens(text)
     terms = set(words) - {"ik", "wil", "mijn", "bekijken", "zien", "heb", "welke"}
+    # "choose" disappears as filler, but here it separates opt-in roles
+    # from asking which games members play. Keep compound requests intact.
+    if terms in (
+        {"member", "subscribe", "announcement"},
+        {"member", "opt", "announcement"},
+    ):
+        return ["member", "rolemenu"]
+    if {"member", "game"} <= terms <= {"member", "game", "play", "pick"} and (
+        "pick" in terms or "choose" in _raw_tokens(text)
+    ):
+        return ["member", "rolemenu"]
     role_terms = terms - {"een", "hoe", "kan"}
     if role_terms in ({"create", "role"}, {"rol", "maken"}, {"rol", "aanmaken"}):
         return ["createrole"]

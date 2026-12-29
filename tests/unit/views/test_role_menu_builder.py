@@ -768,3 +768,61 @@ async def test_start_from_scratch_goes_directly_to_role_picker(world):
     assert view.screen == "roles"
     assert not view.draft.roles
     assert _menu(view, "Tick").options
+
+
+@pytest.mark.asyncio
+async def test_clear_template_keeps_manual_additions_and_reselected_roles(world):
+    view = _builder(world)
+    await view._pick_recipe(_press(), ["colour_roles"])
+    original = list(view.draft.roles)
+    assert len(original) > 1
+    await view._open_roles(_press())
+    await view._set_ticks(_press(), original, set(range(1, len(original))))
+    await view._add(_press(), [original[0], DraftRole("Regular", 1), DraftRole("New")])
+    await view._show(_press(), "main")
+    assert "Remove suggested roles" in _labels(view)
+    await view._replace_suggestions(_press())
+    assert view.draft.roles == [original[0], DraftRole("Regular", 1), DraftRole("New")]
+    await view._show(_press(), "main")
+    assert "Remove suggested roles" not in _labels(view)
+    await view._commit(_press())
+    assert [opt.label for opt in world.saved[50]["options"]] == [
+        original[0].name,
+        "Regular",
+        "New",
+    ]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("failure", ["partial", "send"])
+async def test_failed_template_post_can_clear_suggestions_with_new_ids(world, failure):
+    view = _builder(world)
+    await view._pick_recipe(_press(), ["colour_roles"])
+    title, theme = view.draft.title, view.draft.theme
+    await view._add(_press(), [DraftRole("Regular", 1), DraftRole("Custom")])
+    if failure == "partial":
+        create = world.service.ensure_color_role.side_effect
+        second_name = view.draft.roles[1].name
+
+        async def fail_second(guild, *, name, **kwargs):
+            if name == second_name:
+                return None, False, "role limit"
+            return await create(guild, name=name, **kwargs)
+
+        world.service.ensure_color_role.side_effect = fail_second
+    else:
+        world.channel.send.side_effect = discord.HTTPException(
+            MagicMock(status=500), "no"
+        )
+    await view._commit(_press())
+    assert view.screen == "main" and view.menu_id is None
+    assert view.draft.roles[0].role_id is not None
+    assert view.draft.roles[1].is_new == (failure == "partial")
+    assert "Remove suggested roles" in _labels(view)
+    await view._replace_suggestions(_press())
+    assert [r.name for r in view.draft.roles] == ["Regular", "Custom"]
+    assert (view.draft.title, view.draft.theme) == (title, theme)
+    world.channel.send.side_effect = None
+    await view._commit(_press())
+    assert [o.label for o in world.saved[50]["options"]] == ["Regular", "Custom"]
+    assert sum(r.name == "Custom" for r in world.roles) == 1

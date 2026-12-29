@@ -221,3 +221,34 @@ def test_role_actions_do_not_fall_back_to_channel_or_self_roles(query, title):
 def test_role_setup_destinations(query, action):
     first = tf.find(query)[0]
     assert (first.action or first.destination) == action
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "I want members to subscribe to announcements",
+        "Let members opt in to announcements",
+        "I want members to choose which games they play",
+        "Let members pick their games",
+    ],
+)
+def test_member_opt_ins_only_offer_the_authorized_role_editor(query):
+    results = tf.find(query)
+    assert [entry.action for entry in results] == ["role_menu"]
+    assert results[0].panel_permission == "manage_roles"
+    assert not tf.find(query, allowed=lambda entry: not entry.panel_permission)
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "I want to play a game",
+        "Which games do members play?",
+        "I want members to play games",
+        "Post an announcement",
+        "Subscribe to announcements",
+        "Let members choose games and play a quiz",
+    ],
+)
+def test_other_requests_are_not_rewritten_as_role_setup(query):
+    assert tf.search_terms(query) == tf.tokens(query)
