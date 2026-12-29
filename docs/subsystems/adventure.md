@@ -87,6 +87,22 @@ in the mountain took up to 14 points off a weak party's odds against the dragon.
 not try every combination (a side scene that heals can hide the cost), so after changing a detour enemy also check the
 pair of fights alone, as `test_the_mountain_stays_winnable_after_both_added_fights` does.
 
+### Recover a running game after disabling the director
+
+If a release needs to stop making new choices, disable the existing storyteller
+switch for the affected server. This also pauses new narration. A request already
+in flight may finish. Keep the menu-aware worker, state reader and all three story
+files in place. A stored choice still applies on departure and a detour still
+returns to its recorded destination. Check the party can resume and complete
+the game with no further direction.
+
+Do not deploy the pre-menu worker over these saves. It cannot interpret
+`planned`, `onward`, detour scenes or The Night Express. If a binary fix is
+needed, keep those readers, rules and stories and disable scheduling of new
+direction on that compatible revision. Never rewrite a saved party to fit an
+older build. Before release, run the director and menu tests with a disposable
+PostgreSQL database, then check an actual suspended party in QA.
+
 ## Stories by the AI
 
 With the same switch there is **Invent a story** under **New adventure**, for whoever may start one. The AI fills in a

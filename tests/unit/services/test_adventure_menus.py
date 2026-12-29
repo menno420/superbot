@@ -436,3 +436,24 @@ def test_the_mountain_stays_winnable_after_both_added_fights(level, learned, par
     directed, games = won(director)
     assert fights <= {title for p in games for title in p.detours}
     assert directed >= off - 0.05
+
+
+@pytest.mark.parametrize("key", sorted(story.stories()))
+@pytest.mark.parametrize("kind", ["side", "enemy", "find"])
+def test_resume_written_stories_without_further_direction(key, kind):
+    """Restart at each turn, including a queued plan and any resulting detour."""
+    tale = story.stories()[key]
+    state = rules.begin(tale, 2, [(1, "warrior"), (2, "mage")])
+    pick = next(entry for entry in rules.menu(tale, state) if entry.kind == kind)
+    assert rules.plan(tale, state, pick.title)
+    entered = False
+    for _ in range(150):
+        state = _saved(state)
+        assert rules.fits(tale, state)
+        entered |= bool(state.onward)
+        if state.ending:
+            break
+        _turn(state, tale=tale)
+    assert state.ending in tale.endings
+    assert entered is (kind != "find")
+    assert not state.planned and not state.onward

@@ -545,10 +545,19 @@ async def journal(adventure_id: int) -> list[dict[str, Any]]:
     return await db.turns(adventure_id)
 
 
-async def take_ai_call(game: Game) -> bool:
+async def take_ai_call(game: Game, *, scene: str | None = None) -> bool:
     """Count an AI call before it is made; ``False`` when a limit is reached."""
     try:
         async with pool.transaction() as conn:
+            if scene is not None:
+                # The party may have moved during the settings or journal reads.
+                # Check under the same row lock as the budget reservation.
+                row = await db.get(game.id, lock=True, conn=conn)
+                if row is None or row["status"] != ACTIVE:
+                    return False
+                state = row["state"] or {}
+                if state.get("scene") != scene or state.get("planned"):
+                    return False
             if not await db.count_ai_call(
                 game.id,
                 AI_CALLS_PER_ADVENTURE,

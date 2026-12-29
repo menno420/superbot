@@ -110,22 +110,22 @@ def _schema(offered: list[str]) -> dict[str, Any]:
     }
 
 
-async def direct(adventure_id: int) -> None:
+async def direct(adventure_id: int, scene: str) -> None:
     """Have the Dungeon Master choose from the menu of the scene that is on show.
 
     Never raises.
     """
     try:
-        await asyncio.wait_for(_direct(adventure_id), _LATEST)
+        await asyncio.wait_for(_direct(adventure_id, scene), _LATEST)
     except asyncio.TimeoutError:
         logger.info("adventure #%s: the Dungeon Master was too late", adventure_id)
     except Exception as exc:  # noqa: BLE001 — the written story goes on
         logger.warning("adventure not directed: %s", type(exc).__name__)
 
 
-async def _direct(adventure_id: int) -> None:
+async def _direct(adventure_id: int, scene: str) -> None:
     game = await adventure_service.get(adventure_id)
-    if game is None:
+    if game is None or game.state is None or game.state.scene != scene:
         return
     open_ = _wants_a_plan(game)
     if not open_:
@@ -135,7 +135,7 @@ async def _direct(adventure_id: int) -> None:
     turns = await adventure_service.journal(adventure_id)
     reads = what_it_reads(game, open_, turns)
     offered = [*(entry.title for entry in open_), NOTHING]
-    if not await adventure_service.take_ai_call(game):
+    if not await adventure_service.take_ai_call(game, scene=scene):
         return
     answer = await ai_gateway.execute(
         AIRequest(
@@ -163,8 +163,7 @@ async def _direct(adventure_id: int) -> None:
             answer.fallback_reason or "not on the menu",
         )
         return
-    assert game.state is not None  # noqa: S101 — a menu is open
-    await adventure_service.keep_plan(adventure_id, game.state.scene, choice)
+    await adventure_service.keep_plan(adventure_id, scene, choice)
 
 
 __all__ = ["direct", "what_it_reads"]

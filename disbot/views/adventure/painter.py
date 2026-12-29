@@ -112,7 +112,7 @@ class Painter:
         ):
             return
         self._directed[game.id] = state.scene
-        tasks.spawn("adventure:direct", director.direct(game.id))
+        tasks.spawn("adventure:direct", director.direct(game.id, state.scene))
 
     async def _place(self, place_id: int) -> Any:
         """A channel or thread; an archived thread is not in the cache."""

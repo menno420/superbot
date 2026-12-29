@@ -233,14 +233,14 @@ async def test_no_answer_changes_more_than_the_plan(dm, monkeypatch, picked):
     before = await _stored(adventure_id)
     for answer in HOSTILE:
         dm.execute.return_value = _says(answer)
-        await director.direct(adventure_id)
+        await director.direct(adventure_id, "camp")
         assert await _stored(adventure_id) == before, str(answer)[:80]
     for response in (
         AIResponse(AITask.ADVENTURE_TELL, "openai", "m", text=picked),
         _says({"choice": picked}, degraded=True, fallback_reason="bad_json"),
     ):
         dm.execute.return_value = response
-        await director.direct(adventure_id)
+        await director.direct(adventure_id, "camp")
         assert await _stored(adventure_id) == before
     assert dm.execute.await_count == len(HOSTILE) + 2  # every one was asked
 
@@ -257,7 +257,7 @@ async def test_no_answer_changes_more_than_the_plan(dm, monkeypatch, picked):
             "ending": "done",
         },
     )
-    await director.direct(adventure_id)
+    await director.direct(adventure_id, "camp")
     assert await _state(adventure_id) == {**was, "planned": picked}
     now = await db.get(adventure_id)
     for column in ("status", "revision", "shown", "ending", "note", "deadline"):
@@ -287,7 +287,7 @@ async def test_without_a_reason_to_ask_nothing_is_asked(dm, monkeypatch, why):
     else:
         await dm.store.change(adventure_id, status=why)
     before = await _stored(adventure_id)
-    await director.direct(adventure_id)
+    await director.direct(adventure_id, "camp")
     dm.execute.assert_not_awaited()
     assert await _stored(adventure_id) == before
 
@@ -297,8 +297,8 @@ async def test_a_scene_without_a_menu_and_no_game_ask_nothing(dm):
     state = Adventure.from_json(await _state(adventure_id))
     state.scene = "gate"
     await dm.store.change(adventure_id, state=state.to_json())
-    await director.direct(adventure_id)
-    await director.direct(adventure_id + 1000)
+    await director.direct(adventure_id, "gate")
+    await director.direct(adventure_id + 1000, "camp")
     dm.on.assert_not_awaited()
     dm.execute.assert_not_awaited()
 
@@ -325,7 +325,7 @@ async def test_a_failure_leaves_the_story_as_written(dm, monkeypatch, why):
         monkeypatch.setattr(
             service, "take_ai_call", AsyncMock(side_effect=OSError("away"))
         )
-    await director.direct(adventure_id)  # never raises
+    await director.direct(adventure_id, "camp")  # never raises
     assert await _stored(adventure_id) == before
     if why == "no database":
         dm.execute.assert_not_awaited()
@@ -339,7 +339,7 @@ async def test_an_answer_for_a_scene_that_was_left_is_dropped(dm):
         return _says({"choice": "nothing"})  # on the menu of the road too
 
     dm.execute.side_effect = the_party_moves_on
-    await director.direct(adventure_id)
+    await director.direct(adventure_id, "camp")
     state = await _state(adventure_id)
     assert state["scene"] == "road" and "planned" not in state
 
@@ -359,7 +359,7 @@ async def test_the_plan_is_only_kept_for_the_open_menu(dm):
 async def test_what_the_ai_is_asked(dm):
     adventure_id = await _started(ANN, BOB)
     dm.execute.return_value = _says({"choice": "A dropped bag"})
-    await director.direct(adventure_id)
+    await director.direct(adventure_id, "camp")
     request = dm.execute.await_args.args[0]
     assert dm.on.await_args.args == (GUILD, AITask.ADVENTURE_TELL)
     assert request.context.task is AITask.ADVENTURE_TELL
@@ -383,7 +383,7 @@ async def test_what_the_ai_is_asked(dm):
     for user_id in (ANN, BOB):
         await service.choose(adventure_id, 1, user_id, "go")
     dm.execute.return_value = _says({"choice": "nothing"})
-    await director.direct(adventure_id)
+    await director.direct(adventure_id, "road")
     payload = dm.execute.await_args.args[0].payload
     assert payload["place"] == "Road. A long road."
     assert payload["carried"] == ["a rope"]
@@ -460,3 +460,53 @@ async def test_asked_once_for_each_scene_and_the_detour_is_played(dm):
     game = await service.get(adventure_id)
     assert game.status == service.FINISHED and game.state.items == ["coin"]
     assert dm.execute.await_count == 2
+
+
+@pytest.mark.parametrize("delay", ["before_read", "during_settings"])
+async def test_delayed_job_never_spends_the_next_scenes_budget(dm, monkeypatch, delay):
+    adventure_id = await _started()
+    charged = AsyncMock(wraps=db.count_ai_call)
+    monkeypatch.setattr(db, "count_ai_call", charged)
+
+    async def move_on(*_args):
+        await service.choose(adventure_id, 1, ANN, "go")
+        return True
+
+    if delay == "before_read":
+        await move_on()
+    else:
+        dm.on.side_effect = move_on
+    await director.direct(adventure_id, "camp")
+    dm.on.side_effect = None
+    charged.assert_not_awaited()
+    dm.execute.assert_not_awaited()
+    assert (await _state(adventure_id))["scene"] == "road"
+    dm.execute.return_value = _says({"choice": "A cold spring"})
+    await director.direct(adventure_id, "road")
+    charged.assert_awaited_once()
+    dm.execute.assert_awaited_once()
+    assert (await _state(adventure_id))["planned"] == "A cold spring"
+
+
+async def test_director_off_preserves_committed_detour_and_party(dm):
+    adventure_id = await _started(ANN, BOB)
+    assert await service.keep_plan(adventure_id, "camp", "A tinker")
+    dm.on.return_value = False
+    for scene, choice, next_scene in (
+        ("camp", "go", "tinker"),
+        ("tinker", "trade", "road"),
+        ("road", "walk", "gate"),
+        ("gate", "open", "end"),
+    ):
+        before = await _stored(adventure_id)
+        await director.direct(adventure_id, scene)
+        assert before == await _stored(adventure_id)
+        state = await _state(adventure_id)
+        if scene == "tinker":
+            assert state["onward"] == "road"
+        for member in (ANN, BOB):
+            await service.choose(adventure_id, state["turn"], member, choice)
+        assert (await _state(adventure_id))["scene"] == next_scene
+    dm.execute.assert_not_awaited()
+    game = await service.get(adventure_id)
+    assert game.status == service.FINISHED and game.state.items == ["coin"]
