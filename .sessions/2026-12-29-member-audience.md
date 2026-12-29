@@ -24,6 +24,17 @@ database, migration or release. The PR carries check status. This closes offline
 | Dashboard | The login list is a selector. History rechecks the current guild member. Delegation alone does not grant administrator history. Leave, ordinary return and administrator restoration are separate cases in test_member_audience. Existing platform owner rules remain unchanged. |
 | Scope | Menu choices and sharing use member and guild. Picture reservations also share a guild cap. The BTD6 account connection remains account-wide. No keys or preference values in telemetry. |
 
+## Leaderboard follow-up
+
+A public board named its hidden opener in the footer and exposed a different button for
+each visibility choice. Keep the approved standings public. My leaderboard settings opens
+a separate private copy with current Show me or Hide me and authorized style controls.
+A board switch uses the source message audience. Already delivered standings remain.
+The same game test selection failed twice on main because the leaderboard fixtures could
+read picture settings without a database. Isolating the text fixture gave 371 passes here.
+Two more tests cover redraws and losing style access. Check public, private and restricted
+channel variants of /leaderboard separately from private /games.
+
 ## 💡 Session idea
 
 When rehearsing a delayed action, change one choice between the read and delivery,
