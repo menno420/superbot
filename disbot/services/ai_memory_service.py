@@ -28,6 +28,8 @@ import time
 from datetime import datetime
 from typing import Any
 
+import discord
+
 from services import ai_conversation_service, ai_pictures
 from utils.db.settings import get_setting, set_setting
 from utils.settings_keys import (
@@ -97,6 +99,14 @@ def can_read_history(message: Any) -> bool:
 
     try:
         if getattr(message.guild, "unavailable", False) is True:
+            return False
+        # The incoming message proves the author could participate. Thread
+        # member lists are partial, but the bot must still be in the thread.
+        if (
+            isinstance(message.channel, discord.Thread)
+            and message.channel.is_private()
+            and message.channel.me is None
+        ):
             return False
         asker = resolve_member(message.guild, message.author.id)
         if asker is None or asker.id != message.author.id:

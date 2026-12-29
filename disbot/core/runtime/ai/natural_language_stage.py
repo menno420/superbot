@@ -837,6 +837,7 @@ class AINaturalLanguageStage:
 
             # A history scan or knowledge lookup may outlive access.
             if history_allowed and not ai_memory_service.can_read_history(message):
+                history_allowed = False
                 recent_turns, reply_target = [], None
                 if pictures.images:
                     pictures = ai_pictures.unseen("channel access changed")
@@ -844,6 +845,12 @@ class AINaturalLanguageStage:
                     feature = FeatureFactsResult(facts=())
             recent_turns, prompt_target, labels = ai_reply_context.for_prompt(
                 recent_turns, reply_target, actor=message.author, bot_id=bot_user_id
+            )
+            history_used = history_allowed and bool(
+                recent_turns
+                or prompt_target
+                or pictures.images
+                or routed.task is AITask.BTD6_ANSWER
             )
             stack = await ai_instruction_service.assemble(
                 guild_id=guild_id,
@@ -902,6 +909,7 @@ class AINaturalLanguageStage:
                     ctx,
                     ledger=ledger,
                     tool_events=tool_events,
+                    history_used=history_used,
                     pictures=pictures,
                 )
                 # A model that takes no pictures, or refuses this one, can still
@@ -932,6 +940,7 @@ class AINaturalLanguageStage:
                         ctx,
                         ledger=ledger,
                         tool_events=tool_events,
+                        history_used=history_used,
                         pictures=pictures,
                     )
         except Exception:
@@ -1077,6 +1086,7 @@ class AINaturalLanguageStage:
                         ledger=ledger,
                         tool_events=tool_events,
                         grounding_constraint=correction,
+                        history_used=history_used,
                         pictures=pictures,
                     )
                 return redact_text((second.text or "").strip()).value
@@ -1133,6 +1143,7 @@ class AINaturalLanguageStage:
                         ctx,
                         ledger=ledger,
                         grounding_constraint=_build_grounding_constraint(verdict),
+                        history_used=history_used,
                         pictures=pictures,
                     )
                 retry_text = redact_text((response.text or "").strip()).value
@@ -1237,6 +1248,7 @@ class AINaturalLanguageStage:
                                 pm_verdict,
                             )
                         ),
+                        history_used=history_used,
                         pictures=pictures,
                     )
                 pm_retry_text = redact_text((response.text or "").strip()).value
@@ -1429,6 +1441,7 @@ class AINaturalLanguageStage:
                 replace(visual.reference, answer_id=sent_message.id)
                 if sent_message
                 and visual.reference
+                and response.fallback_reason != "history_access_changed"
                 and pictures.images
                 and not response.degraded
                 else None
@@ -2125,6 +2138,7 @@ async def _invoke_gateway(
     ledger: list[str] | None = None,
     tool_events: list[str] | None = None,
     grounding_constraint: str | None = None,
+    history_used: bool = False,
     pictures: ai_pictures.Pictures = ai_pictures.NOTHING,
 ) -> AIResponse:
     """Run the AI gateway and return the full :class:`AIResponse`.
@@ -2365,6 +2379,18 @@ async def _invoke_gateway(
         tool_budget=tool_budget,
         images=pictures.images,
     )
+    # Profile lookup, typing and tool setup can all yield after assembly.
+    # This applies to every attempt, including retries with the old stack.
+    if history_used and not ai_memory_service.can_read_history(_ctx.message):
+        from core.runtime.ai.contracts import AIResponse
+
+        return AIResponse(
+            task=ctx.task,
+            provider="",
+            model="",
+            text="I can’t check the channel history anymore. Please ask again with the details I need.",
+            fallback_reason="history_access_changed",
+        )
     # Pass tool_handlers only when tools are active so the no-tools path
     # matches the legacy single-argument ``execute(request)`` call.
     if handlers is None:

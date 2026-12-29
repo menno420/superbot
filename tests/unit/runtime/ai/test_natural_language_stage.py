@@ -2280,3 +2280,31 @@ async def test_history_requires_access_at_prompt_time(
     assert ("another quoted message" in payload) == (access == "allowed")
     assert reader.await_count == int(access in {"allowed", "revoked"})
     assert not gateway.await_args.args[0].images
+
+
+@pytest.mark.asyncio
+async def test_history_revoked_during_assembly_never_reaches_gateway(
+    monkeypatch, stub_services
+):
+    from services import ai_gateway, ai_instruction_service
+
+    _use_real_assemble(monkeypatch)
+    _gather_recent_turns_returns(
+        monkeypatch,
+        [SimpleNamespace(user_id=99, role="user", text="prior synthetic chatter")],
+    )
+    msg = _make_message_with_mention(f"<@{_BOT_ID}> what did we discuss?")
+
+    async def delayed(**kwargs):
+        stack = await _real_assemble(**kwargs)
+        assert "prior synthetic chatter" in stack.render_payload_text()
+        msg.channel.permissions_for.return_value.read_message_history = False
+        return stack
+
+    monkeypatch.setattr(ai_instruction_service, "assemble", delayed)
+    gateway = AsyncMock(return_value=_make_response(text="sent"))
+    monkeypatch.setattr(ai_gateway, "execute", gateway)
+    await AINaturalLanguageStage().process(_make_ctx_with_bot_id(msg))
+    gateway.assert_not_awaited()
+    assert "history" in _sent_text(msg)
+    assert "prior synthetic chatter" not in _sent_text(msg)
