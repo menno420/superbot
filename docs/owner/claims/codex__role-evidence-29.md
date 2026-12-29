@@ -1,1 +1,0 @@
-- `codex/role-evidence-29` · **Unique reaction guidance and live role evidence** — reaction panel, member directory copy and role tests after #2851 · 2026-12-29 · Codex coordinator

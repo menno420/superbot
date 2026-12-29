@@ -12,3 +12,13 @@ undo partial Discord writes on failure. Discord cannot guarantee atomicity.
 Integrated #2845, #2846 and #2847 for one coordinated restart. See their
 cards for individual checks. CI and live release evidence belong to the
 coordinator review. No provider, funding or schema changes.
+
+## Unique mode follow-up
+
+With two accounts on 1b09d977 the other profile showed just the latest
+role after each swap. Discord retained both highlighted emoji. Removing
+the latest left no role. The old emoji had to be toggled before reuse.
+Explain that distinction when choosing and saving Unique. This avoids
+creating extra remove events and needs no additional permissions.
+343 focused tests passed locally, one database case skipped. Release with
+the threshold branch after CI. Coordinator owns live verification.

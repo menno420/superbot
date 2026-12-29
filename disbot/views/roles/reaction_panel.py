@@ -29,7 +29,7 @@ from views.selectors import attach_role_select
 
 _MODE_LABEL = {
     "normal": "Normal — react adds, un-react removes",
-    "unique": "Unique — one role per message (swaps)",
+    "unique": "Unique — one role per message, older reactions stay highlighted",
     "verify": "Verify — add-only, reaction removed",
 }
 
@@ -355,6 +355,11 @@ class ReactionRolesPanel(BaseView):
                 actor_id=interaction.user.id,
             )
             note = f"⚙️ Message `{message_id_str}` now uses **{_MODE_LABEL[mode]}**."
+            if mode == "unique":
+                note += (
+                    "\nTell members the latest reaction wins. To switch back, "
+                    "remove the old reaction and add it again."
+                )
         await interaction.response.edit_message(
             content=note,
             view=None,
