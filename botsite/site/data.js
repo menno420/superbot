@@ -4665,7 +4665,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Shows which temporary roles you have. Staff can look at other members too.",
     "description": "Shows which temporary roles you have. Staff can look at other members too.",
-    "words": "List active temporary roles.",
+    "words": "List temporary roles.",
     "usage": "!temproles (yours) or !temproles @member (staff)",
     "aliases": [],
     "permissions": "Staff",
