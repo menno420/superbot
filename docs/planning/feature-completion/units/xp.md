@@ -140,3 +140,9 @@ level-up role rewards with a stacking toggle, admin give/reset, and a persistent
 `role_automation` seam. It is **not yet `✔ certified`**: the remaining gaps are **best-in-class breadth**
 (no-XP channels, XP multipliers, voice XP, tunable curve — #2) plus the owner walkthrough/sign-off
 (#3/#4). No remaining safety/audit/dead-end issues.
+
+## 29 December · [Cloud audit #2878](https://github.com/menno420/superbot/pull/2878)
+
+9ecbfba4. Fault injection reproduced an XP increment left behind by a failed level write. Overlapping messages passed the same cooldown. Standalone awards now transact the increment and level together. Existing callers retain their transaction. The member turn covers chat eligibility through award. Standalone score tallies remain best effort after commit. Confirm two messages inside a positive cooldown yield one grant, and one threshold crossing gives one announcement and the intended role. Check rank sharing from both accounts.
+
+Source and fixture evidence only. See the [session](../../../../.sessions/2026-12-29-qa29-cloud-audit.md) for review and the held candidate for exact CI. Live verification and owner assessment remain open.

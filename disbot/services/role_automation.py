@@ -37,6 +37,7 @@ from typing import Any
 import discord
 
 from services.audit_events import emit_audit_action
+from utils.member_turns import one_at_a_time
 from utils.role_feasibility import (
     ABOVE_BOT,
     BOT_MISSING_MANAGE_ROLES,
@@ -248,12 +249,14 @@ def _normalize(name: str | None) -> str:
 
 
 def _resolve_role(guild: Any, name: str) -> Any | None:
-    """Cache-only normalised role lookup."""
+    """Legacy rows can only identify a role by an unambiguous name."""
     norm = _normalize(name)
-    for role in getattr(guild, "roles", ()) or ():
-        if _normalize(role.name) == norm:
-            return role
-    return None
+    matches = [
+        role
+        for role in getattr(guild, "roles", ()) or ()
+        if _normalize(role.name) == norm
+    ]
+    return matches[0] if len(matches) == 1 else None
 
 
 def _resolve_threshold_role(guild: Any, threshold: RoleThreshold) -> Any | None:
@@ -262,13 +265,14 @@ def _resolve_threshold_role(guild: Any, threshold: RoleThreshold) -> Any | None:
     Iterating ``guild.roles`` (never ``guild.get_role``) keeps the cache-only
     contract and the no-raw-lookup invariant.  Id-first means a renamed role
     still resolves to the same tier; ``role_id=None`` (legacy rows) falls back to
-    the name lookup, preserving the pre-PR6 behavior exactly.
+    a unique name. Never substitute a namesake for a deleted role.
     """
     rid = getattr(threshold, "role_id", None)
     if rid is not None:
         for role in getattr(guild, "roles", ()) or ():
             if getattr(role, "id", None) == rid:
                 return role
+        return None
     return _resolve_role(guild, threshold.role_name)
 
 
@@ -296,27 +300,19 @@ def compute_assignments(
     if not thresholds:
         return ()
 
-    # Resolve each tier to its CURRENT role id-first (name fallback), then key
-    # the progression by the resolved current name.  This makes a renamed role
-    # keep its tier (the id resolves, and member roles match on the current
-    # name), while legacy name-only rows behave exactly as before.  Tiers whose
-    # role no longer exists are dropped — they could never assign anything.
+    # Keep identity through planning. A menu role can share a tier's name.
     resolved = [
-        (role, t.days_required)
+        (role, t)
         for t in thresholds
         if (role := _resolve_threshold_role(guild, t)) is not None
     ]
     if not resolved:
         return ()
-    role_map = {role.name: days for role, days in resolved}
-    # Roles that are also XP rewards: never stripped on time grounds.
-    xp_protected = {
-        _normalize(role.name)
-        for t in thresholds
-        if t.also_xp_reward and (role := _resolve_threshold_role(guild, t)) is not None
-    }
-    role_by_name = {role.name: role for role, _ in resolved}
-    progression = sorted(role_map, key=lambda r: role_map[r])
+    roles = {role.id: role for role, _ in resolved}
+    days_by_id = {role.id: tier.days_required for role, tier in resolved}
+    xp_protected = {role.id for role, tier in resolved if tier.also_xp_reward}
+    progression = sorted(days_by_id, key=days_by_id.__getitem__)
+    rank = {rid: index for index, rid in enumerate(progression)}
 
     out: list[Assignment] = []
     for member in getattr(guild, "members", ()) or ():
@@ -333,53 +329,31 @@ def compute_assignments(
 
         days = (now - joined_at).days
 
-        target_name: str | None = None
-        for name in progression:
-            if days >= role_map[name]:
-                target_name = name
-
-        target_role = role_by_name.get(target_name) if target_name else None
+        target_id = next(
+            (rid for rid in reversed(progression) if days >= days_by_id[rid]), None
+        )
+        target_role = roles[target_id] if target_id is not None else None
         member_roles = list(getattr(member, "roles", ()) or ())
-
-        # Walk through member's existing roles, find any that belong
-        # to the progression — to figure out the operator's "current
-        # tier" and avoid demotions.
-        current_highest: str | None = None
-        for role in member_roles:
-            matched = next(
-                (n for n in role_map if _normalize(n) == _normalize(role.name)),
-                None,
-            )
-            if matched is not None:
-                if current_highest is None or progression.index(
-                    matched,
-                ) > progression.index(current_highest):
-                    current_highest = matched
-
-        if (
-            current_highest
-            and target_name
-            and progression.index(current_highest) > progression.index(target_name)
+        held = {r.id for r in member_roles}
+        if target_id is not None and any(
+            rank[rid] > rank[target_id] for rid in held if rid in rank
         ):
             continue  # never demote
 
-        to_remove = (
-            []
-            if keep_previous_tier
-            else [
-                r
-                for r in member_roles
-                if any(_normalize(r.name) == _normalize(n) for n in role_map)
-                and r != target_role
-                and _normalize(r.name) not in xp_protected
-            ]
-        )
+        to_remove = [
+            r
+            for r in member_roles
+            if not keep_previous_tier
+            and r.id in rank
+            and r.id != target_id
+            and r.id not in xp_protected
+        ]
 
         add_role_id = target_role.id if target_role else None
         add_role_name = target_role.name if target_role else None
-        already_assigned = target_role in member_roles if target_role else False
+        already_assigned = target_id in held
 
-        if not to_remove and already_assigned:
+        if not to_remove and (already_assigned or target_id is None):
             continue  # no-op
 
         if target_role and not already_assigned and not to_remove:
@@ -562,13 +536,19 @@ def _blocking_verdict(guild: Any, me: Any, plan: Assignment) -> ApplyError | Non
     roles_by_id = {
         r.id: r for r in (getattr(guild, "roles", ()) or ()) if getattr(r, "id", None)
     }
-    touched: list[Any] = []
-    if plan.add_role_id is not None and plan.add_role_id in roles_by_id:
-        touched.append(roles_by_id[plan.add_role_id])
-    touched.extend(
-        roles_by_id[rid] for rid in plan.remove_role_ids if rid in roles_by_id
-    )
-    for role in touched:
+    touched: list[int] = []
+    if plan.add_role_id is not None:
+        touched.append(plan.add_role_id)
+    touched.extend(plan.remove_role_ids)
+    for rid in touched:
+        if rid not in roles_by_id:
+            return ApplyError(
+                member_id=plan.member_id,
+                phase="preflight",
+                code=NOT_FOUND,
+                detail=f"role {rid} no longer exists",
+            )
+        role = roles_by_id[rid]
         verdict = evaluate_role(role, bot_member=me)
         if not verdict.ok:
             return ApplyError(
@@ -656,14 +636,14 @@ async def apply(
             )
             continue
 
-        blocked = _blocking_verdict(guild, me, plan)
-        if blocked is not None:
-            preflight_blocked += 1
-            failures.append(blocked)
-            continue
-
         try:
-            await _apply_single(guild, member, plan, actor_id, actor_type)
+            blocked = await _apply_single(
+                guild.id, member.id, guild, member, plan, actor_id, actor_type
+            )
+            if blocked is not None:
+                preflight_blocked += 1
+                failures.append(blocked)
+                continue
             succeeded += 1
         except Exception as exc:  # noqa: BLE001 — per-member boundary
             code, unexpected = _classify_exception(exc)
@@ -732,39 +712,24 @@ async def give_role(member: Any, role: Any, reason: str) -> ApplyResult:
     )
 
 
+@one_at_a_time
 async def _apply_single(
+    guild_id: int,
+    user_id: int,
     guild: Any,
     member: Any,
     plan: Assignment,
     actor_id: int | None,
     actor_type: str,
-) -> None:
-    """Per-member work. Wrapped in try/except by :func:`apply`."""
+) -> ApplyError | None:
+    """Share the member's turn with menus, reactions and temporary grants."""
+    blocked = _blocking_verdict(guild, getattr(guild, "me", None), plan)
+    if blocked is not None:
+        return blocked
     occurred_at = datetime.now(tz=timezone.utc)
 
-    if plan.remove_role_ids:
-        roles_to_remove = [
-            r for r in getattr(guild, "roles", ()) or () if r.id in plan.remove_role_ids
-        ]
-        if roles_to_remove:
-            await member.remove_roles(
-                *roles_to_remove,
-                reason="role_automation:demote",
-            )
-            await emit_audit_action(
-                mutation_id=f"role_automation:{member.id}:{occurred_at.timestamp()}",
-                subsystem="role_automation",
-                mutation_type="remove_role",
-                target=f"member:{member.id}",
-                scope="guild",
-                guild_id=guild.id,
-                prev_value=",".join(plan.remove_role_names),
-                new_value=None,
-                actor_id=actor_id,
-                actor_type=actor_type,
-                occurred_at=occurred_at,
-            )
-
+    # Keep the previous tier if Discord rejects the promotion. An interrupted
+    # cleanup can be reconciled by the next pass while both tiers are held.
     if plan.add_role_id is not None:
         target = next(
             (r for r in getattr(guild, "roles", ()) or () if r.id == plan.add_role_id),
@@ -776,18 +741,42 @@ async def _apply_single(
                 reason="role_automation:promote",
             )
             await emit_audit_action(
-                mutation_id=f"role_automation:{member.id}:{occurred_at.timestamp()}",
+                mutation_id=f"role_automation:{user_id}:{occurred_at.timestamp()}",
                 subsystem="role_automation",
                 mutation_type="assign_role",
                 target=f"member:{member.id}",
                 scope="guild",
-                guild_id=guild.id,
+                guild_id=guild_id,
                 prev_value=None,
                 new_value=plan.add_role_name,
                 actor_id=actor_id,
                 actor_type=actor_type,
                 occurred_at=occurred_at,
             )
+
+    if plan.remove_role_ids:
+        roles_to_remove = [
+            r for r in getattr(guild, "roles", ()) or () if r.id in plan.remove_role_ids
+        ]
+        if roles_to_remove:
+            await member.remove_roles(
+                *roles_to_remove,
+                reason="role_automation:demote",
+            )
+            await emit_audit_action(
+                mutation_id=f"role_automation:{user_id}:{occurred_at.timestamp()}",
+                subsystem="role_automation",
+                mutation_type="remove_role",
+                target=f"member:{member.id}",
+                scope="guild",
+                guild_id=guild_id,
+                prev_value=",".join(plan.remove_role_names),
+                new_value=None,
+                actor_id=actor_id,
+                actor_type=actor_type,
+                occurred_at=occurred_at,
+            )
+    return None
 
 
 # ---------------------------------------------------------------------------

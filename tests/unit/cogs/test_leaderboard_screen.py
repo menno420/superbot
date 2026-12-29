@@ -226,3 +226,40 @@ async def test_board_switch_uses_actual_audience_and_current_staff_rights(
         )
     if not private:
         may_choose.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("private", [False, True])
+@pytest.mark.parametrize("change", ["other", "opener", "unavailable"])
+async def test_visibility_changes_during_card_render_drop_stale_board(
+    scorebook, monkeypatch, private, change
+):
+    scorebook.rows = [(1, 30), (2, 20)]
+    board = get_provider("jobs")
+    card = MagicMock(spec=discord.File)
+    monkeypatch.setattr(lb.pictures, "may_attach", lambda *_: True)
+    monkeypatch.setattr(
+        lb.pictures, "load_style", AsyncMock(return_value=lb.pictures.BARS)
+    )
+
+    def render(*args):
+        if change == "unavailable":
+            monkeypatch.setattr(board, "hidden", AsyncMock(side_effect=ConnectionError))
+        else:
+            scorebook.hidden = {1 if change == "other" else 2}
+        return card
+
+    monkeypatch.setattr(lb, "_render_card", render)
+    view = lb.LeaderboardView(_guild(), MagicMock(), _member())
+    press = MagicMock()
+    press.message.flags.ephemeral = private
+    edit = AsyncMock()
+    monkeypatch.setattr(lb, "safe_edit", edit)
+    await view.show(press, provider=board, period=score_service.WEEK, detail=None)
+    payload = edit.await_args.kwargs
+    assert payload["attachments"] == []
+    card.close.assert_called_once_with()
+    assert payload["view"].provider is None
+    assert "Choose a category" in payload["embed"].description
+    for name in ("M1", "M2", "hidden"):
+        assert name not in str(payload["embed"].to_dict())

@@ -22,6 +22,7 @@ Pins:
 
 from __future__ import annotations
 
+import asyncio
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
@@ -31,6 +32,7 @@ import pytest
 
 from services.role_automation import (
     FORBIDDEN,
+    NOT_FOUND,
     UNKNOWN,
     ApplyError,
     ApplyResult,
@@ -44,6 +46,7 @@ from services.role_automation import (
     explain_assignment_for,
     summarize_failures,
 )
+from utils.member_turns import one_at_a_time
 from utils.role_feasibility import ABOVE_BOT, BOT_MISSING_MANAGE_ROLES
 
 
@@ -567,3 +570,70 @@ def test_apply_result_errors_property_and_failure_counts():
     # Busiest cause first, human-labelled.
     assert summarize_failures(r) == "missing Manage Roles: 2, unexpected error: 1"
     assert summarize_failures(ApplyResult()) == ""
+
+
+def test_time_tier_never_retargets_a_recreated_or_ambiguous_role():
+    member = _member(mid=1, display="u", joined_days_ago=60)
+    guild = _guild(roles=[_role(101, "Crew")], members=[member], me=_me_member())
+    deleted = RoleThreshold("Crew", 30, role_id=100)
+    assert compute_assignments(guild, [deleted]) == ()
+    assert check_preflight(guild, [deleted]).missing_roles == ("Crew",)
+
+    guild.roles.append(_role(102, "crew "))
+    legacy = RoleThreshold("Crew", 30)
+    assert compute_assignments(guild, [legacy]) == ()
+    assert check_preflight(guild, [legacy]).missing_roles == ("Crew",)
+
+
+def test_promotion_preserves_unrelated_same_name_menu_role():
+    menu, early, late = (_role(n, "Crew") for n in (100, 101, 102))
+    member = _member(mid=1, display="u", roles=[menu], joined_days_ago=60)
+    guild = _guild(roles=[menu, early, late], members=[member])
+    tiers = [RoleThreshold("Crew", 30, 101), RoleThreshold("Crew", 90, 102)]
+    (plan,) = compute_assignments(guild, tiers)
+    assert plan.add_role_id == early.id
+    assert plan.remove_role_ids == ()
+
+
+@pytest.mark.asyncio
+async def test_failed_or_deleted_promotion_preserves_old_tier():
+    old, new = _role(100, "Crew"), _role(101, "Veteran")
+    member = _member(mid=1, display="u", roles=[old], joined_days_ago=60)
+    guild = _guild(roles=[old, new], members=[member])
+    tiers = [RoleThreshold("Crew", 1), RoleThreshold("Veteran", 30)]
+    plans = compute_assignments(guild, tiers)
+    member.add_roles.side_effect = _forbidden()
+    with patch(
+        "services.role_automation.emit_audit_action", new_callable=AsyncMock
+    ) as emit:
+        assert (await apply(guild, plans)).failure_counts() == {FORBIDDEN: 1}
+        guild.roles.remove(new)
+        assert (await apply(guild, plans)).failure_counts() == {NOT_FOUND: 1}
+    member.remove_roles.assert_not_awaited()
+    emit.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_automation_waits_for_member_turn_and_rechecks_permissions():
+    role = _role(100, "Crew")
+    member = _member(mid=107, display="u", joined_days_ago=60)
+    guild = _guild(roles=[role], members=[member], me=_me_member(), guild_id=8091)
+    plans = compute_assignments(guild, [RoleThreshold("Crew", 1)])
+    started = asyncio.Event()
+
+    async def automate():
+        started.set()
+        return await apply(guild, plans)
+
+    @one_at_a_time
+    async def menu_pick(guild_id, user_id):
+        pending = asyncio.create_task(automate())
+        await started.wait()
+        guild.me = _me_member(manage_roles=False)
+        return pending
+
+    with patch("services.role_automation.emit_audit_action", new_callable=AsyncMock):
+        task = await menu_pick(guild.id, member.id)
+        result = await asyncio.wait_for(task, timeout=2)
+    assert result.failure_counts() == {BOT_MISSING_MANAGE_ROLES: 1}
+    member.add_roles.assert_not_awaited()

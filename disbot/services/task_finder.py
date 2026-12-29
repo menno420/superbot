@@ -687,8 +687,45 @@ _TOPICS = {
 }
 
 
+# Only translate within a member-choice request. Global aliases would
+# change unrelated searches for games, announcements and personal roles.
+_DUTCH_OPT_IN = {
+    "leden": "member",
+    "gebruikers": "user",
+    "spelers": "player",
+    "kiezen": "choose",
+    "selecteren": "select",
+    "rollen": "role",
+    "rol": "role",
+    "spel": "game",
+    "spellen": "game",
+    "kleur": "colour",
+    "kleuren": "colour",
+    "meldingen": "notification",
+    "aankondigingen": "announcement",
+}
+_DUTCH_FILLER = {
+    "hoe",
+    "ik",
+    "kan",
+    "laat",
+    "laten",
+    "wil",
+    "dat",
+    "zelf",
+    "hun",
+    "een",
+    "kunnen",
+    "voor",
+    "mijn",
+    "de",
+}
+
+
 def _member_opt_in(raw: set[str]) -> bool:
     """Recognize who chooses what, without guessing from a topic alone."""
+    if raw & {"leden", "gebruikers", "spelers"}:
+        raw = {_DUTCH_OPT_IN.get(w, w) for w in raw - _DUTCH_FILLER}
     words = {_fold(w) for w in raw if w not in _STOP or w in {"choose", "people"}}
     return bool(
         words & _AUDIENCES
@@ -717,7 +754,10 @@ def search_terms(text: str) -> list[str]:
     # Keep audience and choice verbs before filler removal ("people", "choose").
     # Only fold a single opt-in topic. A second task must still reach normal ranking.
     raw = set(_raw_tokens(text))
-    if _member_opt_in(raw):
+    if _member_opt_in(raw) or (
+        raw & {"rolmenu", "rollenmenu"}
+        and raw <= {"hoe", "ik", "kan", "maak", "maken", "een", "rolmenu", "rollenmenu"}
+    ):
         return ["member", "rolemenu"]
     if (
         "role" in terms

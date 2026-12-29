@@ -21,7 +21,7 @@ from views.base import BaseView, member_is_admin
 from views.navigation import attach_back_button, help_nav_attachments
 from views.private_panel import (
     defer_private_panel,
-    private_destination,
+    private_menu_destination,
     private_response,
     privileged,
 )
@@ -116,7 +116,7 @@ def build_results_embed(query: str, results: list[Entry]) -> discord.Embed:
 def private_result(entry: Entry, *, personal: bool = False) -> bool:
     """Apply the same privacy boundary to an offered list and its buttons."""
     # An unsolicited AI suggestion is not an explicit public game command.
-    requires_private = privileged if personal else private_destination
+    requires_private = privileged if personal else private_menu_destination
     kind, _, target = entry.destination.partition(":")
     return (
         needs_admin(entry.destination)

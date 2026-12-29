@@ -9,6 +9,8 @@ as the implementation hook.
 
 from __future__ import annotations
 
+from contextlib import nullcontext
+
 import asyncpg
 
 from utils.db import pool
@@ -91,37 +93,35 @@ async def add_xp(
 ) -> tuple[int, int, bool]:
     """Atomic XP increment.
 
-    The upsert + RETURNING avoids the read-modify-write race that
-    concurrent on_message handlers would otherwise hit.  Level is
-    re-derived from the returned total and monotonically advanced (the
-    second UPDATE only fires when the new level is higher, preventing
-    regression under any race).
+    Keep the upsert's row lock until the level is stored. Otherwise another
+    award can see the new total with the old level and announce it again.
+    Reuse a caller's transaction for rewards bundled with other changes.
     """
-    executor = conn if conn is not None else pool.get()
-    row = await executor.fetchrow(
-        """INSERT INTO xp (user_id, guild_id, xp, level, messages, last_xp)
-           VALUES ($1, $2, $3, 0, 1, $4)
-           ON CONFLICT (user_id, guild_id) DO UPDATE SET
-               xp       = xp.xp + $3,
-               messages = xp.messages + 1,
-               last_xp  = $4
-           RETURNING xp, level""",
-        user_id,
-        guild_id,
-        amount,
-        now,
-    )
-    new_xp = row["xp"]
-    old_level = row["level"]
-    new_level, _, _ = level_progress(new_xp)
-    leveled_up = new_level > old_level
-    if leveled_up:
-        await pool.execute(
-            "UPDATE xp SET level=$3 WHERE user_id=$1 AND guild_id=$2 AND level < $3",
-            (user_id, guild_id, new_level),
-            conn=conn,
+    async with pool.transaction() if conn is None else nullcontext(conn) as tx:
+        row = await tx.fetchrow(
+            """INSERT INTO xp (user_id, guild_id, xp, level, messages, last_xp)
+               VALUES ($1, $2, $3, 0, 1, $4)
+               ON CONFLICT (user_id, guild_id) DO UPDATE SET
+                   xp       = xp.xp + $3,
+                   messages = xp.messages + 1,
+                   last_xp  = $4
+               RETURNING xp, level""",
+            user_id,
+            guild_id,
+            amount,
+            now,
         )
-    return new_xp, new_level, leveled_up
+        new_xp = row["xp"]
+        old_level = row["level"]
+        new_level, _, _ = level_progress(new_xp)
+        leveled_up = new_level > old_level
+        if leveled_up:
+            await pool.execute(
+                "UPDATE xp SET level=$3 WHERE user_id=$1 AND guild_id=$2 AND level < $3",
+                (user_id, guild_id, new_level),
+                conn=tx,
+            )
+        return new_xp, new_level, leveled_up
 
 
 async def set_imported_xp(

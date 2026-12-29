@@ -466,6 +466,38 @@ async def test_a_full_party_and_the_limit_per_member(store):
 
 
 @pytest.mark.asyncio
+async def test_two_invitations_compete_for_one_remaining_seat(store, monkeypatch):
+    world = World()
+    for _ in range(MAX_PER_MEMBER - 1):
+        await _invite(world, EVE)
+    first = await _invite(world, ANN)
+    second = await _invite(world, BOB)
+
+    # Memory serializes all transactions. Also check the shared lock so
+    # passing here cannot depend on the order in which the queries finish.
+    admission = AsyncMock(wraps=db.lock_guild)
+    monkeypatch.setattr(db, "lock_guild", admission)
+    results = await asyncio.gather(
+        service.join(first, EVE, "mage"),
+        service.join(second, EVE, "warrior"),
+        return_exceptions=True,
+    )
+    assert admission.await_count == 2
+    assert all(call.args == (GUILD,) for call in admission.await_args_list)
+    (refused,) = [item for item in results if isinstance(item, AdventureError)]
+    assert "already" in str(refused)
+    (joined,) = [item for item in results if isinstance(item, service.Game)]
+    assert len(await service.mine(GUILD, EVE)) == MAX_PER_MEMBER
+
+    # A hero change consumes no additional seat, and leaving releases one.
+    other = first if joined.id == second else second
+    await service.join(joined.id, EVE, "scout")
+    await service.leave(joined.id, EVE)
+    await service.join(other, EVE, "mage")
+    assert len(await service.mine(GUILD, EVE)) == MAX_PER_MEMBER
+
+
+@pytest.mark.asyncio
 async def test_time_goes_on_without_who_is_away_and_pauses_when_nobody_is_there(store):
     world = World()
     adventure_id = await _begin(world, ANN, BOB)

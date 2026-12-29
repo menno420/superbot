@@ -108,3 +108,9 @@ re-checked + cache + audit, presentation-only), an editor UI + Home customizatio
 pinned, and ~2,200 lines of tests. It is **not yet `✔ certified`** only because of convenience deepening
 (**search** #1, **subcommand help** #2) and the **live walkthrough/sign-off** (#3/#4). No safety/audit/
 dead-end issues found.
+
+## 29 December · [Cloud audit #2878](https://github.com/menno420/superbot/pull/2878)
+
+9ecbfba4 and a50ace3b. Curated lookup missed “Laat leden zelf hun rollen kiezen” and “Hoe maak ik een rollenmenu?”. Check both and “Let members choose games” with delegated Manage Roles, then without it. Compound quiz requests must remain distinct. Shared Treasury and Inventory use the private menu policy, including Finder and Back. Try an expired button and both clients. Recheck private slash Help under channel denial.
+
+Source and fixture evidence only. See the [session](../../../../.sessions/2026-12-29-qa29-cloud-audit.md) for review and the held candidate for exact CI. Live verification and owner assessment remain open.

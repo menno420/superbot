@@ -226,8 +226,20 @@ def _shop_embed() -> discord.Embed:
 async def _build_economy_embed(
     user: discord.Member | discord.User,
     guild_id: int,
+    *,
+    private: bool = False,
 ) -> discord.Embed:
-    """Build the economy overview embed for *user* (stateless, no ctx)."""
+    """Only read streaks and cooldowns for a known private destination."""
+    if not private:
+        return discord.Embed(
+            title="💰 Economy Panel",
+            description=(
+                "Use Balance to check your wallet or Jobs to see your pay privately. "
+                "Open /economy for your streak and cooldowns."
+            ),
+            color=ECONOMY_COLOR,
+        )
+
     uid = user.id
     row = await db.ensure_and_get_economy(uid, guild_id)
     on_cd_work, secs_work = check_cooldown(row["last_worked"], _WORK_COOLDOWN)

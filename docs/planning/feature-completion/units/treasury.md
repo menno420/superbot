@@ -111,3 +111,9 @@ disburse, no member-reachable disburse), and reachable via command/Help/Economy-
 navigation. It is **not yet `✔ certified`**: the gaps are **cosmetic test coverage** (#1/#2/#4), a
 soft-dependency doc/test (#3), and the owner walkthrough/sign-off (#5/#6). No safety/audit/dead-end issues
 found.
+
+## 29 December · [Cloud audit #2878](https://github.com/menno420/superbot/pull/2878)
+
+a50ace3b. Direct prefix Help could still build the clicker's wallet publicly even after the Economy button fix. The simulated command now defers the read to an authorized private click. Try !help treasury, Finder, Refresh, Contribute and Back in both clients. A different member cannot claim the launcher. Intentional !treasury remains a separate public command.
+
+Source and fixture evidence only. See the [session](../../../../.sessions/2026-12-29-qa29-cloud-audit.md) for review and the held candidate for exact CI. Live verification and owner assessment remain open.

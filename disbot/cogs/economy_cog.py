@@ -20,7 +20,7 @@ from discord import app_commands
 from discord.ext import commands
 
 from core.runtime import guild_resources, panel_manager, resources
-from core.runtime.interaction_helpers import safe_defer, safe_followup
+from core.runtime.interaction_helpers import is_private, safe_defer, safe_followup
 from core.runtime.permission_checks import admin_or_owner
 from services import earning_service, economy_service
 from services.economy_helpers import (
@@ -70,10 +70,16 @@ class EconomyCog(commands.Cog):
     async def build_help_menu_view(
         self,
         interaction: discord.Interaction,
+        *,
+        private: bool = False,
     ) -> tuple[discord.Embed, discord.ui.View]:
         """Help-menu direct-navigation hook (returns the economy hub panel)."""
         view = EconomyPanelView()
-        embed = await _build_economy_embed(interaction.user, interaction.guild_id)
+        embed = await _build_economy_embed(
+            interaction.user,
+            interaction.guild_id,
+            private=private or is_private(getattr(interaction, "message", None)),
+        )
         return embed, view
 
     @app_commands.command(
@@ -90,7 +96,7 @@ class EconomyCog(commands.Cog):
         """
         if not await safe_defer(interaction, ephemeral=True):
             return
-        embed, view = await self.build_help_menu_view(interaction)
+        embed, view = await self.build_help_menu_view(interaction, private=True)
         await safe_followup(interaction, embed=embed, view=view, ephemeral=True)
 
     # ------------------------------------------------------------------ events
@@ -216,7 +222,7 @@ class EconomyCog(commands.Cog):
             title="🎁 Daily Claimed",
             description=(
                 f"{ctx.author.mention} claimed **{claim.emoji} {claim.tier}** "
-                f"— **+{claim.amount}** 🪙  (streak: {claim.streak})"
+                f"— **+{claim.amount}** 🪙"
             ),
             color=ECONOMY_COLOR,
         )
