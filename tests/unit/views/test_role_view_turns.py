@@ -140,3 +140,31 @@ async def test_failed_edit_reports_uncertainty_and_releases_turn(monkeypatch):
     assert "!rolemenu" in warn.await_args.args[1]
     back = _button(view, "Back to editor")
     assert await view.interaction_check(_press(back))
+
+
+@pytest.mark.asyncio
+async def test_cancelled_turn_releases_editor_and_blocks_modal_during_redraw(monkeypatch):
+    view = _editor(monkeypatch)
+    entered = asyncio.Event()
+
+    async def edit(interaction, **kwargs):
+        entered.set()
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr(menus, "safe_edit", edit)
+    guide = _button(view, "Guide")
+    task = asyncio.create_task(_dispatch(view, guide, _press(guide)))
+    try:
+        await asyncio.wait_for(entered.wait(), 2)
+        modal = menus._WordsModal(view)
+        submit = _press()
+        submit.type = discord.InteractionType.modal_submit
+        assert not await modal.interaction_check(submit)
+        assert submit.response.send_message.await_args.kwargs["ephemeral"]
+    finally:
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+    retry = _press()
+    retry.type = discord.InteractionType.modal_submit
+    assert await modal.interaction_check(retry)

@@ -1,6 +1,6 @@
 # 2026-12-29 — Role editor callback safety
 
-> **Status:** draft for coordinated review
+> **Status:** `complete`
 > **📊 Model:** gpt-6
 
 ## Context delta
@@ -15,7 +15,7 @@
 ## 📤 Run report
 
 - **Did:** Guard emoji steps and role menu redraws. **Outcome:** submitted for checks.
-- **Shipped:** Draft only. No live changes. GitHub connector only, branch discovery limited to returned matches.
+- **Shipped:** Draft #2847 for coordinated review. No live changes. GitHub connector only, branch discovery limited to returned matches.
 - **Run type:** manual
 - **⚑ Owner decisions needed:** none
 - **⚑ Owner manual steps:** none
@@ -27,7 +27,7 @@
 | Metric | Value |
 |---|---|
 | PRs merged this session | 0 |
-| CI-red rounds | 0 at submission |
+| CI-red rounds | 1 on draft session gate |
 | Repo-rule trips | 0 |
 | New ideas contributed | 0 |
 | Ideas groomed | 0 |
