@@ -43,6 +43,11 @@ async def test_old_favorite_checks_again_and_an_adjacent_route_still_opens(monke
     monkeypatch.setattr(menu, "safe_defer", AsyncMock(return_value=True))
     notice = AsyncMock()
     monkeypatch.setattr(menu, "safe_followup", notice)
+    # Load the Help facade before replacing its route dependency. It re-exports
+    # the original callable for other journeys.
+    from cogs import help_cog
+
+    monkeypatch.setattr(help_cog, "_attach_back_to_help_button", MagicMock())
     route = AsyncMock(return_value=(discord.Embed(), discord.ui.View()))
     monkeypatch.setattr("cogs.help.route.open_route", route)
     picker = menu.Picker("open", "Favorites", await menu.catalog(press), 0)
