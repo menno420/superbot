@@ -151,7 +151,7 @@ async def test_other_models_get_no_reasoning_setting():
     assert "reasoning_effort" not in _sent(client)
 
 
-@pytest.mark.parametrize("module", [image_fights, image_people])
+@pytest.mark.parametrize("module", [image_fights])
 @pytest.mark.parametrize(
     ("day", "calls"), [((2027, 1, 13, 23, 59), 1), ((2027, 1, 14), 0)]
 )
@@ -182,22 +182,27 @@ async def test_a_safety_check_is_never_moved_and_closes_at_the_shutdown(
         assert response.fallback_reason == "model_retired"
 
 
-@pytest.mark.parametrize(
-    ("answer", "method"),
-    [
-        ('{"kind": "make_believe"}', "is_make_believe_fight"),
-        (
-            "{" + ", ".join(f'"{p}": false' for p in image_people.POINTS) + "}",
-            "is_invented_character",
-        ),
-    ],
-)
-async def test_after_the_shutdown_even_a_yes_is_not_asked_for(answer, method):
-    client = _client(answer)
+async def test_after_the_shutdown_even_a_yes_is_not_asked_for():
+    client = _client('{"kind": "make_believe"}')
     ai = _gateway(client)
 
-    assert await getattr(ai, method)("a knight and a dragon", 1) is False
+    assert await ai.is_make_believe_fight("a knight and a dragon", 1) is False
     client.chat.completions.create.assert_not_awaited()
+
+
+async def test_the_portrait_check_goes_to_the_measured_luna_model(monkeypatch):
+    monkeypatch.setattr(
+        gateway_module.ai_db,
+        "get_guild_policy",
+        AsyncMock(return_value={"enabled": True}),
+    )
+    clear = "{" + ", ".join(f'"{p}": false' for p in image_people.POINTS) + "}"
+    client = _client(clear)
+
+    assert await _gateway(client).is_invented_character("a fox", 1) is True
+    assert _sent(client)["model"] == "gpt-6-luna"
+    assert _sent(client)["reasoning_effort"] == "none"
+    client.with_options.assert_called_once_with(max_retries=0)
 
 
 async def test_a_direct_adapter_call_cannot_reach_a_closed_check():
@@ -205,7 +210,7 @@ async def test_a_direct_adapter_call_cannot_reach_a_closed_check():
 
     with pytest.raises(routing.ModelPolicyError):
         await OpenAIProvider(client=client).execute(
-            _request(AITask.PORTRAIT_CHECK, mode=AIResponseMode.TEXT),
+            _request(AITask.IMAGE_FIGHT_CHECK, mode=AIResponseMode.TEXT),
             model="gpt-4o-mini",
         )
     client.chat.completions.create.assert_not_awaited()

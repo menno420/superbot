@@ -275,14 +275,7 @@ class AIGateway:
         }
         self._collector = collector or get_default_collector()
         self._image_gateway = ImageGateway(
-            self.is_make_believe_fight,
-            self.is_invented_character,
-            portrait_available=lambda: (
-                usable_model(
-                    image_people.PROVIDER, image_people.MODEL, AITask.PORTRAIT_CHECK
-                )
-                is not None
-            ),
+            self.is_make_believe_fight, self.is_invented_character
         )
 
     async def execute_image(self, request: ImageRequest) -> ImageResult:

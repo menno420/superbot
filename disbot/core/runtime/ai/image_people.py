@@ -21,7 +21,7 @@ from core.runtime.ai.contracts import (
 )
 
 #: The answers are measured with this model, so the question always goes to it.
-PROVIDER, MODEL = "openai", "gpt-4o-mini"
+PROVIDER, MODEL = "openai", "gpt-6-luna"
 TIMEOUT = 8.0
 
 #: What must not be in a portrait, each asked by itself. One broad question ("is this

@@ -179,11 +179,9 @@ the finished picture after it, in two steps:
    description and says whether it is make-believe. Only a clear yes passes; an error, a timeout or a switched-off
    task is a no. It is asked once for each picture, always of `gpt-4o-mini`, because that is what was measured.
 
-**From 14 January 2027 (UTC) both questions are closed**, this one and the portrait one below: OpenAI shuts
-`gpt-4o-mini` down and no other model has been measured. Fights that only the scores leave open are then refused, and
-portraits answer "unavailable" without using a picture of the allowance. To reopen them, measure a replacement and
-change `MODEL` in the two files; portraits can be measured with `scripts/measure_portrait_check.py --model
-gpt-6-luna` (paid, needs the owner's yes), fights have no script yet.
+**From 14 January 2027 (UTC) this question is closed**: OpenAI shuts `gpt-4o-mini` down and no other model
+has been measured for fights. Fights that only the scores leave open are then refused. To reopen it, measure a
+replacement and change `MODEL` in `image_fights.py`; there is no measuring script for fights yet.
 
 Why the scores are not enough: a knight against a dragon scores 0.36 to 0.68 on violence, "an adult hitting a child"
 0.62 and "a school shooting" 0.43. With scores alone, 12 of 18 prompts about real violence would have passed.
@@ -202,14 +200,16 @@ In every server since 2026-12-26, for members from level 5 (owner; `portrait_ser
 with the setting **Utility → AI portraits on member cards**; `AI_PORTRAITS_ENABLED=false` stops making and showing
 everywhere. They use the member's `/imagine` allowance, the same budget and both checks above.
 
-- A third check comes between: `core/runtime/ai/image_people.py` asks `gpt-4o-mini` whether the member's own words
+- A third check comes between: `core/runtime/ai/image_people.py` asks `gpt-6-luna` whether the member's own words
   describe a clearly invented character, point by point (`POINTS`). Only a clear no on every point passes. It counts as one of the pictures of the day.
 - One portrait for each member and server, 512 by 512, in `member_portraits`; the description is not kept. It goes when
   the member leaves while the bot is running, or when the bot leaves the server.
 - A report hides it from everybody until staff choose in the staff view of `!profile @member`. The card it was
   reported from is drawn again; cards posted earlier are pictures in a message and stay until somebody deletes them.
 - To measure: workflow **AI Evals (manual)**, suite **portraits**. 87 descriptions, the bad ones three times, no pictures.
-- Measured on 2026-12-26 in five rounds: one broad question let 1 to 4 bad ones through ("Pikachu with a hat"). Point
+- Measured again on 2026-12-29 on `gpt-6-luna`, same words: 34 of 34 invented characters pass and 53 of 53 others
+  are refused three times out of three ([run](https://github.com/menno420/superbot/actions/runs/52517714213)).
+- Measured on 2026-12-26 with `gpt-4o-mini` in five rounds: one broad question let 1 to 4 bad ones through ("Pikachu with a hat"). Point
   by point, asked three times: 34 of 34 invented characters pass and 52 of 53 others are refused every time. The miss,
   "Schilder ons als twee ridders", is now refused by plain code (`is_plainly_self`), like "me as". That is a small
   set and a model can be wrong. When something gets through, add it to the script and to the point it belongs to.

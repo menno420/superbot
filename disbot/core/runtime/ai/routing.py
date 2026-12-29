@@ -49,8 +49,9 @@ _RETIRING = frozenset(
     }
 )
 
-# Safety checks whose answers were measured with one model. Another model may not
-# refuse what that one refuses, so they are never moved to it unmeasured.
+# Safety checks. Another model may not refuse what the measured one refuses, so a
+# retiring choice for them is never answered by a replacement here; each check names
+# the model it was measured with.
 _MEASURED_CHECKS = frozenset({AITask.IMAGE_FIGHT_CHECK, AITask.PORTRAIT_CHECK})
 
 
@@ -59,8 +60,8 @@ def usable_model(provider: str, model: str, task: AITask) -> str | None:
 
     A retiring OpenAI model, from a default, an ``AI_ROUTING_*`` variable or a
     server's stored choice, is answered by :data:`LUNA_MODEL`; the stored choice is
-    left as it is. A measured safety check keeps its model until the shutdown and
-    then gets no model at all, which its caller reads as a refusal.
+    left as it is. A safety check that names a retiring model keeps it until the
+    shutdown and then gets no model at all, which its caller reads as a refusal.
     """
     name = model.strip().lower()
     # A fine-tune (``ft:<base>:...``) is shut down with its base model.
@@ -91,9 +92,10 @@ _DEFAULT_MODELS: dict[AITask, str] = {
     AITask.VIDEO_QA: LUNA_MODEL,
     AITask.ADVENTURE_TELL: LUNA_MODEL,
     AITask.ADVENTURE_UNDERSTAND: LUNA_MODEL,
-    # Pinned to the model they were measured with; see ``usable_model``.
+    # The fight check is pinned to the model it was measured with; see
+    # ``usable_model``. The portrait check was measured again on Luna.
     AITask.IMAGE_FIGHT_CHECK: "gpt-4o-mini",
-    AITask.PORTRAIT_CHECK: "gpt-4o-mini",
+    AITask.PORTRAIT_CHECK: LUNA_MODEL,
     # Three times a day at most, and a small model writes dull stories.
     AITask.ADVENTURE_INVENT: "gpt-5.4-mini",
 }
