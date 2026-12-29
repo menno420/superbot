@@ -99,11 +99,11 @@ async def test_interruption_does_not_consume_the_rest_of_the_queue(monkeypatch, 
         return batch
 
     monkeypatch.setattr(service.reminders, "take_due", take)
-    channel = MagicMock(spec=discord.TextChannel, send=AsyncMock(side_effect=failure()))
+    user = SimpleNamespace(send=AsyncMock(side_effect=failure()))
     with pytest.raises(failure):
-        await service.send_due(_bot(channel))
+        await service.send_due(_bot(None, user))
     assert [row["reminder_id"] for row in pending] == [1, 2]
-    channel.send = AsyncMock()
-    assert await service.send_due(_bot(channel)) == 2
-    assert await service.send_due(_bot(channel)) == 0
-    assert channel.send.await_count == 2
+    user.send = AsyncMock()
+    assert await service.send_due(_bot(None, user)) == 2
+    assert await service.send_due(_bot(None, user)) == 0
+    assert user.send.await_count == 2

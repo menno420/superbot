@@ -199,3 +199,45 @@ async def test_missing_tournament_winner_leaves_the_stake_recoverable():
     ).paid
     assert await restart() == 1
     assert await db.get_coins(USER, GUILD) == 100
+
+
+async def test_disconnect_before_audit_returns_checkpoint_to_pool(monkeypatch):
+    await deal()
+
+    async def lose_connection(*args, conn, **kwargs):
+        # Disconnect this test's own checkout before the transaction can commit.
+        conn.terminate()
+        raise ConnectionError("lost database connection")
+
+    with monkeypatch.context() as m:
+        m.setattr(db, "insert_economy_audit", lose_connection)
+        assert await restart() == 0
+    assert await db.get_coins(USER, GUILD) == 60
+    assert await restart() == 1
+    assert await db.get_coins(USER, GUILD) == 100
+
+
+async def test_one_recipe_produces_one_item_and_one_xp_award(monkeypatch):
+    from services import game_xp_service, mining_workflow
+
+    materials = {"wood": 2, "stone": 3}
+    await db.set_mining_inventory(str(USER), GUILD, materials)
+    game = game_xp_service.GAME_CRAFTING
+    before = await db.get_game_xp_row(USER, GUILD, game)
+
+    async def craft():
+        return await mining_workflow.craft(USER, GUILD, "pickaxe")
+
+    with monkeypatch.context() as m:
+        m.setattr(
+            game_xp_service, "award", AsyncMock(side_effect=asyncio.CancelledError())
+        )
+        with pytest.raises(asyncio.CancelledError):
+            await craft()
+    assert await db.get_mining_inventory(str(USER), GUILD) == materials
+    results = await asyncio.gather(craft(), craft())
+    assert sum(r.ok for r in results) == 1
+    inventory = await db.get_mining_inventory(str(USER), GUILD)
+    assert {k: v for k, v in inventory.items() if v} == {"pickaxe": 1}
+    after = await db.get_game_xp_row(USER, GUILD, game)
+    assert after["xp"] > before["xp"]
