@@ -18,7 +18,12 @@ from __future__ import annotations
 import discord
 
 from core.runtime import usage
-from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
+from core.runtime.interaction_helpers import (
+    is_private,
+    safe_defer,
+    safe_edit,
+    safe_followup,
+)
 from core.runtime.persistent_views import PersistentView, register
 from services import earning_service
 from services.economy_helpers import (
@@ -189,10 +194,13 @@ class EconomyPanelView(PersistentView):
         embed, view = await work_panel(
             interaction, back=getattr(self, "_back_target", None)
         )
+        if view is None:
+            await safe_followup(interaction, embed=embed, ephemeral=True)
+            return
         await safe_edit(
             interaction,
             embed=embed,
-            view=view or self,
+            view=view,
             attachments=[],
             replace_panel=True,
         )
@@ -222,7 +230,7 @@ class EconomyPanelView(PersistentView):
         row=1,
     )
     async def balance_btn(self, interaction: discord.Interaction, _: discord.ui.Button):
-        if not await safe_defer(interaction):
+        if interaction.response.is_done() or not await safe_defer(interaction):
             return
         uid, gid = interaction.user.id, interaction.guild_id
         coins = await db.get_coins(uid, gid)
@@ -234,7 +242,11 @@ class EconomyPanelView(PersistentView):
         embed.set_thumbnail(url=interaction.user.display_avatar.url)
         embed.add_field(name="🪙 Coins", value=f"**{coins:,}**", inline=True)
         embed.add_field(name="🏆 Level", value=str(xp_row["level"]), inline=True)
-        await safe_edit(interaction, embed=embed, view=self, attachments=[])
+        # The hub promises a private check, even when opened from public Help.
+        if is_private(interaction.message):
+            await safe_edit(interaction, embed=embed, view=self, attachments=[])
+        else:
+            await safe_followup(interaction, embed=embed, ephemeral=True)
 
     @discord.ui.button(
         label="🎒 Inventory",
