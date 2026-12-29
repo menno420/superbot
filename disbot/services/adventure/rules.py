@@ -123,11 +123,20 @@ def options(story: Story, state: Adventure) -> list[Option] | list[Task]:
 
 
 def menu(story: Story, state: Adventure) -> list[Entry]:
-    """What the Dungeon Master may put between this scene and the next one."""
+    """What the Dungeon Master may put between this scene and the next one.
+
+    A find that would give nothing new is left out.
+    """
     scene = story.scenes.get(state.scene)
     if scene is None or state.ending is not None:
         return []
-    return [e for e in scene.between if e.needs is None or e.needs in state.items]
+    held = set(state.items)
+    return [
+        e
+        for e in scene.between
+        if (e.needs is None or e.needs in held)
+        and (e.kind != FIND or e.heal or not set(e.gain) <= held)
+    ]
 
 
 def plan(story: Story, state: Adventure, title: str) -> bool:

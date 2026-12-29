@@ -1,7 +1,7 @@
 # Adventure — folio
 
 > **Status:** `living-ledger` (area index). Source + `docs/current-state.md` win.
-> **Last updated:** 2026-12-24 (built that day, owner-directed). What comes next:
+> **Last updated:** 2026-12-29 (the Dungeon Master, phase 2c). What comes next:
 > [the plan](../planning/adventure-engine-plan-2026-12-24.md).
 
 ## What & where
@@ -18,6 +18,7 @@
 | Messages | `views/adventure/painter.py` | brings Discord up to date with what is stored |
 | Pictures | `services/adventure/illustrations.py`, `utils/db/adventure_pictures.py`, migration 126 | one picture for each scene, made once; [how](../operations/ai-image-generation.md#pictures-in-adventures) |
 | AI storyteller | `services/adventure/storyteller.py`, migration 128 | tells a turn in its own words; [below](#the-ai-storyteller) |
+| AI Dungeon Master | `services/adventure/director.py`, `recall.py` | picks from a scene's menu; [below](#the-dungeon-master) |
 | AI stories | `services/adventure/inventor.py`, `shapes.py`, `simulation.py`, `library.py`, migration 129 | writes, builds, tries out and keeps a new story; [below](#stories-by-the-ai) |
 | Presses | `views/adventure/presses.py`, `views/adventure/menu.py` | who pressed what |
 | Clock | `disbot/cogs/adventure_cog.py` | ends turns, repaints what is behind |
@@ -37,8 +38,11 @@ After a turn the page is there at once with the written text. The painter then h
 (`Painter._retell`), and when the words come while that turn is still on show, they take the place of the written
 text. The rolls, damage and items under it are always the game's own lines.
 
-- **It can't change anything.** It gets the lines the players read, the place, how the heroes are doing and the last
-  two texts, and gives back text. Members' names and ids are never sent: heroes are "the Mage".
+- **It can't change anything.** It gets the lines the players read, the place, how the heroes are doing, the last
+  two texts and what the party did before (`recall.so_far`: up to 8 turns from the journal), and gives back text.
+  Members' names and ids are never sent: heroes are "the Mage".
+- **As a Dungeon Master** it may tie back to one of those earlier deeds when it bears on the moment. Only the prompt
+  holds it to that; no code checks that a memory is true.
 - **Three switches:** the bot's (`AI_ENABLED`, and `AI_TASK_ADVENTURE_TELL_ENABLED=false` to stop only this), the
   server's AI switch (`!ai`) and **ai_storyteller** in the adventure settings. That one is on by default since
   2026-12-24 (the owner: "it should be available on all servers"), so a server that has AI on has it; staff can turn it off.
@@ -55,6 +59,28 @@ open and the typed words, and answers with the key of one choice or "none" (`ser
 `views/adventure/saying.py`). The player confirms it, then it goes the way of a press. Typed text is not stored or logged.
 It counts for the same limits and costs about $0.00006. Measured 2026-12-24: 20 sentences, English and Dutch, each
 twice: every one right or "none", except that a bare order to choose an allowed move is followed.
+
+## The Dungeon Master
+
+A scene can have a menu in its story file (`between`): what may happen after it, before the next scene. An entry is a
+**side scene**, an **enemy** or a **find**, and **nothing** is always allowed. The AI picks one by its title.
+
+- **When:** after the page of a scene is on show, while the party is still choosing. So it can't delay or change a
+  turn. When the answer is not there by the time the party leaves, nothing is put in.
+- **What it gets:** the place, the heroes (never members), what they carry, the lines of `recall.so_far` (earlier
+  choices from the journal) and the menu.
+- **What it can do:** only store that title with the adventure (`adventure_service.keep_plan`, `rules.plan`). The
+  find's health and items, and the enemy's numbers, are the story file's.
+- **Off, late, over budget, nonsense:** the written story, exactly as before.
+- **Same switches and limits** as the storyteller (task `adventure.tell`), so one adventure's 60 calls are shared.
+- A detour adds turns, and every roll and move trains as usual (under the daily soft cap of game XP).
+- **Stories by the AI have no menus yet.**
+
+**In the story file.** A detour is a scene like any other whose every outcome goes to `"onward"`: on to where the
+party was going. It is on exactly one menu and nothing else leads to it. At most three entries; no menu right before
+an ending. `needs` shows an entry only to a party with that item. A find can give items and up to 8 health; one
+that would only give what the party already has is left out.
+`story.check` refuses anything else. Check the odds with `python tools/game_sim/adventure_sim.py 200 --menus`.
 
 ## Stories by the AI
 

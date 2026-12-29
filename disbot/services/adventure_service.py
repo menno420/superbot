@@ -571,6 +571,32 @@ async def keep_told(adventure_id: int, turn: int, text: str) -> None:
     await db.set_told(adventure_id, turn, text)
 
 
+async def keep_plan(adventure_id: int, scene: str, title: str) -> bool:
+    """Note what the Dungeon Master chose from the menu of *scene*.
+
+    ``False`` when it comes too late or is not on the menu. Only the plan changes,
+    and the revision stays: nothing on show is different, so nothing is painted.
+    """
+    async with pool.transaction() as conn:
+        row = await db.get(adventure_id, lock=True, conn=conn)
+        if row is None:
+            return False
+        game = await _game(row, await db.players(adventure_id, conn=conn))
+        story, state = game.story, game.state
+        if (
+            game.status != ACTIVE
+            or story is None
+            or state is None
+            or not game.can_go_on
+            or state.scene != scene
+            or state.planned
+            or not rules.plan(story, state, title)
+        ):
+            return False
+        await db.keep_state(adventure_id, state.to_json(), conn=conn)
+    return True
+
+
 # ------------------------------------------------------------------- the pages
 
 
@@ -628,6 +654,7 @@ __all__ = [
     "give_up",
     "join",
     "journal",
+    "keep_plan",
     "keep_told",
     "leave",
     "mark_shown",

@@ -12,7 +12,8 @@
     "song": {"label": "Old lullaby", "emoji": "🎵"},
     "lamp": {"label": "Miner's lamp", "emoji": "🪔"},
     "frost": {"label": "Breath of frost", "emoji": "❄️"},
-    "lullaby": {"label": "Whole lullaby", "emoji": "🎶"}
+    "lullaby": {"label": "Whole lullaby", "emoji": "🎶"},
+    "tea": {"label": "Tin of tea", "emoji": "🫖"}
   },
   "enemies": {
     "moss": {
@@ -39,6 +40,22 @@
         "weak": "force",
         "strong": "magic"
       }
+    },
+    "goat": {
+      "name": "Angry Goat",
+      "emoji": "🐐",
+      "health": 10,
+      "damage": 5,
+      "wind_up": "The goat walks backwards to get a longer run.",
+      "weak": "cunning"
+    },
+    "imp": {
+      "name": "Soot Imp",
+      "emoji": "👺",
+      "health": 10,
+      "damage": 5,
+      "wind_up": "The imp picks up a lump of coal bigger than its head.",
+      "weak": "magic"
     }
   },
   "scenes": {
@@ -46,6 +63,11 @@
       "title": "Warm snow",
       "text": "The snow on the roofs is melting from below. For a hundred years the mountain was asleep, and since last night it breathes: in, out, in, and with every breath the bells in the tower ring by themselves.\n\nPeople are loading their carts. The mayor gives you her own key to the old mine. \"Whatever is down there,\" she says, \"ask it to stop.\" There is time to prepare one thing.",
       "picture": "A snowy mountain village where the snow melts from the roofs. A big mountain with thin steam above it. A bell tower. Villagers load furniture on carts. The mayor, a woman, holds out a large old iron key.",
+      "between": [
+        {"kind": "find", "title": "One loaf too many", "about": "The party is hurt or could use a kind send-off from the village.", "text": "The baker catches you at the end of the street. The cart is full and one loaf has nowhere to go. It is still warm. Everything is.", "heal": 2},
+        {"kind": "side", "title": "The sledge that stays", "about": "The party likes to help, or the village is still on your mind.", "scene": "sledge"},
+        {"kind": "enemy", "title": "A goat with opinions", "about": "Things went too smoothly on the way out of the village.", "scene": "goat"}
+      ],
       "options": [
         {
           "key": "forge",
@@ -116,6 +138,11 @@
       "title": "The bridge that lets go",
       "text": "The mine lies behind a gorge. The rope bridge has waited a hundred years for somebody to step on it, and now it lets go: one rope snaps, the planks turn over, and the mule with your things stands in the middle and will not move.\n\nEverything has to happen at the same time.",
       "picture": "A long rope bridge over a deep snowy gorge. One rope has snapped and the planks tilt. A stubborn grey donkey with long ears and packed saddlebags stands still in the middle of the bridge. A wooden mine entrance on the other side.",
+      "between": [
+        {"kind": "find", "title": "The tin beside the door", "about": "The bridge was rough and the party needs a moment.", "text": "Beside the mine door hangs a tin with tea, sugar and a card: \"For the next shift.\" It has been a long time between shifts. The tea is still good enough.", "gain": ["tea"], "heal": 2},
+        {"kind": "side", "title": "Three brass knockers", "about": "The party likes a puzzle and is not badly hurt.", "scene": "knockers"},
+        {"kind": "enemy", "title": "Noise in the coal bin", "about": "The party came in loudly, or the mine has been too quiet.", "scene": "coalbin"}
+      ],
       "together": {
         "hurt": 3,
         "tasks": [
@@ -241,6 +268,10 @@
       "title": "The three wheels",
       "text": "A cave as big as a square. Three iron wheels once pumped cold water from the lake through the mountain. They stand still, and the pipes glow red.\n\nA fire spirit sits on the biggest pipe with its feet in the steam. It has the mine to itself and it likes that.",
       "picture": "A huge cave with three enormous iron water wheels that stand still, and thick pipes that glow red. A small cheeky fire spirit made of flames sits on the biggest pipe, with its feet in the steam.",
+      "between": [
+        {"kind": "find", "title": "A spring in the wall", "about": "The work at the wheels left the party scalded or tired.", "text": "A spring comes out of the wall at exactly the heat of a good bath. There is no time for a bath. You make time for your feet.", "heal": 1},
+        {"kind": "side", "title": "A very small flame", "about": "A gentle moment before the deepest door.", "scene": "ember"}
+      ],
       "together": {
         "hurt": 4,
         "tasks": [
@@ -417,6 +448,229 @@
       "look": "dark",
       "picture": "An abandoned snowy village at night at the foot of a big mountain with a deep red glow on its top. On the other side of a river the small lit windows of a new village.",
       "ending": {"key": "ash", "title": "A warm winter", "emoji": "🌫️"}
+    },
+    "sledge": {
+      "title": "The sledge that stays",
+      "text": "A family is leaving with everything on one sledge, including a tall clock and a grandmother. The sledge has other plans.",
+      "picture": "A wooden sledge piled high with furniture and a tall standing clock, stuck in slushy snow at the edge of a mountain village, a family around it and an old woman sitting on top.",
+      "options": [
+        {
+          "key": "push",
+          "label": "Push from behind",
+          "emoji": "💪",
+          "check": {
+            "skill": "might",
+            "target": 11
+          },
+          "win": {
+            "text": "The sledge leaps forward, and the clock strikes for joy. They give you sausages for the road.",
+            "goto": "onward",
+            "heal": 3
+          },
+          "fail": {
+            "text": "The sledge stays. You slide under it, which was not the plan.",
+            "goto": "onward",
+            "hurt": 1
+          }
+        },
+        {
+          "key": "load",
+          "label": "Pack it all again, better",
+          "emoji": "🧮",
+          "check": {
+            "skill": "wits",
+            "target": 11
+          },
+          "win": {
+            "text": "The clock lies down, the grandmother sits up, and it works. They give you sausages and great respect.",
+            "goto": "onward",
+            "heal": 3
+          },
+          "fail": {
+            "text": "Your new way of packing is interesting. Most of it lands on your feet.",
+            "goto": "onward",
+            "hurt": 1
+          }
+        },
+        {
+          "key": "song",
+          "label": "Sing them the old lullaby",
+          "emoji": "🎵",
+          "needs": "song",
+          "win": {
+            "text": "The grandmother joins in, the children pull, and the sledge moves to the beat. You are fed until you beg them to stop.",
+            "goto": "onward",
+            "heal": 4
+          }
+        },
+        {
+          "key": "wave",
+          "label": "Wave them off from here",
+          "emoji": "👋",
+          "win": {
+            "text": "You wave. They are not moving yet, so it takes a while.",
+            "goto": "onward"
+          }
+        }
+      ]
+    },
+    "goat": {
+      "title": "The goat stays",
+      "text": "Somebody left a goat behind, or the goat left them. It stands in your way with its head low and will not discuss it.",
+      "look": "dark",
+      "picture": "A shaggy angry goat with curved horns and a small bell stands in the middle of a snowy mountain path, head lowered, ready to charge.",
+      "fight": {
+        "enemy": "goat",
+        "win": {
+          "text": "The goat remembers an appointment elsewhere. Where it stood there is a basket of dried apples that it was clearly guarding for itself.",
+          "goto": "onward",
+          "heal": 3
+        },
+        "lose": {
+          "text": "You take the long way round through a warm barn, at speed. You stay there until the goat forgets you, and it does you good.",
+          "goto": "onward",
+          "heal": 3
+        }
+      }
+    },
+    "knockers": {
+      "title": "Three brass knockers",
+      "text": "Next to the way in is a small cupboard door with three brass knockers: a fish, a key and a sleeping cat. A sign says: \"Wake the one that will not mind.\"",
+      "picture": "A small round wooden cupboard door set in a rock wall, with three brass door knockers shaped like a fish, a key and a sleeping cat. A lantern beside it.",
+      "options": [
+        {
+          "key": "fish",
+          "label": "Knock with the fish",
+          "emoji": "🐟",
+          "check": {
+            "skill": "wits",
+            "target": 11
+          },
+          "win": {
+            "text": "The fish does not mind anything: it is brass. The door clicks, and inside is a dry blanket and a box of biscuits.",
+            "goto": "onward",
+            "heal": 3
+          },
+          "fail": {
+            "text": "The door squirts cold water at you. Fish, it seems, do mind.",
+            "goto": "onward",
+            "hurt": 1
+          }
+        },
+        {
+          "key": "cat",
+          "label": "Stroke the cat first",
+          "emoji": "🐈",
+          "check": {
+            "skill": "heart",
+            "target": 11
+          },
+          "win": {
+            "text": "The brass cat purrs. You did not know it could do that, and neither did the door, which opens to show a jar of honey.",
+            "goto": "onward",
+            "heal": 3
+          },
+          "fail": {
+            "text": "The cat bites. It is a brass cat, so it bites very thoroughly.",
+            "goto": "onward",
+            "hurt": 2
+          }
+        },
+        {
+          "key": "leave",
+          "label": "Knock on nothing",
+          "emoji": "🚶",
+          "win": {
+            "text": "Some doors are fine as they are. This one looks a little hurt.",
+            "goto": "onward"
+          }
+        }
+      ]
+    },
+    "coalbin": {
+      "title": "The coal bin",
+      "text": "The lid of the coal bin goes up, and two orange eyes look out. An imp made of soot has had a hundred years to get bored.",
+      "look": "dark",
+      "picture": "A small mischievous imp made of black soot with glowing orange eyes climbs out of a wooden coal bin beside a mine door, holding a lump of coal.",
+      "fight": {
+        "enemy": "imp",
+        "win": {
+          "text": "The imp sneezes itself into a cloud. At the bottom of the bin lies what it was saving: somebody's lunch tin, full of hard sweets.",
+          "goto": "onward",
+          "heal": 3
+        },
+        "lose": {
+          "text": "The imp pelts you with coal until it runs out. Then it sulks, and you get a long, quiet sit down.",
+          "goto": "onward",
+          "heal": 3
+        }
+      }
+    },
+    "ember": {
+      "title": "A very small flame",
+      "text": "On a flat stone sits a fire spirit no taller than your thumb. It is going out, and it is being brave about it.",
+      "look": "dark",
+      "picture": "A tiny fire spirit no bigger than a thumb, a small flame with eyes, sits alone and flickering on a flat stone in a dim mine tunnel.",
+      "options": [
+        {
+          "key": "feed",
+          "label": "Find it something to burn",
+          "emoji": "🪵",
+          "check": {
+            "skill": "wits",
+            "target": 11
+          },
+          "win": {
+            "text": "Dry, slow wood, stacked just so. It stands up, grows an inch and warms your hands to say thanks.",
+            "goto": "onward",
+            "heal": 3
+          },
+          "fail": {
+            "text": "The splinter you find is wet. It smokes at you, and so does the flame.",
+            "goto": "onward",
+            "hurt": 1
+          }
+        },
+        {
+          "key": "shield",
+          "label": "Keep the draught off it",
+          "emoji": "🤲",
+          "check": {
+            "skill": "heart",
+            "target": 11
+          },
+          "win": {
+            "text": "You sit around it like a wall. It tells you about its cousin on the big pipe, mostly complaints, and everybody feels better.",
+            "goto": "onward",
+            "heal": 3
+          },
+          "fail": {
+            "text": "It takes this for an attack and spits. You suck your thumb.",
+            "goto": "onward",
+            "hurt": 1
+          }
+        },
+        {
+          "key": "tea",
+          "label": "Brew tea over it, gently",
+          "emoji": "🫖",
+          "needs": "tea",
+          "win": {
+            "text": "It is very proud to boil something. You drink, it glows, nobody hurries.",
+            "goto": "onward",
+            "heal": 4
+          }
+        },
+        {
+          "key": "nod",
+          "label": "Give it a respectful nod",
+          "emoji": "🙂",
+          "win": {
+            "text": "It nods back. That was all it wanted, or it is too polite to say.",
+            "goto": "onward"
+          }
+        }
+      ]
     }
   }
 }

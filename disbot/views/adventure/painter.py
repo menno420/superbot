@@ -16,7 +16,7 @@ import discord
 
 from core.runtime import guild_resources, tasks, usage
 from services import adventure_service as service
-from services.adventure import illustrations, listener, storyteller
+from services.adventure import director, illustrations, listener, rules, storyteller
 from services.adventure_service import ACTIVE, FINISHED, LOBBY, Game
 from services.ai_gateway import GeneratedImage, adventure_images_admitted
 from utils.discord_retry import DISCORD_ERRORS
@@ -44,6 +44,7 @@ class Painter:
         self.bot = bot
         self._locks: dict[int, asyncio.Lock] = {}
         self._asked: dict[int, int] = {}  # the last turn the AI was asked to tell
+        self._directed: dict[int, str] = {}  # the last scene it was asked to direct
 
     async def paint(self, adventure_id: int) -> None:
         lock = self._locks.setdefault(adventure_id, asyncio.Lock())
@@ -67,6 +68,7 @@ class Painter:
     def _forget(self, adventure_id: int) -> None:
         self._locks.pop(adventure_id, None)
         self._asked.pop(adventure_id, None)
+        self._directed.pop(adventure_id, None)
 
     async def _paint(self, game: Game) -> None:
         if self.bot.get_guild(game.guild_id) is None:
@@ -83,6 +85,7 @@ class Painter:
             await self._paint_lobby(game)
         message_id, lacks_picture = await self._paint_turn(game)
         await service.mark_shown(game, message_id)
+        self._ask_director(game)
         if lacks_picture and adventure_images_admitted(game.guild_id):
             # After the scene is on show, and apart from it: nobody waits for it.
             tasks.spawn(
@@ -94,6 +97,22 @@ class Painter:
             # Once for each turn, also after the page is there: it can't delay it.
             self._asked[game.id] = turn
             tasks.spawn("adventure:tell", self._retell(game, turn))
+
+    def _ask_director(self, game: Game) -> None:
+        """Ask once for each scene with a menu, while the party is still there."""
+        story, state = game.story, game.state
+        if (
+            game.status != ACTIVE
+            or story is None
+            or state is None
+            or not game.can_go_on
+            or state.planned
+            or self._directed.get(game.id) == state.scene
+            or not rules.menu(story, state)
+        ):
+            return
+        self._directed[game.id] = state.scene
+        tasks.spawn("adventure:direct", director.direct(game.id))
 
     async def _place(self, place_id: int) -> Any:
         """A channel or thread; an archived thread is not in the cache."""

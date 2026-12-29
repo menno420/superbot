@@ -360,3 +360,14 @@ def test_the_journal_becomes_short_lines_without_members_or_numbers():
     assert lines == ["Camp: chose “Go”, came upon “A dropped bag”, got Rope."]
     assert recall.so_far(TALE, turns * 20, 3) == lines * 3
     assert recall.so_far(TALE, turns, 0) == []
+
+
+def test_a_find_that_gives_nothing_new_is_left_out():
+    raw = _raw()
+    del raw["scenes"]["camp"]["between"][0]["heal"]
+    tale = story.parse("tale", raw)
+    state = _begin(tale)
+    assert rules.plan(tale, state, "A dropped bag")
+    state.items.append("rope")  # the party got one on the way out
+    assert "A dropped bag" not in [e.title for e in rules.menu(tale, state)]
+    assert _turn(state, tale=tale) == ["chosen", "text"]
