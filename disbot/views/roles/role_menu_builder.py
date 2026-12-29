@@ -24,7 +24,13 @@ from typing import Any
 import discord
 
 from core.runtime import resources
-from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
+from core.runtime.interaction_helpers import (
+    is_private,
+    safe_defer,
+    safe_edit,
+    safe_followup,
+    was_replaced,
+)
 from core.runtime.permission_checks import member_has_perms_or_owner
 from utils import role_feasibility, role_packs
 from utils import role_menu_presentation as presentation
@@ -117,7 +123,7 @@ class _OneMessageView(BaseView):
         if (
             (active is not None and not active.done() and active is not task)
             or self.is_finished()
-            or self.lost_message(self.message)
+            or self._lost_panel(interaction)
             or self._old_control(interaction)
         ):
             await interaction.response.send_message(
@@ -133,6 +139,35 @@ class _OneMessageView(BaseView):
     def _release(self, task: asyncio.Task[Any]) -> None:
         if self._active is task:
             self._active = None
+
+    def _lost_panel(self, interaction: discord.Interaction) -> bool:
+        """A previous private screen can still have registered listeners.
+
+        Trust Discord's current controls only on the same private message.
+        A recorded replacement always wins, even with an old payload.
+        """
+        message = self.message
+        if message is None or not self.lost_message(message):
+            return False
+        source = getattr(interaction, "message", None)
+        if (
+            not is_private(source)
+            or source.id != message.id
+            or was_replaced(message.id, self, self._made_at)
+        ):
+            return True
+        visible = {
+            control
+            for row in source.components
+            for item in getattr(row, "children", ())
+            if (control := getattr(item, "custom_id", None))
+        }
+        expected = {
+            control
+            for child in self.children
+            if (control := getattr(child, "custom_id", None))
+        }
+        return not expected or visible != expected
 
     def _old_control(self, interaction: discord.Interaction) -> bool:
         if getattr(interaction, "type", None) is not discord.InteractionType.component:
@@ -1209,7 +1244,6 @@ class _BuilderModal(discord.ui.Modal):
         if (
             builder.is_finished()
             or builder._busy
-            or builder.lost_message(builder.message)
             or self._opened_on != (builder.screen, builder.draft.as_json())
         ):
             await interaction.response.send_message(

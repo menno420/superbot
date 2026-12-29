@@ -168,3 +168,37 @@ async def test_cancelled_turn_releases_editor_and_blocks_modal_during_redraw(mon
     retry = _press()
     retry.type = discord.InteractionType.modal_submit
     assert await modal.interaction_check(retry)
+
+
+@pytest.mark.asyncio
+async def test_private_editor_ignores_leftover_listeners_only_for_visible_controls(monkeypatch):
+    view = _editor(monkeypatch)
+    guide = _button(view, "Guide")
+    other = discord.ui.View()
+    listeners = {765: {"old": SimpleNamespace(view=other)}}
+    view.message = SimpleNamespace(
+        id=765,
+        _state=SimpleNamespace(_view_store=SimpleNamespace(_views=listeners)),
+    )
+    press = _press(guide)
+    press.message = SimpleNamespace(
+        id=765,
+        flags=SimpleNamespace(ephemeral=True),
+        components=[SimpleNamespace(children=list(view.children))],
+    )
+    assert view.lost_message(view.message)
+    assert await view.interaction_check(press)
+    form = menus._WordsModal(view)
+    press.type = discord.InteractionType.modal_submit
+    assert await form.interaction_check(press)
+    press.message.flags.ephemeral = False
+    assert not await form.interaction_check(press)
+    press.message.flags.ephemeral = True
+    press.message.id = 766
+    assert not await form.interaction_check(press)
+    press.message.id = 765
+    press.message.components = []
+    assert not await form.interaction_check(press)
+    press.message.components = [SimpleNamespace(children=list(view.children))]
+    monkeypatch.setattr(menus, "was_replaced", lambda *args: True)
+    assert not await form.interaction_check(press)

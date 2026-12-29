@@ -32,3 +32,17 @@ both screens and a review before catalogue writes. Confirm rechecks Manage
 Roles and replaces the prompt with a receipt. The custom-name path stays
 separate. Local overlay 354 passed, one database case skipped. This
 includes Back, repeated confirmation, revocation and draft handoff.
+
+## Private builder follow-up
+
+A fresh AI tester proposed /role. Discord ranked a giveaway first. The
+tester then chose /community → Roles → Role Menus → New menu → Start empty.
+The coordinator relayed UI choices and operated both clients. This was
+a simulated first use. Both selected roles appeared, and One clearly
+explained swaps. Words rejected a new title twice as out of date, before
+and after setting One. Discard returned to the original single menu.
+
+A retained listener from another screen reproduced a false replacement.
+Check the current private message and its component IDs, preserving the
+recorded replacement check, permission check and draft snapshot. Local
+overlay 355 passed, one database case skipped. Repeat live after release.
