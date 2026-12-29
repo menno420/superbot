@@ -1,6 +1,6 @@
 # 2026-12-29 — Coordinated overnight integration
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **Run type:** owner-directed
 
 ## 📤 Run report
@@ -10,6 +10,17 @@
 - **Live baseline** — Guided owner desktop browser on worker 1057a8a5, asking Help to let members choose their own roles gave a visibility warning and the correct action. New menu, Back and Back to results edited the same response. Independent member got no matching administrative option. No roles created. No delegated or first-use verdict. Production game checkpoint table empty at 10:46 UTC. Dashboard identity can differ from Discord in one browser.
 - **Owner decisions needed** — Retirement and funding remain separate. No migration, provider switch or budget change here.
 - **Next** — Coordinator verifies final CI, deployment and supervised journeys. #2823 needs scene checks and rollback coverage. Revert integrated code only after checking in-flight game recovery and data compatibility. No READY verdict.
+
+## Integration evidence
+
+First nine branches passed Code Quality at 66785bca. The expanded candidate
+190e48d6 passed 11 RPG, 31 recovery and earnings, and 14 reminder cases against
+disposable PostgreSQL 16. Session status prevented the broader suite on that
+revision. Reviewed the history token lifecycle and tournament cancellation changes.
+This completed record covers integration only. CI, live release and acceptance
+are separate. Guided baseline member was privately refused on the owner draft.
+A published games menu returned a private Minecraft receipt to that member.
+Owner selection still needs independent verification.
 
 ## Context delta
 
@@ -25,7 +36,7 @@
 | Metric | Value |
 |---|---|
 | PRs merged this session | 0 at submission |
-| CI-red rounds | 0 at submission |
+| CI-red rounds | 1 at submission |
 | Repo-rule trips | 0 |
 | New ideas contributed | 0 |
 | Ideas groomed | 0 |

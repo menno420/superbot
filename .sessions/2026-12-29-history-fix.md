@@ -1,6 +1,6 @@
 # 2026-12-29 — In-flight chat history and invalidation
 
-> **Status:** review
+> **Status:** complete
 > **Run type:** owner-directed integration follow-up
 > **📊 Model:** GPT-6
 
