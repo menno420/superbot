@@ -6,8 +6,8 @@ buttons. The shape contract this file pins:
 * ``discover_game_children`` filters and orders correctly.
 * ``build_games_hub_embed`` produces the expected sections.
 * ``GamesHubView`` renders one button per visible game child, grouped
-  by ``hub_group`` (competitive on row 0 / primary style, activities
-  on row 1 / success style).
+  by ``hub_group`` (competitive / primary style, then activities / success
+  style), under the Explore front door on row 0.
 * Every rendered hub button is actionable: not ``disabled``, no
   "coming soon" / placeholder labels.
 * Component count stays safely below Discord's 25-component cap
@@ -269,30 +269,30 @@ def test_view_has_no_built_in_back_to_help_button():
 # ---------------------------------------------------------------------------
 
 
-def test_competitive_buttons_on_row_0_with_primary_style():
+def test_competitive_buttons_on_row_1_with_primary_style():
+    """Row 0 is the Explore front door's; the groups start under it."""
     view = GamesHubView(_author())
     for btn in view.children:
         if not isinstance(btn, _GameHubButton):
             continue
         meta = SUBSYSTEMS[btn._subsystem]  # type: ignore[attr-defined]
         if meta.get("hub_group") == "competitive":
-            assert btn.row == 0, (
+            assert btn.row == 1, (
                 f"competitive button {btn._subsystem!r} on row {btn.row}"  # type: ignore[attr-defined]
             )
             assert btn.style is discord.ButtonStyle.primary
 
 
-def test_activities_buttons_on_row_1_with_success_style():
+def test_activities_buttons_below_competitive_with_success_style():
     view = GamesHubView(_author())
     for btn in view.children:
         if not isinstance(btn, _GameHubButton):
             continue
         meta = SUBSYSTEMS[btn._subsystem]  # type: ignore[attr-defined]
         if meta.get("hub_group") == "activities":
-            # Activities start on row 1 and wrap downward once a row fills (the
-            # Discord 5-per-row cap), so the contract is row >= 1, never row 0
-            # (which is reserved for the competitive group).
-            assert btn.row >= 1, (
+            # Activities start under the competitive group and wrap downward
+            # once a row fills (the Discord 5-per-row cap).
+            assert btn.row >= 2, (
                 f"activities button {btn._subsystem!r} on row {btn.row}"  # type: ignore[attr-defined]
             )
             assert btn.style is discord.ButtonStyle.success

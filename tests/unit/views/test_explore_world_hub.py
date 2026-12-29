@@ -38,6 +38,15 @@ def _clean_registry():
     clear_world_entries()
 
 
+@pytest.fixture(autouse=True)
+def _every_game_on(monkeypatch):
+    """A place button asks whether its game is still on; here every game is."""
+    monkeypatch.setattr(
+        "services.first_quest.open_features",
+        AsyncMock(return_value=frozenset({"mining", "fishing"})),
+    )
+
+
 def _find_button(view: discord.ui.View, label_substr: str) -> discord.ui.Button:
     for child in view.children:
         if isinstance(child, discord.ui.Button) and label_substr in (child.label or ""):
