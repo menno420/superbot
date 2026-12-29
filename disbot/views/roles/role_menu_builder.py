@@ -600,7 +600,7 @@ class RoleMenuBuilder(_OneMessageView):
         self._asking: list[DraftRole] = []
         self._after_asking = "roles"
         self._choices: list[DraftRole] = []
-        self._suggestions: set[DraftRole] = set()
+        self._suggestions: set[object] = set()
         self._page = 0
         self._pack = ""
         self._busy = False
@@ -763,7 +763,7 @@ class RoleMenuBuilder(_OneMessageView):
         self._button("🎨 Design & banner", self._go("look"), 2)
         if self.menu_id is None:
             self.add_item(_Destination(self))
-        if self._suggestions.intersection(draft.roles):
+        if any(r.choice_token in self._suggestions for r in draft.roles):
             self._button("Remove suggested roles", self._replace_suggestions, 2)
         new = len(draft.new_roles)
         roles = f" and make {new} new role{'' if new == 1 else 's'}" if new else ""
@@ -785,7 +785,9 @@ class RoleMenuBuilder(_OneMessageView):
             self._button("Cancel", self._go("cancel"), 3)
 
     async def _replace_suggestions(self, interaction: discord.Interaction) -> None:
-        self.draft.roles = [r for r in self.draft.roles if r not in self._suggestions]
+        self.draft.roles = [
+            r for r in self.draft.roles if r.choice_token not in self._suggestions
+        ]
         self._suggestions.clear()
         self.draft.template = None
         await self._open_roles(interaction)
@@ -1054,7 +1056,7 @@ class RoleMenuBuilder(_OneMessageView):
             r for r in suggested if not self._refused(r) and not self._power(r)
         ]
         self.draft = draft
-        self._suggestions.update(draft.roles)
+        self._suggestions.update(r.choice_token for r in draft.roles)
         note = "These roles are suggestions. Edit them or keep the design and use your own."
         if len(draft.roles) < len(suggested):
             note = "I left out protected or ambiguous matches. Check Roles to choose specific roles."
@@ -1105,7 +1107,7 @@ class RoleMenuBuilder(_OneMessageView):
             if index not in chosen:
                 self.draft.drop(mine)
         # Re-selecting a removed suggestion is an explicit choice.
-        self._suggestions.intersection_update(self.draft.roles)
+        self._suggestions.intersection_update(r.choice_token for r in self.draft.roles)
         self.draft.template = None
         await self._add(interaction, [shown[index] for index in sorted(chosen)])
 
