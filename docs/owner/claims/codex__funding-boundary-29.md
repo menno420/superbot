@@ -1,0 +1,1 @@
+- `codex/funding-boundary-29` · **Session 05 funding** — #2770 follow-up only, recheck after reservation and protect usage verification, no schema, reporting or grants. · `disbot/core/runtime/ai/funding.py` `tests/unit/runtime/ai/test_text_funding.py` · 2026-12-29 · held
