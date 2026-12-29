@@ -264,15 +264,17 @@ is **per-file**. Full convention: `docs/owner/ai-project-workflow.md` §9.
   as the owner's emergency brake.
   - **Important PRs get a Codex review first:** anything touching stored data, money or
     economy, permissions or moderation, background jobs and timing, CI or merge rules,
-    or a new player-facing feature. While the session card is still `in-progress`, post a
-    comment with `@codex review` and, on a second line, `<!-- codex-final-review -->`
-    (that marker stops the workflow asking again). Wait for the answer in both the PR
-    comments and the review comments, fix what is real, then flip the card. Three rounds
-    at most.
+    or a new player-facing feature. Finish the implementation first. While the session card
+    is still `in-progress`, post a comment with `@codex review` and, on a second line,
+    `<!-- codex-final-review -->` (that marker stops the workflow asking again, so later
+    rounds are yours to request). Wait for the answer in both the PR comments and the
+    review comments and fix what is real. If you then change behaviour or rules, or resolve
+    a conflict, request another review of the new head. Three rounds at most; after the
+    third, verify the fixes yourself and say in the PR what no review saw.
   - Merge on a green final head. Auto-merge covers `claude/*`; merge other branches yourself.
   - Leave a PR open only when the owner asked for that, the review has not answered, a known
-    defect remains, or it needs the owner's decision (money, a data migration). Say which,
-    in the PR.
+    defect remains, or it needs the owner's decision (money, a data migration). Say which in
+    the PR and **keep the card `in-progress`**: a ready card releases auto-merge.
   - **After the merge, comment on [#2838](https://github.com/menno420/superbot/issues/2838):**
     the PR, what changed for players, a checkbox per thing to try on the live bot, and
     anything that makes rolling back unsafe.
