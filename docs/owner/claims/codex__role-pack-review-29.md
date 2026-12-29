@@ -1,0 +1,1 @@
+- `codex/role-pack-review-29` · **Catalogue role pack review** — shared pack flow, create copy and tests · 2026-12-29 · Codex coordinator
