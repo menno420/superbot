@@ -1226,9 +1226,40 @@ async def _resolve_guild_settings(guild_id: int) -> dict[str, list[dict[str, Any
                     or "",
                 },
             )
+        if subsystem == "ai":
+            for item in items:
+                if item["name"] == "ai_cooldown_seconds":
+                    await _server_chat_wait(guild_id, item)
+                    break
         if items:
             grouped[subsystem] = items
     return grouped
+
+
+async def _server_chat_wait(guild_id: int, item: dict[str, Any]) -> None:
+    """Show the same server policy as AI home without projecting or saving it."""
+    from services.ai_config_projection_service import build_home_snapshot
+    from utils.ai_defaults import DEFAULT_AI_COOLDOWN_SECONDS
+
+    # A preserved server wait can differ from the scalar even when the latter
+    # is valid. Place overrides belong to their own scopes, never this input.
+    try:
+        policy = (await build_home_snapshot(guild_id)).policy
+    except Exception:
+        logger.exception("control_api: server chat wait unavailable")
+        policy = None
+    if policy is not None and not policy.read_failed:
+        if policy.enabled is None:
+            # No typed server row. The resolver uses the application default.
+            item.update(
+                value=DEFAULT_AI_COOLDOWN_SECONDS, provenance="default", valid=True
+            )
+            return
+        wait = policy.cooldown_seconds
+        if type(wait) is int and wait >= 0:
+            item.update(value=wait, provenance="server_policy", valid=True)
+            return
+    item.update(value=None, provenance="unavailable", valid=False, unavailable=True)
 
 
 def _can_post(guild: Any, channel: Any) -> bool:

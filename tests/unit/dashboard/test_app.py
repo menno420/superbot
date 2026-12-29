@@ -1156,3 +1156,42 @@ def test_unconfirmed_membership_offers_retry_without_editing(client, monkeypatch
     assert "Add it first" not in resp.text
     assert 'action="/admin/111/' not in resp.text
     get.assert_not_awaited()
+
+
+@pytest.mark.parametrize("wait", [30, 0, None])
+def test_server_wait_readback(client, monkeypatch, wait):
+    from unittest.mock import AsyncMock
+
+    import control_client
+
+    monkeypatch.setattr(control_client, "is_configured", lambda: True)
+    monkeypatch.setattr(
+        control_client, "get_authority",
+        AsyncMock(return_value={
+            "guild_found": True, "member_found": True, "is_admin": True, "tier": "administrator",
+        }),
+    )
+    item = {
+        "name": "ai_cooldown_seconds", "settings_key": "ai_cooldown_seconds",
+        "value": wait, "default": 15, "value_type": "int", "valid": wait is not None,
+        "provenance": "server_policy", "unavailable": wait is None,
+    }
+
+    async def get(path, params=None):
+        if path == "/control/settings/current":
+            return 200, {"ok": True, "subsystems": {"ai": [item]}}
+        return 200, {"ok": True, "rows": [], "hubs": [], "subsystems": []}
+
+    monkeypatch.setattr(control_client, "get", get)
+    page = client.get("/admin/111", cookies=_login_cookie())
+    assert page.status_code == 200
+    field = page.text.split('id="ai-ai_cooldown_seconds"', 1)[1].split("</form>", 1)[0]
+    if wait is None:
+        assert "Server wait unavailable" in field
+        assert 'name="value"' not in field
+        assert 'type="submit"' not in field
+        assert "The usual one is used" not in page.text
+    else:
+        assert f'value="{wait}"' in field
+        assert 'value="15"' not in field
+        assert 'type="submit"' in field
