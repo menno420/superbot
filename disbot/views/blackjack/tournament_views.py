@@ -82,6 +82,7 @@ class _TournBlackjackView(discord.ui.View):
         self.tourn = tourn
         self.bot = bot
         self.message: discord.Message | None = None
+        self._closed = False
 
     async def _finish_round(
         self,
@@ -91,10 +92,8 @@ class _TournBlackjackView(discord.ui.View):
         chip_delta: int,
         reveal: bool = True,
     ):
-        _active.pop((self.game.user_id, self.game.guild_id), None)
-        for item in self.children:
-            item.disabled = True  # type: ignore[attr-defined]
-
+        if not self._claim_round():
+            return
         self.ps.chips = max(0, self.ps.chips + chip_delta)
         embed = _game_embed(self.game, reveal=reveal)
         embed.color = color
@@ -103,42 +102,61 @@ class _TournBlackjackView(discord.ui.View):
             value=f"Chips: **{self.ps.chips}** | Rounds left: **{self.ps.rounds_left - 1}**",
             inline=False,
         )
-        await interaction.response.edit_message(embed=embed, view=self)
-        self.stop()
-        self.ps.rounds_left -= 1
+        try:
+            await interaction.response.edit_message(embed=embed, view=self)
+        except (discord.HTTPException, discord.InteractionResponded, OSError) as exc:
+            logger.warning("Blackjack tournament: result edit failed: %s", exc)
+        await self._advance(notify=True)
 
-        if self.ps.chips == 0 or self.ps.rounds_left == 0:
-            self.ps.done = True
-            self.tourn.results[self.ps.user_id] = self.ps.chips
-            await self.channel.send(
-                f"✅ You finished the tournament with **{self.ps.chips}** chips!",
-            )
-            await _check_tourn_done(self.tourn, self.bot)
+    def _claim_round(self) -> bool:
+        """A timeout and a button can arrive before either updates Discord."""
+        if self._closed:
+            return False
+        self._closed = True
+        self.stop()
+        key = (self.game.user_id, self.game.guild_id)
+        if _active.get(key) is self.game:
+            _active.pop(key)
+        for item in self.children:
+            item.disabled = True  # type: ignore[attr-defined]
+        return True
+
+    async def _advance(self, *, notify: bool) -> None:
+        self.ps.rounds_left -= 1
+        if self.ps.chips > 0 and self.ps.rounds_left > 0:
+            try:
+                await _start_tourn_round(self.ps, self.channel, self.tourn, self.bot)
+                return
+            except (discord.HTTPException, OSError) as exc:
+                logger.warning("Blackjack tournament: next deal failed: %s", exc)
+                self.tourn.undelivered.add(self.ps.user_id)
         else:
-            await _start_tourn_round(self.ps, self.channel, self.tourn, self.bot)
+            self.tourn.results[self.ps.user_id] = self.ps.chips
+            if notify:
+                try:
+                    await self.channel.send(
+                        f"✅ You finished the tournament with **{self.ps.chips}** chips!",
+                    )
+                except (discord.HTTPException, OSError) as exc:
+                    logger.warning("Blackjack tournament: finish notice failed: %s", exc)
+        self.ps.done = True
+        await _check_tourn_done(self.tourn, self.bot)
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.game.user_id:
             await interaction.response.send_message("Not your game.", ephemeral=True)
             return False
-        return True
+        return not self._closed
 
     async def on_timeout(self):
-        _active.pop((self.game.user_id, self.game.guild_id), None)
+        if not self._claim_round():
+            return
         self.ps.chips = max(0, self.ps.chips - TOURN_BET_PER_ROUND)
-        self.ps.rounds_left -= 1
-        for item in self.children:
-            item.disabled = True  # type: ignore[attr-defined]
         try:
             await self.message.edit(content="⏰ Timed out — hand forfeited.", view=self)
         except Exception:
             pass
-        if self.ps.chips == 0 or self.ps.rounds_left == 0:
-            self.ps.done = True
-            self.tourn.results[self.ps.user_id] = self.ps.chips
-            await _check_tourn_done(self.tourn, self.bot)
-        else:
-            await _start_tourn_round(self.ps, self.channel, self.tourn, self.bot)
+        await self._advance(notify=False)
 
     async def on_error(
         self,
@@ -225,9 +243,52 @@ async def _start_tourn_round(
                 _active.pop(key)
 
 
+async def _cancel_tournament(
+    tourn: _BjTournament,
+    announce,
+    *,
+    reason: str = "I could not make a channel for every player. Please check Manage Channels.",
+) -> None:
+    """Void the tournament and return held fees once."""
+    if not tourn.claim_settlement():
+        return
+    refunded = 0
+    if tourn.entry_fee:
+        refunded = await game_wager_workflow.recover_escrow(
+            BLACKJACK_TOURNAMENT_SUBSYSTEM,
+            reason="tournament:cancelled",
+            guild_id=tourn.guild_id,
+        )
+    try:
+        if tourn.category is not None:
+            await cleanup_category(tourn.category)
+    finally:
+        _tournaments.pop(tourn.guild_id, None)
+        await tournament_state_service.clear_active(tourn.guild_id)
+    if announce:
+        fees = ""
+        if tourn.entry_fee:
+            fees = (
+                f" Confirmed refunds: {refunded} of {len(tourn.players)}."
+                if refunded <= len(tourn.players)
+                else f" Confirmed refunds: {refunded}."
+            )
+        await announce.send(f"❌ Tournament cancelled — {reason}{fees}")
+
+
 async def _check_tourn_done(tourn: _BjTournament, bot: commands.Bot):
-    if len(tourn.results) < len(tourn.players):
+    if not set(tourn.players).issubset(tourn.results.keys() | tourn.undelivered):
         return  # not all players finished
+
+    # A missing hand is not a zero-chip finish. Do not spend a pot with
+    # undelivered hands. In free play, rank only those who could finish.
+    if tourn.undelivered and (tourn.entry_fee or not tourn.results):
+        await _cancel_tournament(
+            tourn,
+            bot.get_channel(tourn.announce_id),
+            reason="I could not deliver every required hand.",
+        )
+        return
 
     # Settle-once: two players finishing concurrently (or a timeout racing the
     # last hand) each reach here past the all-finished check; claim before any

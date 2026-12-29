@@ -233,3 +233,95 @@ async def test_no_deal_never_pays_a_winner(monkeypatch, fee, stage):
     assert 10 not in cog._tournaments
     assert not views._active
     assert channel.send.await_count == {"announcement": 0, "welcome": 2, "deal": 4}[stage]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("fee", [0, 50])
+async def test_missing_seat_cannot_beat_zero_chips(monkeypatch, fee):
+    from cogs import blackjack_cog as cog
+    from views.blackjack import tournament_views as views
+
+    game = cog._BjTournament(
+        host_id=1, guild_id=10, announce_id=20, entry_fee=fee, rounds=1, duration_mins=5
+    )
+    game.players = {1, 2}
+    bot = MagicMock()
+    bot.get_guild.return_value = None
+    bot.get_channel.return_value.send = AsyncMock()
+    channel = MagicMock(id=42, category=None, send=AsyncMock())
+    monkeypatch.setattr(cog, "create_private_channel", AsyncMock(return_value=channel))
+    monkeypatch.setattr(cog.resources, "resolve_member", lambda guild, uid: MagicMock() if uid == 2 else None)
+    monkeypatch.setattr(cog, "_start_tourn_round", AsyncMock())
+    monkeypatch.setitem(cog._tournaments, 10, game)
+    monkeypatch.setattr(cog.game_wager_workflow, "enter_tournament", AsyncMock())
+    refund, clear = AsyncMock(return_value=2), AsyncMock()
+    payout = AsyncMock(return_value=MagicMock(paid=True, amount=200))
+    monkeypatch.setattr(cog.game_wager_workflow, "recover_escrow", refund)
+    monkeypatch.setattr(cog.game_wager_workflow, "payout_tournament", payout)
+    monkeypatch.setattr(cog.tournament_state_service, "clear_active", clear)
+    await cog._launch_tournament(game, MagicMock(), bot)
+    assert game.undelivered == {1}
+    assert not game.results
+    clear.assert_not_awaited()
+    game.results[2] = 0
+    await views._check_tourn_done(game, bot)
+    await views._check_tourn_done(game, bot)
+    if fee:
+        refund.assert_awaited_once()
+        payout.assert_not_awaited()
+    else:
+        refund.assert_not_awaited()
+        payout.assert_awaited_once()
+        assert payout.await_args.kwargs["winner_id"] == 2
+    clear.assert_awaited_once_with(10)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("stage", ["finish", "next", "timeout"])
+async def test_round_delivery_loss_finishes_once(monkeypatch, stage):
+    import discord
+
+    from views.blackjack import tournament_views as views
+
+    rounds = 1 if stage == "finish" else 2
+    game = views._BjTournament(
+        host_id=1, guild_id=10, announce_id=20, entry_fee=50, rounds=rounds, duration_mins=5
+    )
+    game.players = {1, 2}
+    game.results[2] = 0
+    bot = MagicMock()
+    bot.get_guild.return_value = None
+    bot.get_channel.return_value.send = AsyncMock()
+    channel = MagicMock(id=42, send=AsyncMock(side_effect=ConnectionError()))
+    monkeypatch.setattr(views.resources, "resolve_member", MagicMock(return_value=None))
+    monkeypatch.setitem(views._tournaments, 10, game)
+    refund, clear = AsyncMock(return_value=2), AsyncMock()
+    payout = AsyncMock(return_value=MagicMock(paid=True, amount=100))
+    monkeypatch.setattr(views.game_wager_workflow, "recover_escrow", refund)
+    monkeypatch.setattr(views.game_wager_workflow, "payout_tournament", payout)
+    monkeypatch.setattr(views.tournament_state_service, "clear_active", clear)
+    seat = views._TournPlayerState(1, 10, rounds, channel_id=42)
+    hand = views._Game(1, 10, 0, tournament_chips=seat.chips, channel_id=42)
+    monkeypatch.setattr(views, "_active", {(1, 10): hand})
+    view = views._TournBlackjackView(hand, seat, channel, game, bot)
+    view.message = AsyncMock()
+    interaction = MagicMock()
+    interaction.response.edit_message = AsyncMock(side_effect=ConnectionError())
+    if stage == "timeout":
+        await view.on_timeout()
+    else:
+        await view._finish_round(interaction, "Push", discord.Color.blue(), 0)
+    await view.on_timeout()
+    assert seat.done and seat.rounds_left == rounds - 1
+    assert not views._active
+    assert 10 not in views._tournaments
+    channel.send.assert_awaited_once()
+    clear.assert_awaited_once_with(10)
+    if stage == "finish":
+        payout.assert_awaited_once()
+        assert payout.await_args.kwargs["winner_id"] == 1
+        refund.assert_not_awaited()
+    else:
+        assert game.undelivered == {1}
+        refund.assert_awaited_once()
+        payout.assert_not_awaited()

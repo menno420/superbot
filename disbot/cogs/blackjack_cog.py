@@ -77,7 +77,7 @@ from services import (
     tournament_state_service,
 )
 from utils import db
-from utils.channels import cleanup_category, create_private_channel, delete_later
+from utils.channels import create_private_channel, delete_later
 from utils.ui_constants import SUCCESS_COLOR
 from views.blackjack import (  # noqa: F401 — re-exported
     BlackjackView,
@@ -92,6 +92,7 @@ from views.blackjack import (  # noqa: F401 — re-exported
     _TournRegistrationView,
     _update_tourn_embed,
 )
+from views.blackjack.tournament_views import _cancel_tournament
 
 logger = logging.getLogger("bot")
 
@@ -573,7 +574,7 @@ async def _launch_tournament(
     for uid in tourn.players:
         member = resources.resolve_member(guild, uid)
         if not member:
-            tourn.results[uid] = 0
+            tourn.undelivered.add(uid)
             continue
         try:
             ch = await create_private_channel(
@@ -617,47 +618,14 @@ async def _launch_tournament(
             dealt = True
         except (discord.HTTPException, OSError) as exc:
             logger.warning("Blackjack tournament: first hand not dealt: %s", exc)
-            tourn.results[ps.user_id] = 0
+            tourn.undelivered.add(ps.user_id)
 
-    # Failed seats have zero chips. Ranking only failures would pay the
-    # first registered player despite nobody being able to play.
     if not dealt:
         await _cancel_tournament(
             tourn, announce, reason="No first hand could be delivered."
         )
         return
     await _check_tourn_done(tourn, bot)
-
-
-async def _cancel_tournament(
-    tourn: _BjTournament,
-    announce,
-    *,
-    reason: str = "I could not make a channel for every player. Please check Manage Channels.",
-) -> None:
-    """Stop before the first hand and give every entry fee back."""
-    if not tourn.claim_settlement():
-        return
-    refunded = 0
-    if tourn.entry_fee:
-        refunded = await game_wager_workflow.recover_escrow(
-            BLACKJACK_TOURNAMENT_SUBSYSTEM,
-            reason="tournament:cancelled",
-            guild_id=tourn.guild_id,
-        )
-    if tourn.category is not None:
-        await cleanup_category(tourn.category)
-    _tournaments.pop(tourn.guild_id, None)
-    await tournament_state_service.clear_active(tourn.guild_id)
-    if announce:
-        fees = ""
-        if tourn.entry_fee:
-            fees = (
-                f" Confirmed refunds: {refunded} of {len(tourn.players)}."
-                if refunded <= len(tourn.players)
-                else f" Confirmed refunds: {refunded}."
-            )
-        await announce.send(f"❌ Tournament cancelled — {reason}{fees}")
 
 
 async def setup(bot: commands.Bot):
