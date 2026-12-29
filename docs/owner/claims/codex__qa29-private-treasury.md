@@ -1,0 +1,1 @@
+- `codex/qa29-private-treasury` · **economy** — Treasury and legacy Inventory button delivery · `disbot/views/economy/main_panel.py` `tests/unit/views/test_economy_inventory_edit.py` `tests/unit/views/test_direct_usage.py` · 2026-12-29 · follow-up to #2875
