@@ -59,87 +59,87 @@
          {
           "inline": true,
           "name": "setup.suggest",
-          "value": "provider: `deterministic`\nmodel: `gpt-4o-mini`\ntimeout: `20.0s`\nenabled: `False`"
+          "value": "provider: `deterministic`\nmodel: `gpt-6-luna`\ntimeout: `20.0s`\nenabled: `False`"
          },
          {
           "inline": true,
           "name": "setup.explain",
-          "value": "provider: `deterministic`\nmodel: `gpt-4o-mini`\ntimeout: `20.0s`\nenabled: `False`"
+          "value": "provider: `deterministic`\nmodel: `gpt-6-luna`\ntimeout: `20.0s`\nenabled: `False`"
          },
          {
           "inline": true,
           "name": "platform.explain_status",
-          "value": "provider: `deterministic`\nmodel: `gpt-4o-mini`\ntimeout: `20.0s`\nenabled: `False`"
+          "value": "provider: `deterministic`\nmodel: `gpt-6-luna`\ntimeout: `20.0s`\nenabled: `False`"
          },
          {
           "inline": true,
           "name": "platform.explain_consistency",
-          "value": "provider: `deterministic`\nmodel: `gpt-4o-mini`\ntimeout: `20.0s`\nenabled: `False`"
+          "value": "provider: `deterministic`\nmodel: `gpt-6-luna`\ntimeout: `20.0s`\nenabled: `False`"
          },
          {
           "inline": true,
           "name": "logs.triage",
-          "value": "provider: `deterministic`\nmodel: `gpt-4o-mini`\ntimeout: `20.0s`\nenabled: `False`"
+          "value": "provider: `deterministic`\nmodel: `gpt-6-luna`\ntimeout: `20.0s`\nenabled: `False`"
          },
          {
           "inline": true,
           "name": "settings.explain",
-          "value": "provider: `deterministic`\nmodel: `gpt-4o-mini`\ntimeout: `20.0s`\nenabled: `False`"
+          "value": "provider: `deterministic`\nmodel: `gpt-6-luna`\ntimeout: `20.0s`\nenabled: `False`"
          },
          {
           "inline": true,
           "name": "settings.propose",
-          "value": "provider: `deterministic`\nmodel: `gpt-4o-mini`\ntimeout: `20.0s`\nenabled: `False`"
+          "value": "provider: `deterministic`\nmodel: `gpt-6-luna`\ntimeout: `20.0s`\nenabled: `False`"
          },
          {
           "inline": true,
           "name": "help.answer",
-          "value": "provider: `deterministic`\nmodel: `gpt-4o-mini`\ntimeout: `20.0s`\nenabled: `False`"
+          "value": "provider: `deterministic`\nmodel: `gpt-6-luna`\ntimeout: `20.0s`\nenabled: `False`"
          },
          {
           "inline": true,
           "name": "code_context.explain",
-          "value": "provider: `deterministic`\nmodel: `gpt-4o-mini`\ntimeout: `20.0s`\nenabled: `False`"
+          "value": "provider: `deterministic`\nmodel: `gpt-6-luna`\ntimeout: `20.0s`\nenabled: `False`"
          },
          {
           "inline": true,
           "name": "moderation.assist",
-          "value": "provider: `deterministic`\nmodel: `gpt-4o-mini`\ntimeout: `20.0s`\nenabled: `False`"
+          "value": "provider: `deterministic`\nmodel: `gpt-6-luna`\ntimeout: `20.0s`\nenabled: `False`"
          },
          {
           "inline": true,
           "name": "btd6.answer",
-          "value": "provider: `deterministic`\nmodel: `gpt-4o-mini`\ntimeout: `20.0s`\nenabled: `False`"
+          "value": "provider: `deterministic`\nmodel: `gpt-6-luna`\ntimeout: `20.0s`\nenabled: `False`"
          },
          {
           "inline": true,
           "name": "general.nl_answer",
-          "value": "provider: `deterministic`\nmodel: `gpt-4o-mini`\ntimeout: `20.0s`\nenabled: `False`"
+          "value": "provider: `deterministic`\nmodel: `gpt-6-luna`\ntimeout: `20.0s`\nenabled: `False`"
          },
          {
           "inline": true,
           "name": "projmoon.answer",
-          "value": "provider: `deterministic`\nmodel: `gpt-4o-mini`\ntimeout: `20.0s`\nenabled: `False`"
+          "value": "provider: `deterministic`\nmodel: `gpt-6-luna`\ntimeout: `20.0s`\nenabled: `False`"
          },
          {
           "inline": true,
           "name": "btd6.strategy_review",
-          "value": "provider: `deterministic`\nmodel: `gpt-4o-mini`\ntimeout: `20.0s`\nenabled: `False`"
+          "value": "provider: `deterministic`\nmodel: `gpt-6-luna`\ntimeout: `20.0s`\nenabled: `False`"
          },
          {
           "inline": true,
           "name": "video.describe",
-          "value": "provider: `deterministic`\nmodel: `gpt-4o-mini`\ntimeout: `20.0s`\nenabled: `False`"
+          "value": "provider: `deterministic`\nmodel: `gpt-6-luna`\ntimeout: `20.0s`\nenabled: `False`"
          },
          {
           "inline": true,
           "name": "video.compare",
-          "value": "provider: `deterministic`\nmodel: `gpt-4o-mini`\ntimeout: `20.0s`\nenabled: `False`"
+          "value": "provider: `deterministic`\nmodel: `gpt-6-luna`\ntimeout: `20.0s`\nenabled: `False`"
          },
          {
           "inline": true,
           "name": "video.qa",
-          "value": "provider: `deterministic`\nmodel: `gpt-4o-mini`\ntimeout: `20.0s`\nenabled: `False`"
+          "value": "provider: `deterministic`\nmodel: `gpt-6-luna`\ntimeout: `20.0s`\nenabled: `False`"
          }
         ],
         "flags": 0,

@@ -226,7 +226,7 @@ async def test_run_case_forces_provider_appropriate_model(monkeypatch):
     await run_case(case, gateway=gateway, provider_override=openai_p)
     await run_case(case, gateway=gateway, provider_override=anthropic_p)
 
-    assert openai_p.model == "gpt-4o-mini"
+    assert openai_p.model == "gpt-6-luna"
     assert anthropic_p.model.startswith("claude-")
 
 

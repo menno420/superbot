@@ -71,11 +71,11 @@ async def test_provider_uses_json_schema_when_provided():
 
     schema = {"name": "Recs", "schema": {"type": "object"}, "strict": True}
     request = _make_request(response_schema=schema)
-    out = await provider.execute(request, model="gpt-4o-mini")
+    out = await provider.execute(request, model="gpt-5.4-mini")
 
     assert out == '{"ok": true}'
     call_kwargs = client.chat.completions.create.await_args.kwargs
-    assert call_kwargs["model"] == "gpt-4o-mini"
+    assert call_kwargs["model"] == "gpt-5.4-mini"
     assert call_kwargs["response_format"] == {
         "type": "json_schema",
         "json_schema": schema,

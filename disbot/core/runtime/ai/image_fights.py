@@ -20,7 +20,7 @@ from core.runtime.ai.contracts import (
 )
 
 #: The answers were measured with this model, so the question always goes to it.
-PROVIDER, MODEL = "openai", "gpt-4o-mini"
+PROVIDER, MODEL = "openai", "gpt-6-luna"
 TIMEOUT = 8.0
 
 _MAKE_BELIEVE, _OTHER = "make_believe", "other"
