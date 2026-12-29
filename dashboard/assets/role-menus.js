@@ -66,6 +66,24 @@ const placeFor = (channel, channels) => {
   return place;
 };
 
+// Use the full server list even when the other role is already selected.
+const roleLabels = (roles) => {
+  const seen = new Set(), repeated = new Set();
+  for (const role of roles) {
+    const key = role.name.toLowerCase();
+    if (seen.has(key)) repeated.add(key);
+    seen.add(key);
+  }
+  return role => role.id && repeated.has(role.name.toLowerCase())
+    ? `${role.name} · ID ${role.id}` : role.name;
+};
+
+// A group shortcut only names a role. Never remove two distinct selections.
+const groupChoice = (roles, choice) => {
+  const matches = roles.filter(role => role.name.toLowerCase() === choice.name.toLowerCase());
+  return { selected: matches.length > 0, removable: matches.length === 1 ? matches[0] : null };
+};
+
 // Keep object identity: template suggestions are tracked by reference.
 const recoverRoles = (roles, assigned = {}) => {
   for (const role of roles) {
@@ -74,7 +92,7 @@ const recoverRoles = (roles, assigned = {}) => {
   }
 };
 
-if (typeof module !== "undefined") module.exports = { preview, same, hasChanges, destination, placeFor, recoverRoles };
+if (typeof module !== "undefined") module.exports = { preview, same, hasChanges, destination, placeFor, recoverRoles, roleLabels, groupChoice };
 
 if (typeof document !== "undefined") (() => {
   const root = document.getElementById("role-menus");
@@ -188,8 +206,8 @@ if (typeof document !== "undefined") (() => {
   };
 
   /** The question about a staff role, next to the roles where it came from. */
-  const staffQuestion = () => asking.length && h("div", { class: "mb-3 rounded-xl border border-amber-900/60 bg-amber-950/30 px-4 py-3 text-sm text-amber-200", role: "alert" },
-    asking.map((r) => h("p", {}, `⚠️ ${r.name} ${(inServer(r) || {}).power || "has extra permissions"}.`)),
+  const staffQuestion = (label) => asking.length && h("div", { class: "mb-3 rounded-xl border border-amber-900/60 bg-amber-950/30 px-4 py-3 text-sm text-amber-200", role: "alert" },
+    asking.map((r) => h("p", {}, `⚠️ ${label(inServer(r) || r)} ${(inServer(r) || {}).power || "has extra permissions"}.`)),
     h("p", { class: "mb-3" }, "Every member could give this to themselves. Add it anyway?"),
     row(
       button("staff-no", "Leave it out", () => { draft.roles = draft.roles.filter((r) => !asking.some((a) => same(a, r))); asking = []; draw(); }, { class: green }),
@@ -291,7 +309,6 @@ if (typeof document !== "undefined") (() => {
       add(wanted);
       suggestions = new Set(draft.roles);
       asking = [];
-      said = null;
     }
     draw();
     if (key === "" || id) { $("doing").focus({ preventScroll: true }); $("doing").scrollIntoView({ block: "start", behavior: "smooth" }); }
@@ -299,30 +316,42 @@ if (typeof document !== "undefined") (() => {
   const move = (i, by) => { const [r] = draft.roles.splice(i, 1); draft.roles.splice(i + by, 0, r); draw(); };
 
   const drawRoles = () => {
+    const label = roleLabels(data.roles);
     const list = h("ul", { class: "mb-3 divide-y divide-slate-800" }, draft.roles.map((role, i) => {
       const real = inServer(role);
+      const title = label(real || role);
       const state = !role.id ? "new" : real ? "already in your server" : "deleted in Discord";
       const plain = `${small} !px-2.5`;
       return h("li", { class: "flex flex-wrap items-center gap-2 py-2" },
-        h("input", { value: role.emoji, maxlength: 64, "aria-label": `Emoji of ${role.name}`, placeholder: "☺", class: `${field} w-12 text-center`, "data-key": `emoji-${i}`, oninput: (e) => { role.emoji = e.target.value.trim(); drawSide(); } }),
-        h("span", { class: "min-w-0 flex-1 font-medium", color: real ? real.color : role.color }, role.name),
+        h("input", { value: role.emoji, maxlength: 64, "aria-label": `Emoji of ${title}`, placeholder: "☺", class: `${field} w-12 text-center`, "data-key": `emoji-${i}`, oninput: (e) => { role.emoji = e.target.value.trim(); drawSide(); } }),
+        h("span", { class: "min-w-0 flex-1 font-medium", color: real ? real.color : role.color }, title),
         h("span", { class: "text-xs text-slate-400" }, state),
         h("span", { class: "flex gap-1" },
-          button(`up-${i}`, "↑", () => move(i, -1), { class: plain, "aria-label": `Move ${role.name} up`, disabled: i === 0 }),
-          button(`down-${i}`, "↓", () => move(i, 1), { class: plain, "aria-label": `Move ${role.name} down`, disabled: i === draft.roles.length - 1 }),
-          button(`drop-${i}`, "✕", () => { draft.roles.splice(i, 1); draw(); }, { class: plain, "aria-label": `Take ${role.name} off the menu` })));
+          button(`up-${i}`, "↑", () => move(i, -1), { class: plain, "aria-label": `Move ${title} up`, disabled: i === 0 }),
+          button(`down-${i}`, "↓", () => move(i, 1), { class: plain, "aria-label": `Move ${title} down`, disabled: i === draft.roles.length - 1 }),
+          button(`drop-${i}`, "✕", () => { draft.roles.splice(i, 1); draw(); }, { class: plain, "aria-label": `Take ${title} off the menu` })));
     }));
     const rest = data.roles.filter((r) => !draft.roles.some((m) => m.id === r.id));
     const mine = h("select", { class: `${field} min-w-0 flex-1 basis-52 py-2.5`, "aria-label": "Add a role you have", "data-key": "have", onchange: (e) => { const r = rest.find((x) => x.id === e.target.value); if (r) add([{ id: r.id, name: r.name, emoji: "", color: r.color, secondary: "" }]); } },
       h("option", { value: "" }, "➕ Add a role you have…"),
-      rest.map((r) => h("option", { value: r.id, disabled: !!r.refused }, r.refused ? `${r.name} (the bot or you can't give this one)` : r.power ? `${r.name} ⚠️ staff` : r.name)));
+      rest.map((r) => h("option", { value: r.id, disabled: !!r.refused }, r.refused ? `${label(r)} (the bot or you can't give this one)` : r.power ? `${label(r)} ⚠️ staff` : label(r))));
     const groups = h("select", { class: `${field} min-w-0 flex-1 basis-52 py-2.5`, "aria-label": "Add from a ready-made group", "data-key": "group", onchange: (e) => { group = e.target.value; draw(); } },
       h("option", { value: "" }, "📦 Add from a ready-made group…"),
       data.groups.map((g) => h("option", { value: g.label, selected: g.label === group }, g.label)));
     const chosen = data.groups.find((g) => g.label === group);
     const chips = chosen && h("div", { class: "mt-3 flex flex-wrap gap-2" }, chosen.roles.map((r, i) => {
-      const on = draft.roles.some((m) => m.name.toLowerCase() === r.name.toLowerCase());
-      return pick(`chip-${i}`, h("span", { color: r.color }, `${r.emoji} ${r.name}`.trim()), on, () => { if (on) { draft.roles = draft.roles.filter((m) => m.name.toLowerCase() !== r.name.toLowerCase()); draw(); } else add([r]); }, { class: `pick ${small}` });
+      const {selected, removable} = groupChoice(draft.roles, r);
+      const toggle = () => {
+        if (!selected) return add([r]);
+        if (!removable) {
+          said = { ok: false, text: `Several roles match ${r.name}. Remove one by ID in the list above.` };
+        } else {
+          draft.roles = draft.roles.filter(m => m !== removable);
+          said = null;
+        }
+        draw();
+      };
+      return pick(`chip-${i}`, h("span", { color: r.color }, `${r.emoji} ${r.name}`.trim()), selected, toggle, { class: `pick ${small}` });
     }));
     const name = h("input", { maxlength: 100, placeholder: "Name of a new role", "aria-label": "Name of a new role", class: `${field} min-w-0 flex-1 basis-40 py-2.5`, "data-key": "new-name" });
     const color = h("input", { type: "color", value: "#3498db", "aria-label": "Colour of the new role", class: "h-11 w-14 rounded-lg border border-slate-700 bg-slate-950 p-1" });
@@ -331,7 +360,7 @@ if (typeof document !== "undefined") (() => {
       draft.roles = draft.roles.filter((r) => !suggestions.has(r));
       draw();
     }, { class: small });
-    return [staffQuestion(), clear, draft.roles.length ? list : h("p", { class: "mb-3 text-sm text-slate-300" }, "No roles yet."), row(mine, groups), chips, make, note("A new role is only made when you post.")];
+    return [staffQuestion(label), clear, draft.roles.length ? list : h("p", { class: "mb-3 text-sm text-slate-300" }, "No roles yet."), row(mine, groups), chips, make, note("A new role is only made when you post.")];
   };
 
   const drawLook = () => {

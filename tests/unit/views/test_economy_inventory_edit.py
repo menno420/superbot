@@ -1,4 +1,4 @@
-"""Economy panels inherit their source audience and only show the caller’s inventory."""
+"""Personal Economy buttons keep the caller's wallet and inventory private."""
 
 from unittest.mock import AsyncMock, MagicMock
 
@@ -24,6 +24,7 @@ async def test_personal_economy_navigation(target, state, monkeypatch):
     monkeypatch.setattr(menu, "_panel_data", treasury)
     interaction = MagicMock(user=_author(), guild_id=99, id=123)
     interaction.message = MagicMock(id=42, webhook_id=None)
+    interaction.message.flags.ephemeral = True
     interaction.type = discord.InteractionType.component
     interaction.response.type = discord.InteractionResponseType.deferred_message_update
     interaction.response.is_done.return_value = state == "done"
@@ -55,6 +56,39 @@ async def test_personal_economy_navigation(target, state, monkeypatch):
     # Exactly one way back to Economy: the treasury brings its own.
     backs = {"economy:back", "nav:hub:economy"} & {c.custom_id for c in view.children}
     assert backs == {"nav:hub:economy" if target == "treasury" else "economy:back"}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("target", ["treasury", "inventory"])
+@pytest.mark.parametrize("failed", [False, True])
+async def test_shared_economy_never_edits_in_personal_details(target, failed, monkeypatch):
+    inventory = AsyncMock(return_value={})
+    treasury = AsyncMock(return_value=(123, 789))
+    monkeypatch.setattr(inventory_cog, "_build_combined_inventory", inventory)
+    monkeypatch.setattr(menu, "_panel_data", treasury)
+    press = MagicMock(user=_author(), guild_id=99, id=123)
+    press.message.flags.ephemeral = False
+    press.response.is_done.side_effect = [False, False, True]
+    press.response.defer = AsyncMock()
+    press.followup.send = AsyncMock()
+    if failed:
+        press.followup.send.side_effect = discord.NotFound(MagicMock(status=404), "expired")
+    button = getattr(EconomyPanelView.for_old_message(), target + "_btn")
+    await button.callback(press)
+    press.followup.send.assert_awaited_once()
+    sent = press.followup.send.await_args.kwargs
+    assert sent["ephemeral"] is True
+    if not failed:
+        assert sent["view"].message is press.followup.send.return_value
+    if target == "treasury":
+        treasury.assert_awaited_once_with(7, 99)
+        assert any("789" in field.value for field in sent["embed"].fields)
+    else:
+        inventory.assert_awaited_once_with(7, 99)
+    press.edit_original_response.assert_not_called()
+    press.message.edit.assert_not_called()
+    press.response.edit_message.assert_not_called()
+    press.channel.send.assert_not_called()
 
 
 @pytest.mark.asyncio

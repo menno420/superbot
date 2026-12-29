@@ -117,6 +117,20 @@ async def work_panel(
     )
 
 
+async def _personal_panel(
+    interaction: discord.Interaction, embed: discord.Embed, view: discord.ui.View
+) -> None:
+    """Keep member details off shared hubs, including restored legacy posts."""
+    if is_private(interaction.message):
+        await safe_edit(
+            interaction, replace_panel=True, attachments=[], embed=embed, view=view
+        )
+        return
+    sent = await safe_followup(interaction, embed=embed, view=view, ephemeral=True)
+    if sent is not None and hasattr(view, "message"):
+        view.message = sent  # type: ignore[attr-defined]
+
+
 @register
 class EconomyPanelView(PersistentView):
     """Persistent, stateless economy control panel hub.
@@ -288,13 +302,7 @@ class EconomyPanelView(PersistentView):
                 interaction.user,
                 grandparent=getattr(self, "_back_target", None),
             )
-            await safe_edit(
-                interaction,
-                replace_panel=True,
-                attachments=[],
-                embed=view.build_hub_embed(),
-                view=view,
-            )
+            await _personal_panel(interaction, view.build_hub_embed(), view)
 
     @discord.ui.button(
         label="📋 Jobs",
@@ -330,9 +338,7 @@ class EconomyPanelView(PersistentView):
                 interaction.user, interaction.guild_id
             )
             # The treasury brings its own buttons back to Economy and Help.
-            await safe_edit(
-                interaction, replace_panel=True, attachments=[], embed=embed, view=view
-            )
+            await _personal_panel(interaction, embed, view)
 
     @discord.ui.button(
         label="↩ Overview",

@@ -397,3 +397,31 @@ def test_duplicate_destinations_and_partial_retry():
         ],
         check=True,
     )
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node")
+def test_duplicate_role_names_keep_distinct_ids_and_safe_group_actions():
+    subprocess.run(  # noqa: S603 - exercise the editor's own helpers
+        [
+            shutil.which("node"),
+            "-e",
+            """
+            const assert = require('node:assert/strict');
+            const {roleLabels, groupChoice} = require(process.argv[1]);
+            const red = {name:'Red', id:'9007199254740993'};
+            const other = {name:'RED', id:'9007199254740994', power:'staff'};
+            const blue = {name:'Blue', id:'3'};
+            const label = roleLabels([red, other, blue]);
+            assert.equal(label(red), 'Red · ID 9007199254740993');
+            assert.equal(label(other), 'RED · ID 9007199254740994');
+            assert.equal(label(blue), 'Blue');
+            const chip = {name:'red'};
+            assert.equal(label(chip), 'red');
+            assert.deepEqual(groupChoice([blue], chip), {selected:false, removable:null});
+            assert.equal(groupChoice([blue, red], chip).removable, red);
+            assert.deepEqual(groupChoice([red, other], chip), {selected:true, removable:null});
+            """,
+            str(SCRIPT),
+        ],
+        check=True,
+    )
