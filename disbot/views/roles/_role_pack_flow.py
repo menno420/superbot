@@ -33,6 +33,7 @@ from views.selectors import attach_multi_select
 
 # Invoked after roles are created/reused, with the resulting role ids — lets the
 # menu builder fold the new roles into its draft. ``None`` = create-only.
+_RoleSpec = tuple[str, discord.Color, bool]
 OnRolesReady = Callable[[discord.Interaction, "list[int]"], Awaitable[None]]
 
 
@@ -169,6 +170,7 @@ async def _restart_packs(
     current.stop()
     await interaction.response.edit_message(
         content="Pick a category to review roles, or choose Custom (bulk).",
+        embed=None,
         view=RolePackView(interaction.user, flow.guild, on_created=flow.on_created),
     )
 
@@ -179,8 +181,11 @@ class _PackReview(BaseView):
         author: discord.Member | discord.User,
         flow: RolePackView,
         names: list[str],
+        *,
+        custom_specs: list[_RoleSpec] | None = None,
     ) -> None:
         super().__init__(author, timeout=180)
+        self.custom_specs = custom_specs
         self.flow = flow
         self.names = names
 
@@ -192,6 +197,15 @@ class _PackReview(BaseView):
             await safe_defer(interaction)
             return
         self.stop()
+        if self.custom_specs is not None:
+            await _create_roles(
+                interaction,
+                self.flow,
+                self.custom_specs,
+                reason="Bulk role creation (custom)",
+                review=True,
+            )
+            return
         await _commit_pack_roles(interaction, self.flow, self.names, review=True)
 
     @discord.ui.button(label="Back to packs")
@@ -209,17 +223,6 @@ async def _commit_pack_roles(
     review: bool = False,
 ) -> None:
     """Create/reuse one role per picked pack name; report + run the on_created hook."""
-    if not _can_manage(interaction):
-        if review:
-            await interaction.response.edit_message(
-                content="You need **Manage Roles**. Nothing changed.", view=None
-            )
-            return
-        await interaction.response.send_message(
-            "You need the **Manage Roles** permission to do that.",
-            ephemeral=True,
-        )
-        return
     pack = view._pack
     if pack is None or not names:
         await interaction.response.send_message(
@@ -228,7 +231,7 @@ async def _commit_pack_roles(
         )
         return
     by_name = {role.name: role for role in pack.roles}
-    specs: list[tuple[str, discord.Color, bool]] = []
+    specs: list[_RoleSpec] = []
     for name in names:
         spec = by_name.get(name)
         if spec is None:  # pragma: no cover - select only emits catalogue names
@@ -285,6 +288,14 @@ class _CustomBulkModal(discord.ui.Modal, title="Bulk-create custom roles"):  # t
         self.flow = flow
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
+        if self.flow.is_finished() or self.flow._pack is not None:
+            await safe_defer(interaction)
+            return
+        if not _can_manage(interaction):
+            await interaction.response.send_message(
+                "You need **Manage Roles**. Nothing changed.", ephemeral=True
+            )
+            return
         names = _parse_role_names(self.names_in.value)
         if not names:
             await interaction.response.send_message(
@@ -292,14 +303,14 @@ class _CustomBulkModal(discord.ui.Modal, title="Bulk-create custom roles"):  # t
                 ephemeral=True,
             )
             return
-        await interaction.response.send_message(
+        self.flow.stop()
+        await interaction.response.edit_message(
             content=(
-                f"Creating **{len(names)}** role(s): {', '.join(names)[:1400]}\n\n"
-                "Pick **one colour for them all**, **🎨 Per-role colours** to choose "
-                "each one, or **Create with no colour**:"
+                f"**{len(names)}** custom role(s). Pick one colour for all, "
+                "choose per-role colours or use no colour. Review before creating."
             ),
+            embed=discord.Embed(description="\n".join(names)),
             view=_BulkColourView(self.flow, names),
-            ephemeral=True,
         )
 
 
@@ -323,7 +334,7 @@ class _ColourPresetSelect(discord.ui.Select):
             color = _parse_color(self.values[0])
         except (ValueError, OverflowError):  # pragma: no cover - constant data
             color = None
-        await _commit_custom_roles(interaction, self._view, color)
+        await _review_custom_roles(interaction, self._view, color)
 
 
 class _BulkColourView(BaseView):
@@ -352,11 +363,17 @@ class _BulkColourView(BaseView):
                 ephemeral=True,
             )
             return
+        if self.is_finished():
+            await safe_defer(interaction)
+            return
+        self.stop()
         walker = _PerRoleColourView(self.flow, self.names)
-        await interaction.response.edit_message(content=walker.prompt(), view=walker)
+        await interaction.response.edit_message(
+            content=walker.prompt(), embed=None, view=walker
+        )
 
     @discord.ui.button(
-        label="Create with no colour",
+        label="No colour",
         style=discord.ButtonStyle.grey,
         row=1,
     )
@@ -365,27 +382,46 @@ class _BulkColourView(BaseView):
         interaction: discord.Interaction,
         _: discord.ui.Button,
     ) -> None:
-        await _commit_custom_roles(interaction, self, None)
+        await _review_custom_roles(interaction, self, None)
 
 
-async def _commit_custom_roles(
+async def _review_custom_roles(
     interaction: discord.Interaction,
     view: _BulkColourView,
     color: discord.Color | None,
 ) -> None:
-    """Bulk-create the typed custom names with one shared colour (or default)."""
+    """Review the typed custom names with one shared colour (or default)."""
+    specs = [(name, color or discord.Color.default(), False) for name in view.names]
+    await _review_colours(interaction, view, view.flow, specs)
+
+
+async def _review_colours(
+    interaction: discord.Interaction,
+    current: BaseView,
+    flow: RolePackView,
+    specs: list[_RoleSpec],
+) -> None:
+    if current.is_finished():
+        await safe_defer(interaction)
+        return
+    current.stop()
     if not _can_manage(interaction):
-        await interaction.response.send_message(
-            "You need the **Manage Roles** permission to do that.",
-            ephemeral=True,
+        await interaction.response.edit_message(
+            content="You need **Manage Roles**. Nothing changed.", embed=None, view=None
         )
         return
-    specs = [(name, color or discord.Color.default(), False) for name in view.names]
-    await _create_roles(
-        interaction,
-        view.flow,
-        specs,
-        reason="Bulk role creation (custom)",
+    lines = [
+        f"{colour if colour.value else 'Default'} · {name}" for name, colour, _ in specs
+    ]
+    await interaction.response.edit_message(
+        content=(
+            "Create these roles? Matching names reuse existing roles "
+            "without changing their colours."
+        ),
+        embed=discord.Embed(description="\n".join(lines)),
+        view=_PackReview(
+            interaction.user, flow, [name for name, _, _ in specs], custom_specs=specs
+        ),
     )
 
 
@@ -418,6 +454,9 @@ class _PerRoleColourSelect(discord.ui.Select):
         )
 
     async def callback(self, interaction: discord.Interaction) -> None:
+        if self not in self._walker.children:
+            await safe_defer(interaction)
+            return
         await self._walker._on_pick(interaction, self.values[0])
 
 
@@ -425,8 +464,8 @@ class _PerRoleColourView(BaseView):
     """Walk each custom name, picking its own colour — mirrors ``_BindEmotesView``.
 
     The reaction-role flow walks each emote with its own role picker; this walks
-    each role name with its own colour picker, then bulk-creates them all with
-    their chosen colours through the shared :func:`_create_roles` seam.
+    each role name with its own colour picker, then reviews them together
+    before creating roles through the shared :func:`_create_roles` seam.
     """
 
     def __init__(self, flow: RolePackView, names: list[str]) -> None:
@@ -434,7 +473,7 @@ class _PerRoleColourView(BaseView):
         self.flow = flow
         self.names = names
         self.index = 0
-        self.specs: list[tuple[str, discord.Color, bool]] = []
+        self.specs: list[_RoleSpec] = []
         self._attach()
 
     @property
@@ -452,7 +491,7 @@ class _PerRoleColourView(BaseView):
         self.add_item(_PerRoleColourSelect(self))
 
     async def _on_pick(self, interaction: discord.Interaction, hex_value: str) -> None:
-        if self.index >= len(self.names):  # pragma: no cover - guards a stale click
+        if self.is_finished() or self.index >= len(self.names):
             await safe_defer(interaction)
             return
         color = discord.Color.default()
@@ -467,16 +506,7 @@ class _PerRoleColourView(BaseView):
             self._attach()
             await interaction.response.edit_message(content=self.prompt(), view=self)
             return
-        # All colours chosen — clear the picker, then create through the shared seam
-        # (safe_defer is a no-op once the response is done, so followup still works).
-        await interaction.response.edit_message(content="🎨 Creating roles…", view=None)
-        self.stop()
-        await _create_roles(
-            interaction,
-            self.flow,
-            self.specs,
-            reason="Bulk role creation (custom, per-role colour)",
-        )
+        await _review_colours(interaction, self, self.flow, self.specs)
 
 
 # ---------------------------------------------------------------------------
@@ -487,7 +517,7 @@ class _PerRoleColourView(BaseView):
 async def _create_roles(
     interaction: discord.Interaction,
     flow: RolePackView,
-    specs: list[tuple[str, discord.Color, bool]],
+    specs: list[_RoleSpec],
     *,
     reason: str,
     review: bool = False,
@@ -501,6 +531,19 @@ async def _create_roles(
     """
     from services import reaction_role_service
 
+    if not _can_manage(interaction):
+        if review:
+            await interaction.response.edit_message(
+                content="You need **Manage Roles**. Nothing changed.",
+                embed=None,
+                view=None,
+            )
+            return
+        await interaction.response.send_message(
+            "You need the **Manage Roles** permission to do that.",
+            ephemeral=True,
+        )
+        return
     if not specs:
         await interaction.response.send_message(
             "Nothing to create.",
@@ -508,7 +551,9 @@ async def _create_roles(
         )
         return
     if review:
-        await interaction.response.edit_message(content="Creating roles…", view=None)
+        await interaction.response.edit_message(
+            content="Creating roles…", embed=None, view=None
+        )
     elif not await safe_defer(interaction, ephemeral=True, thinking=True):
         return
 
@@ -542,7 +587,14 @@ async def _create_roles(
         parts.append("\n".join(notes))
     receipt = "\n".join(parts) or "No roles were created."
     if review:
-        await interaction.edit_original_response(content=receipt, view=None)
+        if len(receipt) > 2000:
+            await interaction.edit_original_response(
+                content=f"Created {len(created)}, reused {len(reused)}.",
+                embed=discord.Embed(description=receipt[:4096]),
+                view=None,
+            )
+        else:
+            await interaction.edit_original_response(content=receipt, view=None)
     else:
         await interaction.followup.send(receipt, ephemeral=True)
     if flow.on_created is not None and role_ids:
