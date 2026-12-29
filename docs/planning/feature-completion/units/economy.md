@@ -22,6 +22,14 @@
 > balance panel** (set/add/reset), and a **hardcoded, non-configurable currency** — plus the daily/work/
 > shop tables being static-in-code. Scope decisions, not defects.
 
+## 29 December · Held [#2879](https://github.com/menno420/superbot/pull/2879) in review for #2875
+
+Source, automated fixtures and independent peer review on the [combined code](https://github.com/menno420/superbot/commit/20d343de8af288a56e94d1106129b69275113e69). See [handoff](../../../../.sessions/2026-12-29-qa29-deep.md) for evidence boundaries. No new live verdict.
+
+Public destinations could receive transaction logs through both legacy and current settings. The corrected delivery checks private staff access on every send, including moderator role arbitration. Startup skips ambiguous public, cleared or missing bindings. An unconfigured guild can still adopt one private economy-log. A failed log does not undo earnings. Binding history records the actor, the current ID alone does not prove who chose it.
+
+- [ ] Inspect the actual audience before spending. Try private Work and a purchase with an ordinary observer. Revoke channel privacy and check for no log, then restore and verify exactly one delivery. Confirm setup guidance and try a deleted namesake channel in disposable QA. Do not copy receipts into issue comments.
+
 ## 29 December 2026 · Branch evidence and pending live checks
 
 The supervised d71d52fc session reported 0 → 1,047 Daily → 1,122 after Cashier (+75 coins, +15 XP). Immediate retries refused. Streak 1, level 4, 17/380 XP. Public Help → Earn and spend coins → Balance exposed the wallet to a second account. Overview was restored.

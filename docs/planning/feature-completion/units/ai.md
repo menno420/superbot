@@ -22,6 +22,14 @@
 > conversations — routed to owner). This is the most env-gated unit assessed; the live model-loop walk
 > is owner-paced.
 
+## 29 December · Held [#2879](https://github.com/menno420/superbot/pull/2879) in review for #2875
+
+Source, automated fixtures and independent peer review on the [combined code](https://github.com/menno420/superbot/commit/20d343de8af288a56e94d1106129b69275113e69). See [handoff](../../../../.sessions/2026-12-29-qa29-deep.md) for evidence boundaries. No new live verdict.
+
+Synthetic prior messages reached the gateway request even without Read Message History. Text, replies and recalled images now require current asker and bot access. Tests withdraw permission during gathering and prompt assembly. Retries recheck before handoff. No provider request, model change or live conversation was used. Missing cache data can withhold context. Requests already sent cannot be recalled.
+
+- [ ] With approved fixtures compare participants with and without history access in the same channel and a private thread. Check a current upload separately from a recalled image, edit and delete. Verify author attribution, per-channel style and tool outcomes. Use no real private content.
+
 ## Rubric (server function)
 
 ### A. Functional completeness

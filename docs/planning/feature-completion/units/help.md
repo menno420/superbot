@@ -21,6 +21,14 @@
 > test suite (~2,200 lines, zero registry-drift pinned). The honest gaps are convenience deepening
 > (full-text search across subsystems; subcommand-level help) and the live walkthrough.
 
+## 29 December · Held [#2879](https://github.com/menno420/superbot/pull/2879) in review for #2875
+
+Source, automated fixtures and independent peer review on the [combined code](https://github.com/menno420/superbot/commit/20d343de8af288a56e94d1106129b69275113e69). See [handoff](../../../../.sessions/2026-12-29-qa29-deep.md) for evidence boundaries. No new live verdict.
+
+English and Dutch requests for inventory, coins, jobs, games and personal roles returned no result in the real search index. Finder now recognizes bounded personal intents without bypassing its permission filter. Regression checks retain the staff setup meaning of bare “zelf rollen kiezen” and distinguish “Welke rollen mag ik zelf kiezen?”. Mixed requests may still need splitting.
+
+- [ ] Compare the ordinary and delegated clients through Help and compact Finder. Try the two role phrases, “Hoeveel munten heb ik?” and “Mijn gegevens verwijderen”. Confirm the latter opens preferences without deleting data. Check Back, denial and the second viewer.
+
 ## Rubric (server function)
 
 ### A. Functional completeness
