@@ -46,3 +46,7 @@ A retained listener from another screen reproduced a false replacement.
 Check the current private message and its component IDs, preserving the
 recorded replacement check, permission check and draft snapshot. Local
 overlay 355 passed, one database case skipped. Repeat live after release.
+
+The same rejection occurred in a public prefix editor on Change → Words
+before saving. Discard left the post unchanged. Apply the same visible
+control check to both routes. Partial control matches remain rejected.

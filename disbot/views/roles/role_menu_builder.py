@@ -25,7 +25,6 @@ import discord
 
 from core.runtime import resources
 from core.runtime.interaction_helpers import (
-    is_private,
     safe_defer,
     safe_edit,
     safe_followup,
@@ -141,9 +140,9 @@ class _OneMessageView(BaseView):
             self._active = None
 
     def _lost_panel(self, interaction: discord.Interaction) -> bool:
-        """A previous private screen can still have registered listeners.
+        """A previous screen can still have registered listeners.
 
-        Trust Discord's current controls only on the same private message.
+        Trust Discord's current controls only on the same message.
         A recorded replacement always wins, even with an old payload.
         """
         message = self.message
@@ -151,7 +150,7 @@ class _OneMessageView(BaseView):
             return False
         source = getattr(interaction, "message", None)
         if (
-            not is_private(source)
+            source is None
             or source.id != message.id
             or was_replaced(message.id, self, self._made_at)
         ):

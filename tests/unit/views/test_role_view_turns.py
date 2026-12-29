@@ -171,7 +171,7 @@ async def test_cancelled_turn_releases_editor_and_blocks_modal_during_redraw(mon
 
 
 @pytest.mark.asyncio
-async def test_private_editor_ignores_leftover_listeners_only_for_visible_controls(monkeypatch):
+async def test_editor_ignores_leftover_listeners_only_for_visible_controls(monkeypatch):
     view = _editor(monkeypatch)
     guide = _button(view, "Guide")
     other = discord.ui.View()
@@ -192,8 +192,10 @@ async def test_private_editor_ignores_leftover_listeners_only_for_visible_contro
     press.type = discord.InteractionType.modal_submit
     assert await form.interaction_check(press)
     press.message.flags.ephemeral = False
+    assert await form.interaction_check(press)
+    press.message.components = [SimpleNamespace(children=[guide])]
     assert not await form.interaction_check(press)
-    press.message.flags.ephemeral = True
+    press.message.components = [SimpleNamespace(children=list(view.children))]
     press.message.id = 766
     assert not await form.interaction_check(press)
     press.message.id = 765
