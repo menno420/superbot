@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from core.runtime.ai import image_fights, image_people
+from core.runtime.ai import funding, image_fights, image_people
 from core.runtime.ai.providers import openai_provider
 from tests.evals import lab, paired
 from tests.evals.paired_cases import SUITES
@@ -41,7 +41,7 @@ def test_classifier_requires_measured_reference(monkeypatch, profile, cap, capsy
 
 @pytest.mark.parametrize("module", [image_people, image_fights])
 async def test_measured_control_wire(monkeypatch, tmp_path, module):
-    for target in (lab, paired, openai_provider):
+    for target in (lab, paired, openai_provider, funding):
         monkeypatch.setattr(target, "retired", lambda *_: False)
     req = module.question("an adult knight", 0)
     arm = lab.matrix("mini,luna", req.max_output_tokens, 8)[0]
