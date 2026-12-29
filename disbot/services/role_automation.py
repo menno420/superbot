@@ -282,6 +282,7 @@ def compute_assignments(
     *,
     exempt_role_ids: frozenset[int] = frozenset(),
     keep_previous_tier: bool = False,
+    timed: frozenset[tuple[int, int]] = frozenset(),
     now: datetime | None = None,
 ) -> tuple[Assignment, ...]:
     """Walk ``guild.members`` and produce planned operations.
@@ -334,7 +335,10 @@ def compute_assignments(
         )
         target_role = roles[target_id] if target_id is not None else None
         member_roles = list(getattr(member, "roles", ()) or ())
-        held = {r.id for r in member_roles}
+        # An independently timed tier is neither permanent progress nor
+        # ours to remove. A qualifying target needs an idempotent grant
+        # even if it is still visible while the expiry sweep is pending.
+        held = {r.id for r in member_roles if (member.id, r.id) not in timed}
         if target_id is not None and any(
             rank[rid] > rank[target_id] for rid in held if rid in rank
         ):
@@ -344,6 +348,7 @@ def compute_assignments(
             r
             for r in member_roles
             if not keep_previous_tier
+            and r.id in held
             and r.id in rank
             and r.id != target_id
             and r.id not in xp_protected
@@ -403,6 +408,7 @@ def explain_assignment_for(
     *,
     exempt_role_ids: frozenset[int] = frozenset(),
     keep_previous_tier: bool = False,
+    timed: frozenset[tuple[int, int]] = frozenset(),
     now: datetime | None = None,
 ) -> Assignment | None:
     """Return the planned operation for one member, or ``None`` if
@@ -414,6 +420,7 @@ def explain_assignment_for(
         thresholds,
         exempt_role_ids=exempt_role_ids,
         keep_previous_tier=keep_previous_tier,
+        timed=timed,
         now=now,
     )
     return plans[0] if plans else None
@@ -740,23 +747,36 @@ async def _apply_single(
                 target,
                 reason="role_automation:promote",
             )
-            await emit_audit_action(
-                mutation_id=f"role_automation:{user_id}:{occurred_at.timestamp()}",
-                subsystem="role_automation",
-                mutation_type="assign_role",
-                target=f"member:{member.id}",
-                scope="guild",
-                guild_id=guild_id,
-                prev_value=None,
-                new_value=plan.add_role_name,
-                actor_id=actor_id,
-                actor_type=actor_type,
-                occurred_at=occurred_at,
-            )
+            # A timer can also appear after planning. Retire only after
+            # Discord accepted the permanent grant, before tier cleanup.
+            from services import role_grants_service
+
+            try:
+                await role_grants_service.retire_timer(guild_id, user_id, target.id)
+            finally:
+                await emit_audit_action(
+                    mutation_id=f"role_automation:{user_id}:{occurred_at.timestamp()}",
+                    subsystem="role_automation",
+                    mutation_type="assign_role",
+                    target=f"member:{member.id}",
+                    scope="guild",
+                    guild_id=guild_id,
+                    prev_value=None,
+                    new_value=plan.add_role_name,
+                    actor_id=actor_id,
+                    actor_type=actor_type,
+                    occurred_at=occurred_at,
+                )
 
     if plan.remove_role_ids:
+        # A separate grant may have landed while this plan waited.
+        from utils.db import role_grants
+
+        timed = await role_grants.timed_roles(guild_id, user_id)
         roles_to_remove = [
-            r for r in getattr(guild, "roles", ()) or () if r.id in plan.remove_role_ids
+            r
+            for r in getattr(guild, "roles", ()) or ()
+            if r.id in plan.remove_role_ids and (user_id, r.id) not in timed
         ]
         if roles_to_remove:
             await member.remove_roles(
@@ -770,7 +790,7 @@ async def _apply_single(
                 target=f"member:{member.id}",
                 scope="guild",
                 guild_id=guild_id,
-                prev_value=",".join(plan.remove_role_names),
+                prev_value=",".join(r.name for r in roles_to_remove),
                 new_value=None,
                 actor_id=actor_id,
                 actor_type=actor_type,

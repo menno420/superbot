@@ -92,7 +92,13 @@ const recoverRoles = (roles, assigned = {}) => {
   }
 };
 
-if (typeof module !== "undefined") module.exports = { preview, same, hasChanges, destination, placeFor, recoverRoles, roleLabels, groupChoice };
+// Retain the list the editor opened, even if a failed POST returns fresh state.
+const createFields = (menus, channel) => ({
+  channel_id: channel,
+  seen_menus: JSON.stringify(menus.filter(m => m.channel_id === channel).map(m => m.id)),
+});
+
+if (typeof module !== "undefined") module.exports = { createFields, preview, same, hasChanges, destination, placeFor, recoverRoles, roleLabels, groupChoice };
 
 if (typeof document !== "undefined") (() => {
   const root = document.getElementById("role-menus");
@@ -107,6 +113,7 @@ if (typeof document !== "undefined") (() => {
   let originalRevision = "";
   let menu = ""; // the menu that is being changed; empty for a new one
   let channel = "";
+  let openedMenus = data.menus;
   let allowed = []; // staff roles somebody said yes to
   let asking = []; // staff roles that wait for that yes
   let group = "";
@@ -294,6 +301,7 @@ if (typeof document !== "undefined") (() => {
     draft.roles = draft.roles.map((r) => ({ ...r }));
     ready = key;
     menu = id;
+    openedMenus = data.menus;
     original = id ? structuredClone(from) : null;
     originalRevision = id ? data.menus.find(m => m.id === id)?.revision || "" : "";
     asking = [];
@@ -446,7 +454,7 @@ if (typeof document !== "undefined") (() => {
   };
   async function post() {
     const answer = await save(
-      { draft: JSON.stringify(draft), allow: JSON.stringify(allowed), ...(menu ? { menu, original: JSON.stringify(original), revision: originalRevision } : { channel_id: channel }) },
+      { draft: JSON.stringify(draft), allow: JSON.stringify(allowed), ...(menu ? { menu, original: JSON.stringify(original), revision: originalRevision } : createFields(openedMenus, channel)) },
       () => {
         const id = menu || `demo-${Date.now()}`;
         const old = data.menus.find((m) => m.id === menu);

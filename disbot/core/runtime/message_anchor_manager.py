@@ -17,6 +17,7 @@ Public surface:
 
 from __future__ import annotations
 
+import asyncio
 import logging
 
 import discord
@@ -35,6 +36,9 @@ logger = logging.getLogger("bot.runtime.anchors")
 # on second-and-subsequent calls; reset() is available for tests and
 # for the (rare) case where an admin really wants a fresh restore.
 _RESTORED_ONCE: bool = False
+_RESTORING = False
+# Only retry the original posts. A newly invoked panel already has a view.
+_PENDING: set[tuple[str, int]] | None = None
 
 # Last restoration summary, exposed for admin diagnostics.
 # Cleared by reset_restoration_state.
@@ -52,8 +56,9 @@ def reset_restoration_state() -> None:
     Intended for tests and for an explicit admin command that wants to
     force a fresh restoration pass.  Normal runtime never needs this.
     """
-    global _RESTORED_ONCE
+    global _RESTORED_ONCE, _PENDING
     _RESTORED_ONCE = False
+    _PENDING = None
     _LAST_RESTORE_STATS.update(
         anchors_seen=0,
         restored=0,
@@ -112,27 +117,52 @@ async def restore_anchors(bot: commands.Bot) -> None:
 
     Fetches every non-stale anchor from DB and calls bot.add_view() with a
     fresh view instance so button interactions survive a bot restart.
-    Messages that no longer exist are marked stale.
+    Retry unresolved posts on reconnect. No message content is fetched.
 
-    Idempotent: subsequent calls (e.g. when on_ready re-fires after a
+    After completion, subsequent calls (e.g. when on_ready re-fires after a
     Discord gateway reconnect) are no-ops.  Use ``reset_restoration_state()``
     to force a re-run if needed.
     """
-    global _RESTORED_ONCE
-    if _RESTORED_ONCE:
-        logger.debug(
-            "restore_anchors() called again — skipping (already restored).",
-        )
+    global _RESTORING, _RESTORED_ONCE, _PENDING
+    if _RESTORED_ONCE or _RESTORING:
         return
-    _RESTORED_ONCE = True
+    _RESTORING = True
+    try:
+        for attempt in range(2):
+            try:
+                anchors = await db.get_all_active_panel_anchors()
+                break
+            except Exception as exc:
+                logger.warning("Panel anchor lookup failed (%s)", type(exc).__name__)
+                if attempt:
+                    logger.error("Panel recovery deferred until reconnect.")
+                    return
+                await asyncio.sleep(1)
+        active = {(str(a["anchor_id"]), a["message_id"]) for a in anchors}
+        if _PENDING is None:
+            _PENDING = active
+        else:
+            _PENDING.intersection_update(active)
+        await _restore_pending(bot, anchors, _PENDING)
+        if not _PENDING:
+            _RESTORED_ONCE = True
+            _PENDING = None
+    finally:
+        _RESTORING = False
+
+
+async def _restore_pending(
+    bot: commands.Bot, anchors: list[dict], pending: set[tuple[str, int]]
+) -> None:
+    """Continue after per-post failures and retry them on the next ready event."""
     from core.runtime.persistent_views import get_view_class
 
-    anchors = await db.get_all_active_panel_anchors()
-    restored = 0
-    stale = 0
-    view_missing = 0
-
+    seen = len(pending)
+    restored = stale = view_missing = 0
     for anchor in anchors:
+        key = (str(anchor["anchor_id"]), anchor["message_id"])
+        if key not in pending:
+            continue
         subsystem = anchor["subsystem"]
         # Help is invoke-and-see, not a stable hub (see help_cog.help_command).
         # Restoring it would re-attach a stale HelpCategoryView snapshot rather
@@ -140,7 +170,15 @@ async def restore_anchors(bot: commands.Bot) -> None:
         # lifecycle — drop the anchor so the user's next !help creates a clean
         # panel via panel_manager.
         if subsystem == "help":
-            await mark_stale(str(anchor["anchor_id"]))
+            try:
+                await mark_stale(key[0])
+            except Exception as exc:
+                logger.warning("Help anchor cleanup failed (%s)", type(exc).__name__)
+                metrics.anchor_restore_total.labels(
+                    subsystem=subsystem, result="restore_failed"
+                ).inc()
+                continue
+            pending.remove(key)
             stale += 1
             metrics.anchor_restore_total.labels(
                 subsystem=subsystem,
@@ -166,6 +204,7 @@ async def restore_anchors(bot: commands.Bot) -> None:
         try:
             view = view_cls.for_old_message()
             bot.add_view(view, message_id=anchor["message_id"])
+            pending.remove(key)
             restored += 1
             metrics.anchor_restore_total.labels(
                 subsystem=subsystem,
@@ -173,30 +212,27 @@ async def restore_anchors(bot: commands.Bot) -> None:
             ).inc()
         except Exception as exc:
             logger.warning(
-                "Could not restore anchor %s (msg=%d subsystem=%s): %s",
-                anchor["anchor_id"],
-                anchor["message_id"],
+                "Panel recovery failed for subsystem=%s (%s)",
                 subsystem,
-                exc,
+                type(exc).__name__,
             )
-            await mark_stale(str(anchor["anchor_id"]))
-            stale += 1
             metrics.anchor_restore_total.labels(
                 subsystem=subsystem,
                 result="restore_failed",
             ).inc()
 
     _LAST_RESTORE_STATS.update(
-        anchors_seen=len(anchors),
+        anchors_seen=seen,
         restored=restored,
         view_missing=view_missing,
         stale=stale,
     )
     logger.info(
-        "Anchor recovery complete — %d restored, %d view-missing, %d marked stale",
+        "Anchor recovery — %d restored, %d view-missing, %d marked stale, %d pending",
         restored,
         view_missing,
         stale,
+        len(pending),
     )
 
 

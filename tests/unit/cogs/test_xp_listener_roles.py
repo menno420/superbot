@@ -37,6 +37,11 @@ def _message(member_roles: list) -> tuple[MagicMock, MagicMock]:
     return msg, member
 
 
+@pytest.fixture(autouse=True)
+def _timer_store(monkeypatch):
+    monkeypatch.setattr("utils.db.role_grants.timed_roles", AsyncMock(return_value=frozenset()))
+
+
 @pytest.mark.asyncio
 async def test_exempt_xp_member_gets_no_level_roles():
     admin = _role(99, "Admin")

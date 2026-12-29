@@ -83,7 +83,7 @@ class FakeScorebook:
     async def add(self, guild_id, user_id, stat, detail, amount, day, *, conn=None):
         self.added.append((guild_id, user_id, stat, detail, amount, conn))
 
-    async def delete_for_member(self, guild_id, user_id, stats):
+    async def delete_for_member(self, guild_id, user_id, stats, *, conn=None):
         self.reset.append((guild_id, user_id, stats))
 
     async def ranking(self, guild_id, stat, detail, since, until=None):
@@ -95,6 +95,18 @@ class FakeScorebook:
 
     async def hidden_members(self, guild_id, subsystems):
         return set(self.hidden)
+
+
+@pytest.fixture
+def xp_transaction(monkeypatch):
+    """Provide one connection token when XP and score storage are both fakes."""
+    from contextlib import nullcontext
+
+    from utils import db
+
+    conn = object()
+    monkeypatch.setattr(db, "transaction", lambda: nullcontext(conn))
+    return conn
 
 
 @pytest.fixture

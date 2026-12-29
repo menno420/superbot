@@ -353,7 +353,7 @@ TASKS: tuple[Entry, ...] = (
         "Earn and spend coins",
         "panel:economy",
         "economy",
-        "money coins daily work shop buy balance wallet currency pay",
+        "money coins daily work job shop buy balance wallet currency pay",
         "",
         "🪙",
     ),
@@ -361,7 +361,7 @@ TASKS: tuple[Entry, ...] = (
         "See my items",
         "panel:inventory",
         "inventory",
-        "my inventory items bag things i own",
+        "my inventory items bag stuff things i own",
         "",
         "🎒",
     ),
@@ -754,9 +754,49 @@ def search_terms(text: str) -> list[str]:
     # Keep audience and choice verbs before filler removal ("people", "choose").
     # Only fold a single opt-in topic. A second task must still reach normal ranking.
     raw = set(_raw_tokens(text))
+    # Match the entire request. In particular "zelf kiezen" from a member
+    # should never turn into the staff action for configuring those choices.
+    personal = (
+        raw
+        - _DUTCH_FILLER
+        - {"welke", "wat", "mag", "heb", "hoeveel", "waar", "zien", "bekijken", "het"}
+    )
+
+    def about(subjects: str, modifiers: str = "") -> bool:
+        topic = set(subjects.split())
+        return bool(personal & topic) and personal <= topic.union(modifiers.split())
+
+    if (
+        "hun" not in raw
+        and ("mijn" in raw or {"welke", "ik"} <= raw)
+        and about("rol rollen", "kiezen selecteren aanpassen veranderen")
+    ):
+        return ["pick", "role"]
+    if about("munten muntjes saldo geld portemonnee"):
+        return ["balance"]
+    if about("spullen inventaris items rugzak"):
+        return ["inventory"]
+    if about("baan werk beroep", "veranderen wisselen kiezen"):
+        return ["job"]
+    if about(
+        "avontuur avonturen",
+        "starten beginnen spelen met vrienden vriend samen verder gaan",
+    ):
+        return ["adventure"]
+    if "spelen" in personal and about(
+        "vriend vrienden", "samen met spelen nodig die uit uitnodigen"
+    ):
+        return ["play", "game"]
+    if personal & {"verberg", "verbergen"} and about(
+        "scorebord ranglijst", "op me mezelf naam verberg verbergen"
+    ):
+        return ["hide", "leaderboard"]
+    if "mijn" in raw and about("gegevens data", "downloaden exporteren verwijderen"):
+        return ["privacy", "preference"]
     if _member_opt_in(raw) or (
         raw & {"rolmenu", "rollenmenu"}
-        and raw <= {"hoe", "ik", "kan", "maak", "maken", "een", "rolmenu", "rollenmenu"}
+        and raw
+        <= _DUTCH_FILLER | {"maak", "maken", "zet", "klaar", "rolmenu", "rollenmenu"}
     ):
         return ["member", "rolemenu"]
     if (

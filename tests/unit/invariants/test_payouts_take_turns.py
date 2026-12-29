@@ -16,6 +16,11 @@ DISBOT = Path(__file__).resolve().parents[3] / "disbot"
 
 # Safe without a turn, and why.
 OWN_GUARD = {
+    # Both use the same XP row first, including absent members. See the
+    # competing-writer and rollback probes in test_earning_recovery.py.
+    # Work may already hold this row, so never wait for a member turn here.
+    "xp_service.award": "atomic XP upsert locks the row through level and score writes",
+    "xp_service.reset": "zero upsert locks the XP row before deleting both tallies",
     "character_service.choose": "refuses when the character is not the one that was seen",
     "game_state_service.save": "one statement",
     "game_wager_workflow.enter_tournament": "one conditional debit; the caller holds the seat",
@@ -106,3 +111,21 @@ def test_an_action_without_a_member_is_refused():
         @one_at_a_time
         async def nobody(guild_id):
             return guild_id
+
+
+def test_a_retained_error_cannot_bind_the_next_run_to_a_closed_loop():
+    @one_at_a_time
+    async def act(guild_id, user_id, fail):
+        await asyncio.sleep(0)
+        if fail:
+            raise ValueError("retain the wrapper traceback")
+        return user_id
+
+    async def contend(fail):
+        return await asyncio.gather(
+            act(11, 42, fail), act(11, 42, False), return_exceptions=True
+        )
+
+    previous = asyncio.run(contend(True))
+    assert isinstance(previous[0], ValueError) and previous[1] == 42
+    assert asyncio.run(contend(False)) == [42, 42]

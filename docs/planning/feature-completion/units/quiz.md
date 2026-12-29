@@ -9,6 +9,14 @@
 > `disbot/services/quiz_service.py` · `disbot/services/quiz_plan_service.py` · `disbot/utils/db/quiz.py` (migrations 114, 115, 118, 119) ·
 > folio `docs/subsystems/quiz.md`
 
+## 29 December · Held [#2879](https://github.com/menno420/superbot/pull/2879) in review for #2875
+
+Source, automated fixtures and independent peer review on the [combined code](https://github.com/menno420/superbot/commit/20d343de8af288a56e94d1106129b69275113e69). See [handoff](../../../../.sessions/2026-12-29-qa29-deep.md) for evidence boundaries. No new live verdict.
+
+A simulated locked or archived thread could pass posting checks. Trivia and Group Quiz now use the same effective access check as adventure lobbies before reservation. Tests include missing membership, unavailable guild, voice and stage chats.
+
+- [ ] Start both quiz types in an open post. Revoke access, verify a refusal without a stuck reservation and retry after restoring permissions. Verify a participant cannot open staff controls.
+
 ## Rubric (game)
 
 - [x] **Core promise delivered** — four topics; alone, as a duel, or with the whole channel.

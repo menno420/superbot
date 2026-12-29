@@ -33,6 +33,7 @@ def plan_level_role_assignments(
     exempt_xp_ids: frozenset[int],
     xp_roles: list[dict],
     reason: str,
+    timed: frozenset[tuple[int, int]] = frozenset(),
 ) -> list[Assignment]:
     """Return the role assignments that bring *member* to *new_level*.
 
@@ -71,7 +72,9 @@ def plan_level_role_assignments(
     if not qualifying:
         return []
 
-    member_roles = member.roles
+    # A timed assignment is not a permanent reward and remains under
+    # the sweep's control until an earned grant succeeds.
+    member_roles = [r for r in member.roles if (member.id, r.id) not in timed]
     member_display = getattr(member, "display_name", str(getattr(member, "id", "?")))
     assignments: list[Assignment] = []
 

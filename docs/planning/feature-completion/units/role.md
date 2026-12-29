@@ -3,6 +3,14 @@
 > **Status:** `living-ledger` — per-unit completion certificate; updated as the unit is assessed /
 > certified. Source + merged PRs win. System: [`../README.md`](../README.md).
 
+## 29 December · Held [#2879](https://github.com/menno420/superbot/pull/2879) in review for #2875
+
+Source, automated fixtures and independent peer review on the [combined code](https://github.com/menno420/superbot/commit/20d343de8af288a56e94d1106129b69275113e69). See [handoff](../../../../.sessions/2026-12-29-qa29-deep.md) for evidence boundaries. No new live verdict.
+
+The XP and time planners skipped already held targets with a live timer. The time planner could also remove a timed tier early. The fix treats pending timers as temporary during planning, retires only a successfully granted target and rechecks timers under the member turn before tier cleanup. Opted-in imports now use final stored levels. New dashboard posts reserve the channel and compare the IDs present when drafting. A second simulated tab used to post twice. Standalone menu limits and explicit menu or reaction removals still act on real roles. They do not accumulate ownership claims.
+
+- [ ] Use separate disposable roles for earned vs timed grants in both orders. Race expiry with selection, rejoin and a revoked hierarchy. Check both preserved posts and counters. Verify an uncertain new post in two tabs, reload before intentionally starting another. Check an archived thread and private membership. A Discord write and a timer change still cannot commit atomically.
+
 ## 29 December 2026 · Branch evidence and pending live checks
 
 On d71d52fc, two clients confirmed stale Delete refusals across rename and repost. The dropdown changed actual assignments correctly, but the other post still showed 0/2 while its roster showed 1/1. This is a live failure, not a pass on the candidate.

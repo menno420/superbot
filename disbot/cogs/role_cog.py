@@ -14,6 +14,7 @@ from services import reaction_role_service, role_automation
 from services.lifecycle import SUCCESS
 from services.role_lifecycle_service import RoleLifecycleRequest, RoleLifecycleService
 from utils import db
+from utils.db import role_grants
 from utils.guild_config_accessors import invalidate_xp_threshold_roles
 from utils.helpers import normalize_name
 from utils.ui_constants import ROLE_COLOR
@@ -71,9 +72,12 @@ class RoleCog(commands.Cog):
 
     @tasks.loop(hours=24)
     async def role_check(self) -> None:
-        for guild in self.bot.guilds:
-            with usage.scheduled("roles.daily", guild.id):
-                await self._assign_roles(guild)
+        for guild in list(self.bot.guilds):
+            try:
+                with usage.scheduled("roles.daily", guild.id):
+                    await self._assign_roles(guild)
+            except Exception:
+                logger.exception("Daily role check failed in guild=%s", guild.id)
 
     @role_check.before_loop
     async def before_role_check(self) -> None:
@@ -117,6 +121,7 @@ class RoleCog(commands.Cog):
         assignments = role_automation.compute_assignments(
             guild,
             threshold_objs,
+            timed=await role_grants.timed_roles(guild.id),
             exempt_role_ids=exempt.time,
             keep_previous_tier=keep_previous,
         )
@@ -595,6 +600,7 @@ class RoleCog(commands.Cog):
             member.guild,
             member,
             threshold_objs,
+            timed=await role_grants.timed_roles(member.guild.id, member.id),
             exempt_role_ids=exempt.time,
             keep_previous_tier=keep_previous,
         )

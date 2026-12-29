@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import logging
 import time
+from contextlib import nullcontext
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
@@ -128,13 +129,22 @@ async def award(
         msg = f"award amount must be positive, got {amount}"
         raise ValueError(msg)
     ts = now if now is not None else int(time.time())
-    new_xp, new_level, leveled_up = await db.add_xp(
-        user_id, guild_id, amount, ts, conn=conn
-    )
-    if not source.startswith("admin:"):  # staff gifts are not an achievement
-        await score_service.add(guild_id, user_id, score_service.XP, amount, conn=conn)
-    if source == "chat":
-        await score_service.add(guild_id, user_id, score_service.MESSAGES, conn=conn)
+    # Keep the member row locked until both scorebook entries are durable.
+    # A caller such as Work owns its transaction and publishes after commit.
+    async with db.transaction() if conn is None else nullcontext(conn) as tx:
+        new_xp, new_level, leveled_up = await db.add_xp(
+            user_id, guild_id, amount, ts, conn=tx
+        )
+        # A chat award can straddle a UTC week boundary between writes.
+        day = score_service.score_day()
+        if not source.startswith("admin:"):  # staff gifts are not an achievement
+            await score_service.add(
+                guild_id, user_id, score_service.XP, amount, day=day, conn=tx
+            )
+        if source == "chat":
+            await score_service.add(
+                guild_id, user_id, score_service.MESSAGES, day=day, conn=tx
+            )
 
     result = XpAward(new_xp, new_level, leveled_up, amount, source)
     if conn is None:
@@ -248,13 +258,15 @@ async def reset(
     shared audit stream that feeds server logging (it previously did
     not).
     """
-    await db.clear_xp(user_id, guild_id)
-    await score_service.reset_member(
-        guild_id,
-        user_id,
-        score_service.XP,
-        score_service.MESSAGES,
-    )
+    async with db.transaction() as conn:
+        await db.clear_xp(user_id, guild_id, conn=conn)
+        await score_service.reset_member(
+            guild_id,
+            user_id,
+            score_service.XP,
+            score_service.MESSAGES,
+            conn=conn,
+        )
     await bus.emit(
         EVT_XP_RESET,
         guild_id=guild_id,

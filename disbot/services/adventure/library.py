@@ -8,12 +8,15 @@ was read stays in memory. Their key is ``ai`` with the number of the row.
 from __future__ import annotations
 
 import logging
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from services.adventure.config import AI_STORIES_PER_SERVER, AI_STORY_TRIES_A_DAY
 from services.adventure.story import Story, StoryError, parse, stories
 from utils.db import adventure_stories as db
 from utils.db import pool
+
+if TYPE_CHECKING:
+    import asyncpg
 
 logger = logging.getLogger("bot.services.adventure.library")
 
@@ -34,11 +37,11 @@ def known(key: str) -> Story | None:
     return stories().get(key) or _read.get(key)
 
 
-async def load(key: str) -> Story | None:
+async def load(key: str, *, conn: asyncpg.Connection | None = None) -> Story | None:
     """A story by its key, from the database when it has to be."""
     found = known(key)
     if found is None and is_invented(key):
-        row = await db.get(int(key[len(_PREFIX) :]))
+        row = await db.get(int(key[len(_PREFIX) :]), conn=conn)
         found = _story(row) if row else None
     return found
 

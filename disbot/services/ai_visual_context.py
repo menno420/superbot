@@ -10,7 +10,7 @@ from typing import Any
 
 from core.runtime import guild_resources
 from services import ai_conversation_service as memory
-from services import ai_pictures
+from services import ai_memory_service, ai_pictures
 from utils import picture_requests
 
 _LIFETIME = 300
@@ -85,13 +85,12 @@ def _can_read(message: Any, member: Any) -> bool:
 async def _fresh(message: Any, source_id: int, owner: int) -> Any | None:
     """Never use historical URLs or cached message contents to recover pixels."""
     try:
-        if not all(
-            _can_read(message, who) for who in (message.author, message.guild.me)
-        ):
+        if not ai_memory_service.can_read_history(message):
             return None
         source = await asyncio.wait_for(message.channel.fetch_message(source_id), 3)
         if (
-            source.id == source_id
+            ai_memory_service.can_read_history(message)
+            and source.id == source_id
             and source.channel.id == message.channel.id
             and source.guild.id == message.guild.id
             and source.author.id == owner

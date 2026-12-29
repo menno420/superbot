@@ -161,13 +161,26 @@ async def test_adopt_log_channel_existing_routes_through_binding():
     guild = MagicMock(spec=discord.Guild)
     guild.id = 42
 
-    existing = MagicMock()
+    existing = MagicMock(spec=discord.TextChannel)
     existing.id = 12345
+    existing.name = "economy-log"
+    existing.guild = guild
+    guild.text_channels = [existing]
+    guild.get_channel.return_value = existing
+    guild.me.guild_permissions.administrator = True
+    existing.permissions_for.return_value.view_channel = False
+    existing.overwrites_for.return_value.view_channel = False
+    existing.overwrites = {}
 
     pipeline = MagicMock()
     pipeline.set_binding = AsyncMock(return_value=MagicMock())
 
     with patch(
+        "core.runtime.bindings.get_binding",
+        new=AsyncMock(return_value=SimpleNamespace(target_id=None, last_updated_at=None)),
+    ), patch(
+        "services.server_logging.log_staff_roles", new=AsyncMock(return_value=[]),
+    ), patch(
         "core.runtime.config_arbitration.get_economy_log_channel",
         new=AsyncMock(return_value=SimpleNamespace(value=None)),
     ), patch.object(

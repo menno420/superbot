@@ -295,3 +295,29 @@ def test_staff_role_actions_are_not_self_service(query, title):
     entry = tf.find(query)[0]
     assert entry.title == title
     assert entry.panel_permission == "manage_roles"
+
+
+@pytest.mark.parametrize(
+    ("query", "destination"),
+    [
+        ("Welke rollen kan ik zelf kiezen?", "member:roles"),
+        ("Welke rollen mag ik zelf kiezen?", "member:roles"),
+        ("Hoe zet ik een rollenmenu klaar?", "panel:role"),
+        ("Hoeveel munten heb ik?", "panel:economy"),
+        ("Waar kan ik mijn baan veranderen?", "panel:economy"),
+        ("Change my job", "panel:economy"),
+        ("Ik wil mijn spullen zien", "panel:inventory"),
+        ("Show my stuff", "panel:inventory"),
+        ("Ik wil een avontuur met vrienden beginnen", "panel:adventure"),
+        ("Ik wil met een vriend spelen. Hoe nodig ik die uit?", "panel:games"),
+        ("Hoe verberg ik mezelf op het scorebord?", "member:preferences"),
+        ("Mijn gegevens verwijderen", "member:preferences"),
+    ],
+)
+def test_everyday_member_tasks(query, destination):
+    assert _first(query) == destination
+
+
+def test_personal_words_do_not_hide_a_second_request_or_grant_staff_access():
+    assert "saldo" in tf.search_terms("mijn saldo en mijn spullen zien")
+    assert tf.find("Hoe zet ik een rollenmenu klaar?", allowed=lambda e: not e.panel_permission) == []

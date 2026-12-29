@@ -23,6 +23,7 @@ from services.adventure.config import (
 from services.adventure.levels import LEVELS, NORMAL, Level
 from services.adventure.story import Story, stories
 from services.adventure_service import AdventureError, Game
+from services.setup_capabilities import embed_post_problem
 from utils.discord_retry import DISCORD_ERRORS
 from views.adventure.render import (
     ADVENTURE_COLOR,
@@ -57,16 +58,9 @@ async def post_lobby(
     refusal = await command_reach.public_refusal("adventure", channel, host)
     if refusal:
         raise AdventureError(refusal)
-    mine = channel.permissions_for(guild.me)
-    can_send = (
-        mine.send_messages_in_threads
-        if isinstance(channel, discord.Thread)
-        else mine.send_messages
-    )
-    if not (mine.view_channel and can_send and mine.embed_links):
-        raise AdventureError(
-            "I need View Channel, Send Messages and Embed Links in this channel.",
-        )
+    problem = embed_post_problem(guild, channel)
+    if problem:
+        raise AdventureError(problem)
     game = await service.open_lobby(
         guild_id=guild.id,
         channel_id=channel.id,

@@ -651,8 +651,8 @@ async def test_log_channel_created_staff_only(
     channel_service.create_channels.side_effect = [_created(111), _created(222)]
 
     with patch(
-        "utils.db.get_setting",
-        new=AsyncMock(return_value="321"),
+        "core.runtime.config_arbitration.get_moderator_tier_role",
+        new=AsyncMock(return_value=SimpleNamespace(value=321)),
     ):
         await step.apply(_interaction())
 

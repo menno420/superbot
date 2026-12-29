@@ -22,6 +22,14 @@
 > remaining gaps are **best-in-class breadth** (no no-XP channels, no per-channel/role XP multipliers, no
 > voice XP, hardcoded curve) — feature scope, not defects.
 
+## 29 December · Held [#2879](https://github.com/menno420/superbot/pull/2879) in review for #2875
+
+Source, automated fixtures and independent peer review on the [combined code](https://github.com/menno420/superbot/commit/20d343de8af288a56e94d1106129b69275113e69). See [handoff](../../../../.sessions/2026-12-29-qa29-deep.md) for evidence boundaries. No new live verdict.
+
+A failed message tally could leave XP and a level committed and announced. Standalone awards and resets now share the XP transaction with lifetime and daily tallies. The first reset locks an absent member via a zero row. Chat entries share one UTC day even at a week boundary. Injected exceptions, cancellation and competing writes are in the disposable database suite. Other game scores and post-commit notification retries are separate.
+
+- [ ] Compare one threshold chat award, XP, leaderboard movement, role, cooldown and announcement. Verify a later Work action, reset only disposable progress. Decide what should happen to earned roles after administrative XP corrections.
+
 ## 29 December 2026 · Branch evidence and pending live checks
 
 [Candidate #2875](https://github.com/menno420/superbot/pull/2875) tests a rank subject hiding while a public card renders and while another edit is pending. Recheck with a consenting second account and restore the original visibility. Check the image disappears and the second account cannot reopen hidden details. Verify the actual XP delta on an eligible Work claim. No progress reset.
