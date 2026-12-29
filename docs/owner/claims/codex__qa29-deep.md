@@ -1,0 +1,1 @@
+- `codex/qa29-deep` · **Cloud team** — #2879 full-suite follow-up · `disbot/utils/member_turns.py` `tests/unit/invariants/test_payouts_take_turns.py` · 2026-12-29 · recheck
