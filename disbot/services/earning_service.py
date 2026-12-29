@@ -94,9 +94,7 @@ async def work(user_id: int, guild_id: int, job: str) -> WorkDone:
     async with db.transaction() as conn:
         row = await db.ensure_and_get_economy(user_id, guild_id, conn=conn)
         now = int(time.time())
-        too_early, seconds = check_cooldown(
-            row["last_worked"], _WORK_COOLDOWN, now=now
-        )
+        too_early, seconds = check_cooldown(row["last_worked"], _WORK_COOLDOWN, now=now)
         if too_early:
             return WorkDone(wait=seconds)
 

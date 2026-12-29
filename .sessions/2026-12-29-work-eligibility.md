@@ -49,7 +49,7 @@ and check that the second attempt adds nothing. Leave the feature assessed.
 | Metric | Value |
 |---|---|
 | PRs merged this session | 0 |
-| CI-red rounds | 1 (in-progress gate) |
+| CI-red rounds | 2 (in-progress gate and formatter) |
 | Repo-rule trips | 0 |
 | New ideas contributed | 0 |
 | Ideas groomed | 0 |
