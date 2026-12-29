@@ -468,21 +468,43 @@ async def payout_tournament(
 # ---------------------------------------------------------------------------
 
 
+async def recover_checkpoint(row: dict, subsystem: str, *, reason: str) -> int | None:
+    """Consume one checkpoint and refund its stake once, including across GC.
+
+    None means another action changed or consumed the row. Zero means a
+    free entry or a display snapshot (these show bets held in separate rows).
+    The top-level stake survives changes to the game payload version.
+    """
+    bet = (
+        0
+        if subsystem in {"blackjack_solo", "blackjack_pvp", "rps_pvp_pending"}
+        else _row_stake(row)
+    )
+    async with db.transaction() as conn:
+        if not await game_state_service.consume_for_recovery(row, subsystem, conn=conn):
+            return None
+        if not bet:
+            return 0
+        guild_id, user_id = row["guild_id"], row["user_id"]
+        balance = await economy_service.credit_in_txn(
+            conn,
+            guild_id,
+            user_id,
+            bet,
+            reason=reason,
+        )
+    usage.committed(guild_id, "economy.credit")
+    await _emit_balance(guild_id, user_id, bet, balance, reason)
+    return bet
+
+
 async def recover_escrow(
     subsystem: str,
     *,
     reason: str,
     guild_id: int | None = None,
 ) -> int:
-    """Refund every stranded ``bet`` row for *subsystem*, then clear it.
-
-    Each escrow/entry row carries a single-player ``bet``, so the refund
-    is single-sided and the clear-after makes a re-run a no-op.  Refund
-    failures are logged but the row is still cleared (the GC convention —
-    never loop forever on a permanently-failing refund).  Returns the
-    number of rows refunded.  *guild_id* scopes ``on_guild_remove``;
-    omit it for a cog_load sweep.
-    """
+    """Refund stranded stakes. Failed transactions remain eligible for retry."""
     try:
         rows = await game_state_service.list_active_for_subsystem(
             subsystem,
@@ -493,29 +515,12 @@ async def recover_escrow(
         return 0
     refunded = 0
     for row in rows:
-        state = row.get("state") or {}
-        bet = state.get(STAKE_KEY)
-        if isinstance(bet, int) and bet > 0:
-            try:
-                await economy_service.refund(
-                    guild_id=row["guild_id"],
-                    user_id=row["user_id"],
-                    amount=bet,
-                    reason=reason,
-                )
-                refunded += 1
-            except Exception as exc:
-                logger.warning(
-                    "%s escrow refund failed for user=%s: %s",
-                    subsystem,
-                    row.get("user_id"),
-                    exc,
-                )
         try:
-            await game_state_service.clear_by_id(row["id"])
+            if await recover_checkpoint(row, subsystem, reason=reason):
+                refunded += 1
         except Exception as exc:
             logger.warning(
-                "%s escrow clear failed for id=%s: %s",
+                "%s escrow recovery failed for id=%s: %s",
                 subsystem,
                 row.get("id"),
                 exc,
@@ -535,9 +540,13 @@ async def recover_escrow(
 
 
 def _row_stake(row: dict) -> int:
-    state = row.get("state") or {}
-    stake = state.get(STAKE_KEY)
-    return stake if isinstance(stake, int) and stake > 0 else 0
+    state = row.get("state")
+    stake = state.get(STAKE_KEY) if isinstance(state, dict) else None
+    return (
+        stake
+        if isinstance(stake, int) and not isinstance(stake, bool) and stake > 0
+        else 0
+    )
 
 
 def _sum_stakes(rows: list[dict]) -> int:
@@ -590,6 +599,7 @@ __all__ = [
     "open_pvp_wager",
     "payout_tournament",
     "raise_stake",
+    "recover_checkpoint",
     "recover_escrow",
     "refund_pvp",
     "settle_pvp",

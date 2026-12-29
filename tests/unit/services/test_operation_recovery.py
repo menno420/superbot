@@ -1,0 +1,158 @@
+"""Interruption and replay against real Postgres, using synthetic players."""
+
+import asyncio
+import os
+from unittest.mock import AsyncMock
+
+import pytest
+import pytest_asyncio
+
+from services import game_state_cleanup, game_state_service, treasury_service
+from services import game_wager_workflow as wager
+from services.shop_purchase_workflow import purchase_unique_item
+from utils import db
+from utils.db import pool
+
+pytestmark = pytest.mark.skipif(
+    not os.environ.get("DATABASE_URL"), reason="needs test Postgres"
+)
+GUILD, USER, CHANNEL = 990_606, 990_607, 990_608
+HAND = dict(guild_id=GUILD, user_id=USER, channel_id=CHANNEL, subsystem="test_recovery")
+
+
+@pytest_asyncio.fixture(autouse=True)
+async def wallet():
+    await db.init()
+    await pool.execute("DELETE FROM inventory WHERE guild_id=$1", (GUILD,))
+    await pool.execute("DELETE FROM guild_treasury WHERE guild_id=$1", (GUILD,))
+    try:
+        await pool.execute("DELETE FROM game_state WHERE guild_id=$1", (GUILD,))
+        await db.set_coins(USER, GUILD, 100)
+        yield
+    finally:
+        await pool.execute("DELETE FROM game_state WHERE guild_id=$1", (GUILD,))
+        await db.close()
+
+
+async def deal():
+    await wager.enter_tournament(**HAND, version=1, fee=40, reason="deal")
+
+
+async def restart():
+    return await wager.recover_escrow("test_recovery", reason="restart", guild_id=GUILD)
+
+
+async def test_two_restarts_only_refund_once():
+    await deal()
+    assert await restart() == 1
+    assert await restart() == 0
+    assert await db.get_coins(USER, GUILD) == 100
+
+
+async def test_recovery_races_normal_settlement():
+    await deal()
+    count, win = await asyncio.gather(
+        restart(), wager.settle_solo(**HAND, gain=40, reason="win")
+    )
+    assert count + int(win.paid) == 1
+    assert await db.get_coins(USER, GUILD) == (140 if win.paid else 100)
+    assert await restart() == 0
+
+
+@pytest.mark.parametrize("interrupt", [asyncio.CancelledError, ConnectionError])
+async def test_failure_after_credit_rolls_back_both_legs(interrupt, monkeypatch):
+    await deal()
+    with monkeypatch.context() as m:
+        m.setattr(db, "insert_economy_audit", AsyncMock(side_effect=interrupt()))
+        if interrupt is asyncio.CancelledError:
+            with pytest.raises(asyncio.CancelledError):
+                await restart()
+        else:
+            assert await restart() == 0
+    assert await db.get_coins(USER, GUILD) == 60
+    assert await restart() == 1
+    assert await db.get_coins(USER, GUILD) == 100
+
+
+async def test_lost_confirmation_after_commit_does_not_repeat_refund(monkeypatch):
+    await deal()
+    monkeypatch.setattr(
+        wager, "_emit_balance", AsyncMock(side_effect=asyncio.CancelledError())
+    )
+    with pytest.raises(asyncio.CancelledError):
+        await restart()
+    assert await restart() == 0
+    assert await db.get_coins(USER, GUILD) == 100
+
+
+async def test_gc_skips_refreshed_checkpoint_and_display_bets(monkeypatch):
+    await deal()
+    await pool.execute(
+        "UPDATE game_state SET updated_at=now()-interval '2 days' WHERE guild_id=$1",
+        (GUILD,),
+    )
+    old = await game_state_service.list_active_for_subsystem(
+        "test_recovery", guild_id=GUILD
+    )
+    await wager.raise_stake(**HAND, version=1, extra=10, reason="raise")
+    for mode in ("blackjack_pvp", "rps_pvp_pending"):
+        await game_state_service.save(GUILD, USER, CHANNEL, mode, {"bet": 40})
+    stale = [dict(old[0], subsystem="test_recovery")]
+    for mode in ("blackjack_pvp", "rps_pvp_pending"):
+        rows = await game_state_service.list_active_for_subsystem(mode, guild_id=GUILD)
+        stale.append(dict(rows[0], subsystem=mode))
+    monkeypatch.setattr(game_state_service, "list_stale", AsyncMock(return_value=stale))
+    result = await game_state_cleanup.sweep_stale_game_state()
+    assert (result.removed, result.refunded) == (2, 0)
+    assert await db.get_coins(USER, GUILD) == 50
+    assert await restart() == 1
+    assert await db.get_coins(USER, GUILD) == 100
+
+
+async def test_purchase_replay_after_lost_reply(monkeypatch):
+    async def buy():
+        return await purchase_unique_item(GUILD, USER, "test_item", 60, actor_id=USER)
+
+    with monkeypatch.context() as m:
+        m.setattr(wager.bus, "emit", AsyncMock(side_effect=ConnectionError()))
+        with pytest.raises(ConnectionError):
+            await buy()
+    assert (await buy()).already_owned
+    assert await db.get_inventory(USER, GUILD) == {"test_item": 1}
+    assert await db.get_coins(USER, GUILD) == 40
+
+
+async def test_double_click_and_insufficient_funds():
+    async def buy(item):
+        return await purchase_unique_item(GUILD, USER, item, 60)
+
+    results = await asyncio.gather(buy("a"), buy("a"))
+    assert sum(r.ok for r in results) == 1
+    assert (await buy("b")).insufficient
+    assert await db.get_inventory(USER, GUILD) == {"a": 1}
+    assert await db.get_coins(USER, GUILD) == 40
+
+
+async def test_treasury_cannot_distribute_the_same_contribution_twice():
+    other = USER + 1
+    await db.set_coins(other, GUILD, 0)
+    assert (await treasury_service.contribute(GUILD, USER, 100)).success
+    results = await asyncio.gather(
+        *(
+            treasury_service.disburse(GUILD, 123, member, 100)
+            for member in (USER, other)
+        )
+    )
+    assert sum(r.success for r in results) == 1
+    assert await treasury_service.get_balance(GUILD) == 0
+    assert sorted([await db.get_coins(member, GUILD) for member in (USER, other)]) == [
+        0,
+        100,
+    ]
+    row = await pool.fetchone(
+        """SELECT actor_id, user_id FROM economy_audit_log
+           WHERE guild_id=$1 AND reason='treasury:disburse' ORDER BY id DESC LIMIT 1""",
+        (GUILD,),
+    )
+    assert row["actor_id"] == 123
+    assert row["user_id"] == (USER if results[0].success else other)

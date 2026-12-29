@@ -237,76 +237,10 @@ class BlackjackCog(commands.Cog):
             )
 
     async def _recover_blackjack_tournament(self) -> None:
-        """Refund every stranded tournament entry then clear the row.
-
-        Unlike the solo/PvP recovery paths, this one MUST refund:
-        entry fees were debited at launch and never paid back if the
-        bot crashed before _check_tourn_done.  The refund reason
-        string is filterable in economy_audit_log for incident
-        forensics.
-        """
-        try:
-            rows = await game_state_service.list_active_for_subsystem(
-                BLACKJACK_TOURNAMENT_SUBSYSTEM,
-            )
-        except Exception as exc:
-            logger.warning("blackjack_tournament recovery skipped: %s", exc)
-            return
-        if not rows:
-            return
-        refunded = 0
-        cleared = 0
-        for row in rows:
-            try:
-                version = row.get("version")
-                if version != BLACKJACK_TOURNAMENT_VERSION:
-                    logger.info(
-                        "blackjack_tournament recovery: version-mismatch row "
-                        "id=%s (saved=%s, current=%s) — refunding the entry "
-                        "fee before dropping",
-                        row["id"],
-                        version,
-                        BLACKJACK_TOURNAMENT_VERSION,
-                    )
-                # The entry fee was debited at launch and is owed regardless
-                # of the state-schema version: a VERSION bump on the
-                # merge=deploy restart must NOT forfeit live tournament fees
-                # (the previous code cleared version-mismatch rows without
-                # refunding).  `bet` is a stable top-level int in state, so
-                # refund it whenever present, then clear the row either way.
-                state = row.get("state") or {}
-                bet = state.get("bet")
-                if isinstance(bet, int) and bet > 0:
-                    try:
-                        await economy_service.refund(
-                            guild_id=row["guild_id"],
-                            user_id=row["user_id"],
-                            amount=bet,
-                            reason="blackjack_tournament:restart_refund",
-                        )
-                        refunded += 1
-                    except Exception as exc:
-                        logger.warning(
-                            "blackjack_tournament refund failed for "
-                            "user=%d guild=%d: %s",
-                            row.get("user_id"),
-                            row.get("guild_id"),
-                            exc,
-                        )
-                await game_state_service.clear_by_id(row["id"])
-                cleared += 1
-            except Exception as exc:
-                logger.warning(
-                    "blackjack_tournament recovery: row id=%s failed: %s",
-                    row.get("id"),
-                    exc,
-                )
-        if cleared or refunded:
-            logger.info(
-                "blackjack_tournament recovery: cleared %d row(s), issued %d refund(s)",
-                cleared,
-                refunded,
-            )
+        await game_wager_workflow.recover_escrow(
+            BLACKJACK_TOURNAMENT_SUBSYSTEM,
+            reason="blackjack_tournament:restart_refund",
+        )
 
     @commands.Cog.listener()
     async def on_guild_remove(self, guild) -> None:
@@ -316,45 +250,11 @@ class BlackjackCog(commands.Cog):
         before tournament resolution is equivalent to a crash from the
         player's perspective.
         """
-        # Tournament path: refund + clear (entries were pre-debited).
-        try:
-            rows = await game_state_service.list_active_for_subsystem(
-                BLACKJACK_TOURNAMENT_SUBSYSTEM,
-                guild_id=guild.id,
-            )
-            for row in rows:
-                state = row.get("state") or {}
-                bet = state.get("bet")
-                if isinstance(bet, int) and bet > 0:
-                    try:
-                        await economy_service.refund(
-                            guild_id=row["guild_id"],
-                            user_id=row["user_id"],
-                            amount=bet,
-                            reason="blackjack_tournament:guild_remove_refund",
-                        )
-                    except Exception as exc:
-                        logger.warning(
-                            "blackjack_tournament on_guild_remove "
-                            "refund failed for user=%d: %s",
-                            row.get("user_id"),
-                            exc,
-                        )
-                try:
-                    await game_state_service.clear_by_id(row["id"])
-                except Exception as exc:
-                    logger.warning(
-                        "blackjack_tournament on_guild_remove clear "
-                        "failed for id=%s: %s",
-                        row.get("id"),
-                        exc,
-                    )
-        except Exception as exc:
-            logger.warning(
-                "blackjack_tournament on_guild_remove failed for guild=%d: %s",
-                guild.id,
-                exc,
-            )
+        await game_wager_workflow.recover_escrow(
+            BLACKJACK_TOURNAMENT_SUBSYSTEM,
+            reason="blackjack_tournament:guild_remove_refund",
+            guild_id=guild.id,
+        )
 
         # Solo + PvP paths: clear without refund (no pre-debit).
         for subsystem in (BLACKJACK_SOLO_SUBSYSTEM, BLACKJACK_PVP_SUBSYSTEM):

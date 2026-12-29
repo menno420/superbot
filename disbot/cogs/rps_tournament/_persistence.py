@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import logging
 
-from services import economy_service, game_state_service
+from services import game_state_service, game_wager_workflow
 
 logger = logging.getLogger("bot")
 
@@ -80,71 +80,10 @@ async def save_tournament_entry(
 
 
 async def recover_rps_tournament() -> None:
-    """Refund every stranded RPS tournament entry then clear the row.
-
-    Same shape as ``BlackjackCog._recover_blackjack_tournament``:
-    entry fees were debited at registration, never paid back if the
-    bot crashed before ``check_tournament_progress`` settled the pot.
-    Refund failures are logged WARN but the row is still cleared to
-    avoid an infinite retry loop.
-    """
-    try:
-        rows = await game_state_service.list_active_for_subsystem(
-            RPS_TOURNAMENT_SUBSYSTEM,
-        )
-    except Exception as exc:
-        logger.warning("rps_tournament recovery skipped: %s", exc)
-        return
-    if not rows:
-        return
-    cleared = 0
-    refunded = 0
-    for row in rows:
-        try:
-            version = row.get("version")
-            if version != RPS_TOURNAMENT_VERSION:
-                logger.info(
-                    "rps_tournament recovery: dropping version-"
-                    "mismatch row id=%s (saved=%s, current=%s)",
-                    row["id"],
-                    version,
-                    RPS_TOURNAMENT_VERSION,
-                )
-                await game_state_service.clear_by_id(row["id"])
-                cleared += 1
-                continue
-            state = row.get("state") or {}
-            bet = state.get("bet")
-            if isinstance(bet, int) and bet > 0:
-                try:
-                    await economy_service.refund(
-                        guild_id=row["guild_id"],
-                        user_id=row["user_id"],
-                        amount=bet,
-                        reason="rps_tournament:restart_refund",
-                    )
-                    refunded += 1
-                except Exception as exc:
-                    logger.warning(
-                        "rps_tournament refund failed for user=%d guild=%d: %s",
-                        row.get("user_id"),
-                        row.get("guild_id"),
-                        exc,
-                    )
-            await game_state_service.clear_by_id(row["id"])
-            cleared += 1
-        except Exception as exc:
-            logger.warning(
-                "rps_tournament recovery: row id=%s failed: %s",
-                row.get("id"),
-                exc,
-            )
-    if cleared or refunded:
-        logger.info(
-            "rps_tournament recovery: cleared %d row(s), issued %d refund(s)",
-            cleared,
-            refunded,
-        )
+    await game_wager_workflow.recover_escrow(
+        RPS_TOURNAMENT_SUBSYSTEM,
+        reason="rps_tournament:restart_refund",
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -242,40 +181,8 @@ async def on_guild_remove_rps(guild_id: int) -> None:
             exc,
         )
 
-    # rps_tournament — refund + clear.
-    try:
-        rows = await game_state_service.list_active_for_subsystem(
-            RPS_TOURNAMENT_SUBSYSTEM,
-            guild_id=guild_id,
-        )
-        for row in rows:
-            state = row.get("state") or {}
-            bet = state.get("bet")
-            if isinstance(bet, int) and bet > 0:
-                try:
-                    await economy_service.refund(
-                        guild_id=row["guild_id"],
-                        user_id=row["user_id"],
-                        amount=bet,
-                        reason="rps_tournament:guild_remove_refund",
-                    )
-                except Exception as exc:
-                    logger.warning(
-                        "rps_tournament on_guild_remove refund failed for user=%d: %s",
-                        row.get("user_id"),
-                        exc,
-                    )
-            try:
-                await game_state_service.clear_by_id(row["id"])
-            except Exception as exc:
-                logger.warning(
-                    "rps_tournament on_guild_remove: clear id=%s failed: %s",
-                    row.get("id"),
-                    exc,
-                )
-    except Exception as exc:
-        logger.warning(
-            "rps_tournament on_guild_remove failed for guild=%d: %s",
-            guild_id,
-            exc,
-        )
+    await game_wager_workflow.recover_escrow(
+        RPS_TOURNAMENT_SUBSYSTEM,
+        reason="rps_tournament:guild_remove_refund",
+        guild_id=guild_id,
+    )
