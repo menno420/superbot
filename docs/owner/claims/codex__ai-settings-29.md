@@ -1,1 +1,0 @@
-- `codex/ai-settings-29` · **Session 03** — server and channel style using existing profiles, panel and inherited limits. 143 reserved separately on held integration only. · `disbot/views/ai` `disbot/services/ai_policy_mutation.py` `disbot/utils/db/ai.py` `disbot/cogs/ai_cog.py` · 2026-12-29 · draft hold

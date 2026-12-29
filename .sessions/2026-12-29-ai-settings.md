@@ -1,6 +1,6 @@
 # 2026-12-29 — AI settings and personality
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **Run type:** owner-directed feature
 
 - **📊 Model:** GPT-6
@@ -97,7 +97,7 @@ including the parent place and the effect of clearing it.
 ## 📋 Run report
 
 - **Did:** simplified the Discord home and added profile-only edits using the scoped editor.
-- **Outcome:** 2,292 combined checks, two aimenu parity replays, strict architecture and mypy passed. PostgreSQL 16 retained a disabled channel, level 7 and zero wait through style changes. The boundary test allows a reply at 15.00 seconds while a 30-second choice still waits. No live acceptance.
+- **Outcome:** Cloud suite 19,614 passed, 236 skipped and two expected failures. Separately verified the last copy edit and new boundary and database tests. 2,292 combined checks, two aimenu parity replays, strict architecture and mypy passed. PostgreSQL 16 retained a disabled channel, level 7 and zero wait through style changes. The boundary test allows a reply at 15.00 seconds while a 30-second choice still waits. No live acceptance.
 - **Owner decisions needed:** coordinated release authority and slot.
 - **Rollback:** undo style changes before reverting the views. Reverting code alone keeps bound profiles.
 - **Next:** review above checklist after integration. Keep funding drafts held.
