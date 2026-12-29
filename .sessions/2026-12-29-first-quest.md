@@ -1,6 +1,6 @@
 # 2026-12-29 - Explore as the RPG front door, with a first quest
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **Run type:** owner-directed
 
 ## Arc
