@@ -1,1 +1,0 @@
-- `codex/qa29-banner` · **role menu counts** — preserve current banner during a delayed counter refresh · `disbot/views/roles/role_menu_counter.py` `tests/unit/views/test_role_menu_counter.py` · 2026-12-29 · in progress
