@@ -96,7 +96,7 @@ def test_empty_list_embed_explains_no_overrides():
     assert total_pages == 1
     fields = {f.name: f.value for f in embed.fields}
     assert "No overrides" in fields
-    assert "baseline `ai_guild_policy`" in fields["No overrides"]
+    assert "All channels follow the server settings" in fields["No overrides"]
 
 
 def test_embed_paginates_at_ten_per_page():

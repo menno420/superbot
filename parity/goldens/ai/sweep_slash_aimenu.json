@@ -132,6 +132,11 @@
          },
          {
           "inline": false,
+          "name": "Standard chat wait",
+          "value": "15 seconds per member. Choose Chat wait to change it."
+         },
+         {
+          "inline": false,
           "name": "Saved rules",
           "value": "Channels · 0   Categories · 0   Roles · 0\nChannel choices take priority over category and server defaults. Turning AI off stops all replies."
          },

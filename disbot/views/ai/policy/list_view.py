@@ -155,9 +155,8 @@ def build_list_embed(
         embed.add_field(
             name="No overrides",
             value=(
-                "The guild uses only the baseline `ai_guild_policy` row. "
-                "Use the Policy chooser to add channel / category / role "
-                "overrides."
+                "All channels follow the server settings. Choose a channel, "
+                "category or role under Places & permissions to add an exception."
             ),
             inline=False,
         )
