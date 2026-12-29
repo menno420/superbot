@@ -215,8 +215,14 @@ async def _start_tourn_round(
         title=f"🃏 Round {tourn.rounds - ps.rounds_left + 1}/{tourn.rounds}",
     )
     view = _TournBlackjackView(game, ps, channel, tourn, bot)
-    msg = await channel.send(content=mention, embed=embed, view=view)
-    view.message = msg
+    try:
+        view.message = await channel.send(content=mention, embed=embed, view=view)
+    finally:
+        if view.message is None:
+            view.stop()
+            key = (ps.user_id, ps.guild_id)
+            if _active.get(key) is game:
+                _active.pop(key)
 
 
 async def _check_tourn_done(tourn: _BjTournament, bot: commands.Bot):

@@ -192,3 +192,44 @@ async def test_no_members_available_returns_fees_instead_of_picking_a_winner(mon
     refund.assert_awaited_once()
     cog._check_tourn_done.assert_not_awaited()
     assert "1 of 2" in bot.get_channel.return_value.send.await_args.args[0]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("fee", [0, 50])
+@pytest.mark.parametrize("stage", ["announcement", "welcome", "deal"])
+async def test_no_deal_never_pays_a_winner(monkeypatch, fee, stage):
+    import discord
+
+    from cogs import blackjack_cog as cog
+    from views.blackjack import tournament_views as views
+
+    game = cog._BjTournament(
+        host_id=1, guild_id=10, announce_id=20, entry_fee=fee, rounds=1, duration_mins=5
+    )
+    game.players = {1, 2}
+    bot = MagicMock()
+    error = discord.Forbidden(MagicMock(status=403), "denied")
+    bot.get_channel.return_value.send = AsyncMock(
+        side_effect=error if stage == "announcement" else None
+    )
+    channel = MagicMock(id=42, category=None)
+    channel.send = AsyncMock(
+        side_effect=[None, error, None, error] if stage == "deal" else error
+    )
+    monkeypatch.setattr(cog, "create_private_channel", AsyncMock(return_value=channel))
+    monkeypatch.setattr(cog.resources, "resolve_member", MagicMock(return_value=MagicMock()))
+    monkeypatch.setattr(views, "_active", {})
+    monkeypatch.setitem(cog._tournaments, 10, game)
+    monkeypatch.setattr(cog.game_wager_workflow, "enter_tournament", AsyncMock())
+    refund, clear, payout = AsyncMock(return_value=2), AsyncMock(), AsyncMock()
+    monkeypatch.setattr(cog.game_wager_workflow, "recover_escrow", refund)
+    monkeypatch.setattr(cog.game_wager_workflow, "payout_tournament", payout)
+    monkeypatch.setattr(cog.tournament_state_service, "clear_active", clear)
+    await cog._launch_tournament(game, MagicMock(), bot)
+    await views._check_tourn_done(game, bot)
+    payout.assert_not_awaited()
+    assert refund.await_count == int(bool(fee))
+    clear.assert_awaited_once_with(10)
+    assert 10 not in cog._tournaments
+    assert not views._active
+    assert channel.send.await_count == {"announcement": 0, "welcome": 2, "deal": 4}[stage]

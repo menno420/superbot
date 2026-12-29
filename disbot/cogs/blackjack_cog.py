@@ -557,10 +557,15 @@ async def _launch_tournament(
         return
 
     if announce:
-        await announce.send(  # type: ignore[union-attr]
-            f"🃏 **Blackjack Tournament starting** with {len(tourn.players)} players! "
-            "Check your private channel.",
-        )
+        try:
+            await announce.send(  # type: ignore[union-attr]
+                f"🃏 **Blackjack Tournament starting** with {len(tourn.players)} players! "
+                "Check your private channel.",
+            )
+        except (discord.HTTPException, OSError) as exc:
+            logger.warning("Blackjack tournament: start notice failed: %s", exc)
+            await _cancel_tournament(tourn, None)
+            return
 
     # Every channel first, then the first hands: without a channel for everybody
     # nobody plays, and everybody gets their entry fee back.
@@ -600,6 +605,7 @@ async def _launch_tournament(
         )
         return
 
+    dealt = False
     for ps, ch, member in seats:
         try:
             await ch.send(
@@ -608,10 +614,18 @@ async def _launch_tournament(
                 f"and start with **{TOURN_START_CHIPS}** chips. Good luck! 🃏",
             )
             await _start_tourn_round(ps, ch, tourn, bot)
-        except discord.HTTPException as exc:
+            dealt = True
+        except (discord.HTTPException, OSError) as exc:
             logger.warning("Blackjack tournament: first hand not dealt: %s", exc)
             tourn.results[ps.user_id] = 0
 
+    # Failed seats have zero chips. Ranking only failures would pay the
+    # first registered player despite nobody being able to play.
+    if not dealt:
+        await _cancel_tournament(
+            tourn, announce, reason="No first hand could be delivered."
+        )
+        return
     await _check_tourn_done(tourn, bot)
 
 
