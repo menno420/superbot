@@ -1,1 +1,0 @@
-- `codex/history-fix-29` · **AI history** — guard in-flight history reads against edit/delete · `disbot/services/ai_memory_service.py` `disbot/services/ai_conversation_service.py` `tests/evals/test_conversation_continuity.py` · 2026-12-29 · stacked on #2808, release coordinator only

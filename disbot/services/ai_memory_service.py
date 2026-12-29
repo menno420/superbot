@@ -189,14 +189,19 @@ async def _seed_from_history(
     # ancient history (e.g. the channel's first posts) instead of the
     # messages from just before the restart. Collect newest-first, then
     # reverse so the buffer ends up oldest->newest like live appends.
-    recent_messages = [msg async for msg in history_fn(limit=_SCAN_LIMIT)]
-    recent_messages.reverse()
     from utils.player_privacy import REDACTED_KEY, redact_player_keys
 
-    # A clear may still be writing its cutoff after dropping the buffer.
-    # Never race that write. Discord I/O remains outside the settings lock.
-    async with _FORGET_LOCK:
-        forgotten_at = (await _read_forgotten(guild_id)).get(str(channel_id), 0.0)
+    with ai_conversation_service.watch_history(guild_id, channel_id) as fresh:
+        recent_messages = [msg async for msg in history_fn(limit=_SCAN_LIMIT)]
+        # A clear may still be writing its cutoff after dropping the buffer.
+        # Discord I/O remains outside the settings lock.
+        async with _FORGET_LOCK:
+            forgotten_at = (await _read_forgotten(guild_id)).get(str(channel_id), 0.0)
+        # An edit or deletion during either await invalidates this snapshot.
+        # Keep the remaining path synchronous through merge.
+        if not fresh():
+            return 0
+    recent_messages.reverse()
     found: list[ai_conversation_service.ConversationTurn] = []
     for msg in recent_messages:
         mid = getattr(msg, "id", None)

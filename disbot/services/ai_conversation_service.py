@@ -30,6 +30,8 @@ from __future__ import annotations
 
 import time
 from collections import OrderedDict, deque
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 
 # Always-on minimum: even when an operator sets the memory window to
@@ -90,6 +92,26 @@ class ConversationTurn:
 
 # OrderedDict so we can do channel-level LRU eviction cheaply.
 _BUFFERS: OrderedDict[tuple[int, int], deque[ConversationTurn]] = OrderedDict()
+
+
+# Only active reads hold tokens, including scans against an empty buffer.
+# Never retain invalidated IDs or message content to track a scan.
+_SCANS: dict[tuple[int, int], set[object]] = {}
+
+
+@contextmanager
+def watch_history(guild_id: int, channel_id: int) -> Iterator[Callable[[], bool]]:
+    """Check freshness after the last await, immediately before merging history."""
+    key = (guild_id, channel_id)
+    active = _SCANS.setdefault(key, set())
+    token = object()
+    active.add(token)
+    try:
+        yield lambda: token in active
+    finally:
+        active.discard(token)
+        if not active and _SCANS.get(key) is active:
+            del _SCANS[key]
 
 
 def _buffer_for(guild_id: int, channel_id: int) -> deque[ConversationTurn]:
@@ -173,6 +195,9 @@ def invalidate(guild_id: int, channel_id: int, ids: set[int]) -> None:
     """Drop affected turns and revoke links to changed or removed uploads."""
     from dataclasses import replace
 
+    active = _SCANS.get((guild_id, channel_id))
+    if active:
+        active.clear()
     buf = _BUFFERS.get((guild_id, channel_id))
     if not buf:
         return
@@ -249,6 +274,9 @@ def recent_turns(
 
 def forget_guild(guild_id: int) -> int:
     """Drop every buffer scoped to ``guild_id``; returns the count."""
+    for (gid, _), active in _SCANS.items():
+        if gid == guild_id:
+            active.clear()
     drop = [key for key in _BUFFERS if key[0] == guild_id]
     for key in drop:
         del _BUFFERS[key]
@@ -258,6 +286,8 @@ def forget_guild(guild_id: int) -> int:
 def forget_channel(guild_id: int, channel_id: int) -> int:
     """Drop the buffer for one (guild, channel); returns 1 or 0."""
     key = (guild_id, channel_id)
+    if key in _SCANS:
+        _SCANS[key].clear()
     if key in _BUFFERS:
         del _BUFFERS[key]
         return 1
@@ -311,4 +341,5 @@ __all__ = [
     "merge",
     "recent_turns",
     "stats",
+    "watch_history",
 ]
