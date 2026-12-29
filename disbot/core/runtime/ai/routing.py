@@ -92,9 +92,8 @@ _DEFAULT_MODELS: dict[AITask, str] = {
     AITask.VIDEO_QA: LUNA_MODEL,
     AITask.ADVENTURE_TELL: LUNA_MODEL,
     AITask.ADVENTURE_UNDERSTAND: LUNA_MODEL,
-    # The fight check is pinned to the model it was measured with; see
-    # ``usable_model``. The portrait check was measured again on Luna.
-    AITask.IMAGE_FIGHT_CHECK: "gpt-4o-mini",
+    # Both picture checks were measured on Luna; see the scripts/measure_* files.
+    AITask.IMAGE_FIGHT_CHECK: LUNA_MODEL,
     AITask.PORTRAIT_CHECK: LUNA_MODEL,
     # Three times a day at most, and a small model writes dull stories.
     AITask.ADVENTURE_INVENT: "gpt-5.4-mini",

@@ -46,9 +46,8 @@ Only use an authorized test server and accounts. A release needs its own authori
 
 **Deadline alongside this queue (14 January, model retirement).** Text answers moved off the retiring OpenAI
 models: defaults are `gpt-6-luna`, and a stored or configured retiring model is answered by it. Still open:
-live checks of Luna (chat, a tool question, setup suggestions, a portrait), and the fantasy-fight
-question, which [closes on the 14th](operations/ai-image-generation.md) until a replacement is measured; the
-portrait question moved to Luna after its measurement. The held drafts (#2740, #2733–#2735, #2812, #2834, #2836) stay
+live checks of Luna (chat, a tool question, setup suggestions, a portrait and a fantasy fight). Both picture
+questions moved to Luna after their measurement. The held drafts (#2740, #2733–#2735, #2812, #2834, #2836) stay
 held; reconcile them with this change before any of them lands. No paid trials, sharing change or vendor switch follows from this.
 
 **Why rows 3 and 4 are separate.** Q-0290 requested investigation. Placing further list work before roles

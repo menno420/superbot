@@ -151,43 +151,38 @@ async def test_other_models_get_no_reasoning_setting():
     assert "reasoning_effort" not in _sent(client)
 
 
-@pytest.mark.parametrize("module", [image_fights])
+@pytest.mark.parametrize("task", CHECKS)
 @pytest.mark.parametrize(
     ("day", "calls"), [((2027, 1, 13, 23, 59), 1), ((2027, 1, 14), 0)]
 )
-async def test_a_safety_check_is_never_moved_and_closes_at_the_shutdown(
-    monkeypatch, module, day, calls
+async def test_a_safety_check_is_never_given_a_replacement(
+    monkeypatch, task, day, calls
 ):
+    """A check asked of a retiring model keeps it until the shutdown, then stops."""
     _clock(monkeypatch, *day)
     client = _client("{}")
-    request = module.question("a fox", 1)
-    monkeypatch.setattr(
-        gateway_module.ai_db,
-        "get_guild_policy",
-        AsyncMock(return_value={"enabled": True}),
-    )
     ai = _gateway(client)
 
     response = await ai.execute(
-        request,
+        _request(task),
         provider_override=ai.get_provider("openai"),
-        model_override=module.MODEL,
+        model_override="gpt-4o-mini",
     )
 
     assert client.chat.completions.create.await_count == calls
-    assert not module.is_yes(response)
     if calls:
         assert _sent(client)["model"] == "gpt-4o-mini"
     else:
         assert response.fallback_reason == "model_retired"
 
 
-async def test_after_the_shutdown_even_a_yes_is_not_asked_for():
+async def test_the_fight_check_goes_to_the_measured_luna_model():
     client = _client('{"kind": "make_believe"}')
-    ai = _gateway(client)
 
-    assert await ai.is_make_believe_fight("a knight and a dragon", 1) is False
-    client.chat.completions.create.assert_not_awaited()
+    assert await _gateway(client).is_make_believe_fight("a duel", 1) is True
+    assert _sent(client)["model"] == "gpt-6-luna"
+    assert _sent(client)["reasoning_effort"] == "none"
+    client.with_options.assert_called_once_with(max_retries=0)
 
 
 async def test_the_portrait_check_goes_to_the_measured_luna_model(monkeypatch):

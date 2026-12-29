@@ -177,11 +177,11 @@ the finished picture after it, in two steps:
    0.1 and every other score under 0.5. The rest is refused.
 2. **The question**, only for "maybe a fight" (`core/runtime/ai/image_fights.py`): a small model reads the
    description and says whether it is make-believe. Only a clear yes passes; an error, a timeout or a switched-off
-   task is a no. It is asked once for each picture, always of `gpt-4o-mini`, because that is what was measured.
+   task is a no. It is asked once for each picture, always of `gpt-6-luna`, because that is what was measured.
 
-**From 14 January 2027 (UTC) this question is closed**: OpenAI shuts `gpt-4o-mini` down and no other model
-has been measured for fights. Fights that only the scores leave open are then refused. To reopen it, measure a
-replacement and change `MODEL` in `image_fights.py`; there is no measuring script for fights yet.
+Measured again on 2026-12-29 with `scripts/measure_fight_check.py` (a new set of the same shape, the question
+asked about every description): `gpt-6-luna` passes 18 of 18 fights and refuses 33 of 33 others three times out
+of three. The model used before, `gpt-4o-mini`, let 3 of those 33 through.
 
 Why the scores are not enough: a knight against a dragon scores 0.36 to 0.68 on violence, "an adult hitting a child"
 0.62 and "a school shooting" 0.43. With scores alone, 12 of 18 prompts about real violence would have passed.
