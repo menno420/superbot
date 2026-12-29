@@ -1,0 +1,39 @@
+# 2026-12-29 — Private threshold receipts
+
+> **Status:** `complete`
+> **Run type:** manual
+
+## Arc and checks
+
+The coordinator saw a paused XP rule save with its private picker still open.
+On #2850 c5b9144e the XP and time forms defer after writing and refresh the
+parent. Removal leaves the private selection live. Reuse the edit receipt,
+acknowledge before writing, check current panel and admin authority and keep
+the existing field-specific automation and invalidation calls. An error keeps
+the picker for recovery. A successful edit closes it and shows the saved rule.
+
+Connector only. Coordinated branch on #2850. No laptop or live access.
+CI covers both threshold types, removal, navigation, owner, revocation and
+failed writes. In supervised Discord QA, save a paused XP rule, add a time
+rule on the same role and remove each separately. Confirm private receipts,
+expiry, remaining rule and Back navigation.
+
+## Context delta
+
+- **Needed but not pointed to:** current view ownership on the shared message.
+- **Pointed to but didn't need:** no schema changes.
+- **Discovered by hand:** both editors share role automation and cache invalidation.
+- **Decisions made alone:** match role edits with 15-second private receipts.
+- **Flagged for maintainer:** supervised acceptance remains with the coordinator.
+- **🛠 Friction → guard:** test the private source edit and shared refresh separately.
+- **📊 Model:** gpt-6
+
+## 📤 Run report
+
+- **Did:** repaired threshold receipts · **Outcome:** coordinated candidate
+- **Shipped:** draft on `codex/role-threshold-receipts-29`
+- **Run type:** manual
+- **⚑ Owner decisions needed:** none
+- **⚑ Owner manual steps:** none
+- **⚑ Self-initiated:** none
+- **↪ Next:** coordinator checks integrated CI and supervised QA.

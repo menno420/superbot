@@ -18,7 +18,7 @@ from utils.role_feasibility import (
 from utils.ui_constants import ROLE_COLOR
 from views.base import BaseView
 from views.navigation import attach_back_button, back_to
-from views.roles._helpers import _parse_color, require_role_access
+from views.roles._helpers import _parse_color, finish_role_picker, require_role_access
 from views.selectors import attach_multi_role_select, attach_role_select
 
 
@@ -324,24 +324,11 @@ class EditRoleModal(discord.ui.Modal, title="Edit Role"):  # type: ignore[call-a
                 allowed_mentions=discord.AllowedMentions.none(),
             )
             return
-        if self.picker is not None:
-            self.picker.stop()
         name = discord.utils.escape_markdown(new_name or role.name)
         receipt = f"✅ Updated **{name}**."
         if new_color is not None:
             receipt += f" Color: `{new_color}`."
-        mentions = discord.AllowedMentions.none()
-        message: discord.Message | None
-        try:
-            message = await interaction.edit_original_response(
-                content=receipt, view=None, embed=None, allowed_mentions=mentions
-            )
-        except discord.HTTPException:
-            message = await safe_followup(
-                interaction, receipt, ephemeral=True, allowed_mentions=mentions
-            )
-        if message is not None:
-            await message.delete(delay=15)
+        await finish_role_picker(interaction, self.picker, receipt)
         await self.parent._rerender()
 
 

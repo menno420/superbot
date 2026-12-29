@@ -1,1 +1,0 @@
-- `codex/role-threshold-receipts-29` · **role threshold receipts** — retire private picker after success · `disbot/views/roles/xp_roles_panel.py` `disbot/views/roles/time_roles_panel.py` `disbot/views/roles/_helpers.py` `disbot/views/roles/management_panel.py` `tests/unit/views/test_role_threshold_receipts.py` `telemetry/model-usage.jsonl` · 2026-12-29 · active

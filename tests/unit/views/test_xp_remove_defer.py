@@ -4,7 +4,7 @@ Pre-fix the removal callback did the threshold write before
 `interaction.response.send_message`. Under DB latency the 3-second
 window expired and the admin saw "Interaction Failed". The fix wraps
 the write in `safe_defer(ephemeral=True)` so the reply routes through
-`safe_followup` once the write completes. (PR5 switched the write from
+the private picker once the write completes. (PR5 switched the write from
 `set_role_xp_threshold` to the field-specific `clear_role_xp_threshold`;
 Batch 3 (RS06) moved the clear behind the audited
 `role_automation.clear_xp_threshold` seam; 2026-06-18 retired the bespoke
@@ -37,6 +37,11 @@ async def test_xp_remove_select_defers_ephemeral_before_db_write():
     panel._rerender = AsyncMock()
     interaction = _interaction()
 
+    panel.ctx.author = interaction.user
+    panel.ctx.guild = interaction.guild
+    panel.is_finished.return_value = False
+    panel.lost_message.return_value = False
+    interaction.guild.get_member.return_value = interaction.user
     order: list[str] = []
 
     async def _defer(_inter, *, ephemeral=False, **_kw):
@@ -47,19 +52,17 @@ async def test_xp_remove_select_defers_ephemeral_before_db_write():
         order.append("clear_xp_threshold")
         return "mutation-id"
 
-    async def _followup(*_a, **_kw):
-        order.append("followup")
-        return MagicMock()
+    async def _receipt(*_a, **_kw):
+        order.append("receipt")
+        return AsyncMock()
+
+    interaction.edit_original_response = AsyncMock(side_effect=_receipt)
 
     with (
         patch(
             "views.roles.xp_roles_panel.safe_defer",
             AsyncMock(side_effect=_defer),
         ) as defer,
-        patch(
-            "views.roles.xp_roles_panel.safe_followup",
-            AsyncMock(side_effect=_followup),
-        ),
         patch(
             "views.roles.xp_roles_panel.role_automation.clear_xp_threshold",
             AsyncMock(side_effect=_clear),
@@ -71,7 +74,7 @@ async def test_xp_remove_select_defers_ephemeral_before_db_write():
     assert order == [
         "defer(ephemeral=True)",
         "clear_xp_threshold",
-        "followup",
+        "receipt",
     ], order
     assert clear.await_args.kwargs["guild_id"] == 99
     assert clear.await_args.kwargs["role_name"] == "Veteran"

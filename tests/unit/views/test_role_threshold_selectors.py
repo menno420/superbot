@@ -47,6 +47,13 @@ async def test_time_days_modal_routes_time_through_seam():
     modal = TimeDaysModal(parent, SimpleNamespace(id=100, name="Veteran"))
     modal.days = MagicMock(value="30")
     interaction = _interaction()
+    parent.ctx.author = interaction.user
+    parent.ctx.guild = interaction.guild
+    parent.is_finished.return_value = False
+    parent.lost_message.return_value = False
+    interaction.guild.get_member.return_value = interaction.user
+    interaction.guild.get_role.return_value = SimpleNamespace(id=100, name="Veteran")
+    interaction.edit_original_response = AsyncMock()
     with (
         patch("views.roles.time_roles_panel.role_automation") as ra,
         patch("views.roles.time_roles_panel.invalidate_xp_threshold_roles"),
@@ -138,6 +145,13 @@ async def test_xp_level_modal_routes_xp_through_seam():
     modal.level = MagicMock(value="5")
     modal.auto_assign = MagicMock(value="yes")
     interaction = _interaction()
+    parent.ctx.author = interaction.user
+    parent.ctx.guild = interaction.guild
+    parent.is_finished.return_value = False
+    parent.lost_message.return_value = False
+    interaction.guild.get_member.return_value = interaction.user
+    interaction.guild.get_role.return_value = SimpleNamespace(id=200, name="Pro")
+    interaction.edit_original_response = AsyncMock()
     with (
         patch("views.roles.xp_roles_panel.role_automation") as ra,
         patch("views.roles.xp_roles_panel.invalidate_xp_threshold_roles"),
