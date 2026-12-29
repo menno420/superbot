@@ -363,7 +363,8 @@ class _XpCooldownModal(discord.ui.Modal, title="Set XP Cooldown"):  # type: igno
 
 class _XpChannelModal(discord.ui.Modal, title="Level-up Announcement Channel"):  # type: ignore[call-arg]
     channel_id = discord.ui.TextInput(  # type: ignore[var-annotated]
-        label="Channel ID (leave blank = same channel)",
+        label="Channel ID (blank clears this choice)",
+        placeholder="Earlier setting, then economy log, then original chat",
         required=False,
         max_length=25,
     )
