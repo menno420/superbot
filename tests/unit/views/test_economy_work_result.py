@@ -444,6 +444,8 @@ async def test_two_members_keep_personal_economy_results_off_shared_help(
             assert f"Your level: {uid}" in data["embed"].footer.text
         else:
             assert f"**{uid}**" in data["embed"].fields[1].value
+            logged = panel.post_log_embed.await_args.args[-1]
+            assert "streak" not in logged.description.lower()
         press.edit_original_response.assert_not_called()
         press.response.edit_message.assert_not_called()
         press.followup.edit_message.assert_not_called()

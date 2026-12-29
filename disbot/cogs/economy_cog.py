@@ -222,7 +222,7 @@ class EconomyCog(commands.Cog):
             title="🎁 Daily Claimed",
             description=(
                 f"{ctx.author.mention} claimed **{claim.emoji} {claim.tier}** "
-                f"— **+{claim.amount}** 🪙  (streak: {claim.streak})"
+                f"— **+{claim.amount}** 🪙"
             ),
             color=ECONOMY_COLOR,
         )

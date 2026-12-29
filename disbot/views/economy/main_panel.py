@@ -203,7 +203,7 @@ class EconomyPanelView(PersistentView):
             title="🎁 Daily Claimed",
             description=(
                 f"{interaction.user.mention} claimed **{claim.emoji} {claim.tier}** "
-                f"— **+{claim.amount}** 🪙  (streak: {claim.streak})"
+                f"— **+{claim.amount}** 🪙"
             ),
             color=ECONOMY_COLOR,
         )
