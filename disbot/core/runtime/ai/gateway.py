@@ -57,9 +57,11 @@ from core.runtime.ai.providers.openai_moderation import (
     default_provider as default_moderator,
 )
 from core.runtime.ai.routing import (
+    LUNA_MODEL,
     ModelPolicyError,
     RoutingTarget,
     default_model_for,
+    model_retired,
     resolve,
 )
 from core.runtime.ai.safety import precheck
@@ -274,7 +276,11 @@ class AIGateway:
         }
         self._collector = collector or get_default_collector()
         self._image_gateway = ImageGateway(
-            self.is_make_believe_fight, self.is_invented_character
+            self.is_make_believe_fight,
+            self.is_invented_character,
+            portrait_available=lambda: (
+                not model_retired(image_people.PROVIDER, image_people.MODEL)
+            ),
         )
 
     async def execute_image(self, request: ImageRequest) -> ImageResult:
@@ -510,7 +516,8 @@ class AIGateway:
             provider_override is None
             and request.context.task != AITask.SETUP_SUGGEST
             and response.degraded
-            and response.fallback_reason != "model_policy"
+            and effective_model != LUNA_MODEL
+            and response.fallback_reason not in {"model_policy", "model_retired"}
             and (
                 effective_model != "claude-haiku-5-5"
                 or (
@@ -542,7 +549,7 @@ class AIGateway:
                 # not hide a later timeout, permission or funding failure behind it.
                 if (
                     not fb_response.degraded
-                    or fb_response.fallback_reason == "model_policy"
+                    or fb_response.fallback_reason in {"model_policy", "model_retired"}
                     or fb_response.fallback_reason in _VISION_DENIALS
                     or response.fallback_reason in _VISION_REJECTIONS
                 ):
@@ -591,6 +598,11 @@ class AIGateway:
         if denial := await _vision_denial(request):
             return _degraded_response(
                 request, provider_name=provider.name, reason=denial
+            )
+        # Covers overrides, classifiers and the resolved secondary provider.
+        if model_retired(provider.name, model):
+            return _degraded_response(
+                request, provider_name=provider.name, reason="model_retired"
             )
         self._collector.record_request(provider_active=provider.name)
         dispatch: ToolDispatch | None = None

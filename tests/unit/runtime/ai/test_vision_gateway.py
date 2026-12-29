@@ -38,7 +38,7 @@ def _request(guild_id: int | None = 42) -> AIRequest:
 @pytest.fixture
 def routed(monkeypatch):
     monkeypatch.setenv("AI_ENABLED", "1")
-    monkeypatch.setenv("AI_ROUTING_GENERAL_NL_ANSWER", "openai:gpt-4o-mini")
+    monkeypatch.setenv("AI_ROUTING_GENERAL_NL_ANSWER", "openai:gpt-test")
     monkeypatch.setenv("AI_FALLBACK_PROVIDER", "anthropic")
     policy = AsyncMock(return_value={"enabled": True, "see_images": True})
     monkeypatch.setattr(gateway.ai_db, "get_guild_policy", policy)

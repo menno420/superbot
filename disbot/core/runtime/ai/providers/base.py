@@ -35,7 +35,7 @@ from core.runtime.ai.contracts import (
     AIToolSpec,
     ToolRequirementMode,
 )
-from core.runtime.ai.routing import ModelPolicyError
+from core.runtime.ai.routing import LUNA_MODEL, ModelPolicyError
 
 logger = logging.getLogger("bot.runtime.ai.usage")
 
@@ -80,7 +80,15 @@ def record_tokens(
             )
             detail = getattr(reported, "prompt_tokens_details", None)
             observed.cached = meter.quantity(getattr(detail, "cached_tokens", None))
-            if observed.input_total is not None and observed.cached is not None:
+            if model == LUNA_MODEL:
+                observed.written = meter.quantity(
+                    getattr(detail, "cache_write_tokens", None)
+                )
+            if (
+                observed.input_total is not None
+                and observed.cached is not None
+                and (model != LUNA_MODEL or observed.written is not None)
+            ):
                 observed.fresh = meter.quantity(fresh)
             observed.output = meter.quantity(
                 getattr(reported, "completion_tokens", None)
