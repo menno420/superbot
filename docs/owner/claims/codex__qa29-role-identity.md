@@ -1,1 +1,0 @@
-- `codex/qa29-role-identity` · **role menus** — disambiguate existing roles in dashboard · `dashboard/assets/role-menus.js` `tests/unit/dashboard/test_role_menus_page.py` · 2026-12-29 · follow-up to #2875
