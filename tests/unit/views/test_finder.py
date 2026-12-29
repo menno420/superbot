@@ -665,7 +665,9 @@ async def test_prefix_menu_opens_in_place_after_recheck(role_search, monkeypatch
         assert edit.await_args.kwargs["replace_panel"]
         panel = edit.await_args.kwargs["view"]
         assert type(panel).__name__ == "RoleMenuListView"
-        assert len([b for b in panel.children if "Back" in str(b.label)]) == 1
+        assert any(isinstance(item, discord.ui.Select) for item in panel.children)
+        buttons = [item for item in panel.children if isinstance(item, discord.ui.Button)]
+        assert sum("Back" in (button.label or "") for button in buttons) == 1
         assert panel.parent is view
         assert _button(panel, "↩ Back to results")
         assert view.build_embed().to_dict() == sent["embed"].to_dict()
