@@ -29,6 +29,7 @@ RETIRING = (
     "gpt-4.1",
     "gpt-4.1-mini-2025-04-14",
     " GPT-4o-Mini ",
+    "ft:gpt-4o-mini-2024-07-18:org:label:abc",
 )
 
 
@@ -208,3 +209,15 @@ async def test_a_direct_adapter_call_cannot_reach_a_closed_check():
             model="gpt-4o-mini",
         )
     client.chat.completions.create.assert_not_awaited()
+
+
+@pytest.mark.parametrize("module", [image_fights, image_people])
+async def test_a_safety_check_is_never_retried_by_the_sdk(monkeypatch, module):
+    _clock(monkeypatch, 2027, 1, 13)
+    client = _client("{}")
+
+    await OpenAIProvider(client=client).execute(
+        module.question("a fox", 1), model=module.MODEL
+    )
+
+    client.with_options.assert_called_once_with(max_retries=0)

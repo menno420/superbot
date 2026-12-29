@@ -97,8 +97,13 @@ class OpenAIProvider:
             raise ModelPolicyError("openai: retired model")
         model = usable
         client = self._ensure_client()
-        if request.context.task == AITask.SETUP_SUGGEST:
-            # One confirmation covers one attempt, including SDK-level retries.
+        if request.context.task in (
+            AITask.SETUP_SUGGEST,
+            AITask.IMAGE_FIGHT_CHECK,
+            AITask.PORTRAIT_CHECK,
+        ):
+            # One confirmation covers one attempt, and an SDK retry of a safety
+            # check could go out after the shutdown, past the check below.
             client = client.with_options(max_retries=0)
         messages: list[dict[str, Any]] = [
             {"role": "system", "content": request.system_prompt},

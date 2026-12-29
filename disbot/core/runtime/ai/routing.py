@@ -62,7 +62,11 @@ def usable_model(provider: str, model: str, task: AITask) -> str | None:
     left as it is. A measured safety check keeps its model until the shutdown and
     then gets no model at all, which its caller reads as a refusal.
     """
-    if provider != "openai" or model.strip().lower() not in _RETIRING:
+    name = model.strip().lower()
+    # A fine-tune (``ft:<base>:...``) is shut down with its base model.
+    if name.startswith("ft:"):
+        name = name.split(":")[1]
+    if provider != "openai" or name not in _RETIRING:
         return model
     if task not in _MEASURED_CHECKS:
         return LUNA_MODEL
