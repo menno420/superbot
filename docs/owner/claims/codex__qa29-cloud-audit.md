@@ -1,0 +1,1 @@
+- `codex/qa29-cloud-audit` · **#2875 cloud follow-up** — coordinated role concurrency, personal delivery, reward integrity, adventure, Help and permissions · `disbot/` `tests/` `docs/planning/feature-completion/units/` · 2026-12-29 · held candidate only
