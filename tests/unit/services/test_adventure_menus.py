@@ -9,8 +9,11 @@ import random
 import pytest
 
 from services.adventure import recall, rules, story
+from services.adventure.heroes import HEROES
+from services.adventure.levels import LEVELS
 from services.adventure.state import Adventure
 from services.adventure.story import StoryError
+from tests.unit.services.test_adventure_rules import _check_screen
 
 # Saved by the bot as it was before there were menus (seeded play, a Warrior and a Mage).
 BEFORE = json.loads(
@@ -371,3 +374,39 @@ def test_a_find_that_gives_nothing_new_is_left_out():
     state.items.append("rope")  # the party got one on the way out
     assert "A dropped bag" not in [e.title for e in rules.menu(tale, state)]
     assert _turn(state, tale=tale) == ["chosen", "text"]
+
+
+# ------------------------------------------------- the written stories, directed
+
+
+@pytest.mark.parametrize("key", sorted(story.stories()))
+@pytest.mark.parametrize("size", [1, 4])
+def test_every_story_ends_with_the_menus_in_use(key, size):
+    """Something from every menu: always an ending, every screen fits."""
+    tale = story.stories()[key]
+    detours = {e.title for s in tale.scenes.values() for e in s.between}
+    assert detours, "a written story has menus"
+    seen = set()
+    for seed in range(150):
+        dice = random.Random(seed)
+        party = [(uid, dice.choice(list(HEROES))) for uid in range(1, size + 1)]
+        state = rules.begin(tale, dice.choice(list(LEVELS)), party)
+        for _ in range(150):
+            _check_screen(tale, state)
+            assert rules.fits(tale, state)
+            if state.ending:
+                break
+            if not state.planned and (open_ := rules.menu(tale, state)):
+                rules.plan(tale, state, dice.choice(open_).title)
+            for hero in state.to_move:
+                if state.foe:
+                    moves = [rules.ATTACK, rules.DEFEND, rules.TRICK]
+                    moves += [] if hero.rest else [rules.SPECIAL]
+                else:
+                    moves = [o.key for o in rules.options(tale, state)]
+                rules.choose(tale, state, hero.user_id, dice.choice(moves))
+            rules.resolve(tale, state, dice)
+            seen |= {e["title"] for e in state.events if e["kind"] == "detour"}
+            state = _saved(state)
+        assert state.ending in tale.endings
+    assert seen == detours
