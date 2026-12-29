@@ -498,32 +498,30 @@ class RoleMenuListView(_OneMessageView):
         await builder._show(interaction)
 
     async def _delete(self, interaction: discord.Interaction) -> None:
-        if self.menu is None or not await self._load(
-            interaction, int(self.menu["menu_id"])
-        ):
-            return
-        menu = self.menu
-        await publishing.delete_menu(self.guild, interaction.user, menu)
-        await self.show_list(interaction, f"🗑️ **{menu['title']}** is deleted.")
+        await self._act(interaction, delete=True)
 
     async def _repost(self, interaction: discord.Interaction) -> None:
-        """Send a saved menu again, in its own channel if that still exists."""
-        if self.menu is None or not await self._load(
-            interaction, int(self.menu["menu_id"])
-        ):
-            return
+        await self._act(interaction, delete=False)
+
+    async def _act(self, interaction: discord.Interaction, *, delete: bool) -> None:
         menu = self.menu
-        result = await publishing.post_again(
+        if menu is None or not await safe_defer(interaction):
+            return
+        menu_id = int(menu["menu_id"])
+        result = await publishing.act_on_preview(
             interaction.client,
             self.guild,
-            menu,
-            self.options,
+            interaction.user,
+            menu_id,
+            publishing.menu_revision(menu, self.options),
+            delete=delete,
             elsewhere=self.channel,
         )
-        if not result.done:
-            await self._show(interaction, note=f"⚠️ {result.words}")
-        elif await self._load(interaction, int(menu["menu_id"])):
-            await self._show(interaction, note=f"📤 {result.words}")
+        if result.kind == "deleted":
+            await self.show_list(interaction, f"🗑️ **{menu['title']}** is deleted.")
+        elif await self._load(interaction, menu_id):
+            icon = "📤" if result.done else "⚠️"
+            await self._show(interaction, note=f"{icon} {result.words}")
 
 
 # ---------------------------------------------------------------------------

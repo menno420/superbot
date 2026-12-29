@@ -30,6 +30,7 @@ def _interaction() -> SimpleNamespace:
             send_message=AsyncMock(),
         ),
         followup=SimpleNamespace(send=AsyncMock()),
+        edit_original_response=AsyncMock(),
     )
 
 
@@ -135,11 +136,17 @@ async def test_custom_bulk_commit_applies_colour_and_runs_hook() -> None:
     ids = iter([201, 202])
     ensure = AsyncMock(side_effect=lambda *a, **k: (next(ids), True, ""))
     with patch("services.reaction_role_service.ensure_role", new=ensure):
-        await _role_pack_flow._commit_custom_roles(
+        await _role_pack_flow._review_custom_roles(
             interaction,
             bulk,
             discord.Color(0x3498DB),
         )
+        ensure.assert_not_awaited()
+        review = interaction.response.edit_message.await_args.kwargs["view"]
+        await review.confirm_btn.callback(interaction)
+        await review.confirm_btn.callback(interaction)
+        interaction.edit_original_response.assert_awaited_once()
+        interaction.followup.send.assert_not_awaited()
 
     assert ensure.await_count == 2
     names = [c.kwargs["name"] for c in ensure.await_args_list]
@@ -161,7 +168,10 @@ async def test_custom_bulk_commit_no_colour_uses_default() -> None:
     interaction = _interaction()
     ensure = AsyncMock(return_value=(301, True, ""))
     with patch("services.reaction_role_service.ensure_role", new=ensure):
-        await _role_pack_flow._commit_custom_roles(interaction, bulk, None)
+        await _role_pack_flow._review_custom_roles(interaction, bulk, None)
+        ensure.assert_not_awaited()
+        review = interaction.response.edit_message.await_args.kwargs["view"]
+        await review.confirm_btn.callback(interaction)
     assert ensure.await_args.kwargs["color"] == discord.Color.default()
 
 
@@ -183,7 +193,10 @@ async def test_per_role_colour_walk_creates_each_with_its_colour() -> None:
         await walker._on_pick(interaction, "#e74c3c")  # Artist → red, advance
         assert walker.index == 1
         assert "Writer" in walker.prompt()
-        await walker._on_pick(interaction, "")  # Writer → no colour, finish
+        await walker._on_pick(interaction, "")  # Writer → no colour, review
+        ensure.assert_not_awaited()
+        review = interaction.response.edit_message.await_args.kwargs["view"]
+        await review.confirm_btn.callback(interaction)
 
     assert ensure.await_count == 2
     assert [c.kwargs["name"] for c in ensure.await_args_list] == ["Artist", "Writer"]
@@ -226,7 +239,6 @@ async def test_pack_review_rechecks_authority_and_commits_once(permitted: bool) 
     hook = AsyncMock()
     flow = _view(hook)
     interaction = _interaction()
-    interaction.edit_original_response = AsyncMock()
     await flow._on_pack(interaction, "pronouns")
     ensure = AsyncMock(return_value=(123, False, ""))
     with patch("services.reaction_role_service.ensure_role", new=ensure):
@@ -250,3 +262,57 @@ async def test_pack_review_rechecks_authority_and_commits_once(permitted: bool) 
             "Nothing changed"
             in interaction.response.edit_message.await_args.kwargs["content"]
         )
+
+
+@pytest.mark.asyncio
+async def test_custom_modal_replaces_pack_picker_and_cannot_replay() -> None:
+    flow = _view()
+    interaction = _interaction()
+    modal = _role_pack_flow._CustomBulkModal(flow)
+    modal.names_in._value = "Artist, Writer"
+    await modal.on_submit(interaction)
+    await modal.on_submit(interaction)
+    interaction.response.send_message.assert_not_awaited()
+    interaction.response.edit_message.assert_awaited_once()
+    bulk = interaction.response.edit_message.await_args.kwargs["view"]
+    assert bulk.names == ["Artist", "Writer"]
+    assert flow.is_finished()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("revoke_at", ["last_pick", "confirmation", "back"])
+async def test_custom_colours_reject_stale_events_and_revoked_access(revoke_at) -> None:
+    hook = AsyncMock()
+    bulk = _role_pack_flow._BulkColourView(_view(hook), ["Artist", "Writer"])
+    interaction = _interaction()
+    with patch("services.reaction_role_service.ensure_role") as ensure:
+        await bulk.per_role_btn.callback(interaction)
+        walker = interaction.response.edit_message.await_args.kwargs["view"]
+        await bulk.no_colour_btn.callback(interaction)
+        interaction.response.edit_message.assert_awaited_once()
+        stale = walker.children[0]
+        await walker._on_pick(interaction, "#e74c3c")
+        await stale.callback(interaction)
+        assert walker.index == 1
+        if revoke_at == "last_pick":
+            interaction.user.guild_permissions.manage_roles = False
+        await walker._on_pick(interaction, "")
+        if revoke_at != "last_pick":
+            reply = interaction.response.edit_message.await_args.kwargs
+            assert "Artist" in reply["embed"].description
+            assert "Writer" in reply["embed"].description
+            review = reply["view"]
+            if revoke_at == "back":
+                await review.back_btn.callback(interaction)
+            else:
+                interaction.user.guild_permissions.manage_roles = False
+            await review.confirm_btn.callback(interaction)
+        result = interaction.response.edit_message.await_args.kwargs
+        if revoke_at == "back":
+            assert isinstance(result["view"], RolePackView)
+        else:
+            assert "Nothing changed" in result["content"]
+            assert result["view"] is None
+        assert result["embed"] is None
+        ensure.assert_not_called()
+        hook.assert_not_called()

@@ -10,11 +10,17 @@ if TYPE_CHECKING:
     import asyncpg
 
 
-async def get_inventory(user_id: int, guild_id: int) -> dict[str, int]:
-    rows = await pool.fetchall(
-        "SELECT item_name, quantity FROM inventory WHERE user_id=$1 AND guild_id=$2",
-        (user_id, guild_id),
-    )
+async def get_inventory(
+    user_id: int,
+    guild_id: int,
+    *,
+    conn: asyncpg.Connection | None = None,
+) -> dict[str, int]:
+    """Lock existing rows when checking eligibility inside a transaction."""
+    query = "SELECT item_name, quantity FROM inventory WHERE user_id=$1 AND guild_id=$2"
+    if conn is not None:
+        query += " FOR UPDATE"
+    rows = await pool.fetchall(query, (user_id, guild_id), conn=conn)
     return {r["item_name"]: r["quantity"] for r in rows}
 
 

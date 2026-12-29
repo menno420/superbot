@@ -1789,12 +1789,26 @@ async def test_a_staff_role_asks_before_anything_is_posted(monkeypatch, role_men
     assert status == 400 and said["staff"] == ["12"]
 
 
-async def test_a_role_menu_is_deleted_or_posted_again(monkeypatch, role_menus):
-    assert (await _role_menu_post(monkeypatch, menu="7", do="delete"))[0] == 200
-    role_menus.delete_menu.assert_awaited_once()
-    assert (await _role_menu_post(monkeypatch, menu="7", do="again"))[0] == 200
-    role_menus.post_again.assert_awaited_once()
-    assert (await _role_menu_post(monkeypatch, do="delete"))[0] == 400
+@pytest.mark.parametrize("action", ["delete", "again"])
+async def test_role_menu_action_requires_current_preview(monkeypatch, role_menus, action):
+    from services.reaction_role_service import RoleOption
+    from views.roles.role_menu_publish import menu_revision
+
+    revision = menu_revision(
+        {"menu_id": 7, "guild_id": 1, "title": "Mine"}, [RoleOption(55, None, "Old")]
+    )
+    for fields in ({}, {"revision": "stale"}):
+        status, said = await _role_menu_post(monkeypatch, menu="7", do=action, **fields)
+        assert status == 400 and "preview" in said["error"]
+    role_menus.delete_menu.assert_not_awaited()
+    role_menus.post_again.assert_not_awaited()
+    status, _ = await _role_menu_post(monkeypatch, menu="7", do=action, revision=revision)
+    assert status == 200
+    if action == "delete":
+        role_menus.delete_menu.assert_awaited_once()
+    else:
+        role_menus.post_again.assert_awaited_once()
+    assert (await _role_menu_post(monkeypatch, do=action))[0] == 400
 
 
 @pytest.mark.parametrize(

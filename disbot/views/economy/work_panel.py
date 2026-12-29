@@ -86,6 +86,14 @@ class _JobSelect(discord.ui.Select):
             return
 
         done = await earning_service.work(uid, gid, job_name)
+        if done.unavailable:
+            await safe_followup(
+                interaction,
+                "That job is no longer available to you. No turn was used. "
+                "Go back and open Work again to see your current jobs.",
+                ephemeral=True,
+            )
+            return
         if done.wait:
             await safe_followup(
                 interaction,

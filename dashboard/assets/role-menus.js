@@ -348,7 +348,11 @@ if (typeof document !== "undefined") (() => {
       said = null;
       draw();
       const answer = demo ? { ok: true, message: "Done. This is the demo, so nothing is posted.", ...change() } : await send(fields);
-      if (answer.state) data = answer.state;
+      if (answer.state) {
+        // A refresh may replace the menu a pending Delete showed, even under the same ID.
+        removing = "";
+        data = answer.state;
+      }
       return answer;
     } finally {
       busy = false;
@@ -384,7 +388,7 @@ if (typeof document !== "undefined") (() => {
     (staff.length ? $("steps").querySelector("[role=alert]") : $("finish")).scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
   const act = async (m, what) => {
-    const answer = await save({ menu: m.id, do: what }, () => { if (what === "delete") data.menus = data.menus.filter((x) => x.id !== m.id); return {}; });
+    const answer = await save({ menu: m.id, do: what, revision: m.revision || "" }, () => { if (what === "delete") data.menus = data.menus.filter((x) => x.id !== m.id); return {}; });
     if (!answer) return;
     removing = "";
     if (answer.ok && what === "delete" && menu === m.id) start(empty(), null, "", true);
