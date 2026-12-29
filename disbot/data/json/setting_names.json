@@ -38,7 +38,7 @@
         "label": "Free tries for new members"
       },
       "ai_guild_instruction_profile": {
-        "label": "How the bot should behave"
+        "label": "Previous style notes"
       },
       "ai_memory_window_minutes": {
         "label": "Minutes of chat to remember"

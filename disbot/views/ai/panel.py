@@ -26,7 +26,6 @@ import discord
 
 import config
 from core.runtime.persistent_views import PersistentView, register
-from services import ai_diagnostics_service
 
 logger = logging.getLogger("bot.views.ai.panel")
 
@@ -100,75 +99,182 @@ def build_denials_embed(rows: list[dict]) -> discord.Embed:
     return embed
 
 
-def build_ai_panel_embed() -> discord.Embed:
-    """Build the read-only AI Platform overview embed.
-
-    Reads ``ai_diagnostics_service.snapshot_for_cog()`` so the
-    overview reflects the latest counters without invoking any
-    provider.
-    """
-    snap = ai_diagnostics_service.snapshot_for_cog()
-    enabled = snap["enabled"]
-    degraded = snap["degraded"]
-    status_emoji = "✅" if enabled and not degraded else ("⚠️" if degraded else "💤")
+def build_ai_panel_embed(snapshot: Any = None) -> discord.Embed:
+    """Summarise the server policy separately from bot-wide availability."""
+    from services.ai_behavior_profile_service import style_name
 
     embed = discord.Embed(
-        title=f"{status_emoji} AI answers",
+        title="AI answers",
         description=(
-            f"`{config.PREFIX}ai` opens settings. Questions typed after it won’t be answered.\n"
-            "Use **/help → Find something** to search privately, even when AI is off.\n"
-            f"Run `{config.PREFIX}ai readiness` to check whether AI can reply here. "
-            "Use **Turn on or off** to review server settings.\n\n"
-            "The status below covers the whole bot."
+            f"`{config.PREFIX}ai` opens settings. Use **/help → Find something** to search privately.\n"
+            f"Missing a reply? Try `{config.PREFIX}ai readiness` or `{config.PREFIX}ai why-no-response`."
         ),
         color=_PANEL_COLOR,
     )
-    embed.add_field(
-        name="AI service running",
-        value="yes" if enabled else "no",
-        inline=True,
-    )
-    embed.add_field(
-        name="Default provider",
-        value=str(snap["default_provider"]),
-        inline=True,
-    )
-    embed.add_field(
-        name="Setup advisor provider",
-        value=str(snap["setup_advisor_provider"]),
-        inline=True,
-    )
-    embed.add_field(
-        name="Active provider (last call)",
-        value=str(snap["provider_active"]),
-        inline=True,
-    )
-    embed.add_field(
-        name="Requests / failures",
-        value=f"{snap['requests_observed']} / {snap['failures_observed']}",
-        inline=True,
-    )
-    embed.add_field(
-        name="Redaction",
-        value="on" if snap["redaction_enabled"] else "off",
-        inline=True,
-    )
-    if degraded:
+    if snapshot is None or snapshot.policy.read_failed:
         embed.add_field(
-            name="Last fallback reason",
-            value=str(snap["last_fallback_reason"] or "—"),
+            name="Server settings unavailable",
+            value="Refresh to try again. No settings have changed.",
             inline=False,
         )
-    embed.set_footer(text="!ai status / !ai diagnostics / !ai providers / !ai routing")
+        return embed
+    policy = snapshot.policy
+    if not policy.enabled:
+        mode = "Off across this server"
+    elif not policy.natural_language_enabled:
+        mode = "On · Only in selected places"
+    elif policy.mention_only:
+        mode = "On · When mentioned"
+    else:
+        mode = "On · Every message"
+    if not snapshot.provider.enabled:
+        mode += "\nThe bot-wide AI service is off."
+    elif snapshot.provider.degraded:
+        mode += "\nThe AI service is having trouble."
+    embed.add_field(name="Server default", value=mode, inline=False)
+    if policy.enabled is not None:
+        wait = policy.cooldown_seconds
+        delay = f"{wait} seconds between answers" if wait else "No chat wait"
+        embed.add_field(
+            name="Member access",
+            value=(
+                f"Level {policy.minimum_level_default} · {delay} per member.\n"
+                "Admins skip the level check. Role rules can change access. ⏳ means try again after the wait."
+            ),
+            inline=False,
+        )
+    if not policy.counts_failed:
+        embed.add_field(
+            name="Saved rules",
+            value=(
+                f"Channels · {policy.channel_override_count}   Categories · {policy.category_override_count}   Roles · {policy.role_override_count}\n"
+                "Channel choices take priority over category and server defaults. Turning AI off stops all replies."
+            ),
+            inline=False,
+        )
+    profile = snapshot.instruction
+    style = (
+        style_name(profile.profile_name)
+        if profile.profile_name
+        else ("Unavailable" if profile.profile_id else "Standard")
+    )
+    embed.add_field(name="Server personality", value=style)
     embed.add_field(
-        name="Image generation",
-        value=(
-            "Use /imagine quick or /imagine quality, the image buttons below, or just "
-            "ask the AI for a picture. See your allowance with /imagine usage."
-        ),
-        inline=False,
+        name="Picture understanding", value="Allowed" if policy.see_images else "Off"
+    )
+    embed.set_footer(
+        text="Server replies also controls pictures. For your image allowance use /imagine usage."
     )
     return embed
+
+
+def _panel_view(*, advanced: bool = False, owner: bool = False) -> AIPanelView:
+    view = AIPanelView()
+    show = (
+        {
+            "refresh",
+            "settings",
+            "diagnostics",
+            "providers",
+            "routing",
+            "tools",
+            "image_quick",
+            "image_quality",
+        }
+        if advanced
+        else {"server", "policy", "behavior", "wait", "advanced", "refresh"}
+    )
+    if owner:
+        show.update(("usage", "image_budget"))
+    for item in list(view.children):
+        key = getattr(item, "custom_id", "") or ""
+        if key.startswith("ai:") and key[3:] not in show:
+            view.remove_item(item)
+    if advanced:
+        view.refresh_btn.label = "AI home"
+    else:
+        for index, button in enumerate(
+            (
+                view.server_btn,
+                view.policy_btn,
+                view.behavior_btn,
+                view.wait_btn,
+                view.advanced_btn,
+                view.refresh_btn,
+            )
+        ):
+            view.remove_item(button)
+            button.row = index // 3
+            view.add_item(button)
+    return view
+
+
+async def ai_home(
+    interaction: discord.Interaction,
+) -> tuple[discord.Embed, AIPanelView]:
+    from views.base import interaction_is_admin
+
+    if not interaction_is_admin(interaction):
+        return discord.Embed(
+            description="Only administrators can review AI settings."
+        ), _panel_view()
+    from services.ai_config_projection_service import build_home_snapshot
+
+    snapshot = (
+        await build_home_snapshot(interaction.guild_id)
+        if interaction.guild_id
+        else None
+    )
+    return build_ai_panel_embed(snapshot), _panel_view(
+        owner=config.is_platform_owner(interaction.user.id)
+    )
+
+
+async def _extra_page(interaction: discord.Interaction, action: str) -> None:
+    if action == "wait":
+        from core.runtime.subsystem_schema import get_schema
+        from views.ai.policy.where import server_decision
+        from views.settings.edit_number_presets import NumericPresetsView
+
+        schema = get_schema("ai")
+        if not schema or not interaction.guild_id:
+            await interaction.response.send_message(
+                "Reopen AI settings inside a server.", ephemeral=True
+            )
+            return
+        spec = next(s for s in schema.settings if s.name == "ai_cooldown_seconds")
+        wait = (await server_decision(interaction.guild_id)).effective_cooldown
+        await interaction.response.send_message(
+            f"Server wait · **{wait}s** per member (default {spec.default}s). 0 removes the wait. "
+            "Channel and category exceptions stay in place. Refresh AI home after saving.",
+            view=NumericPresetsView(
+                subsystem="ai",
+                setting_name=spec.name,
+                value_type=spec.value_type,
+                current_value=wait,
+                default_value=spec.default,
+                presets=spec.presets,
+            ),
+            ephemeral=True,
+        )
+        return
+    if action == "refresh":
+        embed, view = await ai_home(interaction)
+    else:
+        embed = discord.Embed(
+            title="Advanced AI settings",
+            description=(
+                "**Settings** includes levels, memory and server defaults. **Tools** controls available tools.\n"
+                "**Diagnostics**, **Providers** and **Routing** show technical details.\n"
+                "Quick and Quality create pictures under the usual image limits."
+            ),
+            color=_PANEL_COLOR,
+        )
+        view = _panel_view(
+            advanced=True, owner=config.is_platform_owner(interaction.user.id)
+        )
+    if not interaction.response.is_done():
+        await interaction.response.edit_message(embed=embed, view=view)
 
 
 async def _panel_access(interaction: discord.Interaction) -> bool:
@@ -221,8 +327,19 @@ class AIPanelView(PersistentView):
         interaction: discord.Interaction,
         _: discord.ui.Button,
     ) -> None:
-        embed = _embed_for_ai_panel_action("refresh")
-        await interaction.response.edit_message(embed=embed, view=self)
+        await _extra_page(interaction, "refresh")
+
+    @discord.ui.button(label="Advanced", row=2, custom_id="ai:advanced")
+    async def advanced_btn(
+        self, interaction: discord.Interaction, _: discord.ui.Button
+    ) -> None:
+        await _extra_page(interaction, "advanced")
+
+    @discord.ui.button(label="Chat wait", row=3, custom_id="ai:wait")
+    async def wait_btn(
+        self, interaction: discord.Interaction, _: discord.ui.Button
+    ) -> None:
+        await _extra_page(interaction, "wait")
 
     @discord.ui.button(
         label="Diagnostics",
@@ -267,7 +384,7 @@ class AIPanelView(PersistentView):
         await interaction.response.edit_message(embed=embed, view=self)
 
     @discord.ui.button(
-        label="Turn on or off",
+        label="Server replies",
         style=discord.ButtonStyle.success,
         row=1,
         custom_id="ai:server",
@@ -303,7 +420,7 @@ class AIPanelView(PersistentView):
         await interaction.response.edit_message(embed=embed, view=view)
 
     @discord.ui.button(
-        label="Policy",
+        label="Places & permissions",
         style=discord.ButtonStyle.success,
         row=1,
         custom_id="ai:policy",
@@ -329,7 +446,7 @@ class AIPanelView(PersistentView):
         )
 
     @discord.ui.button(
-        label="Behavior",
+        label="Personality",
         style=discord.ButtonStyle.success,
         row=1,
         custom_id="ai:behavior",
@@ -524,6 +641,9 @@ async def handle_ai_interaction(
     try:
         if not await _panel_access(interaction):
             return
+        if action in {"advanced", "refresh", "wait"}:
+            await _extra_page(interaction, action)
+            return
         if action == "settings":
             from cogs.ai_cog import _build_ai_settings_panel
 
@@ -604,7 +724,12 @@ async def handle_ai_interaction(
                 ephemeral=True,
             )
             return
-        await interaction.response.edit_message(embed=embed, view=AIPanelView())
+        await interaction.response.edit_message(
+            embed=embed,
+            view=_panel_view(
+                advanced=True, owner=config.is_platform_owner(interaction.user.id)
+            ),
+        )
 
     except discord.InteractionResponded:
         pass  # View beat us to it — normal race on PersistentView buttons.

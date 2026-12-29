@@ -32,6 +32,14 @@ def _admin(user: Any) -> bool:
     return member_is_admin(user)
 
 
+def _reply_rule(mode: str) -> str:
+    return {
+        "always_reply": "Every message",
+        "mention_only": "Only mentions",
+        "disabled": "Off",
+    }[mode]
+
+
 def preset_name(key: str) -> str:
     """``helpful_channel`` as people read it: "Helpful channel"."""
     words = key.replace("_", " ").replace("btd6", "Bloons TD 6")
@@ -46,7 +54,7 @@ async def build_preset_picker_embed(*, scope_label: str) -> discord.Embed:
     embed = discord.Embed(
         title="How should the AI behave here?",
         description=(
-            f"Pick one in the menu for **{scope_label}**. It works right away. "
+            f"Pick one in the menu for **{scope_label}**. This changes when I answer immediately. "
             "The level and waiting time set here stay as they are."
         ),
         color=discord.Color.blurple(),
@@ -54,7 +62,7 @@ async def build_preset_picker_embed(*, scope_label: str) -> discord.Embed:
     for preset in presets[:_MAX_OPTIONS]:
         embed.add_field(
             name=preset_name(preset.key),
-            value=preset.headline,
+            value=f"{preset.headline} · {_reply_rule(preset.recommended_mode)}",
             inline=False,
         )
     return embed
@@ -171,7 +179,9 @@ class PresetPickerView(discord.ui.View):
             options.append(
                 discord.SelectOption(
                     label=preset_name(preset.key)[:100],
-                    description=preset.headline[:100],
+                    description=f"{_reply_rule(preset.recommended_mode)} · {preset.headline}"[
+                        :100
+                    ],
                     value=preset.key,
                 ),
             )

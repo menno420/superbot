@@ -59,10 +59,10 @@ async def test_collect_entries_aggregates_all_three_scopes(monkeypatch):
     scopes = [e.scope for e in entries]
     assert scopes == ["channel", "channel", "category", "role", "role"]
     by_target = {e.target_id: e for e in entries}
-    assert "disabled" in by_target[100].summary
-    assert "min_level=`3`" in by_target[101].summary
-    assert "cooldown=`60s`" in by_target[101].summary
-    assert "mention_only" in by_target[200].summary
+    assert "Stays quiet" in by_target[100].summary
+    assert "Level 3" in by_target[101].summary
+    assert "Wait 60s" in by_target[101].summary
+    assert "Only when mentioned" in by_target[200].summary
     assert "deny" in by_target[300].summary
     assert "min_level_override=`10`" in by_target[301].summary
     assert "bypass_cooldown=`yes`" in by_target[301].summary
@@ -129,7 +129,7 @@ def test_footer_carries_page_and_total():
 def test_total_count_in_description():
     entries = _make_entries(17)
     embed, _ = build_list_embed(entries, page=1)
-    assert "17 total override" in (embed.description or "")
+    assert "17 saved rules" in (embed.description or "")
 
 
 # ---------------------------------------------------------------------------

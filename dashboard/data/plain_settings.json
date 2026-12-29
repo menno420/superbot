@@ -9,7 +9,7 @@
   "ai_minimum_level_default": ["Level needed to talk to the bot", "Members below this level get no AI answer, apart from their first tries."],
   "ai_cooldown_seconds": ["Seconds between answers, per member", "0 means no wait."],
   "ai_fresh_user_mention_allowance": ["Free tries for new members", "How often someone below the level may still ask by mentioning the bot."],
-  "ai_guild_instruction_profile": ["How the bot should behave", "In your own words. The AI reads this with every answer."],
+  "ai_guild_instruction_profile": ["Previous style notes", "Kept for older servers. Editing this text does not change replies. Use Personality in Discord’s AI panel."],
   "ai_memory_window_minutes": ["Minutes of chat to remember", "How far back the bot reads along for its answer. 0 keeps only the last few messages."],
   "ai_memory_channel_scan_enabled": ["Read older messages when needed", "Lets the bot look back in the channel, for instance after a restart."]}},
  "automod": {"words": "spam ads advertising stop block remove filter links shouting flood",

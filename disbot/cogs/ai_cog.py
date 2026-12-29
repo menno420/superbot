@@ -32,9 +32,9 @@ from views.ai.diagnostic_embeds import (
     build_routing_embed,
     build_status_embed,
 )
-from views.ai.panel import AIPanelView, build_ai_panel_embed, build_denials_embed
 from views.ai.panel import _format_audit_row as _format_audit_row
 from views.ai.panel import _relative_time as _relative_time
+from views.ai.panel import ai_home, build_denials_embed
 from views.private_panel import launch_private
 
 logger = logging.getLogger("bot")
@@ -732,11 +732,9 @@ class AICog(commands.Cog):
     @app_commands.default_permissions(administrator=True)
     @app_admin_or_owner()
     async def aimenu_slash(self, interaction: discord.Interaction) -> None:
-        await interaction.response.send_message(
-            embed=build_ai_panel_embed(),
-            view=AIPanelView(),
-            ephemeral=True,
-        )
+        await interaction.response.defer(ephemeral=True)
+        embed, view = await ai_home(interaction)
+        await interaction.edit_original_response(embed=embed, view=view)
 
     # ------------------------------------------------------------------
     # Help-menu hook (the standard SuperBot pattern).
@@ -747,7 +745,7 @@ class AICog(commands.Cog):
         interaction: discord.Interaction,
     ) -> tuple[discord.Embed, discord.ui.View]:
         """Direct-navigation hook used by ``help_cog.route``."""
-        return build_ai_panel_embed(), AIPanelView()
+        return await ai_home(interaction)
 
 
 async def setup(bot: commands.Bot) -> None:

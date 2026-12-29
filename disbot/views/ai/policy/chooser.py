@@ -36,8 +36,8 @@ def build_chooser_embed() -> discord.Embed:
     embed = discord.Embed(
         title="AI Policy",
         description=(
-            "Choose where and for whom the AI answers. What you set here "
-            "wins over the server's choice and works from the next message."
+            "Choose where and for whom the AI answers. "
+            "Channel rules come first, then category, then server. Server off blocks every channel."
         ),
         color=_PANEL_COLOR,
     )
@@ -61,7 +61,7 @@ def build_chooser_embed() -> discord.Embed:
     )
     embed.add_field(
         name="List overrides",
-        value="See every current override for this guild (paged).",
+        value="Review saved rules for channels, categories and roles.",
         inline=False,
     )
     embed.set_footer(text="Administrator-only · ephemeral follow-up.")

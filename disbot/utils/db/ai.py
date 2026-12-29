@@ -99,6 +99,26 @@ async def upsert_guild_policy(
     return int(row["generation"])
 
 
+async def bind_guild_profile(
+    guild_id: int, profile_id: int | None, updated_by: int | None
+) -> int:
+    """Profile creation already ensures a guild policy via bump_generation."""
+    generation = await pool.get().fetchval(
+        """
+        UPDATE ai_guild_policy
+        SET guild_instruction_profile_id = $2, generation = generation + 1,
+            updated_at = NOW(), updated_by = $3
+        WHERE guild_id = $1 RETURNING generation
+        """,
+        guild_id,
+        profile_id,
+        updated_by,
+    )
+    if generation is None:
+        raise LookupError("Missing server policy")
+    return int(generation)
+
+
 async def set_guild_mention_only(
     guild_id: int,
     *,
