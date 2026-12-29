@@ -133,26 +133,47 @@ def test_full_button_menu_skips_roster_for_component_budget():
 
 
 @pytest.mark.asyncio
-async def test_handle_roster_sends_ephemeral_embed():
-    menu = _menu("dropdown")
-    menu["show_counts"] = True
+@pytest.mark.parametrize(
+    "change",
+    [
+        {},
+        {"guild_id": 88},
+        {"channel_id": 77},
+        {"message_id": None},
+        {"show_counts": False},
+    ],
+)
+async def test_handle_roster_only_on_current_post(change):
+    menu = dict(_menu(), show_counts=True, guild_id=1)
     view = rmv.RoleMenuView(menu, _opts())
     sentinel = discord.Embed(title="roster")
-    interaction = MagicMock()
-    interaction.guild = MagicMock()
-    interaction.response.send_message = AsyncMock()
-    with patch.object(
-        rmv.role_menu_counter,
-        "build_roster_embed",
-        return_value=sentinel,
-    ) as build:
+    interaction = MagicMock(channel_id=9)
+    interaction.guild.id = 1
+    interaction.message.id = 555
+    interaction.response.defer = AsyncMock()
+    interaction.followup.send = AsyncMock()
+    with (
+        patch("services.reaction_role_service.get_menu", return_value=menu | change),
+        patch(
+            "services.reaction_role_service.get_menu_options", return_value=[]
+        ) as opts,
+        patch.object(
+            rmv.role_menu_counter, "build_roster_embed", return_value=sentinel
+        ) as build,
+    ):
         await rmv._handle_roster(interaction, view)
-    build.assert_called_once()
-    interaction.response.send_message.assert_awaited_once()
-    kwargs = interaction.response.send_message.await_args.kwargs
-    assert kwargs["embed"] is sentinel
+    interaction.response.defer.assert_awaited_once_with(ephemeral=True, thinking=True)
+    interaction.followup.send.assert_awaited_once()
+    kwargs = interaction.followup.send.await_args.kwargs
     assert kwargs["ephemeral"] is True
-    assert kwargs["delete_after"] == 45
+    if change:
+        opts.assert_not_awaited()
+        build.assert_not_called()
+        assert "embed" not in kwargs
+    else:
+        build.assert_called_once_with(menu, [], interaction.guild)
+        assert kwargs["embed"] is sentinel
+        interaction.followup.send.return_value.delete.assert_awaited_once_with(delay=45)
 
 
 def test_select_bounds_honour_mode():
@@ -315,15 +336,28 @@ async def test_member_receipts_expire_without_editing_the_shared_menu(dropdown):
 
     interaction = MagicMock()
     interaction.user = MagicMock(spec=discord.Member)
-    interaction.response.send_message = AsyncMock()
+    interaction.channel_id = 9
+    interaction.message.id = 555
+    interaction.response.defer = AsyncMock()
+    interaction.followup.send = AsyncMock()
     outcome = MagicMock(added=(), removed=(), note=None)
     action = "apply_selection" if dropdown else "toggle_role"
-    with patch.object(reaction_role_service, action, AsyncMock(return_value=outcome)):
+
+    async def perform(**kwargs):
+        interaction.response.defer.assert_awaited_once_with(
+            ephemeral=True, thinking=True
+        )
+        assert kwargs["channel_id"] == 9
+        assert kwargs["message_id"] == 555
+        return outcome
+
+    with patch.object(reaction_role_service, action, perform):
         if dropdown:
             await rmv._handle_selection(interaction, 1, [2])
         else:
             await rmv._handle_toggle(interaction, 1, 2)
-    interaction.response.send_message.assert_awaited_once_with(
-        "No changes.", ephemeral=True, delete_after=15
+    interaction.followup.send.assert_awaited_once_with(
+        "No changes.", ephemeral=True, wait=True
     )
+    interaction.followup.send.return_value.delete.assert_awaited_once_with(delay=15)
     interaction.message.edit.assert_not_called()
