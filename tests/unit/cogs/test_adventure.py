@@ -1196,3 +1196,26 @@ def _interaction(user_id: int, *, staff: bool = False):
     press.followup.send = AsyncMock()
     press.followup.edit_message = AsyncMock()
     return press
+
+
+@pytest.mark.asyncio
+async def test_last_vote_and_overdue_clock_share_one_journal_entry(store):
+    world = World()
+    game_id = await _begin(world, ANN, BOB)
+    old = _id(world.thread.newest, "Follow the tracks")
+    await world.press(ANN, old, world.thread)
+    await store.change(game_id, deadline=_now() - timedelta(seconds=1))
+    world.restart()
+    await asyncio.gather(world.cog.look_around(), world.press(BOB, old, world.thread))
+    after = await service.get(game_id)
+    assert after.state.turn == 2
+    (turn,) = await db.turns(game_id)
+    assert turn["choices"] in ({"1": "track"}, {"1": "track", "2": "track"})
+
+    # Replay the expired button and repaint from the stored turn after a restart.
+    world.restart()
+    await world.press(BOB, old, world.thread)
+    await world.cog.painter.paint(game_id)
+    await world.cog.look_around()
+    assert (await service.get(game_id)).state == after.state
+    assert await db.turns(game_id) == [turn]
