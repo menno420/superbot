@@ -1,0 +1,1 @@
+- `codex/role-view-guard-29` · **Role UI test invariant** — verify all private refusals and failed-edit warning, preserving single-message navigation · `tests/unit/views/test_role_menu_builder.py` · 2026-12-29 · #2847
