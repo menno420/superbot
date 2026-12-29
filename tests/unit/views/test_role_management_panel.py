@@ -164,7 +164,7 @@ async def test_color_edit_replaces_only_the_private_picker(case):
     parent._rerender.assert_awaited_once()
     original = i.edit_original_response.await_args.kwargs
     assert original["view"] is None
-    assert original["allowed_mentions"] == discord.AllowedMentions.none()
+    assert original["allowed_mentions"].to_dict() == {"parse": []}
     assert "Blue" in original["content"] and "#1122ff" in original["content"]
     if case == "missing":
         assert i.followup.send.await_args.kwargs["ephemeral"]
