@@ -115,7 +115,7 @@ class ReactionRolesPanel(BaseView):
             embed.description = (
                 "No emoji reaction roles yet.\n\n"
                 "Choose **➕ Add** to give members a role when they react to a message. "
-                "For buttons or a dropdown, choose **🛠️ Role Menus**."
+                "Create a button or dropdown menu with **🛠️ Role Menus** or `!rolemenu`."
             )
         if modes and not self.summary:
             embed.add_field(
@@ -368,7 +368,7 @@ class ReactionRolesPanel(BaseView):
 
     # -- modern menus + refresh --------------------------------------------
 
-    @discord.ui.button(label="🛠️ Role Menus", style=discord.ButtonStyle.grey, row=1)
+    @discord.ui.button(label="🛠️ Role Menus", style=discord.ButtonStyle.primary, row=1)
     async def menus_btn(
         self,
         interaction: discord.Interaction,

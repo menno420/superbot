@@ -1497,6 +1497,7 @@ async def role_menus_banner(
     theme: str = "",
     title: str = "",
     text: str = "",
+    hide_banner_title: bool = False,
 ) -> Response:
     """The picture above a menu, drawn by the bot, for the preview."""
     session = websession.read(request)
@@ -1512,6 +1513,7 @@ async def role_menus_banner(
             "theme": theme[:40],
             "title": title[:100],
             "text": text[:80],
+            "hide_banner_title": int(hide_banner_title),
         },
     )
     if status != 200 or not body.get("png"):

@@ -34,6 +34,8 @@ async def create_menu(
     theme: str = "default",
     card_template: str | None = None,
     card_text: str | None = None,
+    hide_title: bool = False,
+    hide_banner_title: bool = False,
     show_counts: bool = False,
 ) -> int:
     """Insert a new (unposted) menu; return its generated ``menu_id``.
@@ -46,8 +48,8 @@ async def create_menu(
     row = await pool.fetchone(
         """INSERT INTO role_menus
                (guild_id, channel_id, title, description, style, mode, max_roles,
-                theme, card_template, card_text, show_counts)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+                theme, card_template, card_text, show_counts, hide_title, hide_banner_title)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
            RETURNING menu_id""",
         (
             guild_id,
@@ -61,6 +63,8 @@ async def create_menu(
             card_template,
             card_text,
             show_counts,
+            hide_title,
+            hide_banner_title,
         ),
     )
     if row is None:  # pragma: no cover — RETURNING always yields a row on INSERT
@@ -113,6 +117,8 @@ async def update_menu(
     theme: str,
     card_template: str | None = None,
     card_text: str | None = None,
+    hide_title: bool = False,
+    hide_banner_title: bool = False,
     show_counts: bool = False,
 ) -> None:
     """Edit a menu's presentation/behaviour fields in place (plan §4.6a).
@@ -125,7 +131,7 @@ async def update_menu(
     await pool.execute(
         """UPDATE role_menus
               SET title=$2, description=$3, style=$4, mode=$5, max_roles=$6, theme=$7,
-                  card_template=$8, card_text=$9, show_counts=$10
+                  card_template=$8, card_text=$9, show_counts=$10, hide_title=$11, hide_banner_title=$12
             WHERE menu_id=$1""",
         (
             menu_id,
@@ -138,6 +144,8 @@ async def update_menu(
             card_template,
             card_text,
             show_counts,
+            hide_title,
+            hide_banner_title,
         ),
     )
 

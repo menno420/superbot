@@ -703,3 +703,68 @@ async def test_repost_blocks_delete_until_cancelled(world, monkeypatch):
     await view._ask_delete(_press())
     await view._delete(_press())
     world.service.delete_menu.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_quick_start_keeps_design_and_posts_only_replacement_roles(
+    world, monkeypatch
+):
+    menus = rmb.RoleMenuListView(_press().user, world.guild, world.channel)
+    await menus.build_embed()
+    assert "colour_roles" in {o.value for o in _menu(menus, "Create").options}
+    await menus._quick_start(_press(), ["colour_roles"])
+    view = world.shown[-1]["view"]
+    title, theme = view.draft.title, view.draft.theme
+    assert view.draft.roles
+    assert any(isinstance(c, discord.ui.ChannelSelect) for c in view.children)
+    await view._replace_suggestions(_press())
+    assert view.screen == "roles" and not view.draft.roles
+    assert (view.draft.title, view.draft.theme) == (title, theme)
+    await view._add(_press(), [DraftRole("Regular", 1)])
+    target = _channel(12, "welcome")
+    monkeypatch.setattr(rmb.resources, "resolve_channel", lambda *a, **k: target)
+    await view._pick_channel(_press(), 12)
+    await view._commit(_press())
+    target.send.assert_awaited_once()
+    world.channel.send.assert_not_awaited()
+    world.service.ensure_color_role.assert_not_awaited()
+    assert [o.role_id for o in world.saved[50]["options"]] == [1]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("message_hidden", [True, False])
+@pytest.mark.parametrize("banner_hidden", [True, False])
+async def test_title_choices_survive_post_and_web_edit(
+    world, message_hidden, banner_hidden
+):
+    draft = RoleMenuDraft(
+        title="Team", card_template="banner", roles=[DraftRole("Regular", 1)]
+    )
+    view = _builder(world, draft)
+    await view._show(_press(), "look")
+    if message_hidden:
+        await view._toggle_title(_press())
+    if banner_hidden:
+        await view._toggle_banner_title(_press())
+    await view._commit(_press())
+    assert world.channel.send.await_args.kwargs["embed"].title == (
+        None if message_hidden else "Team"
+    )
+    saved = world.saved[50]
+    loaded = RoleMenuDraft.from_menu(saved, saved["options"])
+    web = RoleMenuDraft.from_json(loaded.as_json())
+    assert (web.title, web.hide_title, web.hide_banner_title) == (
+        "Team",
+        message_hidden,
+        banner_hidden,
+    )
+
+
+@pytest.mark.asyncio
+async def test_start_from_scratch_goes_directly_to_role_picker(world):
+    menus = rmb.RoleMenuListView(_press().user, world.guild, world.channel)
+    await menus._new(_press())
+    view = world.shown[-1]["view"]
+    assert view.screen == "roles"
+    assert not view.draft.roles
+    assert _menu(view, "Tick").options

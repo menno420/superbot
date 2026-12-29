@@ -95,3 +95,13 @@ def test_fit_truncates_to_width():
     assert fitted.endswith("…")
     assert canvas.draw.textlength(fitted, font=font) <= 400
     assert canvas.fit("Hi", font, 400) == "Hi"
+
+
+def test_hidden_banner_title_leaves_only_the_optional_overlay():
+    def render(title, overlay):
+        return role_menu_render.render_role_menu_card(
+            style="banner", title=title, hide_title=True, overlay=overlay
+        )
+
+    assert render("First", "Hello") == render("Second", "Hello")
+    assert render("First", "Hello") != render("First", None)

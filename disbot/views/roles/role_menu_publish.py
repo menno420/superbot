@@ -364,6 +364,8 @@ def _fields(guild: Any, actor: Any, draft: RoleMenuDraft) -> dict[str, Any]:
         "theme": draft.theme,
         "card_template": draft.card_template,
         "card_text": draft.card_text,
+        "hide_title": draft.hide_title,
+        "hide_banner_title": draft.hide_banner_title,
         "show_counts": draft.show_counts,
         "actor_id": actor.id,
     }
