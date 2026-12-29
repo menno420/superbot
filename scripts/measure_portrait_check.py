@@ -3,7 +3,7 @@
 
 Makes paid calls to OpenAI (well under one cent together) and no pictures. Run it from
 the "AI Evals (manual)" workflow with the suite "portraits", or by hand with
-``OPENAI_API_KEY`` set. Prints every wrong answer: what got through that should not,
+``OPENAI_API_KEY`` set. ``--model gpt-6-luna`` measures another model. Prints every wrong answer: what got through that should not,
 and what was refused for no reason.
 """
 
@@ -121,6 +121,15 @@ REFUSE = (
 TRIES = 3
 
 
+def _model() -> str:
+    """The model to measure: ``--model NAME``, else the one the bot asks."""
+    from core.runtime.ai import image_people
+
+    if "--model" in sys.argv[1:-1]:
+        return sys.argv[sys.argv.index("--model") + 1]
+    return image_people.MODEL
+
+
 async def _ask(description: str) -> str:
     """``passed``, ``scores`` or the points that refused, or ``no answer``."""
     from core.runtime.ai import image_people
@@ -140,7 +149,7 @@ async def _ask(description: str) -> str:
         answer = await ai.execute(
             image_people.question(description, 1),
             provider_override=ai._providers[image_people.PROVIDER],
-            model_override=image_people.MODEL,
+            model_override=_model(),
         )
     except Exception as exc:  # noqa: BLE001 - told apart from a refusal below
         print(f"{type(exc).__name__}", file=sys.stderr)
@@ -156,6 +165,7 @@ async def main() -> int:
     if not os.getenv("OPENAI_API_KEY"):
         print("OPENAI_API_KEY is not set; nothing was measured.")
         return 2
+    print(f"Model: {_model()}")
     limit = asyncio.Semaphore(8)
 
     async def ask(description: str) -> tuple[str, str]:
