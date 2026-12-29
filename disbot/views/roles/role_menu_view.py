@@ -18,6 +18,7 @@ thin UI over that seam (no DB writes, no role math here).
 
 from __future__ import annotations
 
+import asyncio
 import io
 import logging
 
@@ -479,34 +480,57 @@ def _format_outcome(guild: discord.Guild, outcome) -> str:  # type: ignore[no-un
 # ---------------------------------------------------------------------------
 
 _REATTACHED_ONCE = False
+_RESTORING = False
+_BOUND_POSTS: set[int] = set()
 
 
 def reset_reattach_state() -> None:
-    """Clear the once-guard so the next :func:`reattach_role_menus` runs (tests)."""
+    """Reset startup state between tests."""
     global _REATTACHED_ONCE
     _REATTACHED_ONCE = False
+    _BOUND_POSTS.clear()
 
 
 async def reattach_role_menus(bot: commands.Bot) -> int:
-    """Re-bind a :class:`RoleMenuView` to every posted menu so clicks survive a restart.
-
-    Mirrors ``message_anchor_manager.restore_anchors`` but keyed on the
-    ``role_menus`` rows (each menu is a public, data-driven message rather than a
-    per-user anchor). Idempotent: a no-op after the first call so an ``on_ready``
-    re-fire on gateway reconnect doesn't double-bind.
-    """
-    global _REATTACHED_ONCE
-    if _REATTACHED_ONCE:
+    """Retry incomplete startup once, then allow recovery on the next ready event."""
+    global _REATTACHED_ONCE, _RESTORING
+    if _REATTACHED_ONCE or _RESTORING:
         return 0
-    _REATTACHED_ONCE = True
+    _RESTORING = True
+    restored = 0
+    try:
+        for attempt in range(2):
+            if attempt:
+                await asyncio.sleep(1)
+            count, complete = await _restore_posts(bot)
+            restored += count
+            if complete:
+                _REATTACHED_ONCE = True
+                _BOUND_POSTS.clear()
+                break
+        else:
+            logger.error("Role menu recovery incomplete. Will retry on reconnect.")
+        if restored:
+            logger.info("reattach_role_menus: re-bound %d role menu(s)", restored)
+        return restored
+    finally:
+        _RESTORING = False
 
+
+async def _restore_posts(bot: commands.Bot) -> tuple[int, bool]:
+    """Reload locations before retrying. Never register the same post twice."""
     from services import reaction_role_service
 
-    menus = await reaction_role_service.list_posted_menus()
+    try:
+        menus = await reaction_role_service.list_posted_menus()
+    except Exception:
+        logger.warning("Could not load posted role menus", exc_info=True)
+        return 0, False
     restored = 0
+    complete = True
     for menu in menus:
         message_id = menu.get("message_id")
-        if not message_id:
+        if not message_id or int(message_id) in _BOUND_POSTS:
             continue
         try:
             opts = await reaction_role_service.get_menu_options(int(menu["menu_id"]))
@@ -514,17 +538,17 @@ async def reattach_role_menus(bot: commands.Bot) -> int:
                 {"role_id": o.role_id, "emoji": o.emoji, "label": o.label} for o in opts
             ]
             bot.add_view(RoleMenuView(menu, options), message_id=int(message_id))
+            _BOUND_POSTS.add(int(message_id))
             restored += 1
         except Exception as exc:
+            complete = False
             logger.warning(
                 "reattach_role_menus: could not re-bind menu %s (msg=%s): %s",
                 menu.get("menu_id"),
                 message_id,
                 exc,
             )
-    if restored:
-        logger.info("reattach_role_menus: re-bound %d role menu(s)", restored)
-    return restored
+    return restored, complete
 
 
 __all__ = [

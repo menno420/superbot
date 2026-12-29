@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import discord
@@ -363,3 +364,67 @@ async def test_member_receipts_expire_without_editing_the_shared_menu(dropdown):
     )
     interaction.followup.send.return_value.delete.assert_awaited_once_with(delay=15)
     interaction.message.edit.assert_not_called()
+
+
+@pytest.fixture
+def recovery(monkeypatch):
+    from services import reaction_role_service as service
+
+    rmv.reset_reattach_state()
+    menus = AsyncMock(return_value=[_menu(), dict(_menu(), menu_id=2, message_id=556)])
+    options = AsyncMock(return_value=[service.RoleOption(10)])
+    monkeypatch.setattr(service, "list_posted_menus", menus)
+    monkeypatch.setattr(service, "get_menu_options", options)
+    monkeypatch.setattr(rmv, "asyncio", MagicMock(sleep=AsyncMock()))
+    yield MagicMock(), menus, options
+    rmv.reset_reattach_state()
+
+
+@pytest.mark.asyncio
+async def test_transient_menu_list_failure_recovers_during_startup(recovery):
+    bot, menus, options = recovery
+    menus.side_effect = [ConnectionError(), menus.return_value]
+    assert await rmv.reattach_role_menus(bot) == 2
+    assert await rmv.reattach_role_menus(bot) == 0
+    assert menus.await_count == options.await_count == bot.add_view.call_count == 2
+
+
+@pytest.mark.asyncio
+async def test_reconnect_only_restores_missing_posts(recovery):
+    bot, menus, options = recovery
+    options.side_effect = [
+        options.return_value,
+        ConnectionError(),
+        ConnectionError(),
+        options.return_value,
+    ]
+    assert await rmv.reattach_role_menus(bot) == 1
+    assert menus.await_count == 2
+    assert await rmv.reattach_role_menus(bot) == 1
+    assert await rmv.reattach_role_menus(bot) == 0
+    assert [call.kwargs["message_id"] for call in bot.add_view.call_args_list] == [555, 556]
+
+
+@pytest.mark.asyncio
+async def test_cancelled_recovery_releases_guard_without_rebinding(recovery):
+    bot, menus, options = recovery
+    started = asyncio.Event()
+
+    async def stalled(menu_id):
+        if menu_id == 2:
+            started.set()
+            await asyncio.Event().wait()
+        return options.return_value
+
+    options.side_effect = stalled
+    task = asyncio.create_task(rmv.reattach_role_menus(bot))
+    await asyncio.wait_for(started.wait(), timeout=2)
+    assert await rmv.reattach_role_menus(bot) == 0
+    assert menus.await_count == 1
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    options.side_effect = None
+    menus.return_value[1]["message_id"] = 557
+    assert await rmv.reattach_role_menus(bot) == 1
+    assert [call.kwargs["message_id"] for call in bot.add_view.call_args_list] == [555, 557]
