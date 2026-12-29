@@ -503,9 +503,11 @@ whole channel. Seam `services/quiz_service.py`; rules and questions in `services
 6. **help_menu_discoverable**: Yes — `SUBSYSTEMS["quiz"]` + `build_help_menu_view`.
 7. **dedicated_panel_command**: `!quiz`.
 8. **help_menu_direct_navigation_hook**: `build_help_menu_view` (the quiz menu).
-9. **existing_SettingSpec_declarations**: `members_can_host`, `question_seconds`, `topics_off`.
+9. **existing_SettingSpec_declarations**: `members_can_host`, `question_seconds`, `topics_off`,
+    `community_channels`.
 10. **existing_settings_keys**: `QUIZ_MEMBERS_CAN_HOST` (`quiz_members_can_host`),
-    `QUIZ_QUESTION_SECONDS` (`quiz_question_seconds`), `QUIZ_TOPICS_OFF` (`quiz_topics_off`).
+    `QUIZ_QUESTION_SECONDS` (`quiz_question_seconds`), `QUIZ_TOPICS_OFF` (`quiz_topics_off`),
+    `QUIZ_COMMUNITY_CHANNELS` (`quiz_community_channels`).
 11. **existing_BindingSpec_entries**: none.
 12. **existing_ResourceRequirement_entries**: none.
 13. **current_access_policy_behavior**: everybody plays; the admin page needs Manage Channels; changing
@@ -515,7 +517,8 @@ whole channel. Seam `services/quiz_service.py`; rules and questions in `services
 16. **target_settings_fields**: as built.
 17. **target_bindings**: none.
 18. **target_access_controls**: Manage Channels for staff actions.
-19. **acceptance_or_validation_rules**: 10 to 60 seconds per question; at least one topic stays on.
+19. **acceptance_or_validation_rules**: 10 to 60 seconds per question; at least one topic stays on; at most 10
+    community quiz channels.
 20. **target_mutation_path**: `SettingsMutationPipeline` (settings), `quiz_service` (results).
 21. **target_help_or_menu_route**: Games hub button, Settings → Quiz group.
 

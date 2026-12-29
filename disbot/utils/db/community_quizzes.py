@@ -1,4 +1,4 @@
-"""CRUD primitives for ``community_quizzes`` and their questions (migration 144).
+"""CRUD primitives for ``community_quizzes`` and their questions (migration 142).
 
 Every read and write names the server. The write boundary is
 ``services/community_quiz_service.py``. Pure SQL, no business logic.

@@ -272,7 +272,7 @@ async def record_solo(guild_id: int, topic: str, match: Match) -> list[GameXpAwa
 
 
 def _is_community(match: Match) -> bool:
-    return community.is_community(match.questions[0].question.topic)
+    return any(community.is_community(q.question.topic) for q in match.questions)
 
 
 def _asked_ids(match: Match) -> list[str]:

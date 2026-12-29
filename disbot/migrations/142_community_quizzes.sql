@@ -1,4 +1,4 @@
--- Migration 144: quizzes that members of one server wrote (`community_quizzes`).
+-- Migration 142: quizzes that members of one server wrote (`community_quizzes`).
 --
 -- A quiz is played only while `status` is 'approved'. Every edit raises
 -- `revision` and sets the status back to 'draft', and staff decide about the

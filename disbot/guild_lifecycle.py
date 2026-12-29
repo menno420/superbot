@@ -216,6 +216,7 @@ async def teardown(guild_id: int) -> None:
 
     # 37. Quizzes — the guild's matches, their results (by cascade) and scores.
     await _teardown_quiz(guild_id)
+    await _teardown_community_quizzes(guild_id)
 
     # 38. Scorebook — every member's totals and days in this guild.
     await _teardown_scores(guild_id)
@@ -1086,13 +1087,25 @@ async def _teardown_adventures(guild_id: int) -> None:
         )
 
 
+async def _teardown_community_quizzes(guild_id: int) -> None:
+    """Delete the quizzes that members of the departed guild wrote."""
+    try:
+        from utils.db.community_quizzes import delete_for_guild
+
+        await delete_for_guild(guild_id)
+    except Exception as exc:
+        logger.warning(
+            "guild_lifecycle: community quiz teardown failed for guild=%d: %s",
+            guild_id,
+            exc,
+        )
+
+
 async def _teardown_quiz(guild_id: int) -> None:
     """Delete every quiz, result, score and plan for the departed guild."""
     try:
-        from utils.db.community_quizzes import delete_for_guild as _community_delete
         from utils.db.quiz import delete_for_guild as _quiz_delete
 
-        await _community_delete(guild_id)
         count = await _quiz_delete(guild_id)
         if count:
             logger.debug(

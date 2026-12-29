@@ -1,6 +1,6 @@
 # 2026-12-29 - Quiz maker step 1
 
-> **Status:** `complete`
+> **Status:** `in-progress`
 > **Run type:** manual
 > 📊 Model: Claude Sonnet 5.6
 > 📍 Venue: owner's Windows laptop (PR 2849)
@@ -9,7 +9,8 @@
 
 Step 1 of [the quiz maker plan](../docs/planning/quiz-maker-plan-2026-12-29.md): members write quizzes by hand in a
 private screen, staff approve them, and approved quizzes are a topic in the chosen channels. Data only, no AI,
-no points. Migration 144 (142 and 143 are held by open PRs). Folio: [quiz](../docs/subsystems/quiz.md).
+no points. Migration 142: numbers may not have gaps, so the held AI PRs with 142 and 143
+have to renumber. Folio: [quiz](../docs/subsystems/quiz.md).
 
 ## Verification
 

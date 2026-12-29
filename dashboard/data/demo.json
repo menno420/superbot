@@ -4492,6 +4492,19 @@
     "valid": true,
     "value": "",
     "value_type": "str"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "quiz.settings.configure",
+    "default": "",
+    "hint": "Channels where quizzes written by members may be played. Empty: community quizzes are off. Easier with a menu: `!quizadmin`.",
+    "input_hint": "",
+    "name": "community_channels",
+    "provenance": "default",
+    "settings_key": "quiz_community_channels",
+    "valid": true,
+    "value": "",
+    "value_type": "str"
    }
   ],
   "role": [

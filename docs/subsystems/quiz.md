@@ -130,7 +130,7 @@ Step 1 of [the quiz maker](../planning/quiz-maker-plan-2026-12-29.md): members w
 - **Make a quiz** on the quiz menu opens a private screen. A quiz is data only: title and 3 to 20 questions of
   one right and three wrong answers. A server keeps 12.
 - `services/quiz/community.py` (pure), `services/community_quiz_service.py` (writes, and what may be played),
-  `views/quiz/community.py` (maker and review), migration 144.
+  `views/quiz/community.py` (maker and review), migration 142.
 - Topic key `community:<number>`. Every read names the server. Only `approved` is played; any edit makes it a
   draft again, and staff decide about the revision they read.
 - Played solo, as a duel, for everybody and planned. Not: the mix, trivia, the endless run.

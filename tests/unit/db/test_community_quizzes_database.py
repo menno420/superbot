@@ -246,7 +246,7 @@ async def test_a_planned_quiz_needs_approval(clean):
 
 @pytest.mark.asyncio
 async def test_a_quiz_goes_with_its_member_and_its_server(clean):
-    from guild_lifecycle import _teardown_quiz
+    from guild_lifecycle import _teardown_community_quizzes
 
     mine = await _approved(author=MAKER)
     theirs = await _approved(author=PLAYER)
@@ -264,7 +264,7 @@ async def test_a_quiz_goes_with_its_member_and_its_server(clean):
     )
     assert row["decided_by"] is None
 
-    await _teardown_quiz(GUILD)
+    await _teardown_community_quizzes(GUILD)
     assert await own.of_server(GUILD) == []
     assert [q.id for q in await own.of_server(OTHER)] == [elsewhere]
     row = await pool.fetchone(
