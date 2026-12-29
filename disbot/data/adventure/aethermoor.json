@@ -115,7 +115,7 @@
       "look": "dark",
       "picture": "A stone stair goes down into a dark flooded underground passage with black water. A broken stone bridge. On a rock in the middle of the water something small and bronze glints, too far away to see what it is. Loose rubble, floating planks of a wagon.",
       "between": [
-        {"kind": "find", "title": "A cupboard in the rock", "about": "The crossing was wet and hard and the party needs a breather.", "text": "On the far side a small cupboard is cut into the rock. In it are dry towels, neatly folded, and a jar of plums. The label says they are for whoever gets this far.", "gain": ["plums"], "heal": 3},
+        {"kind": "find", "title": "A cupboard in the rock", "about": "The crossing was wet and hard and the party needs a breather.", "text": "On the far side a small cupboard is cut into the rock. In it are a thick blanket, neatly folded, and a jar of plums. The label says they are for whoever gets this far.", "gain": ["plums"], "heal": 3},
         {"kind": "side", "title": "The painted wall", "about": "The party is curious about the city and in no great hurry.", "scene": "mural"},
         {"kind": "enemy", "title": "A helmet that moves", "about": "The party made a lot of noise on the water.", "scene": "helmet"}
       ],
@@ -566,7 +566,7 @@
     },
     "lostshelf": {
       "title": "Lost and found",
-      "text": "The floor shakes, but further off. He is in no hurry. Between two bookcases stands a shelf of things that people left in the library: gloves, a drum, one very good chair.",
+      "text": "For a moment the floor is still, as if somebody is listening. At the end of an aisle stands a shelf of things that people left in the library: gloves, a drum, one very good chair.",
       "picture": "A wooden shelf full of odd lost objects, gloves, a drum, a hat, next to a comfortable old armchair, between tall bookcases lit by small lamps.",
       "options": [
         {

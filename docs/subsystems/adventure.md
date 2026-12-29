@@ -82,6 +82,11 @@ an ending. `needs` shows an entry only to a party with that item. A find can giv
 that would only give what the party already has is left out.
 `story.check` refuses anything else. Check the odds with `python tools/game_sim/adventure_sim.py 200 --menus`.
 
+**An added fight costs health the last fight will miss.** Keep a detour enemy small: at health 10 and damage 5 the two
+in the mountain took up to 14 points off a weak party's odds against the dragon. The `hardest` column of `--menus` does
+not try every combination (a side scene that heals can hide the cost), so after changing a detour enemy also check the
+pair of fights alone, as `test_the_mountain_stays_winnable_after_both_added_fights` does.
+
 ## Stories by the AI
 
 With the same switch there is **Invent a story** under **New adventure**, for whoever may start one. The AI fills in a

@@ -44,16 +44,16 @@
     "goat": {
       "name": "Angry Goat",
       "emoji": "🐐",
-      "health": 10,
-      "damage": 5,
+      "health": 8,
+      "damage": 4,
       "wind_up": "The goat walks backwards to get a longer run.",
       "weak": "cunning"
     },
     "imp": {
       "name": "Soot Imp",
       "emoji": "👺",
-      "health": 10,
-      "damage": 5,
+      "health": 8,
+      "damage": 4,
       "wind_up": "The imp picks up a lump of coal bigger than its head.",
       "weak": "magic"
     }
@@ -524,12 +524,12 @@
         "win": {
           "text": "The goat remembers an appointment elsewhere. Where it stood there is a basket of dried apples that it was clearly guarding for itself.",
           "goto": "onward",
-          "heal": 3
+          "heal": 4
         },
         "lose": {
           "text": "You take the long way round through a warm barn, at speed. You stay there until the goat forgets you, and it does you good.",
           "goto": "onward",
-          "heal": 3
+          "heal": 4
         }
       }
     },
@@ -553,6 +553,25 @@
           },
           "fail": {
             "text": "The door squirts cold water at you. Fish, it seems, do mind.",
+            "goto": "onward",
+            "hurt": 1
+          }
+        },
+        {
+          "key": "key",
+          "label": "Knock with the key",
+          "emoji": "🔑",
+          "check": {
+            "skill": "agility",
+            "target": 11
+          },
+          "win": {
+            "text": "The key turns, which is not what knockers do. Behind the door hang warm mittens, enough to pass round.",
+            "goto": "onward",
+            "heal": 3
+          },
+          "fail": {
+            "text": "It was a knocker all along. You knock your own knuckles.",
             "goto": "onward",
             "hurt": 1
           }
@@ -597,12 +616,12 @@
         "win": {
           "text": "The imp sneezes itself into a cloud. At the bottom of the bin lies what it was saving: somebody's lunch tin, full of hard sweets.",
           "goto": "onward",
-          "heal": 3
+          "heal": 4
         },
         "lose": {
           "text": "The imp pelts you with coal until it runs out. Then it sulks, and you get a long, quiet sit down.",
           "goto": "onward",
-          "heal": 3
+          "heal": 4
         }
       }
     },

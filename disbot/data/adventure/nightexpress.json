@@ -320,6 +320,15 @@
           }
         },
         {
+          "key": "scarf",
+          "label": "Answer: \"A very long scarf\"",
+          "emoji": "🧣",
+          "win": {
+            "text": "She looks at her knitting for some time. \"Flattery,\" she says, delighted, \"and wrong.\" Whatever she was minding stays in her bag, but you were polite, so you get the key.",
+            "goto": "van"
+          }
+        },
+        {
           "key": "wool",
           "label": "Hold her wool while she talks",
           "emoji": "🧶",
@@ -386,7 +395,7 @@
           "emoji": "🔎",
           "check": {"skill": "wits", "target": 12},
           "win": {
-            "text": "In a box marked LOST, NOT MISSED you find a long-spouted oil can. The Engine squeaks in its sleep, as if it knows.",
+            "text": "In a box marked LOST, NOT MISSED there is a long-spouted oil can. The Engine squeaks in its sleep, as if it knows.",
             "goto": "engine",
             "gain": ["oil"]
           },
@@ -564,7 +573,7 @@
           "emoji": "📦",
           "check": {"skill": "might", "target": 11},
           "win": {
-            "text": "Done in a minute. She pours you both a cup from a flask that has been waiting for company.",
+            "text": "Done in a minute. She pours everybody a cup from a flask that has been waiting for company.",
             "goto": "onward",
             "heal": 5
           },
@@ -617,7 +626,7 @@
     },
     "breakfast": {
       "title": "Breakfast for all",
-      "text": "By seven there is one tier left. The porter, the brass band, the lady with the scarf and the swan have had the rest. The wedding gets a small, excellent cake, and a story that runs longer than the speeches.",
+      "text": "By seven there is one tier left. Half the train, the lady with the scarf and the swan have had the rest. The wedding gets a small, excellent cake, and a story that runs longer than the speeches.",
       "picture": "A cheerful early breakfast in a train dining car at sunrise: a porter, brass band players, an old lady with a long scarf and a white swan share slices of cake around the tables.",
       "ending": {"key": "breakfast", "title": "Breakfast for all", "emoji": "☕"}
     },

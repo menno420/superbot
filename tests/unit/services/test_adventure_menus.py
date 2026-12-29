@@ -8,7 +8,7 @@ import random
 
 import pytest
 
-from services.adventure import recall, rules, story
+from services.adventure import recall, rules, simulation, story
 from services.adventure.heroes import HEROES
 from services.adventure.levels import LEVELS
 from services.adventure.state import Adventure
@@ -410,3 +410,29 @@ def test_every_story_ends_with_the_menus_in_use(key, size):
             state = _saved(state)
         assert state.ending in tale.endings
     assert seen == detours
+
+
+@pytest.mark.parametrize(
+    ("level", "learned", "party"),
+    [(4, "master", ["mage"] * 4), (4, "skilled", ["wanderer"] * 4)],
+)
+def test_the_mountain_stays_winnable_after_both_added_fights(level, learned, party):
+    """The goat and the imp on the way must not cost a weak party the dragon."""
+    tale = story.stories()["mountain"]
+    fights = {"A goat with opinions", "Noise in the coal bin"}
+
+    def director(open_, _dice):
+        return next((e.title for e in open_ if e.title in fights), story.NOTHING)
+
+    def won(picks):
+        played = [
+            simulation.play(tale, level, party, learned, seed, picks)
+            for seed in range(600)
+        ]
+        reached = [p.seen["dragon"] for p in played if "dragon" in p.seen]
+        return sum(reached) / len(reached), played
+
+    off, _ = won(None)
+    directed, games = won(director)
+    assert fights <= {title for p in games for title in p.detours}
+    assert directed >= off - 0.05
