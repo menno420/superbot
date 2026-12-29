@@ -533,10 +533,10 @@ async def _launch_tournament(
                 )
                 _tournaments.pop(tourn.guild_id, None)
                 await tournament_state_service.clear_active(tourn.guild_id)
-                if announce:
+                if isinstance(announce, discord.abc.Messageable):
                     await announce.send(
                         "Tournament cancelled because an earlier entry fee was still held. Please check your balance."
-                    )  # type: ignore[union-attr]
+                    )
                 return
             except economy_service.InsufficientFundsError:
                 continue

@@ -154,7 +154,7 @@ async def test_on_guild_remove_scopes_tournament_refunds():
 async def test_failed_results_message_releases_paid_tournament(monkeypatch):
     from views.blackjack import tournament_views as views
 
-    game = views._BjTournament(guild_id=10, announce_id=20, entry_fee=50, rounds=1, duration_mins=5)
+    game = views._BjTournament(host_id=1, guild_id=10, announce_id=20, entry_fee=50, rounds=1, duration_mins=5)
     game.players = {1, 2}
     game.results = {1: 20, 2: 18}
     bot = MagicMock()
