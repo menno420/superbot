@@ -1755,9 +1755,12 @@ async def test_a_role_menu_is_posted_with_the_checks_of_discord(
 async def test_changing_a_role_menu_keeps_what_was_chosen_before(
     monkeypatch, role_menus
 ):
-    await _role_menu_post(monkeypatch, draft=_MENU_DRAFT, menu="7", original=_MENU_DRAFT)
+    await _role_menu_post(
+        monkeypatch, draft=_MENU_DRAFT, menu="7", original=_MENU_DRAFT, revision="seen"
+    )
     options = role_menus.publish.call_args.kwargs
     assert options["menu_id"] == 7
+    assert options["expected_revision"] == "seen"
     assert options["saved"] == {55} and options["allowed"] == set()
 
 
@@ -1880,3 +1883,17 @@ async def test_dashboard_wait_failed_read_never_offers_scalar(monkeypatch):
     item = {"value": 15, "valid": True}
     await control_api._server_chat_wait(31, item)
     assert item["unavailable"] and item["value"] is None
+
+
+async def test_role_retry_uses_the_publishers_id_not_a_new_name_match(monkeypatch, role_menus):
+    from utils.role_menu_draft import with_id
+    from views.roles.role_menu_publish import Published
+
+    async def partial(bot, guild, actor, draft, **kwargs):
+        draft.roles[0] = with_id(draft.roles[0], 91)
+        return Published("refused", "Discord refused the post")
+
+    role_menus.publish.side_effect = partial
+    status, said = await _role_menu_post(monkeypatch, draft=_MENU_DRAFT, channel_id="3")
+    assert status == 400
+    assert said["assigned"] == {"Red": "91"}

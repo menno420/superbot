@@ -166,15 +166,17 @@ async def get_menu_by_message(guild_id: int, message_id: int) -> dict | None:
     )
 
 
-async def list_counted_posts(guild_id: int, role_ids: Sequence[int]) -> list[dict]:
+async def list_counted_posts(
+    guild_id: int, role_ids: Sequence[int] | None
+) -> list[dict]:
     """One row per posted counter affected by any of these role changes."""
     return await pool.fetchall(
         """SELECT m.menu_id, m.channel_id, m.message_id FROM role_menus m
             WHERE m.guild_id=$1 AND m.show_counts AND m.message_id IS NOT NULL
-              AND EXISTS (SELECT 1 FROM role_menu_options o
-                           WHERE o.menu_id=m.menu_id AND o.role_id=ANY($2::bigint[]))
+              AND ($2::bigint[] IS NULL OR EXISTS (SELECT 1 FROM role_menu_options o
+                           WHERE o.menu_id=m.menu_id AND o.role_id=ANY($2::bigint[])))
             ORDER BY m.menu_id""",
-        (guild_id, list(role_ids)),
+        (guild_id, list(role_ids) if role_ids is not None else None),
     )
 
 

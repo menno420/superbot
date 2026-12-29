@@ -24,6 +24,7 @@ from collections.abc import Awaitable, Callable
 
 import discord
 
+from core.runtime import resources
 from core.runtime.interaction_helpers import safe_defer
 from core.runtime.permission_checks import member_has_perms_or_owner
 from utils import role_packs
@@ -188,6 +189,15 @@ class _PackReview(BaseView):
         self.custom_specs = custom_specs
         self.flow = flow
         self.names = names
+        self.existing = self._matches()
+
+    def _matches(self) -> dict[str, int]:
+        # Match ensure_role's exact-name, first-match reuse policy.
+        found: dict[str, int] = {}
+        for role in getattr(self.flow.guild, "roles", ()):
+            if role.name in self.names:
+                found.setdefault(role.name, role.id)
+        return found
 
     @discord.ui.button(label="Create or reuse", style=discord.ButtonStyle.green)
     async def confirm_btn(
@@ -197,16 +207,25 @@ class _PackReview(BaseView):
             await safe_defer(interaction)
             return
         self.stop()
+        if _can_manage(interaction) and self.existing != self._matches():
+            await interaction.response.edit_message(
+                content="The matching roles changed. Nothing created. Pick the pack again to review.",
+                embed=None,
+                view=RolePackView(
+                    interaction.user, self.flow.guild, on_created=self.flow.on_created
+                ),
+            )
+            return
         if self.custom_specs is not None:
             await _create_roles(
                 interaction,
                 self.flow,
                 self.custom_specs,
                 reason="Bulk role creation (custom)",
-                review=True,
+                review=self,
             )
             return
-        await _commit_pack_roles(interaction, self.flow, self.names, review=True)
+        await _commit_pack_roles(interaction, self.flow, self.names, review=self)
 
     @discord.ui.button(label="Back to packs")
     async def back_btn(
@@ -220,7 +239,7 @@ async def _commit_pack_roles(
     view: RolePackView,
     names: list[str],
     *,
-    review: bool = False,
+    review: _PackReview | None = None,
 ) -> None:
     """Create/reuse one role per picked pack name; report + run the on_created hook."""
     pack = view._pack
@@ -296,7 +315,15 @@ class _CustomBulkModal(discord.ui.Modal, title="Bulk-create custom roles"):  # t
                 "You need **Manage Roles**. Nothing changed.", ephemeral=True
             )
             return
-        names = _parse_role_names(self.names_in.value)
+        names = _parse_role_names(self.names_in.value, limit=26)
+        if len(names) > 25 or any(
+            len(part.strip()) > 100 for part in re.split(r"[\n,]+", self.names_in.value)
+        ):
+            await interaction.response.send_message(
+                "Use up to 25 different names, each at most 100 characters. Nothing changed.",
+                ephemeral=True,
+            )
+            return
         if not names:
             await interaction.response.send_message(
                 "❌ Enter at least one role name.",
@@ -372,6 +399,12 @@ class _BulkColourView(BaseView):
             content=walker.prompt(), embed=None, view=walker
         )
 
+    @discord.ui.button(label="Back to packs", row=1)
+    async def back_btn(
+        self, interaction: discord.Interaction, _: discord.ui.Button
+    ) -> None:
+        await _restart_packs(interaction, self, self.flow)
+
     @discord.ui.button(
         label="No colour",
         style=discord.ButtonStyle.grey,
@@ -410,18 +443,22 @@ async def _review_colours(
             content="You need **Manage Roles**. Nothing changed.", embed=None, view=None
         )
         return
-    lines = [
-        f"{colour if colour.value else 'Default'} · {name}" for name, colour, _ in specs
-    ]
+    review = _PackReview(
+        interaction.user, flow, [name for name, _, _ in specs], custom_specs=specs
+    )
+    palette = {value: label for label, value in _COLOR_OPTIONS}
+    lines = []
+    for name, colour, _ in specs:
+        if name in review.existing:
+            lines.append(f"Reuse unchanged · {name}")
+        else:
+            label = palette.get(str(colour), "") if colour.value else "Default"
+            code = f" {colour}" if colour.value else ""
+            lines.append(f"Create · {name} · {label}{code}")
     await interaction.response.edit_message(
-        content=(
-            "Create these roles? Matching names reuse existing roles "
-            "without changing their colours."
-        ),
+        content="Review the roles below. Existing roles keep their colours.",
         embed=discord.Embed(description="\n".join(lines)),
-        view=_PackReview(
-            interaction.user, flow, [name for name, _, _ in specs], custom_specs=specs
-        ),
+        view=review,
     )
 
 
@@ -489,10 +526,39 @@ class _PerRoleColourView(BaseView):
     def _attach(self) -> None:
         self.clear_items()
         self.add_item(_PerRoleColourSelect(self))
+        if self.index:
+            self.add_item(self.previous_btn)
+        self.add_item(self.back_btn)
+
+    @discord.ui.button(label="Previous colour", row=1)
+    async def previous_btn(
+        self, interaction: discord.Interaction, _: discord.ui.Button
+    ) -> None:
+        if self.is_finished() or not self.index:
+            await safe_defer(interaction)
+            return
+        self.index -= 1
+        self.specs.pop()
+        self._attach()
+        await interaction.response.edit_message(content=self.prompt(), view=self)
+
+    @discord.ui.button(label="Back to packs", row=1)
+    async def back_btn(
+        self, interaction: discord.Interaction, _: discord.ui.Button
+    ) -> None:
+        await _restart_packs(interaction, self, self.flow)
 
     async def _on_pick(self, interaction: discord.Interaction, hex_value: str) -> None:
         if self.is_finished() or self.index >= len(self.names):
             await safe_defer(interaction)
+            return
+        if not _can_manage(interaction):
+            self.stop()
+            await interaction.response.edit_message(
+                content="You need **Manage Roles**. Nothing changed.",
+                embed=None,
+                view=None,
+            )
             return
         color = discord.Color.default()
         if hex_value and hex_value != _NO_COLOUR:
@@ -520,7 +586,7 @@ async def _create_roles(
     specs: list[_RoleSpec],
     *,
     reason: str,
-    review: bool = False,
+    review: _PackReview | None = None,
 ) -> None:
     """Create/reuse each ``(name, colour, hoist)`` spec; report + run on_created.
 
@@ -562,6 +628,20 @@ async def _create_roles(
     role_ids: list[int] = []
     notes: list[str] = []
     for name, color, hoist in specs:
+        actor = (
+            resources.resolve_member(flow.guild, interaction.user.id)
+            if hasattr(flow.guild, "get_member")
+            else interaction.user
+        )
+        if not member_has_perms_or_owner(actor, manage_roles=True):
+            notes.append("Stopped because you no longer have Manage Roles.")
+            role_ids.clear()  # do not advance the editor after revocation
+            break
+        # Discord callbacks and other staff may change the next role while
+        # awaiting the previous creation. Never silently change reuse targets.
+        if review and review.existing.get(name) != review._matches().get(name):
+            notes.append(f"{name}: matching role changed. Review it again.")
+            continue
         role_id, was_created, note = await reaction_role_service.ensure_role(
             flow.guild,
             name=name,

@@ -593,6 +593,7 @@ class RoleMenuBuilder(_OneMessageView):
         self.screen = "main" if draft is not None else "start"
         # A previous save says nothing about the permissions a role has today.
         self._allowed: set[int] = set()
+        self._revision: str | None = None
         self._expected = (
             publishing.snapshot(self.draft) if menu_id is not None else None
         )
@@ -628,23 +629,26 @@ class RoleMenuBuilder(_OneMessageView):
             role = resources.resolve_role(guild, role_id=mine.role_id)
             if role is not None and mine.role_id is not None:
                 draft.roles[index] = with_id(mine, mine.role_id, role.name)
-        return cls(
+        builder = cls(
             author,
             guild,
             channel
             or publishing.as_messageable(
-                resources.resolve_channel(guild, channel_id=int(menu["channel_id"])),
+                publishing.post_channel(guild, int(menu["channel_id"])),
             ),
             parent=parent,
             menu_id=None if as_copy else int(menu["menu_id"]),
             draft=draft,
         )
+        if not as_copy:
+            builder._revision = publishing.menu_revision(menu, options)
+        return builder
 
     # -- drawing -----------------------------------------------------------
 
     def build_message(self) -> tuple[discord.Embed, list[discord.File]]:
         """The menu itself, or on the first step what can be made."""
-        if self.screen == "start":
+        if self.screen in {"start", "templates"}:
             embed = discord.Embed(
                 title="🎭 New role menu",
                 description="**What should members pick?**\n\n"
@@ -665,7 +669,9 @@ class RoleMenuBuilder(_OneMessageView):
 
     def content(self, note: str = "") -> str | None:
         """The lines above the preview: what this is, and what this step asks."""
-        if self.screen == "start":
+        if self.screen in {"start", "templates"}:
+            if self.screen == "templates":
+                return "Choosing a template will replace the entire draft, including your own roles and design. Existing Discord roles stay unchanged."
             return note or None
         where = self.channel.mention if self.channel is not None else "your channel"
         if self.screen == "posted":
@@ -673,7 +679,7 @@ class RoleMenuBuilder(_OneMessageView):
         if self.menu_id is None:
             top = (
                 f"👀 **This is what members will see in {where}.** "
-                "Nothing is posted or created yet."
+                "This draft is not posted yet."
             )
         else:
             top = (
@@ -727,7 +733,7 @@ class RoleMenuBuilder(_OneMessageView):
     def _draw(self) -> None:
         """Rebuild the controls for the step that is showing."""
         self.clear_items()
-        if self.screen == "start":
+        if self.screen in {"start", "templates"}:
             self._draw_start()
             return
         if self.screen == "posted":
@@ -752,7 +758,9 @@ class RoleMenuBuilder(_OneMessageView):
     def _draw_start(self) -> None:
         options = _recipe_options()
         self._choose("What should members pick?", options, self._pick_recipe, 0)
-        if self.parent is not None:
+        if self.screen == "templates":
+            self._button("Keep editing", self._go("main"), 1)
+        elif self.parent is not None:
             self._button("↩ Back", self._leave, 1)
 
     def _draw_main(self) -> None:
@@ -778,7 +786,7 @@ class RoleMenuBuilder(_OneMessageView):
                 discord.ButtonStyle.primary,
             )
         if self.menu_id is None:
-            self._button("🎭 Templates", self._go("start"), 3)
+            self._button("🎭 Templates", self._go("templates"), 3)
 
         self._button("Guide", self._go("guide"), 3)
         if self.parent is not None:
@@ -1044,6 +1052,7 @@ class RoleMenuBuilder(_OneMessageView):
         values: list[str],
     ) -> None:
         self._suggestions.clear()
+        self._allowed.clear()
         recipe = presentation.get_template(values[0])
         if recipe is None:
             self.draft = RoleMenuDraft()
@@ -1271,6 +1280,7 @@ class RoleMenuBuilder(_OneMessageView):
             allowed=self._allowed,
             saved=self._saved,
             expected=self._expected,
+            expected_revision=self._revision,
         )
         if result.kind == "staff":
             self._asking, self._after_asking = list(result.asks), "main"
@@ -1282,6 +1292,7 @@ class RoleMenuBuilder(_OneMessageView):
             self._suggestions.clear()
             self._allowed.clear()
             self._expected = publishing.snapshot(self.draft)
+            self._revision = result.revision
             await self._show(interaction, "posted", result.words)
         elif result.kind == "unreached":
             await self._show(

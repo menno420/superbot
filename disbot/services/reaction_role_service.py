@@ -667,7 +667,7 @@ async def get_menu_options(menu_id: int) -> list[RoleOption]:
     return [RoleOption(int(r["role_id"]), r.get("emoji"), r.get("label")) for r in rows]
 
 
-async def list_counted_posts(guild_id: int, role_ids: list[int]) -> list[dict]:
+async def list_counted_posts(guild_id: int, role_ids: list[int] | None) -> list[dict]:
     """Posted menus whose live counts depend on the changed roles."""
     return await menus_db.list_counted_posts(guild_id, role_ids)
 

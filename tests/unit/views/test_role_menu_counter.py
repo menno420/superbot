@@ -471,3 +471,142 @@ async def test_refresh_uses_current_banner(template, had_card, has_card, reposte
     assert "attachments" not in kwargs
     expected = "attachment://role_menu_card.png" if has_card else None
     assert kwargs["embed"].image.url == expected
+
+
+@pytest.mark.asyncio
+async def test_refresh_holds_same_reservation_as_save_and_delete_until_discord_returns():
+    from views.roles import role_menu_publish as publish
+
+    menu = _counted_menu(555)
+    started = asyncio.Event()
+    release = asyncio.Event()
+
+    async def delayed_edit(**_kwargs):
+        started.set()
+        await release.wait()
+
+    message = SimpleNamespace(
+        id=555, guild=SimpleNamespace(id=1), channel=SimpleNamespace(id=2),
+        edit=delayed_edit,
+    )
+    actor = SimpleNamespace(id=42, guild_permissions=discord.Permissions.all())
+    message.guild.get_member = lambda uid: actor
+    with (
+        patch("services.reaction_role_service.get_menu", return_value=menu),
+        patch("services.reaction_role_service.get_menu_options", return_value=[]),
+        patch("views.roles.role_menu_view.build_menu_embed", return_value=discord.Embed()),
+        patch.object(publish, "delete_menu") as delete,
+        patch.object(publish, "_publish") as save,
+    ):
+        async def remove():
+            return await publish.act_on_preview(
+                None, message.guild, actor, 7, publish.menu_revision(menu, []), delete=True
+            )
+
+        task = asyncio.create_task(counter._run_refresh(message, 7))
+        try:
+            await asyncio.wait_for(started.wait(), 2)
+            assert (await remove()).kind == "refused"
+            assert (await publish.publish(None, message.guild, None, None, menu_id=7)).kind == "refused"
+            delete.assert_not_awaited()
+            save.assert_not_awaited()
+        finally:
+            release.set()
+            await task
+        assert (await remove()).kind == "deleted"
+
+
+@pytest.mark.asyncio
+async def test_gateway_role_changes_coalesce_per_guild_and_ignore_nickname_changes(monkeypatch):
+    from cogs.role_cog import RoleCog
+
+    cog = object.__new__(RoleCog)
+    guild = SimpleNamespace(id=100)
+    other = SimpleNamespace(id=200)
+    def member(guild, *roles):
+        return SimpleNamespace(guild=guild, roles=[FakeRole(guild.id), *map(FakeRole, roles)])
+
+    monkeypatch.setattr(counter, "_DEBOUNCE_SECONDS", 0)
+    with patch("services.reaction_role_service.list_counted_posts", return_value=[]) as lookup:
+        await cog.on_member_update(member(guild, 11), member(guild, 11))
+        await cog.on_member_remove(member(guild))
+        assert not counter._pending
+        await cog.on_member_update(member(guild, 11, 12), member(guild, 11, 13))
+        await cog.on_member_remove(member(guild, 14))
+        await cog.on_guild_role_delete(SimpleNamespace(id=15, guild=guild))
+        await cog.on_member_remove(member(other, 25))
+        await asyncio.gather(counter._pending[100], counter._pending[200])
+    assert sorted(c.args for c in lookup.await_args_list) == [(100, [12, 13, 14, 15]), (200, [25])]
+
+
+@pytest.mark.asyncio
+async def test_reconnect_repairs_even_deleted_roles_in_one_pass(monkeypatch):
+    from cogs.role_cog import RoleCog
+
+    cog = object.__new__(RoleCog)
+    guild = SimpleNamespace(id=100)
+    monkeypatch.setattr(counter, "_DEBOUNCE_SECONDS", 0)
+    with patch("utils.db.role_menus.pool.fetchall", return_value=[]) as lookup:
+        await cog.on_guild_available(guild)
+        await cog.on_guild_role_delete(SimpleNamespace(id=15, guild=guild))
+        await counter._pending[100]
+    lookup.assert_awaited_once()
+    sql, args = lookup.await_args.args
+    assert args == (100, None)
+    assert "IS NULL" in sql and "m.guild_id=$1" in sql
+
+
+@pytest.mark.asyncio
+async def test_bad_channel_cannot_prevent_refresh_in_another_thread(monkeypatch):
+    guild = MagicMock(id=1)
+    thread = MagicMock(spec=discord.Thread)
+    guild.get_channel.return_value = None
+    guild.get_thread.side_effect = [RuntimeError("gone"), thread]
+    monkeypatch.setattr(counter, "_DEBOUNCE_SECONDS", 0)
+    with (
+        patch("services.reaction_role_service.list_counted_posts", return_value=[
+            _counted_menu(555), dict(_counted_menu(556), menu_id=8, channel_id=3)
+        ]),
+        patch.object(counter, "_run_refresh") as run,
+    ):
+        counter.roles_changed(guild, [10])
+        await counter._pending[1]
+    thread.get_partial_message.assert_called_once_with(556)
+    run.assert_awaited_once_with(thread.get_partial_message.return_value, 8)
+
+
+@pytest.mark.asyncio
+async def test_pending_refresh_reloads_only_after_editor_releases():
+    from views.roles import role_menu_publish as publish
+
+    message = SimpleNamespace(
+        id=555, guild=SimpleNamespace(id=1), channel=SimpleNamespace(id=2), edit=AsyncMock()
+    )
+    menu = _counted_menu(555)
+    with (
+        patch("services.reaction_role_service.get_menu", return_value=menu),
+        patch("services.reaction_role_service.get_menu_options", return_value=[]) as options,
+    ):
+        async with publish.reserve_post(1, 7):
+            task = asyncio.create_task(counter._run_refresh(message, 7))
+            await asyncio.sleep(0)
+            options.assert_not_awaited()
+            menu["show_counts"] = False
+        await task
+        options.assert_awaited_once()
+        message.edit.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_reconnect_replaces_pending_message_with_fresh_guild_cache(monkeypatch):
+    guild = MagicMock(id=1)
+    old_message = SimpleNamespace(id=555, guild=SimpleNamespace(id=1))
+    monkeypatch.setattr(counter, "_DEBOUNCE_SECONDS", 0)
+    with (
+        patch("services.reaction_role_service.list_counted_posts", return_value=[_counted_menu(555)]),
+        patch.object(counter, "_run_refresh") as run,
+    ):
+        counter.schedule_count_refresh(old_message, [10])
+        counter.roles_changed(guild, None)
+        await counter._pending[1]
+    run.assert_awaited_once_with(guild.get_channel(2).get_partial_message(555), 7)

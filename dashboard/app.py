@@ -1578,6 +1578,7 @@ async def post_role_menus(request: Request, guild_id: str):
             "menu": body.get("menu") or "",
             "reached": body.get("reached", True),
             "staff": body.get("staff") or [],
+            "assigned": body.get("assigned") or {},
             "state": state,
         },
     )

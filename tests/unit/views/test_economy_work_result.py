@@ -96,6 +96,9 @@ async def test_job_select_replaces_subview_with_fresh_result_view():
         rendered_view, _WorkResultView,
     ), f"Expected _WorkResultView after job completion, got {type(rendered_view).__name__}"
     assert kwargs["message_id"] == 1234
+    mastery = next(f for f in kwargs["embed"].fields if f.name == "Job mastery")
+    assert "+0% this time" in mastery.value
+    assert "Next shift pays 50 🪙" in mastery.value
 
 
 # ---------------------------------------------------------------------------
@@ -315,3 +318,72 @@ async def test_refusals_leave_shared_economy_controls_in_place(monkeypatch, acti
     panel.safe_followup.assert_awaited_once()
     assert panel.safe_followup.await_args.kwargs["ephemeral"] is True
     assert not view.is_finished()
+
+
+@pytest.mark.parametrize("failed", [False, True])
+async def test_two_viewers_of_unanchored_help_never_share_wallet(monkeypatch, failed):
+    from core.runtime import message_anchor_manager
+    from views.economy import main_panel as panel
+
+    view = panel.EconomyPanelView()
+    message = MagicMock(id=42)
+    message.flags.ephemeral = False
+    monkeypatch.setattr(
+        message_anchor_manager, "get_by_message_id", AsyncMock(return_value=None)
+    )
+    monkeypatch.setattr(panel.db, "get_coins", AsyncMock(side_effect=[12345, 65432]))
+    monkeypatch.setattr(panel.db, "get_xp", AsyncMock(return_value={"level": 1}))
+    for uid, amount in [(41, "12,345"), (42, "65,432")]:
+        press = MagicMock(user=_author(uid), guild_id=2, message=message)
+        press.response.is_done.side_effect = [False, False, True]
+        press.response.defer = AsyncMock()
+        press.followup.send = AsyncMock()
+        if failed:
+            press.followup.send.side_effect = discord.NotFound(
+                MagicMock(status=404), "expired"
+            )
+        assert await view.interaction_check(press)
+        await view.balance_btn.callback(press)
+        panel.db.get_coins.assert_awaited_with(uid, 2)
+        press.followup.send.assert_awaited_once()
+        data = press.followup.send.await_args.kwargs
+        assert data["ephemeral"] is True
+        assert amount in data["embed"].fields[0].value
+        press.edit_original_response.assert_not_called()
+        press.response.edit_message.assert_not_called()
+        press.followup.edit_message.assert_not_called()
+        message.edit.assert_not_called()
+        press.channel.send.assert_not_called()
+
+
+async def test_work_and_jobs_quote_the_same_capped_mastery_pay(monkeypatch):
+    from utils.db import pool
+    from views.economy import main_panel as panel
+
+    press = MagicMock(user=_author(41), guild_id=2)
+    monkeypatch.setattr(
+        panel.db, "ensure_and_get_economy", AsyncMock(return_value={"last_worked": 0})
+    )
+    monkeypatch.setattr(panel.db, "get_xp", AsyncMock(return_value={"level": 1}))
+    monkeypatch.setattr(panel.db, "get_inventory", AsyncMock(return_value={}))
+    times = {"janitor": 16, "cashier": 117}
+    bulk = AsyncMock(
+        return_value=[dict(job_name=job, times_worked=n) for job, n in times.items()]
+    )
+    monkeypatch.setattr(pool, "fetchall", bulk)
+    monkeypatch.setattr(
+        panel.db,
+        "get_job_times",
+        AsyncMock(side_effect=lambda u, g, job: times.get(job, 0)),
+    )
+    _, view = await panel.work_panel(press)
+    jobs, _ = await panel.jobs_panel(press)
+    options = next(c for c in view.children if isinstance(c, _JobSelect)).options
+    for option in options:
+        pay = panel._job_pay(option.value, times.get(option.value, 0))
+        assert f"{pay} 🪙" in option.description
+        assert f"{pay} 🪙" in jobs.fields[0].value
+    assert "117/100" not in jobs.fields[0].value
+    assert bulk.await_count == 2
+    assert all(call.args[1] == (41, 2) for call in bulk.await_args_list)
+    panel.db.get_job_times.assert_not_awaited()

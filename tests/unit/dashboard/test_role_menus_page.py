@@ -369,3 +369,31 @@ def test_voice_chat_destination_labels_and_help():
         ],
         check=True,
     )
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node")
+def test_duplicate_destinations_and_partial_retry():
+    subprocess.run(  # noqa: S603 - exercise the editor's own helpers
+        [
+            shutil.which("node"),
+            "-e",
+            """
+            const assert = require('node:assert/strict');
+            const {placeFor, recoverRoles} = require(process.argv[1]);
+            const places = ['Games', 'Staff', 'Games'].map((category, i) =>
+              ({id:String(i+1), category, name:'chat'}));
+            const labels = places.map(p => placeFor(p, places).label);
+            assert.equal(new Set(labels).size, 3);
+            assert.match(labels[1], /Staff/);
+            assert.match(placeFor({name:'', id:'4'}, places).label, /unavailable/i);
+            const roles = [{name:'Blue'}, {name:'Green'}, {id:'9', name:'Red'}];
+            const suggestions = new Set(roles.slice(0,2));
+            recoverRoles(roles, {Blue:'5', GREEN:'7', Red:'8'});
+            assert.equal(roles[0].id, '5');
+            assert.ok(!roles[1].id);
+            assert.deepEqual(roles.filter(r => !suggestions.has(r)), [{id:'9', name:'Red'}]);
+            """,
+            str(SCRIPT),
+        ],
+        check=True,
+    )

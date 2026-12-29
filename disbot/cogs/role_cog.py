@@ -18,6 +18,7 @@ from utils.guild_config_accessors import invalidate_xp_threshold_roles
 from utils.helpers import normalize_name
 from utils.ui_constants import ROLE_COLOR
 from views.private_panel import launch_private, private_report
+from views.roles import role_menu_counter
 from views.roles._helpers import _find_role_normalized, _parse_color
 from views.roles.hub_panel import (  # noqa: F401 — re-exported for callers/tests
     RoleHubPanelView,
@@ -546,10 +547,37 @@ class RoleCog(commands.Cog):
         )
         await private_report(ctx, embed=embed, permission="manage_roles")
 
+    # All assignment paths (including manual Discord changes, reactions,
+    # expiry and rewards) update the member cache via these same events.
+    @commands.Cog.listener()
+    async def on_member_update(
+        self, before: discord.Member, after: discord.Member
+    ) -> None:
+        changed = {r.id for r in before.roles} ^ {r.id for r in after.roles}
+        role_menu_counter.roles_changed(after.guild, list(changed))
+
+    @commands.Cog.listener()
+    async def on_member_remove(self, member: discord.Member) -> None:
+        role_menu_counter.roles_changed(
+            member.guild, [r.id for r in member.roles if r.id != member.guild.id]
+        )
+
+    @commands.Cog.listener()
+    async def on_guild_role_delete(self, role: discord.Role) -> None:
+        role_menu_counter.roles_changed(role.guild, [role.id])
+
+    @commands.Cog.listener()
+    async def on_guild_available(self, guild: discord.Guild) -> None:
+        # Membership may have changed while the worker was disconnected.
+        role_menu_counter.roles_changed(guild, None)
+
     # ------------------------------------------------------------------ on_member_join
 
     @commands.Cog.listener()
     async def on_member_join(self, member: discord.Member) -> None:
+        role_menu_counter.roles_changed(
+            member.guild, [r.id for r in member.roles if r.id != member.guild.id]
+        )
         if member.bot:
             return
         thresholds = await db.get_role_thresholds(member.guild.id)

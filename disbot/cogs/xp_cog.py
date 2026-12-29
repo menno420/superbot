@@ -156,32 +156,27 @@ class XpCog(commands.Cog):
             await ctx.send("This rank is private. Use `!xpmenu` for your own XP.")
             return
 
+        view = None
         if category is not None:
-            provider = get_provider(category)
-            assert provider is not None  # noqa: S101 — guarded above
-            embed, card = await _build_rank_provider_response(
-                provider,
-                member,
-                ctx.guild,
-            )
-            if card is not None:
-                await ctx.send(embed=embed, file=card)
-            else:
-                await ctx.send(embed=embed)
-            return
-
-        stat = stat or "both"
-        embed, card = await build_rank_response(
-            member,
-            ctx.guild,
-            stat,
-            viewer=ctx.author,
-        )
-        view = _RankView(member, ctx.guild, stat)
-        if card is not None:
-            view.message = await ctx.send(embed=embed, view=view, file=card)
+            assert board is not None  # noqa: S101 — guarded above
+            embed, card = await _build_rank_provider_response(board, member, ctx.guild)
         else:
-            view.message = await ctx.send(embed=embed, view=view)
+            stat = stat or "both"
+            embed, card = await build_rank_response(
+                member, ctx.guild, stat, viewer=ctx.author
+            )
+            view = _RankView(member, ctx.guild, stat)
+
+        # The subject can hide their rank during score reads or avatar download.
+        if member.id in await score_service.hidden_members(ctx.guild.id, *areas):
+            await ctx.send("This rank is private. Use `!xpmenu` for your own XP.")
+            return
+        if card is not None:
+            message = await ctx.send(embed=embed, view=view, file=card)
+        else:
+            message = await ctx.send(embed=embed, view=view)
+        if view is not None:
+            view.message = message
 
     @commands.command(name="givexp")
     @admin_or_owner()

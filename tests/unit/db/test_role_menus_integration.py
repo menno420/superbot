@@ -108,3 +108,20 @@ async def test_external_delete_only_clears_the_current_publication(postgres_pool
     await menus.set_menu_location(first, 124, 115)
     assert await service.menu_posts_deleted(_TEST_GUILD, 123, [114]) == 0
     assert (await menus.get_menu(first))["message_id"] == 115
+
+
+@pytest.mark.asyncio
+async def test_count_refresh_finds_only_affected_posts_once(postgres_pool):
+    ids = []
+    for channel, counted, roles in [(101, True, [1, 2]), (102, True, [2]),
+                                    (103, False, [2]), (104, True, [3])]:
+        mid = await menus.create_menu(
+            _TEST_GUILD, channel, title="Choices", description=None, show_counts=counted
+        )
+        ids.append(mid)
+        await menus.replace_options(mid, [(r, None, None) for r in roles])
+        await menus.set_menu_message(mid, 800 + channel)
+    assert [p["menu_id"] for p in await menus.list_counted_posts(_TEST_GUILD, [1, 2])] == ids[:2]
+    restored = await menus.list_counted_posts(_TEST_GUILD, None)
+    assert [p["menu_id"] for p in restored] == [ids[0], ids[1], ids[3]]
+    assert not await menus.list_counted_posts(_TEST_GUILD + 1, [1, 2])

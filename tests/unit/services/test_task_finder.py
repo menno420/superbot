@@ -252,3 +252,38 @@ def test_member_opt_ins_only_offer_the_authorized_role_editor(query):
 )
 def test_other_requests_are_not_rewritten_as_role_setup(query):
     assert tf.search_terms(query) == tf.tokens(query)
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "Let users select their gaming interests",
+        "Let members choose their name colours",
+        "Members should pick their notification preferences",
+        "Let members choose pronouns",
+        "Members can opt in to event notifications",
+        "Let members pick events to participate in",
+        "Create a verification role menu",
+        "Find existing role menus",
+    ],
+)
+def test_role_menu_intent_uses_the_same_permission_gate(query):
+    results = tf.find(query)
+    assert [entry.action for entry in results] == ["role_menu"]
+    assert not tf.find(query, allowed=lambda entry: not entry.panel_permission)
+
+
+@pytest.mark.parametrize(
+    ("query", "title"),
+    [
+        ("assign a temporary role to a member", "Give a temporary role"),
+        ("give someone a role for two hours", "Give a temporary role"),
+        ("assign a role to a member", "Assign a role to a member"),
+        ("create a new role", "Create a role"),
+        ("reaction roles", "React to a message for roles"),
+    ],
+)
+def test_staff_role_actions_are_not_self_service(query, title):
+    entry = tf.find(query)[0]
+    assert entry.title == title
+    assert entry.panel_permission == "manage_roles"

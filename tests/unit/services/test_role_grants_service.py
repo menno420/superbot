@@ -259,7 +259,9 @@ async def test_self_pick_holds_member_turn_through_grant_retirement():
         id=5, roles=[role], add_roles=AsyncMock(), remove_roles=AsyncMock()
     )
     guild = SimpleNamespace(
-        id=1, unavailable=False, get_member=lambda _: member, get_role=lambda _: role
+        # Keep this contested member turn independent of the preceding
+        # renewal race, which runs on a different pytest event loop.
+        id=251, unavailable=False, get_member=lambda _: member, get_role=lambda _: role
     )
     superseded = False
 

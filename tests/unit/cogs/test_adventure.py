@@ -1219,3 +1219,29 @@ async def test_last_vote_and_overdue_clock_share_one_journal_entry(store):
     await world.cog.look_around()
     assert (await service.get(game_id)).state == after.state
     assert await db.turns(game_id) == [turn]
+
+
+@pytest.mark.asyncio
+async def test_mountain_party_can_revise_before_last_vote_and_resume(store):
+    world = World()
+    await menu.post_lobby(
+        world.guild, world.channel.mock, _user(ANN),
+        story="mountain", level=2, pace="live",
+    )
+    adventure_id = (await service.mine(GUILD, ANN))[-1].id
+    await world.click(ANN, "Warrior", world.channel)
+    await world.click(BOB, "Mage", world.channel)
+    await world.click(ANN, "Begin", world.channel)
+    opening = world.thread.newest
+    assert "Waiting for <@1> and <@2>" in opening.embed.description
+    await world.click(ANN, "Climb the bell tower")
+    assert "change your choice" in opening.embed.description
+    world.restart()
+    await world.click(ANN, "Help the smith load her cart")
+    assert "Waiting for <@2>" in opening.embed.description
+    await world.click(BOB, "Climb the bell tower")
+    (turn,) = await db.turns(adventure_id)
+    assert turn["choices"] == {"1": "forge", "2": "tower"}
+    assert "Waiting for" not in opening.embed.description
+    assert "change your choice" not in opening.embed.description
+    assert "A tie" in world.thread.newest.embed.description

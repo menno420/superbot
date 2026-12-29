@@ -99,7 +99,7 @@ def prepare(
         if (
             not isinstance(name, str)
             or not re.fullmatch(r"[\w][\w +.'-]{0,99}", name)
-            or name.casefold() not in text
+            or not re.search(rf"(?<!\w){re.escape(name.casefold())}(?!\w)", text)
         ):
             raise ValueError("Check the role names and list each one in your request.")
         mine = publishing.adopt(message.guild, DraftRole(name))

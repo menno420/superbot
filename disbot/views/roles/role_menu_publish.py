@@ -10,16 +10,22 @@ What the acting person may give away is checked here, right before anything is m
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import logging
-from collections.abc import Collection
+from collections.abc import AsyncIterator, Collection
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from typing import Any
 
 import discord
 
 from core.runtime import resources
+from core.runtime.permission_checks import (
+    member_has_admin_or_owner,
+    member_has_perms_or_owner,
+)
 from utils import role_feasibility
 from utils.role_menu_draft import DraftRole, RoleMenuDraft, staff_power, with_id
 from views.roles._helpers import _parse_color
@@ -48,10 +54,21 @@ class Published:
     url: str = ""
     menu_id: int | None = None
     asks: tuple[DraftRole, ...] = ()
+    revision: str | None = None
 
     @property
     def done(self) -> bool:
         return self.kind in ("posted", "saved", "unreached", "deleted")
+
+
+def post_channel(
+    guild: discord.Guild, channel_id: int
+) -> discord.abc.GuildChannel | discord.Thread | None:
+    """Saved menus may also live in a thread outside the guild channel list."""
+    channel = resources.resolve_channel(guild, channel_id=channel_id)
+    if channel is None and hasattr(guild, "get_thread"):
+        return guild.get_thread(channel_id)
+    return channel
 
 
 def as_messageable(channel: object) -> GuildMessageable | None:
@@ -161,13 +178,54 @@ def snapshot(draft: RoleMenuDraft) -> dict[str, Any]:
 
 # Both entry points run on the same worker loop. Reserve before the first await
 # and reject overlap instead of queuing an already reviewed draft behind Discord I/O.
-_saving: set[tuple[int, int]] = set()
+_saving: dict[tuple[int, int], asyncio.Event] = {}
+
+
+@asynccontextmanager
+async def reserve_post(
+    guild_id: int, menu_id: int | None, *, wait: bool = False
+) -> AsyncIterator[bool]:
+    """Only cosmetic refreshes can wait, since they reload after acquiring."""
+    if menu_id is None:
+        yield True
+        return
+    key = (guild_id, menu_id)
+    while key in _saving:
+        if not wait:
+            yield False
+            return
+        await _saving[key].wait()
+    _saving[key] = asyncio.Event()
+    try:
+        yield True
+    finally:
+        _saving.pop(key).set()
 
 
 def menu_revision(menu: dict[str, Any], options: list[Any]) -> str:
     """Identify the saved choices and exact post, independent of client formatting."""
     state = json.dumps([dict(menu), option_dicts(options)], sort_keys=True, default=str)
     return hashlib.sha256(state.encode()).hexdigest()
+
+
+def _current_editor(
+    guild: Any, actor: Any, require_admin: bool
+) -> discord.Member | None:
+    """An interaction can hold a snapshot from before permission loss."""
+    member = resources.resolve_member(guild, actor.id)
+    if member is None:
+        return None
+    allowed = (
+        member_has_admin_or_owner(member)
+        if require_admin
+        else member_has_perms_or_owner(member, manage_roles=True)
+    )
+    return member if allowed else None
+
+
+def _lost_access(require_admin: bool) -> Published:
+    needed = "Administrator" if require_admin else "Manage Roles"
+    return Published("refused", f"You need **{needed}** to change this menu.")
 
 
 async def act_on_preview(
@@ -178,16 +236,17 @@ async def act_on_preview(
     revision: str,
     *,
     delete: bool,
+    require_admin: bool = False,
     elsewhere: Any = None,
 ) -> Published:
     """Serialize destructive actions with edits from either interface."""
     from services import reaction_role_service as service
 
-    key = (guild.id, menu_id)
-    if key in _saving:
-        return Published("refused", "This menu is being updated. Reopen it shortly.")
-    _saving.add(key)
-    try:
+    async with reserve_post(guild.id, menu_id) as reserved:
+        if not reserved:
+            return Published(
+                "refused", "This menu is being updated. Reopen it shortly."
+            )
         menu = await service.get_menu(menu_id)
         if menu is None or int(menu["guild_id"]) != guild.id:
             return Published("gone", "This menu is no longer available.")
@@ -198,12 +257,13 @@ async def act_on_preview(
                 "This menu changed. Nothing was done. Check the latest preview "
                 "before trying again. Reload if your view is out of date.",
             )
+        actor = _current_editor(guild, actor, require_admin)
+        if actor is None:
+            return _lost_access(require_admin)
         if delete:
             await delete_menu(guild, actor, menu)
             return Published("deleted", "Deleted. The roles stay.", menu_id=menu_id)
         return await post_again(bot, guild, menu, options, elsewhere=elsewhere)
-    finally:
-        _saving.discard(key)
 
 
 async def publish(
@@ -217,27 +277,33 @@ async def publish(
     allowed: Collection[int | None] = (),
     saved: Collection[int | None] = (),
     expected: dict[str, Any] | None = None,
+    expected_revision: str | None = None,
+    require_admin: bool = False,
 ) -> Published:
     """Post *draft* in *channel*, or change menu *menu_id* where it is.
 
     ``allowed`` holds the staff roles somebody said yes to. New roles are only made
     after every check, and *draft* remembers them, so a retry makes no doubles.
     """
-    key = (guild.id, menu_id) if menu_id is not None else None
-    if key is not None:
-        if key in _saving:
+    async with reserve_post(guild.id, menu_id) as reserved:
+        if not reserved:
             return Published(
                 "refused",
                 "Someone is saving this menu. Reopen it when they finish to see the latest choices.",
             )
-        _saving.add(key)
-    try:
         return await _publish(
-            bot, guild, actor, draft, channel, menu_id, allowed, saved, expected
+            bot,
+            guild,
+            actor,
+            draft,
+            channel,
+            menu_id,
+            allowed,
+            saved,
+            expected,
+            expected_revision,
+            require_admin,
         )
-    finally:
-        if key is not None:
-            _saving.discard(key)
 
 
 async def _publish(
@@ -250,6 +316,8 @@ async def _publish(
     allowed: Collection[int | None],
     saved: Collection[int | None],
     expected: dict[str, Any] | None,
+    expected_revision: str | None,
+    require_admin: bool,
 ) -> Published:
     if menu_id is not None:
         from services import reaction_role_service as service
@@ -261,6 +329,9 @@ async def _publish(
             )
         options = await service.get_menu_options(menu_id)
         if (
+            expected_revision is not None
+            and menu_revision(current, options) != expected_revision
+        ) or (
             expected is not None
             and snapshot(RoleMenuDraft.from_menu(current, options)) != expected
         ):
@@ -274,6 +345,10 @@ async def _publish(
     elif channel is not None and getattr(channel, "guild", None) is not None:
         if isinstance(channel.guild, discord.Guild) and channel.guild.id != guild.id:
             return Published("refused", "Choose a channel in this server.")
+
+    actor = _current_editor(guild, actor, require_admin)
+    if actor is None:
+        return _lost_access(require_admin)
 
     # Somebody may have made, changed or deleted a role in the meantime.
     draft.roles = [adopt(guild, role) for role in draft.roles]
@@ -306,13 +381,15 @@ async def _publish(
         problem = cannot_post(channel, guild.me, picture=bool(draft.card_template))
         if problem:
             return Published("refused", problem)
-    made, failed = await _make_roles(guild, actor, draft)
+    made, failed = await _make_roles(guild, actor, draft, require_admin)
     if failed:
         did = f" I did make: {', '.join(made)}." if made else ""
         words = f"I could not make {failed} Nothing is posted.{did}"
         return Published("refused", words[:900])
     count = f"{len(made)} new role{'' if len(made) == 1 else 's'}"
     note = f"I made {count}." if made else ""
+    if _current_editor(guild, actor, require_admin) is None:
+        return _lost_access(require_admin)
     if menu_id is None:
         return await _post(bot, guild, actor, draft, channel, note)
     return await _save(bot, guild, actor, draft, menu_id, note)
@@ -322,6 +399,7 @@ async def _make_roles(
     guild: Any,
     actor: Any,
     draft: RoleMenuDraft,
+    require_admin: bool,
 ) -> tuple[list[str], str]:
     """Make the new roles; the draft remembers each, so a retry makes no double."""
     from services import reaction_role_service
@@ -330,6 +408,9 @@ async def _make_roles(
     for index, mine in enumerate(draft.roles):
         if not mine.is_new:
             continue
+        actor = _current_editor(guild, actor, require_admin)
+        if actor is None:
+            return made, f"**{mine.name}**. {_lost_access(require_admin).words}"
         role_id, created, why = await reaction_role_service.ensure_color_role(
             guild,
             name=mine.name,
@@ -384,25 +465,38 @@ async def _post(
     menu_id = await service.create_menu(
         channel_id=channel.id, **_fields(guild, actor, draft)
     )
-    menu = await service.get_menu(menu_id)
-    rows = option_dicts(await service.get_menu_options(menu_id))
-    view = RoleMenuView(menu, rows)
-    embed, files = build_menu_message(menu or {}, rows, guild)
-    try:
-        message = await channel.send(embed=embed, view=view, files=files)
-    except discord.HTTPException:
-        logger.warning("role menu could not be posted", exc_info=True)
-        # Without its message the menu would stay behind as a second one.
-        await service.delete_menu(menu_id=menu_id, guild_id=guild.id, actor_id=actor.id)
-        return Published("refused", f"Discord refused the message. {note}".strip())
-    await service.set_menu_message(menu_id, message.id)
-    bot.add_view(view, message_id=message.id)
-    return Published(
-        "posted",
-        f"{note} Members can pick right away.".strip(),
-        url=message_url(guild.id, channel.id, message.id),
-        menu_id=menu_id,
-    )
+    async with reserve_post(guild.id, menu_id) as reserved:
+        if not reserved:
+            return Published(
+                "refused", "This menu is being updated. Reopen it shortly."
+            )
+        menu = await service.get_menu(menu_id)
+        if not menu or menu.get("message_id"):
+            return Published(
+                "refused", "This menu changed. Reopen Role Menus before continuing."
+            )
+        options = await service.get_menu_options(menu_id)
+        rows = option_dicts(options)
+        view = RoleMenuView(menu, rows)
+        embed, files = build_menu_message(menu or {}, rows, guild)
+        try:
+            message = await channel.send(embed=embed, view=view, files=files)
+        except discord.HTTPException:
+            logger.warning("role menu could not be posted", exc_info=True)
+            # Without its message the menu would stay behind as a second one.
+            await service.delete_menu(
+                menu_id=menu_id, guild_id=guild.id, actor_id=actor.id
+            )
+            return Published("refused", f"Discord refused the message. {note}".strip())
+        await service.set_menu_message(menu_id, message.id)
+        bot.add_view(view, message_id=message.id)
+        return Published(
+            "posted",
+            f"{note} Members can pick right away.".strip(),
+            url=message_url(guild.id, channel.id, message.id),
+            revision=menu_revision({**(menu or {}), "message_id": message.id}, options),
+            menu_id=menu_id,
+        )
 
 
 async def _save(
@@ -421,12 +515,10 @@ async def _save(
         )
     await service.update_menu(menu_id=menu_id, **_fields(guild, actor, draft))
     menu = await service.get_menu(menu_id) or {}
-    rows = option_dicts(await service.get_menu_options(menu_id))
+    options = await service.get_menu_options(menu_id)
+    rows = option_dicts(options)
     view = RoleMenuView(menu, rows)
-    channel = resources.resolve_channel(
-        guild,
-        channel_id=int(menu.get("channel_id") or 0),
-    )
+    channel = post_channel(guild, int(menu.get("channel_id") or 0))
     if menu.get("message_id") and isinstance(channel, discord.abc.Messageable):
         try:
             message = await channel.fetch_message(int(menu["message_id"]))
@@ -439,6 +531,7 @@ async def _save(
                 "saved",
                 f"Your changes are live. {note}".strip(),
                 url=message.jump_url,
+                revision=menu_revision(menu, options),
                 menu_id=menu_id,
             )
         except discord.HTTPException as exc:
@@ -471,7 +564,7 @@ async def post_again(
     from services import reaction_role_service
 
     target = as_messageable(
-        resources.resolve_channel(guild, channel_id=int(menu["channel_id"])),
+        post_channel(guild, int(menu["channel_id"])),
     ) or as_messageable(elsewhere)
     if target is None:
         return Published("refused", "I can't find a channel to post it in.")
@@ -513,7 +606,7 @@ async def _delete_message(guild: Any, menu: dict[str, Any]) -> None:
     """Best-effort: remove a menu's posted message."""
     if not (menu.get("message_id") and menu.get("channel_id")):
         return
-    channel = resources.resolve_channel(guild, channel_id=int(menu["channel_id"]))
+    channel = post_channel(guild, int(menu["channel_id"]))
     if isinstance(channel, discord.abc.Messageable):
         try:
             message = await channel.fetch_message(int(menu["message_id"]))
@@ -534,7 +627,9 @@ __all__ = [
     "message_url",
     "option_dicts",
     "post_again",
+    "post_channel",
     "power",
     "publish",
     "refused",
+    "reserve_post",
 ]

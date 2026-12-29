@@ -50,7 +50,8 @@ def world(monkeypatch):
     ]
     channel = _channel()
     guild = SimpleNamespace(
-        id=5, roles=roles, features=[], me=object(), text_channels=[channel]
+        id=5, roles=roles, features=[], me=object(), text_channels=[channel],
+        get_member=lambda uid: SimpleNamespace(id=uid, guild_permissions=discord.Permissions.all()),
     )
 
     def resolve_role(_guild, *, role_id=None, name=None):
@@ -826,3 +827,89 @@ async def test_failed_template_post_can_clear_suggestions_with_new_ids(world, fa
     await view._commit(_press())
     assert [o.label for o in world.saved[50]["options"]] == ["Regular", "Custom"]
     assert sum(r.name == "Custom" for r in world.roles) == 1
+
+
+@pytest.mark.asyncio
+async def test_switching_templates_offers_a_way_back_without_discarding_work(world):
+    view = _builder(world)
+    await view._pick_recipe(_press(), ["colour_roles"])
+    await view._add(_press(), [DraftRole("Custom")])
+    before = view.draft
+    await next(
+        c for c in view.children if getattr(c, "label", "") == "🎭 Templates"
+    ).callback(_press())
+    assert "replace" in view.content()
+    await next(
+        c for c in view.children if getattr(c, "label", "") == "Keep editing"
+    ).callback(_press())
+    assert view.draft is before and view.screen == "main"
+    assert "Remove suggested roles" in _labels(view)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("changed", [{"message_id": 750}, {"channel_id": 999}])
+async def test_save_cannot_overwrite_relocated_menu(world, changed):
+    options = [RoleOption(1, None, "Regular")]
+    menu = _saved_menu(options=options)
+    view = rmb.RoleMenuBuilder.from_menu(
+        _press().user, world.guild, menu, options, channel=world.channel
+    )
+    view.draft.title = "My change"
+    world.saved[6] = {**menu, **changed}
+    await view._commit(_press())
+    world.service.update_menu.assert_not_awaited()
+    assert "Reopen" in world.shown[-1]["content"]
+
+
+@pytest.mark.asyncio
+async def test_new_post_reserved_until_bound(world):
+    started, release = asyncio.Event(), asyncio.Event()
+
+    async def delayed_send(**_kwargs):
+        started.set()
+        await release.wait()
+        return SimpleNamespace(id=777)
+
+    world.channel.send.side_effect = delayed_send
+    builder = _builder(world, RoleMenuDraft(roles=[DraftRole("Regular", 1)]))
+    pending = asyncio.create_task(builder._commit(_press()))
+    try:
+        await asyncio.wait_for(started.wait(), 2)
+        menu = world.saved[50]
+        result = await rmb.publishing.act_on_preview(
+            _press().client, world.guild, _press().user, 50,
+            rmb.publishing.menu_revision(menu, menu["options"]), delete=True
+        )
+        assert result.kind == "refused" and "being updated" in result.words
+        world.service.delete_menu.assert_not_awaited()
+    finally:
+        release.set()
+        await pending
+    world.service.set_menu_message.assert_awaited_once_with(50, 777)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("action", ["save", "delete", "repost"])
+async def test_access_revoked_during_revision_read(world, action):
+    options = [RoleOption(1, None, "Regular")]
+    menu = world.saved[6] = _saved_menu(options=options)
+    async def revoked(_mid):
+        world.guild.get_member = lambda _uid: None
+        return options
+    world.service.get_menu_options.side_effect = revoked
+    if action == "save":
+        editor = rmb.RoleMenuBuilder.from_menu(
+            _press().user, world.guild, menu, options, channel=world.channel
+        )
+        await editor._commit(_press())
+        assert "Manage Roles" in world.shown[-1]["content"]
+    else:
+        result = await rmb.publishing.act_on_preview(
+            _press().client, world.guild, _press().user, 6,
+            rmb.publishing.menu_revision(menu, options), delete=action == "delete",
+            elsewhere=world.channel,
+        )
+        assert result.kind == "refused" and "Manage Roles" in result.words
+    world.service.update_menu.assert_not_awaited()
+    world.service.delete_menu.assert_not_awaited()
+    world.channel.send.assert_not_awaited()

@@ -29,6 +29,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import Sequence
+from dataclasses import dataclass, field
 
 import discord
 
@@ -42,16 +43,18 @@ logger = logging.getLogger("bot.views.role_menu_counter")
 _ROSTER_FIELD_CAP = 1024
 _ROSTER_EMBED_CAP = 6000
 
-# Coalesce a click-burst into one message edit per window per message. In-memory
-# only: a refresh lost to a restart is harmless — the next click re-renders and
-# the underlying count is always read live (game/UI state is not restart-safe by
-# design, ADR-002).
+
+@dataclass
+class _Window:
+    guild: discord.Guild
+    roles: set[int] | None = field(default_factory=set)  # None repairs every post
+    sources: dict[int, discord.Message] = field(default_factory=dict)
+
+
+# One task per guild, one cached message per post, never a queue of clicks.
 _DEBOUNCE_SECONDS = 2.5
-# A single worker per guild drains successive windows. Keep only the latest
-# click per post and the union of affected role IDs, never a queue of clicks.
 _pending: dict[int, asyncio.Task] = {}
-_dirty: dict[int, set[int]] = {}
-_sources: dict[int, dict[int, discord.Message]] = {}
+_dirty: dict[int, _Window] = {}
 
 
 def collect_counts(
@@ -168,27 +171,49 @@ def schedule_count_refresh(
     """A change on any menu can affect counted menus in other channels."""
     if message is None or not changed_roles or message.guild is None:
         return
+    roles_changed(message.guild, changed_roles, message=message)
+
+
+def roles_changed(
+    guild: discord.Guild,
+    changed_roles: Sequence[int] | None,
+    *,
+    message: discord.Message | None = None,
+) -> None:
+    """Combine gateway and menu changes. None requests a full recovery pass."""
+    if changed_roles is not None and not changed_roles:
+        return
     try:
         loop = asyncio.get_running_loop()
     except RuntimeError:  # pragma: no cover - only outside an event loop
         return
-    gid = message.guild.id
-    _dirty.setdefault(gid, set()).update(changed_roles)
-    _sources.setdefault(gid, {})[message.id] = message
+    gid = guild.id
+    window = _dirty.get(gid)
+    if changed_roles is None:
+        # A fresh gateway session may replace the guild object. Drop old
+        # message references too, since they still point at the old members.
+        _dirty[gid] = _Window(guild, roles=None)
+    else:
+        if window is None:
+            window = _dirty[gid] = _Window(guild)
+        if window.roles is not None:
+            window.roles.update(changed_roles)
+        if message is not None and message.guild is window.guild:
+            window.sources[message.id] = message
     if gid not in _pending:
-        _pending[gid] = loop.create_task(_drain(message.guild))
+        _pending[gid] = loop.create_task(_drain(gid))
 
 
-async def _drain(guild: discord.Guild) -> None:
+async def _drain(gid: int) -> None:
     """One lookup per burst, one edit at a time, no lost mid-edit clicks."""
     from services import reaction_role_service
+    from views.roles.role_menu_publish import post_channel
 
-    gid = guild.id
     try:
         while gid in _dirty:
             await asyncio.sleep(_DEBOUNCE_SECONDS)
-            roles = sorted(_dirty.pop(gid))
-            sources = _sources.pop(gid)
+            window = _dirty.pop(gid)
+            roles = sorted(window.roles) if window.roles is not None else None
             try:
                 posts = await reaction_role_service.list_counted_posts(gid, roles)
             except Exception:  # noqa: BLE001 — best-effort cosmetic refresh
@@ -197,20 +222,18 @@ async def _drain(guild: discord.Guild) -> None:
             for post in posts:
                 try:
                     mid = post["message_id"]
-                    target = sources.get(mid)
+                    target = window.sources.get(mid)
                     if target is None:
-                        channel = resources.resolve_channel(
-                            guild, channel_id=post["channel_id"]
-                        )
-                        if channel is None:
+                        channel = post_channel(window.guild, post["channel_id"])
+                        partial = getattr(channel, "get_partial_message", None)
+                        if partial is None:
                             continue
-                        target = channel.get_partial_message(mid)
+                        target = partial(mid)
                     await _run_refresh(target, post["menu_id"])
                 except Exception:  # noqa: BLE001 — isolate unavailable channels
                     logger.debug("Cannot resolve counted role post", exc_info=True)
     finally:
         _dirty.pop(gid, None)
-        _sources.pop(gid, None)
         _pending.pop(gid, None)
 
 
@@ -227,43 +250,45 @@ async def _run_refresh(
     # Lazy imports: the view module imports this one at top level, so importing it
     # back here would be a cycle.
     from services import reaction_role_service
+    from views.roles.role_menu_publish import reserve_post
     from views.roles.role_menu_view import build_menu_embed
 
     try:
         guild = message.guild
         if guild is None:
             return
-        # Reposting moves the menu even if removing the old message fails.
-        # Check its location after the options read, just before rendering.
-        opts = await reaction_role_service.get_menu_options(menu_id)
-        menu = await reaction_role_service.get_menu(menu_id)
-        if (
-            not menu
-            or not menu.get("show_counts")
-            or menu.get("guild_id") != guild.id
-            or menu.get("channel_id") != message.channel.id
-            or menu.get("message_id") != message.id
-        ):
-            return
-        # The click predates the debounce window. A saved edit can have
-        # added or removed the card on the same post. Replacements use the
-        # same filename. Newly added cards and partial posts need a read.
-        card = presentation.get_card_template(menu.get("card_template"))
-        attachments = getattr(message, "attachments", []) if card else []
-        if card and not attachments:
-            current = await message.channel.fetch_message(message.id)
-            if menu != await reaction_role_service.get_menu(menu_id):
-                return  # the post or its settings changed during the fetch
-            attachments = current.attachments
-        options = [
-            {"role_id": o.role_id, "emoji": o.emoji, "label": o.label} for o in opts
-        ]
-        embed = build_menu_embed(menu, options, guild)
-        # Re-reference an existing banner-card attachment without re-uploading it
-        # (editing the embed alone keeps the message's current attachments).
-        if attachments:
-            embed.set_image(url=f"attachment://{attachments[0].filename}")
-        await message.edit(embed=embed)
+        async with reserve_post(guild.id, menu_id, wait=True):
+            # Reposting moves the menu even if removing the old message fails.
+            # Check its location after the options read, just before rendering.
+            opts = await reaction_role_service.get_menu_options(menu_id)
+            menu = await reaction_role_service.get_menu(menu_id)
+            if (
+                not menu
+                or not menu.get("show_counts")
+                or menu.get("guild_id") != guild.id
+                or menu.get("channel_id") != message.channel.id
+                or menu.get("message_id") != message.id
+            ):
+                return
+            # The click predates the debounce window. A saved edit can have
+            # added or removed the card on the same post. Replacements use the
+            # same filename. Newly added cards and partial posts need a read.
+            card = presentation.get_card_template(menu.get("card_template"))
+            attachments = getattr(message, "attachments", []) if card else []
+            if card and not attachments:
+                current = await message.channel.fetch_message(message.id)
+                if menu != await reaction_role_service.get_menu(menu_id):
+                    return  # the post or its settings changed during the fetch
+                attachments = current.attachments
+            options = [
+                {"role_id": o.role_id, "emoji": o.emoji, "label": o.label} for o in opts
+            ]
+            embed = build_menu_embed(menu, options, guild)
+            # Re-reference an existing banner-card attachment without re-uploading it
+            # (editing the embed alone keeps the message's current attachments).
+            if attachments:
+                embed.set_image(url=f"attachment://{attachments[0].filename}")
+            await message.edit(embed=embed)
     except discord.HTTPException:
         pass  # message gone / not editable / rate-limited — counter is cosmetic
     except Exception:  # noqa: BLE001 — a refresh must never crash the click path
@@ -275,5 +300,6 @@ __all__ = [
     "collect_counts",
     "format_count",
     "format_total",
+    "roles_changed",
     "schedule_count_refresh",
 ]

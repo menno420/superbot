@@ -37,6 +37,7 @@ from services.economy_helpers import (
 )
 from utils import db
 from utils.cooldowns import check_cooldown, format_remaining
+from utils.db.economy import job_progress
 from utils.helpers import post_log_embed
 from utils.ui_constants import ECONOMY_COLOR, INFO_COLOR
 from views.navigation import BackTarget, attach_back_button, chain_back
@@ -54,11 +55,12 @@ async def jobs_panel(interaction: discord.Interaction) -> tuple[discord.Embed, N
     for name, data in JOBS.items():
         tiers.setdefault(data["tier"], []).append(name)
 
+    progress = await job_progress(uid, gid)
     for tier_num in sorted(tiers):
         lines = []
         for name in tiers[tier_num]:
             data = JOBS[name]
-            times = await db.get_job_times(uid, gid, name)
+            times = progress.get(name, 0)
             pay = _job_pay(name, times)
             unlocked = _job_unlocked(data, level, inv)
             lock_str = "✅" if unlocked else "🔒"
@@ -68,7 +70,7 @@ async def jobs_panel(interaction: discord.Interaction) -> tuple[discord.Embed, N
             if data["items"]:
                 req_parts.append(", ".join(data["items"]))
             req = f" *(req: {', '.join(req_parts)})*" if req_parts else ""
-            mastery = f" | mastery {times}/100" if times else ""
+            mastery = f" | mastery {min(times, 100)}/100" if times else ""
             lines.append(
                 f"{lock_str} {data['emoji']} **{name.replace('_', ' ').title()}** "
                 f"— {pay} 🪙 / work{req}{mastery}",
@@ -103,10 +105,16 @@ async def work_panel(
         ), None
     embed = discord.Embed(
         title="Job Center",
-        description="Choose a job below. Pay increases **+1%** each time you work the same job (max +100%).",
+        description="Choose a job below. Pay includes mastery. Each shift adds 1% of base pay for next time, up to 100%. Coins round down.",
         color=INFO_COLOR,
     )
-    return embed, _WorkSubView(interaction.user, gid, available, back_target=back)
+    return embed, _WorkSubView(
+        interaction.user,
+        gid,
+        available,
+        back_target=back,
+        progress=await job_progress(uid, gid),
+    )
 
 
 @register

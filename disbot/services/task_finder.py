@@ -193,6 +193,24 @@ TASKS: tuple[Entry, ...] = (
         panel_permission="manage_roles",
     ),
     _task(
+        "Give a temporary role",
+        "panel:role",
+        "role",
+        "temporary temp temprole grant expire duration hour minute",
+        "Open Temp Roles to choose a member, role and duration.",
+        "⏳",
+        panel_permission="manage_roles",
+    ),
+    _task(
+        "Assign a role to a member",
+        "panel:role",
+        "role",
+        "manual assignment grant give",
+        "Use Temp Roles for a limited grant. For a permanent manual grant, edit the member’s roles in Discord.",
+        "🎭",
+        panel_permission="manage_roles",
+    ),
+    _task(
         "Rename or delete a role",
         "panel:role",
         "role",
@@ -651,21 +669,72 @@ def _tokens(text: str) -> list[str]:
     )
 
 
+_AUDIENCES = {"member", "user", "people", "player"}
+_CHOICES = {"choose", "pick", "select", "opt", "subscribe"}
+_TOPICS = {
+    "game",
+    _fold("gaming"),
+    "interest",
+    "colour",
+    "pronoun",
+    "announcement",
+    "notification",
+    "verification",
+    "event",
+    "ping",
+    "alert",
+    "role",
+}
+
+
+def _member_opt_in(raw: set[str]) -> bool:
+    """Recognize who chooses what, without guessing from a topic alone."""
+    words = {_fold(w) for w in raw if w not in _STOP or w in {"choose", "people"}}
+    return bool(
+        words & _AUDIENCES
+        and words & _CHOICES
+        and words & _TOPICS
+        and words
+        <= _AUDIENCES
+        | _CHOICES
+        | _TOPICS
+        | {
+            "play",
+            "name",
+            "own",
+            "preference",
+            "participate",
+            "receive",
+            "self",
+        }
+    )
+
+
 def search_terms(text: str) -> list[str]:
     """Normalize narrow intents without rewriting compound requests."""
     words = _tokens(text)
     terms = set(words) - {"ik", "wil", "mijn", "bekijken", "zien", "heb", "welke"}
-    # "choose" disappears as filler, but here it separates opt-in roles
-    # from asking which games members play. Keep compound requests intact.
-    if terms in (
-        {"member", "subscribe", "announcement"},
-        {"member", "opt", "announcement"},
+    # Keep audience and choice verbs before filler removal ("people", "choose").
+    # Only fold a single opt-in topic. A second task must still reach normal ranking.
+    raw = set(_raw_tokens(text))
+    if _member_opt_in(raw):
+        return ["member", "rolemenu"]
+    if (
+        "role" in terms
+        and "rolemenu" in terms
+        and terms <= {"find", "exist", "list", "manage", "edit", "role", "rolemenu"}
     ):
         return ["member", "rolemenu"]
-    if {"member", "game"} <= terms <= {"member", "game", "play", "pick"} and (
-        "pick" in terms or "choose" in _raw_tokens(text)
-    ):
-        return ["member", "rolemenu"]
+    if "new" in raw and terms == {"create", "join", "role"}:
+        return ["createrole"]
+    if "role" in terms and terms & {"give", "assign", "grant"}:
+        if terms <= {"role", "give", "assign", "grant", "member", "user", "manually"}:
+            return ["assign", "role", "member"]
+        if terms & {"hour", "minute", "temp", "temporary"} and not terms & {
+            "and",
+            "after",
+        }:
+            return ["temporary", "role"]
     role_terms = terms - {"een", "hoe", "kan"}
     if role_terms in ({"create", "role"}, {"rol", "maken"}, {"rol", "aanmaken"}):
         return ["createrole"]
@@ -810,8 +879,8 @@ def find(
     """
     raw = _raw_tokens(query[:200])
     # "Menu" distinguishes self-service from creation, rewards and join roles.
-    if "role" in raw and "menu" in raw and "reaction" not in raw:
-        raw = ["rolemenu" if w == "menu" else w for w in raw]
+    if {"role", "roles"}.intersection(raw) and "reaction" not in raw:
+        raw = ["rolemenu" if w in {"menu", "menus"} else w for w in raw]
     subject = [w for w in raw if w not in _KIND]
     about = bool(subject) and not all(w in _STOP for w in subject)
     asked = search_terms(" ".join(subject) if about else query[:200])

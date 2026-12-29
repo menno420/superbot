@@ -1654,6 +1654,12 @@ async def _routing_places_handler(request: web.Request) -> web.Response:
 
 def _menu_chat_kind(channel: Any) -> dict[str, str]:
     """Ordinary text channels retain the original dashboard payload."""
+    if str(getattr(channel, "type", "")) in {
+        "news_thread",
+        "public_thread",
+        "private_thread",
+    }:
+        return {"chat_kind": "thread"}
     kind = {"voice": "voice", "stage_voice": "stage"}.get(
         str(getattr(channel, "type", ""))
     )
@@ -1662,7 +1668,7 @@ def _menu_chat_kind(channel: Any) -> dict[str, str]:
 
 async def _role_menus_state(guild: Any, member: Any) -> dict[str, Any]:
     """What the page with role menus shows: the menus, and what one is made of."""
-    from core.runtime.guild_resources import resolve_channel, resolve_role
+    from core.runtime.guild_resources import resolve_role
     from services import reaction_role_service as service
     from utils import role_menu_presentation as looks
     from utils import role_packs
@@ -1689,12 +1695,14 @@ async def _role_menus_state(guild: Any, member: Any) -> dict[str, Any]:
     menus = []
     for menu in await service.list_menus(guild.id):
         options = await service.get_menu_options(int(menu["menu_id"]))
-        channel = resolve_channel(guild, channel_id=int(menu["channel_id"]), kind="any")
+        channel = publishing.post_channel(guild, int(menu["channel_id"]))
         posted = bool(menu.get("message_id")) and channel is not None
         menus.append(
             {
                 "id": str(menu["menu_id"]),
                 "channel": channel.name if channel is not None else "",
+                "channel_id": str(menu["channel_id"]),
+                "category": getattr(getattr(channel, "category", None), "name", ""),
                 **_menu_chat_kind(channel),
                 "url": (
                     publishing.message_url(
@@ -1910,6 +1918,9 @@ async def _role_menus_save_handler(request: web.Request) -> web.Response:
     except _ControlError as err:
         return _json_response({"error": err.message}, status=err.status)
     bot = request.app["bot"]
+    new_choices = (
+        {r.choice_token: r.name for r in draft.roles if r.is_new} if draft else {}
+    )
     try:
         if menu is not None and do:
             result = await publishing.act_on_preview(
@@ -1919,6 +1930,7 @@ async def _role_menus_save_handler(request: web.Request) -> web.Response:
                 int(menu["menu_id"]),
                 str(body.get("revision") or ""),
                 delete=do == "delete",
+                require_admin=True,
             )
         else:
             options = (
@@ -1945,6 +1957,8 @@ async def _role_menus_save_handler(request: web.Request) -> web.Response:
                 allowed=allowed,
                 saved=saved,
                 expected=expected,
+                expected_revision=str(body.get("revision") or "") if menu else None,
+                require_admin=True,
             )
     except Exception as exc:  # noqa: BLE001 - mapped by _seam_error_or_500
         return _seam_error_or_500(exc, "role_menus_save")
@@ -1954,6 +1968,13 @@ async def _role_menus_save_handler(request: web.Request) -> web.Response:
             {
                 "error": words or "say yes to the staff roles first",
                 "staff": [str(role.role_id) for role in result.asks],
+                "assigned": {
+                    new_choices[r.choice_token]: str(r.role_id)
+                    for r in draft.roles
+                    if r.choice_token in new_choices and r.role_id
+                }
+                if draft
+                else {},
             },
             status=400,
         )
