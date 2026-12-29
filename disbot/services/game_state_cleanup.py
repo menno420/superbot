@@ -15,7 +15,7 @@ from __future__ import annotations
 import logging
 
 from core.runtime.cleanup_registry import CleanupResult, register
-from services import economy_service, game_state_service
+from services import game_state_service, game_wager_workflow
 
 # Logged under the GC logger so operator log filters / alerts on the existing
 # "game_state GC refund" lines keep working unchanged — RC-7 preserves the
@@ -35,12 +35,8 @@ async def sweep_stale_game_state() -> CleanupResult:
     ``clear`` on natural game completion, so only crashes / forced
     cog_unloads leave rows behind.
 
-    The refund convention is opt-in: only rows whose payload contains
-    a positive integer ``bet`` field trigger a refund.  This lets a
-    cog adopt persistence without immediately wiring refund semantics,
-    while keeping the door open for future cogs that DO carry stakes.
-    Refund failures are logged but never prevent the row deletion —
-    otherwise a permanently-failing refund would loop forever.
+    A failed refund rolls back the deletion. The next sweep can retry.
+    Display-only checkpoints are removed without paying a second stake.
     """
     try:
         stale = await game_state_service.list_stale()
@@ -50,31 +46,20 @@ async def sweep_stale_game_state() -> CleanupResult:
     rows_removed = 0
     refunds_issued = 0
     for row in stale:
-        state = row.get("state")
-        bet = state.get("bet") if isinstance(state, dict) else None
-        if isinstance(bet, int) and bet > 0:
-            try:
-                await economy_service.refund(
-                    guild_id=row["guild_id"],
-                    user_id=row["user_id"],
-                    amount=bet,
-                    reason=f"game_state:gc:{row['subsystem']}",
-                )
-                refunds_issued += 1
-            except Exception as exc:
-                logger.warning(
-                    "game_state GC refund failed for id=%s subsystem=%r: %s",
-                    row["id"],
-                    row["subsystem"],
-                    exc,
-                )
         try:
-            await game_state_service.clear_by_id(row["id"])
-            rows_removed += 1
+            amount = await game_wager_workflow.recover_checkpoint(
+                row,
+                row["subsystem"],
+                reason=f"game_state:gc:{row['subsystem']}",
+            )
+            if amount is not None:
+                rows_removed += 1
+                refunds_issued += int(amount > 0)
         except Exception as exc:
             logger.warning(
-                "game_state GC delete failed for id=%s: %s",
+                "game_state GC refund failed for id=%s subsystem=%r: %s",
                 row["id"],
+                row["subsystem"],
                 exc,
             )
     return CleanupResult(removed=rows_removed, refunded=refunds_issued)

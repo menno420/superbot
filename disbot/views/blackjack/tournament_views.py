@@ -215,8 +215,14 @@ async def _start_tourn_round(
         title=f"🃏 Round {tourn.rounds - ps.rounds_left + 1}/{tourn.rounds}",
     )
     view = _TournBlackjackView(game, ps, channel, tourn, bot)
-    msg = await channel.send(content=mention, embed=embed, view=view)
-    view.message = msg
+    try:
+        view.message = await channel.send(content=mention, embed=embed, view=view)
+    finally:
+        if view.message is None:
+            view.stop()
+            key = (ps.user_id, ps.guild_id)
+            if _active.get(key) is game:
+                _active.pop(key)
 
 
 async def _check_tourn_done(tourn: _BjTournament, bot: commands.Bot):
@@ -260,7 +266,8 @@ async def _check_tourn_done(tourn: _BjTournament, bot: commands.Bot):
         subsystem=BLACKJACK_TOURNAMENT_SUBSYSTEM,
         winner_id=winner_id,
         reason="blackjack:tournament_win",
-        free_reward=200,
+        expected_players=set(tourn.players) if tourn.entry_fee else set(),
+        free_reward=0 if tourn.entry_fee else 200,
         free_reason="blackjack:tournament_free_reward",
     )
     if result.paid:
@@ -278,12 +285,20 @@ async def _check_tourn_done(tourn: _BjTournament, bot: commands.Bot):
             inline=False,
         )
 
-    if announce:
-        await announce.send(embed=embed)  # type: ignore[union-attr]
-
-    # Clean up private channels
-    if tourn.category:
-        await cleanup_category(tourn.category)
-
-    _tournaments.pop(tourn.guild_id, None)
-    await tournament_state_service.clear_active(tourn.guild_id)
+    else:
+        embed.add_field(
+            name="Payout",
+            value="No new payout was confirmed. Please ask staff to check the result.",
+        )
+    # Settlement has returned. Even a failed results post must release
+    # registration and the active marker so another game can start.
+    try:
+        if announce:
+            await announce.send(embed=embed)  # type: ignore[union-attr]
+    finally:
+        try:
+            if tourn.category:
+                await cleanup_category(tourn.category)
+        finally:
+            _tournaments.pop(tourn.guild_id, None)
+            await tournament_state_service.clear_active(tourn.guild_id)

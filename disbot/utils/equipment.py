@@ -82,6 +82,11 @@ class EffectiveStats:
     # fishing item is equipped, so every existing read stays byte-identical.
     fishing_power: int = 0  # biases the catch toward the big end of the band
     bite_luck: int = 0  # quickens the bite wait
+    # Fighting styles: 1 while a staff, a bow or a robe is worn.  Not a number to
+    # collect: services/fights/duel.py turns it into the rules of that style.
+    staff: int = 0
+    bow: int = 0
+    robe: int = 0
 
     def __add__(self, other: EffectiveStats) -> EffectiveStats:
         return EffectiveStats(
@@ -95,6 +100,9 @@ class EffectiveStats:
             max_health=self.max_health + other.max_health,
             fishing_power=self.fishing_power + other.fishing_power,
             bite_luck=self.bite_luck + other.bite_luck,
+            staff=self.staff + other.staff,
+            bow=self.bow + other.bow,
+            robe=self.robe + other.robe,
         )
 
 
@@ -111,7 +119,15 @@ STAT_LABELS: dict[str, str] = {
     "max_health": "Max health",
     "fishing_power": "Fishing power",
     "bite_luck": "Bite luck",
+    "staff": "Staff",
+    "bow": "Bow",
+    "robe": "Robe",
 }
+
+#: The stats that are a fighting style and not a number: never shown as "+1" and
+#: never counted when gear is compared.
+STYLE_STATS: tuple[str, ...] = ("staff", "bow", "robe")
+STYLE_EMOJI: dict[str, str] = {"staff": "🪄", "bow": "🏹", "robe": "🧙"}
 
 # Compact glyphs for tight surfaces (shop rows, recipe pickers), damage/defence
 # first so combat gear compares at a glance.  Keys MUST be EffectiveStats fields.
@@ -203,6 +219,23 @@ _GEAR: dict[str, tuple[str, EffectiveStats]] = {
     "silver boots": (BOOTS, EffectiveStats(defense=1, max_health=4)),
     "gold boots": (BOOTS, EffectiveStats(defense=2, max_health=5)),
     "diamond boots": (BOOTS, EffectiveStats(defense=2, max_health=6)),
+    # Staffs and bows hit as hard as the sword of their tier; what differs is how
+    # they fight.  A robe has less health and armour than the chestplate.
+    "bronze staff": (WEAPON, EffectiveStats(damage=4, staff=1)),
+    "iron staff": (WEAPON, EffectiveStats(damage=6, staff=1)),
+    "silver staff": (WEAPON, EffectiveStats(damage=7, staff=1)),
+    "gold staff": (WEAPON, EffectiveStats(damage=8, staff=1)),
+    "diamond staff": (WEAPON, EffectiveStats(damage=10, staff=1)),
+    "bronze bow": (WEAPON, EffectiveStats(damage=4, bow=1)),
+    "iron bow": (WEAPON, EffectiveStats(damage=6, bow=1)),
+    "silver bow": (WEAPON, EffectiveStats(damage=7, bow=1)),
+    "gold bow": (WEAPON, EffectiveStats(damage=8, bow=1)),
+    "diamond bow": (WEAPON, EffectiveStats(damage=10, bow=1)),
+    "bronze robe": (CHESTPLATE, EffectiveStats(defense=1, max_health=4, robe=1)),
+    "iron robe": (CHESTPLATE, EffectiveStats(defense=1, max_health=6, robe=1)),
+    "silver robe": (CHESTPLATE, EffectiveStats(defense=1, max_health=8, robe=1)),
+    "gold robe": (CHESTPLATE, EffectiveStats(defense=1, max_health=10, robe=1)),
+    "diamond robe": (CHESTPLATE, EffectiveStats(defense=2, max_health=12, robe=1)),
 }
 
 # Same-tier full-set bonus (Q-0092): equipping all six SET_SLOTS with gear of
@@ -247,6 +280,9 @@ _SET_FAMILIES: tuple[str, ...] = (
     "chestplate",
     "leggings",
     "boots",
+    "staff",
+    "bow",
+    "robe",
 )
 MAX_DURABILITY.update(
     {
@@ -374,7 +410,7 @@ def describe_stats(stats: EffectiveStats) -> list[tuple[str, int]]:
     return [
         (STAT_LABELS[name], getattr(stats, name))
         for name in STAT_LABELS
-        if getattr(stats, name)
+        if name not in STYLE_STATS and getattr(stats, name)
     ]
 
 
@@ -385,11 +421,13 @@ def describe_stats_compact(item_name: str) -> str:
     recipe pickers) so the same preview renders everywhere.
     """
     stats = item_stats(item_name)
-    return " ".join(
+    parts = [
         f"{STAT_GLYPHS[field]}+{getattr(stats, field)}"
         for field in STAT_GLYPHS
         if getattr(stats, field)
-    )
+    ]
+    parts += [STYLE_EMOJI[name] for name in STYLE_STATS if getattr(stats, name)]
+    return " ".join(parts)
 
 
 __all__ = [
@@ -410,6 +448,8 @@ __all__ = [
     "EffectiveStats",
     "STAT_LABELS",
     "STAT_GLYPHS",
+    "STYLE_STATS",
+    "STYLE_EMOJI",
     "MAX_DURABILITY",
     "max_durability",
     "gear_names",

@@ -12,12 +12,14 @@ from __future__ import annotations
 
 from views.explore.world_hub import (
     ExploreWorldHubView,
+    build_explore_panel,
     build_world_hub_embed,
     ensure_default_world_entries,
 )
 
 __all__ = [
     "ExploreWorldHubView",
+    "build_explore_panel",
     "build_world_hub_embed",
     "ensure_default_world_entries",
 ]

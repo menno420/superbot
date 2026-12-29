@@ -114,6 +114,7 @@ async def test_clear_deletes_by_key():
 async def test_list_active_for_subsystem_returns_decoded_rows():
     rows = [
         {
+            "id": 7,
             "guild_id": 1,
             "user_id": 100,
             "channel_id": 200,
@@ -122,6 +123,7 @@ async def test_list_active_for_subsystem_returns_decoded_rows():
             "updated_at": "2025-01-01",
         },
         {
+            "id": 8,
             "guild_id": 1,
             "user_id": 101,
             "channel_id": 201,
@@ -138,7 +140,7 @@ async def test_list_active_for_subsystem_returns_decoded_rows():
     ):
         result = await game_state_service.list_active_for_subsystem("blackjack")
 
-    assert len(result) == 2
+    assert [row["id"] for row in result] == [7, 8]
     assert result[0]["state"] == {"hand": [1, 2]}
     assert result[0]["version"] == 1
     assert result[1]["state"] == {"hand": [3, 4]}

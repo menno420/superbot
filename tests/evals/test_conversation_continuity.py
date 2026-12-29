@@ -431,3 +431,80 @@ async def test_original_does_not_guess_latest_upload(text, reader):
     )
     assert (await _ask(explicit, text)).pictures.images
     explicit.channel.fetch_message.assert_awaited_once_with(10)
+
+
+@pytest.mark.parametrize("event", ["edit", "delete", "bulk"])
+@pytest.mark.parametrize("during", ["history", "cutoff"])
+async def test_history_cannot_restore_an_invalidated_turn(monkeypatch, event, during):
+    cog = AICog(MagicMock())
+    changes = []
+
+    async def change():
+        payload = NS(guild_id=2, channel_id=9, message_id=1)
+        if event == "edit":
+            payload.data = {"content": "replacement"}
+            await cog.on_raw_message_edit(payload)
+        elif event == "delete":
+            await cog.on_raw_message_delete(payload)
+        else:
+            payload.message_ids = {1, 2}
+            await cog.on_raw_bulk_message_delete(payload)
+        changes.append(event)
+
+    async def history(**kwargs):
+        yield NS(id=1, author=NS(id=A), content="stale")
+        if during == "history":
+            await change()
+
+    async def cutoff(guild_id):
+        if during == "cutoff":
+            await change()
+        return {}
+
+    monkeypatch.setattr(gather, "_read_forgotten", cutoff)
+    count = await gather._seed_from_history(
+        guild_id=2, channel_id=9, channel=NS(id=9, history=history), bot_user_id=99
+    )
+    assert changes == [event]
+    assert count == 0
+    assert not memory.recent_turns(2, 9)
+    assert not memory._SCANS
+
+
+def test_invalidation_only_cancels_outstanding_reads_in_one_channel():
+    with memory.watch_history(2, 9) as first, memory.watch_history(2, 9) as second:
+        with memory.watch_history(3, 9) as other, memory.watch_history(2, 8) as adjacent:
+            memory.invalidate(2, 9, {1})
+            assert not first() and not second()
+            assert other() and adjacent()
+            with memory.watch_history(2, 9) as later:
+                assert later()
+    assert not memory._SCANS
+
+
+async def test_cancelled_history_scan_releases_watch():
+    async def history(**kwargs):
+        yield NS(id=1, author=NS(id=A), content="stale")
+        raise asyncio.CancelledError
+
+    with pytest.raises(asyncio.CancelledError):
+        await gather._seed_from_history(
+            guild_id=2, channel_id=9, channel=NS(id=9, history=history), bot_user_id=99
+        )
+    assert not memory._SCANS
+    assert not memory.recent_turns(2, 9)
+
+
+def test_finishing_a_cancelled_read_does_not_detach_a_later_scan():
+    from contextlib import ExitStack
+
+    with ExitStack() as older:
+        old = older.enter_context(memory.watch_history(2, 9))
+        memory.invalidate(2, 9, {1})
+        assert not old()
+        with memory.watch_history(2, 9) as newer:
+            assert newer()
+            older.close()
+            memory.invalidate(2, 9, {2})
+            assert not newer()
+    assert not memory._SCANS

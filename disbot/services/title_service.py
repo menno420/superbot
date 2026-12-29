@@ -3,7 +3,7 @@
 Earned titles are **derived** (``utils.mining.titles`` over already-owned
 progression), so this service grants nothing on a mutation path: it builds the
 :class:`~utils.mining.titles.TitleContext` from the player's skills / depth /
-level, and owns the only ``equipped_title`` mutation
+level / deeds, and owns the only ``equipped_title`` mutation
 (:func:`equip` / :func:`unequip` through ``db.set_equipped_title``, which is on
 the RS02 write-boundary ratchet — the ``skill_service`` precedent).
 
@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from services import game_xp_service
+from services import game_xp_service, hero_record_service
 from utils import db
 from utils.mining import titles
 
@@ -30,13 +30,26 @@ class TitleResult:
     message: str
 
 
-async def build_context(guild_id: int, user_id: int) -> titles.TitleContext:
-    """Assemble the earn-check inputs from the player's existing progression."""
+async def build_context(
+    guild_id: int,
+    user_id: int,
+    *,
+    deeds: titles.Deeds | None = None,
+) -> titles.TitleContext:
+    """Assemble the earn-check inputs from the player's existing progression.
+
+    Pass *deeds* when they were read already.
+    """
     suid = str(user_id)
     alloc = await db.get_skills(user_id, guild_id)
     max_depth = await db.get_max_depth(suid, guild_id)
     level, _, _ = await game_xp_service.level_info(guild_id, user_id)
-    return titles.TitleContext(skills=alloc, max_depth=max_depth, level=level)
+    return titles.TitleContext(
+        skills=alloc,
+        max_depth=max_depth,
+        level=level,
+        deeds=deeds or await hero_record_service.deeds(guild_id, user_id),
+    )
 
 
 async def earned(guild_id: int, user_id: int) -> tuple[titles.Title, ...]:
@@ -44,17 +57,23 @@ async def earned(guild_id: int, user_id: int) -> tuple[titles.Title, ...]:
     return titles.earned_titles(await build_context(guild_id, user_id))
 
 
-async def equipped_title(guild_id: int, user_id: int) -> titles.Title | None:
+async def equipped_title(
+    guild_id: int,
+    user_id: int,
+    *,
+    context: titles.TitleContext | None = None,
+) -> titles.Title | None:
     """The player's equipped title **iff still earned**, else None.
 
     Gating on the live earn-check means an un-earned (e.g. post-respec) stored
     choice simply stops displaying — no migration / cleanup of the column.
+    Pass *context* when it was built already.
     """
     title_id = await db.get_equipped_title(str(user_id), guild_id)
     title = titles.get_title(title_id)
     if title is None:
         return None
-    ctx = await build_context(guild_id, user_id)
+    ctx = context or await build_context(guild_id, user_id)
     return title if titles.is_earned(title.id, ctx) else None
 
 

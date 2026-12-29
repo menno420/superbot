@@ -103,7 +103,13 @@ async def send_due(bot: discord.Client) -> int:
     """Send every reminder whose time has come. Returns how many arrived."""
     now = datetime.now(tz=timezone.utc)
     sent = 0
-    for row in await reminders.take_due(now, most=_AT_ONCE):
+    # Claim only the send we are about to attempt. A cancelled worker can
+    # lose that attempt, but leaves every later reminder for the next tick.
+    for _ in range(_AT_ONCE):
+        rows = await reminders.take_due(now, most=1)
+        if not rows:
+            break
+        row = rows[0]
         with usage.scheduled(
             "reminder.deliver", row.get("guild_id"), claim=row.get("reminder_id")
         ) as observed:

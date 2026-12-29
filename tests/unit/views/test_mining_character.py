@@ -13,7 +13,7 @@ from views.mining.main_panel import MiningHubView
 @pytest.fixture(autouse=True)
 def _known(monkeypatch):
     """A member who never chose and has nothing to spend."""
-    from services import character_service, skill_service
+    from services import character_service, hero_record_service, skill_service
 
     monkeypatch.setattr(
         character_service.db, "get_character", AsyncMock(return_value=(None, 0))
@@ -21,7 +21,14 @@ def _known(monkeypatch):
     monkeypatch.setattr(
         character_service.db, "get_stat_points", AsyncMock(return_value={})
     )
-    monkeypatch.setattr(skill_service, "available_points", AsyncMock(return_value=0))
+    for name, value in {
+        "get_skills": {},
+        "get_total_xp": 0,
+        "get_taken_moves": (),
+    }.items():
+        monkeypatch.setattr(skill_service.db, name, AsyncMock(return_value=value))
+    monkeypatch.setattr(hero_record_service.db, "adventures", AsyncMock(return_value=[]))
+    monkeypatch.setattr(hero_record_service.db, "counts", AsyncMock(return_value={}))
 
 
 def test_hub_has_character_button():
@@ -65,7 +72,7 @@ async def test_build_character_embed_aggregates_every_owner():
     assert "24" in blob  # net worth = diamond value (12) × 2
     assert "Level **3**" in blob  # shared game level (game_xp_service)
     assert "deepest" not in blob  # already there, so the record adds nothing
-    assert not embed.fields
+    assert [f.name for f in embed.fields] == ["📜 Story so far", "🌱 Grow next"]
 
 
 @pytest.mark.asyncio

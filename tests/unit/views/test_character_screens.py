@@ -30,7 +30,7 @@ def member(monkeypatch):
 
     db = character_service.db
     for name, value in {
-        "get_stat_points": {c.STRENGTH: 60_000},
+        "get_stat_points": {c.STRENGTH: 60_000, c.WITS: 10_000},
         "get_skills": {},
         "get_gear_wear": {"gold boots": 1},
         "get_mining_inventory": {},
@@ -38,6 +38,8 @@ def member(monkeypatch):
         "get_depth": 0,
         "get_max_depth": 3,
         "get_coins": 3202,
+        "get_total_xp": 0,
+        "get_taken_moves": (),
     }.items():
         monkeypatch.setattr(db, name, AsyncMock(return_value=value))
     monkeypatch.setattr(db, "get_character", get_character)
@@ -54,6 +56,9 @@ def member(monkeypatch):
     monkeypatch.setattr(
         character_panel.title_service, "equipped_title", AsyncMock(return_value=None)
     )
+    record = character_panel.hero_record_service
+    monkeypatch.setattr(record.db, "adventures", AsyncMock(return_value=[]))
+    monkeypatch.setattr(record.db, "counts", AsyncMock(return_value={}))
     return has
 
 
@@ -131,4 +136,6 @@ async def test_without_gear_there_is_a_way_to_get_some(member, shown):
 async def test_the_words_stand_alone_without_a_picture(member, monkeypatch):
     monkeypatch.setattr(character_panel, "render_card", lambda *_: None)
     embed, card = await character_panel.build_character_card(5, 9)
-    assert card is None and "Strength" in embed.fields[0].value
+    assert card is None
+    stats = next(f.value for f in embed.fields if f.name == "Stats")
+    assert "Strength" in stats

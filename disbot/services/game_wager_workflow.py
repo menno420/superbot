@@ -59,7 +59,7 @@ STAKE_KEY = "bet"
 
 
 class WagerAlreadyOpenError(Exception):
-    """One of the two players still has a bet of this game open in this channel."""
+    """A player still has a bet of this game open in this channel."""
 
 
 @dataclass(frozen=True)
@@ -170,6 +170,19 @@ async def open_pvp_wager(
     return EscrowResult(escrowed=True, stake=stake)
 
 
+def _matching_pair(rows: list[dict], p1_id: int, p2_id: int) -> bool:
+    """A late result must not settle one player's next duel with someone else."""
+    peers = {p1_id: p2_id, p2_id: p1_id}
+    return (
+        len(rows) == len(peers) == 2
+        and {row["user_id"] for row in rows} == set(peers)
+        and all(
+            _row_stake(row) and row["state"].get("peer") == peers[row["user_id"]]
+            for row in rows
+        )
+    )
+
+
 async def settle_pvp(
     *,
     guild_id: int,
@@ -195,9 +208,9 @@ async def settle_pvp(
             channel_id=channel_id,
             user_ids=[p1_id, p2_id],
         )
-        pot = _sum_stakes(rows)
-        if pot <= 0:
+        if winner_id not in (p1_id, p2_id) or not _matching_pair(rows, p1_id, p2_id):
             return SettleResult(paid=False, amount=0)
+        pot = _sum_stakes(rows)
         new_balance = await economy_service.credit_in_txn(
             conn,
             guild_id,
@@ -235,7 +248,7 @@ async def refund_pvp(
             channel_id=channel_id,
             user_ids=[p1_id, p2_id],
         )
-        if _sum_stakes(rows) <= 0:
+        if not _matching_pair(rows, p1_id, p2_id):
             return SettleResult(paid=False, amount=0)
         total = 0
         for row in rows:
@@ -299,6 +312,16 @@ async def enter_tournament(
             reason=reason,
             actor_id=user_id,
         )
+        # The debit locks the wallet. A second entry must not replace an
+        # unrecovered fee, even after the in-memory registration disappeared.
+        if await game_state_service.fetch_rows_for_update(
+            guild_id,
+            subsystem,
+            conn=conn,
+            channel_id=channel_id,
+            user_ids=[user_id],
+        ):
+            raise WagerAlreadyOpenError
         await game_state_service.save(
             guild_id,
             user_id,
@@ -336,6 +359,8 @@ async def raise_stake(
             channel_id=channel_id,
             user_ids=[user_id],
         )
+        if not _sum_stakes(rows):
+            raise ValueError("This hand no longer has a stake.")
         new_balance = await economy_service.debit_in_txn(
             conn,
             guild_id,
@@ -409,6 +434,7 @@ async def payout_tournament(
     subsystem: str,
     winner_id: int | None,
     reason: str,
+    expected_players: set[int] | None = None,
     free_reward: int = 0,
     free_reason: str | None = None,
 ) -> SettleResult:
@@ -432,14 +458,28 @@ async def payout_tournament(
             subsystem,
             conn=conn,
         )
+        # The table is keyed by guild and mode. Never take leftover fees
+        # from a previous roster, or a partial pot during recovery.
+        if (
+            expected_players is not None
+            and {row["user_id"] for row in rows} != expected_players
+        ):
+            logger.warning(
+                "Tournament escrow roster mismatch in %s guild=%s", subsystem, guild_id
+            )
+            return SettleResult(paid=False, amount=0)
         pot = _sum_stakes(rows)
         if rows:
             # Paid tournament: release the escrowed entry rows and pay
             # the winner the summed pot (row deletion is the idempotency
             # guard — a replay finds no rows).
-            await _delete_escrow_rows(conn, guild_id, None, subsystem, rows)
-            if winner_id is None or pot <= 0:
+            if (
+                winner_id is None
+                or winner_id not in {r["user_id"] for r in rows}
+                or pot <= 0
+            ):
                 return SettleResult(paid=False, amount=0)
+            await _delete_escrow_rows(conn, guild_id, None, subsystem, rows)
             paid_reason, amount = reason, pot
         elif winner_id is not None and free_reward > 0:
             # Free tournament: fixed consolation reward, no escrow to
@@ -468,21 +508,43 @@ async def payout_tournament(
 # ---------------------------------------------------------------------------
 
 
+async def recover_checkpoint(row: dict, subsystem: str, *, reason: str) -> int | None:
+    """Consume one checkpoint and refund its stake once, including across GC.
+
+    None means another action changed or consumed the row. Zero means a
+    free entry or a display snapshot (these show bets held in separate rows).
+    The top-level stake survives changes to the game payload version.
+    """
+    bet = (
+        0
+        if subsystem in {"blackjack_solo", "blackjack_pvp", "rps_pvp_pending"}
+        else _row_stake(row)
+    )
+    async with db.transaction() as conn:
+        if not await game_state_service.consume_for_recovery(row, subsystem, conn=conn):
+            return None
+        if not bet:
+            return 0
+        guild_id, user_id = row["guild_id"], row["user_id"]
+        balance = await economy_service.credit_in_txn(
+            conn,
+            guild_id,
+            user_id,
+            bet,
+            reason=reason,
+        )
+    usage.committed(guild_id, "economy.credit")
+    await _emit_balance(guild_id, user_id, bet, balance, reason)
+    return bet
+
+
 async def recover_escrow(
     subsystem: str,
     *,
     reason: str,
     guild_id: int | None = None,
 ) -> int:
-    """Refund every stranded ``bet`` row for *subsystem*, then clear it.
-
-    Each escrow/entry row carries a single-player ``bet``, so the refund
-    is single-sided and the clear-after makes a re-run a no-op.  Refund
-    failures are logged but the row is still cleared (the GC convention —
-    never loop forever on a permanently-failing refund).  Returns the
-    number of rows refunded.  *guild_id* scopes ``on_guild_remove``;
-    omit it for a cog_load sweep.
-    """
+    """Refund stranded stakes. Failed transactions remain eligible for retry."""
     try:
         rows = await game_state_service.list_active_for_subsystem(
             subsystem,
@@ -493,29 +555,12 @@ async def recover_escrow(
         return 0
     refunded = 0
     for row in rows:
-        state = row.get("state") or {}
-        bet = state.get(STAKE_KEY)
-        if isinstance(bet, int) and bet > 0:
-            try:
-                await economy_service.refund(
-                    guild_id=row["guild_id"],
-                    user_id=row["user_id"],
-                    amount=bet,
-                    reason=reason,
-                )
-                refunded += 1
-            except Exception as exc:
-                logger.warning(
-                    "%s escrow refund failed for user=%s: %s",
-                    subsystem,
-                    row.get("user_id"),
-                    exc,
-                )
         try:
-            await game_state_service.clear_by_id(row["id"])
+            if await recover_checkpoint(row, subsystem, reason=reason):
+                refunded += 1
         except Exception as exc:
             logger.warning(
-                "%s escrow clear failed for id=%s: %s",
+                "%s escrow recovery failed for id=%s: %s",
                 subsystem,
                 row.get("id"),
                 exc,
@@ -535,9 +580,13 @@ async def recover_escrow(
 
 
 def _row_stake(row: dict) -> int:
-    state = row.get("state") or {}
-    stake = state.get(STAKE_KEY)
-    return stake if isinstance(stake, int) and stake > 0 else 0
+    state = row.get("state")
+    stake = state.get(STAKE_KEY) if isinstance(state, dict) else None
+    return (
+        stake
+        if isinstance(stake, int) and not isinstance(stake, bool) and stake > 0
+        else 0
+    )
 
 
 def _sum_stakes(rows: list[dict]) -> int:
@@ -590,6 +639,7 @@ __all__ = [
     "open_pvp_wager",
     "payout_tournament",
     "raise_stake",
+    "recover_checkpoint",
     "recover_escrow",
     "refund_pvp",
     "settle_pvp",

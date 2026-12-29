@@ -5,6 +5,9 @@ dynamically from :data:`utils.subsystem_registry.SUBSYSTEMS` by filtering
 for entries whose ``parent_hub`` equals ``"games"``, then groups them by
 ``hub_group`` (currently ``"competitive"`` and ``"activities"``).
 
+**🗺️ Explore** sits on the top row: the front door of the RPG games
+(:mod:`views.explore.world_hub`), with your hero and first quest.
+
 Game logic stays in each individual cog (Blackjack, RPS, Deathmatch,
 Mining, Counting, Chain). This view is a navigation surface only:
 
@@ -34,16 +37,20 @@ from __future__ import annotations
 import discord
 from discord.ext import commands
 
+from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
 from services import governance_service
 from services.governance_service import GovernanceContext
 from utils.ui_constants import GAME_COLOR
 from views.base import HubView
+from views.explore.world_hub import build_explore_panel
 from views.games.menu_picture import put_above
 from views.hub_children import HubChildButton, discover_hub_children
 from views.navigation import (
     BackTarget,
     attach_back_button,
+    attach_back_target,
     chain_back,
+    help_nav_attachments,
 )
 
 # Hub group rendering order. Groups not listed sort last (alphabetically).
@@ -67,6 +74,14 @@ _FALLBACK_ROW_STYLE: tuple[int, discord.ButtonStyle] = (
     2,
     discord.ButtonStyle.secondary,
 )
+
+#: The games that are places in the Explore world; with none of them on there is
+#: nothing to explore.
+_EXPLORE_PLACES = frozenset({"mining", "fishing", "creature", "farm", "adventure"})
+
+
+def _has_explore(children: list[tuple[str, dict]]) -> bool:
+    return any(name in _EXPLORE_PLACES for name, _ in children)
 
 
 def _row_style_for(meta: dict) -> tuple[int, discord.ButtonStyle]:
@@ -123,6 +138,11 @@ def build_games_hub_embed(
 
     if children is None:
         children = discover_game_children()
+    if _has_explore(children):
+        embed.description = (
+            "**New here?** 🗺️ **Explore** shows your hero and a first quest.\n"
+            f"{embed.description}"
+        )
 
     by_group: dict[str, list[tuple[str, dict]]] = {}
     for name, meta in children:
@@ -303,6 +323,48 @@ class _GameHubButton(HubChildButton):
         )
 
 
+class _ExploreButton(discord.ui.Button):
+    """The front door: the Explore hub, in this message."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            label="🗺️ Explore",
+            style=discord.ButtonStyle.success,
+            custom_id="games:explore",
+            row=0,
+        )
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        if not await safe_defer(interaction):
+            return
+        visible = await governance_service.resolve_visibility(
+            GovernanceContext.from_interaction(interaction),
+        )
+        if "games" not in visible.visible_subsystems:
+            await safe_followup(
+                interaction,
+                "That feature is turned off in this channel, or not for you.",
+                ephemeral=True,
+            )
+            return
+        embed, explore = await build_explore_panel(
+            interaction,
+            interaction.user,
+            interaction.guild_id,
+        )
+        back_target: BackTarget | None = getattr(self.view, "_back_target", None)
+        attach_back_to_games_button(explore, interaction.user, grandparent=back_target)
+        if back_target is not None:
+            attach_back_target(explore, back_target)
+        explore.message = interaction.message
+        await safe_edit(
+            interaction,
+            embed=embed,
+            view=explore,
+            attachments=help_nav_attachments(explore),
+        )
+
+
 class GamesHubView(HubView):
     """Router-only hub for the Games subsystem.
 
@@ -347,12 +409,15 @@ class GamesHubView(HubView):
         # above activities above any unknown group), packing ≤ 5 per row (the
         # Discord row cap) and starting each group on a fresh row. This wraps a
         # group that outgrows one row onto the next instead of overflowing — the
-        # competitive group stays on row 0, activities flow from row 1 down.
+        # competitive group comes first, activities flow below it.
         ordered = sorted(
             self._game_children,
             key=lambda item: _GROUP_ORDER.get(item[1].get("hub_group") or "", 99),
         )
         row_cursor = 0
+        if _has_explore(ordered):
+            self.add_item(_ExploreButton())
+            row_cursor = 1  # the front door has the top row to itself
         col = 0
         prev_group: str | None = None
         for subsystem, meta in ordered:

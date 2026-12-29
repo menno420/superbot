@@ -1071,3 +1071,87 @@ async def test_rules_and_history_are_read_from_the_rows(gw_db):
         await pool.execute("DELETE FROM xp WHERE guild_id=$1", (_GUILD,))
         await pool.execute("DELETE FROM score_days WHERE guild_id=$1", (_GUILD,))
         await pool.execute("DELETE FROM score_totals WHERE guild_id=$1", (_GUILD,))
+
+
+@pytest.mark.parametrize("operation", ["end", "cancel"])
+@pytest.mark.parametrize("failure", [asyncio.CancelledError, asyncpg.PostgresError])
+async def test_interrupted_staff_action_keeps_the_original_timer(operation, failure):
+    cog, _, _, _ = _cog_with_guild({})
+    cog._schedule_giveaway_end(_giveaway())
+    original = cog._giveaway_tasks[7]
+    try:
+        method = cog._end_giveaway if operation == "end" else cog._cancel_giveaway
+        with (
+            patch.object(giveaway_service, "get", return_value=_giveaway()),
+            patch.object(giveaway_service, "finish", side_effect=failure()),
+            patch.object(giveaway_service, "end_and_draw", side_effect=failure()),
+            pytest.raises(failure),
+        ):
+            await method(7, actor_id=1)
+        assert cog._giveaway_tasks[7] is original
+        assert not original.done()
+    finally:
+        original.cancel()
+        await asyncio.gather(original, return_exceptions=True)
+
+
+async def test_timed_end_retries_even_when_first_read_fails():
+    cog, _, _, _ = _cog_with_guild({})
+    with patch.object(giveaway_service, "get", side_effect=ConnectionError()):
+        cog._schedule_giveaway_end(_giveaway(), retry_in=0)
+        first = cog._giveaway_tasks[7]
+        await first
+    replacement = cog._giveaway_tasks[7]
+    assert replacement is not first
+    replacement.cancel()
+    await asyncio.gather(replacement, return_exceptions=True)
+
+
+async def test_late_leave_cannot_change_the_draw(gw_db):
+    from utils.db import pool
+
+    game = await _new_running()
+    await giveaway_service.enter(game, 10)
+    await pool.execute("UPDATE giveaways SET ends_at=NOW() WHERE id=$1", (game.id,))
+    assert not await giveaway_service.leave(game, 10)
+    assert await giveaway_service.entry_ids(game.id) == [10]
+
+
+async def test_staff_get_committed_result_when_channel_is_gone():
+    cog, guild, _, _ = _cog_with_guild({})
+    guild.get_channel.return_value = None
+    ended = _giveaway(status="ended", winner_ids=(5,))
+    with (
+        patch.object(giveaway_service, "get", return_value=_giveaway()),
+        patch.object(giveaway_service, "end_and_draw", return_value=(ended, [5], 1)),
+    ):
+        text = await cog._end_text(guild, 7, actor_id=1)
+    assert "announced" not in text
+    assert "5" in text
+
+
+async def test_boot_retry_does_not_replace_a_timer_created_during_outage():
+    cog, _, _, _ = _cog_with_guild({})
+    cog._schedule_giveaway_end(_giveaway())
+    original = cog._giveaway_tasks[7]
+    jobs = {}
+
+    def spawn(name, coro):
+        jobs[name] = asyncio.create_task(coro)
+        return jobs[name]
+
+    try:
+        with (
+            patch("cogs.proof_channel.giveaways._GUILD_RETRY_SECONDS", 0),
+            patch.object(giveaway_service, "all_running", side_effect=[ConnectionError(), [_giveaway(), _giveaway(id=8)]]),
+            patch("cogs.proof_channel.giveaways.tasks.spawn", side_effect=spawn),
+        ):
+            await cog._reconcile_giveaways()
+            await jobs["giveaway:retry_reconcile"]
+            assert cog._giveaway_tasks[7] is original
+            assert 8 in cog._giveaway_tasks
+    finally:
+        timers = list(cog._giveaway_tasks.values())
+        for timer in timers:
+            timer.cancel()
+        await asyncio.gather(*timers, return_exceptions=True)
