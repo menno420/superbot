@@ -1,7 +1,7 @@
 """The character card: who you are, your stats, and what you wear, in one picture.
 
 ``!character`` and ``!gear`` show the same picture; this one goes with your level,
-place and coins, your story so far and what grows you next, ``!gear`` with what you
+place, your story so far and what grows you next, ``!gear`` with what you
 wear. It only reads, each part from its owner. Without Pillow the words say the
 same.
 """
@@ -23,7 +23,7 @@ from services.hero_record_service import NextPoint, Record
 from utils import db, equipment
 from utils.character_card import CardText, StatRow, render_card
 from utils.character_render import build_character_spec, home_backdrop
-from utils.mining import items, structures, titles, workshop, world
+from utils.mining import structures, titles, workshop, world
 from utils.ui_constants import MINING_COLOR
 
 _STORIES_SHOWN = 3
@@ -140,10 +140,9 @@ async def build_character_embed(
 ) -> discord.Embed:
     """Who *user_id* is in *guild_id*, in words."""
     suid = str(user_id)
-    inventory = await db.get_mining_inventory(suid, guild_id)
+    # This card can replace a public game hub. Keep wealth off every render.
     depth = await db.get_depth(suid, guild_id)
     max_depth = await db.get_max_depth(suid, guild_id)
-    coins = await db.get_coins(user_id, guild_id)
     level, into, needed = await game_xp_service.level_info(guild_id, user_id)
     record = await hero_record_service.record(guild_id, user_id)
     context = await title_service.build_context(
@@ -162,7 +161,6 @@ async def build_character_embed(
     lines = [
         who,
         f"🎮 Level **{level}** {workshop.durability_bar(into, needed)} XP",
-        f"🪙 **{coins}** coins, items worth **{items.total_value(inventory)}**",
         f"{world.describe_position(depth)}, deepest {world.describe_position(max_depth)}"
         if max_depth > depth
         else world.describe_position(depth),

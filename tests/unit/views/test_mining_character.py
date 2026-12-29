@@ -1,4 +1,4 @@
-"""Read-only Character overview aggregates position, gear, coins, net worth."""
+"""The shared Character overview shows progression without exposing wealth."""
 
 from __future__ import annotations
 
@@ -37,12 +37,12 @@ def test_hub_has_character_button():
 
 
 @pytest.mark.asyncio
-async def test_build_character_embed_aggregates_every_owner():
+async def test_character_shows_progress_without_reading_wallet_or_inventory():
     with patch(
         "views.mining.character_panel.db.get_mining_inventory",
         new_callable=AsyncMock,
         return_value={"diamond": 2},
-    ), patch(
+    ) as inventory, patch(
         "views.mining.character_panel.db.get_depth",
         new_callable=AsyncMock,
         return_value=2,
@@ -53,8 +53,8 @@ async def test_build_character_embed_aggregates_every_owner():
     ), patch(
         "views.mining.character_panel.db.get_coins",
         new_callable=AsyncMock,
-        return_value=150,
-    ), patch(
+        return_value=987654321,
+    ) as wallet, patch(
         "views.mining.character_panel.game_xp_service.level_info",
         new_callable=AsyncMock,
         return_value=(3, 40, 145),
@@ -68,8 +68,11 @@ async def test_build_character_embed_aggregates_every_owner():
     blob = f"{embed.title} {embed.description}"
     assert "Digger" in embed.title
     assert "Deep" in blob  # depth 2 → the Deep (world.describe_position)
-    assert "150" in blob  # coins
-    assert "24" in blob  # net worth = diamond value (12) × 2
+    wallet.assert_not_awaited()
+    inventory.assert_not_awaited()
+    visible = str(embed.to_dict()).lower()
+    for value in ("coins", "items worth", "987654321", "🪙"):
+        assert value not in visible
     assert "Level **3**" in blob  # shared game level (game_xp_service)
     assert "deepest" not in blob  # already there, so the record adds nothing
     assert [f.name for f in embed.fields] == ["📜 Story so far", "🌱 Grow next"]

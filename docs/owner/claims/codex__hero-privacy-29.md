@@ -1,1 +1,0 @@
-- `codex/hero-privacy-29` · **Hero privacy** — omit financial totals on character cards · `disbot/views/mining/character_panel.py` `disbot/views/mining/character_hub.py` `disbot/cogs/mining_cog.py` `tests/unit/views/test_mining_character.py` `botsite/data/site.json` · 2026-12-29 · in progress
