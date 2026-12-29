@@ -1,0 +1,1 @@
+- `codex/member-audience-29` · **Session 08 member privacy** — profile audience, personal navigation and access regression fixtures only, no migration or live resources · `disbot/views/profile/` `disbot/services/my_superbot.py` `tests/unit/views/test_member_audience.py` · 2026-12-29 · active
