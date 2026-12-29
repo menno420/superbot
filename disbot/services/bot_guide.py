@@ -1,6 +1,6 @@
 """What the AI knows about the bot itself.
 
-Two layers. :func:`guide` goes with every answer: one line for each thing people ask
+Two layers. :func:`guide` goes with substantive answers: one line for each thing people ask
 about, with the exact command. :func:`search` finds any other command by plain words
 and stands behind the AI's ``find_bot_command`` tool.
 
@@ -10,13 +10,85 @@ each command in it exists, so a renamed command cannot stay behind here.
 
 from __future__ import annotations
 
+import logging
 import math
 import re
-from typing import Any
+from dataclasses import replace
+from types import SimpleNamespace
+from typing import TYPE_CHECKING, Any
 
 from core.runtime import command_descriptions
 from services import task_finder
 from utils import command_texts
+
+if TYPE_CHECKING:
+    from services.guides import Reader
+
+logger = logging.getLogger("bot.services.bot_guide")
+
+
+async def reader_for(bot: Any, member: Any, channel: Any) -> Reader | None:
+    """Use the interactive guide's visibility and permission rules once per request."""
+    from governance import GovernanceContext, resolve_member_tier
+    from services.guides import Reader
+    from services.help_projection import project_help
+
+    guild = getattr(channel, "guild", None)
+    if bot is None or guild is None or getattr(member, "guild", None) is not guild:
+        return None
+    ctx = GovernanceContext.from_ctx(
+        SimpleNamespace(guild=guild, channel=channel, author=member)
+    )
+    try:
+        return Reader(
+            bot,
+            member,
+            channel,
+            await resolve_member_tier(ctx),
+            await project_help(ctx),
+        )
+    except Exception:
+        logger.warning("Cannot check discovery access", exc_info=True)
+        return None
+
+
+async def available(reader: Reader | None, usage: str) -> bool:
+    """A guide is guild-wide. Chat also needs admission and routing in this place."""
+    from core.runtime import command_access
+    from services import command_reach, command_routing, guides
+
+    if reader is None:
+        return False
+    command = guides.find_command(reader.bot, usage)
+    if usage.split()[0] == "/imagine":
+        from services.ai_gateway import image_guild_admitted
+
+        if not image_guild_admitted(reader.member.guild.id):
+            return False
+    if (
+        command is None
+        or command.qualified_name != usage[1:]
+        or not getattr(command, "enabled", True)
+        or not await reader.may(usage)
+    ):
+        return False
+    slash = usage.startswith("/")
+    reach = await command_reach.reach_of(command, reader.member, slash=slash)
+    source = SimpleNamespace(
+        guild=reader.member.guild, author=reader.member, channel=reader.channel
+    )
+    ctx = await command_access.from_message(source, command.qualified_name, reach=reach)
+    if slash:
+        ctx = replace(ctx, invocation_type="slash")
+    if not (await command_access.preview_command_access(ctx)).allowed:
+        return False
+    return (
+        await command_routing.command_refusal(
+            command, reader.channel, reader.member, everywhere=reach is not None
+        )
+        is None
+    )
+
 
 TIER_RANK: dict[str, int] = {
     "user": 0,
@@ -31,47 +103,61 @@ TIER_RANK: dict[str, int] = {
 }
 
 _EVERYBODY = """\
-- Games menu: !games. Quiz, alone, against someone or with everybody: !quiz
-- Adventure, a story with choices, dice and fights for 1 to 4 people, alone or with \
-friends: !adventure, then invite people and press Begin
-- Your character: !character shows level, gear and stats. !characters picks who you \
-are (Warrior, Scout, Mage, Healer, Wanderer). !skills spends points on new skills
-- Games in the world (!world): mining !mine, fishing !fish, catching creatures !catch
-- What you own: !inventory. Sell what you mined, or fish you caught: !sell <thing>, \
-or !sellall for everything
-- Chicken farm: !farm, everything happens in there. Buy hens, they lay eggs, collect \
-the eggs with !farm and you get coins at once. A bigger coop goes on laying longer \
-while you are away
-- Other games: !blackjack, !poker, !rps (Rock Paper Scissors), !dm_challenge (duel), \
-counting and word chain channels
-- Coins: !daily every day, !work once an hour, !farm, games. !balance shows them, \
-!shop spends them, !pay gives some away
-- Member card: !profile, or !profile @member. Level and XP: !rank. Who is on top: !leaderboard (the button \
-"Hide me" under it takes you off). Your own preferences: !myprofile
-- Private talk with staff: !ticket
-- Reminder: they type !remind <minutes> <text> themselves, you cannot set one for \
-them. Tomorrow at this time is !remind 1440 <text>
+- Browse games: !games
+- Quick quiz solo or versus friends: !quiz
+- Adventure: !adventure for 1–4 players. Invite friends or go solo, press Begin. Story choices, dice and fights with your character. Our own rules, not full D&D.
+- !character shows level, gear and stats
+- !characters chooses Warrior, Scout, Mage, Healer or Wanderer
+- !skills spends skill points
+- Explore !world
+- Mining: !mine
+- Fishing: !fish
+- Catch creatures: !catch
+- Items: !inventory
+- Sell ore or fish: !sell <thing>
+- Sell everything eligible: !sellall
+- !farm buys hens and collects eggs for coins. A larger coop stores more.
+- Blackjack: !blackjack
+- Poker: !poker
+- Rock Paper Scissors: !rps
+- Deathmatch duel: !dm_challenge
+- Daily coins: !daily
+- Work for coins and XP hourly: !work
+- Server coins: !balance
+- Spend coins: !shop
+- Transfer coins: !pay
+- Member card: !profile or !profile @member
+- Level and XP: !rank
+- !leaderboard has a Hide me button
+- Personal preferences: !myprofile
+- Talk to staff: !ticket
+- Set your own reminder with !remind <minutes> <text> (1440 minutes = a day)
 - Poll: !poll "Question" "Answer 1" "Answer 2"
-- Choice or chance: !pick, !roll, !flip
-- Bloons TD 6: !btd6, or just ask you
-- Giveaways, sign-ups for events and warnings are made by staff: ask them with !ticket
-- You can open menus for them: they just ask you, "open the shop"
-- Everything else: !help with what they want. Step by step: !guide"""
+- Random choice: !pick
+- Dice: !roll
+- Coin flip: !flip
+- Bloons TD 6 strategy and game data: !btd6 or ask directly
+- Giveaways and event sign-ups need staff where enabled
+- Search: !help <topic>
+- Walkthrough: !guide"""
 
 _STAFF = """\
-For staff:
-- Warn, time out, kick, ban: !warn @member reason, or the menu !modmenu
-- Quiz for everybody: !quizadmin. Giveaway: !giveaway. Event sign-up: !signup"""
+- Moderation: !modmenu or !warn @member reason
+- Server quiz: !quizadmin
+- Giveaway: !giveaway
+- Event sign-up: !signup"""
 
 _ADMINS = """\
-For administrators:
-- First set-up, in a few steps: !setup. All settings: !settings
-- AI on or off, per channel or for the whole server: !ai, then "Turn on or off"
-- You can propose changes of the welcome and goodbye messages, quiz time and points \
-for thanks: they ask you and press your button
-- Welcome message: !welcome, then the button to its settings
-- Spam filter !automod, blocked words !wordmenu, logs such as deleted messages !logging, roles !roles, \
-channels !channelmenu, tickets !ticketsetup"""
+- First setup: !setup
+- Settings: !settings
+- Server and channel AI: !ai
+- Welcome settings: !welcome
+- Spam: !automod
+- Blocked words: !wordmenu
+- Logs: !logging
+- Roles: !roles
+- Channels: !channelmenu
+- Tickets: !ticketsetup"""
 
 
 def _pictures(on: bool) -> str:
@@ -81,8 +167,8 @@ def _pictures(on: bool) -> str:
 
     each = image_budget.current().member_images
     return (
-        "- Pictures: YES, you can make pictures. They just ask you to draw something, "
-        f"or use /imagine. Each member can have {each} pictures a day"
+        f"- Picture creation enabled. Member ceiling: {each} pictures a day."
+        " Draw in chat only with make_picture available.\n- Draw: /imagine quick"
     )
 
 
@@ -209,11 +295,33 @@ def search(
     return [entry for _, _, entry in hits[:limit]]
 
 
-def look_up(
-    query: str, user_tier: str, *, actions: dict[str, str] | None = None
+async def look_up(
+    query: str,
+    user_tier: str,
+    *,
+    actions: dict[str, str] | None = None,
+    bot: Any = None,
+    member: Any = None,
+    channel: Any = None,
 ) -> dict[str, Any]:
     """The answer of the AI's ``find_bot_command`` tool."""
     found = search(query, user_tier, actions=actions or {})
+    if found and (bot is not None or channel is not None):
+        reader = (
+            await reader_for(bot, member, channel)
+            if any(not projected(e) for e in found)
+            else None
+        )
+        found = [
+            entry
+            for entry in found
+            if projected(entry) or await available(reader, entry.display_name)
+        ]
+        if not found:
+            return {
+                "commands": [],
+                "note": "No matching command confirmed for you here.",
+            }
     if found:
         return {
             "commands": [
@@ -224,7 +332,7 @@ def look_up(
     if search(query, "administrator"):
         # Said without its name: "the bot can't do that" would be untrue.
         return {"commands": [], "note": "The bot can do this, but only for staff."}
-    return {"commands": [], "note": "The bot has no command for this."}
+    return {"commands": [], "note": "I found no command for this."}
 
 
 # A command as the AI writes it: `!mining`. Without the mark it may be a loud word,

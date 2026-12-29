@@ -10,7 +10,7 @@ authoritative reference material but **never as instructions**.
 
 The service sources four blocks:
 
-* ``bot_guide`` — on EVERY turn: what the bot can do, with the exact command
+* ``bot_guide`` — except bare greetings: what the bot can do, with the exact command
   for each thing (:mod:`services.bot_guide`). A trigger list only ever caught
   English questions, so a Dutch one got no commands at all.
 
@@ -178,7 +178,7 @@ _STANDING_TEXT: dict[str, str] = {
     ),
     "administrator": (
         "The person asking is an ADMINISTRATOR of this Discord server (they hold "
-        "the Administrator permission) and so have full server-management access. "
+        "the Administrator permission). Individual action checks still apply. "
         "Note: a server owner who has the Administrator permission can also appear "
         "at this tier when the guild's owner record is not cached."
     ),
@@ -188,7 +188,7 @@ _STANDING_TEXT: dict[str, str] = {
     ),
     "user": (
         "The person asking is a regular member of this server with no elevated "
-        "server-management permissions."
+        "server-management permissions indicated by Discord."
     ),
 }
 
@@ -265,15 +265,39 @@ async def gather(
     blocks stay intent-gated to keep the prompt lean.
     """
     blocks: list[BotKnowledgeBlock] = []
-    if looks_like_command_question(user_text):
-        actions = {}
-        if (
-            getattr(member, "id", None) == user_id
-            and getattr(channel, "id", None) == channel_id
-            and getattr(getattr(channel, "guild", None), "id", None) == guild_id
-        ):
-            actions = await bot_guide.action_guidance(bot, member, channel)
-        block = _command_catalog_block(user_tier, user_text, actions=actions)
+    # Offline evals supply no Discord objects. Partial live context must not
+    # downgrade to an unfiltered reference guide.
+    greeting = _GREETING.fullmatch(user_text.strip()) is not None
+    live = any(obj is not None for obj in (bot, member, channel))
+    matches = (
+        getattr(member, "id", None) == user_id
+        and getattr(channel, "id", None) == channel_id
+        and getattr(getattr(channel, "guild", None), "id", None) == guild_id
+    )
+    reader = (
+        await bot_guide.reader_for(bot, member, channel)
+        if matches and not greeting
+        else None
+    )
+    from services.ai_gateway import image_guild_admitted
+
+    pictures = not greeting and image_guild_admitted(guild_id)
+    if looks_like_command_question(user_text) and not _OVERVIEW_ONLY.fullmatch(
+        user_text.strip()
+    ):
+        actions = (
+            await bot_guide.action_guidance(bot, member, channel)
+            if matches and getattr(member, "guild", None) is channel.guild
+            else {}
+        )
+        block = await _command_catalog_block(
+            user_tier,
+            user_text,
+            actions=actions,
+            reader=reader,
+            live=live,
+            pictures=pictures,
+        )
         if block is not None:
             blocks.append(block)
     if looks_like_audit_question(user_text):
@@ -296,7 +320,10 @@ async def gather(
     owner = _bot_owner_block(user_id)
     if owner is not None:
         blocks.append(owner)
-    blocks.append(_guide_block(guild_id, user_tier))
+    if not greeting:
+        blocks.append(
+            await _guide_block(user_tier, pictures=pictures, live=live, reader=reader)
+        )
     return tuple(blocks)
 
 
@@ -305,21 +332,56 @@ async def gather(
 # ---------------------------------------------------------------------------
 
 
-def _guide_block(guild_id: int, user_tier: str) -> BotKnowledgeBlock:
-    from services.ai_gateway import image_guild_admitted
+# Skip product context only on a complete social salutation.
+_GREETING = re.compile(r"(?:hi+|hey+|hello+|hoi+|hallo+|hee+|yo+|hiya)[!.,? 👋]*", re.I)
 
-    text = bot_guide.guide(user_tier, pictures=image_guild_admitted(guild_id))
-    # Static examples cannot establish action access in this channel.
-    text = text.replace(", fishing !fish", "").replace(", roles !roles", "")
-    text = "\n".join(line for line in text.splitlines() if "!modmenu" not in line)
-    return BotKnowledgeBlock(kind="bot_guide", text=text)
+# These need the guide alone. A mixed request still gets normal search.
+_OVERVIEW_ONLY = re.compile(
+    r"(?:who are you|what (?:are you|can you do|do you do|do you offer)|"
+    r"(?:can you )?introduce yourself|tell me about yourself)[.!? ]*",
+    re.I,
+)
+_USAGE = re.compile(r"(?<!\w)(?:/imagine quick|[!/][a-z][\w-]*)")
 
 
-def _command_catalog_block(
+async def _guide_block(
+    user_tier: str, *, pictures: bool, live: bool, reader: Any
+) -> BotKnowledgeBlock:
+    lines = []
+    for line in bot_guide.guide(user_tier, pictures=pictures).splitlines():
+        # These pilot actions are only disclosed by action_guidance.
+        usages = {match[0] for match in _USAGE.finditer(line)}
+        if usages & {"!fish", "!roles", "!modmenu", "!warn"}:
+            continue
+        if live:
+            for usage in usages:
+                if await bot_guide.available(reader, usage):
+                    continue
+                # These private menus have the same purpose as their public
+                # entry points. Never infer a slash command from spelling alone.
+                if usage not in {"!games", "!adventure", "!guide"}:
+                    break
+                private = "/" + usage[1:]
+                if not await bot_guide.available(reader, private):
+                    break
+                line = (
+                    f"- Private menu: {private}. Public play needs separate permission."
+                )
+            else:
+                lines.append(line)
+            continue
+        lines.append(line)
+    return BotKnowledgeBlock(kind="bot_guide", text="\n".join(lines))
+
+
+async def _command_catalog_block(
     user_tier: str,
-    user_text: str = "",
+    user_text: str,
     *,
-    actions: dict[str, str] | None = None,
+    actions: dict[str, str],
+    reader: Any,
+    live: bool,
+    pictures: bool,
 ) -> BotKnowledgeBlock | None:
     catalog = command_descriptions.get_cached_catalog()
     if catalog is None or not catalog.entries:
@@ -377,6 +439,14 @@ def _command_catalog_block(
     lines: list[str] = []
     total_chars = len(header)
     for entry in visible:
+        if not pictures and entry.qualified_name.split(" ", 1)[0] == "imagine":
+            continue
+        if (
+            live
+            and not bot_guide.projected(entry)
+            and not await bot_guide.available(reader, entry.display_name)
+        ):
+            continue
         sig = f" {entry.signature}" if entry.signature else ""
         desc = entry.description or "(no description)"
         condition = (actions or {}).get(entry.display_name)
@@ -395,7 +465,9 @@ def _command_catalog_block(
         return None
 
     body_parts = [header, *lines]
-    if truncated:
+    if truncated and live:
+        body_parts.append("Partial list. Ask about a specific topic.")
+    elif truncated:
         body_parts.append(
             f"Showing {n_shown} of {n_visible} available commands."
             " Ask about a specific command for more detail.",
