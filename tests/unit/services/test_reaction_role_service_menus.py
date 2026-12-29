@@ -61,7 +61,13 @@ class FakeGuild:
 
 
 def _menu(mode: str = "normal", max_roles: int = 0) -> dict:
-    return {"guild_id": 1, "menu_id": 1, "mode": mode, "max_roles": max_roles, "style": "dropdown"}
+    return {
+        "guild_id": 1,
+        "menu_id": 1,
+        "mode": mode,
+        "max_roles": max_roles,
+        "style": "dropdown",
+    }
 
 
 def _patch_menu(menu: dict, option_ids: list[int]):
@@ -718,6 +724,7 @@ async def test_ensure_role_blank_name_falls_back():
         )
     assert apply_mock.await_args.args[1].name == "role"
 
+
 @pytest.mark.asyncio
 async def test_two_clicks_read_live_roles_after_waiting(monkeypatch):
     guild = FakeGuild([FakeRole(10), FakeRole(20), FakeRole(30)])
@@ -794,3 +801,39 @@ async def test_verify_cap_and_stale_dropdown_do_not_mutate(mode, selection):
     assert out.note and not out.changed
     member.add_roles.assert_not_awaited()
     member.remove_roles.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_old_post_cannot_change_roles():
+    guild = FakeGuild([FakeRole(20)])
+    member = FakeMember([])
+    guild.fetch_member = AsyncMock(return_value=member)
+    p1, p2 = _patch_menu(dict(_menu("normal"), channel_id=2, message_id=4), [20])
+    with p1, p2:
+        out = await svc.toggle_role(
+            menu_id=1,
+            member=member,
+            guild=guild,
+            clicked_role_id=20,
+            channel_id=2,
+            message_id=3,
+        )
+    assert "out of date" in out.note
+    member.add_roles.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_interrupted_swap_reconciles_lost_response():
+    before, after = FakeRole(10), FakeRole(20)
+    guild = FakeGuild([before, after])
+    member = FakeMember([before])
+    guild.fetch_member = AsyncMock(side_effect=[member, FakeMember([after])])
+    member.remove_roles.side_effect = [OSError(), None]
+    p1, p2 = _patch_menu(_menu("unique"), [10, 20])
+    with p1, p2:
+        out = await svc.apply_selection(
+            menu_id=1, member=member, guild=guild, selected_ids=[20]
+        )
+    assert out.blocked and not out.changed
+    assert [c.args[0].id for c in member.remove_roles.await_args_list] == [10, 20]
+    assert [c.args[0].id for c in member.add_roles.await_args_list] == [20, 10]

@@ -32,6 +32,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 
 import discord
+from aiohttp import ClientError
 
 from utils import db, role_feasibility
 from utils.db import role_menus as menus_db
@@ -232,20 +233,9 @@ async def handle_reaction_add(
         return None, False
     if await _self_heal_dead_binding(guild, message_id, emoji, role_id):
         return None, False
-    mode = await db.get_reaction_message_mode(guild.id, message_id)
-    if mode == "unique":
-        return await _unique_reaction(guild.id, member.id, guild, message_id, role_id), False
-    if mode == "verify":
-        return (
-            await _apply(
-                member,
-                to_add=(role_id,),
-                to_remove=(),
-                guild=guild,
-            ),
-            True,
-        )
-    return await _apply(member, to_add=(role_id,), to_remove=(), guild=guild), False
+    return await _reaction(
+        guild.id, member.id, guild, member, message_id, emoji, role_id, adding=True
+    )
 
 
 async def handle_reaction_remove(
@@ -266,10 +256,10 @@ async def handle_reaction_remove(
         return None
     if await _self_heal_dead_binding(guild, message_id, emoji, role_id):
         return None
-    mode = await db.get_reaction_message_mode(guild.id, message_id)
-    if mode == "verify":
-        return None
-    return await _apply(member, to_add=(), to_remove=(role_id,), guild=guild)
+    result, _ = await _reaction(
+        guild.id, member.id, guild, member, message_id, emoji, role_id, adding=False
+    )
+    return result
 
 
 async def _self_heal_dead_binding(
@@ -296,21 +286,45 @@ async def _self_heal_dead_binding(
 
 
 @one_at_a_time
-async def _unique_reaction(
+async def _reaction(
     guild_id: int,
     user_id: int,
     guild: discord.Guild,
+    member: discord.Member,
     message_id: int,
+    emoji: str,
     role_id: int,
-) -> RoleMenuOutcome:
-    try:
-        member = await guild.fetch_member(user_id)
-    except discord.HTTPException:
-        return RoleMenuOutcome(note="I couldn't check your current roles. Try again.")
-    siblings = await _held_sibling_reaction_roles(
-        guild, member, message_id, keep=role_id
+    *,
+    adding: bool,
+) -> tuple[RoleMenuOutcome | None, bool]:
+    mode = await db.get_reaction_message_mode(guild_id, message_id)
+    if not adding and mode == "verify":
+        return None, False
+    siblings: tuple[int, ...] = ()
+    if adding and mode == "unique":
+        try:
+            member = await guild.fetch_member(user_id)
+        except (discord.HTTPException, OSError, ClientError):
+            return RoleMenuOutcome(
+                note="I couldn't check your current roles. Try again."
+            ), False
+        siblings = await _held_sibling_reaction_roles(
+            guild, member, message_id, keep=role_id
+        )
+        if await db.get_reaction_message_mode(guild_id, message_id) != mode:
+            return None, False
+    if (
+        not await reaction_roles_enabled(guild_id)
+        or await db.get_reaction_role(guild_id, message_id, emoji) != role_id
+    ):
+        return None, False
+    result = await _apply(
+        member,
+        to_add=(role_id,) if adding else (),
+        to_remove=siblings if adding else (role_id,),
+        guild=guild,
     )
-    return await _apply(member, to_add=(role_id,), to_remove=siblings, guild=guild)
+    return result, mode == "verify"
 
 
 async def _held_sibling_reaction_roles(
@@ -662,6 +676,8 @@ async def toggle_role(
     member: discord.Member,
     guild: discord.Guild,
     clicked_role_id: int,
+    channel_id: int | None = None,
+    message_id: int | None = None,
 ) -> RoleMenuOutcome:
     """Toggle one role for a member (button surface), honoring the menu's mode.
 
@@ -669,7 +685,9 @@ async def toggle_role(
     always authoritative — the caller's view state is never trusted for a
     privileged mutation.
     """
-    return await _select(guild.id, member.id, guild, menu_id, clicked_role_id, [])
+    return await _select(
+        guild.id, member.id, guild, menu_id, clicked_role_id, [], channel_id, message_id
+    )
 
 
 async def apply_selection(
@@ -678,6 +696,8 @@ async def apply_selection(
     member: discord.Member,
     guild: discord.Guild,
     selected_ids: list[int],
+    channel_id: int | None = None,
+    message_id: int | None = None,
 ) -> RoleMenuOutcome:
     """Reconcile a member's menu roles to ``selected_ids`` (dropdown surface).
 
@@ -686,7 +706,9 @@ async def apply_selection(
     remove the de-selected. Mode rules: ``unique`` keeps at most one; ``verify``
     only ever adds; ``max_roles`` caps the count.
     """
-    return await _select(guild.id, member.id, guild, menu_id, None, selected_ids)
+    return await _select(
+        guild.id, member.id, guild, menu_id, None, selected_ids, channel_id, message_id
+    )
 
 
 @one_at_a_time
@@ -697,15 +719,25 @@ async def _select(
     menu_id: int,
     clicked: int | None,
     selected: list[int],
+    channel_id: int | None = None,
+    message_id: int | None = None,
 ) -> RoleMenuOutcome:
     """Read membership after waiting. Gateway events can lag the previous write."""
     try:
         member = await guild.fetch_member(user_id)
-    except discord.HTTPException:
+    except (discord.HTTPException, OSError, ClientError):
         return RoleMenuOutcome(note="I couldn't check your current roles. Try again.")
     menu = await menus_db.get_menu(menu_id)
     if menu is None or menu["guild_id"] != guild_id:
         return RoleMenuOutcome(note="This menu no longer exists.")
+    if (channel_id is not None or message_id is not None) and (
+        not message_id
+        or menu.get("message_id") != message_id
+        or menu.get("channel_id") != channel_id
+    ):
+        return RoleMenuOutcome(
+            note="This post is out of date. Open Roles to find the current menu."
+        )
     option_ids = await _option_ids(menu_id)
     mode = menu["mode"]
     limit = 1 if mode == "unique" else int(menu["max_roles"])
@@ -715,10 +747,14 @@ async def _select(
             return RoleMenuOutcome(note="That role isn't part of this menu.")
         if clicked in held and mode == "verify":
             return RoleMenuOutcome(note="You already have that role (verify menu).")
-        desired = {clicked} if mode == "unique" and clicked not in held else held ^ {clicked}
+        desired = (
+            {clicked} if mode == "unique" and clicked not in held else held ^ {clicked}
+        )
     else:
         if not option_ids.issuperset(selected):
-            return RoleMenuOutcome(note="This menu changed. Check the choices and try again.")
+            return RoleMenuOutcome(
+                note="This menu changed. Check the choices and try again."
+            )
         desired = set(selected[:1] if mode == "unique" else selected)
         if mode == "verify":
             desired.update(held)
@@ -795,8 +831,19 @@ async def _apply_in_turn(
         for role in remove_roles:
             await member.remove_roles(role, reason="Role menu")
             done_remove.append(role)
-    except discord.HTTPException:
+    except (discord.HTTPException, OSError, ClientError) as exc:
         blocked = to_add + to_remove
+        if not isinstance(exc, discord.HTTPException) or exc.status >= 500:
+            # A lost response can mean Discord applied the last operation.
+            try:
+                current = {r.id for r in (await guild.fetch_member(user_id)).roles}
+            except (discord.HTTPException, OSError, ClientError):
+                logger.warning(
+                    "Cannot reconcile interrupted role choice in guild %s", guild_id
+                )
+            else:
+                done_add = [r for r in add_roles if r.id in current - held_before]
+                done_remove = [r for r in remove_roles if r.id in held_before - current]
         for role in reversed(done_add.copy()):
             if role.id in held_before:
                 done_add.remove(role)
@@ -804,8 +851,10 @@ async def _apply_in_turn(
             try:
                 await member.remove_roles(role, reason="Undo failed role menu change")
                 done_add.remove(role)
-            except discord.HTTPException:
-                logger.warning("Role menu could not undo addition in guild %s", guild_id)
+            except (discord.HTTPException, OSError, ClientError):
+                logger.warning(
+                    "Role menu could not undo addition in guild %s", guild_id
+                )
         for role in reversed(done_remove.copy()):
             if role.id not in held_before:
                 done_remove.remove(role)
@@ -813,8 +862,10 @@ async def _apply_in_turn(
             try:
                 await member.add_roles(role, reason="Undo failed role menu change")
                 done_remove.remove(role)
-            except discord.HTTPException:
-                logger.warning("Role menu could not restore removal in guild %s", guild_id)
+            except (discord.HTTPException, OSError, ClientError):
+                logger.warning(
+                    "Role menu could not restore removal in guild %s", guild_id
+                )
 
     added = tuple(r.id for r in done_add)
     removed = tuple(r.id for r in done_remove)

@@ -353,17 +353,22 @@ async def _handle_toggle(
     member, guild = _require_member(interaction)
     if member is None or guild is None:
         return
+    await interaction.response.defer(ephemeral=True, thinking=True)
+    if interaction.message is None or interaction.channel_id is None:
+        await interaction.followup.send("This menu is unavailable.", ephemeral=True)
+        return
     outcome = await reaction_role_service.toggle_role(
         menu_id=menu_id,
         member=member,
         guild=guild,
+        channel_id=interaction.channel_id,
+        message_id=interaction.message.id,
         clicked_role_id=role_id,
     )
-    await interaction.response.send_message(
-        _format_outcome(guild, outcome),
-        ephemeral=True,
-        delete_after=15,
+    receipt = await interaction.followup.send(
+        _format_outcome(guild, outcome), ephemeral=True, wait=True
     )
+    await receipt.delete(delay=15)
     if show_counts and outcome.changed:
         role_menu_counter.schedule_count_refresh(interaction.message, menu_id)
 
@@ -380,17 +385,22 @@ async def _handle_selection(
     member, guild = _require_member(interaction)
     if member is None or guild is None:
         return
+    await interaction.response.defer(ephemeral=True, thinking=True)
+    if interaction.message is None or interaction.channel_id is None:
+        await interaction.followup.send("This menu is unavailable.", ephemeral=True)
+        return
     outcome = await reaction_role_service.apply_selection(
         menu_id=menu_id,
         member=member,
         guild=guild,
+        channel_id=interaction.channel_id,
+        message_id=interaction.message.id,
         selected_ids=selected_ids,
     )
-    await interaction.response.send_message(
-        _format_outcome(guild, outcome),
-        ephemeral=True,
-        delete_after=15,
+    receipt = await interaction.followup.send(
+        _format_outcome(guild, outcome), ephemeral=True, wait=True
     )
+    await receipt.delete(delay=15)
     if show_counts and outcome.changed:
         role_menu_counter.schedule_count_refresh(interaction.message, menu_id)
 
@@ -399,19 +409,32 @@ async def _handle_roster(
     interaction: discord.Interaction,
     view: discord.ui.View | None,
 ) -> None:
-    """Post the ephemeral "who's in" roster for the menu behind the button.
+    """Only show the current, opted-in roster on its active post."""
+    from services import reaction_role_service
 
-    Reads the menu's immutable config (title + options) off the view and the live
-    holders off the guild — no DB round-trip, no per-user storage.
-    """
     if interaction.guild is None:
         return
-    menu = getattr(view, "menu", None)
-    options = getattr(view, "options", None) or []
+    await interaction.response.defer(ephemeral=True, thinking=True)
+    source = getattr(view, "menu", None)
+    menu = await reaction_role_service.get_menu(source["menu_id"]) if source else None
+    if (
+        not menu
+        or not menu.get("show_counts")
+        or menu["guild_id"] != interaction.guild.id
+        or interaction.channel_id is None
+        or menu["channel_id"] != interaction.channel_id
+        or interaction.message is None
+        or menu.get("message_id") != interaction.message.id
+    ):
+        await interaction.followup.send("This roster is unavailable.", ephemeral=True)
+        return
+    options = [
+        {"role_id": o.role_id, "emoji": o.emoji, "label": o.label}
+        for o in await reaction_role_service.get_menu_options(menu["menu_id"])
+    ]
     embed = role_menu_counter.build_roster_embed(menu, options, interaction.guild)
-    await interaction.response.send_message(
-        embed=embed, ephemeral=True, delete_after=45
-    )
+    receipt = await interaction.followup.send(embed=embed, ephemeral=True, wait=True)
+    await receipt.delete(delay=45)
 
 
 def _require_member(

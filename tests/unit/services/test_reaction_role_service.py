@@ -459,3 +459,23 @@ async def test_handle_reaction_remove_self_heals_dead_binding():
     assert outcome is None
     apply_mock.assert_not_awaited()
     unbind.assert_awaited_once_with(1, 555, "💀", actor_id=None, actor_type="system")
+
+
+@pytest.mark.asyncio
+async def test_changed_binding_during_unique_pick_cannot_grant_old_role():
+    guild = _Guild(1)
+    member = _Member([])
+    guild.fetch_member = AsyncMock(return_value=member)
+    with (
+        patch.object(rrs.db, "get_reaction_role", new=AsyncMock(side_effect=[42, 43])),
+        patch.object(rrs, "reaction_roles_enabled", new=_enabled(True)),
+        patch.object(
+            rrs.db, "get_reaction_message_mode", new=AsyncMock(return_value="unique")
+        ),
+        patch.object(
+            rrs.db, "get_reaction_roles_for_message", new=AsyncMock(return_value=[])
+        ),
+        patch.object(rrs, "_apply", new=AsyncMock()) as apply_mock,
+    ):
+        assert await rrs.handle_reaction_add(guild, member, 555, "🎮") == (None, False)
+    apply_mock.assert_not_awaited()
