@@ -287,3 +287,20 @@ async def test_totals_do_not_mix_units_and_retries(reads):
         assert len(embed) < 6000 and all(
             len(f.value) <= 1024 and len(f.name) <= 256 for f in embed.fields
         )
+
+
+def test_week_distinguishes_empty_dates_from_observed_zero_and_open_day():
+    from views.ai.usage_report import chart_caption
+
+    r = service.Report(7, datetime(2026, 12, 25, tzinfo=timezone.utc), False)
+    r.timeline[0] = service.Interval(0, 0, 123, 1)
+    r.timeline[6] = service.Interval(4, 2, None, None)
+    r.jobs["reminder.deliver · unavailable"] = 2
+    text = str(ui.build_usage_embed(r, "Activity").to_dict())
+    assert "25 Dec**  0 actions" in text
+    assert "26 Dec**  no records" in text
+    assert "31 Dec**  4 actions · 2 calls · so far" in text
+    assert "2 unavailable" in chart_caption(r, "Activity")
+    r.meter_available = False
+    assert "records unavailable" in chart_caption(r, "Activity")
+    assert "Daily records" not in str(ui.build_usage_embed(r, "Activity").to_dict())

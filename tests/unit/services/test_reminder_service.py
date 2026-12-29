@@ -42,8 +42,53 @@ async def _send(monkeypatch, bot, *rows):
     return await service.send_due(bot)
 
 
+def _channel(kind=discord.TextChannel):
+    channel = MagicMock(spec=kind, id=2, send=AsyncMock())
+    channel.guild.id = 1
+    channel.guild.get_member.return_value.id = 3
+    channel.permissions_for.return_value = discord.Permissions(
+        view_channel=True, send_messages=True, send_messages_in_threads=True
+    )
+    return channel
+
+
+@pytest.mark.parametrize("reason", ["left", "hidden", "read_only", "other_server", "bot_denied"])
+async def test_changed_access_uses_only_the_requesters_dm(monkeypatch, reason):
+    channel = _channel()
+    if reason == "left":
+        channel.guild.get_member.return_value = None
+    elif reason == "hidden":
+        channel.permissions_for.return_value.view_channel = False
+    elif reason == "read_only":
+        channel.permissions_for.return_value.send_messages = False
+    elif reason == "other_server":
+        channel.guild.id = 4
+    else:
+        channel.send.side_effect = discord.Forbidden(MagicMock(status=403), "no")
+    user = SimpleNamespace(send=AsyncMock())
+    bot = _bot(channel, user)
+    bot.get_user = MagicMock(return_value=user)
+    assert await _send(monkeypatch, bot, _row()) == 1
+    bot.get_user.assert_called_once_with(3)
+    user.send.assert_awaited_once()
+    if reason != "bot_denied":
+        channel.send.assert_not_awaited()
+
+
+@pytest.mark.parametrize("joined", [True, False])
+async def test_private_thread_checks_membership_at_delivery(monkeypatch, joined):
+    channel = _channel(discord.Thread)
+    channel.is_private.return_value = True
+    channel.members = [SimpleNamespace(id=3)] if joined else []
+    channel.permissions_for.return_value.send_messages = False
+    user = SimpleNamespace(send=AsyncMock())
+    assert await _send(monkeypatch, _bot(channel, user), _row()) == 1
+    assert channel.send.await_count == int(joined)
+    assert user.send.await_count == int(not joined)
+
+
 async def test_a_reminder_pings_only_the_one_who_asked(monkeypatch):
-    channel = MagicMock(spec=discord.TextChannel, send=AsyncMock())
+    channel = _channel()
     assert await _send(monkeypatch, _bot(channel), _row()) == 1
     allowed = channel.send.await_args.kwargs["allowed_mentions"]
     assert allowed.everyone is False
@@ -53,7 +98,7 @@ async def test_a_reminder_pings_only_the_one_who_asked(monkeypatch):
 
 
 async def test_a_late_reminder_says_when_it_was_for(monkeypatch):
-    channel = MagicMock(spec=discord.TextChannel, send=AsyncMock())
+    channel = _channel()
     await _send(monkeypatch, _bot(channel), _row(due_at=NOW - timedelta(hours=2)))
     assert "this was for <t:" in channel.send.await_args.args[0]
 

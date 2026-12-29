@@ -239,7 +239,7 @@
          {
           "inline": false,
           "name": "Scalar settings",
-          "value": "`ai_enabled` = `False` (`default`, default=`False`, valid)\n`ai_natural_language_enabled` = `False` (`default`, default=`False`, valid)\n`ai_default_provider` = `'deterministic'` (`default`, default=`'deterministic'`, valid)\n`ai_default_model` = `''` (`default`, default=`''`, valid)\n`ai_minimum_level_default` = `2` (`default`, default=`2`, valid)\n`ai_cooldown_seconds` = `30` (`default`, default=`30`, valid)\n`ai_fresh_user_mention_allowance` = `1` (`default`, default=`1`, valid)\n`ai_guild_instruction_profile` = `''` (`default`, default=`''`, valid)\n`ai_memory_window_minutes` = `0` (`default`, default=`0`, valid)\n`ai_memory_channel_scan_enabled` = `False` (`default`, default=`False`, valid)"
+          "value": "`ai_enabled` = `False` (`default`, default=`False`, valid)\n`ai_natural_language_enabled` = `False` (`default`, default=`False`, valid)\n`ai_default_provider` = `'deterministic'` (`default`, default=`'deterministic'`, valid)\n`ai_default_model` = `''` (`default`, default=`''`, valid)\n`ai_minimum_level_default` = `2` (`default`, default=`2`, valid)\n`ai_cooldown_seconds` = `15` (`default`, default=`15`, valid)\n`ai_fresh_user_mention_allowance` = `1` (`default`, default=`1`, valid)\n`ai_guild_instruction_profile` = `''` (`default`, default=`''`, valid)\n`ai_memory_window_minutes` = `0` (`default`, default=`0`, valid)\n`ai_memory_channel_scan_enabled` = `False` (`default`, default=`False`, valid)"
          },
          {
           "inline": false,

@@ -14,142 +14,152 @@
      "method": "interaction_response",
      "payload": {
       "data": {
-       "components": [
-        {
-         "components": [
-          {
-           "custom_id": "ai:refresh",
-           "disabled": false,
-           "label": "Refresh",
-           "style": 2,
-           "type": 2
-          },
-          {
-           "custom_id": "ai:diagnostics",
-           "disabled": false,
-           "label": "Diagnostics",
-           "style": 1,
-           "type": 2
-          },
-          {
-           "custom_id": "ai:providers",
-           "disabled": false,
-           "label": "Providers",
-           "style": 1,
-           "type": 2
-          },
-          {
-           "custom_id": "ai:routing",
-           "disabled": false,
-           "label": "Routing",
-           "style": 1,
-           "type": 2
-          }
-         ],
-         "type": 1
-        },
-        {
-         "components": [
-          {
-           "custom_id": "ai:settings",
-           "disabled": false,
-           "label": "Settings",
-           "style": 3,
-           "type": 2
-          },
-          {
-           "custom_id": "ai:policy",
-           "disabled": false,
-           "label": "Policy",
-           "style": 3,
-           "type": 2
-          },
-          {
-           "custom_id": "ai:behavior",
-           "disabled": false,
-           "label": "Behavior",
-           "style": 3,
-           "type": 2
-          },
-          {
-           "custom_id": "ai:tools",
-           "disabled": false,
-           "label": "Tools",
-           "style": 3,
-           "type": 2
-          }
-         ],
-         "type": 1
-        },
-        {
-         "components": [
-          {
-           "custom_id": "nav:help",
-           "disabled": false,
-           "label": "📚 Help",
-           "style": 2,
-           "type": 2
-          },
-          {
-           "custom_id": "nav:hub:admin",
-           "disabled": false,
-           "label": "↩ Administration",
-           "style": 2,
-           "type": 2
-          }
-         ],
-         "type": 1
-        }
-       ],
-       "content": null,
-       "embeds": [
-        {
-         "color": 5793266,
-         "description": "Read-only diagnostics for the AI gateway. The buttons below open the matching subcommands without making a provider call.",
-         "fields": [
-          {
-           "inline": true,
-           "name": "Enabled",
-           "value": "no"
-          },
-          {
-           "inline": true,
-           "name": "Default provider",
-           "value": "deterministic"
-          },
-          {
-           "inline": true,
-           "name": "Setup advisor provider",
-           "value": "deterministic"
-          },
-          {
-           "inline": true,
-           "name": "Active provider (last call)",
-           "value": "deterministic"
-          },
-          {
-           "inline": true,
-           "name": "Requests / failures",
-           "value": "0 / 0"
-          },
-          {
-           "inline": true,
-           "name": "Redaction",
-           "value": "on"
-          }
-         ],
-         "flags": 0,
-         "footer": {
-          "text": "!ai status / !ai diagnostics / !ai providers / !ai routing"
-         },
-         "title": "💤 AI Platform",
-         "type": "rich"
-        }
-       ],
-       "flags": 64,
-       "tts": false
+       "flags": 64
       },
-      "type": 4
+      "type": 5
+     }
+    },
+    {
+     "method": "edit_original_response",
+     "payload": {
+      "allowed_mentions": {
+       "parse": [
+        "users"
+       ],
+       "replied_user": true
+      },
+      "components": [
+       {
+        "components": [
+         {
+          "custom_id": "ai:server",
+          "disabled": false,
+          "label": "Server replies",
+          "style": 3,
+          "type": 2
+         },
+         {
+          "custom_id": "ai:policy",
+          "disabled": false,
+          "label": "Places & permissions",
+          "style": 3,
+          "type": 2
+         },
+         {
+          "custom_id": "ai:behavior",
+          "disabled": false,
+          "label": "Personality",
+          "style": 3,
+          "type": 2
+         }
+        ],
+        "type": 1
+       },
+       {
+        "components": [
+         {
+          "custom_id": "ai:wait",
+          "disabled": false,
+          "label": "Chat wait",
+          "style": 2,
+          "type": 2
+         },
+         {
+          "custom_id": "ai:advanced",
+          "disabled": false,
+          "label": "Advanced",
+          "style": 2,
+          "type": 2
+         },
+         {
+          "custom_id": "ai:refresh",
+          "disabled": false,
+          "label": "Refresh",
+          "style": 2,
+          "type": 2
+         }
+        ],
+        "type": 1
+       },
+       {
+        "components": [
+         {
+          "custom_id": "ai:usage",
+          "disabled": false,
+          "label": "Usage",
+          "style": 1,
+          "type": 2
+         },
+         {
+          "custom_id": "ai:image_budget",
+          "disabled": false,
+          "label": "Image budget",
+          "style": 2,
+          "type": 2
+         }
+        ],
+        "type": 1
+       },
+       {
+        "components": [
+         {
+          "custom_id": "nav:help",
+          "disabled": false,
+          "label": "📚 Help",
+          "style": 2,
+          "type": 2
+         },
+         {
+          "custom_id": "nav:hub:admin",
+          "disabled": false,
+          "label": "↩ Administration",
+          "style": 2,
+          "type": 2
+         }
+        ],
+        "type": 1
+       }
+      ],
+      "embeds": [
+       {
+        "color": 5793266,
+        "description": "`!ai` opens settings. Use **/help → Find something** to search privately.\nMissing a reply? Try `!ai readiness` or `!ai why-no-response`.",
+        "fields": [
+         {
+          "inline": false,
+          "name": "Server default",
+          "value": "Off across this server\nThe bot-wide AI service is off."
+         },
+         {
+          "inline": false,
+          "name": "Standard chat wait",
+          "value": "15 seconds per member. Choose Chat wait to change it."
+         },
+         {
+          "inline": false,
+          "name": "Saved rules",
+          "value": "Channels · 0   Categories · 0   Roles · 0\nChannel choices take priority over category and server defaults. Turning AI off stops all replies."
+         },
+         {
+          "inline": true,
+          "name": "Server personality",
+          "value": "Standard"
+         },
+         {
+          "inline": true,
+          "name": "Picture understanding",
+          "value": "Off"
+         }
+        ],
+        "flags": 0,
+        "footer": {
+         "text": "Server replies also controls pictures. For your image allowance use /imagine usage."
+        },
+        "title": "AI answers",
+        "type": "rich"
+       }
+      ],
+      "tts": false
      }
     }
    ],

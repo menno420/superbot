@@ -179,14 +179,14 @@ async def _publish(
     user: discord.User | discord.Member,
     profile: ai_gateway.ImageProfile,
     result: ai_gateway.ImageResult,
-) -> bool:
+) -> discord.Message | None:
     """Post an approved image as a message of its own, with who asked for it.
 
     It has no reference to a private interaction, so it stays whole for everybody.
     """
     image = result.image
     if image is None:
-        return False
+        return None
     seconds = (result.latency_ms or 0) / 1000
     stream = io.BytesIO(image.data)
     attachment = discord.File(
@@ -194,7 +194,7 @@ async def _publish(
     )
     try:
         with usage.observe("delivery", f"image.{profile.value}", unique=True):
-            await channel.send(
+            posted = await channel.send(
                 content=(
                     f"**{profile.value.title()} image** · asked for by "
                     f"{_requester(user)} · {seconds:.1f}s (including safety checks)"
@@ -204,11 +204,11 @@ async def _publish(
             )
     except discord.HTTPException as exc:
         logger.warning("image delivery failed: %s", type(exc).__name__)
-        return False
+        return None
     finally:
         attachment.close()
         stream.close()
-    return True
+    return posted
 
 
 async def deliver_requested(
@@ -223,7 +223,7 @@ async def deliver_requested(
     never from the model.
     """
 
-    async def explain(text: str) -> None:
+    async def explain(text: str, *, uncertain: bool = False) -> None:
         # The AI remembers its "I'm making your picture"; without this it would
         # later tell the member that it made one.
         ai_conversation_service.append(
@@ -231,7 +231,12 @@ async def deliver_requested(
             message.channel.id,
             user_id=message.author.id,
             role="assistant",
-            text=f"No picture was posted. {text}",
+            text=(
+                f"Picture delivery unconfirmed. {text}"
+                if uncertain
+                else f"No picture was posted in this attempt. {text}"
+            ),
+            picture_request=message.id,
         )
         with contextlib.suppress(discord.HTTPException):
             if reply is not None:
@@ -272,12 +277,25 @@ async def deliver_requested(
             await explain(denial(result))
         else:
             with usage.bind(usage.discord_scope(message.id, guild.id)):
-                if not await _publish(channel, member, profile, result):
+                posted = await _publish(channel, member, profile, result)
+                if posted is None:
                     await explain(_UNDELIVERED)
+                else:
+                    # Only Discord's acknowledgement proves delivery. Never copy
+                    # the tool description, attachment or signed URL into history.
+                    ai_conversation_service.append(
+                        guild.id,
+                        channel.id,
+                        user_id=member.id,
+                        role="assistant",
+                        text="I generated and posted the picture. Reply to the posted image to inspect it.",
+                        message_ids=(posted.id,) if isinstance(posted.id, int) else (),
+                        picture_request=message.id,
+                    )
     except Exception as exc:
         # The member was told that a picture comes: never leave that standing.
         logger.warning("requested image failed: %s", type(exc).__name__)
-        await explain(_STATUS_MESSAGES["unavailable"])
+        await explain(_STATUS_MESSAGES["unavailable"], uncertain=True)
 
 
 async def on_picture_requested(

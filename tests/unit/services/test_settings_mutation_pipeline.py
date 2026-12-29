@@ -189,6 +189,7 @@ def _isolated_state(monkeypatch):
         actor: object,
         *,
         mutation_id: str,
+        settings_key: str,
     ) -> object:
         projection_calls.append(
             {

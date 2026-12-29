@@ -21,6 +21,28 @@
 > later empty-fire dispatch run can pick them up instead of them sitting un-promoted (the
 > trap BUG-0018 hit). Advisory by default; `--strict` exits 1 on a non-empty backlog.
 
+## BUG-0049 — A card rendering error interrupts a join — proposed in #2814
+
+- Offline reproduction with an OSError. A renderer returning nothing already worked, but an exception escaped before the channel post, DM and next join handler.
+- Fall back to the embed. Guard in `test_welcome_service.py` is `test_join_card_unavailable_falls_back_to_embed`, now including an exception.
+
+## BUG-0048 — Replaying a join repeats the public and private greetings — proposed in #2814
+
+- Synthetic duplicate dispatch, no live incident claimed. Each call sent independently, even when only one destination had failed.
+- Track each delivery in flight and for one minute after success, scoped to guild, member, join time and route in one worker. No automatic resend or cross-restart guarantee.
+- Guards in `test_welcome_service.py` are `test_replayed_join_sends_each_greeting_once_but_rejoin_is_new` and `test_replayed_join_retries_only_the_failed_destination`.
+
+## BUG-0047 — A stale setup review can overwrite another admin's choice — proposed in #2814
+
+- Offline reproduction. Draft versions matched after a live setting or binding changed. Retry replaced the preview before checking.
+- Compare again under the setup lock, including target IDs and setting provenance. Require a new review on drift and refuse failed comparisons.
+- Guards in `test_apply_exact_rows.py` include `test_new_explicit_off_after_preview_protects_the_whole_batch` and `test_two_missing_channels_are_different_even_when_their_labels_match`. External writes after this check can still race.
+
+## BUG-0046 — Clear the list runs setup writers — proposed in #2814
+
+- [Session 07 evidence and acceptance steps](../audits/setup-return-29.md). Offline reproduction. The summary hid unchanged operations but dispatch ran them, potentially saving an inherited value as a permanent choice.
+- Retire unchanged draft rows without dispatch. Guard in `test_apply_exact_rows.py` is `test_clear_the_list_never_writes_or_pins_an_inherited_value`.
+
 ## BUG-0045 — A forwarded message passes the word and invite filters — FIXED (root)
 
 - **Symptom:** a forwarded message with a blocked word or an invite stays.

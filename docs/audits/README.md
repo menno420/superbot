@@ -10,6 +10,8 @@ moment, and the reasoning behind it. Read the binding docs (`architecture.md`, `
 
 ## Investigations
 
+- [Configuration and defaults, 29 December 2026](configuration-2026-12-29.md) — owner choices, inheritance, XP destinations and recovery.
+
 - [Stock-take of the live bot, 2026-12-24](stock-take-2026-12-24.md) — 48 features with usage and a verdict, risky code, plans.
 
 - [`eap-project-audit-2026-07-14.md`](eap-project-audit-2026-07-14.md) — the hub seat's EAP

@@ -8,8 +8,8 @@ Help-editor stack (:mod:`views.help.editor`):
   action; the views never touch ``utils.db.user_participation`` directly. An
   AST test pins this.
 * **Self-scoped authority** — the viewer IS the subject (no member parameter),
-  so the :class:`views.base.BaseView` owner-lock is the whole access model; the
-  pipeline re-validates ``actor_id == user_id`` on every write anyway.
+  and the pipeline checks the actual actor against the subject. Modal submits
+  repeat the private editor check because they dispatch separately.
 * **Re-render from the accessors** — after a successful write the pipeline
   invalidates the user-config cache, so the immediate re-read is truthful (the
   editor-stack pattern).
@@ -50,8 +50,8 @@ from utils.user_config_accessors import (
     is_subscribed,
     preference_key,
 )
-from views.base import BaseView
 from views.navigation import attach_back_button
+from views.profile.menu import PersonalView
 from views.profile.preference_scope import MyPreference
 from views.profile.profile_view import (
     _subsystem_display,
@@ -149,7 +149,7 @@ class _SubsystemSelect(discord.ui.Select):
         )
 
 
-class ProfileEditorHomeView(BaseView):
+class ProfileEditorHomeView(PersonalView):
     """Owner-locked ephemeral landing for the self-service editor."""
 
     def __init__(
@@ -157,7 +157,7 @@ class ProfileEditorHomeView(BaseView):
         author: discord.Member | discord.User,
         guild_id: int,
     ) -> None:
-        super().__init__(author)
+        super().__init__(author, guild_id)
         self._guild_id = guild_id
         subsystems = participation_schema.registered_subsystems()
         if subsystems:
@@ -200,7 +200,7 @@ class ProfileEditorHomeView(BaseView):
 # ---------------------------------------------------------------------------
 
 
-class ProfileSubsystemEditorView(BaseView):
+class ProfileSubsystemEditorView(PersonalView):
     """Toggle one subsystem's participation, subscriptions, visibility, prefs.
 
     Built via :meth:`create` (async) so the control labels reflect the user's
@@ -217,7 +217,7 @@ class ProfileSubsystemEditorView(BaseView):
         participation: ParticipationState,
         visibility: VisibilityState,
     ) -> None:
-        super().__init__(author)
+        super().__init__(author, guild_id)
         self._guild_id = guild_id
         self._subsystem = subsystem
         self._schema = schema
@@ -325,7 +325,7 @@ class ProfileSubsystemEditorView(BaseView):
                 guild_id=self._guild_id,
                 subsystem=self._subsystem,
                 state=new_state,
-                actor_id=self._author.id,
+                actor_id=interaction.user.id,
             ),
         )
 
@@ -341,7 +341,7 @@ class ProfileSubsystemEditorView(BaseView):
                 guild_id=self._guild_id,
                 subsystem=self._subsystem,
                 visibility=new_visibility,
-                actor_id=self._author.id,
+                actor_id=interaction.user.id,
             ),
         )
 
@@ -406,7 +406,7 @@ class _SubscriptionSelect(discord.ui.Select):
                 subsystem=view._subsystem,
                 topic=spec.name,
                 enabled=not current,
-                actor_id=view._author.id,
+                actor_id=interaction.user.id,
             ),
         )
 
@@ -501,7 +501,7 @@ class _PreferenceSelect(discord.ui.Select):
                     guild_id=view._guild_id,
                     key=key,
                     value=not current,
-                    actor_id=view._author.id,
+                    actor_id=interaction.user.id,
                 ),
             )
             return
@@ -547,6 +547,8 @@ class _PreferenceModal(discord.ui.Modal):  # type: ignore[call-arg]
         self.add_item(self._field)
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
+        if not await self._editor.interaction_check(interaction):
+            return
         try:
             value = _coerce_preference(self._spec, self._field.value)
         except ValueError:
@@ -564,7 +566,7 @@ class _PreferenceModal(discord.ui.Modal):  # type: ignore[call-arg]
                 guild_id=self._editor._guild_id,
                 key=preference_key(self._editor._subsystem, self._spec.name),
                 value=value,
-                actor_id=self._editor._author.id,
+                actor_id=interaction.user.id,
             ),
         )
 

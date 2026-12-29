@@ -163,6 +163,9 @@ WAYS_IN: dict[str, str] = {
 
 # listener / loop / stage -> why it runs with the feature's switch off
 RUNS_ANYWAY: dict[str, str] = {
+    "cogs/ai_cog.py::AICog.on_raw_message_delete": "discard deleted context even while chat is off",
+    "cogs/ai_cog.py::AICog.on_raw_bulk_message_delete": "discard bulk-deleted context even while chat is off",
+    "cogs/ai_cog.py::AICog.on_raw_message_edit": "invalidate stale text and upload references even while chat is off",
     "cogs/cleanup_cog.py::Cleanup.on_guild_remove": (
         "forgets the word list of a server the bot left"
     ),

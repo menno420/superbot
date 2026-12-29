@@ -284,6 +284,26 @@ pictures and from automatic image moderation. No additional key is needed.
   output screening, posting access and generation budgets still apply. A failed
   or partial reference blocks generation. No generator receives the source file.
 
+### What chat can recall
+
+Chat keeps the member's words and the bot's progress message in ordinary channel
+memory. A separate outcome follows the chat request. Only an acknowledged
+Discord post earns a delivery receipt. Generation can succeed and posting can
+fail. An interruption can leave the outcome unknown. Check delivery and usage
+before considering another attempt. The model sees a temporary request number
+only while the corresponding request and outcome are both in context. There is
+no second copy of the tool prompt, attachment URL or generated file in the
+receipt. Slash and panel submissions do not add these chat receipts.
+
+To check the wings of a generated dragon, reply to the actual image with a
+visual question. To compare two versions, attach both together and identify
+their order. A progress message, a description and a receipt cannot establish
+the colour of a pixel. An unqualified request for the original or an earlier
+picture needs a direct reference. An explicit reply to an eligible older
+analysis can still use the five-minute recovery path above. If you ask for a
+redraw, expect a new text-based generation. Each new analysis or generation
+uses its own applicable limits.
+
 ### Diagnosing a missing image
 
 Match the worker revision and UTC time. Search for `ai_pictures:` and group by

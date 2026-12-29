@@ -73,6 +73,9 @@ class PolicySnapshot:
     enabled: bool | None = None
     natural_language_enabled: bool | None = None
     mention_only: bool | None = None
+    see_images: bool = False
+    read_failed: bool = False
+    counts_failed: bool = False
     default_provider: str | None = None
     default_model: str | None = None
     minimum_level_default: int | None = None
@@ -222,6 +225,21 @@ class AIConfigSnapshot:
 # ---------------------------------------------------------------------------
 
 
+@dataclass(frozen=True)
+class AIHomeSnapshot:
+    policy: PolicySnapshot
+    provider: ProviderSnapshot
+    instruction: InstructionSnapshot
+
+
+async def build_home_snapshot(guild_id: int) -> AIHomeSnapshot:
+    """Only the home fields. Skip audit, memory, settings and routing reads."""
+    policy = await _build_policy_snapshot(guild_id)
+    return AIHomeSnapshot(
+        policy, _build_provider_snapshot(), await _build_instruction_snapshot(policy)
+    )
+
+
 async def build_snapshot(
     guild_id: int,
     *,
@@ -270,6 +288,19 @@ async def build_snapshot(
 # ---------------------------------------------------------------------------
 
 
+def has_place_rule(row: dict[str, Any]) -> bool:
+    """Clearing the last choice leaves an empty row. Zero is still a choice."""
+    return row.get("mode") not in (None, "inherit") or any(
+        row.get(key) is not None
+        for key in (
+            "min_level",
+            "cooldown_seconds",
+            "instruction_profile_id",
+            "orchestration_profile",
+        )
+    )
+
+
 async def _build_policy_snapshot(guild_id: int) -> PolicySnapshot:
     """Read ``ai_guild_policy`` + override counts. Safe on missing row."""
     try:
@@ -279,16 +310,22 @@ async def _build_policy_snapshot(guild_id: int) -> PolicySnapshot:
             "ai_config_projection: get_guild_policy failed for guild=%d",
             guild_id,
         )
-        return PolicySnapshot(guild_id=guild_id)
+        return PolicySnapshot(guild_id=guild_id, read_failed=True)
 
+    counts_failed = False
     channel_count = 0
     category_count = 0
     role_count = 0
     try:
-        channel_count = len(await ai_db.list_channel_policies(guild_id))
-        category_count = len(await ai_db.list_category_policies(guild_id))
+        channel_count = sum(
+            map(has_place_rule, await ai_db.list_channel_policies(guild_id))
+        )
+        category_count = sum(
+            map(has_place_rule, await ai_db.list_category_policies(guild_id))
+        )
         role_count = len(await ai_db.list_role_policies(guild_id))
     except Exception:
+        counts_failed = True
         logger.exception(
             "ai_config_projection: override-count read failed for guild=%d",
             guild_id,
@@ -297,6 +334,7 @@ async def _build_policy_snapshot(guild_id: int) -> PolicySnapshot:
     if not policy:
         return PolicySnapshot(
             guild_id=guild_id,
+            counts_failed=counts_failed,
             channel_override_count=channel_count,
             category_override_count=category_count,
             role_override_count=role_count,
@@ -307,6 +345,7 @@ async def _build_policy_snapshot(guild_id: int) -> PolicySnapshot:
         enabled=bool(policy.get("enabled")),
         natural_language_enabled=bool(policy.get("natural_language_enabled")),
         mention_only=bool(policy.get("mention_only")),
+        see_images=bool(policy.get("see_images")),
         default_provider=policy.get("default_provider"),
         default_model=policy.get("default_model") or None,
         minimum_level_default=policy.get("minimum_level_default"),
@@ -314,6 +353,7 @@ async def _build_policy_snapshot(guild_id: int) -> PolicySnapshot:
         fresh_user_mention_allowance=policy.get("fresh_user_mention_allowance"),
         guild_instruction_profile_id=policy.get("guild_instruction_profile_id"),
         generation=policy.get("generation"),
+        counts_failed=counts_failed,
         channel_override_count=channel_count,
         category_override_count=category_count,
         role_override_count=role_count,
