@@ -359,6 +359,9 @@ async def join(adventure_id: int, user_id: int, hero: str) -> Game:
         if game.player(user_id) is None:
             if len(game.party) >= rules.MAX_PARTY:
                 raise AdventureError("This party is full.")
+            # Different lobbies lock different rows. Serialize admission with
+            # other joins and new invitations until this seat is committed.
+            await db.lock_guild(game.guild_id, conn=conn)
             await _check_member_limit(
                 game.guild_id,
                 user_id,
