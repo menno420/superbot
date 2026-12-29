@@ -20,6 +20,8 @@ from datetime import datetime, timedelta, timezone
 import discord
 
 from core.runtime import resources
+from core.runtime.permission_checks import member_has_perms_or_owner
+from utils import role_feasibility
 from utils.db import role_grants as grants_db
 from utils.member_turns import one_at_a_time
 
@@ -28,6 +30,29 @@ logger = logging.getLogger("bot.services.role_grants")
 
 def _utcnow() -> datetime:
     return datetime.now(tz=timezone.utc)
+
+
+class GrantUnavailableError(RuntimeError):
+    """A safe, actionable explanation for the command and panel."""
+
+
+def _current_target(
+    guild: discord.Guild, user_id: int, role_id: int, actor_id: int | None
+) -> tuple[discord.Member, discord.Role]:
+    """The picker and command can both be stale after waiting for a turn."""
+    actor = resources.resolve_member(guild, actor_id) if actor_id else None
+    if actor is None or not member_has_perms_or_owner(actor, manage_roles=True):
+        raise GrantUnavailableError("I need to verify your Manage Roles access again.")
+    member = resources.resolve_member(guild, user_id)
+    role = resources.resolve_role(guild, role_id=role_id)
+    if guild.unavailable or member is None or role is None or guild.me is None:
+        raise GrantUnavailableError("Reopen Roles and check the member and role.")
+    verdict = role_feasibility.evaluate_role(role, bot_member=guild.me, actor=actor)
+    if not verdict.ok:
+        raise GrantUnavailableError(
+            f"{verdict.reason}. {role_feasibility.remedy_for(verdict.code)}"
+        )
+    return member, role
 
 
 async def grant_temp_role(
@@ -40,30 +65,67 @@ async def grant_temp_role(
 ) -> datetime:
     """Give ``member`` ``role`` until ``now + seconds`` (audited). Returns the expiry.
 
-    The caller is expected to have verified the role is manageable; a late
-    ``Forbidden`` from :meth:`add_roles` propagates so the command surfaces it.
+    A permanent role must never acquire a timer. Save the expiry before
+    calling Discord so a cancelled assignment can still be recovered.
     """
-    return await _grant(guild.id, member.id, member, role, seconds, actor_id)
+    return await _grant(guild.id, member.id, guild, role.id, seconds, actor_id)
 
 
 @one_at_a_time
 async def _grant(
     guild_id: int,
     user_id: int,
-    member: discord.Member,
-    role: discord.Role,
+    guild: discord.Guild,
+    role_id: int,
     seconds: int,
     actor_id: int | None,
 ) -> datetime:
+    if seconds <= 0:
+        raise GrantUnavailableError("Choose a positive duration.")
+    try:
+        rows = await grants_db.list_for_member(guild_id, user_id)
+    except Exception as exc:
+        logger.exception("role_grants: cannot check existing grant")
+        raise GrantUnavailableError("I could not check the timer. Try again.") from exc
+    member, role = _current_target(guild, user_id, role_id, actor_id)
+    held = role in member.roles
+    if held and not any(row["role_id"] == role_id for row in rows):
+        raise GrantUnavailableError(
+            "This member already has that role without a timer. I left it unchanged."
+        )
     expires_at = _utcnow() + timedelta(seconds=seconds)
-    await member.add_roles(role, reason="Temporary role")
-    await grants_db.grant(
-        guild_id,
-        user_id,
-        role.id,
-        expires_at,
-        granted_by=actor_id,
-    )
+    try:
+        await grants_db.grant(
+            guild_id, user_id, role_id, expires_at, granted_by=actor_id
+        )
+    except Exception as exc:
+        logger.exception("role_grants: could not confirm timer")
+        raise GrantUnavailableError(
+            "I could not confirm the timer. Check temporary roles before retrying."
+        ) from exc
+    if not held:
+        try:
+            member, role = _current_target(guild, user_id, role_id, actor_id)
+            if role in member.roles:
+                raise GrantUnavailableError(
+                    "The member gained this role while I was checking. Try again."
+                )
+            if _utcnow() >= expires_at:
+                raise GrantUnavailableError(
+                    "That timer ran out. Try a longer duration."
+                )
+            await member.add_roles(role, reason="Temporary role")
+        except (GrantUnavailableError, discord.Forbidden, discord.NotFound) as exc:
+            # No assignment was made. An ambiguous timeout or cancellation
+            # instead keeps the durable timer so expiry can still remove it.
+            await grants_db.remove(guild_id, user_id, role_id)
+            if isinstance(exc, discord.NotFound):
+                raise GrantUnavailableError("Check the role and member.") from exc
+            raise
+        except (discord.HTTPException, OSError) as exc:
+            raise GrantUnavailableError(
+                "I could not confirm the role. Check the member before retrying."
+            ) from exc
     await _emit(
         guild_id,
         member_id=user_id,
@@ -116,21 +178,26 @@ async def list_active_grants(
     """A member's still-active temp grants as ``(role, expires_at)``, soonest first.
 
     Reads through :func:`utils.db.role_grants.list_for_member` (which returns every
-    grant row for the member, oldest expiry first) and drops two kinds the caller
-    should never be shown: a grant whose role has vanished from the guild, and an
-    already-lapsed grant the periodic sweep has not yet collected — so the listing
-    only ever names a role the member still effectively holds. Pure read: no
-    mutation, no audit.
+    grant row for the member, oldest expiry first). Exclude expired grants,
+    deleted roles and assignments the member no longer has. Pure read.
     """
     now = _utcnow()
-    rows = await grants_db.list_for_member(guild.id, member_id)
+    try:
+        rows = await grants_db.list_for_member(guild.id, member_id)
+    except Exception as exc:
+        raise GrantUnavailableError("I could not check the timers. Try again.") from exc
+    if not rows:
+        return []
+    member = resources.resolve_member(guild, member_id)
+    if member is None:
+        raise GrantUnavailableError("I could not check this member’s current roles.")
     active: list[tuple[discord.Role, datetime]] = []
     for row in rows:
         expires_at = row["expires_at"]
         if expires_at <= now:
             continue
         role = resources.resolve_role(guild, role_id=int(row["role_id"]))
-        if role is None:
+        if role is None or role not in member.roles:
             continue
         active.append((role, expires_at))
     return active
@@ -234,4 +301,9 @@ async def _emit(
     )
 
 
-__all__ = ["grant_temp_role", "list_active_grants", "sweep_expired"]
+__all__ = [
+    "GrantUnavailableError",
+    "grant_temp_role",
+    "list_active_grants",
+    "sweep_expired",
+]

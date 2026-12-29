@@ -108,3 +108,15 @@ async def test_temproles_staff_viewing_self_uses_you_phrasing():
     ):
         await cog.temproles.callback(cog, ctx, author)
     assert "You have" in ctx.send.await_args.args[0]
+
+
+@pytest.mark.asyncio
+async def test_a_failed_guild_does_not_skip_other_expiries(monkeypatch):
+    from cogs import role_grants_cog
+
+    first, second = SimpleNamespace(id=1), SimpleNamespace(id=2)
+    cog = RoleGrantsCog(SimpleNamespace(guilds=[first, second]))
+    sweep = AsyncMock(side_effect=[ConnectionError(), 1])
+    monkeypatch.setattr(role_grants_cog.role_grants_service, "sweep_expired", sweep)
+    await cog._sweep_loop()
+    assert [call.args[0] for call in sweep.await_args_list] == [first, second]

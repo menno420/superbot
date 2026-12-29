@@ -313,18 +313,22 @@ class _TempRolesView(BaseView):
     async def build_embed(self, interaction: discord.Interaction) -> discord.Embed:
         from services import role_grants_service
 
-        grants = await role_grants_service.list_active_grants(
-            interaction.guild,
-            interaction.user.id,
-        )
         embed = discord.Embed(title="⏳ My Temp Roles", color=ROLE_COLOR)
+        try:
+            grants = await role_grants_service.list_active_grants(
+                interaction.guild,
+                interaction.user.id,
+            )
+        except role_grants_service.GrantUnavailableError as exc:
+            embed.description = str(exc)
+            return embed
         if grants:
             embed.description = "\n".join(
                 f"• {role.mention} — expires <t:{int(expires.timestamp())}:R>"
                 for role, expires in grants
             )
             embed.set_footer(
-                text="Temporary roles are removed automatically when they expire.",
+                text="SuperBot checks for expired roles every 5 minutes.",
             )
         else:
             embed.description = "📭 You have no active temp roles."

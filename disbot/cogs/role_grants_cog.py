@@ -42,8 +42,8 @@ class RoleGrantsCog(commands.Cog):
     # ------------------------------------------------------------------ sweep
     @tasks.loop(minutes=_SWEEP_MINUTES)
     async def _sweep_loop(self) -> None:
-        try:
-            for guild in list(self.bot.guilds):
+        for guild in list(self.bot.guilds):
+            try:
                 with usage.scheduled("roles.expiry", guild.id):
                     resolved = await role_grants_service.sweep_expired(guild)
                 if resolved:
@@ -52,8 +52,10 @@ class RoleGrantsCog(commands.Cog):
                         resolved,
                         guild.id,
                     )
-        except Exception:  # noqa: BLE001 — a transient DB/Discord blip must not kill the loop
-            logger.exception("role_grants: expiry sweep failed")
+            except Exception:
+                logger.exception(
+                    "role_grants: expiry sweep failed in guild=%d", guild.id
+                )
 
     @_sweep_loop.before_loop
     async def _before_sweep(self) -> None:
@@ -87,6 +89,7 @@ class RoleGrantsCog(commands.Cog):
                 f"❌ I can't give **{role.name}**: {verdict.reason}."
                 + (f" {step}" if step else ""),
                 delete_after=20,
+                allowed_mentions=discord.AllowedMentions.none(),
             )
             return
         try:
@@ -97,6 +100,9 @@ class RoleGrantsCog(commands.Cog):
                 seconds=seconds,
                 actor_id=ctx.author.id,
             )
+        except role_grants_service.GrantUnavailableError as exc:
+            await ctx.send(str(exc), delete_after=20)
+            return
         except discord.Forbidden:
             await ctx.send(
                 "❌ I couldn't assign that role (missing permission).",
@@ -105,7 +111,9 @@ class RoleGrantsCog(commands.Cog):
             return
         await ctx.send(
             f"✅ Gave {member.mention} **{role.name}** for {format_duration(seconds)} "
-            f"— expires <t:{int(expires.timestamp())}:R>.",
+            f"— expires <t:{int(expires.timestamp())}:R>. "
+            "Removal checks run every 5 minutes.",
+            allowed_mentions=discord.AllowedMentions.none(),
         )
 
     @commands.command(name="temproles")
@@ -128,10 +136,17 @@ class RoleGrantsCog(commands.Cog):
             )
             return
 
-        grants = await role_grants_service.list_active_grants(ctx.guild, target.id)
+        try:
+            grants = await role_grants_service.list_active_grants(ctx.guild, target.id)
+        except role_grants_service.GrantUnavailableError as exc:
+            await ctx.send(str(exc), delete_after=20)
+            return
         whose = "You have" if is_self else f"**{target.display_name}** has"
         if not grants:
-            await ctx.send(f"📭 {whose} no active temp roles.")
+            await ctx.send(
+                f"📭 {whose} no active temp roles.",
+                allowed_mentions=discord.AllowedMentions.none(),
+            )
             return
 
         lines = [
@@ -139,7 +154,10 @@ class RoleGrantsCog(commands.Cog):
             for role, expires in grants
         ]
         header = f"⏳ {whose} {len(grants)} active temp role(s):"
-        await ctx.send(header + "\n" + "\n".join(lines))
+        await ctx.send(
+            header + "\n" + "\n".join(lines),
+            allowed_mentions=discord.AllowedMentions.none(),
+        )
 
 
 async def setup(bot: commands.Bot) -> None:

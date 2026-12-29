@@ -44,7 +44,7 @@ def build_temp_grant_embed(
         title="⏳ Give a temporary role",
         description=(
             "Pick a member, a role and how long. SuperBot removes the role "
-            "automatically when the time is up."
+            "after the timer ends. Removal checks run every 5 minutes."
         ),
         color=discord.Color.blurple(),
     )
@@ -181,6 +181,9 @@ class TempRoleGrantView(BaseView):
                 seconds=seconds,
                 actor_id=interaction.user.id,
             )
+        except role_grants_service.GrantUnavailableError as exc:
+            await interaction.response.send_message(str(exc), ephemeral=True)
+            return
         except discord.Forbidden:
             await interaction.response.send_message(
                 "❌ Discord refused — move SuperBot's role above this role in "

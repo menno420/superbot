@@ -1,1 +1,0 @@
-- `codex/temp-roles-29` · **Temporary grant recovery** — protect held roles, persist expiry and isolate sweeps · `disbot/services/role_grants_service.py` `disbot/cogs/role_grants_cog.py` `disbot/views/roles/temp_role_grant.py` `tests/unit/services/test_role_grants_service.py` `tests/unit/cogs/test_role_grants_cog_temproles.py` · 2026-12-29 · draft
