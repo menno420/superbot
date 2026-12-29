@@ -260,6 +260,7 @@ async def _check_tourn_done(tourn: _BjTournament, bot: commands.Bot):
         subsystem=BLACKJACK_TOURNAMENT_SUBSYSTEM,
         winner_id=winner_id,
         reason="blackjack:tournament_win",
+        expected_players=set(tourn.players) if tourn.entry_fee else set(),
         free_reward=0 if tourn.entry_fee else 200,
         free_reason="blackjack:tournament_free_reward",
     )
@@ -278,7 +279,12 @@ async def _check_tourn_done(tourn: _BjTournament, bot: commands.Bot):
             inline=False,
         )
 
-    # The payout has committed. Even a failed results post must release
+    else:
+        embed.add_field(
+            name="Payout",
+            value="No new payout was confirmed. Please ask staff to check the result.",
+        )
+    # Settlement has returned. Even a failed results post must release
     # registration and the active marker so another game can start.
     try:
         if announce:

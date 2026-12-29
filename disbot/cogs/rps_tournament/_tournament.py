@@ -402,6 +402,7 @@ class RpsTournament(SettleOnceMixin):
                 subsystem=RPS_TOURNAMENT_SUBSYSTEM,
                 winner_id=winner.id,
                 reason="rps:tournament_win",
+                expected_players=set(self.players) if self.entry_fee else set(),
                 free_reward=0 if self.entry_fee else FREE_REWARD,
                 free_reason="rps:tournament_free_reward",
             )
@@ -416,21 +417,31 @@ class RpsTournament(SettleOnceMixin):
             lines.append(f"💰 Prize: **{result.amount}** 🪙")
         elif result.paid:
             lines.append(f"🎁 Free tournament reward: **{result.amount}** 🪙")
+        else:
+            lines.append(
+                "No new payout was confirmed. Please ask staff to check the result."
+            )
         await self._close()
         await self._say("\n".join(lines))
 
     async def cancel(self, reason: str) -> None:
         """Stop, and give everybody their entry fee back."""
-        if self.stage == OVER:
-            return
-        await self._close()
+        # Keep the guild slot until the refund scan is done. Otherwise it
+        # could consume fees from a replacement tournament in the same guild.
+        async with self._joining:
+            if self.stage == OVER:
+                return
+            self.stage = OVER
         back = 0
-        if self.entry_fee > 0:
-            back = await game_wager_workflow.recover_escrow(
-                RPS_TOURNAMENT_SUBSYSTEM,
-                reason="rps_tournament:cancelled",
-                guild_id=self.guild.id,
-            )
+        try:
+            if self.entry_fee:
+                back = await game_wager_workflow.recover_escrow(
+                    RPS_TOURNAMENT_SUBSYSTEM,
+                    reason="rps_tournament:cancelled",
+                    guild_id=self.guild.id,
+                )
+        finally:
+            await self._close()
         paid = ""
         if self.entry_fee and self.players:
             paid = (

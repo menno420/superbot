@@ -284,3 +284,20 @@ async def test_recovered_hand_cannot_be_charged_for_a_late_double():
         await wager.raise_stake(**HAND, version=1, extra=40, reason="late double")
     assert await db.get_coins(USER, GUILD) == 100
     assert await restart() == 0
+
+
+async def test_tournament_cannot_take_a_different_roster_or_pay_twice():
+    await deal()
+    payout = dict(
+        guild_id=GUILD, subsystem="test_recovery", winner_id=USER, reason="win"
+    )
+    for roster in (set(), {USER, USER + 1}):
+        assert not (
+            await wager.payout_tournament(**payout, expected_players=roster)
+        ).paid
+    assert await db.get_coins(USER, GUILD) == 60
+    results = await asyncio.gather(
+        *(wager.payout_tournament(**payout, expected_players={USER}) for _ in range(2))
+    )
+    assert sorted(result.amount for result in results) == [0, 40]
+    assert await db.get_coins(USER, GUILD) == 100

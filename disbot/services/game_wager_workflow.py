@@ -434,6 +434,7 @@ async def payout_tournament(
     subsystem: str,
     winner_id: int | None,
     reason: str,
+    expected_players: set[int] | None = None,
     free_reward: int = 0,
     free_reason: str | None = None,
 ) -> SettleResult:
@@ -457,6 +458,16 @@ async def payout_tournament(
             subsystem,
             conn=conn,
         )
+        # The table is keyed by guild and mode. Never take leftover fees
+        # from a previous roster, or a partial pot during recovery.
+        if (
+            expected_players is not None
+            and {row["user_id"] for row in rows} != expected_players
+        ):
+            logger.warning(
+                "Tournament escrow roster mismatch in %s guild=%s", subsystem, guild_id
+            )
+            return SettleResult(paid=False, amount=0)
         pot = _sum_stakes(rows)
         if rows:
             # Paid tournament: release the escrowed entry rows and pay
