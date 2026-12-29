@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T19:54:24Z",
+    "generated_at": "2026-12-29T12:16:53Z",
     "build": {
-      "commit": "15b239b14",
-      "subject": "Reconcile docs for band-#2790 (issue #2792)",
-      "committed_at": "2026-12-28T19:54:24Z"
+      "commit": "32328d490",
+      "subject": "Release coordinated overnight chat, settings, recovery and adventure updates (#2830)",
+      "committed_at": "2026-12-29T12:16:53Z"
     }
   },
   "counts": {

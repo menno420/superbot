@@ -1,11 +1,11 @@
 # SuperBot — Current State
 
 > **Status:** `living-ledger` — what is true now, on one page. **Not binding: source code and merged PRs win.**
-> **Last updated:** 2026-12-28. Everything older: [`current-state-archive.md`](current-state-archive.md).
+> **Last updated:** 2026-12-29. Everything older: [`current-state-archive.md`](current-state-archive.md).
 >
 > **▶ Next action:** the one ranked list in [`NEXT-TASKS.md`](NEXT-TASKS.md). No other page sets the order.
 >
-> **Last reconciliation pass:** PR #2793 (2026-12-28, band-#2790 — [record](../.sessions/2026-12-28-reconcile-2792.md)). Next boundary at PR 2820.
+> **Last reconciliation pass:** PR #2830 (2026-12-29, band-#2820 — [record](../.sessions/2026-12-29-reconcile-2833.md)). Next boundary at PR 2850.
 
 - **The bot is live and actively improved.** Work resumed on 2026-12-16 after a stop since July. See [service watch paths](operations/production-deployment.md). Nothing in this repo is frozen.
 - **It is free for everyone** (Q-0190). A new feature is on by default when it stays silent until staff start it,
@@ -37,34 +37,41 @@ An empty directory does not prove a task is free.
 
 ## Recently shipped
 
-Band reconciled to PR #2793 on 2026-12-28. Older notes: [`current-state-archive.md`](current-state-archive.md).
+Band reconciled to PR #2830 on 2026-12-29. Older notes: [`current-state-archive.md`](current-state-archive.md).
 
-- **Role menus across Discord and the website** (the first administration task, Q-0291): #2773 shows
-  the real role menu, in one message, at every step; #2778 opens Role Menus in a single
-  author-controlled message with private receipts; #2775 builds role menus on the website with the
-  menu beside every choice; #2779 guides admins from Help or chat to one editable menu; #2789
-  refreshes the signed-in server list from Discord and records role-menu acceptance; #2790 gives
-  editors a clear exit and guards against losing unsaved changes; #2791 prevents overlapping edits
-  from overwriting one menu; #2793 records the authenticated-dashboard limitation and verified role
-  journeys.
+- **Overnight integration** (one release candidate, #2830, combining #2807–#2829; no schema change;
+  excludes the held funding, retirement and AI-SQL drafts). Check the worker, panel and site
+  separately before assuming any of this is live — a merge is not a deployment.
 
-- **Named word lists**: #2772 starts a list from a ready-made one; #2774 fixed a ready-made list
-  being pickable twice in a row; #2771 recorded what was seen live of the named lists.
+  - **Chat and AI**: #2807 defaults AI conversation to 15 seconds without resetting existing servers;
+    #2808 keeps chat speakers, replies and image delivery distinct in short-term memory; #2810 gives
+    concise introductions and permission-aware activity suggestions; #2811 reviews configuration and
+    clarifies XP level-up destinations; #2813 shows effective AI server settings and separates
+    personality from reply permissions; #2827 drops stale AI history scans after edits and deletions.
+  - **Setup, onboarding and privacy**: #2814 rechecks setup before applying and avoids duplicate
+    Welcome messages; #2816 rechecks private member choices, shared wallets and reminder audiences.
+  - **Monitoring**: #2815 shows missing worker tasks, late schedules and partial Usage periods privately.
+  - **Games recovery and earnings**: #2817 recovers game stakes once and keeps pending reminders and
+    giveaway timers; #2819 commits daily and work rewards with cooldowns and progression; #2825
+    cancels blackjack tournaments when no hand is delivered; #2829 finishes blackjack rounds after
+    failed notices and voids incomplete paid games.
+  - **RPG**: #2820 finishes fights with staffs, bows and robes and a re-runnable balance simulator;
+    #2821 gives a hero record of deeds, titles and next actions on the Character screen; #2822 makes
+    Explore the RPG front door and gives a new hero a first quest; #2823 lets the AI Dungeon Master
+    direct the adventure from a story menu; #2826 coordinates RPG equipment, hero records and the
+    first quest with real PostgreSQL checks; #2828 binds Dungeon Master requests to the displayed
+    scene and preserves saved adventures. Never downgrade a new adventure save to an incompatible
+    reader; the storyteller setting disables direction on a compatible worker.
 
-- **Forwarded content filters**: #2776 made every protection filter read a forwarded message with
-  each server's own choices (BUG-0045 FIXED, one helper `utils/message_text.py`); #2777 extends the
-  picture filter to forwarded pictures.
+- **Role menus finished across Discord and the website** (first administration task, Q-0291):
+  #2795/#2797–#2801 confirmed live chat revision and publication, concurrent-edit refusal, Help
+  re-entry after discard and private expiry after a restart; #2802 recorded supervised acceptance
+  through the Help return fix; #2803 protects role forms, supports draft revisions and guides
+  delegated moderators; #2804 routed coordinated acceptance through existing feature evidence; #2805
+  routes explicit edits to an active draft; #2806 lets moderators clear a leftover reaction mode and
+  shows only usable roles. Unsaved work does not resume; owner sign-off stays open.
 
-- #2766 punishes one message once even when it is edited during removal (BUG-0044 FIXED).
-
-- **AI/vision**: #2768 staged everyday Haiku 5.5 with bounded tool responses and a tier-aware Usage
-  Meter; #2769 keeps screenshot readings out of game fact lookups when pixels are present; #2767
-  recovers failed Discord pictures and grounds drawing requests in available images (see
-  [image analysis and redraws](operations/ai-image-generation.md#chat-vision-and-redraws)). Verify
-  the deployed worker before assuming availability.
-
-Through #2763 and earlier: [`current-state-archive.md`](current-state-archive.md). [Known matcher
-regressions](health/bug-book.md) and [platform verification gaps](audits/platform-2026-12-28.md)
+[Known matcher regressions](health/bug-book.md) and [platform verification gaps](audits/platform-2026-12-28.md)
 remain; deployment and guild activation are verified separately, not by a merge.
 
 16 to 24 December 2026: swear jar, speech styles, giveaways, Bloons import, website, event sign-ups, quiz,
