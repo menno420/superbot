@@ -111,6 +111,7 @@ class _Role:
 
 class _Member:
     def __init__(self, role_ids: list[int]) -> None:
+        self.id = 5
         self.roles = [_Role(r) for r in role_ids]
 
 
@@ -172,6 +173,7 @@ async def test_handle_reaction_add_normal_adds_role():
 async def test_handle_reaction_add_unique_swaps_siblings():
     guild = _Guild(1)
     member = _Member([10, 42])  # holds a sibling (10) + the clicked role (42)
+    guild.fetch_member = AsyncMock(return_value=member)
     with (
         patch.object(rrs.db, "get_reaction_role", new=AsyncMock(return_value=42)),
         patch.object(rrs, "reaction_roles_enabled", new=_enabled(True)),

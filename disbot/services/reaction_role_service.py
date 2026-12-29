@@ -234,21 +234,7 @@ async def handle_reaction_add(
         return None, False
     mode = await db.get_reaction_message_mode(guild.id, message_id)
     if mode == "unique":
-        siblings = await _held_sibling_reaction_roles(
-            guild,
-            member,
-            message_id,
-            keep=role_id,
-        )
-        return (
-            await _apply(
-                member,
-                to_add=(role_id,),
-                to_remove=siblings,
-                guild=guild,
-            ),
-            False,
-        )
+        return await _unique_reaction(guild.id, member.id, guild, message_id, role_id), False
     if mode == "verify":
         return (
             await _apply(
@@ -307,6 +293,24 @@ async def _self_heal_dead_binding(
         return False
     await unbind_emoji(guild.id, message_id, emoji, actor_id=None, actor_type="system")
     return True
+
+
+@one_at_a_time
+async def _unique_reaction(
+    guild_id: int,
+    user_id: int,
+    guild: discord.Guild,
+    message_id: int,
+    role_id: int,
+) -> RoleMenuOutcome:
+    try:
+        member = await guild.fetch_member(user_id)
+    except discord.HTTPException:
+        return RoleMenuOutcome(note="I couldn't check your current roles. Try again.")
+    siblings = await _held_sibling_reaction_roles(
+        guild, member, message_id, keep=role_id
+    )
+    return await _apply(member, to_add=(role_id,), to_remove=siblings, guild=guild)
 
 
 async def _held_sibling_reaction_roles(
@@ -463,6 +467,15 @@ async def update_menu(
 async def set_menu_message(menu_id: int, message_id: int) -> None:
     """Record the posted message id (part of the create/post flow, not audited)."""
     await menus_db.set_menu_message(menu_id, message_id)
+
+
+async def menu_posts_deleted(
+    guild_id: int, channel_id: int, message_ids: list[int]
+) -> int:
+    """Forget confirmed missing posts, never the saved menus or assigned roles."""
+    if not guild_id or not channel_id or not message_ids:
+        return 0
+    return await menus_db.clear_deleted_menu_posts(guild_id, channel_id, message_ids)
 
 
 async def set_menu_location(menu_id: int, channel_id: int, message_id: int) -> None:
@@ -656,43 +669,7 @@ async def toggle_role(
     always authoritative — the caller's view state is never trusted for a
     privileged mutation.
     """
-    menu = await menus_db.get_menu(menu_id)
-    if menu is None:
-        return RoleMenuOutcome(note="This menu no longer exists.")
-    option_ids = await _option_ids(menu_id)
-    if clicked_role_id not in option_ids:
-        return RoleMenuOutcome(note="That role isn't part of this menu.")
-
-    mode = menu["mode"]
-    max_roles = int(menu["max_roles"])
-    held = _held_menu_roles(member, option_ids)
-    has_clicked = clicked_role_id in held
-
-    if has_clicked and mode != "verify":
-        return await _apply(
-            member,
-            to_add=(),
-            to_remove=(clicked_role_id,),
-            guild=guild,
-        )
-    if has_clicked and mode == "verify":
-        return RoleMenuOutcome(note="You already have that role (verify menu).")
-
-    # Adding a role the member doesn't hold yet.
-    if mode == "unique":
-        siblings = tuple(r for r in held if r != clicked_role_id)
-        return await _apply(
-            member,
-            to_add=(clicked_role_id,),
-            to_remove=siblings,
-            guild=guild,
-        )
-    if max_roles and len(held) >= max_roles:
-        return RoleMenuOutcome(
-            blocked=(clicked_role_id,),
-            note=f"You can pick at most {max_roles} role(s) here — remove one first.",
-        )
-    return await _apply(member, to_add=(clicked_role_id,), to_remove=(), guild=guild)
+    return await _select(guild.id, member.id, guild, menu_id, clicked_role_id, [])
 
 
 async def apply_selection(
@@ -709,27 +686,54 @@ async def apply_selection(
     remove the de-selected. Mode rules: ``unique`` keeps at most one; ``verify``
     only ever adds; ``max_roles`` caps the count.
     """
+    return await _select(guild.id, member.id, guild, menu_id, None, selected_ids)
+
+
+@one_at_a_time
+async def _select(
+    guild_id: int,
+    user_id: int,
+    guild: discord.Guild,
+    menu_id: int,
+    clicked: int | None,
+    selected: list[int],
+) -> RoleMenuOutcome:
+    """Read membership after waiting. Gateway events can lag the previous write."""
+    try:
+        member = await guild.fetch_member(user_id)
+    except discord.HTTPException:
+        return RoleMenuOutcome(note="I couldn't check your current roles. Try again.")
     menu = await menus_db.get_menu(menu_id)
-    if menu is None:
+    if menu is None or menu["guild_id"] != guild_id:
         return RoleMenuOutcome(note="This menu no longer exists.")
     option_ids = await _option_ids(menu_id)
     mode = menu["mode"]
-    max_roles = int(menu["max_roles"])
-
-    desired = [rid for rid in selected_ids if rid in option_ids]
-    if mode == "unique":
-        desired = desired[:1]
-    elif max_roles:
-        desired = desired[:max_roles]
-    desired_set = set(desired)
-
+    limit = 1 if mode == "unique" else int(menu["max_roles"])
     held = _held_menu_roles(member, option_ids)
-    to_add = tuple(rid for rid in desired_set if rid not in held)
-    # verify mode never removes a role the member already earned.
-    to_remove = (
-        () if mode == "verify" else tuple(rid for rid in held if rid not in desired_set)
+    if clicked is not None:
+        if clicked not in option_ids:
+            return RoleMenuOutcome(note="That role isn't part of this menu.")
+        if clicked in held and mode == "verify":
+            return RoleMenuOutcome(note="You already have that role (verify menu).")
+        desired = {clicked} if mode == "unique" and clicked not in held else held ^ {clicked}
+    else:
+        if not option_ids.issuperset(selected):
+            return RoleMenuOutcome(note="This menu changed. Check the choices and try again.")
+        desired = set(selected[:1] if mode == "unique" else selected)
+        if mode == "verify":
+            desired.update(held)
+
+    additions = tuple(sorted(desired - held))
+    if limit and len(desired) > limit and additions:
+        return RoleMenuOutcome(
+            blocked=additions,
+            note=f"You can pick at most {limit} role(s) here — remove one first."
+            if mode != "verify"
+            else f"You already reached the limit of {limit} here. Ask a moderator for help.",
+        )
+    return await _apply(
+        member, to_add=additions, to_remove=tuple(sorted(held - desired)), guild=guild
     )
-    return await _apply(member, to_add=to_add, to_remove=to_remove, guild=guild)
 
 
 # --- Internal helpers ------------------------------------------------------
@@ -772,23 +776,48 @@ async def _apply_in_turn(
     add_roles, add_blocked = _resolve_manageable(guild, to_add)
     remove_roles, remove_blocked = _resolve_manageable(guild, to_remove)
 
-    added: tuple[int, ...] = ()
-    removed: tuple[int, ...] = ()
     blocked = tuple(add_blocked) + tuple(remove_blocked)
 
-    if add_roles:
-        try:
-            await member.add_roles(*add_roles, reason="Role menu")
-            added = tuple(r.id for r in add_roles)
-        except discord.Forbidden:
-            blocked += tuple(r.id for r in add_roles)
-    if remove_roles:
-        try:
-            await member.remove_roles(*remove_roles, reason="Role menu")
-            removed = tuple(r.id for r in remove_roles)
-        except discord.Forbidden:
-            blocked += tuple(r.id for r in remove_roles)
+    if blocked:
+        return RoleMenuOutcome(
+            blocked=blocked,
+            note="I can't manage every role in that choice. Nothing changed. Ask a moderator.",
+        )
 
+    # Keep unrelated Discord roles intact. Only undo changes made in this turn.
+    held_before = {role.id for role in member.roles}
+    done_add: list[discord.Role] = []
+    done_remove: list[discord.Role] = []
+    try:
+        for role in add_roles:
+            await member.add_roles(role, reason="Role menu")
+            done_add.append(role)
+        for role in remove_roles:
+            await member.remove_roles(role, reason="Role menu")
+            done_remove.append(role)
+    except discord.HTTPException:
+        blocked = to_add + to_remove
+        for role in reversed(done_add.copy()):
+            if role.id in held_before:
+                done_add.remove(role)
+                continue
+            try:
+                await member.remove_roles(role, reason="Undo failed role menu change")
+                done_add.remove(role)
+            except discord.HTTPException:
+                logger.warning("Role menu could not undo addition in guild %s", guild_id)
+        for role in reversed(done_remove.copy()):
+            if role.id not in held_before:
+                done_remove.remove(role)
+                continue
+            try:
+                await member.add_roles(role, reason="Undo failed role menu change")
+                done_remove.remove(role)
+            except discord.HTTPException:
+                logger.warning("Role menu could not restore removal in guild %s", guild_id)
+
+    added = tuple(r.id for r in done_add)
+    removed = tuple(r.id for r in done_remove)
     if added or removed:
         from services import role_grants_service
 
@@ -796,11 +825,8 @@ async def _apply_in_turn(
         await _record_pickups(guild_id, added, removed)
 
     note = ""
-    if blocked and not (added or removed):
-        note = (
-            "I can't manage that role (it's above my highest role). "
-            "Ask a moderator to move SuperBot's role above it in Server Settings → Roles."
-        )
+    if blocked:
+        note = "I couldn't finish that change. Check your roles before retrying."
     return RoleMenuOutcome(added=added, removed=removed, blocked=blocked, note=note)
 
 
@@ -975,6 +1001,7 @@ __all__ = [
     "list_menus",
     "list_message_modes",
     "list_posted_menus",
+    "menu_posts_deleted",
     "prune_dead_bindings",
     "reaction_roles_enabled",
     "set_menu_location",

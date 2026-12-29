@@ -172,6 +172,8 @@ RUNS_ANYWAY: dict[str, str] = {
     "cogs/proof_channel_cog.py::ProofChannelCog.on_ready": (
         "after a restart: unlocks #proof and finishes giveaways already running"
     ),
+    "cogs/role_cog.py::RoleCog.on_raw_message_delete": "detach missing menu posts even while role assignment is off",
+    "cogs/role_cog.py::RoleCog.on_raw_bulk_message_delete": "detach missing menu posts even while role assignment is off",
     "cogs/role_cog.py::RoleCog.role_check": "time roles, not reaction roles",
     "cogs/role_cog.py::RoleCog.on_member_join": "time roles, not reaction roles",
     "cogs/uwulock_cog.py::UwulockCog.on_ready": (

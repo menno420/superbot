@@ -369,6 +369,24 @@ class RoleCog(commands.Cog):
     # ------------------------------------------------------------------ reaction role system
 
     @commands.Cog.listener()
+    async def on_raw_message_delete(
+        self, payload: discord.RawMessageDeleteEvent
+    ) -> None:
+        if payload.guild_id:
+            await reaction_role_service.menu_posts_deleted(
+                payload.guild_id, payload.channel_id, [payload.message_id]
+            )
+
+    @commands.Cog.listener()
+    async def on_raw_bulk_message_delete(
+        self, payload: discord.RawBulkMessageDeleteEvent
+    ) -> None:
+        if payload.guild_id:
+            await reaction_role_service.menu_posts_deleted(
+                payload.guild_id, payload.channel_id, list(payload.message_ids)
+            )
+
+    @commands.Cog.listener()
     async def on_raw_reaction_add(
         self,
         payload: discord.RawReactionActionEvent,

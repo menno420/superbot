@@ -53,6 +53,7 @@ _ALLOWED_FILES = {
 # ANY receiver, and as bare from-imported calls.
 _FORBIDDEN_ANY_RECEIVER = {
     # role_menu_options (PR 2 builder writes the whole list transactionally)
+    "clear_deleted_menu_posts",
     "replace_options",
     # role_menu_pickup_stats (PR 5 analytics counters + teardown)
     "record_pickup",

@@ -833,6 +833,7 @@ class _BindEmotesView(BaseView):
         self.message_id = message_id
         self.emotes = emotes
         self.index = 0
+        self._binding = False
         self.bound: list[tuple[str, str]] = []
         self._attach_picker()
 
@@ -847,11 +848,16 @@ class _BindEmotesView(BaseView):
         )
 
     def _attach_picker(self) -> None:
+        step = self.index
+
+        async def pick(interaction: discord.Interaction, role_id: int) -> None:
+            await self._on_pick(interaction, role_id, step=step)
+
         self.clear_items()
         attach_role_select(
             self,
             self.panel.ctx.guild.roles,
-            self._on_pick,
+            pick,
             role_filter=lambda role: can_bind(
                 self.panel.ctx.guild, self.panel.ctx.author, role
             ),
@@ -859,6 +865,32 @@ class _BindEmotesView(BaseView):
         )
 
     async def _on_pick(
+        self,
+        interaction: discord.Interaction,
+        role_id: int,
+        *,
+        step: int | None = None,
+    ) -> None:
+        # A dispatched callback can outlive its picker. Never queue that
+        # choice for the next emoji, even if the previous redraw has finished.
+        if (
+            self._binding
+            or (step is not None and step != self.index)
+            or self.index >= len(self.emotes)
+            or self.is_finished()
+        ):
+            await interaction.response.send_message(
+                "Use the latest picker once it has updated.",
+                ephemeral=True,
+            )
+            return
+        self._binding = True
+        try:
+            await self._bind_current(interaction, role_id)
+        finally:
+            self._binding = False
+
+    async def _bind_current(
         self,
         interaction: discord.Interaction,
         role_id: int,
