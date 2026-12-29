@@ -20,6 +20,8 @@ _LONGEST_CALM = 2  # rounds; then it winds up for sure: no fight without a choic
 _WIND_UP_CHANCE = 0.35
 _GUARD_CHANCE = 0.25
 _TRICK_CHANCE = 0.4
+# Attack, Defend and Trick of a very good duelist, by the weapon both hold.
+_MIXES = {"sword": (47, 28, 25), "staff": (46, 41, 13), "bow": (50, 28, 22)}
 
 
 class Mood(Protocol):
@@ -73,11 +75,12 @@ def duelist(
     other_rest: int,
     dice: random.Random,
     learned: tuple[str, ...] = (),
+    weapon: str = "sword",
 ) -> str:
     """The bot in a duel: about the mix of a very good player, never predictable."""
     if special and not rest and dice.random() < 0.4:
         return dice.choice([SPECIAL, *learned])
-    weights = [47, 28, 25]
+    weights = list(_MIXES[weapon])
     if other_special == FIREBALL and not other_rest:
         weights = [30, 48, 22]
     return dice.choices([ATTACK, DEFEND, TRICK], weights)[0]

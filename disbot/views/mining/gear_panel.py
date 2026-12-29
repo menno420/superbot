@@ -15,6 +15,7 @@ import discord
 
 from core.runtime.interaction_helpers import safe_defer, safe_edit
 from services import character_service, mining_workflow
+from services.fights.moves import BOW, ROBE_DESCRIPTION, STAFF
 from utils import db, equipment
 from utils.mining.loadout import best_loadout
 from utils.ui_constants import ERROR_COLOR, MINING_COLOR, SUCCESS_COLOR
@@ -33,6 +34,13 @@ _SLOT_EMOJI = {
     equipment.CHESTPLATE: "🦺",
     equipment.LEGGINGS: "👖",
     equipment.BOOTS: "🥾",
+}
+
+#: What wearing each fighting style means in a fight.
+_STYLE_TEXT = {
+    "staff": STAFF.description,
+    "bow": BOW.description,
+    "robe": ROBE_DESCRIPTION,
 }
 
 
@@ -94,6 +102,12 @@ async def build_gear_embed(
     set_line = _set_line(equipped)
     if set_line:
         lines.append(set_line)
+    for style in equipment.STYLE_STATS:
+        if getattr(stats, style):
+            lines.append(
+                f"{equipment.STYLE_EMOJI[style]} **{style.title()}**: "
+                f"{_STYLE_TEXT[style]}.",
+            )
     bonuses = equipment.describe_stats(stats)
     if bonuses:
         lines.append(
@@ -215,7 +229,8 @@ def _preview(item: str, slot: str, equipped: dict[str, str]) -> str:
         deltas = [
             f"{label} {value - getattr(current, name):+d}"
             for name, label in equipment.STAT_LABELS.items()
-            if (value := getattr(stats, name)) != getattr(current, name)
+            if name not in equipment.STYLE_STATS
+            and (value := getattr(stats, name)) != getattr(current, name)
         ]
         if deltas:
             text += "  →  " + ", ".join(deltas)
@@ -224,6 +239,9 @@ def _preview(item: str, slot: str, equipped: dict[str, str]) -> str:
         and equipment.active_set_tier({**equipped, slot: item}) is None
     ):
         text = "⚠ breaks set bonus · " + text
+    for style in equipment.STYLE_STATS:
+        if getattr(stats, style):
+            text = f"{equipment.STYLE_EMOJI[style]} fights differently · " + text
     return text[:100]
 
 
@@ -335,6 +353,7 @@ class MiningGearView(HubView):
                     sum(
                         getattr(equipment.item_stats(it), f)
                         for f in equipment.STAT_LABELS
+                        if f not in equipment.STYLE_STATS
                     ),
                     it,
                 ),
@@ -355,7 +374,8 @@ class MiningGearView(HubView):
         if not await safe_defer(interaction):
             return
         inventory = await db.get_mining_inventory(str(self._author.id), self.guild_id)
-        picks = best_loadout(inventory)
+        equipped = await db.get_equipment(str(self._author.id), self.guild_id)
+        picks = best_loadout(inventory, equipped)
         if not picks:
             from utils.mining.market import TradeResult
 

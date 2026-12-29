@@ -205,8 +205,8 @@ _CATALOG: dict[str, ItemDef] = {
     ),
 }
 
-# The combat-gear set families (V-16 phase 1, Q-0092): six families × five
-# tiers, one ``"{tier} {family}"`` row each (tier vocabulary =
+# The combat-gear set families (V-16 phase 1, Q-0092; staff, bow and robe
+# are the other fighting styles): nine families × five tiers, one ``"{tier} {family}"`` row each (tier vocabulary =
 # utils.equipment.TIER_ORDER — one source of truth).  Values are net-worth
 # display numbers (~2× the material sell value, monotonic per family); stats
 # and durability live in utils/equipment.py; the full numbers rationale is
@@ -219,6 +219,9 @@ _SET_FAMILY_VALUES: dict[str, tuple[int, ...]] = {
     "chestplate": (20, 30, 40, 60, 90),
     "leggings": (16, 24, 32, 48, 70),
     "boots": (8, 12, 16, 24, 36),
+    "staff": (10, 15, 20, 30, 40),
+    "bow": (10, 15, 20, 30, 40),
+    "robe": (20, 30, 40, 60, 90),
 }
 _SET_FAMILY_TAG: dict[str, str] = {
     "sword": "weapon",
@@ -227,6 +230,9 @@ _SET_FAMILY_TAG: dict[str, str] = {
     "chestplate": "armor",
     "leggings": "armor",
     "boots": "armor",
+    "staff": "weapon",
+    "bow": "weapon",
+    "robe": "armor",
 }
 _CATALOG.update(
     {
@@ -280,6 +286,9 @@ TOOL_LADDERS: dict[str, tuple[str, ...]] = {
     "chestplate": tuple(f"{t} chestplate" for t in TIER_ORDER),
     "leggings": tuple(f"{t} leggings" for t in TIER_ORDER),
     "boots": tuple(f"{t} boots" for t in TIER_ORDER),
+    "staff": tuple(f"{t} staff" for t in TIER_ORDER),
+    "bow": tuple(f"{t} bow" for t in TIER_ORDER),
+    "robe": tuple(f"{t} robe" for t in TIER_ORDER),
 }
 
 

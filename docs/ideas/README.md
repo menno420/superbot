@@ -108,6 +108,10 @@ Dated descriptions below retain their original scope. Read a **Review** line fir
   delegates dashboard.json to this reporter, so the blind spot propagates. Extend `--drift` to diff
   the content feeds too (warn-only, never blocks). Friction→guard; same class as Q-0120 false-green.
   Subsystem: none (dev tooling).
+- [`parity-harness-keeps-body-with-attachments-2026-12-29.md`](./parity-harness-keeps-body-with-attachments-2026-12-29.md) —
+  **session ender (2026-12-29, first-quest build, Q-0089):** the parity harness drops the message
+  body whenever a file is attached, so goldens for every menu with a picture record only the
+  filename and cannot see its text or buttons. Subsystem: none (dev tooling).
 - [`competitive-teardown-2026-06-10.md`](./competitive-teardown-2026-06-10.md) —
   **Reference.** Game and economy comparisons, ecosystem patterns and migration research.
   Verify any mechanic before reuse. Large-scale migration is parked.

@@ -1,1 +1,0 @@
-- `codex/rpg-integration-29` · **RPG integration** — coordinated #2820–22 and disposable checks · `disbot/utils/character_render.py` `tests/unit/services/test_first_quest_database.py` `.github/workflows/code-quality.yml` · 2026-12-29 · in progress

@@ -18,6 +18,25 @@ from utils.ui_constants import ERROR_COLOR, MINING_COLOR, SUCCESS_COLOR
 from views.base import HubView
 
 _NONE_VALUE = "__none__"
+_FIELD = 1024  # what one embed field holds
+
+
+def _add_list(embed: discord.Embed, name: str, lines: list[str]) -> None:
+    """*lines* under *name*, over as many fields as they need."""
+    part: list[str] = []
+    for line in lines:
+        if part and len("\n".join([*part, line])) > _FIELD:
+            embed.add_field(name=name, value="\n".join(part), inline=False)
+            part, name = [], "\u200b"  # a field must have a name
+        part.append(line)
+    if part:
+        embed.add_field(name=name, value="\n".join(part), inline=False)
+
+
+def _locked_line(progress: titles.Progress) -> str:
+    title = progress.title
+    count = f" ({progress.have}/{progress.need})" if progress.need > 1 else ""
+    return f"{title.emoji} {title.label} — {title.requirement}{count}"
 
 
 async def build_titles_embed(
@@ -29,7 +48,7 @@ async def build_titles_embed(
     """The titles embed: equipped title, earned list, and locked list."""
     ctx = await title_service.build_context(guild_id, user_id)
     earned = titles.earned_titles(ctx)
-    equipped = await title_service.equipped_title(guild_id, user_id)
+    equipped = await title_service.equipped_title(guild_id, user_id, context=ctx)
 
     embed = discord.Embed(title="🏆 Titles", color=MINING_COLOR)
     if note:
@@ -40,20 +59,22 @@ async def build_titles_embed(
         inline=False,
     )
     if earned:
-        embed.add_field(
-            name=f"Earned ({len(earned)})",
-            value="\n".join(titles.display(t) for t in earned),
-            inline=False,
+        _add_list(
+            embed,
+            f"Earned ({len(earned)})",
+            [titles.display(t) for t in earned],
         )
-    locked = tuple(t for t in titles.ALL_TITLES if not titles.is_earned(t.id, ctx))
+    every = [titles.progress(t, ctx) for t in titles.ALL_TITLES]
+    locked = [p for p in every if not p.is_earned]
     if locked:
-        embed.add_field(
-            name=f"🔒 Locked ({len(locked)})",
-            value="\n".join(f"{t.emoji} {t.label} — {t.requirement}" for t in locked),
-            inline=False,
+        _add_list(
+            embed,
+            f"🔒 Locked ({len(locked)})",
+            [_locked_line(p) for p in locked],
         )
     embed.set_footer(
-        text="Earn titles by learning whole skill trees, going deep, and levelling up.",
+        text="Titles come from what you did: adventures, duels, catches, quizzes, "
+        "skills, depth and levels.",
     )
     return embed
 
@@ -124,7 +145,7 @@ class MiningTitlesView(HubView):
         view = cls(author, guild_id)
         ctx = await title_service.build_context(guild_id, author.id)
         earned = titles.earned_titles(ctx)
-        equipped = await title_service.equipped_title(guild_id, author.id)
+        equipped = await title_service.equipped_title(guild_id, author.id, context=ctx)
         if earned:
             view.add_item(_TitleSelect(earned, equipped.id if equipped else None))
         return view
