@@ -1,1 +1,0 @@
-- `codex/qa29-coordinated` · **QA coordination** — Integrate #2867–69 and live evidence · `.sessions/2026-12-29-qa29-coordinated.md` `telemetry/model-usage.jsonl` · 2026-12-29 · active

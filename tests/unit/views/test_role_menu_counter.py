@@ -330,3 +330,59 @@ async def test_run_refresh_swallows_edit_failure():
         await counter._run_refresh(message, 7)  # must not raise
     message.edit.assert_awaited_once()
     assert 557 not in counter._pending
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("template", "had_card", "has_card", "reposted"),
+    [
+        ("banner", False, True, False),
+        (None, True, False, False),
+        ("banner", True, True, False),
+        ("banner", False, False, False),
+        ("banner", False, True, True),
+    ],
+)
+async def test_refresh_uses_current_banner(template, had_card, has_card, reposted):
+    """Adding a card during debounce must not turn it into a loose attachment."""
+    menu = {**_counted_menu(558), "card_template": template}
+    card = SimpleNamespace(filename="role_menu_card.png")
+
+    async def fetch(_message_id):
+        if reposted:
+            menu["message_id"] = 559
+        return SimpleNamespace(attachments=[card] if has_card else [])
+
+    channel = SimpleNamespace(id=2, fetch_message=AsyncMock(side_effect=fetch))
+    message = SimpleNamespace(
+        id=558,
+        guild=SimpleNamespace(id=1, members=[]),
+        channel=channel,
+        attachments=[card] if had_card else [],
+        edit=AsyncMock(),
+    )
+    with (
+        patch("asyncio.sleep", new=AsyncMock()),
+        patch(
+            "services.reaction_role_service.get_menu",
+            new=AsyncMock(side_effect=lambda _: menu.copy()),
+        ),
+        patch(
+            "services.reaction_role_service.get_menu_options",
+            new=AsyncMock(return_value=[]),
+        ),
+    ):
+        await counter._run_refresh(message, 7)
+
+    if template and not had_card:
+        channel.fetch_message.assert_awaited_once_with(558)
+    else:
+        channel.fetch_message.assert_not_awaited()
+    if reposted:
+        message.edit.assert_not_awaited()
+        return
+    message.edit.assert_awaited_once()
+    kwargs = message.edit.await_args.kwargs
+    assert "attachments" not in kwargs
+    expected = "attachment://role_menu_card.png" if has_card else None
+    assert kwargs["embed"].image.url == expected

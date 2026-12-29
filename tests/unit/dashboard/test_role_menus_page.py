@@ -292,3 +292,28 @@ def test_delegated_role_manager_gets_a_discord_route_only(client, bot):
     assert client.get("/admin/111/role-menus", follow_redirects=False).status_code == 302
     assert not any(path == "/control/role-menus" for path, _ in bot.asked)
     assert not bot.sent
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node")
+def test_pick_one_cannot_assume_existing_members_hold_only_one_role():
+    subprocess.run(  # noqa: S603 - our own script
+        [
+            shutil.which("node"),
+            "-e",
+            """
+            const assert = require('node:assert/strict');
+            const {preview} = require(process.argv[1]);
+            const roles = [{id:'1', members:1}, {id:'2', members:1}];
+            const data = {themes:[{key:'test'}], roles};
+            const draft = {roles, rule:'one', show_counts:true};
+            // Both roles could belong to the same person before the rule change.
+            assert.equal(preview(data, draft).total, null);
+            roles[1].members = 0;
+            assert.equal(preview(data, draft).total, 1);
+            roles[0].members = 0;
+            assert.equal(preview(data, draft).total, 0);
+            """,
+            str(SCRIPT),
+        ],
+        check=True,
+    )

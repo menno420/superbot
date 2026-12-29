@@ -768,3 +768,26 @@ async def test_start_from_scratch_goes_directly_to_role_picker(world):
     assert view.screen == "roles"
     assert not view.draft.roles
     assert _menu(view, "Tick").options
+
+
+@pytest.mark.asyncio
+async def test_clear_template_keeps_manual_additions_and_reselected_roles(world):
+    view = _builder(world)
+    await view._pick_recipe(_press(), ["colour_roles"])
+    original = list(view.draft.roles)
+    assert len(original) > 1
+    await view._open_roles(_press())
+    await view._set_ticks(_press(), original, set(range(1, len(original))))
+    await view._add(_press(), [original[0], DraftRole("Regular", 1), DraftRole("New")])
+    await view._show(_press(), "main")
+    assert "Remove suggested roles" in _labels(view)
+    await view._replace_suggestions(_press())
+    assert view.draft.roles == [original[0], DraftRole("Regular", 1), DraftRole("New")]
+    await view._show(_press(), "main")
+    assert "Remove suggested roles" not in _labels(view)
+    await view._commit(_press())
+    assert [opt.label for opt in world.saved[50]["options"]] == [
+        original[0].name,
+        "Regular",
+        "New",
+    ]

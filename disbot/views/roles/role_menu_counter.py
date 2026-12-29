@@ -211,14 +211,24 @@ async def _run_refresh(message: discord.Message, menu_id: int) -> None:
             or menu.get("message_id") != message.id
         ):
             return
+        # The click predates the debounce window. A saved edit can have
+        # added or removed the card on the same post. Replacements use the
+        # same filename, so only a newly added card needs a Discord read.
+        card = presentation.get_card_template(menu.get("card_template"))
+        attachments = message.attachments if card else []
+        if card and not attachments:
+            current = await message.channel.fetch_message(message.id)
+            if menu != await reaction_role_service.get_menu(menu_id):
+                return  # the post or its settings changed during the fetch
+            attachments = current.attachments
         options = [
             {"role_id": o.role_id, "emoji": o.emoji, "label": o.label} for o in opts
         ]
         embed = build_menu_embed(menu, options, guild)
         # Re-reference an existing banner-card attachment without re-uploading it
         # (editing the embed alone keeps the message's current attachments).
-        if message.attachments:
-            embed.set_image(url=f"attachment://{message.attachments[0].filename}")
+        if attachments:
+            embed.set_image(url=f"attachment://{attachments[0].filename}")
         await message.edit(embed=embed)
     except discord.HTTPException:
         pass  # message gone / not editable / rate-limited — counter is cosmetic
