@@ -317,3 +317,55 @@ def test_pick_one_cannot_assume_existing_members_hold_only_one_role():
         ],
         check=True,
     )
+
+
+@pytest.mark.asyncio
+async def test_role_destinations_keep_voice_chat_and_posting_checks(monkeypatch):
+    from unittest.mock import AsyncMock, MagicMock
+
+    import discord
+
+    import control_api
+    from services import reaction_role_service
+
+    text = MagicMock(spec=discord.TextChannel)
+    voice = MagicMock(spec=discord.VoiceChannel)
+    stage = MagicMock(spec=discord.StageChannel)
+    channels = [text, voice, stage]
+    for index, channel in enumerate(channels):
+        channel.id = 10 + index
+        channel.name = "General" if index else "general"
+        channel.type = ("text", "voice", "stage_voice")[index]
+        channel.permissions_for.return_value = SimpleNamespace(
+            view_channel=True, send_messages=channel is not stage, embed_links=True
+        )
+    guild = SimpleNamespace(
+        id=1, roles=[], me=object(), features=[], by_category=lambda: [(None, channels)]
+    )
+    monkeypatch.setattr(reaction_role_service, "list_menus", AsyncMock(return_value=[]))
+    state = await control_api._role_menus_state(guild, object())
+    places = state["channels"]
+    assert [p["id"] for p in places] == ["10", "11", "12"]
+    assert [p.get("chat_kind") for p in places] == [None, "voice", "stage"]
+    assert [p["posts"] for p in places] == [True, True, False]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node")
+def test_voice_chat_destination_labels_and_help():
+    subprocess.run(  # noqa: S603 - our own script
+        [
+            shutil.which("node"),
+            "-e",
+            """
+            const assert = require('node:assert/strict');
+            const {destination} = require(process.argv[1]);
+            assert.deepEqual(destination('general'), {label:'#general', hint:''});
+            const voice = destination('General', 'voice');
+            assert.equal(voice.label, 'Voice chat · General');
+            assert.match(voice.hint, /Show Chat.*without joining/);
+            assert.equal(destination('General', 'stage').label, 'Stage chat · General');
+            """,
+            str(SCRIPT),
+        ],
+        check=True,
+    )

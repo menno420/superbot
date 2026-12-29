@@ -44,7 +44,14 @@ const preview = (data, draft) => {
 const hasChanges = (draft, baseline, channel, pending) =>
   Boolean(channel || pending || JSON.stringify(draft) !== JSON.stringify(baseline));
 
-if (typeof module !== "undefined") module.exports = { preview, same, hasChanges };
+// Identify the text chat attached to a voice channel without implying a call.
+const destination = (name, kind) => {
+  if (kind === "voice") return { label: `Voice chat · ${name}`, hint: "In Discord, use Show Chat to open the messages without joining the call." };
+  if (kind === "stage") return { label: `Stage chat · ${name}`, hint: "" };
+  return { label: `#${name}`, hint: "" };
+};
+
+if (typeof module !== "undefined") module.exports = { preview, same, hasChanges, destination };
 
 if (typeof document !== "undefined") (() => {
   const root = document.getElementById("role-menus");
@@ -178,13 +185,15 @@ if (typeof document !== "undefined") (() => {
     const fresh = draft.roles.filter((r) => !r.id && !data.roles.some((x) => x.name === r.name)).length;
     const places = Map.groupBy ? [...Map.groupBy(data.channels, (c) => c.category)] : [["", data.channels]];
     const here = data.channels.find((c) => c.id === channel);
-    const missing = asking.length ? `Answer the question about ${asking[0].name} first.` : !draft.roles.length ? "Add at least one role first." : !menu && !here ? "Choose a channel first." : "";
-    const does = [fresh ? `makes ${many(fresh, "new role")}` : "", menu ? "changes the menu where it is" : here ? `posts this menu in #${here.name}` : ""].filter(Boolean);
+    const place = here && destination(here.name, here.chat_kind);
+    const missing = asking.length ? `Answer the question about ${asking[0].name} first.` : !draft.roles.length ? "Add at least one role first." : !menu && !here ? "Choose a channel first." : !menu && !here.posts ? "Choose a channel the bot can post in." : "";
+    const does = [fresh ? `makes ${many(fresh, "new role")}` : "", menu ? "changes the menu where it is" : place && here.posts ? `posts this menu in ${place.label}` : ""].filter(Boolean);
     $("finish").replaceChildren(...[
         !menu && h("label", { class: "mb-3 block text-sm" }, h("span", { class: "mb-1 block font-medium" }, "Post in"),
           h("select", { class: `${field} w-full py-2.5`, "data-key": "channel", onchange: (e) => { channel = e.target.value; said = null; draw(); } },
             h("option", { value: "" }, "Choose a channel…"),
-            places.map(([name, list]) => { const all = list.map((c) => h("option", { value: c.id, selected: c.id === channel, disabled: !c.posts }, c.posts ? `#${c.name}` : `#${c.name} (the bot can't post here)`)); return name ? h("optgroup", { label: name }, all) : all; }))),
+            places.map(([name, list]) => { const all = list.map((c) => h("option", { value: c.id, selected: c.id === channel, disabled: !c.posts }, destination(c.name, c.chat_kind).label + (c.posts ? "" : " (the bot can't post here)"))); return name ? h("optgroup", { label: name }, all) : all; }))),
+      !menu && place?.hint && note(place.hint),
       does.length ? h("div", { class: "mb-3 text-sm text-slate-300" }, menu ? "When you save, SuperBot:" : "When you post, SuperBot:", h("ul", { class: "list-disc pl-5" }, does.map((d) => h("li", {}, d)))) : null,
       row(button("post", busy ? "Working…" : menu ? "💾 Save changes" : "🚀 Post menu", post, { class: green, disabled: busy || !!missing }), menu || dirty() ? button("new", menu ? (dirty() ? "Cancel editing" : "Finish editing") : "Discard draft", () => start(empty(), null)) : null),
       missing ? note(missing) : null,
@@ -196,9 +205,10 @@ if (typeof document !== "undefined") (() => {
   const drawMine = () => {
     $("mine").hidden = !data.menus.length;
     $("mine").replaceChildren(row(h("h2", { class: "text-xl font-semibold" }, "Your menus"), button("jump-new", "＋ New menu", () => { if (menu) start(empty(), ""); else { $("doing").focus(); $("doing").scrollIntoView(); } }, { class: green })), h("ul", { class: "space-y-2" }, data.menus.map((m) => {
-      const where = m.url || demo ? `in #${m.channel}` : "not posted";
+      const place = destination(m.channel, m.chat_kind);
+      const where = m.url || demo ? `in ${place.label}` : "not posted";
       const rule = { one: "pick one", any: "pick any", keep: "keep for good" }[m.draft.rule] || `up to ${m.draft.rule}`;
-      const about = h("span", { class: "min-w-0 flex-1 basis-56" }, h("span", { class: "block font-semibold" }, m.draft.title), h("span", { class: "block text-sm text-slate-300" }, `${many(m.draft.roles.length, "role")} · ${rule} · ${where}`, m.url ? [" · ", h("a", { href: m.url, target: "_blank", rel: "noopener", class: "text-sky-300 underline" }, "Go to it")] : null));
+      const about = h("span", { class: "min-w-0 flex-1 basis-56" }, h("span", { class: "block font-semibold" }, m.draft.title), h("span", { class: "block text-sm text-slate-300" }, `${many(m.draft.roles.length, "role")} · ${rule} · ${where}`, m.url ? [" · ", h("a", { href: m.url, target: "_blank", rel: "noopener", class: "text-sky-300 underline" }, "Go to it")] : null), m.url && place.hint ? h("span", { class: "block text-sm text-slate-400" }, place.hint) : null);
       const box = `flex flex-wrap items-center gap-3 ${card} px-4 py-3`;
       if (removing === m.id) return h("li", { class: box },
         h("span", { class: "min-w-0 flex-1 basis-56 text-sm" }, h("strong", {}, `Delete “${m.draft.title}”?`), " Its message goes too, and this can't be undone. The roles stay, and members keep them."),

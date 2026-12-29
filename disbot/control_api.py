@@ -1652,6 +1652,14 @@ async def _routing_places_handler(request: web.Request) -> web.Response:
 # ---------------------------------------------------------------------------
 
 
+def _menu_chat_kind(channel: Any) -> dict[str, str]:
+    """Ordinary text channels retain the original dashboard payload."""
+    kind = {"voice": "voice", "stage_voice": "stage"}.get(
+        str(getattr(channel, "type", ""))
+    )
+    return {"chat_kind": kind} if kind else {}
+
+
 async def _role_menus_state(guild: Any, member: Any) -> dict[str, Any]:
     """What the page with role menus shows: the menus, and what one is made of."""
     from core.runtime.guild_resources import resolve_channel, resolve_role
@@ -1687,6 +1695,7 @@ async def _role_menus_state(guild: Any, member: Any) -> dict[str, Any]:
             {
                 "id": str(menu["menu_id"]),
                 "channel": channel.name if channel is not None else "",
+                **_menu_chat_kind(channel),
                 "url": (
                     publishing.message_url(
                         guild.id, int(menu["channel_id"]), int(menu["message_id"])
@@ -1722,6 +1731,7 @@ async def _role_menus_state(guild: Any, member: Any) -> dict[str, Any]:
                 {
                     "id": str(channel.id),
                     "name": channel.name,
+                    **_menu_chat_kind(channel),
                     "category": category.name if category else "",
                     "posts": not publishing.cannot_post(
                         channel, guild.me, picture=False
