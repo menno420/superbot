@@ -1,0 +1,1 @@
+- `codex/role-threshold-retry-29` · **Retry rejected XP/time forms** — shared helpers, threshold views and tests · 2026-12-29 · Codex coordinator
