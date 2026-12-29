@@ -1,13 +1,13 @@
 # 29 December — Confirm the same role menu
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **📊 Model:** gpt-6
 
 ## 📤 Run report
 
 - **Did:** Check Discord and dashboard deletion and repost against the actual preview. Previously both actions could replace or delete a newer menu by ID. Share the existing worker reservation with saves.
-- **Outcome:** Regression cases cover changed choices, title, post, overlap, cancellation and old dashboard clients. No migration. No live test in this round.
-- **Shipped:** Codex review on 70ae6ef5 found no major issues. Release subject to integration checks.
+- **Outcome:** Regression cases cover changed choices, title, post, overlap, cancellation and old dashboard clients. No migration. No live test in this round. Local combined run with #2861–#2863 on an isolated source overlay passed 326 tests with 12 skips. The first run exposed an incomplete fake guild in the cancellation test.
+- **Shipped:** Codex review on 70ae6ef5 and 77288b2b found no major issues. Release subject to integration checks.
 - **Run type:** manual
 - **⚑ Owner decisions needed:** none
 - **⚑ Owner manual steps:** none
@@ -28,7 +28,7 @@
 | Metric | Value |
 |---|---|
 | PRs merged this session | 0 at submission |
-| CI-red rounds | 0 at submission |
+| CI-red rounds | initial session gate pending review |
 | Repo-rule trips | 0 |
 | New ideas contributed | 0 |
 | Ideas groomed | 0 |

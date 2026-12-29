@@ -142,6 +142,25 @@ def test_roster_lists_each_option_with_its_holders():
     assert maybe_field.value == "—"
 
 
+def test_busy_roster_keeps_all_roles_and_fits_one_embed():
+    members = [_RosterMember(10**18 + i, f"U{i}") for i in range(90)]
+    roles = [FakeRole(i, f"Role {i}" + "🎮" * 75, members) for i in range(1, 26)]
+    menu = {**_roster_menu(), "title": "🎮" * 100}
+    embed = counter.build_roster_embed(
+        menu, [{"role_id": role.id} for role in roles], _RosterGuild(roles)
+    )
+    assert len(embed.fields) == 25
+    content = embed.title
+    for role, field in zip(roles, embed.fields, strict=True):
+        assert field.name == f"{role.name} · 90"
+        assert len(field.value) <= 1024
+        shown = field.value.count("<@")
+        assert shown > 0
+        assert field.value.endswith(f"…and {90 - shown} more")
+        content += field.name + field.value
+    assert len(content.encode("utf-16-le")) // 2 <= 6000
+
+
 def test_roster_skips_deleted_roles():
     going = FakeRole(10, "Going", [_RosterMember(1, "Alice")])
     guild = _RosterGuild([going])  # role 20 was deleted (not resolvable)
@@ -200,6 +219,16 @@ async def test_schedule_refresh_coalesces_a_burst():
     counter._pending.clear()
 
 
+def _counted_menu(message_id):
+    return {
+        "menu_id": 7,
+        "show_counts": True,
+        "guild_id": 1,
+        "channel_id": 2,
+        "message_id": message_id,
+    }
+
+
 @pytest.mark.asyncio
 async def test_run_refresh_edits_message_with_live_counts():
     """The trailing edit re-reads the menu + options and re-renders the embed."""
@@ -207,7 +236,8 @@ async def test_run_refresh_edits_message_with_live_counts():
     rendered = discord.Embed(title="rerendered")
     message = MagicMock()
     message.id = 555
-    message.guild = SimpleNamespace(members=[])
+    message.guild = SimpleNamespace(id=1, members=[])
+    message.channel = SimpleNamespace(id=2)
     message.attachments = []
     message.edit = AsyncMock()
 
@@ -216,7 +246,7 @@ async def test_run_refresh_edits_message_with_live_counts():
         patch("asyncio.sleep", new=AsyncMock()),
         patch(
             "services.reaction_role_service.get_menu",
-            new=AsyncMock(return_value={"menu_id": 7, "show_counts": True}),
+            new=AsyncMock(return_value=_counted_menu(message.id)),
         ),
         patch(
             "services.reaction_role_service.get_menu_options",
@@ -236,21 +266,42 @@ async def test_run_refresh_edits_message_with_live_counts():
 
 
 @pytest.mark.asyncio
-async def test_run_refresh_bails_when_counts_turned_off_midwindow():
-    """If show_counts was cleared during the debounce window, don't edit."""
-    counter._pending.clear()
-    message = MagicMock()
-    message.id = 556
-    message.guild = SimpleNamespace(members=[])
-    message.edit = AsyncMock()
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"show_counts": False},
+        {"guild_id": 3},
+        {"channel_id": 4},
+        {"message_id": 999},
+        {"message_id": None},
+    ],
+)
+async def test_refresh_skips_disabled_or_replaced_post(change):
+    menu = _counted_menu(556)
+    message = SimpleNamespace(
+        id=556,
+        guild=SimpleNamespace(id=1),
+        channel=SimpleNamespace(id=2),
+        attachments=[],
+        edit=AsyncMock(),
+    )
+
+    async def read_options(menu_id):
+        menu.update(change)
+        return []
+
     with (
         patch("asyncio.sleep", new=AsyncMock()),
         patch(
             "services.reaction_role_service.get_menu",
-            new=AsyncMock(return_value={"menu_id": 7, "show_counts": False}),
+            new=AsyncMock(side_effect=lambda _: menu.copy()),
         ),
+        patch("services.reaction_role_service.get_menu_options", new=read_options),
+        patch("views.roles.role_menu_view.build_menu_embed") as build,
     ):
         await counter._run_refresh(message, 7)
+    assert menu == {**_counted_menu(556), **change}
+    build.assert_not_called()
     message.edit.assert_not_awaited()
 
 
@@ -260,14 +311,15 @@ async def test_run_refresh_swallows_edit_failure():
     counter._pending.clear()
     message = MagicMock()
     message.id = 557
-    message.guild = SimpleNamespace(members=[])
+    message.guild = SimpleNamespace(id=1, members=[])
+    message.channel = SimpleNamespace(id=2)
     message.attachments = []
     message.edit = AsyncMock(side_effect=RuntimeError("boom"))
     with (
         patch("asyncio.sleep", new=AsyncMock()),
         patch(
             "services.reaction_role_service.get_menu",
-            new=AsyncMock(return_value={"menu_id": 7, "show_counts": True}),
+            new=AsyncMock(return_value=_counted_menu(message.id)),
         ),
         patch(
             "services.reaction_role_service.get_menu_options",
@@ -276,4 +328,5 @@ async def test_run_refresh_swallows_edit_failure():
         patch("views.roles.role_menu_view.build_menu_embed", return_value=discord.Embed()),
     ):
         await counter._run_refresh(message, 7)  # must not raise
+    message.edit.assert_awaited_once()
     assert 557 not in counter._pending

@@ -44,11 +44,17 @@ def total_xp_for_level(level: int) -> int:
     return sum(xp_for_level(k) for k in range(level))
 
 
-async def get_xp(user_id: int, guild_id: int) -> dict:
-    row = await pool.fetchone(
-        "SELECT * FROM xp WHERE user_id=$1 AND guild_id=$2",
-        (user_id, guild_id),
-    )
+async def get_xp(
+    user_id: int,
+    guild_id: int,
+    *,
+    conn: asyncpg.Connection | None = None,
+) -> dict:
+    """Lock existing rows when checking eligibility inside a transaction."""
+    query = "SELECT * FROM xp WHERE user_id=$1 AND guild_id=$2"
+    if conn is not None:
+        query += " FOR UPDATE"
+    row = await pool.fetchone(query, (user_id, guild_id), conn=conn)
     return row or {
         "user_id": user_id,
         "guild_id": guild_id,

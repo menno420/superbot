@@ -20,6 +20,7 @@ USER, GUILD = 990_629, 990_630
 async def clear():
     for table in (
         "economy",
+        "inventory",
         "xp",
         "score_days",
         "score_totals",
@@ -188,3 +189,60 @@ async def test_commit_failure_never_announces_a_reward(kind, monkeypatch):
         assert db.add_xp.await_args.kwargs["conn"] is conn
         assert db.increment_job.await_args.kwargs["conn"] is conn
     emit.assert_not_awaited()
+
+
+def test_mastery_does_not_round_a_whole_coin_down():
+    assert earn._job_pay("janitor", 16) == 58
+    assert earn._job_pay("janitor", 17) == 58
+    assert earn._job_pay("janitor", 101) == 100
+
+
+@pytest.mark.parametrize("kind", ["daily", "work"])
+async def test_lock_wait_cannot_backdate_the_next_claim(wallet, kind, monkeypatch):
+    from types import SimpleNamespace
+
+    clock = SimpleNamespace(now=900_000)
+    monkeypatch.setattr(earn, "time", SimpleNamespace(time=lambda: clock.now))
+    read = db.ensure_and_get_economy
+
+    async def stalled(*args, **kwargs):
+        row = await read(*args, **kwargs)
+        clock.now += 3
+        return row
+
+    monkeypatch.setattr(db, "ensure_and_get_economy", stalled)
+    result = await collect(kind)
+    assert not result.wait
+    key = "last_daily" if kind == "daily" else "last_worked"
+    assert (await read(USER, GUILD))[key] == clock.now
+    cooldown = earn._DAILY_COOLDOWN if kind == "daily" else earn._WORK_COOLDOWN
+    clock.now += cooldown - 4
+    assert (await collect(kind)).wait == 1
+
+
+async def test_job_requirements_checked_again_without_consuming_the_turn(wallet):
+    from services.economy_helpers import _available_jobs
+
+    job = "delivery_driver"
+    await db.add_xp(USER, GUILD, 2500, 1)
+    await db.add_item(USER, GUILD, "car", 0)
+    assert job not in await _available_jobs(USER, GUILD)
+    before = await snapshot()
+    assert (await earn.work(USER, GUILD, job)).unavailable
+    assert await snapshot() == before
+
+    await db.add_item(USER, GUILD, "car")
+    assert job in await _available_jobs(USER, GUILD)
+    await db.clear_xp(USER, GUILD)
+    before = await snapshot()
+    assert (await earn.work(USER, GUILD, job)).unavailable
+    assert (await earn.work(USER, GUILD, "retired_job")).unavailable
+    assert await db.get_job_times(USER, GUILD, job) == 0
+    assert await snapshot() == before
+    assert (await db.ensure_and_get_economy(USER, GUILD))["last_worked"] == 0
+
+    await db.add_xp(USER, GUILD, 2500, 2)
+    result = await earn.work(USER, GUILD, job)
+    assert result.pay == result.balance == earn.JOBS[job]["pay"]
+    assert result.times == 1
+    assert (await collect("work")).wait > 0
