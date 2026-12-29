@@ -15,6 +15,7 @@ Authority (Manage Roles) is checked on every press and every submitted form.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
 from collections.abc import Awaitable, Callable
@@ -23,7 +24,7 @@ from typing import Any
 import discord
 
 from core.runtime import resources
-from core.runtime.interaction_helpers import safe_defer, safe_edit
+from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
 from core.runtime.permission_checks import member_has_perms_or_owner
 from utils import role_feasibility, role_packs
 from utils import role_menu_presentation as presentation
@@ -96,18 +97,50 @@ class _OneMessageView(BaseView):
         super().__init__(author, timeout=600)
         self.guild = guild
         self.parent = parent
+        self._active: asyncio.Task[Any] | None = None
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if not await super().interaction_check(interaction):
             return False
         # Owner OR manage_roles (admins implicitly hold manage_roles). Q-0212.
-        if member_has_perms_or_owner(interaction.user, manage_roles=True):
-            return True
-        await interaction.response.send_message(
-            "You need the **Manage Roles** permission to do that.",
-            ephemeral=True,
+        if not member_has_perms_or_owner(interaction.user, manage_roles=True):
+            await interaction.response.send_message(
+                "You need the **Manage Roles** permission to do that.",
+                ephemeral=True,
+            )
+            return False
+
+        # discord.py runs the check and callback in one task. Cover the whole
+        # turn, including work before redraw, shared pickers and modal submits.
+        task = asyncio.current_task()
+        active = self._active
+        if (
+            (active is not None and not active.done() and active is not task)
+            or self.is_finished()
+            or self.lost_message(self.message)
+            or self._old_control(interaction)
+        ):
+            await interaction.response.send_message(
+                "Use the latest controls once the menu has updated.",
+                ephemeral=True,
+            )
+            return False
+        if task is not None and task is not active:
+            self._active = task
+            task.add_done_callback(self._release)
+        return True
+
+    def _release(self, task: asyncio.Task[Any]) -> None:
+        if self._active is task:
+            self._active = None
+
+    def _old_control(self, interaction: discord.Interaction) -> bool:
+        if getattr(interaction, "type", None) is not discord.InteractionType.component:
+            return False
+        control = (interaction.data or {}).get("custom_id")
+        return not any(
+            getattr(item, "custom_id", None) == control for item in self.children
         )
-        return False
 
     def _button(
         self,
@@ -213,7 +246,7 @@ class _OneMessageView(BaseView):
         files: list[discord.File] | None = None,
     ) -> None:
         """Put another step in this message."""
-        await safe_edit(
+        edited = await safe_edit(
             interaction,
             content=content,
             embed=embed,
@@ -221,6 +254,13 @@ class _OneMessageView(BaseView):
             attachments=files or [],
             replace_panel=True,
         )
+        if not edited:
+            await safe_followup(
+                interaction,
+                "I couldn't confirm the update. Check `!rolemenu` before retrying. "
+                "Unsaved edits may be lost.",
+                ephemeral=True,
+            )
 
 
 # ---------------------------------------------------------------------------

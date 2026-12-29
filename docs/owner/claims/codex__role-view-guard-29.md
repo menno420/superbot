@@ -1,1 +1,0 @@
-- `codex/role-view-guard-29` · **Role UI callbacks** — reject duplicate emoji steps and overlapping builder redraws · `disbot/views/roles/reaction_panel.py` `disbot/views/roles/role_menu_builder.py` `tests/unit/views/test_role_view_turns.py` · 2026-12-29 · in progress
