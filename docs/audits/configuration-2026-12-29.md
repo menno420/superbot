@@ -135,4 +135,3 @@ Use the [existing reservation and recording process](../planning/feature-complet
 5. **Recovery.** Cancel first. Make one eligible edit in Discord, check dashboard History, interrupt Undo with a second edit and require fresh review. Exercise absent versus explicitly disabled and missing resource. Reopen both surfaces, restore fixtures and release reservations. No live paid calls, role writes or scheduled sends without their own scope.
 
 **Handoffs.** Session 01 should route ordinary phrases to the existing permission-aware task and explain what remains active. Session 02 should re-read state when “undo that” could refer to another speaker or server. Session 03 should compare schema, SQL, projection, stored cooldown and fallback after unrelated edits, including explicitly disabled AI. Leave role and menu acceptance with the supervised session.
-
