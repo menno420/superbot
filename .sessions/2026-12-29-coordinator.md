@@ -37,6 +37,64 @@ reaction New message form open caused private refusal on submit and no public
 post. The temporary delegate role was removed and dashboard absence confirmed.
 Recheck the games post across deployment, then remove the QA menu and roles.
 
+## Supervised acceptance on 29 December
+
+The integration shipped in #2830 at 32328d49. GitHub tested b2ac487c
+(19,765 passed, 311 skipped, two expected failures). The separate
+PostgreSQL-enabled groups passed 242 cases. Worker, panel and site started.
+The monitor showed healthy at startup and on its next refresh.
+
+- One reminder scheduled before restart arrived once in its channel at the expected minute.
+- Two players finished The Night Express. Only the host could begin. A split vote,
+  two battles, a cooldown refusal and a retry all worked. Both accounts saw His stop.
+  My adventures privately showed one of four endings and no active game.
+- A member asking for another wallet received a private refusal. Setup offered
+  a private permission explanation, Back and Cancel. No setup step was saved.
+- Two direct mentions used Haiku 5.5. The Dutch introduction gave useful commands.
+  English requested one game and got two. Retest exact counts and multi-speaker
+  follow-ups. Restored replies to Off. No image, funding or provider change.
+- #2836 is a held integration of #2812 and #2834. OpenAI recommends gpt-6-luna
+  for gpt-4o-mini. No activation or assumption of free usage. Check active pins,
+  cost eligibility and image classifier parity separately before any rollout.
+
+- A second reminder explained the channel and DM fallback, then arrived once.
+  The XP destination editor explained fallback order. Cancelled without saving.
+  The XP leaderboard kept Hide me private. Usage showed partial seven-day
+  coverage and distinguished an incomplete provider record. The monitor
+  refreshed twice with healthy service checks.
+- Help → Choose my roles opened the correct post link privately. Back restored
+  the search. See the [role evidence](../docs/planning/feature-completion/units/role.md)
+  for live permission-loss checks and the remaining untested cases.
+- Games → Explore credited the finished adventure. My character correctly
+  reported one shared ending but also exposed wallet and inventory totals.
+  #2840 addresses this, member role discovery, configuration diagnostics and
+  the dashboard showing 15 instead of the preserved 30 seconds.
+
+### Remaining supervised tests
+
+- [x] #2840 at ba7ad1b2 reached all three services. 19,786 passed, 311 skipped
+      and two expected failures in worker CI. Both clients saw the same new Hero
+      card with the ending intact and no financial totals. The member followed
+      the private role link, then verified empty guidance after owner deletion.
+      No QA menu, binding or role remains. The fresh Discord AI home and the
+      website both showed 30 seconds. The website explained the default of 15.
+      No setting was overwritten. Previously posted cards are unchanged.
+- [x] #2842 at 6baa40f4 reached all three services after 19,787 worker passes,
+      311 skips and two expected failures. Discord Help, command search and the
+      public detail page agree on deeds instead of coins. The panel explained
+      the restart and recovered on refresh. Wait still 30 and replies still off.
+- [ ] Exercise genuine fallback attribution on the next naturally occurring
+      warning. The fresh private diagnostic had zero broken or fallback reads.
+- [ ] Test an actual first join, Welcome replay and returning-owner partial save.
+- [ ] Compare edited and deleted image history, style overrides and speaker identity.
+- [ ] Verify delegated by-ID and recent-message expiry with another account.
+- [ ] Cover three-player elimination, interrupted games, concurrent earnings,
+      and one-time rewards with isolated balances. Keep failure injection offline.
+- [ ] Check the director separately. Completing a normal adventure does not
+      establish that a provider directed it.
+- [ ] Compare seven complete UTC days after archive catch-up on 1 January.
+      Owner certification remains open.
+
 ## Context delta
 
 - **Needed but missing:** Independent client identity until verified in Discord.
