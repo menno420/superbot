@@ -23,6 +23,20 @@ if TYPE_CHECKING:
     import asyncpg
 
 
+async def lock_game_xp(
+    user_id: int,
+    guild_id: int,
+    *,
+    conn: asyncpg.Connection,
+) -> None:
+    """Serialize shared level decisions even for different or absent game rows."""
+    await pool.execute(
+        "SELECT pg_advisory_xact_lock(hashtextextended($1, 65))",
+        (f"game_xp:{guild_id}:{user_id}",),
+        conn=conn,
+    )
+
+
 async def get_game_xp_row(
     user_id: int,
     guild_id: int,

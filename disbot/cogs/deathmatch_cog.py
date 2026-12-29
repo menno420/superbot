@@ -40,9 +40,10 @@ async def _award_duel_xp(
     winner: discord.Member | None,
 ) -> list[str]:
     """Both members of a duel that was played to the end learn from it."""
-    awards = []
+    awards = {}
     async with db.transaction() as conn:
-        for member in fighters:
+        # Match quiz and adventure lock order, regardless of who challenged.
+        for member in sorted(fighters, key=lambda fighter: fighter.id):
             if getattr(member, "bot", False):
                 continue
             action = "duel_win" if member == winner else "duel"
@@ -54,9 +55,12 @@ async def _award_duel_xp(
                 conn=conn,
             )
             if award is not None:
-                awards.append((member, award))
+                awards[member.id] = award
     notes = []
-    for member, award_result in awards:
+    for member in fighters:
+        award_result = awards.get(member.id)
+        if award_result is None:
+            continue
         await game_xp_service.emit_award_events(award_result)
         if award_result.leveled_up:
             notes.append(f"{member.display_name}: {award_result.note}")

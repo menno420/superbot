@@ -323,3 +323,24 @@ async def test_concurrent_invitations_and_failed_open(world, monkeypatch, shown)
     assert len(world.cog.active_duels) == int(shown)
     if shown:
         assert sum(isinstance(c.kwargs["view"], dm._DuelView) for c in dm.safe_edit.await_args_list) == 1
+
+
+@pytest.mark.asyncio
+async def test_award_order_avoids_deadlocks_but_notes_keep_challenge_order(monkeypatch):
+    from contextlib import nullcontext
+
+    monkeypatch.setattr(dm.db, "transaction", lambda: nullcontext(object()))
+    awards = [
+        SimpleNamespace(leveled_up=True, note="first"),
+        SimpleNamespace(leveled_up=True, note="second"),
+    ]
+    grant = AsyncMock(side_effect=awards)
+    emit = AsyncMock()
+    monkeypatch.setattr(dm.game_xp_service, "award", grant)
+    monkeypatch.setattr(dm.game_xp_service, "emit_award_events", emit)
+    notes = await dm._award_duel_xp(42, BO, ANN, winner=BO)
+    assert [(c.args[1], c.kwargs["action"]) for c in grant.await_args_list] == [
+        (ANN.id, "duel"), (BO.id, "duel_win")
+    ]
+    assert [c.args[0] for c in emit.await_args_list] == awards[::-1]
+    assert notes == ["Bo: second", "Ann: first"]

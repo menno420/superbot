@@ -38,8 +38,8 @@ sell / buy      0                       (money moves never award XP)
 :data:`DAILY_SOFT_CAP` XP award at full rate; beyond it awards are scaled
 by :data:`CAPPED_RATE` (floor 1 — soft, never zero), so no single game is
 the optimal infinite farm.  The day counter is read-compute-write inside
-the caller's transaction; the rare concurrent overshoot is acceptable
-game-state slack (ADR-002 spirit).
+the caller's transaction under the same member lock as the shared level.
+Multi-player transactions must award in ascending user ID order.
 
 **Levels are shared and derived**: ``level = level_progress(SUM(xp))``
 using the existing chat-XP curve (``5·lvl² + 50·lvl + 100``) — one curve
@@ -53,7 +53,6 @@ it; the **caller emits the events after commit** via
 
 from __future__ import annotations
 
-import datetime
 import logging
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -185,7 +184,9 @@ async def award(
     amount = xp_for_action(action, depth=depth)
     if amount <= 0:
         return None
-    today = datetime.datetime.now(datetime.timezone.utc).date()
+    if conn is not None:
+        await db.lock_game_xp(user_id, guild_id, conn=conn)
+    today = score_service.score_day()
     row = await db.get_game_xp_row(user_id, guild_id, game, conn=conn)
     day_xp_today = row["day_xp"] if row["day"] == today else 0
     if day_xp_today >= DAILY_SOFT_CAP:
@@ -205,6 +206,7 @@ async def award(
         score_service.GAME_XP,
         amount,
         detail=game,
+        day=today,
         conn=conn,
     )
     await character_service.train(
