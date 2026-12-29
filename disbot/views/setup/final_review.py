@@ -217,13 +217,13 @@ class _DraftView(BaseView):
         elif summary.failed:
             # Apply order can differ from draft order. Keep each comparison
             # paired with its own failed row on the retry screen.
-            shown = {
+            by_id = {
                 row.id: text for row, text in zip(self.rows, self.texts, strict=False)
             }
             view = PartialApplyRecoveryView(
                 self._author,
                 rows=summary.unfinished,
-                texts=[shown[row.id] for row in summary.unfinished if row.id in shown],
+                texts=[by_id[row.id] for row in summary.unfinished if row.id in by_id],
                 on_back=self.on_back,
             )
         elif summary.waiting or summary.warnings:
