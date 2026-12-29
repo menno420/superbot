@@ -1,0 +1,1 @@
+- `codex/pack-review-29` · **roles** — custom role pack confirmation and revocation tests · `disbot/views/roles/_role_pack_flow.py` `tests/unit/views/test_role_pack_flow.py` · 2026-12-29 · implementation
