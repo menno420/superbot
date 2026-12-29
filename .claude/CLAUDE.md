@@ -269,8 +269,9 @@ is **per-file**. Full convention: `docs/owner/ai-project-workflow.md` §9.
     `<!-- codex-final-review -->` (that marker stops the workflow asking again, so later
     rounds are yours to request). Wait for the answer in both the PR comments and the
     review comments and fix what is real. If you then change behaviour or rules, or resolve
-    a conflict, request another review of the new head. Three rounds at most; after the
-    third, verify the fixes yourself and say in the PR what no review saw.
+    a conflict in code or rules (not appended telemetry lines), request another review of
+    the new head. Three rounds at most; after the third, verify the fixes yourself and say
+    in the PR what no review saw.
   - Merge on a green final head. Auto-merge covers `claude/*`; merge other branches yourself.
   - Leave a PR open only when the owner asked for that, the review has not answered, a known
     defect remains, or it needs the owner's decision (money, a data migration). Say which in
