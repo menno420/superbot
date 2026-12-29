@@ -1,0 +1,1 @@
+- `codex/role-count-29` · **role** — counted menus and roster size · `disbot/views/roles/role_menu_counter.py` `tests/unit/views/test_role_menu_counter.py` · 2026-12-29 · implementation
