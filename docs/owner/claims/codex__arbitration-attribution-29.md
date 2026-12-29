@@ -1,0 +1,1 @@
+- `codex/arbitration-attribution-29` · **Consistency report** — report only sampled warnings · `disbot/services/platform_consistency.py` `tests/unit/services/test_platform_consistency.py` · 2026-12-29 · supervised coordinator owns release
