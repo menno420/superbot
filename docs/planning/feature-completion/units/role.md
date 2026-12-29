@@ -5,7 +5,7 @@
 
 ## 29 December follow-up — automated evidence only
 
-The [coordinated release](../../../.sessions/2026-12-29-role-restore.md)
+The [coordinated release](../../../../.sessions/2026-12-29-role-restore.md)
 adds these checks. Keep the verdict **assessed**. Retest on the running
 worker and signed-in dashboard with disposable roles.
 
