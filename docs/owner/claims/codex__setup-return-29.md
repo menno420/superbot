@@ -1,0 +1,1 @@
+- `codex/setup-return-29` · **Session 07 setup** — stale review, retry, returning owners and synthetic onboarding evidence · `disbot/views/setup/final_review.py` `disbot/services/setup_change_text.py` `tests/unit/views/setup/test_apply_exact_rows.py` `docs/audits/setup-return-29.md` · 2026-12-29 · held, excludes #2729
