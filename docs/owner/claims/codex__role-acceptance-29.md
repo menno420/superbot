@@ -1,0 +1,1 @@
+- `codex/role-acceptance-29` · **Live role evidence for #2854** — role.md, coordinator session, NEXT-TASKS · 2026-12-29 · Codex coordinator
