@@ -28,7 +28,7 @@ checks still own the result. A private menu cannot promise a public game.
 
 Compared base and branch with a synthetic regular member, pictures enabled, no
 catalogue, history or profiles. System plus text payload for “hoi” fell from 25,574
-to 22,295 characters, and “stel je ff voor” from 25,586 to 23,858. At four characters
+to 22,295 characters, and “stel je ff voor” from 25,586 to 23,859. At four characters
 per token that saves roughly 820 and 430 tokens, excluding tool schemas. No provider
 token metering. The guide still costs cached permission reads on substantive turns.
 
@@ -77,7 +77,7 @@ the command projection. Count cache misses separately from provider tokens.
 ## 📤 Run report
 
 - **Did:** identity, access-aware feature guidance and bilingual evaluations.
-- **Outcome:** offline smoke 16/16 and focused regressions. See PR for final checks.
+- **Outcome:** offline smoke 16/16 and 1,037 focused regressions. The full suite caught ambiguous BTD6 punctuation. Fixed and reran all seven command checks. See PR for final checks.
 - **Shipped:** held draft only. No deployment, migration, paid run or live verdict.
 - **Run type:** manual
 - **⚑ Owner decisions needed:** none for this implementation.

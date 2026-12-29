@@ -141,7 +141,7 @@ _EVERYBODY = """\
 - Random choice: !pick
 - Dice: !roll
 - Coin flip: !flip
-- Bloons TD 6 strategy and game data: !btd6 or ask directly
+- Bloons TD 6 strategy and game data: !btd6, or ask directly
 - Giveaways and event sign-ups need staff where enabled
 - Search: !help <topic>
 - Walkthrough: !guide"""
