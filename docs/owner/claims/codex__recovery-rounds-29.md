@@ -1,0 +1,1 @@
+- `codex/recovery-rounds-29` · **Blackjack rounds** — coordinated follow-up to #2825 · `disbot/cogs/blackjack_cog.py` `disbot/services/blackjack_state.py` `disbot/views/blackjack/tournament_views.py` `tests/unit/cogs/test_blackjack_tournament_persistence.py` · 2026-12-29 · draft
