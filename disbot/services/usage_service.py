@@ -16,7 +16,7 @@ from utils.db import usage as db
 
 # Standard text rates in nano-USD per token, 2026-12-28. See
 # docs/operations/usage-meter.md for source links and exclusions.
-# Order: fresh input, cache read, five-minute cache write, output.
+# Order: fresh input, cache read, default cache write, output.
 _RATES = {
     ("openai", "gpt-4o-mini"): (150, 75, 0, 600),
     ("openai", "gpt-5.4-mini"): (750, 75, 0, 4500),
@@ -27,6 +27,10 @@ _RATES = {
 
 
 def _rates_for(key: tuple[str, str], inputs: int) -> tuple[int, int, int, int] | None:
+    if key == ("openai", "gpt-6-luna"):
+        if inputs > 1_050_000:
+            return None
+        return (200, 20, 250, 750) if inputs > 272_000 else (100, 10, 125, 500)
     if key == ("anthropic", "claude-haiku-5-5"):
         if inputs > 1_000_000:
             return None

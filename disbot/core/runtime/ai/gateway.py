@@ -57,6 +57,7 @@ from core.runtime.ai.providers.openai_moderation import (
     default_provider as default_moderator,
 )
 from core.runtime.ai.routing import (
+    LUNA_MODEL,
     ModelPolicyError,
     RoutingTarget,
     default_model_for,
@@ -515,6 +516,7 @@ class AIGateway:
             provider_override is None
             and request.context.task != AITask.SETUP_SUGGEST
             and response.degraded
+            and effective_model != LUNA_MODEL
             and response.fallback_reason not in {"model_policy", "model_retired"}
             and (
                 effective_model != "claude-haiku-5-5"
