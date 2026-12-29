@@ -4283,7 +4283,7 @@
       "category": "economy",
       "cooldown": null,
       "permissions": "user",
-      "text": "Shows who you are: your character, stats, gear, level and coins.",
+      "text": "Shows your character, level, gear, stats and deeds.",
       "usage": "Show your character, location, stats and deeds.",
       "description": "Show your character, location, stats and deeds.",
       "use_cases": null,

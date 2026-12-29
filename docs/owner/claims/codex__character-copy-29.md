@@ -1,1 +1,0 @@
-- `codex/character-copy-29` · **Character copy** — reconcile remaining command summaries and exports after #2840 · `disbot/data/json/command_texts.json` `botsite/data/site.json` `botsite/site/data.js` `dashboard/data/dashboard.json` · 2026-12-29 · in progress
