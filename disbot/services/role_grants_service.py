@@ -89,7 +89,16 @@ async def _grant(
         logger.exception("role_grants: cannot check existing grant")
         raise GrantUnavailableError("I could not check the timer. Try again.") from exc
     member, role = _current_target(guild, user_id, role_id, actor_id)
-    held = role in member.roles
+    # A preceding self-pick can finish before its gateway event arrives.
+    # Check Discord inside the member turn before attaching any timer.
+    try:
+        current = await guild.fetch_member(user_id)
+    except (discord.HTTPException, OSError) as exc:
+        raise GrantUnavailableError(
+            "I could not verify the member’s roles. Try again."
+        ) from exc
+    member, role = _current_target(guild, user_id, role_id, actor_id)
+    held = role in current.roles
     if held and not any(row["role_id"] == role_id for row in rows):
         raise GrantUnavailableError(
             "This member already has that role without a timer. I left it unchanged."
@@ -247,8 +256,14 @@ async def _expire(
         return False
     member = resources.resolve_member(guild, user_id)
     role = resources.resolve_role(guild, role_id=role_id)
-    if role is not None and member is None and not guild.chunked:
-        return False
+    if role is not None and (member is None or role not in member.roles):
+        # A cache miss alone cannot retire the only removal receipt.
+        try:
+            member = await guild.fetch_member(user_id)
+        except discord.NotFound:
+            member = None
+        except (discord.HTTPException, OSError):
+            return False
     if member is None or role is None or role not in member.roles:
         await grants_db.delete_grant(grant_id)
         return True
