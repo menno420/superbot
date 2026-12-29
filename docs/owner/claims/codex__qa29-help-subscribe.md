@@ -1,0 +1,1 @@
+- `codex/qa29-help-subscribe` · **Help role discovery** — game choices and announcement opt-ins · `disbot/services/task_finder.py` `tests/unit/services/test_task_finder.py` · 2026-12-29 · in progress
