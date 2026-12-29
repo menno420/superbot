@@ -759,7 +759,7 @@ def search_terms(text: str) -> list[str]:
     personal = (
         raw
         - _DUTCH_FILLER
-        - set("welke wat mag heb hoeveel waar zien bekijken het".split())
+        - {"welke", "wat", "mag", "heb", "hoeveel", "waar", "zien", "bekijken", "het"}
     )
 
     def about(subjects: str, modifiers: str = "") -> bool:
