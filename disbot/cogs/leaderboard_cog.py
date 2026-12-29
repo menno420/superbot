@@ -19,7 +19,12 @@ from discord import app_commands
 from discord.ext import commands
 
 from core.runtime import resources, tasks
-from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
+from core.runtime.interaction_helpers import (
+    is_private,
+    safe_defer,
+    safe_edit,
+    safe_followup,
+)
 from core.runtime.participation_schema import ParticipationSchema, VisibilityIntent
 from core.runtime.participation_schema import register as register_participation
 from services import command_reach, level_up_feed, score_service
@@ -308,6 +313,7 @@ class LeaderboardView(BaseView):
         detail: str | None = None,
         details: list[str] | None = None,
         hidden: bool = False,
+        private: bool = False,
         may_style: bool = False,
     ):
         super().__init__(author, timeout=180)
@@ -326,6 +332,9 @@ class LeaderboardView(BaseView):
         if provider.stat:
             for key, label in PERIOD_LABELS.items():
                 self.add_item(_PeriodButton(key, label, chosen=key == period))
+        if not private:
+            self.add_item(_PersonalBoardButton())
+            return
         self.add_item(_HideButton(hidden=hidden))
         if may_style:
             self.add_item(StyleButton(row=3))
@@ -347,6 +356,7 @@ class LeaderboardView(BaseView):
             provider,
             period=period,
             detail=detail,
+            private=is_private(interaction.message),
         )
         view.message = interaction.message
         # Pass attachments explicitly so a switch replaces (or clears, with
@@ -367,6 +377,7 @@ async def build_screen(
     *,
     period: str = score_service.ALL_TIME,
     detail: str | None = None,
+    private: bool = False,
 ) -> tuple[discord.Embed, LeaderboardView, discord.File | None]:
     """One board with its controls."""
     if not provider.stat:
@@ -382,7 +393,7 @@ async def build_screen(
         guild,
         period=period,
         detail=detail,
-        viewer=author,
+        viewer=author if private or not hidden else None,
         viewer_hidden=hidden,
         style=style,
     )
@@ -395,7 +406,8 @@ async def build_screen(
         detail=detail,
         details=await provider.details(guild),
         hidden=hidden,
-        may_style=await pictures.may_choose(author, guild),
+        private=private,
+        may_style=private and await pictures.may_choose(author, guild),
     )
     return embed, view, card
 
@@ -490,6 +502,34 @@ class _PeriodButton(discord.ui.Button):
                 period=self.period,
                 detail=view.detail,
             )
+
+
+class _PersonalBoardButton(discord.ui.Button):
+    """Keep the opener's visibility choice off the shared standings."""
+
+    def __init__(self) -> None:
+        super().__init__(label="My leaderboard settings", row=3)
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        view = self.view
+        if not isinstance(view, LeaderboardView) or view.provider is None:
+            return
+        if interaction.response.is_done() or not await safe_defer(
+            interaction, ephemeral=True, thinking=True
+        ):
+            return
+        embed, panel, card = await build_screen(
+            view.guild,
+            view.channel,
+            interaction.user,
+            view.provider,
+            period=view.period,
+            detail=view.detail,
+            private=True,
+        )
+        panel.message = await interaction.edit_original_response(
+            embed=embed, view=panel, attachments=[card] if card is not None else []
+        )
 
 
 class _HideButton(discord.ui.Button):
@@ -699,6 +739,7 @@ class LeaderboardCog(commands.Cog, name="Leaderboard"):  # type: ignore[call-arg
             user,
             provider,
             period=period,
+            private=private,
         )
         view.message = await safe_followup(
             interaction,

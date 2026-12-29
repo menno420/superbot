@@ -102,124 +102,23 @@ class TestGameStateCleanupProvider:
         assert result == CleanupResult(removed=0, refunded=0)
 
     @pytest.mark.asyncio
-    async def test_stale_row_with_bet_triggers_refund(self):
+    async def test_counts_only_committed_removals_and_refunds(self):
         from services import game_state_cleanup
 
-        stale = [
-            {
-                "id": 7,
-                "guild_id": 111,
-                "user_id": 222,
-                "channel_id": 333,
-                "subsystem": "blackjack_solo",
-                "state": {"bet": 50, "hand": []},
-                "version": 1,
-                "updated_at": "2025-01-01",
-            },
-        ]
+        stale = [{"id": n, "subsystem": "blackjack_solo_stake"} for n in range(5)]
         with (
+            patch("services.game_state_service.list_stale", return_value=stale),
             patch(
-                "services.game_state_service.list_stale",
-                new_callable=AsyncMock,
-                return_value=stale,
-            ),
-            patch(
-                "services.game_state_service.clear_by_id",
-                new_callable=AsyncMock,
-            ) as mock_clear,
-            patch(
-                "services.economy_service.refund",
-                new_callable=AsyncMock,
-                return_value=50,
-            ) as mock_refund,
+                "services.game_wager_workflow.recover_checkpoint",
+                side_effect=[50, 0, None, RuntimeError("DB hiccup"), 80],
+            ) as recover,
         ):
             result = await game_state_cleanup.sweep_stale_game_state()
-        assert result.removed == 1
-        assert result.refunded == 1
-        mock_refund.assert_awaited_once()
-        kwargs = mock_refund.await_args.kwargs
-        assert kwargs["guild_id"] == 111
-        assert kwargs["user_id"] == 222
-        assert kwargs["amount"] == 50
-        assert "game_state:gc:blackjack_solo" in kwargs["reason"]
-        # Delete uses the synthetic id, not the natural key.
-        mock_clear.assert_awaited_once_with(7)
-
-    @pytest.mark.asyncio
-    async def test_stale_row_without_bet_deletes_without_refund(self):
-        from services import game_state_cleanup
-
-        stale = [
-            {
-                "id": 8,
-                "guild_id": 111,
-                "user_id": 222,
-                "channel_id": 333,
-                "subsystem": "counting",
-                "state": {"current_count": 42},  # no "bet" key
-                "version": 1,
-                "updated_at": "2025-01-01",
-            },
-        ]
-        with (
-            patch(
-                "services.game_state_service.list_stale",
-                new_callable=AsyncMock,
-                return_value=stale,
-            ),
-            patch(
-                "services.game_state_service.clear_by_id",
-                new_callable=AsyncMock,
-            ) as mock_clear,
-            patch(
-                "services.economy_service.refund",
-                new_callable=AsyncMock,
-            ) as mock_refund,
-        ):
-            result = await game_state_cleanup.sweep_stale_game_state()
-        assert result.removed == 1
-        assert result.refunded == 0
-        mock_refund.assert_not_called()
-        mock_clear.assert_awaited_once_with(8)
-
-    @pytest.mark.asyncio
-    async def test_refund_failure_does_not_block_delete(self):
-        """A permanently-failing refund must not loop forever — the row is still
-        deleted so the next sweep moves on."""
-        from services import game_state_cleanup
-
-        stale = [
-            {
-                "id": 9,
-                "guild_id": 111,
-                "user_id": 222,
-                "channel_id": 333,
-                "subsystem": "blackjack_solo",
-                "state": {"bet": 100},
-                "version": 1,
-                "updated_at": "2025-01-01",
-            },
-        ]
-        with (
-            patch(
-                "services.game_state_service.list_stale",
-                new_callable=AsyncMock,
-                return_value=stale,
-            ),
-            patch(
-                "services.game_state_service.clear_by_id",
-                new_callable=AsyncMock,
-            ) as mock_clear,
-            patch(
-                "services.economy_service.refund",
-                new_callable=AsyncMock,
-                side_effect=RuntimeError("refund DB hiccup"),
-            ),
-        ):
-            result = await game_state_cleanup.sweep_stale_game_state()
-        assert result.refunded == 0  # refund failed → not counted
-        assert result.removed == 1  # delete still ran → counted
-        mock_clear.assert_awaited_once_with(9)
+        assert result == CleanupResult(removed=3, refunded=2)
+        assert recover.await_count == 5
+        recover.assert_any_await(
+            stale[0], "blackjack_solo_stake", reason="game_state:gc:blackjack_solo_stake",
+        )
 
     @pytest.mark.asyncio
     async def test_list_stale_failure_is_logged_not_raised(self):

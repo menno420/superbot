@@ -37,8 +37,17 @@ Explore-hub plan, merged #1156):
   `build_world_hub_embed()`, one button per registered world. Built-ins: **Mine** → the mining
   hub, **Fish** → a fishing entry card (fishing is hub-less). An opener-less entry renders a
   generic coming-soon card. Mirrors the registry-driven `views/games/hub.py` pattern.
-- **`!world`** (in `games_cog.py`) opens the hub directly; the mining `🗺️ Explore` button
-  (custom_id `mining:explore_hub`) forwards to it.
+- **`!world`** (in `games_cog.py`) opens the hub directly; the `🗺️ Explore` button at the top of
+  `!games` and the mining `🗺️ Explore` button (custom_id `mining:explore_hub`) forward to it.
+- **Front door and first quest** (2026-12-29): `build_explore_panel` shows the member's hero, the
+  next step and a five-step quest. `services/first_quest.py` holds the rules; progress is one
+  read-only query (`utils/db/first_quest.py`) over rows the games already write, so **nothing is
+  stored and nothing is paid**. Step buttons open the games' own screens
+  (`views/explore/quest.py`). A game that is off for the server or channel has no step or button,
+  and each press checks again. The mining menu's button still builds the plain hub (**🧭 My
+  quest** loads the rest); making it call `build_explore_panel` is the open follow-up, as is
+  `carry_back` in the character choice screens, which drop **↩ Explore** after a character is
+  pressed.
 - **Invariant:** `tests/unit/invariants/test_world_registry_parity.py` asserts every registered
   world `key` resolves to a real `SUBSYSTEMS` entry (no silent dead-end buttons).
 

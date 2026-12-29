@@ -83,6 +83,8 @@ class Adventure:
     foe: Foe | None = None
     events: list[dict[str, Any]] = field(default_factory=list)  # of the last turn
     ending: str | None = None
+    planned: str = ""  # what the Dungeon Master chose from this scene's menu
+    onward: str = ""  # in a detour: where the party was going
     version: int = VERSION
 
     @property
@@ -108,6 +110,10 @@ class Adventure:
 
     def to_json(self) -> dict[str, Any]:
         raw = asdict(self)
+        # Left out when empty, so that an older bot can still read the adventure.
+        for added in ("planned", "onward"):
+            if not raw[added]:
+                del raw[added]
         raw["choices"] = {str(k): v for k, v in self.choices.items()}
         return raw
 

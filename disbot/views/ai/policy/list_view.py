@@ -35,11 +35,21 @@ class PolicyEntry:
 
 
 def _channel_entry_summary(row: dict[str, Any]) -> str:
-    parts = [f"mode=`{row.get('mode')}`"]
+    parts = [
+        {
+            "disabled": "Stays quiet",
+            "always_reply": "Every message",
+            "mention_only": "Only when mentioned",
+        }.get(str(row.get("mode")), "Follows reply rule above")
+    ]
     if row.get("min_level") is not None:
-        parts.append(f"min_level=`{row['min_level']}`")
+        parts.append(f"Level {row['min_level']}")
     if row.get("cooldown_seconds") is not None:
-        parts.append(f"cooldown=`{row['cooldown_seconds']}s`")
+        parts.append(f"Wait {row['cooldown_seconds']}s")
+    if row.get("instruction_profile_id") is not None:
+        parts.append("Own style")
+    if row.get("orchestration_profile") is not None:
+        parts.append("Own tools")
     return " · ".join(parts)
 
 
@@ -64,12 +74,15 @@ async def collect_entries(guild_id: int) -> list[PolicyEntry]:
     pagination is stable across reloads. Within a scope, ordering
     comes from the DB read which returns by primary-key order.
     """
+    from services.ai_config_projection_service import has_place_rule
     from utils.db import ai as ai_db
 
     entries: list[PolicyEntry] = []
 
     channel_rows = await ai_db.list_channel_policies(guild_id)
     for row in channel_rows:
+        if not has_place_rule(row):
+            continue
         entries.append(
             PolicyEntry(
                 scope="channel",
@@ -80,6 +93,8 @@ async def collect_entries(guild_id: int) -> list[PolicyEntry]:
 
     category_rows = await ai_db.list_category_policies(guild_id)
     for row in category_rows:
+        if not has_place_rule(row):
+            continue
         entries.append(
             PolicyEntry(
                 scope="category",
@@ -133,18 +148,15 @@ def build_list_embed(
 
     embed = discord.Embed(
         title="AI policy overrides",
-        description=(
-            f"{total} total override(s) across this guild (channel + category + role)."
-        ),
+        description=(f"{total} saved rules across channels, categories and roles."),
         color=_PANEL_COLOR,
     )
     if not entries:
         embed.add_field(
             name="No overrides",
             value=(
-                "The guild uses only the baseline `ai_guild_policy` row. "
-                "Use the Policy chooser to add channel / category / role "
-                "overrides."
+                "All channels follow the server settings. Choose a channel, "
+                "category or role under Places & permissions to add an exception."
             ),
             inline=False,
         )

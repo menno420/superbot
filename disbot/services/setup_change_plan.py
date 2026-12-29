@@ -48,6 +48,8 @@ class ChangeValue:
 
     kind: ChangeValueKind = "value"
     value: Any = None
+    # An explicit choice can equal the inherited value it replaced.
+    provenance: str | None = None
 
     def __repr__(self) -> str:  # noqa: D401 — short form for embeds
         if self.kind == "value":

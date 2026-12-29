@@ -19,7 +19,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
-from core.runtime import panel_manager, resources
+from core.runtime import guild_resources, panel_manager, resources
 from core.runtime.interaction_helpers import safe_defer, safe_followup
 from core.runtime.permission_checks import admin_or_owner
 from services import earning_service, economy_service
@@ -256,11 +256,22 @@ class EconomyCog(commands.Cog):
             interaction: discord.Interaction,
         ) -> tuple[discord.Embed, None]:
             guild_id = interaction.guild_id or 0
-            if target.id != interaction.user.id and not await shares_wallet(
-                target.id, guild_id
+            other = target.id != interaction.user.id
+            guild = interaction.guild
+            if other and (
+                guild is None
+                or guild_resources.resolve_member(guild, target.id) is None
+                or not await shares_wallet(target.id, guild_id)
             ):
                 return discord.Embed(description="This wallet is private."), None
             coins = await db.get_coins(target.id, guild_id)
+            # A private launcher can outlive membership or a sharing choice.
+            if other and (
+                guild is None
+                or not await shares_wallet(target.id, guild_id)
+                or guild_resources.resolve_member(guild, target.id) is None
+            ):
+                return discord.Embed(description="This wallet is private."), None
             embed = discord.Embed(
                 title=f"💰 {target.display_name}'s Wallet", color=ECONOMY_COLOR
             )

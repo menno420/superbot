@@ -135,6 +135,8 @@ def sprite_filename(item_name: str, manifest: dict | None = None) -> str:
     tier = equipment.gear_tier(name)
     slot = equipment.slot_for(name)
     family = _SLOT_TO_FAMILY.get(slot or "")
+    if tier and name.endswith((" staff", " bow", " robe")):
+        family = name.rsplit(" ", 1)[1]
     if family is not None and manifest is not None:
         entry = (manifest.get("families") or {}).get(family) or {}
         if tier is not None and isinstance(entry.get("tiers"), dict):
@@ -325,12 +327,48 @@ def _draw_figure(draw, w: int, h: int) -> None:
     )
 
 
+def _draw_style(draw, layer: CharacterLayer) -> None:
+    """Distinct silhouettes for the fighting styles without a sprite pack."""
+    x, y, w, h = layer.box
+    c, o = layer.color, _OUTLINE
+    mid = x + w // 2
+    if layer.item.endswith(" staff"):
+        r = w // 9
+        draw.line((mid, y + r, mid, y + h), fill=o, width=w // 15)
+        draw.line((mid, y + r, mid, y + h), fill=c, width=w // 24)
+        draw.ellipse((mid - r, y, mid + r, y + 2 * r), fill=c, outline=o)
+    elif layer.item.endswith(" bow"):
+        box = (x + w // 4, y, x + 3 * w // 4, y + h)
+        draw.arc(box, -90, 90, fill=o, width=w // 14)
+        draw.arc(box, -90, 90, fill=c, width=w // 24)
+        draw.line((mid, y, mid, y + h), fill=o, width=max(1, w // 80))
+    else:
+        draw.polygon(
+            (
+                (x + w // 4, y),
+                (x + 3 * w // 4, y),
+                (x + w, y + h),
+                (x, y + h),
+            ),
+            fill=c,
+            outline=o,
+        )
+        draw.line(
+            ((x + w // 4, y), (mid, y + h // 3), (x + 3 * w // 4, y)),
+            fill=o,
+            width=w // 30,
+        )
+        draw.line((mid, y + h // 3, mid, y + h), fill=o, width=w // 30)
+
+
 def _draw_placeholder(draw, layer: CharacterLayer) -> None:
     """A per-family placeholder shape in the item's tier colour."""
     x, y, w, h = layer.box
     c, o = layer.color, _OUTLINE
     slot = layer.slot
-    if slot == equipment.HELMET:
+    if layer.item.endswith((" staff", " bow", " robe")):
+        _draw_style(draw, layer)
+    elif slot == equipment.HELMET:
         draw.pieslice(
             (x, y + h // 4, x + w, y + h + h // 4),
             180,

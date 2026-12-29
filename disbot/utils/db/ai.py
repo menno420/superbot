@@ -20,6 +20,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from utils.ai_defaults import DEFAULT_AI_COOLDOWN_SECONDS
 from utils.db import pool
 
 logger = logging.getLogger("bot.db.ai")
@@ -99,6 +100,26 @@ async def upsert_guild_policy(
     return int(row["generation"])
 
 
+async def bind_guild_profile(
+    guild_id: int, profile_id: int | None, updated_by: int | None
+) -> int:
+    """Profile creation already ensures a guild policy via bump_generation."""
+    generation = await pool.get().fetchval(
+        """
+        UPDATE ai_guild_policy
+        SET guild_instruction_profile_id = $2, generation = generation + 1,
+            updated_at = NOW(), updated_by = $3
+        WHERE guild_id = $1 RETURNING generation
+        """,
+        guild_id,
+        profile_id,
+        updated_by,
+    )
+    if generation is None:
+        raise LookupError("Missing server policy")
+    return int(generation)
+
+
 async def set_guild_mention_only(
     guild_id: int,
     *,
@@ -108,8 +129,8 @@ async def set_guild_mention_only(
     """Set only the ``mention_only`` column; returns the new ``generation``."""
     row = await pool.get().fetchrow(
         """
-        INSERT INTO ai_guild_policy (guild_id, mention_only, generation, updated_by)
-        VALUES ($1, $2, 1, $3)
+        INSERT INTO ai_guild_policy (guild_id, cooldown_seconds, mention_only, generation, updated_by)
+        VALUES ($1, $4, $2, 1, $3)
         ON CONFLICT (guild_id) DO UPDATE SET
             mention_only = EXCLUDED.mention_only,
             generation   = ai_guild_policy.generation + 1,
@@ -120,6 +141,7 @@ async def set_guild_mention_only(
         guild_id,
         mention_only,
         updated_by,
+        DEFAULT_AI_COOLDOWN_SECONDS,
     )
     return int(row["generation"])
 
@@ -133,8 +155,8 @@ async def set_guild_see_images(
     """Set only the ``see_images`` column; returns the new ``generation``."""
     row = await pool.get().fetchrow(
         """
-        INSERT INTO ai_guild_policy (guild_id, see_images, generation, updated_by)
-        VALUES ($1, $2, 1, $3)
+        INSERT INTO ai_guild_policy (guild_id, cooldown_seconds, see_images, generation, updated_by)
+        VALUES ($1, $4, $2, 1, $3)
         ON CONFLICT (guild_id) DO UPDATE SET
             see_images = EXCLUDED.see_images,
             generation   = ai_guild_policy.generation + 1,
@@ -145,6 +167,7 @@ async def set_guild_see_images(
         guild_id,
         see_images,
         updated_by,
+        DEFAULT_AI_COOLDOWN_SECONDS,
     )
     return int(row["generation"])
 
@@ -153,14 +176,15 @@ async def bump_generation(guild_id: int) -> int:
     """Bump ``ai_guild_policy.generation`` to invalidate caches."""
     row = await pool.get().fetchrow(
         """
-        INSERT INTO ai_guild_policy (guild_id, generation)
-        VALUES ($1, 1)
+        INSERT INTO ai_guild_policy (guild_id, cooldown_seconds, generation)
+        VALUES ($1, $2, 1)
         ON CONFLICT (guild_id) DO UPDATE SET
             generation = ai_guild_policy.generation + 1,
             updated_at = NOW()
         RETURNING generation
         """,
         guild_id,
+        DEFAULT_AI_COOLDOWN_SECONDS,
     )
     return int(row["generation"])
 
@@ -188,9 +212,9 @@ async def set_guild_orchestration_profile(
     """Set the guild-default orchestration profile; returns new ``generation``."""
     row = await pool.get().fetchrow(
         """
-        INSERT INTO ai_guild_policy (guild_id, orchestration_profile,
+        INSERT INTO ai_guild_policy (guild_id, cooldown_seconds, orchestration_profile,
                                      generation, updated_at, updated_by)
-        VALUES ($1, $2, 0, NOW(), $3)
+        VALUES ($1, $4, $2, 0, NOW(), $3)
         ON CONFLICT (guild_id) DO UPDATE SET
             orchestration_profile = EXCLUDED.orchestration_profile,
             generation            = ai_guild_policy.generation + 1,
@@ -201,6 +225,7 @@ async def set_guild_orchestration_profile(
         guild_id,
         orchestration_profile,
         updated_by,
+        DEFAULT_AI_COOLDOWN_SECONDS,
     )
     return int(row["generation"])
 

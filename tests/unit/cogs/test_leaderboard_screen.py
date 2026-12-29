@@ -15,6 +15,13 @@ from services.rank_providers import Standing, get_provider
 pytestmark = pytest.mark.usefixtures("scorebook")
 
 
+@pytest.fixture(autouse=True)
+def _text_board(monkeypatch):
+    # These are screen tests. Never read a live picture setting or load avatars.
+    monkeypatch.setattr(lb.pictures, "may_attach", lambda *_: False)
+    monkeypatch.setattr(lb.pictures, "may_choose", AsyncMock(return_value=False))
+
+
 def _guild() -> MagicMock:
     guild = MagicMock(spec=discord.Guild)
     guild.id = 42
@@ -62,6 +69,7 @@ async def test_the_screen_keeps_what_was_chosen(scorebook):
             board,
             period=score_service.WEEK,
             detail="miner",
+            private=True,
         )
     assert embed.title == "💼 Work Leaderboard · Miner · This week"
     assert embed.footer.text == "M2: #2 · 20 shifts · 10 behind #1"
@@ -85,6 +93,7 @@ async def test_a_hidden_member_sees_no_place_and_can_come_back(scorebook):
         MagicMock(),
         _member(),
         get_provider("jobs"),
+        private=True,
     )
     assert "M2" not in embed.description
     assert embed.footer.text == "M2 is hidden from the leaderboards."
@@ -107,6 +116,7 @@ async def test_the_hide_button_changes_only_the_presser(hidden, changes):
         _member(),
         provider=get_provider("xp"),
         hidden=hidden,
+        private=True,
     )
     view.show = AsyncMock()
     button = next(c for c in view.children if isinstance(c, lb._HideButton))
@@ -114,10 +124,13 @@ async def test_the_hide_button_changes_only_the_presser(hidden, changes):
     interaction.user.id = 2
     interaction.followup.send = AsyncMock()
     pipeline = MagicMock(set_visibility=AsyncMock())
-    with patch.object(lb, "_PIPELINE", pipeline), patch.object(
-        lb,
-        "safe_defer",
-        AsyncMock(return_value=True),
+    with (
+        patch.object(lb, "_PIPELINE", pipeline),
+        patch.object(
+            lb,
+            "safe_defer",
+            AsyncMock(return_value=True),
+        ),
     ):
         await button.callback(interaction)
     calls = [c.kwargs for c in pipeline.set_visibility.await_args_list]
@@ -149,3 +162,67 @@ async def test_the_command_reads_a_category_and_a_period(
         await cog.leaderboard.callback(cog, ctx, *words)
     assert screen.await_args.args[3].name == category
     assert screen.await_args.kwargs["period"] == period
+
+
+@pytest.mark.parametrize("hidden", [False, True])
+async def test_public_board_keeps_visibility_controls_and_status_private(
+    scorebook, hidden
+):
+    scorebook.rows = [(1, 30), (2, 20)]
+    scorebook.hidden = {2} if hidden else set()
+    guild, author = _guild(), _member()
+    embed, view, _ = await lb.build_screen(
+        guild, MagicMock(), author, get_provider("jobs")
+    )
+    assert "M1" in embed.description
+    if hidden:
+        assert "M2" not in str(embed.to_dict())
+    else:
+        assert "M2" in embed.description
+    assert "hidden" not in str(embed.to_dict())
+    assert {"Show me", "Hide me"}.isdisjoint(_labels(view))
+    button = next(
+        c for c in view.children if getattr(c, "label", "") == "My leaderboard settings"
+    )
+    press = MagicMock(
+        user=author, guild_id=guild.id, edit_original_response=AsyncMock()
+    )
+    press.response.is_done.return_value = False
+    press.response.defer = AsyncMock()
+    assert await view.interaction_check(press)
+    await button.callback(press)
+    press.response.defer.assert_awaited_once_with(ephemeral=True, thinking=True)
+    result = press.edit_original_response.await_args.kwargs
+    assert ("Show me" if hidden else "Hide me") in _labels(result["view"])
+    assert ("hidden" in result["embed"].footer.text) == hidden
+    press.message.edit.assert_not_called()
+
+
+@pytest.mark.parametrize("private", [False, True])
+async def test_board_switch_uses_actual_audience_and_current_staff_rights(
+    scorebook, monkeypatch, private
+):
+    scorebook.rows = [(1, 30), (2, 20)]
+    scorebook.hidden = {2}
+    guild, author = _guild(), _member()
+    view = lb.LeaderboardView(guild, MagicMock(), author)
+    edit = AsyncMock()
+    monkeypatch.setattr(lb, "safe_edit", edit)
+    may_choose = AsyncMock(return_value=True)
+    monkeypatch.setattr(lb.pictures, "may_choose", may_choose)
+    press = MagicMock(user=author, guild_id=guild.id)
+    press.message.flags.ephemeral = private
+    for permitted in (True, False):
+        may_choose.return_value = permitted
+        await view.show(
+            press, provider=get_provider("jobs"), period=score_service.WEEK, detail=None
+        )
+        result = edit.await_args.kwargs
+        view = result["view"]
+        assert ("Show me" in _labels(view)) == private
+        assert ("M2" in str(result["embed"].to_dict())) == private
+        assert any(isinstance(c, lb.StyleButton) for c in view.children) == (
+            private and permitted
+        )
+    if not private:
+        may_choose.assert_not_awaited()

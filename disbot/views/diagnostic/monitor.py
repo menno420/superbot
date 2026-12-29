@@ -15,12 +15,13 @@ import config
 from core.runtime import usage
 from core.runtime.interaction_helpers import safe_defer
 from services import admin_monitor as monitor
-from services.health_contracts import SnapshotStatus, SubsystemHealth
+from services.health_contracts import SnapshotStatus, SubsystemHealth, worst_status
 from services.usage_service import Report
 from services.usage_writer import midnight
 from utils.usage_card import Card
 from views.ai.usage_charts import daily_card, report_card
 from views.ai.usage_delivery import render_chart
+from views.ai.usage_report import job_summary
 
 log = logging.getLogger(__name__)
 _lock = asyncio.Lock()
@@ -36,7 +37,7 @@ _SYSTEMS = {
     "gateway",
     "database",
     "extensions",
-    "tasks",
+    # The snapshot only counts managed tasks. Check specific registrations below.
     "ai",
     "consistency",
     "startup",
@@ -68,7 +69,20 @@ def dashboard(reading: monitor.Reading) -> discord.Embed:
     )
     gateway = sections.get("gateway")
     latency = gateway.facts.get("latency_ms") if gateway else None
-    now = int(discord.utils.utcnow().timestamp())
+    checked = discord.utils.utcnow()
+    now = int(checked.timestamp())
+    stale = health and checked - health.generated_at > timedelta(
+        seconds=monitor.INTERVAL
+    )
+    if stale:
+        sections.clear()
+        latency = None
+        status = SnapshotStatus.UNKNOWN
+    issues = reading.background_issues
+    if issues or not usage or not usage.meter_available or usage.lag >= 30:
+        status = worst_status([status, SnapshotStatus.DEGRADED])
+    if health and health.partial and status == SnapshotStatus.HEALTHY:
+        status = SnapshotStatus.UNKNOWN
     lines = [f"Checked <t:{now}:R>  ·  Next check <t:{now + monitor.INTERVAL}:R>"]
     if isinstance(latency, (int, float)):
         lines.append(f"Discord **{latency:.0f} ms**")
@@ -78,6 +92,25 @@ def dashboard(reading: monitor.Reading) -> discord.Embed:
         description="\n".join(lines),
     )
     groups = []
+    if stale:
+        groups.append("Snapshot stale · open /platform for a fresh check")
+    elif health and health.partial:
+        groups.append("Partial snapshot · some checks unavailable")
+    ai = sections.pop("ai", None)
+    if ai:
+        if ai.facts.get("enabled") is False:
+            groups.append("**Disabled**  ·  AI")
+        elif ai.status == SnapshotStatus.HEALTHY:
+            groups.append(
+                "**AI**  ·  "
+                + (
+                    "No degradation flagged · provider untested here"
+                    if ai.facts.get("requests_observed")
+                    else "No requests observed · availability unknown"
+                )
+            )
+        else:
+            sections["ai"] = ai
     for state in (
         SnapshotStatus.CRITICAL,
         SnapshotStatus.DEGRADED,
@@ -95,6 +128,17 @@ def dashboard(reading: monitor.Reading) -> discord.Embed:
         inline=False,
     )
     embed.add_field(name="Configuration", value=reading.settings, inline=False)
+    if issues is not None:
+        embed.add_field(
+            name="Background checks",
+            value=(
+                "\n".join(issues)
+                + "\nCheck /platform and worker logs · no automatic repair here"
+                if issues
+                else "6 workers registered · 4 loops scheduled · delivery unverified"
+            ),
+            inline=False,
+        )
     if reading.changes:
         embed.add_field(
             name="Last setting change", value=reading.changes[0], inline=False
@@ -118,6 +162,15 @@ def dashboard(reading: monitor.Reading) -> discord.Embed:
             totals += "\nImage ledger unavailable"
         if usage.text_calls:
             totals += "\n" + cost_label(usage)
+        totals += "\n" + job_summary(usage)
+        if usage.last:
+            totals += f"\nLast record <t:{int(usage.last.timestamp())}:R>"
+    if usage and usage.lag >= 30:
+        embed.add_field(
+            name="Writer delayed",
+            value=f"{usage.pending:,} queued · oldest {usage.lag:,}s",
+            inline=False,
+        )
     embed.add_field(name="Today · all servers · UTC", value=totals, inline=False)
     embed.set_footer(
         text="/platform for checks  •  /ai usage for charts  •  Overdue? Check Railway"
@@ -130,7 +183,14 @@ def _state(embed: discord.Embed) -> tuple[str | None, ...]:
     return (
         embed.title,
         *(f.value for f in embed.fields[:2]),
-        *(f.value for f in embed.fields if f.name == "Last setting change"),
+        *(
+            f.value
+            for f in embed.fields
+            if f.name in {"Last setting change", "Background checks"}
+        ),
+        "delayed"
+        if any(f.name == "Writer delayed" for f in embed.fields)
+        else "no delay reported",
         "meter down"
         if any(f.value == "Meter unavailable" for f in embed.fields)
         else "meter up",
@@ -209,10 +269,17 @@ def daily_embed(day: Report, prior: Report | None = None) -> discord.Embed:
         f"**{n:,} actions** · {day.activity['ok']:,} succeeded",
         f"**{calls:,} provider calls** · {day.outcomes['ok']:,} succeeded",
     ]
+    lines.append(job_summary(day))
     other = [f"{v:,} {key}" for key, v in day.outcomes.most_common() if key != "ok"]
     if other:
-        lines.append(" · ".join(other))
-    if prior and prior.first and day.first:
+        lines.append("Provider outcomes · " + " · ".join(other))
+    if (
+        prior
+        and prior.meter_available
+        and day.meter_available
+        and prior.first
+        and day.first
+    ):
         lines.append(
             f"Recorded change vs prior day · {n - prior.activity.total():+,} actions · {calls - prior.outcomes.total():+,} calls"
         )

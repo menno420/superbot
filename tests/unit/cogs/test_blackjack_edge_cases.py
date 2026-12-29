@@ -179,25 +179,20 @@ async def test_on_guild_remove_refunds_tournament_clears_solo_pvp():
         patch.object(
             cog_mod.game_state_service, "clear_by_id", new=AsyncMock()
         ) as clear,
-        patch.object(cog_mod.economy_service, "refund", new=AsyncMock()) as refund,
         patch.object(
             cog_mod.game_wager_workflow, "recover_escrow", new=AsyncMock()
         ) as recover,
     ):
         await BlackjackCog.on_guild_remove(MagicMock(), guild)
 
-    # Only the pre-debited tournament row (bet>0) is refunded; the bet=0
-    # tournament entry and the solo/PvP rows are not.
-    refund.assert_awaited_once()
-    assert refund.await_args.kwargs["amount"] == 100
-    assert refund.await_args.kwargs["user_id"] == 42
-    # Every row (tournament x2, solo, pvp) is cleared.
+    # Only display rows are cleared directly.
     cleared_ids = {
         c.args[0] if c.args else c.kwargs.get("id") for c in clear.await_args_list
     }
-    assert cleared_ids == {1, 2, 10, 20}
+    assert cleared_ids == {10, 20}
     # Held stakes go back for the departing guild: of duels and of hands alone.
     assert {c.args[0] for c in recover.await_args_list} == {
+        cog_mod.BLACKJACK_TOURNAMENT_SUBSYSTEM,
         cog_mod.BLACKJACK_PVP_ESCROW_SUBSYSTEM,
         cog_mod.BLACKJACK_SOLO_STAKE_SUBSYSTEM,
     }
@@ -231,20 +226,14 @@ async def test_on_guild_remove_survives_refund_failure():
             cog_mod.game_state_service, "clear_by_id", new=AsyncMock()
         ) as clear,
         patch.object(
-            cog_mod.economy_service,
-            "refund",
-            new=AsyncMock(side_effect=RuntimeError("boom")),
-        ),
-        patch.object(
-            cog_mod.game_wager_workflow, "recover_escrow", new=AsyncMock()
+            cog_mod.game_wager_workflow, "recover_checkpoint", side_effect=RuntimeError("boom")
         ) as recover,
     ):
         await BlackjackCog.on_guild_remove(MagicMock(), guild)
 
-    # The row is still cleared and escrow recovery still runs despite the
-    # refund blowing up.
-    clear.assert_awaited()
-    assert recover.await_count == 2
+    clear.assert_not_awaited()
+    recover.assert_awaited_once()
+
 
 
 # ---------------------------------------------------------------------------

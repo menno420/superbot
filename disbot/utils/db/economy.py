@@ -233,8 +233,15 @@ async def last_claims(user_id: int, guild_id: int) -> tuple[int, int]:
     return (int(row["last_daily"]), int(row["last_worked"])) if row else (0, 0)
 
 
-async def ensure_and_get_economy(user_id: int, guild_id: int) -> dict:
+async def ensure_and_get_economy(
+    user_id: int,
+    guild_id: int,
+    *,
+    conn: asyncpg.Connection | None = None,
+) -> dict:
     """Ensure the ``economy`` row exists, then return it.
+
+    With a caller transaction, lock the row through the cooldown write.
 
     NOT a pure read — the name says so: a missing row is INSERTed
     (with column defaults) before the SELECT, so calling this for a
@@ -244,10 +251,14 @@ async def ensure_and_get_economy(user_id: int, guild_id: int) -> dict:
     await pool.execute(
         "INSERT INTO economy (user_id, guild_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
         (user_id, guild_id),
+        conn=conn,
     )
     row = await pool.fetchone(
-        "SELECT * FROM economy WHERE user_id=$1 AND guild_id=$2",
+        "SELECT * FROM economy WHERE user_id=$1 AND guild_id=$2 FOR UPDATE"
+        if conn is not None
+        else "SELECT * FROM economy WHERE user_id=$1 AND guild_id=$2",
         (user_id, guild_id),
+        conn=conn,
     )
     return dict(row)
 
@@ -278,7 +289,13 @@ async def claim_daily_if_ready(
     return result == "UPDATE 1"
 
 
-async def set_last_worked(user_id: int, guild_id: int, ts: int) -> None:
+async def set_last_worked(
+    user_id: int,
+    guild_id: int,
+    ts: int,
+    *,
+    conn: asyncpg.Connection | None = None,
+) -> None:
     """Record the user's most recent successful work.
 
     Replaces the kwargs+f-string ``set_economy`` (PR R2): one explicit
@@ -287,6 +304,7 @@ async def set_last_worked(user_id: int, guild_id: int, ts: int) -> None:
     await pool.execute(
         "UPDATE economy SET last_worked=$1 WHERE user_id=$2 AND guild_id=$3",
         (ts, user_id, guild_id),
+        conn=conn,
     )
 
 
@@ -296,6 +314,8 @@ async def set_daily_claim(
     last_daily: int,
     daily_streak: int,
     daily_count: int,
+    *,
+    conn: asyncpg.Connection | None = None,
 ) -> None:
     """Record a daily-claim completion atomically.
 
@@ -309,6 +329,7 @@ async def set_daily_claim(
         "   SET last_daily=$1, daily_streak=$2, daily_count=$3 "
         " WHERE user_id=$4 AND guild_id=$5",
         (last_daily, daily_streak, daily_count, user_id, guild_id),
+        conn=conn,
     )
 
 
@@ -326,7 +347,13 @@ async def get_job_times(user_id: int, guild_id: int, job_name: str) -> int:
     return row["times_worked"] if row else 0
 
 
-async def increment_job(user_id: int, guild_id: int, job_name: str) -> int:
+async def increment_job(
+    user_id: int,
+    guild_id: int,
+    job_name: str,
+    *,
+    conn: asyncpg.Connection | None = None,
+) -> int:
     """Atomically increment the times_worked counter and return the new value.
 
     Single INSERT ... ON CONFLICT DO UPDATE ... RETURNING avoids the
@@ -339,5 +366,6 @@ async def increment_job(user_id: int, guild_id: int, job_name: str) -> int:
            DO UPDATE SET times_worked = job_progress.times_worked + 1
            RETURNING times_worked""",
         (user_id, guild_id, job_name),
+        conn=conn,
     )
     return row["times_worked"] if row else 1

@@ -220,7 +220,7 @@
         <div class="sb-grid-3">${GUIDE.problems.map((p) => `<a class="sb-card sb-card-hover v2-problem" href="#/do/${esc(p.goal)}"><span class="emoji" aria-hidden="true">${p.emoji}</span><h3>${esc(p.problem)}</h3><p>${esc(p.answer)}</p></a>`).join("")}</div>
       </div></section>
       <section class="sb-section"><div class="sb-wrap v2-split">
-        <div class="sb-card"><h2>New here?</h2><p>Add the bot, type <code>!setup</code>, and answer a few questions with buttons. Everything can be changed later.</p><a class="sb-btn sb-btn-soft" href="#/start">Get started in three steps</a></div>
+        <div class="sb-card"><h2>New here?</h2><p>Add the bot and type <code>/setup</code> for a private review. You can keep your existing channels and roles.</p><a class="sb-btn sb-btn-soft" href="#/start">Get started in three steps</a></div>
         <div class="sb-card"><h2>Already have SuperBot?</h2><p>Change settings, switch features on or off, and see what still needs your attention.</p><a class="sb-btn sb-btn-soft" href="#/manage">Manage my server</a></div>
       </div></section>
       ${footer}
@@ -233,12 +233,12 @@
     return `<div class="sb-view"><section class="sb-section sb-section-top"><div class="sb-wrap-narrow">
       ${pageHero("", "Get started", "You need a Discord server where you may add bots. It takes a few minutes.")}
       <ol class="v2-steps">
-        ${step(1, "Add SuperBot", `<p>Discord asks which server, and shows what the bot may do. It asks for <strong>Administrator</strong>, because it can manage channels, roles and messages for you. You can untick that, but then parts of it will not work until you give it the permissions they need.</p><a class="sb-btn sb-btn-primary" href="${esc(ADD_URL)}" rel="noopener">Add to Discord</a>`)}
-        ${step(2, "Type <code>!setup</code>", "<p>The bot takes you through welcome messages, spam filters, logs, a reward role and tickets. Every step is saved straight away, and you can skip any of them.</p>")}
-        ${step(3, "Type <code>!help</code> when you need something", `<p>Say it in your own words, like <code>!help block a word</code>. Or look here, under <a href="#/commands">Commands</a>.</p>`)}
+        ${step(1, "Add SuperBot", `<p>Choose your server. Leave <strong>Administrator</strong> unchecked. For a setup invitation, give SuperBot View Channel and Send Messages in one text channel. Add Embed Links there for cards.</p><a class="sb-btn sb-btn-primary" href="${esc(ADD_URL)}" rel="noopener">Add to Discord</a>`)}
+        ${step(2, "Open <code>/setup</code> in your server", "<p>The server owner can start here even if no invitation appeared. Choose <strong>Use as is</strong> to keep your settings, or <strong>Use existing only</strong> to skip automatic creation. <strong>Review permissions</strong> explains what each feature needs.</p>")}
+        ${step(3, "Choose what to turn on", "<p>In Essential Setup, Save applies that step. Skip leaves it alone. To continue later, open <code>/setup</code> and choose <strong>Resume setup</strong> if available. Advanced setup asks you to review prepared changes before applying them.</p>")}
       </ol>
       <div class="sb-panel"><h2>Good to know</h2><ul class="sb-bullets">
-        <li>Greetings, giveaways, member counts and logs are ready to use. The bot starts posting them when you have picked a channel.</li>
+        <li>Just here to play? Try <code>/help</code> in a channel where SuperBot can reply. You can set up greetings and private staff logs later.</li>
         <li>Spam filters and AI answers stay off until you switch them on.</li>
         <li>Commands start with an exclamation mark, like <code>!rank</code>. The main menus also work with a slash, like <code>/help</code>.</li>
         <li>AI answers are optional. They can be wrong, and in a busy channel the AI can mix up who said what.</li>

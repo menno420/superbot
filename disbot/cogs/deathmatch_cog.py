@@ -40,12 +40,12 @@ async def _award_duel_xp(
     winner: discord.Member | None,
 ) -> list[str]:
     """Both members of a duel that was played to the end learn from it."""
-    notes = []
-    for member in fighters:
-        action = "duel_win" if member == winner else "duel"
-        if getattr(member, "bot", False):
-            continue
-        async with db.transaction() as conn:
+    awards = []
+    async with db.transaction() as conn:
+        for member in fighters:
+            if getattr(member, "bot", False):
+                continue
+            action = "duel_win" if member == winner else "duel"
             award = await game_xp_service.award(
                 guild_id,
                 member.id,
@@ -53,10 +53,13 @@ async def _award_duel_xp(
                 action=action,
                 conn=conn,
             )
-        if award is not None:
-            await game_xp_service.emit_award_events(award)
-            if award.leveled_up:
-                notes.append(f"{member.display_name}: {award.note}")
+            if award is not None:
+                awards.append((member, award))
+    notes = []
+    for member, award_result in awards:
+        await game_xp_service.emit_award_events(award_result)
+        if award_result.leveled_up:
+            notes.append(f"{member.display_name}: {award_result.note}")
     return notes
 
 
@@ -229,12 +232,16 @@ class _DuelView(SettleOnceMixin, discord.ui.View):
         if duel.is_ready:
             duel.play()
         finished = duel.is_over and self.claim_settlement()
-        await safe_defer(interaction)
         if finished:
             self.stop()
-            async with self._painting:
-                await self._finish(interaction)
+            try:
+                await safe_defer(interaction)
+                async with self._painting:
+                    await self._finish(interaction)
+            finally:
+                self._release()
             return
+        await safe_defer(interaction)
         # In order: an older picture must never replace a newer one.
         async with self._painting:
             if not self.is_settled:
@@ -265,8 +272,12 @@ class _DuelView(SettleOnceMixin, discord.ui.View):
 
         return _PvpDuelResultView(self.cog, *self.players)
 
+    def _release(self) -> None:
+        if self.cog.active_duels.get(self.duel_key) is self.duel:
+            self.cog.active_duels.pop(self.duel_key)
+
     async def _settle(self, winner: discord.Member | None) -> list[str]:
-        self.cog.active_duels.pop(self.duel_key, None)
+        self._release()
         if self.own:
             return await _tick_duel_gear_wear(self.guild_id, *self.players)
         if winner is not None:
@@ -295,7 +306,7 @@ class _DuelView(SettleOnceMixin, discord.ui.View):
             if notes:
                 description += "\n\n" + "\n".join(notes)
         else:
-            self.cog.active_duels.pop(self.duel_key, None)
+            self._release()
             description = "Nobody chose a move, so this duel stopped. Nobody won."
         embed = discord.Embed(
             title="⚔️ Too late",
@@ -357,6 +368,7 @@ class _ChallengeView(discord.ui.View):
         # message, so the expired-challenge notice must not clobber it.
         if self._resolved:
             return
+        self._resolved = True
         embed = discord.Embed(
             title="⚔️ Challenge Expired",
             description=f"{self.opponent.mention} did not respond in time.",
@@ -396,7 +408,6 @@ class _ChallengeView(discord.ui.View):
             for p in players
         ]
         duel = Duel(one, two)
-        self.cog.active_duels[self.duel_key] = duel
         # The setting falls back to 60 seconds when it is unset or invalid.
         from services.settings_resolution import resolve_value
 
@@ -410,16 +421,32 @@ class _ChallengeView(discord.ui.View):
             own=own,
             timeout=float(seconds),
         )
-        await safe_edit(interaction, embed=duel_view.build_embed(), view=duel_view)
-        duel_view.message = await interaction.original_response()
-        # Cancel this challenge view's 30s timeout — the duel owns the message
-        # lifecycle now (and _DuelView has its own turn timeout). Without this
-        # the stale challenge timer fires mid/post-match and overwrites the duel
-        # with "Challenge Expired".
+        # Other invitations may have been accepted while loading characters.
+        # Check and reserve both seats without yielding.
         self.stop()
+        if any(set(self.duel_key).intersection(key) for key in self.cog.active_duels):
+            await safe_edit(
+                interaction, content="One player is already in a duel.", view=None
+            )
+            return
+        self.cog.active_duels[self.duel_key] = duel
+        shown = False
+        try:
+            shown = await safe_edit(
+                interaction, embed=duel_view.build_embed(), view=duel_view
+            )
+        finally:
+            if not shown:
+                duel_view.stop()
+                duel_view._release()
+        if shown:
+            duel_view.message = self.message or await interaction.original_response()
 
     @discord.ui.button(label="❌ Decline", style=discord.ButtonStyle.danger)
     async def btn_decline(self, interaction: discord.Interaction, _: discord.ui.Button):
+        if self._resolved:
+            await safe_defer(interaction)
+            return
         self._resolved = True
         embed = discord.Embed(
             title="⚔️ Challenge Declined",

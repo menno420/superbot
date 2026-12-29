@@ -545,10 +545,19 @@ async def journal(adventure_id: int) -> list[dict[str, Any]]:
     return await db.turns(adventure_id)
 
 
-async def take_ai_call(game: Game) -> bool:
+async def take_ai_call(game: Game, *, scene: str | None = None) -> bool:
     """Count an AI call before it is made; ``False`` when a limit is reached."""
     try:
         async with pool.transaction() as conn:
+            if scene is not None:
+                # The party may have moved during the settings or journal reads.
+                # Check under the same row lock as the budget reservation.
+                row = await db.get(game.id, lock=True, conn=conn)
+                if row is None or row["status"] != ACTIVE:
+                    return False
+                state = row["state"] or {}
+                if state.get("scene") != scene or state.get("planned"):
+                    return False
             if not await db.count_ai_call(
                 game.id,
                 AI_CALLS_PER_ADVENTURE,
@@ -569,6 +578,32 @@ async def take_ai_call(game: Game) -> bool:
 async def keep_told(adventure_id: int, turn: int, text: str) -> None:
     """Keep the AI's words with the turn they are about."""
     await db.set_told(adventure_id, turn, text)
+
+
+async def keep_plan(adventure_id: int, scene: str, title: str) -> bool:
+    """Note what the Dungeon Master chose from the menu of *scene*.
+
+    ``False`` when it comes too late or is not on the menu. Only the plan changes,
+    and the revision stays: nothing on show is different, so nothing is painted.
+    """
+    async with pool.transaction() as conn:
+        row = await db.get(adventure_id, lock=True, conn=conn)
+        if row is None:
+            return False
+        game = await _game(row, await db.players(adventure_id, conn=conn))
+        story, state = game.story, game.state
+        if (
+            game.status != ACTIVE
+            or story is None
+            or state is None
+            or not game.can_go_on
+            or state.scene != scene
+            or state.planned
+            or not rules.plan(story, state, title)
+        ):
+            return False
+        await db.keep_state(adventure_id, state.to_json(), conn=conn)
+    return True
 
 
 # ------------------------------------------------------------------- the pages
@@ -628,6 +663,7 @@ __all__ = [
     "give_up",
     "join",
     "journal",
+    "keep_plan",
     "keep_told",
     "leave",
     "mark_shown",

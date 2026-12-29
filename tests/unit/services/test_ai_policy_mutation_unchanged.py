@@ -282,3 +282,15 @@ async def test_db_upsert_channel_omits_unchanged_from_excluded(monkeypatch):
     # Updated_at + updated_by always written.
     assert "updated_at = NOW()" in sql
     assert "updated_by = EXCLUDED.updated_by" in sql
+
+
+@pytest.mark.parametrize("scope", ["category", "channel"])
+@pytest.mark.parametrize("pid", [None, 42])
+async def test_profile_only_never_changes_reply_permissions(monkeypatch, scope, pid):
+    captured = _patch_db(monkeypatch)
+    save = getattr(ai_policy_mutation, f"set_{scope}_policy")
+    await save(1, 23, instruction_profile_id=pid, actor=_admin_actor())
+    call = captured[scope][0]
+    assert call["mode"] == "inherit"
+    assert call["unchanged_fields"] == {"mode", "min_level", "cooldown_seconds"}
+    assert call["instruction_profile_id"] == pid

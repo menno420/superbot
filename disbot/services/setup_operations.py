@@ -620,7 +620,9 @@ async def _preflight_set_setting(
             True,
             "no such setting",
         )
-    current = ChangeValue(kind="value", value=resolution.value)
+    current = ChangeValue(
+        value=resolution.value, provenance=getattr(resolution, "provenance", None)
+    )
     proposed = ChangeValue(kind="value", value=op.value)
     would_change = not values_equivalent(resolution.value, op.value)
     return current, proposed, would_change, None

@@ -9,6 +9,7 @@ big hit, tricks a raised guard and looks for the weak side.
 from __future__ import annotations
 
 import random
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from services.adventure import rules, state, story
@@ -112,6 +113,11 @@ class Played:
     seen: dict[str, bool]  # each fight and task scene: whether it went well
     ending: str
     turns: int
+    detours: tuple[str, ...] = ()  # titles of what the Dungeon Master put in
+
+
+# Stands in for the Dungeon Master: gets the open menu, gives back a title.
+Director = Callable[[list[story.Entry], random.Random], str]
 
 
 def play(
@@ -120,9 +126,15 @@ def play(
     party: list[str],
     learned: str,
     seed: int,
+    director: Director | None = None,
 ) -> Played:
-    """Play a story once; the seed decides everything."""
+    """Play a story once; the seed decides everything.
+
+    Without a *director* nothing is put between the scenes, as when the AI is off.
+    """
     dice = random.Random(seed)  # noqa: S311
+    its_dice = random.Random(~seed)  # noqa: S311
+    detours: list[str] = []
     has = {n: trained(learned, n) for n in range(1, len(party) + 1)}
     adventure = rules.begin(tale, level, list(enumerate(party, 1)), has)
     rounds = 0
@@ -130,6 +142,9 @@ def play(
     while adventure.ending is None:
         where = adventure.scene
         scene = tale.scenes[where]
+        open_ = rules.menu(tale, adventure)
+        if director and open_ and not adventure.planned:
+            rules.plan(tale, adventure, director(open_, its_dice))
         if adventure.foe:
             rounds += 1
             for hero in adventure.to_move:
@@ -143,6 +158,7 @@ def play(
             for hero in adventure.to_move:
                 rules.choose(tale, adventure, hero.user_id, pick)
         rules.resolve(tale, adventure, dice)
+        detours += [e["title"] for e in adventure.events if e["kind"] == "detour"]
         for event in adventure.events:
             if event["kind"] in ("beaten", "defeated"):
                 seen[where] = event["kind"] == "beaten"
@@ -151,7 +167,8 @@ def play(
                 e["kind"] == "text" and e["text"] == scene.together.win.text
                 for e in adventure.events
             )
-    return Played(rounds, seen, adventure.ending, adventure.turn - 1)
+    turns = adventure.turn - 1
+    return Played(rounds, seen, adventure.ending, turns, tuple(detours))
 
 
-__all__ = ["Played", "play", "trained"]
+__all__ = ["Director", "Played", "play", "trained"]

@@ -104,6 +104,22 @@ GEAR_SHOP: dict[str, int] = {
     "silver boots": 55,
     "gold boots": 75,
     "diamond boots": 130,
+    # The other fighting styles cost what the plain piece costs.
+    "bronze staff": 30,
+    "iron staff": 60,
+    "silver staff": 75,
+    "gold staff": 95,
+    "diamond staff": 180,
+    "bronze bow": 30,
+    "iron bow": 60,
+    "silver bow": 75,
+    "gold bow": 95,
+    "diamond bow": 180,
+    "bronze robe": 55,
+    "iron robe": 85,
+    "silver robe": 115,
+    "gold robe": 160,
+    "diamond robe": 280,
 }
 
 

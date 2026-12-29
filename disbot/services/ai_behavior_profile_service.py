@@ -18,11 +18,8 @@ Scopes supported by :func:`apply_preset`:
 * ``channel``  — binds the preset id into ``ai_channel_policy``
 * ``category`` — binds the preset id into ``ai_category_policy``
 
-The guild scope is intentionally out of scope: ``set_guild_policy``
-takes a holistic snapshot of every guild-policy field, so an
-operator who wants to point the guild baseline at a preset uses the
-existing guild-scope modal. PR-C-pre's ``UNCHANGED`` sentinel will
-unlock a future ``apply_preset_to_guild`` helper if needed.
+For tone alone, save_style binds a guild-owned profile at server,
+category or channel scope, preserving all reply rules.
 """
 
 from __future__ import annotations
@@ -269,3 +266,95 @@ __all__ = [
     "describe_preset",
     "list_presets",
 ]
+
+
+# Closed choices stored as ordinary guild-owned profiles. These are preferences
+# in the existing untrusted data envelope, never new system instructions.
+STYLES = {
+    "Playful": "Light, friendly banter and occasional jokes when appropriate.",
+    "Professional": "Calm, factual support with clear steps and no jokes.",
+    "Brief": "Short direct answers, with more detail when asked.",
+}
+
+
+async def style_at(
+    guild_id: int, scope: str, target: int
+) -> tuple[int | None, str | None]:
+    if scope == "guild":
+        row = await ai_db.get_guild_policy(guild_id)
+        key = "guild_instruction_profile_id"
+    else:
+        read = {
+            "channel": ai_db.get_channel_policy,
+            "category": ai_db.get_category_policy,
+        }[scope]
+        row = await read(guild_id, target)
+        key = "instruction_profile_id"
+    pid = (row or {}).get(key)
+    if pid is None:
+        return None, None
+    profile = await ai_db.get_instruction_profile(pid)
+    if not profile or profile.get("guild_id") not in (guild_id, None):
+        return pid, "Unavailable profile"
+    return pid, style_name(profile["name"])
+
+
+def style_name(name: str) -> str:
+    for label in STYLES:
+        if name == f"chat-style-v1-{label}":
+            return label
+    return (
+        name.replace("_", " ").capitalize() if name in PRESET_KEYS else "Custom style"
+    )
+
+
+async def save_style(
+    guild_id: int, scope: str, target: int, choice: object | None, actor: Any
+) -> None:
+    """Bind or restore one profile without voting on when AI may speak."""
+    from services import ai_instruction_mutation
+
+    if scope not in ("guild", "category", "channel") or (
+        scope == "guild" and target != guild_id
+    ):
+        raise InvalidBehaviorPresetScopeError(scope)
+    pid: int | None = None
+    if isinstance(choice, str):
+        name = f"chat-style-v1-{choice}"
+        body = f"Preferred conversation style for this {scope}: {STYLES[choice]}"
+        # Never replace custom text or mutate a profile used by another place.
+        profiles = await ai_db.list_instruction_profiles(guild_id, scope=scope)
+        existing = next((p for p in profiles if p["name"] == name), None)
+        if existing and existing["body"] != body:
+            raise BehaviorPresetError("Style name already used")
+        if existing:
+            pid = int(existing["id"])
+        else:
+            result = await ai_instruction_mutation.upsert_profile(
+                guild_id=guild_id,
+                name=name,
+                scope=scope,
+                body=body,
+                actor=actor,
+            )
+            pid = result.profile_id
+    elif choice is not None:
+        # Undo may restore a previous custom profile or a built-in preset.
+        if not isinstance(choice, int):
+            raise UnknownBehaviorPresetError()
+        previous = await ai_db.get_instruction_profile(choice)
+        if not previous or not (
+            previous.get("guild_id") == guild_id
+            or (previous.get("guild_id") is None and previous.get("is_preset"))
+        ):
+            raise UnknownBehaviorPresetError()
+        pid = choice
+    if scope == "guild":
+        await ai_policy_mutation.bind_guild_profile(guild_id, pid, actor=actor)
+    else:
+        save = (
+            ai_policy_mutation.set_channel_policy
+            if scope == "channel"
+            else ai_policy_mutation.set_category_policy
+        )
+        await save(guild_id, target, instruction_profile_id=pid, actor=actor)

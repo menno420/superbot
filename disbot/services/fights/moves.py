@@ -62,6 +62,53 @@ class Move:
 
 
 @dataclass(frozen=True)
+class Weapon:
+    """What somebody fights with: it changes what Attack, Defend and Trick do.
+
+    The defaults are a sword, or bare hands: what every fight did before there
+    was anything else. ``tools/game_sim/fight_sim.py`` measures the balance.
+    """
+
+    key: str
+    label: str
+    emoji: str
+    description: str
+    kind: str = FORCE  # what a normal hit is made of
+    through_guard: float = 0.25  # the share that somebody who defends still feels
+    hit_back: float = 0.9  # what its own guard hits back with
+    graze: float = 0.0  # the share of a trick that still reaches who attacks
+
+
+SWORD = Weapon("sword", "Sword", "⚔️", "hits back from a guard")
+STAFF = Weapon(
+    "staff",
+    "Staff",
+    "🪄",
+    "your Attack is a spell, so a guard stops less of it; your own guard hits back "
+    "less hard",
+    kind=MAGIC,
+    through_guard=0.4,
+    hit_back=0.7,
+)
+BOW = Weapon(
+    "bow",
+    "Bow",
+    "🏹",
+    "your Trick still grazes somebody who attacks you; your guard hits back less hard",
+    kind=CUNNING,
+    hit_back=0.7,
+    graze=0.4,
+)
+WEAPONS: dict[str, Weapon] = {w.key: w for w in (SWORD, STAFF, BOW)}
+
+ROBE_FOCUS = 1  # rounds that Defend takes off the rest, on top of the usual one
+ROBE_DESCRIPTION = (
+    "every Defend brings your special move a round closer; a robe protects less "
+    "than a chestplate"
+)
+
+
+@dataclass(frozen=True)
 class Special(Move):
     hit: float = 0.0  # times a normal hit
     kind: str = FORCE
@@ -253,6 +300,13 @@ def statuses(on: dict[str, int]) -> str:
 
 
 __all__ = [
+    "Weapon",
+    "WEAPONS",
+    "SWORD",
+    "STAFF",
+    "ROBE_FOCUS",
+    "ROBE_DESCRIPTION",
+    "BOW",
     "ATTACK",
     "BIG_HIT",
     "CUNNING",

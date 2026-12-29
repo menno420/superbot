@@ -40,13 +40,23 @@ _EXPECTED_RECIPES = {
     "gold pickaxe",
     "diamond pickaxe",
     "diamond lantern",
-    # The V-16 combat-set families (Q-0092): 6 families × 5 tiers, each
+    # The V-16 combat-set families (Q-0092) and the staff, bow and robe: each
     # forged from its tier's ore ("armor"/"diamond armor" folded into the
     # chestplate family — migration 068).
     *(
         f"{tier} {family}"
         for tier in ("bronze", "iron", "silver", "gold", "diamond")
-        for family in ("sword", "shield", "helmet", "chestplate", "leggings", "boots")
+        for family in (
+            "sword",
+            "shield",
+            "helmet",
+            "chestplate",
+            "leggings",
+            "boots",
+            "staff",
+            "bow",
+            "robe",
+        )
     ),
 }
 

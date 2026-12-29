@@ -11,7 +11,18 @@ from dataclasses import dataclass, field
 
 from services.adventure.heroes import HEROES
 from services.fights import engine, words
-from services.fights.moves import LABELS, MOVES, SPECIAL, SPECIALS
+from services.fights.moves import (
+    BOW,
+    DEFEND,
+    LABELS,
+    MOVES,
+    ROBE_FOCUS,
+    SPECIAL,
+    SPECIALS,
+    STAFF,
+    SWORD,
+    Weapon,
+)
 from utils.characters import WANDERER, character_of
 from utils.equipment import EffectiveStats
 from utils.skill_trees import HEALTH as MORE_HEALTH
@@ -50,6 +61,16 @@ class Duelist:
     def special(self) -> str:
         return HEROES[character_of(self.character).key].special
 
+    @property
+    def weapon(self) -> Weapon:
+        if self.stats.staff:
+            return STAFF
+        return BOW if self.stats.bow else SWORD
+
+    @property
+    def wears_robe(self) -> bool:
+        return bool(self.stats.robe)
+
     def fighter(self, side: int) -> engine.Fighter:
         stats = self.stats
         health = HEALTH + round(_less(stats.max_health, _HALF_HEALTH) * _HALF_HEALTH)
@@ -65,6 +86,9 @@ class Duelist:
             armour=_less(stats.defense, _HALF_ARMOUR),
             critical=min(_BEST_CRITICAL, CRITICAL + stats.luck / 100),
             learned=self.learned,
+            kind=self.weapon.kind,
+            weapon=self.weapon,
+            focus=ROBE_FOCUS if self.wears_robe else 0,
         )
         return engine.with_perks(fighter, self.perks)
 
@@ -85,6 +109,29 @@ class Opponent(Duelist):
         return engine.Fighter(self.key, side, self.health, self.health, self.hit)
 
 
+def _keep_the_pace(
+    one: Duelist,
+    two: Duelist,
+    fighters: tuple[engine.Fighter, engine.Fighter],
+) -> None:
+    """Gear decides who has the edge, not how long a duel takes.
+
+    Health and armour make both of them last longer and damage ends it sooner, so
+    both hits are scaled back to the length of a duel without gear. Without this a
+    duel between two geared members ran into the last round, and Mend, that heals
+    a share of the health, grew with every tier: the Warrior won 7% against an
+    equally geared Healer (38% without gear). Who has the edge does not change,
+    because both get the same factor. Without gear it is 1.
+    """
+    pace = 1.0
+    for who, fighter in zip((one, two), fighters, strict=True):
+        if not isinstance(who, Opponent):  # the bot's health is the level's choice
+            toughness = fighter.most / HEALTH / (1 - fighter.armour)
+            pace *= toughness * HIT / fighter.hit
+    for fighter in fighters:
+        fighter.hit *= pace**0.5
+
+
 class Duel:
     """The state of a duel. ``first`` lets the first duelist act first."""
 
@@ -98,6 +145,7 @@ class Duel:
     ) -> None:
         self.duelists = (one, two)
         self.fighters = (one.fighter(0), two.fighter(1))
+        _keep_the_pace(one, two, self.fighters)
         self.choices: dict[int, str] = {}
         self.round = 1
         self.lines: list[str] = []  # what happened in the last round
@@ -161,8 +209,13 @@ class Duel:
         return bool(did.blows) or not (fell and did.key == self.fighters[1].key)
 
     def _tell(self, did: engine.Did) -> str:
+        fighter, event = self.fighter(did.key), words.event_of(did)
+        if fighter.weapon is not SWORD:
+            event["weapon"] = fighter.weapon.key
+        if did.move == DEFEND and fighter.focus and fighter.special:
+            event["charged"] = True
         return words.tell(
-            words.event_of(did),
+            event,
             f"**{self.name(did.key)}**",
             f"**{self.name(self.other(did.key).key)}**",
         )

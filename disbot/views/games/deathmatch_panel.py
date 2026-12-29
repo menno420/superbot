@@ -27,6 +27,7 @@ from views.games.fight_screen import (
     rules_text,
     side,
     specials_text,
+    styles_text,
 )
 
 if TYPE_CHECKING:
@@ -70,6 +71,11 @@ def build_deathmatch_rules_embed() -> discord.Embed:
     embed.add_field(
         name="Your special move comes from your character",
         value=specials_text() + "\n-# Choose your character with `!characters`.",
+        inline=False,
+    )
+    embed.add_field(
+        name="Staff, bow and robe (only with your own gear)",
+        value=styles_text(),
         inline=False,
     )
     embed.add_field(
@@ -227,6 +233,7 @@ class _BotDuelView(SettleOnceMixin, discord.ui.View):
                 me.rest,
                 duel.dice,
                 bot.learned,
+                bot.weapon.key,
             ),
         )
         duel.play()
