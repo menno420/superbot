@@ -146,12 +146,13 @@ def test_nothing_is_sent_without_a_session_or_the_right_form(
 
 
 def test_the_banner_is_the_picture_of_the_bot(client, bot):  # noqa: F811
-    url = "/admin/111/role-menus/banner?card=banner&theme=neon&title=Hi&text=there"
+    url = "/admin/111/role-menus/banner?card=banner&theme=neon&title=Hi&text=there&hide_banner_title=1"
     assert client.get(url, follow_redirects=False).status_code == 403
     picture = client.get(url, cookies=_login_cookie())
     assert picture.content == b"picture"
     assert picture.headers["content-type"] == "image/png"
     assert bot.asked[-1][1]["title"] == "Hi"
+    assert bot.asked[-1][1]["hide_banner_title"] == 1
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="needs Node")
@@ -187,6 +188,7 @@ def test_the_preview_says_what_the_bot_posts(demo, monkeypatch):  # noqa: F811
     drafts = [
         {
             "title": title,
+            "hide_title": hide,
             "description": "Hello",
             "style": style,
             "rule": rule,
@@ -196,11 +198,12 @@ def test_the_preview_says_what_the_bot_posts(demo, monkeypatch):  # noqa: F811
             "show_counts": counts,
             "roles": roles,
         }
-        for title, style, rule, theme, counts in itertools.product(
+        for title, style, rule, theme, counts, hide in itertools.product(
             ("", "Colours"),
             ("dropdown", "button"),
             ("one", "any", "keep", "3"),
             state["themes"],
+            (True, False),
             (True, False),
         )
     ]

@@ -387,6 +387,8 @@ async def create_menu(
     theme: str = "default",
     card_template: str | None = None,
     card_text: str | None = None,
+    hide_title: bool = False,
+    hide_banner_title: bool = False,
     show_counts: bool = False,
     actor_id: int | None,
 ) -> int:
@@ -407,6 +409,8 @@ async def create_menu(
         card_template=card_template or None,
         card_text=card_text or None,
         show_counts=bool(show_counts),
+        hide_title=hide_title,
+        hide_banner_title=hide_banner_title,
     )
     await menus_db.replace_options(menu_id, _options_to_rows(options))
     await _emit_menu_audit(
@@ -433,6 +437,8 @@ async def update_menu(
     theme: str = "default",
     card_template: str | None = None,
     card_text: str | None = None,
+    hide_title: bool = False,
+    hide_banner_title: bool = False,
     show_counts: bool = False,
     actor_id: int | None,
 ) -> None:
@@ -455,6 +461,8 @@ async def update_menu(
         card_template=card_template or None,
         card_text=card_text or None,
         show_counts=bool(show_counts),
+        hide_title=hide_title,
+        hide_banner_title=hide_banner_title,
     )
     await menus_db.replace_options(menu_id, _options_to_rows(options))
     await _emit_menu_audit(

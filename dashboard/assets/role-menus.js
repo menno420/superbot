@@ -27,7 +27,7 @@ const preview = (data, draft) => {
   foot = foot || theme.footer || "Pick the roles you want.";
   return {
     color: theme.color,
-    title: draft.title || "Pick your roles",
+    title: draft.hide_title ? null : draft.title || "Pick your roles",
     words: draft.description,
     lines,
     foot,
@@ -49,7 +49,7 @@ if (typeof document !== "undefined") (() => {
   const demo = "demo" in root.dataset;
   let data = JSON.parse($("role-menus-data").textContent);
 
-  const empty = () => ({ title: "Pick your roles", description: "", style: "dropdown", rule: "any", theme: data.themes[0].key, card_template: "", card_text: "", show_counts: false, roles: [] });
+  const empty = () => ({ title: "Pick your roles", description: "", style: "dropdown", rule: "any", theme: data.themes[0].key, card_template: "", card_text: "", hide_title: false, hide_banner_title: false, show_counts: false, roles: [] });
   let draft = empty();
   let ready = null; // the ready-made menu that was chosen, "" for an empty one
   let original = null;
@@ -61,7 +61,9 @@ if (typeof document !== "undefined") (() => {
   let removing = ""; // the menu that waits for "Delete"
   let busy = false;
   let said = null; // { ok, text, url }
-  let lookOpen = false;
+  let lookOpen = true;
+  // Track only the original suggestions so clearing them preserves manual additions.
+  let suggestions = new Set();
 
   const card = "rounded-xl border border-slate-800 bg-slate-900/70";
   const quiet = "rounded-lg border border-slate-700 px-4 py-2.5 text-sm font-medium hover:border-sky-600";
@@ -107,14 +109,21 @@ if (typeof document !== "undefined") (() => {
     clearTimeout(bannerTimer);
     const slot = $("banner");
     if (!slot || !draft.card_template || demo) return;
-    const wanted = `/admin/${root.dataset.server}/role-menus/banner?${new URLSearchParams({ card: draft.card_template, theme: draft.theme, title: draft.title, text: draft.card_text })}`;
-    if (bannerShown) slot.src = bannerShown;
-    slot.hidden = !bannerShown;
-    if (wanted === bannerShown) return;
+    const wanted = `/admin/${root.dataset.server}/role-menus/banner?${new URLSearchParams({ card: draft.card_template, theme: draft.theme, title: draft.title, text: draft.card_text, hide_banner_title: draft.hide_banner_title ? "1" : "0" })}`;
+    if (wanted === bannerShown) {
+      slot.src = wanted;
+      slot.hidden = false;
+      return;
+    }
     // Not at every letter: the bot draws this one.
     bannerTimer = setTimeout(() => {
       const next = new Image();
-      next.onload = () => { bannerShown = wanted; if ($("banner")) { $("banner").src = wanted; $("banner").hidden = false; } };
+      next.onload = () => {
+        if (slot !== $("banner")) return;
+        bannerShown = wanted;
+        slot.src = wanted;
+        slot.hidden = false;
+      };
       next.src = wanted;
     }, 500);
   };
@@ -125,10 +134,10 @@ if (typeof document !== "undefined") (() => {
     const total = held.length < 2 || draft.rule === "one" ? held.reduce((n, l) => n + l.count, 0) : null;
     const lines = see.lines.map((l) => h("div", { class: "line" }, emojiOf(l.emoji), " ", h("span", { class: "role", color: l.color }, `@${l.name}`), see.counts ? ` · 👥 ${l.count}` : ""));
     const box = h("div", { class: "embed" },
-      h("div", { class: "title" }, marked(see.title)),
+      see.title && h("div", { class: "title" }, marked(see.title)),
       see.words && h("div", { class: "words" }, marked(see.words)),
       lines.length ? h("div", {}, h("div", { class: "title" }, "Roles"), lines) : h("div", { class: "line" }, "Add a role, and it shows here."),
-      draft.card_template && !demo ? h("img", { id: "banner", alt: `Banner: ${draft.title}. ${draft.card_text}`, hidden: true }) : null,
+      draft.card_template && !demo ? h("img", { id: "banner", alt: `Banner: ${draft.hide_banner_title ? "" : draft.title}. ${draft.card_text}`, hidden: true }) : null,
       h("div", { class: "foot" }, see.foot, see.counts && total !== null ? `  ·  👥 ${total} ${total === 1 ? "person" : "people"} signed up` : ""),
     );
     box.style.borderLeftColor = see.color;
@@ -166,10 +175,15 @@ if (typeof document !== "undefined") (() => {
 
   const drawFinish = () => {
     const fresh = draft.roles.filter((r) => !r.id && !data.roles.some((x) => x.name === r.name)).length;
+    const places = Map.groupBy ? [...Map.groupBy(data.channels, (c) => c.category)] : [["", data.channels]];
     const here = data.channels.find((c) => c.id === channel);
     const missing = asking.length ? `Answer the question about ${asking[0].name} first.` : !draft.roles.length ? "Add at least one role first." : !menu && !here ? "Choose a channel first." : "";
     const does = [fresh ? `makes ${many(fresh, "new role")}` : "", menu ? "changes the menu where it is" : here ? `posts this menu in #${here.name}` : ""].filter(Boolean);
     $("finish").replaceChildren(...[
+        !menu && h("label", { class: "mb-3 block text-sm" }, h("span", { class: "mb-1 block font-medium" }, "Post in"),
+          h("select", { class: `${field} w-full py-2.5`, "data-key": "channel", onchange: (e) => { channel = e.target.value; said = null; draw(); } },
+            h("option", { value: "" }, "Choose a channel…"),
+            places.map(([name, list]) => { const all = list.map((c) => h("option", { value: c.id, selected: c.id === channel, disabled: !c.posts }, c.posts ? `#${c.name}` : `#${c.name} (the bot can't post here)`)); return name ? h("optgroup", { label: name }, all) : all; }))),
       does.length ? h("div", { class: "mb-3 text-sm text-slate-300" }, menu ? "When you save, SuperBot:" : "When you post, SuperBot:", h("ul", { class: "list-disc pl-5" }, does.map((d) => h("li", {}, d)))) : null,
       row(button("post", busy ? "Working…" : menu ? "💾 Save changes" : "🚀 Post menu", post, { class: green, disabled: busy || !!missing }), menu || dirty() ? button("new", menu ? (dirty() ? "Cancel editing" : "Finish editing") : "Discard draft", () => start(empty(), null)) : null),
       missing ? note(missing) : null,
@@ -180,7 +194,7 @@ if (typeof document !== "undefined") (() => {
   /* ── the menus there are ─────────────────────────────────── */
   const drawMine = () => {
     $("mine").hidden = !data.menus.length;
-    $("mine").replaceChildren(h("h2", { class: "mb-3 text-xl font-semibold" }, "Your menus"), h("ul", { class: "space-y-2" }, data.menus.map((m) => {
+    $("mine").replaceChildren(row(h("h2", { class: "text-xl font-semibold" }, "Your menus"), button("jump-new", "＋ New menu", () => { if (menu) start(empty(), ""); else { $("doing").focus(); $("doing").scrollIntoView(); } }, { class: green })), h("ul", { class: "space-y-2" }, data.menus.map((m) => {
       const where = m.url || demo ? `in #${m.channel}` : "not posted";
       const rule = { one: "pick one", any: "pick any", keep: "keep for good" }[m.draft.rule] || `up to ${m.draft.rule}`;
       const about = h("span", { class: "min-w-0 flex-1 basis-56" }, h("span", { class: "block font-semibold" }, m.draft.title), h("span", { class: "block text-sm text-slate-300" }, `${many(m.draft.roles.length, "role")} · ${rule} · ${where}`, m.url ? [" · ", h("a", { href: m.url, target: "_blank", rel: "noopener", class: "text-sky-300 underline" }, "Go to it")] : null));
@@ -221,7 +235,8 @@ if (typeof document !== "undefined") (() => {
   /** Begin with these choices: a ready-made menu, a copy, or a menu to change. */
   const start = (from, key, id = "", afterDelete = false) => {
     if (!afterDelete && !mayDiscard()) return;
-    channel = "";
+    if (!key || id || menu) channel = "";
+    suggestions.clear();
     draft = structuredClone(from);
     draft.roles = draft.roles.map((r) => ({ ...r }));
     ready = key;
@@ -238,6 +253,7 @@ if (typeof document !== "undefined") (() => {
       const wanted = draft.roles;
       draft.roles = [];
       add(wanted);
+      suggestions = new Set(draft.roles);
       asking = [];
       said = null;
     }
@@ -275,18 +291,25 @@ if (typeof document !== "undefined") (() => {
     const name = h("input", { maxlength: 100, placeholder: "Name of a new role", "aria-label": "Name of a new role", class: `${field} min-w-0 flex-1 basis-40 py-2.5`, "data-key": "new-name" });
     const color = h("input", { type: "color", value: "#3498db", "aria-label": "Colour of the new role", class: "h-11 w-14 rounded-lg border border-slate-700 bg-slate-950 p-1" });
     const make = h("form", { class: "mt-3 flex flex-wrap items-center gap-2", onsubmit: (e) => { e.preventDefault(); if (name.value.trim()) add([{ name: name.value.trim(), color: color.value }]); $("steps").querySelector("[data-key=new-name]").focus(); } }, name, color, h("button", { class: quiet, disabled: busy }, "➕ Make a new role"));
-    return [staffQuestion(), draft.roles.length ? list : h("p", { class: "mb-3 text-sm text-slate-300" }, "No roles yet."), row(mine, groups), chips, make, note("A new role is only made when you post.")];
+    const clear = draft.roles.some((r) => suggestions.has(r)) && button("clear-suggestions", "Remove suggested roles", () => {
+      draft.roles = draft.roles.filter((r) => !suggestions.has(r));
+      draw();
+    }, { class: small });
+    return [staffQuestion(), clear, draft.roles.length ? list : h("p", { class: "mb-3 text-sm text-slate-300" }, "No roles yet."), row(mine, groups), chips, make, note("A new role is only made when you post.")];
   };
 
   const drawLook = () => {
     const box = h("details", { class: `${card} p-4`, open: lookOpen, ontoggle: (e) => { lookOpen = e.target.open; } },
-      h("summary", { class: "cursor-pointer text-lg font-semibold", "data-key": "look" }, "🎨 Look ", h("span", { class: "text-sm font-normal text-slate-400" }, "colour, list or buttons, the count", data.banners.length && !demo ? ", a banner" : "")),
+      h("summary", { class: "cursor-pointer text-lg font-semibold", "data-key": "look" }, "🎨 Design ", h("span", { class: "text-sm font-normal text-slate-400" }, "colour, list or buttons, the count", data.banners.length && !demo ? ", a banner" : "")),
       h("p", { class: "mb-2 mt-3 text-sm font-medium" }, "Members pick from"),
       row(pick("style-list", "A list", draft.style === "dropdown", () => { draft.style = "dropdown"; draw(); }), pick("style-buttons", "Buttons", draft.style === "button", () => { draft.style = "button"; draw(); })),
       h("p", { class: "mb-2 mt-3 text-sm font-medium" }, "Colour of the bar"),
       row(data.themes.map((t) => pick(`theme-${t.key}`, [h("span", { color: t.color, "aria-hidden": "true" }, "● "), t.label], draft.theme === t.key, () => { draft.theme = t.key; draw(); }))),
       h("p", { class: "mb-2 mt-3 text-sm font-medium" }, "Show how many members have each role"),
       row(pick("count-no", "No", !draft.show_counts, () => { draft.show_counts = false; draw(); }), pick("count-yes", "Yes", draft.show_counts, () => { draft.show_counts = true; draw(); })),
+      h("p", { class: "mb-2 mt-3 text-sm font-medium" }, "Show the title"),
+      row(pick("message-title", "In the message", !draft.hide_title, () => { draft.hide_title = !draft.hide_title; draw(); }),
+        draft.card_template && !demo && pick("banner-title", "On the banner", !draft.hide_banner_title, () => { draft.hide_banner_title = !draft.hide_banner_title; draw(); })),
       ...(demo ? [] : [
         h("p", { class: "mb-2 mt-3 text-sm font-medium" }, "Banner"),
         row(pick("card-no", "None", !draft.card_template, () => { draft.card_template = ""; draw(); }), data.banners.map((b) => pick(`card-${b.key}`, b.label, draft.card_template === b.key, () => { draft.card_template = b.key; draw(); }))),
@@ -298,22 +321,18 @@ if (typeof document !== "undefined") (() => {
   const drawSteps = () => {
     const rule = data.rules.find((r) => r.key === draft.rule);
     const rules = rule ? data.rules : [...data.rules, { key: draft.rule, label: `${draft.rule} at most`, about: "" }];
-    const places = Map.groupBy ? [...Map.groupBy(data.channels, (c) => c.category)] : [["", data.channels]];
     const recipe = data.ready.find((r) => r.key === ready);
     $("steps").replaceChildren(...[
       !menu && step("1. What is it for?",
         row(data.ready.map((r) => pick(`ready-${r.key}`, r.label, ready === r.key, () => start(r.draft, r.key))), pick("ready-none", "✨ Start empty", ready === "none", () => start(empty(), "none"))),
-        note(recipe ? recipe.about : "A ready-made menu brings suitable roles. You can change everything.")),
+        note(recipe ? recipe.about + " Keep, remove or replace any suggested role." : "A ready-made menu brings suitable roles. You can change everything.")),
       step(menu ? "Which roles?" : "2. Which roles?", ...drawRoles().filter(Boolean)),
       step(menu ? "How many may a member pick?" : "3. How many may a member pick?",
         row(rules.map((r) => pick(`rule-${r.key}`, r.label, draft.rule === r.key, () => { draft.rule = r.key; draw(); }))), note(rule && rule.about)),
-      step(menu ? "Words" : "4. Words and place",
+      step(menu ? "Words" : "4. Title and description",
         h("label", { class: "mb-3 block text-sm" }, h("span", { class: "mb-1 block font-medium" }, "Title"), h("input", { value: draft.title, maxlength: 100, class: `${field} w-full py-2.5`, "data-key": "title", oninput: (e) => { draft.title = e.target.value; drawSide(); } })),
         h("label", { class: "mb-3 block text-sm" }, h("span", { class: "mb-1 block font-medium" }, "Text under the title"), h("textarea", { rows: 4, maxlength: 2000, class: `${field} w-full`, "data-key": "words", oninput: (e) => { draft.description = e.target.value; drawSide(); } }, draft.description)),
-        !menu && h("label", { class: "block text-sm" }, h("span", { class: "mb-1 block font-medium" }, "Channel"),
-          h("select", { class: `${field} w-full py-2.5`, "data-key": "channel", onchange: (e) => { channel = e.target.value; said = null; drawSide(); } },
-            h("option", { value: "" }, "Choose a channel…"),
-            places.map(([name, list]) => { const all = list.map((c) => h("option", { value: c.id, selected: c.id === channel, disabled: !c.posts }, c.posts ? `#${c.name}` : `#${c.name} (the bot can't post here)`)); return name ? h("optgroup", { label: name }, all) : all; })))),
+      ),
       drawLook(),
     ].filter(Boolean));
   };

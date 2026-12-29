@@ -221,7 +221,7 @@ async def test_hub_reaction_summary_and_menu_return(monkeypatch):
     monkeypatch.setattr(reaction_panel, "_can_manage", lambda _: True)
     await panel.menus_btn.callback(i)
     menu = i.response.edit_message.await_args.kwargs["view"]
-    assert any(b.label == "↩ Back to Reaction Roles" for b in menu.children)
+    assert any(getattr(b, "label", None) == "↩ Back to Reaction Roles" for b in menu.children)
 
 
 @pytest.mark.asyncio
