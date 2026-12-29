@@ -22,3 +22,13 @@ Explain that distinction when choosing and saving Unique. This avoids
 creating extra remove events and needs no additional permissions.
 343 focused tests passed locally, one database case skipped. Release with
 the threshold branch after CI. Coordinator owns live verification.
+
+## Role pack review
+
+Live Create → Role Packs → Notifications opened a private picker with no
+route to another category except dismissing it and starting over. Source
+showed choosing names committed them immediately. Add Back to packs on
+both screens and a review before catalogue writes. Confirm rechecks Manage
+Roles and replaces the prompt with a receipt. The custom-name path stays
+separate. Local overlay 354 passed, one database case skipped. This
+includes Back, repeated confirmation, revocation and draft handoff.
