@@ -30,6 +30,7 @@ from core.runtime.message_pipeline import is_bot_command
 from services import xp_service
 from utils import db
 from utils.cooldowns import check_cooldown
+from utils.db import role_grants
 from utils.guild_config_accessors import XpConfig, get_xp_config, get_xp_threshold_roles
 from utils.member_turns import one_at_a_time
 from utils.ui_constants import ECONOMY_COLOR
@@ -252,6 +253,8 @@ async def _apply_xp_threshold_roles(
 
         exempt = await role_exemption_service.get_exempt_role_ids(guild.id)
         xp_roles = await get_xp_threshold_roles(guild.id)
+        if not xp_roles:
+            return
         stack = await role_exemption_service.xp_roles_stack(guild.id)
 
         assignments = xp_role_sync.plan_level_role_assignments(
@@ -261,6 +264,7 @@ async def _apply_xp_threshold_roles(
             stack=stack,
             exempt_xp_ids=exempt.xp,
             xp_roles=xp_roles,
+            timed=await role_grants.timed_roles(guild.id, member.id),
             reason=f"XP level-up: reached level {new_level}",
         )
         if not assignments:

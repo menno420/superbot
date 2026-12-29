@@ -37,6 +37,7 @@ from services import (
 )
 from services.audit_events import emit_audit_action
 from utils import xp_migration as xpm
+from utils.db import role_grants
 from utils.guild_config_accessors import get_xp_threshold_roles
 from utils.xp_migration import ScanPlan
 
@@ -149,6 +150,7 @@ async def import_levels(
     guild_id = int(guild.id)
 
     raised = 0
+    final_levels: dict[int, int] = {}
     for user_id, level in records:
         outcome = await xp_service.import_level(
             guild_id=guild_id,
@@ -156,6 +158,10 @@ async def import_levels(
             level=int(level),
             source=source,
         )
+        if apply_roles:
+            # Imports are raise-only. A lower source level must never
+            # replace an earned tier, even on duplicate input rows.
+            final_levels[int(user_id)] = outcome.final_level
         if outcome.raised:
             raised += 1
     total = len(records)
@@ -165,7 +171,7 @@ async def import_levels(
     if apply_roles and records:
         roles_attempted, roles_succeeded, roles_failed = await _sync_level_roles(
             guild,
-            records,
+            list(final_levels.items()),
             source,
         )
 
@@ -227,6 +233,7 @@ async def _sync_level_roles(
     stack = await role_exemption_service.xp_roles_stack(guild.id)
 
     members_by_id = {m.id: m for m in (getattr(guild, "members", ()) or ())}
+    timed = await role_grants.timed_roles(guild.id)
     assignments: list = []
     for user_id, level in records:
         member = members_by_id.get(int(user_id))
@@ -240,6 +247,7 @@ async def _sync_level_roles(
                 stack=stack,
                 exempt_xp_ids=exempt.xp,
                 xp_roles=xp_roles,
+                timed=timed,
                 reason=f"XP migration ({source}): reached level {level}",
             ),
         )

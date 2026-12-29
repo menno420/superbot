@@ -1870,7 +1870,8 @@ async def _role_menus_banner_handler(request: web.Request) -> web.Response:
 async def _role_menus_save_handler(request: web.Request) -> web.Response:
     """``POST /control/role-menus`` → ``role_menu_publish``.
 
-    Body: ``{guild_id, user_id}`` with ``draft`` and ``channel_id`` for a new menu, or
+    Body: ``{guild_id, user_id}`` with ``draft``, ``channel_id`` and ``seen_menus``
+    (the IDs in that channel when the new draft opened) for creation, or
     ``menu`` as its number with a ``draft`` to change it, or with ``do`` as ``delete``
     or ``again`` (post it again). ``allow`` holds the ids of staff roles somebody said
     yes to; without that yes the answer has ``staff`` and nothing is made or posted.
@@ -1900,6 +1901,11 @@ async def _role_menus_save_handler(request: web.Request) -> web.Response:
             raise _ControlError(400, "reload the page and try again")
         channel = resolve_channel(guild, channel_id=int(channel_id), kind="any")
         allowed = {int(a) for a in map(str, allow) if a.isascii() and a.isdigit()}
+        seen = body.get("seen_menus")
+        if seen is not None and (
+            not isinstance(seen, list) or not all(isinstance(i, str) for i in seen)
+        ):
+            raise _ControlError(400, "reload the page and check your menus")
         draft = None if do else RoleMenuDraft.from_json(body.get("draft"))
     except DraftError as wrong:
         # Only fixed guidance crosses the control API boundary.
@@ -1956,6 +1962,7 @@ async def _role_menus_save_handler(request: web.Request) -> web.Response:
                 menu_id=int(menu["menu_id"]) if menu else None,
                 allowed=allowed,
                 saved=saved,
+                seen_menus=seen,
                 expected=expected,
                 expected_revision=str(body.get("revision") or "") if menu else None,
                 require_admin=True,

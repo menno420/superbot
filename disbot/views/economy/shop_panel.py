@@ -24,8 +24,8 @@ from core.runtime.interaction_helpers import (
 )
 from services import shop_purchase_workflow
 from services.economy_helpers import SHOP_ITEMS, _build_economy_embed
+from services.server_logging import post_log_embed
 from utils import db
-from utils.helpers import post_log_embed
 from utils.ui_constants import SUCCESS_COLOR, WARNING_COLOR
 from views.base import BaseView
 from views.navigation import attach_back_button, attach_back_target

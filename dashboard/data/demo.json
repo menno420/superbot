@@ -3731,7 +3731,7 @@
     "allowed_values": [],
     "capability_required": "economy.settings.configure",
     "default": "",
-    "hint": "Where I note coins earned, spent and given away. Without a channel nothing is noted.",
+    "hint": "Choose a private staff channel for earnings, purchases and transfers. Logging pauses if other members can see it.",
     "input_hint": "channel",
     "name": "log_channel",
     "provenance": "default",

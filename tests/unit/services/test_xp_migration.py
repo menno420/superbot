@@ -15,7 +15,12 @@ def _guild(gid: int = 1, members=None):
 
 
 def _import_result(raised: bool):
-    return SimpleNamespace(raised=raised)
+    return SimpleNamespace(raised=raised, final_level=18)
+
+
+@pytest.fixture(autouse=True)
+def _timer_store(monkeypatch):
+    monkeypatch.setattr("utils.db.role_grants.timed_roles", AsyncMock(return_value=frozenset()))
 
 
 @pytest.mark.asyncio
@@ -302,3 +307,17 @@ async def test_scan_channel_name_fallback_resolves_and_records_unresolved():
     assert plan is not None
     assert dict(plan.records) == {777: 5}
     assert plan.unresolved_names == ("GhostUser",)
+
+
+async def test_lower_or_repeated_import_cannot_demote_an_earned_role(monkeypatch):
+    guild = _guild()
+    monkeypatch.setattr(xp_migration.xp_service, "import_level", AsyncMock(
+        return_value=SimpleNamespace(raised=False, final_level=18)
+    ))
+    monkeypatch.setattr(xp_migration, "emit_audit_action", AsyncMock())
+    sync = AsyncMock(return_value=(0, 0, 0))
+    monkeypatch.setattr(xp_migration, "_sync_level_roles", sync)
+    await xp_migration.import_levels(
+        guild, [(1, 10), (1, 5)], source="import:arcane", apply_roles=True
+    )
+    sync.assert_awaited_once_with(guild, [(1, 18)], "import:arcane")

@@ -109,6 +109,11 @@ def test_a_new_menu_goes_to_the_bot(client, bot):  # noqa: F811
     }
 
 
+def test_create_snapshot_reaches_worker(client, bot):  # noqa: F811
+    _post(client, {"draft": "{}", "channel_id": "102", "seen_menus": '["7"]'})
+    assert bot.sent[0][1]["seen_menus"] == ["7"]
+
+
 def test_deleting_sends_no_draft(client, bot):  # noqa: F811
     _post(client, {"menu": "1", "do": "delete", "revision": "seen"})
     assert bot.sent[0][1] == {
@@ -258,7 +263,10 @@ def test_unsaved_role_menu_changes():
             "-e",
             """
             const assert = require('node:assert/strict');
-            const {hasChanges} = require(process.argv[1]);
+            const {hasChanges, createFields} = require(process.argv[1]);
+            const opened = [{id: '7', channel_id: '42'}, {id: '8', channel_id: '41'}];
+            assert.deepEqual(createFields(opened, '42'), {channel_id:'42', seen_menus:'["7"]'});
+            assert.equal(createFields(opened, '43').seen_menus, '[]');
             const saved = {title: 'Games', roles: [{id: '1'}, {id: '2'}]};
             const draft = structuredClone(saved);
             assert.equal(hasChanges(draft, saved, '', 0), false);

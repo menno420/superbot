@@ -109,9 +109,11 @@ async def add(
         logger.warning("scorebook: %s was not counted", stat, exc_info=True)
 
 
-async def reset_member(guild_id: int, user_id: int, *stats: str) -> None:
+async def reset_member(
+    guild_id: int, user_id: int, *stats: str, conn: asyncpg.Connection | None = None
+) -> None:
     """Take a member off these boards, when staff reset what they are about."""
-    await db.delete_for_member(guild_id, user_id, list(stats))
+    await db.delete_for_member(guild_id, user_id, list(stats), conn=conn)
 
 
 async def ranking(

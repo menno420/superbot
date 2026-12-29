@@ -10,7 +10,7 @@ from core.events_catalogue import KNOWN_EVENTS
 from services import xp_service
 from services.xp_service import EVT_LEVEL_UP, EVT_XP_AWARDED, EVT_XP_RESET
 
-pytestmark = pytest.mark.usefixtures("scorebook")
+pytestmark = pytest.mark.usefixtures("scorebook", "xp_transaction")
 
 
 def test_events_are_catalogued():
@@ -93,7 +93,7 @@ async def test_non_positive_amount_rejected():
 
 
 @pytest.mark.asyncio
-async def test_reset_clears_xp_and_emits_event():
+async def test_reset_clears_xp_and_emits_event(xp_transaction):
     with (
         patch(
             "services.xp_service.db.clear_xp",
@@ -115,7 +115,7 @@ async def test_reset_clears_xp_and_emits_event():
             actor_id=99,
         )
 
-    clear_xp.assert_awaited_once_with(7, 42)
+    clear_xp.assert_awaited_once_with(7, 42, conn=xp_transaction)
     emit.assert_awaited_once_with(
         EVT_XP_RESET,
         guild_id=42,
@@ -169,3 +169,23 @@ async def test_reset_emits_audit_action_for_server_logging():
     assert kwargs["actor_id"] == 99
     assert kwargs["actor_type"] == "admin"
     assert kwargs["new_value"] is None
+
+
+@pytest.mark.asyncio
+async def test_failed_message_tally_never_announces_a_level(xp_transaction):
+    with (
+        patch(
+            "services.xp_service.db.add_xp", AsyncMock(return_value=(100, 1, True))
+        ) as grant,
+        patch(
+            "utils.db.scores.add", AsyncMock(side_effect=[None, ConnectionError()])
+        ) as tally,
+        patch("services.xp_service.bus.emit", AsyncMock()) as emit,
+    ):
+        with pytest.raises(ConnectionError):
+            await xp_service.award(1, 2, 1, source="chat", now=10)
+
+    grant.assert_awaited_once_with(2, 1, 1, 10, conn=xp_transaction)
+    assert [call.args[2] for call in tally.await_args_list] == ["xp", "messages"]
+    assert all(call.kwargs["conn"] is xp_transaction for call in tally.await_args_list)
+    emit.assert_not_awaited()

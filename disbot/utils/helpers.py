@@ -3,7 +3,6 @@ from __future__ import annotations
 import re
 
 import discord
-from discord.ext import commands
 
 # NOTE: ``from core.runtime import resources`` deliberately omitted at
 # module scope.  ``core/runtime/__init__.py`` imports
@@ -75,40 +74,6 @@ def safe_select_emoji(
     if len(stripped) == 1 and ord(stripped) < 128:
         return None
     return stripped
-
-
-async def post_log_embed(
-    bot: commands.Bot,
-    guild_id: int,
-    embed: discord.Embed,
-) -> None:
-    """Post an embed to the guild's configured economy_log_channel (if set).
-
-    Read flows through the Phase 2 arbitration helper so the canary
-    flip of ``bindings.primary`` is a single change in
-    :mod:`core.runtime.config_arbitration`.  This function MUST NOT
-    branch on ``is_enabled("bindings.primary", ...)`` directly —
-    that is forbidden by the invariant test in PR-7.
-    """
-    # Local imports preserve the PR #74 cycle-protection pattern:
-    # neither core.runtime.* nor core.resources.* lives at module
-    # scope in utils.helpers.
-    from core.runtime.config_arbitration import get_economy_log_channel
-
-    guild = bot.get_guild(guild_id)
-    if guild is None:
-        return
-    log_channel_result = await get_economy_log_channel(guild_id)
-    channel_id = log_channel_result.value
-    if channel_id is None:
-        return
-    ch = guild.get_channel(channel_id)
-    if ch is None:
-        return
-    try:
-        await ch.send(embed=embed)  # type: ignore[union-attr]
-    except Exception:
-        pass
 
 
 def normalize_name(name: str) -> str:

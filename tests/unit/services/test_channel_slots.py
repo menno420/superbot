@@ -56,7 +56,9 @@ def _binding(monkeypatch, target_id=None, touched=False):
     when = datetime.now(timezone.utc) if touched else None
     monkeypatch.setattr(
         "core.runtime.bindings.get_binding",
-        AsyncMock(return_value=SimpleNamespace(target_id=target_id, last_updated_at=when)),
+        AsyncMock(
+            return_value=SimpleNamespace(target_id=target_id, last_updated_at=when)
+        ),
     )
 
 
@@ -150,7 +152,9 @@ async def test_what_can_not_work_is_refused_before_saving(
 @pytest.mark.asyncio
 async def test_level_ups_may_go_to_a_channel_everyone_reads(saved):
     guild = _place(everyone=True)
-    await channel_slots.choose(guild, "xp", "announce_channel", 9, SimpleNamespace(id=2))
+    await channel_slots.choose(
+        guild, "xp", "announce_channel", 9, SimpleNamespace(id=2)
+    )
     saved.set_binding.assert_awaited_once()
 
 
@@ -164,3 +168,110 @@ async def test_emptying_never_brings_an_older_choice_back(saved, monkeypatch):
     monkeypatch.setattr("utils.db.get_setting", AsyncMock(return_value=""))
     await channel_slots.choose(*args)
     saved.clear_binding.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_public_economy_log_refused_in_both_editors(saved):
+    from cogs.economy_cog import EconomyCog
+
+    guild = _place(everyone=True)
+    ctx = SimpleNamespace(guild=guild, author=SimpleNamespace(id=2), send=AsyncMock())
+    await EconomyCog.setlogchannel.callback(EconomyCog(None), ctx, guild.get_channel(9))
+    saved.set_binding.assert_not_awaited()
+    assert "staff" in ctx.send.await_args.args[0]
+    with pytest.raises(ChannelSlotError, match="only your staff"):
+        await channel_slots.choose(guild, "economy", "log_channel", 9, ctx.author)
+    saved.set_binding.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("source", ["binding", "fallback"])
+async def test_coins_log_rechecks_each_receipt(monkeypatch, saved, source):
+    from cogs.economy_cog import post_log_embed
+
+    guild = _place()
+    bot = SimpleNamespace(get_guild=lambda _: guild)
+    log = guild.get_channel(9)
+    log.send = AsyncMock()
+    choice = AsyncMock(return_value=SimpleNamespace(value=9, source=source))
+    monkeypatch.setattr(
+        "core.runtime.config_arbitration.get_economy_log_channel", choice
+    )
+    _binding(monkeypatch)
+    private = discord.Embed(title="Work")
+    await post_log_embed(bot, guild.id, private)
+    log.send.assert_awaited_once_with(embed=private)
+    guest = MagicMock(spec=discord.Member)
+    guest.id = 42
+    guest.guild_permissions = discord.Permissions.none()
+    log.overwrites[guest] = discord.PermissionOverwrite(view_channel=True)
+    await post_log_embed(bot, guild.id, private)
+    assert log.send.await_count == 1
+    log.overwrites.clear()
+    await post_log_embed(bot, guild.id, private)
+    assert log.send.await_count == 2
+    log.permissions_for = lambda _: SimpleNamespace(
+        view_channel=True, send_messages=True, embed_links=True
+    )
+    await post_log_embed(bot, guild.id, private)
+    assert log.send.await_count == 2
+    choice.side_effect = RuntimeError("binding store unavailable")
+    await post_log_embed(bot, guild.id, private)
+    assert log.send.await_count == 2
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("reason", ["public", "cleared", "deleted", "ambiguous", "ok"])
+async def test_log_adoption_requires_unique_private_first_choice(
+    monkeypatch, saved, reason
+):
+    from cogs.economy_cog import EconomyCog
+
+    guild = _place(everyone=reason == "public")
+    channel = guild.get_channel(9)
+    channel.name = "economy-log"
+    guild.text_channels = [channel]
+    if reason == "ambiguous":
+        guild.text_channels.append(SimpleNamespace(name=channel.name))
+    _binding(monkeypatch, touched=reason == "cleared")
+    choice = SimpleNamespace(value=30 if reason == "deleted" else None)
+    monkeypatch.setattr(
+        "core.runtime.config_arbitration.get_economy_log_channel",
+        AsyncMock(side_effect=[RuntimeError(), choice]),
+    )
+    cog = EconomyCog(SimpleNamespace(guilds=[SimpleNamespace(id=25), guild]))
+    await cog.on_ready()
+    if reason == "ok":
+        saved.set_binding.assert_awaited_once_with(
+            guild,
+            "economy",
+            "log_channel",
+            BindingKind.CHANNEL,
+            9,
+            None,
+            actor_type="system",
+        )
+    else:
+        saved.set_binding.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_stale_log_cannot_reactivate_an_older_choice(monkeypatch, saved):
+    from services.server_logging import post_log_embed
+
+    guild = _place()
+    log = guild.get_channel(9)
+    log.send = AsyncMock()
+    choice = SimpleNamespace(value=9, source="fallback")
+    monkeypatch.setattr(
+        "core.runtime.config_arbitration.get_economy_log_channel",
+        AsyncMock(return_value=choice),
+    )
+    for target in (None, 42):
+        _binding(monkeypatch, target_id=target, touched=True)
+        await post_log_embed(
+            SimpleNamespace(get_guild=lambda _: guild),
+            guild.id,
+            discord.Embed(title="Work"),
+        )
+    log.send.assert_not_awaited()

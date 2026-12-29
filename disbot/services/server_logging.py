@@ -369,6 +369,47 @@ async def _can_deliver(guild: discord.Guild, channel: discord.TextChannel) -> bo
     return check.available
 
 
+async def economy_log_unbound(guild: discord.Guild) -> bool:
+    """Never adopt by name or fall back to legacy over a cleared or stale choice."""
+    from core.runtime.bindings import get_binding
+
+    slot = await get_binding(guild.id, "economy", "log_channel")
+    return slot.last_updated_at is None and slot.target_id is None
+
+
+async def post_log_embed(
+    bot: discord.Client, guild_id: int, embed: discord.Embed
+) -> None:
+    """Send an economy receipt only to a currently private staff destination.
+
+    The transaction already committed. A failed log must not invite a retry,
+    reveal the receipt elsewhere or disclose its contents to diagnostics.
+    """
+    from core.runtime.config_arbitration import get_economy_log_channel
+
+    try:
+        guild = bot.get_guild(guild_id)
+        if guild is None:
+            _bump("skipped_no_guild")
+            return
+        choice = await get_economy_log_channel(guild.id)
+        if choice.value is None:
+            return
+        if choice.source != "binding" and not await economy_log_unbound(guild):
+            return
+        channel = guild.get_channel(choice.value)
+        if not isinstance(channel, discord.TextChannel):
+            _bump("missing_channel")
+            return
+        if await _can_deliver(guild, channel):
+            await channel.send(embed=embed)
+            _bump("sent_total")
+    except discord.Forbidden:
+        _bump("permission_error")
+    except Exception:  # noqa: BLE001 — logging is best effort
+        _bump("send_error")
+
+
 async def log_staff_roles(guild: discord.Guild) -> list[discord.Role]:
     """The roles that should be able to read a bot-created log channel.
 
@@ -2122,6 +2163,7 @@ __all__ = [
     "EVT_MOD_ACTION",
     "auto_create_enabled",
     "counters_snapshot",
+    "economy_log_unbound",
     "ensure_log_channel",
     "format_audit_embed",
     "format_audit_log_embed",
@@ -2146,6 +2188,7 @@ __all__ = [
     "log_uncached_message_delete",
     "log_voice_state",
     "maybe_log_public",
+    "post_log_embed",
     "resolve_event_channel",
     "resolve_log_channel",
     "resolve_log_route",

@@ -170,16 +170,22 @@ async def set_imported_xp(
     return new_xp, new_level, new_xp > old_xp
 
 
-async def clear_xp(user_id: int, guild_id: int) -> None:
+async def clear_xp(
+    user_id: int, guild_id: int, *, conn: asyncpg.Connection | None = None
+) -> None:
     """Set a user's XP, level and messages to zero; the row also holds their coins.
 
     Wrap through ``services.xp_service.reset`` for new code so
     EVT_XP_RESET fires.
     """
+    # A first award must also wait for a reset to finish clearing the scores.
+    # A zero row is treated as no progress and existing coins stay untouched.
     await pool.execute(
-        "UPDATE xp SET xp=0, level=0, messages=0, last_xp=0 "
-        "WHERE user_id=$1 AND guild_id=$2",
+        "INSERT INTO xp (user_id, guild_id) VALUES ($1, $2) "
+        "ON CONFLICT (user_id, guild_id) DO UPDATE SET "
+        "xp=0, level=0, messages=0, last_xp=0",
         (user_id, guild_id),
+        conn=conn,
     )
 
 

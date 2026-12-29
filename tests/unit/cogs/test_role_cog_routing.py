@@ -49,6 +49,11 @@ def _stub_role_exemptions():
         yield
 
 
+@pytest.fixture(autouse=True)
+def _timer_store(monkeypatch):
+    monkeypatch.setattr("utils.db.role_grants.timed_roles", AsyncMock(return_value=frozenset()))
+
+
 @pytest.mark.asyncio
 async def test_assign_roles_delegates_to_role_automation():
     """_assign_roles must call compute_assignments + apply, not Discord directly."""

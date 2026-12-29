@@ -279,18 +279,40 @@ async def publish(
     expected: dict[str, Any] | None = None,
     expected_revision: str | None = None,
     require_admin: bool = False,
+    seen_menus: list[str] | None = None,
 ) -> Published:
     """Post *draft* in *channel*, or change menu *menu_id* where it is.
 
     ``allowed`` holds the staff roles somebody said yes to. New roles are only made
     after every check, and *draft* remembers them, so a retry makes no doubles.
     """
-    async with reserve_post(guild.id, menu_id) as reserved:
+    # New posts have no menu ID yet. Negative channel IDs cannot collide
+    # with persisted menu IDs and also serialize Discord with the dashboard.
+    key = menu_id
+    if key is None and channel is not None:
+        key = -int(channel.id)
+    async with reserve_post(guild.id, key) as reserved:
         if not reserved:
             return Published(
                 "refused",
                 "Someone is saving this menu. Reopen it when they finish to see the latest choices.",
             )
+        if menu_id is None and channel is not None and require_admin:
+            from services import reaction_role_service as service
+
+            # Compare inside the reservation, before even creating new roles.
+            # A committed post survives a lost HTTP response and worker restart.
+            current = {
+                str(row["menu_id"])
+                for row in await service.list_menus(guild.id)
+                if int(row["channel_id"]) == channel.id
+            }
+            if seen_menus is None or current != set(seen_menus):
+                return Published(
+                    "refused",
+                    "Reload and check the menus in this channel before posting. "
+                    "Your menu may already be there.",
+                )
         return await _publish(
             bot,
             guild,

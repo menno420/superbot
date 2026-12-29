@@ -14,6 +14,7 @@ from services import reaction_role_service, role_automation
 from services.lifecycle import SUCCESS
 from services.role_lifecycle_service import RoleLifecycleRequest, RoleLifecycleService
 from utils import db
+from utils.db import role_grants
 from utils.guild_config_accessors import invalidate_xp_threshold_roles
 from utils.helpers import normalize_name
 from utils.ui_constants import ROLE_COLOR
@@ -117,6 +118,7 @@ class RoleCog(commands.Cog):
         assignments = role_automation.compute_assignments(
             guild,
             threshold_objs,
+            timed=await role_grants.timed_roles(guild.id),
             exempt_role_ids=exempt.time,
             keep_previous_tier=keep_previous,
         )
@@ -595,6 +597,7 @@ class RoleCog(commands.Cog):
             member.guild,
             member,
             threshold_objs,
+            timed=await role_grants.timed_roles(member.guild.id, member.id),
             exempt_role_ids=exempt.time,
             keep_previous_tier=keep_previous,
         )

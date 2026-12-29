@@ -129,7 +129,13 @@ async def hidden_members(guild_id: int, subsystems: list[str]) -> set[int]:
     return {int(r["user_id"]) for r in rows}
 
 
-async def delete_for_member(guild_id: int, user_id: int, stats: list[str]) -> None:
+async def delete_for_member(
+    guild_id: int,
+    user_id: int,
+    stats: list[str],
+    *,
+    conn: asyncpg.Connection | None = None,
+) -> None:
     """Drop these stats of one member, days and totals together."""
     await pool.execute(
         """
@@ -141,6 +147,7 @@ async def delete_for_member(guild_id: int, user_id: int, stats: list[str]) -> No
          WHERE guild_id=$1 AND user_id=$2 AND stat = ANY($3::text[])
         """,
         (guild_id, user_id, stats),
+        conn=conn,
     )
 
 

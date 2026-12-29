@@ -103,3 +103,45 @@ async def test_all_surfaces_keep_the_draft_but_drop_the_link(monkeypatch):
         else:
             assert not saved["url"] and "https://" not in directory.description
             assert "not posted" in listing.description
+
+
+@pytest.mark.asyncio
+async def test_two_tabs_and_lost_create_reply(monkeypatch):
+    import asyncio
+
+    entered, finish = asyncio.Event(), asyncio.Event()
+    rows = [{"channel_id": 88, "menu_id": 1}]
+    monkeypatch.setattr(service, "list_menus", AsyncMock(return_value=rows))
+
+    async def write(*args):
+        entered.set()
+        if writer.await_count == 1:
+            await finish.wait()
+        rows.append({"channel_id": 42, "menu_id": 2})
+        return publishing.Published("posted", menu_id=2)
+
+    writer = AsyncMock(side_effect=write)
+    monkeypatch.setattr(publishing, "_publish", writer)
+
+    def send(seen):
+        return publishing.publish(
+            None,
+            SimpleNamespace(id=1),
+            None,
+            RoleMenuDraft(),
+            channel=SimpleNamespace(id=42),
+            require_admin=True,
+            seen_menus=seen,
+        )
+
+    first = asyncio.create_task(send([]))
+    try:
+        await asyncio.wait_for(entered.wait(), 2)
+        assert (await send([])).kind == "refused"
+    finally:
+        finish.set()
+        await first  # Simulate the client never receiving this response.
+    assert (await send([])).kind == "refused"
+    assert (await send(None)).kind == "refused"
+    writer.assert_awaited_once()
+    assert (await send(["2"])).kind == "posted"

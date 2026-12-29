@@ -29,8 +29,8 @@ from services.economy_helpers import (
     _build_economy_embed,
     _job_pay,
 )
+from services.server_logging import post_log_embed
 from utils.cooldowns import format_remaining
-from utils.helpers import post_log_embed
 from utils.ui_constants import SUCCESS_COLOR
 from views.base import BaseView
 from views.navigation import BackTarget, attach_back_button, chain_back

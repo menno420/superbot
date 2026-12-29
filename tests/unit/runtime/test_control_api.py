@@ -1743,13 +1743,15 @@ async def test_a_role_menu_is_posted_with_the_checks_of_discord(
     monkeypatch, role_menus
 ):
     status, said = await _role_menu_post(
-        monkeypatch, draft=_MENU_DRAFT, allow=["12", "x"], channel_id="3"
+        monkeypatch, draft=_MENU_DRAFT, allow=["12", "x"], channel_id="3",
+        seen_menus=["7"],
     )
     assert status == 200 and said["words"] == "Done" and said["menu"] == "9"
     (_bot_, _guild_, _actor, draft), options = role_menus.publish.call_args
     assert [r.name for r in draft.roles] == ["Red"] and draft.mode == "unique"
     assert options["allowed"] == {12} and options["saved"] == set()
     assert options["menu_id"] is None
+    assert options["seen_menus"] == ["7"]
 
 
 async def test_changing_a_role_menu_keeps_what_was_chosen_before(

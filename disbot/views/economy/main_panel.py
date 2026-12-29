@@ -35,10 +35,10 @@ from services.economy_helpers import (
     _job_unlocked,
     _shop_embed,
 )
+from services.server_logging import post_log_embed
 from utils import db
 from utils.cooldowns import check_cooldown, format_remaining
 from utils.db.economy import job_progress
-from utils.helpers import post_log_embed
 from utils.ui_constants import ECONOMY_COLOR, INFO_COLOR
 from views.navigation import BackTarget, attach_back_button, chain_back
 

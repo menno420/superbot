@@ -148,6 +148,12 @@ async def _grant(
     return expires_at
 
 
+@one_at_a_time
+async def retire_timer(guild_id: int, user_id: int, role_id: int) -> None:
+    """A permanent assignment must not report success if its timer survives."""
+    await grants_db.remove(guild_id, user_id, role_id)
+
+
 async def supersede_grants(
     guild_id: int,
     member_id: int,
@@ -171,7 +177,7 @@ async def _supersede(
     member_id = user_id
     for role_id in role_ids:
         try:
-            await grants_db.remove(guild_id, member_id, int(role_id))
+            await retire_timer(guild_id, member_id, int(role_id))
         except Exception:  # noqa: BLE001 — never fail the member's pick on this
             logger.exception(
                 "role_grants: could not supersede grant guild=%s member=%s role=%s",
