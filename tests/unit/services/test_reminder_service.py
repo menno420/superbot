@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import os
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
@@ -37,7 +38,7 @@ def _bot(channel, user=None):
 
 async def _send(monkeypatch, bot, *rows):
     monkeypatch.setattr(
-        service.reminders, "take_due", AsyncMock(return_value=list(rows))
+        service.reminders, "take_due", AsyncMock(side_effect=[[row] for row in rows] + [[]])
     )
     return await service.send_due(bot)
 
@@ -86,3 +87,23 @@ async def test_kept_taken_once_and_limited_on_a_real_database():
     later = NOW + timedelta(minutes=5)
     assert len(await reminders.take_due(later, most=50)) == service.MAX_WAITING
     assert await reminders.take_due(later, most=50) == []
+
+
+@pytest.mark.parametrize("failure", [asyncio.CancelledError, ConnectionError])
+async def test_interruption_does_not_consume_the_rest_of_the_queue(monkeypatch, failure):
+    pending = [_row(reminder_id=i) for i in range(3)]
+
+    async def take(now, *, most):
+        batch = pending[:most]
+        del pending[:most]
+        return batch
+
+    monkeypatch.setattr(service.reminders, "take_due", take)
+    channel = MagicMock(spec=discord.TextChannel, send=AsyncMock(side_effect=failure()))
+    with pytest.raises(failure):
+        await service.send_due(_bot(channel))
+    assert [row["reminder_id"] for row in pending] == [1, 2]
+    channel.send = AsyncMock()
+    assert await service.send_due(_bot(channel)) == 2
+    assert await service.send_due(_bot(channel)) == 0
+    assert channel.send.await_count == 2
