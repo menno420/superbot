@@ -1,0 +1,1 @@
+- `codex/context-continuity-29` · **ai / Session 02 offline conversation and image continuity** — speaker, history, references and delivery evidence only · `disbot/services/ai_memory_service.py` `disbot/core/runtime/ai/natural_language_stage.py` `tests/evals/test_conversation_continuity.py` · 2026-12-29 · investigating, no release
