@@ -179,7 +179,8 @@ async def test_meter_failure_keeps_health_without_leaking_error(
         await service.collect(None, 42)
     result = monitor.dashboard(await service.collect(None, 1))
     assert "Meter unavailable" in str(result.to_dict())
-    assert result.title.endswith("Healthy")
+    assert result.title.endswith("Degraded")
+    assert "Database" in result.fields[0].value
     assert "do-not-print" not in str(result.to_dict()) + caplog.text
     meter.assert_awaited_once_with(1)
     assert snapshot.await_args.args[0].include_fresh_consistency
@@ -342,3 +343,140 @@ async def test_costs_only_known_complete_groups_and_closed_day(channel, monkeypa
     assert report.estimated_nano_usd == 52500 + 422500
     assert "2/4" in monitor.cost_label(report)
     assert "15.0 neurons" in monitor.daily_embed(report).fields[0].value
+
+
+async def test_workers_and_schedule_probes_are_bounded_and_recover(monkeypatch):
+    from dataclasses import replace
+    from datetime import timedelta
+
+    from services.counter_service import GuildSyncBackoff
+
+    now = discord.utils.utcnow()
+    workers = [MagicMock() for _ in service._WORKERS]
+    for task, name in zip(workers, service._WORKERS, strict=True):
+        task.get_name.return_value = name
+    monkeypatch.setattr(service.tasks, "active", lambda: workers)
+    bot = MagicMock()
+    cogs = {}
+    for cog, attr, _ in service._LOOPS:
+        loop = MagicMock()
+        loop.failed.return_value = False
+        loop.is_running.return_value = True
+        loop.next_iteration = now
+        cogs[cog] = SimpleNamespace(**{attr: loop})
+    bot.get_cog.side_effect = cogs.get
+    base = reading()
+
+    def board():
+        return monitor.dashboard(
+            replace(base, background_issues=service.background(bot, now))
+        )
+
+    healthy = board()
+    assert healthy.title.endswith("Healthy")
+    assert "delivery unverified" in str(healthy.to_dict())
+    backoff = GuildSyncBackoff()
+    cogs["CountersCog"]._backoff = backoff
+    bot.guilds = [SimpleNamespace(id=12345)]
+    backoff.record_failure(12345)
+    assert monitor._state(board()) == monitor._state(healthy)
+    backoff.record_failure(12345)
+    repeated = board()
+    assert "automatic backoff" in str(repeated.to_dict())
+    assert "12345" not in str(repeated.to_dict())
+    backoff.record_failure(12345)
+    assert monitor._state(board()) == monitor._state(repeated)
+    assert not backoff.should_attempt(12345)
+    backoff.record_success(12345)
+    assert monitor._state(board()) == monitor._state(healthy)
+    workers[0].get_name.return_value = "private:12345"
+    workers.append(workers[2])
+    cogs["UtilityCog"]._reminder_loop.next_iteration = now - timedelta(seconds=601)
+    cogs["CountersCog"]._counter_sync_loop.failed.return_value = True
+    cogs["RoleCog"].role_check.is_running.return_value = False
+    role = cogs.pop("RoleGrantsCog")
+    failed = board()
+    assert failed.title.endswith("Degraded")
+    text = str(failed.to_dict())
+    assert "private" not in text
+    for issue in (
+        "Runtime lock · missing",
+        "Usage writer · duplicate",
+        "Reminders · over 10 min late",
+        "Counters · failed",
+        "Daily roles · stopped",
+        "Role expiry · unknown",
+    ):
+        assert issue in text
+    assert monitor._state(failed) == monitor._state(board())
+    workers.pop()
+    workers[0].get_name.return_value = "runtime_lock_heartbeat"
+    cogs["UtilityCog"]._reminder_loop.next_iteration = now
+    cogs["CountersCog"]._counter_sync_loop.failed.return_value = False
+    cogs["RoleCog"].role_check.is_running.return_value = True
+    cogs["RoleGrantsCog"] = role
+    assert monitor._state(healthy) == monitor._state(board()) != monitor._state(failed)
+
+
+async def test_stale_disabled_idle_and_partial_are_not_live_success():
+    from dataclasses import replace
+    from datetime import timedelta
+
+    base = reading()
+    for facts, expected in [
+        ({"enabled": False}, "Disabled"),
+        ({"enabled": True, "requests_observed": 0}, "availability unknown"),
+        ({"enabled": True, "requests_observed": 1}, "provider untested"),
+    ]:
+        ai = replace(base.health.subsystems[0], name="ai", facts=facts)
+        health = replace(base.health, subsystems=(ai,))
+        assert (
+            expected in monitor.dashboard(replace(base, health=health)).fields[0].value
+        )
+    stale = replace(
+        base.health, generated_at=base.health.generated_at - timedelta(minutes=11)
+    )
+    board = monitor.dashboard(replace(base, health=stale))
+    assert "stale" in board.fields[0].value and "Healthy" not in str(board.to_dict())
+    partial = replace(base.health, partial=True)
+    assert monitor.dashboard(replace(base, health=partial)).title.endswith("Unknown")
+    assert monitor.dashboard(replace(base, health=None)).title.endswith("Unknown")
+
+
+async def test_writer_delay_transitions_and_job_history_are_separate():
+    base = reading()
+    healthy = monitor._state(monitor.dashboard(base))
+    base.usage.lag = 30
+    delayed = monitor._state(monitor.dashboard(base))
+    assert delayed != healthy
+    base.usage.lag = 130
+    base.usage.failures = 5
+    base.usage.jobs.update({"private · unavailable": 3, "private · error": 2})
+    board = monitor.dashboard(base)
+    assert monitor._state(board) == delayed
+    assert "3 unavailable" in str(board.to_dict()) and "private" not in str(
+        board.to_dict()
+    )
+    assert "2 error" in monitor.daily_embed(base.usage).description
+    base.usage.lag = 0
+    assert monitor._state(monitor.dashboard(base)) == healthy
+    base.usage.meter_available = False
+    critical = reading(SnapshotStatus.CRITICAL)
+    critical.usage.meter_available = False
+    assert monitor.dashboard(critical).title.endswith("Critical")
+
+
+async def test_loop_bindings_match_discord_cogs():
+    from discord.ext.tasks import Loop
+
+    from cogs.counters_cog import CountersCog
+    from cogs.role_cog import RoleCog
+    from cogs.role_grants_cog import RoleGrantsCog
+    from cogs.utility_cog import UtilityCog
+
+    cogs = {
+        cls.__cog_name__: cls
+        for cls in (CountersCog, RoleCog, RoleGrantsCog, UtilityCog)
+    }
+    for cog, attr, _ in service._LOOPS:
+        assert isinstance(getattr(cogs[cog], attr), Loop)

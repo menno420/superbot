@@ -124,6 +124,47 @@ def _tokens(r: Report, full: bool) -> str:
     return text
 
 
+def job_summary(report: Report) -> str:
+    """Subset of actions. Fixed labels only, including when a new job is added."""
+    if not report.meter_available:
+        return "Scheduled work · records unavailable"
+    if not report.jobs:
+        return "Scheduled work · no runs recorded"
+    problems = []
+    for outcome in (
+        "error",
+        "timeout",
+        "unavailable",
+        "degraded",
+        "limited",
+        "cancelled",
+        "denied",
+        "blocked",
+    ):
+        count = sum(
+            n for key, n in report.jobs.items() if key.endswith(" · " + outcome)
+        )
+        if count:
+            problems.append(f"{count:,} {outcome}")
+    detail = " · ".join(problems) or "no flagged outcomes"
+    return f"Jobs within actions · {report.jobs.total():,} recorded · {detail}"
+
+
+def _week(r: Report) -> str:
+    """Only multi-day reports have daily buckets. Gaps are not zeroes."""
+    lines = []
+    for index in range(7):
+        day = r.start + timedelta(days=index)
+        sample = r.timeline.get(index)
+        counts = (
+            f"{sample.actions:,} actions · {sample.calls:,} calls"
+            if sample
+            else "no records"
+        )
+        lines.append(f"**{day:%d %b}**  {counts}" + (" · so far" if index == 6 else ""))
+    return "\n".join(lines)
+
+
 def _range(r: Report) -> str:
     if not r.meter_available:
         return "Coverage unknown"
@@ -176,6 +217,8 @@ def chart_caption(r: Report, detail: str) -> str:
     lines = []
     if r.dropped or r.failures or r.lag >= 30:
         lines.append("⚠️ Some activity may be missing. See **Meter health**.")
+    if detail == "Activity":
+        lines.append(job_summary(r))
     if detail == "Overview":
         if r.features:
             lines.append(
@@ -206,6 +249,8 @@ def chart_caption(r: Report, detail: str) -> str:
         lines.append(
             "Worker figures cover all servers. Write counters reset on restart."
         )
+    if r.days > 1:
+        lines.append("Includes today so far · gaps do not imply zero activity.")
     lines.append(f"-# {_range(r)}")
     return "\n".join(lines)
 
@@ -217,7 +262,7 @@ def build_usage_embed(r: Report, detail: str = "Overview") -> discord.Embed:
     span = (
         f"Today, {day:%d %b}"
         if r.days == 1
-        else f"{r.days} days · {r.start:%d %b} – {day:%d %b}"
+        else f"{r.days} days · {r.start:%d %b} – {day:%d %b} so far"
     )
     scope = "This server" if r.guild_only else "All servers & background jobs"
     title = "SuperBot usage" if overview else selection_label(detail)
@@ -254,6 +299,9 @@ def build_usage_embed(r: Report, detail: str = "Overview") -> discord.Embed:
         else:
             add("⚡ Activity", "No commands, interactions or jobs recorded here yet.")
         if not overview:
+            add("Scheduled outcomes", job_summary(r))
+            if r.days == 7:
+                add("Daily records · UTC · coverage may vary", _week(r))
             add("Task results · counted separately", _ranked(r.tasks, 12))
             add("Scheduled runs · included in actions", _ranked(r.jobs, 12))
             add("Message processing", _ranked(r.stages, 6))
