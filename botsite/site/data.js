@@ -1213,8 +1213,8 @@ const COMMANDS = [
     "area": "games",
     "feature": "mining",
     "status": "in-progress",
-    "summary": "Shows who you are: your character, stats, gear, level and coins.",
-    "description": "Shows who you are: your character, stats, gear, level and coins.",
+    "summary": "Shows your character, level, gear, stats and deeds.",
+    "description": "Shows your character, level, gear, stats and deeds.",
     "words": "Show your character, location, stats and deeds.",
     "usage": "!character",
     "aliases": [
