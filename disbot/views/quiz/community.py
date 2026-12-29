@@ -34,11 +34,6 @@ _TIMEOUT = 600
 Screen = tuple[discord.Embed, "_Screen"]
 
 
-def _shown(text: str) -> str:
-    """Member text as it was typed: a hidden link shows its address."""
-    return discord.utils.escape_markdown(text).replace("[", "\\[")
-
-
 def _pages(quiz: Quiz) -> int:
     return max(1, -(-len(quiz.items) // PER_PAGE))
 
@@ -59,12 +54,15 @@ def quiz_embed(quiz: Quiz, page: int, note: str = "") -> discord.Embed:
     first = page * PER_PAGE
     for number, item in enumerate(quiz.items[first : first + PER_PAGE], first + 1):
         embed.add_field(
-            name=f"Question {number}", value=_shown(item.prompt), inline=False
+            name=f"Question {number}", value=community.escape(item.prompt), inline=False
         )
         embed.add_field(
             name="Answers",
             value="\n".join(
-                [f"✅ {_shown(item.answer)}", *(f"✖️ {_shown(w)}" for w in item.wrong)],
+                [
+                    f"✅ {community.escape(item.answer)}",
+                    *(f"✖️ {community.escape(w)}" for w in item.wrong),
+                ],
             ),
             inline=False,
         )
@@ -157,7 +155,7 @@ async def maker_list(
         "",
     ]
     lines += [
-        f"**{_shown(q.title)}** · {q.count} questions · {STATUS_TEXT[q.status]}"
+        f"**{community.escape(q.title)}** · {q.count} questions · {STATUS_TEXT[q.status]}"
         for q in mine
     ] or ["You have no quiz here yet."]
     if note:
@@ -295,10 +293,10 @@ class _MakerQuiz(_Screen):
             title="Change this question?",
             description="\n".join(
                 [
-                    _shown(item.prompt),
+                    community.escape(item.prompt),
                     "",
-                    f"✅ {_shown(item.answer)}",
-                    *(f"✖️ {_shown(w)}" for w in item.wrong),
+                    f"✅ {community.escape(item.answer)}",
+                    *(f"✖️ {community.escape(w)}" for w in item.wrong),
                     "",
                     "-# A changed quiz goes back to staff.",
                 ],
@@ -553,7 +551,7 @@ async def staff_list(
         "",
     ]
     lines += [
-        f"{STATUS_TEXT[q.status]} · **{_shown(q.title)}** · {q.count} questions · "
+        f"{STATUS_TEXT[q.status]} · **{community.escape(q.title)}** · {q.count} questions · "
         f"<@{q.author_id}>"
         for q in quizzes
     ] or ["Nobody has made a quiz yet."]
@@ -671,6 +669,16 @@ async def staff_quiz(
     page: int = 0,
 ) -> Screen:
     quiz = await service.get(guild_id, quiz_id)
+    return _review(author, guild_id, cog, quiz, page)
+
+
+def _review(
+    author: discord.Member | discord.User,
+    guild_id: int,
+    cog: Any,
+    quiz: Quiz,
+    page: int,
+) -> Screen:
     page = min(page, _pages(quiz) - 1)
     return quiz_embed(quiz, page), _StaffQuiz(author, guild_id, cog, quiz, page)
 
@@ -698,12 +706,13 @@ class _StaffQuiz(_Staff):
         self.button("Remove quiz", self._remove, style=discord.ButtonStyle.danger)
         self.button("↩ Back", self._back)
 
-    def reload(self, page: int | None = None) -> Awaitable[Screen]:
-        return staff_quiz(
+    async def turn(self, page: int | None = None) -> Screen:
+        """Another page of the same text, so Approve covers only what was opened."""
+        return _review(
             self.author,
             self.guild_id,
             self.cog,
-            self.quiz.id,
+            self.quiz,
             self.page if page is None else page,
         )
 
@@ -736,7 +745,7 @@ class _StaffQuiz(_Staff):
             await service.remove(self.guild_id, self.quiz.id, interaction.user.id)
             return await staff_list(self.author, self.guild_id, self.cog, "Removed.")
 
-        view = _Confirm(self, yes, self.reload)
+        view = _Confirm(self, yes, self.turn)
         view.message = interaction.message
         await safe_edit(
             interaction,
@@ -751,7 +760,7 @@ class _StaffQuiz(_Staff):
         )
 
     async def _previous(self, interaction: discord.Interaction) -> None:
-        await self.show(interaction, lambda: self.reload(self.page - 1))
+        await self.show(interaction, lambda: self.turn(self.page - 1))
 
     async def _next(self, interaction: discord.Interaction) -> None:
-        await self.show(interaction, lambda: self.reload(self.page + 1))
+        await self.show(interaction, lambda: self.turn(self.page + 1))

@@ -7,6 +7,7 @@ decided in :mod:`services.community_quiz_service`, always for one server.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Collection
 from dataclasses import dataclass
 
@@ -82,6 +83,19 @@ def remember(quiz: Quiz) -> None:
 
 def title(topic: str) -> str:
     return _titles.get(topic, "Community quiz")
+
+
+_MARKDOWN = re.compile(r"([\\`*_~|\[\]])")
+
+
+def escape(text: str) -> str:
+    """Member text as typed where Discord reads markdown: no hidden links."""
+    return _MARKDOWN.sub(r"\\\1", text)
+
+
+def as_markdown(topic: str, text: str) -> str:
+    """``text`` of this topic, ready for a message or an embed (not for a button)."""
+    return escape(text) if is_community(topic) else text
 
 
 def question(quiz_id: int, item: Item) -> Question:

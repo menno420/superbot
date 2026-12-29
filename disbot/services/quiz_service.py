@@ -20,12 +20,14 @@ from services.game_xp_service import GameXpAward
 from services.quiz import community, topics
 from services.quiz.config import SUBSYSTEM, QuizPolicy, questions_needed
 from services.quiz.levels import NORMAL, Level, level_of
-from services.quiz.match import TRIVIA, Match, Mode
+from services.quiz.match import MODES, TRIVIA, Match, Mode
 from services.quiz.questions import RoundQuestion, draw
 from utils.db import pool
 from utils.db import quiz as db
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     import asyncpg
 
     from services.quiz.questions import Question
@@ -133,6 +135,26 @@ async def check_community(
         )
     except community_quiz_service.CommunityError as exc:
         raise QuizError(str(exc)) from exc
+
+
+async def check_unchanged(
+    guild_id: int,
+    *,
+    policy: QuizPolicy,
+    topic: str,
+    channel: object,
+    asked: Sequence[Question],
+) -> None:
+    """Before kept questions are played again: staff still approve these ones."""
+    approved = await check_community(
+        guild_id,
+        policy=policy,
+        mode=MODES["practice"],
+        topic=topic,
+        channel=channel,
+    )
+    if not set(asked) <= set(approved):
+        raise QuizError("This quiz was changed, so these can't be practised.")
 
 
 async def _prepare_community(

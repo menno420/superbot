@@ -156,6 +156,11 @@ def label(key: str) -> str:
     return f"{topic.emoji} {topic.label}" if topic else key
 
 
+def markdown_label(key: str) -> str:
+    """:func:`label` for where Discord reads markdown."""
+    return community.as_markdown(key, label(key))
+
+
 def scene(key: str) -> str:
     """The background of a topic; the mix has its own."""
     topic = TOPICS.get(key)

@@ -188,7 +188,7 @@ def question_embed(
     """The question that is being asked now; ``shown`` is it in other names."""
     question = (shown or match.current).question
     lines = [above, ""] if above else []
-    lines += [f"### {question.prompt}", ""]
+    lines += [f"### {community.as_markdown(question.topic, question.prompt)}", ""]
     lines += status
     if deadline is not None:
         lines.append(f"⏳ {relative(deadline)}")
@@ -213,7 +213,7 @@ def answer_name(question: RoundQuestion) -> str:
         if other != asked.answer
     ]
     also = f" ({', '.join(others)})" if others else ""
-    return f"**{asked.answer}**{also}"
+    return f"**{community.as_markdown(asked.topic, asked.answer)}**{also}"
 
 
 def answer_text(question: RoundQuestion) -> str:
@@ -231,10 +231,12 @@ def help_text(
     title = f"🛟 **{_progress(match)}**"
     if language is not None:
         title += f" · {LANGUAGES[language]} names"
-    lines = [title, f"### {shown.question.prompt}"]
+    topic = shown.question.topic
+    lines = [title, f"### {community.as_markdown(topic, shown.question.prompt)}"]
     removed = match.helps.removed(user_id, match.asked)
     for option, original in enumerate(match.current.options):
-        other = shown.options[option]
+        other = community.as_markdown(topic, shown.options[option])
+        original = community.as_markdown(topic, original)
         text = f"{original} → **{other}**" if other != original else f"**{original}**"
         lines.append(f"❌ ~~{original}~~" if option == removed else f"• {text}")
     left = helps_left(match, user_id)
@@ -344,7 +346,12 @@ def solo_result_embed(
     if mistakes:
         shown = [
             # The last line is the clue of a question that quotes one.
-            f"• {q.question.prompt.splitlines()[-1].lstrip('> ')}\n  → {answer_name(q)}"
+            "• "
+            + community.as_markdown(
+                q.question.topic,
+                q.question.prompt.splitlines()[-1].lstrip("> "),
+            )
+            + f"\n  → {answer_name(q)}"
             for q in mistakes[:_SHOWN_MISTAKES]
         ]
         if len(mistakes) > _SHOWN_MISTAKES:

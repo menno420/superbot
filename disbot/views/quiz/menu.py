@@ -461,9 +461,22 @@ def add_after_quiz_buttons(quiz: SoloQuizView) -> None:
 
     class _Practise(discord.ui.Button):
         async def callback(self, interaction: discord.Interaction) -> None:
-            if await safe_defer(interaction):
-                await _show_solo(interaction, _practice(quiz))
-                quiz.stop()
+            if not await safe_defer(interaction):
+                return
+            if community.is_community(quiz.topic):
+                try:
+                    await quiz_service.check_unchanged(
+                        quiz.guild_id,
+                        policy=await quiz_cog(interaction).policy(quiz.guild_id),
+                        topic=quiz.topic,
+                        channel=interaction.channel,
+                        asked=[q.question for q in quiz.mistakes],
+                    )
+                except QuizError as exc:
+                    await safe_followup(interaction, f"❌ {exc}", ephemeral=True)
+                    return
+            await _show_solo(interaction, _practice(quiz))
+            quiz.stop()
 
     class _Menu(discord.ui.Button):
         async def callback(self, interaction: discord.Interaction) -> None:
@@ -558,7 +571,7 @@ class QuizSetupView(BaseView):
 
     def build_embed(self) -> discord.Embed:
         lines = [
-            f"**{topics.label(self.topic)}**",
+            f"**{topics.markdown_label(self.topic)}**",
             mode_text(self.mode, self.length),
             f"-# {self.mode.description}",
         ]

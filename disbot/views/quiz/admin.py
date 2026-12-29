@@ -44,7 +44,7 @@ def admin_embed(
     embed.add_field(
         name="Running now",
         value="\n".join(
-            f"• {quiz.channel.mention} · {topics.label(quiz.topic)} · "  # type: ignore[union-attr]
+            f"• {quiz.channel.mention} · {topics.markdown_label(quiz.topic)} · "  # type: ignore[union-attr]
             f"{mode_text(quiz.mode, quiz.length)} · {quiz.level.label} · {len(quiz.player_ids)} players"
             for quiz in running
         )

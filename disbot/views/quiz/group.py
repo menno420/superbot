@@ -32,7 +32,7 @@ from services.quiz.levels import NAMES, NORMAL, Level
 from services.quiz.match import Match, Mode, Submit
 from services.quiz.names import languages, translated
 from services.quiz.questions import RoundQuestion
-from services.quiz.topics import label
+from services.quiz.topics import label, markdown_label
 from services.quiz_service import QuizError
 from utils.discord_retry import DISCORD_ERRORS, retry_connection
 from views.base import BaseView
@@ -439,7 +439,7 @@ class GroupQuiz:
         lines = [
             opening,
             "",
-            f"**{label(self.topic)}**",
+            f"**{markdown_label(self.topic)}**",
             mode_text(self.mode, self.length),
             f"-# {self.mode.description}",
             level_text(

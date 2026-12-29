@@ -18,7 +18,7 @@ from services.quiz_service import QuizError
 from tests.unit.cogs.test_quiz import _channel, _cog, _guild, _member, _press, _said
 from utils import db
 from utils.db import community_quizzes, pool
-from views.quiz import admin, menu
+from views.quiz import admin, menu, render
 from views.quiz import community as screens
 
 pytestmark = pytest.mark.skipif(
@@ -471,3 +471,98 @@ async def test_staff_turn_it_on_by_choosing_channels(clean):
         assert "**off**" in embed.description
     finally:
         await pool.execute("DELETE FROM guild_settings WHERE guild_id=$1", (GUILD,))
+
+
+@pytest.mark.asyncio
+async def test_member_text_cannot_hide_a_link(clean):
+    link = "[here](https://example.com)"
+    quiz_id = await own.create(GUILD, MAKER, link)
+    for n in range(3):
+        await own.add_question(
+            GUILD, quiz_id, MAKER, f"{n} {link}", link, ("a", "b", "c")
+        )
+    await own.submit(GUILD, quiz_id, MAKER)
+    quiz = await own.get(GUILD, quiz_id)
+    await own.decide(GUILD, quiz_id, quiz.revision, approve=True, staff_id=STAFF)
+    safe = "\\[here\\](https://example.com)"
+
+    match = Match(MODES["classic"], await _draw(quiz_id), [PLAYER], length=3)
+    match.open_round()
+    asked = render.question_embed(match, deadline=None).description
+    helped = render.help_text(match, PLAYER, match.current, None)
+    for text in (
+        asked,
+        helped,
+        render.answer_text(match.current),
+        screens.quiz_embed(quiz, 0).fields[0].value,
+        topics.markdown_label(community.key_of(quiz_id)),
+    ):
+        assert safe in text
+        assert "[here]" not in text
+        assert "\\\\[" not in text  # escaped once, or the bracket is live again
+    assert link in match.current.options  # a button shows the text as typed
+
+
+@pytest.mark.asyncio
+async def test_practice_needs_the_quiz_as_staff_approved_it(clean):
+    quiz_id = await _approved()
+    topic = community.key_of(quiz_id)
+    asked = [q.question for q in await _draw(quiz_id)]
+
+    async def practise():
+        await quiz_service.check_unchanged(
+            GUILD, policy=POLICY, topic=topic, channel=_Channel(), asked=asked
+        )
+
+    await practise()
+    item = (await own.get(GUILD, quiz_id)).items[0].id
+    await own.edit_question(
+        GUILD, quiz_id, MAKER, item, "Changed?", "y", ("a", "b", "c")
+    )
+    with pytest.raises(QuizError, match="not approved"):
+        await practise()
+    await own.submit(GUILD, quiz_id, MAKER)
+    quiz = await own.get(GUILD, quiz_id)
+    await own.decide(GUILD, quiz_id, quiz.revision, approve=True, staff_id=STAFF)
+    with pytest.raises(QuizError, match="was changed"):
+        await practise()
+
+    cog = _cog(community_channels=(CHANNEL,))
+    solo_view = await menu.build_solo(
+        cog,
+        _member(PLAYER),
+        GUILD,
+        topic=topic,
+        mode="classic",
+        length=10,
+        channel=_channel(_guild(GUILD)),
+    )
+    solo_view.mistakes = solo_view.match.questions[:1]
+    menu.add_after_quiz_buttons(solo_view)
+    await own.remove(GUILD, quiz_id, STAFF)
+    press = _press(_member(PLAYER), _guild(GUILD), cog)
+    press.channel = _channel(_guild(GUILD))
+    await _buttons(solo_view)["Practise my mistakes"].callback(press)
+    assert "gone" in _said(press)
+
+
+@pytest.mark.asyncio
+async def test_turning_pages_does_not_adopt_a_newer_text(clean):
+    quiz_id = await _written(questions=4)
+    await own.submit(GUILD, quiz_id, MAKER)
+    staff = _member(STAFF, staff=True)
+    cog = _cog()
+    _, review = await screens.staff_quiz(staff, GUILD, cog, quiz_id)
+
+    item = (await own.get(GUILD, quiz_id)).items[0].id
+    await own.edit_question(
+        GUILD, quiz_id, MAKER, item, "Sneaked in?", "y", ("a", "b", "c")
+    )
+    await own.submit(GUILD, quiz_id, MAKER)
+
+    embed, review = _screen(await _click(review, "\u25b6", staff))
+    embed, review = _screen(await _click(review, "\u25c0", staff))
+    assert embed.fields[0].value == "Question 0?"
+    press = await _click(review, "Approve", staff)
+    assert "changed" in _said(press)
+    assert (await own.get(GUILD, quiz_id)).status == community.WAITING
