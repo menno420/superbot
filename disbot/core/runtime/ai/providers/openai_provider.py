@@ -31,13 +31,14 @@ from core.runtime.ai.providers.base import (
     cap_tool_result,
     record_tokens,
     token_count,
+    validate_arguments,
 )
+from core.runtime.ai.routing import LUNA_MODEL, ModelPolicyError, model_retired
 
 logger = logging.getLogger("bot.runtime.ai.openai_provider")
 
-# Historical hop limit, kept as documentation + the default ``AIToolBudget.max_hops``
-# (they must agree). The live bound is now ``request.tool_budget.max_hops``; a request
-# without a budget uses this value, so default behaviour is unchanged.
+# Historical hop limit. The live bound comes from request.tool_budget.max_hops.
+# Keep this equal to the default budget.
 _TOOL_HOP_LIMIT = 4
 
 
@@ -81,7 +82,7 @@ class OpenAIProvider:
             raise ProviderUnavailableError(
                 "OPENAI_API_KEY is not set; cannot construct OpenAI client.",
             )
-        self._client = AsyncOpenAI(api_key=api_key)
+        self._client = AsyncOpenAI(api_key=api_key, max_retries=0)
         return self._client
 
     async def execute(
@@ -91,8 +92,18 @@ class OpenAIProvider:
         model: str,
         dispatch: ToolDispatch | None = None,
     ) -> str:
+        if model_retired(self.name, model):
+            raise ModelPolicyError("retired OpenAI model")
+        luna = model == LUNA_MODEL
+        if luna and request.context.task in (
+            AITask.IMAGE_FIGHT_CHECK,
+            AITask.PORTRAIT_CHECK,
+        ):
+            raise ModelPolicyError("unapproved classifier model")
         client = self._ensure_client()
-        if request.context.task == AITask.SETUP_SUGGEST:
+        if request.context.task == AITask.SETUP_SUGGEST or getattr(
+            client, "max_retries", 0
+        ):
             # One confirmation covers one attempt, including SDK-level retries.
             client = client.with_options(max_retries=0)
         messages: list[dict[str, Any]] = [
@@ -111,13 +122,17 @@ class OpenAIProvider:
         )
         tool_params = _to_openai_tools(request.tools) if offer_tools else None
         state = ToolLoopState(budget)
+        seen: set[str] = set()
 
         for hop in range(budget.max_hops + 1):
             allow_tools = tool_params is not None and state.may_offer_tools(hop)
             kwargs: dict[str, Any] = {"model": model, "messages": messages}
-            # Honour the request's output cap (the Anthropic adapter already
-            # does). The default model (gpt-4o-mini) takes ``max_tokens``; the
-            # gpt-5 models refuse that name.
+            if luna:
+                if hop == 0:
+                    state.check_offer(choice, request.tools if allow_tools else ())
+                # Luna Chat supports function calls only without reasoning.
+                kwargs["reasoning_effort"] = "none"
+                kwargs["store"] = False
             if request.max_output_tokens:
                 kwargs[_output_cap_name(model)] = request.max_output_tokens
             if response_format is not None:
@@ -126,33 +141,56 @@ class OpenAIProvider:
                 kwargs["tools"] = tool_params
                 kwargs["tool_choice"] = _openai_tool_choice(choice, hop)
 
-            with meter.observe(
-                "provider",
-                "text." + request.context.task.value,
-                provider="openai",
-                model=model,
-            ) as hop_usage:
+            # A tool may finish after the deadline. Denied hops cost nothing.
+            if model_retired(self.name, model):
+                raise ModelPolicyError("retired OpenAI model")
+            with (
+                state.guard_submission(terminal=luna, images=bool(request.images)),
+                meter.observe(
+                    "provider",
+                    "text." + request.context.task.value,
+                    provider="openai",
+                    model=model,
+                ) as hop_usage,
+            ):
                 response = await client.chat.completions.create(**kwargs)
+                if luna and getattr(response, "model", None) != model:
+                    raise ModelPolicyError("openai: unexpected model")
                 usage = getattr(response, "usage", None)
-                # OpenAI counts the cached part inside ``prompt_tokens``.
-                cached = token_count(
-                    getattr(usage, "prompt_tokens_details", None),
-                    "cached_tokens",
-                )
+                # Prompt totals include both cache reads and Luna writes.
+                details = getattr(usage, "prompt_tokens_details", None)
+                cached = token_count(details, "cached_tokens")
+                written = token_count(details, "cache_write_tokens") if luna else 0
                 record_tokens(
                     request,
                     provider=self.name,
                     observed=hop_usage,
                     reported=usage,
                     model=model,
-                    fresh=token_count(usage, "prompt_tokens") - cached,
+                    fresh=token_count(usage, "prompt_tokens") - cached - written,
                     cache_read=cached,
-                    cache_write=0,
+                    cache_write=written,
                     output=token_count(usage, "completion_tokens"),
                 )
+                if luna and (
+                    getattr(response, "service_tier", None) not in (None, "default")
+                    or not _default_writes(details, written)
+                ):
+                    # Retain counts, but do not estimate an unverified tariff.
+                    hop_usage.fresh = None
             message = _message_of(response)
             tool_calls = getattr(message, "tool_calls", None) if message else None
 
+            parsed: list[dict[str, Any]] = []
+            if luna:
+                parsed = _validate_turn(
+                    response, message, tool_calls, kwargs.get("tools", []), seen
+                )
+                state.check_choice(
+                    hop, choice, [_call_name(call) for call in tool_calls or ()]
+                )
+                if tool_calls:
+                    state.check_batch(hop, len(tool_calls))
             if not allow_tools or not tool_calls:
                 text = _extract_response_text(response)
                 if text is None:
@@ -166,12 +204,12 @@ class OpenAIProvider:
             # follow-up completion. ``dispatch`` never raises — failures
             # come back as a JSON error string the model can react to.
             messages.append(_assistant_tool_call_turn(message, tool_calls))
-            for call in tool_calls:
-                state.record_call()
+            for index, call in enumerate(tool_calls):
+                state.record_call(hop if luna else None)
                 result = cap_tool_result(
                     await dispatch(  # type: ignore[misc]
                         _call_name(call),
-                        _call_arguments(call),
+                        parsed[index] if luna else _call_arguments(call),
                     ),
                     budget.max_result_chars,
                 )
@@ -193,7 +231,9 @@ class OpenAIProvider:
 
 
 def _output_cap_name(model: str) -> str:
-    return "max_completion_tokens" if model.startswith("gpt-5") else "max_tokens"
+    if model == LUNA_MODEL or model.startswith("gpt-5"):
+        return "max_completion_tokens"
+    return "max_tokens"
 
 
 def _user_content(request: AIRequest) -> str | list[dict[str, Any]]:
@@ -314,3 +354,70 @@ def _extract_response_text(response: Any) -> str | None:
     if not content:
         return None
     return content
+
+
+def _unique_arguments(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    values = dict(pairs)
+    if len(values) != len(pairs):
+        raise ValueError("duplicate key")
+    return values
+
+
+def _default_writes(details: Any, written: int) -> bool:
+    buckets = getattr(details, "cache_write_tokens_details", None)
+    if buckets is None:
+        return True
+    if hasattr(buckets, "model_dump"):
+        buckets = buckets.model_dump()
+    return (
+        isinstance(buckets, dict)
+        and "ttl_30m_tokens" in buckets
+        and all(
+            type(n) is int and n == (written if key == "ttl_30m_tokens" else 0)
+            for key, n in buckets.items()
+        )
+    )
+
+
+def _validate_turn(
+    response: Any, message: Any, calls: Any, tools: Any, seen: set[str]
+) -> list[dict[str, Any]]:
+    """Validate the entire batch before executing any calls."""
+    if message is None or getattr(message, "refusal", None):
+        raise ModelPolicyError("openai: refused or incomplete")
+    content = getattr(message, "content", None)
+    if (
+        len(response.choices) != 1
+        or getattr(message, "function_call", None) is not None
+        or (calls is not None and not isinstance(calls, list))
+        or not isinstance(content, (str, type(None)))
+        or (not calls and not (content or "").strip())
+        or getattr(response.choices[0], "finish_reason", None)
+        != ("tool_calls" if calls else "stop")
+    ):
+        raise ModelPolicyError("openai: incomplete or ambiguous chat turn")
+    offered = {tool["function"]["name"]: tool["function"] for tool in tools}
+    parsed = []
+    for call in calls or ():
+        key = getattr(call, "id", None)
+        name = _call_name(call)
+        if (
+            getattr(call, "type", None) != "function"
+            or not isinstance(name, str)
+            or name not in offered
+            or not isinstance(key, str)
+            or not key.strip()
+            or key in seen
+        ):
+            raise ModelPolicyError("openai: invalid tool call")
+        seen.add(key)
+        try:
+            raw = getattr(call.function, "arguments", None)
+            if not isinstance(raw, str):
+                raise ValueError("missing arguments")
+            args = json.loads(raw, object_pairs_hook=_unique_arguments)
+        except (ValueError, RecursionError):
+            raise ModelPolicyError("openai: malformed arguments") from None
+        validate_arguments(offered[name]["parameters"], args)
+        parsed.append(args)
+    return parsed

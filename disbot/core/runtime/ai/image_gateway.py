@@ -115,6 +115,8 @@ class ImageGateway:
         self,
         make_believe: Callable[[str, int], Awaitable[bool]] | None = None,
         invented: Callable[[str, int], Awaitable[bool]] | None = None,
+        *,
+        portrait_available: Callable[[], bool] | None = None,
     ) -> None:
         """``make_believe`` says whether a description is a fantasy fight (Q-0281).
 
@@ -122,6 +124,7 @@ class ImageGateway:
         """
         self._make_believe = make_believe
         self._invented = invented
+        self._portrait_available = portrait_available
         self._provider = CloudflareImageProvider()
         self._slots = asyncio.Semaphore(usage.MAX_CONCURRENT)
         self._queued = 0
@@ -243,6 +246,14 @@ class ImageGateway:
             policy = await asyncio.wait_for(ai_db.get_guild_policy(job.guild_id), 5)
             if not (policy or {}).get("enabled"):
                 return ImageResult("guild_ai_off")
+            # Portraits always require this classifier. Avoid spending image
+            # quota or sending the prompt when the route is already closed.
+            if (
+                job.character
+                and self._portrait_available is not None
+                and not self._portrait_available()
+            ):
+                return ImageResult("unavailable")
             reserved = await asyncio.wait_for(
                 usage.reserve(
                     request_key=job.key,

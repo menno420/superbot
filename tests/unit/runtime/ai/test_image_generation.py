@@ -461,3 +461,23 @@ async def test_meter_counts_real_http_and_safety_boundaries(monkeypatch,pipeline
         assert calls[2].feature=="moderation.output"
         assert calls[2].outcome==("blocked" if refusal else "ok")
     assert "secret" not in repr(events) and "data:image" not in repr(events)
+
+
+async def test_retired_portrait_check_precedes_image_reservation(pipeline, monkeypatch):
+    from dataclasses import replace
+    from datetime import datetime, timezone
+
+    from core.runtime.ai import routing
+    from core.runtime.ai.gateway import AIGateway
+
+    monkeypatch.setattr(routing, "_OPENAI_CUTOFF", datetime.min.replace(tzinfo=timezone.utc))
+    fake, _, reserve, settle, moderator = pipeline
+    gateway = AIGateway()
+    gateway._image_gateway._provider = fake._provider
+    result = await gateway.execute_image(replace(request(), character="a wizard"))
+    assert result.status == "unavailable"
+    reserve.assert_not_awaited()
+    settle.assert_not_awaited()
+    moderator.picture_verdict.assert_not_awaited()
+    fake._provider.generate.assert_not_awaited()
+    assert (await gateway.execute_image(request())).status == "success"

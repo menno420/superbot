@@ -339,7 +339,7 @@ async def test_gateway_execute_applies_overlay_for_guild_request(monkeypatch):
             return_value={
                 "enabled": True,
                 "default_provider": "openai",
-                "default_model": "gpt-4o",
+                "default_model": "gpt-test",
             },
         ),
     )
@@ -350,8 +350,8 @@ async def test_gateway_execute_applies_overlay_for_guild_request(monkeypatch):
     response = await gateway.execute(_request(guild_id=42))
 
     assert response.provider == "openai"
-    assert response.model == "gpt-4o"
-    assert provider.received_model == "gpt-4o"
+    assert response.model == "gpt-test"
+    assert provider.received_model == "gpt-test"
 
 
 @pytest.mark.asyncio
