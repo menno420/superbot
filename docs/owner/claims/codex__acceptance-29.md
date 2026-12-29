@@ -1,1 +1,0 @@
-- `codex/acceptance-29` · **Supervised acceptance record** — role evidence and next checks · `docs/planning/feature-completion/units/role.md`, `docs/NEXT-TASKS.md`, `.sessions/2026-12-29-coordinator.md` · 2026-12-29 · Codex coordinator

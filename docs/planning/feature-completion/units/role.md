@@ -3,6 +3,30 @@
 > **Status:** `living-ledger` — per-unit completion certificate; updated as the unit is assessed /
 > certified. Source + merged PRs win. System: [`../README.md`](../README.md).
 
+## 29 December supervised checks (Q-0291)
+
+**Assessed with two Discord accounts in one isolated guild. Owner sign-off remains open.**
+
+- Earlier evidence on 84098b14 (#2805) supersedes the chat refusal below. Both a new
+  title and a dropdown correction kept the same unpublished draft and its two-choice
+  limit. The owner discarded it. On 1057a8a5 (#2806) a deleted target offered only
+  the saved-mode reset. The owner cleared it and verified the empty list.
+- On 1057a8a5, the same Help sentence offered the owner an action, withheld that
+  action from an ordinary member and offered it to the same member with Manage
+  Roles alone. Revoking that permission before New message submission produced
+  a private refusal and no post. The owner published a five-choice menu. Profiles
+  showed separate selections. A dashboard rename updated the same Discord post.
+- On 32328d49 the original dropdown accepted another choice while keeping the
+  previous one. An anchor reaction added a third role. Removing it kept both
+  earlier choices. The other account checked the profile in both states.
+- A temporary moderator made a separate wave binding. Both Remove and Mode
+  were open when the grant was revoked. Trying Unique and unlinking each
+  returned a private Manage Roles refusal. A fresh owner panel still showed
+  Normal and the same binding. Both temporary bindings, posts and delegation
+  roles were removed. The removal receipt correctly explained retained reactions.
+- Remaining coverage includes loss of access during recent-message and ID
+  selection, concurrent redraws, an externally deleted menu and uncoached use.
+
 ## 28 December verification (Q-0291)
 
 - #2773 adds the continuous preview. #2778 removes the extra launcher. In isolated Discord QA on
