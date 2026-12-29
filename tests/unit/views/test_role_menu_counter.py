@@ -195,28 +195,115 @@ def test_join_members_empty_is_dash():
 
 def test_schedule_refresh_with_no_message_is_noop():
     # No running loop needed — returns before touching asyncio.
-    counter.schedule_count_refresh(None, 1)
+    counter.schedule_count_refresh(None, [1])
 
 
 @pytest.mark.asyncio
-async def test_schedule_refresh_coalesces_a_burst():
-    """A second click while a refresh is pending does not spawn a second task."""
-    counter._pending.clear()
-    message = SimpleNamespace(id=555)
-    gate = asyncio.Event()
+async def test_shared_counts_coalesce_changed_roles_and_refresh_each_post_once():
+    guild = SimpleNamespace(id=1, members=[FakeMember(10), FakeMember(20)])
+    first = SimpleNamespace(
+        id=555, guild=guild, channel=SimpleNamespace(id=2), edit=AsyncMock()
+    )
+    second = SimpleNamespace(
+        id=556, guild=guild, channel=SimpleNamespace(id=3), edit=AsyncMock()
+    )
+    posts = [
+        _counted_menu(555),
+        dict(_counted_menu(556), menu_id=8, channel_id=3),
+    ]
+    options = [SimpleNamespace(role_id=i, label=None, emoji=None) for i in (10, 20)]
+    with (
+        patch.object(counter, "_DEBOUNCE_SECONDS", 0),
+        patch(
+            "utils.db.role_menus.pool.fetchall", new=AsyncMock(return_value=posts)
+        ) as query,
+        patch(
+            "services.reaction_role_service.get_menu",
+            new=AsyncMock(side_effect=lambda i: posts[i - 7]),
+        ),
+        patch(
+            "services.reaction_role_service.get_menu_options",
+            new=AsyncMock(return_value=options),
+        ),
+        patch.object(
+            counter.resources, "resolve_channel", return_value=first.channel
+        ) as resolve,
+        patch.object(
+            counter.resources,
+            "resolve_role",
+            side_effect=lambda g, role_id: SimpleNamespace(mention=f"<@&{role_id}>"),
+        ),
+    ):
+        first.channel.get_partial_message = MagicMock(return_value=first)
+        counter.schedule_count_refresh(second, [20])
+        counter.schedule_count_refresh(second, [10, 20])
+        await counter._pending[1]
+    query.assert_awaited_once()
+    sql, args = query.await_args.args
+    assert args == (1, [10, 20])
+    assert (
+        "m.guild_id=$1" in sql
+        and "m.show_counts" in sql
+        and "m.message_id IS NOT NULL" in sql
+    )
+    resolve.assert_called_once_with(guild, channel_id=2)
+    first.channel.get_partial_message.assert_called_once_with(555)
+    for post in (first, second):
+        post.edit.assert_awaited_once()
+        embed = post.edit.await_args.kwargs["embed"]
+        assert embed.fields[0].value.count("👥 1") == 2
+        assert "2 people" in embed.footer.text
+    assert 1 not in counter._pending
 
-    async def _slow(_message, _menu_id):
-        await gate.wait()
 
-    with patch.object(counter, "_run_refresh", side_effect=_slow) as run:
-        counter.schedule_count_refresh(message, 7)
-        counter.schedule_count_refresh(message, 7)  # coalesced — same window
-        await asyncio.sleep(0)
-        assert run.call_count == 1
-        assert 555 in counter._pending
-    gate.set()
-    await asyncio.gather(*list(counter._pending.values()), return_exceptions=True)
-    counter._pending.clear()
+@pytest.mark.asyncio
+async def test_click_during_refresh_starts_another_window_and_skips_missing_channel():
+    message = SimpleNamespace(id=555, guild=SimpleNamespace(id=1))
+    seen = []
+
+    async def lookup(gid, roles):
+        seen.append((gid, roles))
+        if len(seen) == 1:
+            counter.schedule_count_refresh(message, [20])
+        return [_counted_menu(999), _counted_menu(555)]
+
+    with (
+        patch.object(counter, "_DEBOUNCE_SECONDS", 0),
+        patch("services.reaction_role_service.list_counted_posts", new=lookup),
+        patch.object(counter.resources, "resolve_channel", return_value=None),
+        patch.object(counter, "_run_refresh", new=AsyncMock()) as run,
+    ):
+        counter.schedule_count_refresh(message, [])
+        assert 1 not in counter._pending
+        counter.schedule_count_refresh(message, [10])
+        await counter._pending[1]
+    assert seen == [(1, [10]), (1, [20])]
+    assert run.await_count == 2
+    run.assert_awaited_with(message, 7)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("dropdown", [False, True])
+async def test_uncounted_menu_changes_also_refresh_shared_roles(dropdown):
+    from services import reaction_role_service as service
+    from views.roles import role_menu_view as view
+
+    interaction = MagicMock()
+    interaction.user = MagicMock(spec=discord.Member)
+    outcome = service.RoleMenuOutcome(added=(20,), removed=(10,))
+    action = "apply_selection" if dropdown else "toggle_role"
+    with (
+        patch.object(service, action, new=AsyncMock(return_value=outcome)),
+        patch.object(view, "safe_defer", new=AsyncMock(return_value=True)),
+        patch.object(view, "safe_followup", new=AsyncMock(return_value=None)),
+        patch.object(view, "_format_outcome", return_value="Changed"),
+        patch.object(counter, "schedule_count_refresh") as schedule,
+    ):
+        if dropdown:
+            await view._handle_selection(interaction, 7, [20])
+        else:
+            await view._handle_toggle(interaction, 7, 20)
+    schedule.assert_called_once_with(interaction.message, (20, 10))
 
 
 def _counted_menu(message_id):
@@ -262,7 +349,6 @@ async def test_run_refresh_edits_message_with_live_counts():
     build.assert_called_once()
     message.edit.assert_awaited_once()
     assert message.edit.await_args.kwargs["embed"] is rendered
-    assert 555 not in counter._pending  # cleaned up in finally
 
 
 @pytest.mark.asyncio
@@ -329,7 +415,6 @@ async def test_run_refresh_swallows_edit_failure():
     ):
         await counter._run_refresh(message, 7)  # must not raise
     message.edit.assert_awaited_once()
-    assert 557 not in counter._pending
 
 
 @pytest.mark.asyncio

@@ -1,1 +1,0 @@
-- `codex/qa29-shared-counts` · **shared role menu counts** — refresh other counted posts for changed roles · `disbot/utils/db/role_menus.py` `disbot/services/reaction_role_service.py` `disbot/views/roles/role_menu_counter.py` `disbot/views/roles/role_menu_view.py` `tests/unit/views/test_role_menu_counter.py` · 2026-12-29 · in progress

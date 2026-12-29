@@ -186,7 +186,6 @@ class _RoleButton(discord.ui.Button):
             interaction,
             self._menu_id,
             self._role_id,
-            show_counts=_view_shows_counts(self.view),
         )
 
 
@@ -218,7 +217,6 @@ class _RoleSelect(discord.ui.Select):
             interaction,
             self._menu_id,
             selected,
-            show_counts=_view_shows_counts(self.view),
         )
 
 
@@ -340,18 +338,10 @@ class RoleMenuView(PersistentView):
 # ---------------------------------------------------------------------------
 
 
-def _view_shows_counts(view: discord.ui.View | None) -> bool:
-    """Whether the menu behind a component has the live counter on (cheap read)."""
-    menu = getattr(view, "menu", None)
-    return bool(menu and menu.get("show_counts"))
-
-
 async def _handle_toggle(
     interaction: discord.Interaction,
     menu_id: int,
     role_id: int,
-    *,
-    show_counts: bool = False,
 ) -> None:
     from services import reaction_role_service
 
@@ -371,21 +361,20 @@ async def _handle_toggle(
         message_id=interaction.message.id,
         clicked_role_id=role_id,
     )
+    role_menu_counter.schedule_count_refresh(
+        interaction.message, (*outcome.added, *outcome.removed)
+    )
     message = await safe_followup(
         interaction, _format_outcome(guild, outcome), ephemeral=True
     )
     if message is not None:
         await message.delete(delay=15)
-    if show_counts and outcome.changed:
-        role_menu_counter.schedule_count_refresh(interaction.message, menu_id)
 
 
 async def _handle_selection(
     interaction: discord.Interaction,
     menu_id: int,
     selected_ids: list[int],
-    *,
-    show_counts: bool = False,
 ) -> None:
     from services import reaction_role_service
 
@@ -405,13 +394,14 @@ async def _handle_selection(
         message_id=interaction.message.id,
         selected_ids=selected_ids,
     )
+    role_menu_counter.schedule_count_refresh(
+        interaction.message, (*outcome.added, *outcome.removed)
+    )
     message = await safe_followup(
         interaction, _format_outcome(guild, outcome), ephemeral=True
     )
     if message is not None:
         await message.delete(delay=15)
-    if show_counts and outcome.changed:
-        role_menu_counter.schedule_count_refresh(interaction.message, menu_id)
 
 
 async def _handle_roster(

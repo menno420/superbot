@@ -47,7 +47,11 @@ _ROSTER_EMBED_CAP = 6000
 # the underlying count is always read live (game/UI state is not restart-safe by
 # design, ADR-002).
 _DEBOUNCE_SECONDS = 2.5
+# A single worker per guild drains successive windows. Keep only the latest
+# click per post and the union of affected role IDs, never a queue of clicks.
 _pending: dict[int, asyncio.Task] = {}
+_dirty: dict[int, set[int]] = {}
+_sources: dict[int, dict[int, discord.Message]] = {}
 
 
 def collect_counts(
@@ -159,30 +163,61 @@ def build_roster_embed(
 
 def schedule_count_refresh(
     message: discord.Message | None,
-    menu_id: int,
+    changed_roles: Sequence[int],
 ) -> None:
-    """Debounced: re-render a counted menu's embed so its live counts update.
-
-    Coalesces a click-burst into one trailing edit per :data:`_DEBOUNCE_SECONDS`
-    window per message. No-op when there is no message or a refresh is already
-    pending for it, or when called outside a running event loop (e.g. a unit test
-    that asserts on the scheduling decision). Best-effort — see :func:`_run_refresh`.
-    """
-    if message is None:
+    """A change on any menu can affect counted menus in other channels."""
+    if message is None or not changed_roles or message.guild is None:
         return
-    mid = message.id
-    existing = _pending.get(mid)
-    if existing is not None and not existing.done():
-        return  # a trailing edit is already scheduled; it re-reads live counts
     try:
         loop = asyncio.get_running_loop()
     except RuntimeError:  # pragma: no cover - only outside an event loop
         return
-    _pending[mid] = loop.create_task(_run_refresh(message, menu_id))
+    gid = message.guild.id
+    _dirty.setdefault(gid, set()).update(changed_roles)
+    _sources.setdefault(gid, {})[message.id] = message
+    if gid not in _pending:
+        _pending[gid] = loop.create_task(_drain(message.guild))
 
 
-async def _run_refresh(message: discord.Message, menu_id: int) -> None:
-    """Wait out the debounce window, then edit the menu message with live counts.
+async def _drain(guild: discord.Guild) -> None:
+    """One lookup per burst, one edit at a time, no lost mid-edit clicks."""
+    from services import reaction_role_service
+
+    gid = guild.id
+    try:
+        while gid in _dirty:
+            await asyncio.sleep(_DEBOUNCE_SECONDS)
+            roles = sorted(_dirty.pop(gid))
+            sources = _sources.pop(gid)
+            try:
+                posts = await reaction_role_service.list_counted_posts(gid, roles)
+            except Exception:  # noqa: BLE001 — best-effort cosmetic refresh
+                logger.warning("Cannot list counted role menus", exc_info=True)
+                continue
+            for post in posts:
+                try:
+                    mid = post["message_id"]
+                    target = sources.get(mid)
+                    if target is None:
+                        channel = resources.resolve_channel(
+                            guild, channel_id=post["channel_id"]
+                        )
+                        if channel is None:
+                            continue
+                        target = channel.get_partial_message(mid)
+                    await _run_refresh(target, post["menu_id"])
+                except Exception:  # noqa: BLE001 — isolate unavailable channels
+                    logger.debug("Cannot resolve counted role post", exc_info=True)
+    finally:
+        _dirty.pop(gid, None)
+        _sources.pop(gid, None)
+        _pending.pop(gid, None)
+
+
+async def _run_refresh(
+    message: discord.Message | discord.PartialMessage, menu_id: int
+) -> None:
+    """Edit a current post after the shared debounce window.
 
     Re-reads the menu + options + counts at edit time so the figure is current.
     Bails cleanly if the menu was deleted or its counts were turned off mid-window.
@@ -195,7 +230,6 @@ async def _run_refresh(message: discord.Message, menu_id: int) -> None:
     from views.roles.role_menu_view import build_menu_embed
 
     try:
-        await asyncio.sleep(_DEBOUNCE_SECONDS)
         guild = message.guild
         if guild is None:
             return
@@ -213,9 +247,9 @@ async def _run_refresh(message: discord.Message, menu_id: int) -> None:
             return
         # The click predates the debounce window. A saved edit can have
         # added or removed the card on the same post. Replacements use the
-        # same filename, so only a newly added card needs a Discord read.
+        # same filename. Newly added cards and partial posts need a read.
         card = presentation.get_card_template(menu.get("card_template"))
-        attachments = message.attachments if card else []
+        attachments = getattr(message, "attachments", []) if card else []
         if card and not attachments:
             current = await message.channel.fetch_message(message.id)
             if menu != await reaction_role_service.get_menu(menu_id):
@@ -234,8 +268,6 @@ async def _run_refresh(message: discord.Message, menu_id: int) -> None:
         pass  # message gone / not editable / rate-limited — counter is cosmetic
     except Exception:  # noqa: BLE001 — a refresh must never crash the click path
         logger.debug("role_menu_counter: count refresh failed", exc_info=True)
-    finally:
-        _pending.pop(message.id, None)
 
 
 __all__ = [
