@@ -1,0 +1,1 @@
+- `codex/role-restore-29` · **role** — reconnect after incomplete binding · `disbot/views/roles/role_menu_view.py` `tests/unit/views/test_role_menu_view.py` · 2026-12-29 · coordinator
