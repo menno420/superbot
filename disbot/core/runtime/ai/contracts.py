@@ -12,6 +12,8 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any, Literal
 
+DEFAULT_AI_COOLDOWN_SECONDS = 15
+
 
 class AITask(str, Enum):
     """Stable task identifiers for metrics, policy, and diagnostics."""
