@@ -1,6 +1,6 @@
 # SuperBot — next tasks
 
-> **Status:** `living-ledger` — the only work order, reviewed 29 December 2026 against #2830.
+> **Status:** `living-ledger` — the only work order, reviewed 29 December 2026 against #2854 (band-#2850 reconciliation).
 > [Current state](current-state.md) records delivery. [Roadmap](roadmap.md) explains scope and dependencies.
 > Check [claims](owner/claims/README.md), open PRs and main before taking the highest available task.
 
@@ -15,8 +15,8 @@ dashboard edit passed on the same message, including stale saves in both directi
 and private expiry after a restart passed (#2795, #2797–#2801). Unsaved work does not resume.
 Title and dropdown follow-ups passed on #2805. The orphaned mode reset passed on #2806.
 After revocation, New message, unlink and mode changes were privately refused in live QA.
-Check recent-message and by-ID selection after revocation, rapid navigation during redraw
-and an externally deleted menu. Keep owner sign-off open. Use the resulting journey as the reference for the
+Pick recent and By ID also refused revoked access. External deletion and repost passed on #2854.
+Keep first-use, rapid navigation on stale clients and owner sign-off open. Use the resulting journey as the reference for the
 [website plan](planning/website-stages-ai-help-plan-2026-12-26.md).
 Keep urgent reliability fixes and model retirement moving independently.
 

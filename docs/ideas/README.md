@@ -112,6 +112,16 @@ Dated descriptions below retain their original scope. Read a **Review** line fir
   **session ender (2026-12-29, first-quest build, Q-0089):** the parity harness drops the message
   body whenever a file is attached, so goldens for every menu with a picture record only the
   filename and cannot see its text or buttons. Subsystem: none (dev tooling).
+- [`dashboard-export-volatile-metadata-churn-2026-12-29.md`](./dashboard-export-volatile-metadata-churn-2026-12-29.md) —
+  **session ender (2026-12-29, Q-0107 reconciliation for #2855, Q-0089):** `check_dashboard_data
+  --drift` reported `OK ✓ (0 structural drift)`, yet the cadence regen still produced a 552-line
+  diff. Most is real content-feed churn, but a **guaranteed floor** sits under it: `meta.generated_at`
+  and `meta.build.{commit,subject,committed_at}` are rebaked every run, so a committed-payload diff
+  can never mean "nothing changed" and a no-op refresh still opens a PR. Split the volatile metadata
+  out (derive `generated_at` from the data file's commit, or a sidecar) so the payload is byte-stable
+  on a no-op regen. Producer-side precondition for `dashboard-refresh-coalesce-loop-2026-07-25`;
+  artifact-side complement to `dashboard-drift-reporter-content-feed-blindspot-2026-12-28`.
+  Friction→guard; Subsystem: none (dev tooling).
 - [`competitive-teardown-2026-06-10.md`](./competitive-teardown-2026-06-10.md) —
   **Reference.** Game and economy comparisons, ecosystem patterns and migration research.
   Verify any mechanic before reuse. Large-scale migration is parked.
