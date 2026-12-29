@@ -21,6 +21,12 @@
 > time-window (weekly/monthly) boards, fixed top-10 with **no self-rank when off-board** (the
 > `member_rank()` infra exists but isn't surfaced here), and no web leaderboard.
 
+## 29 December · Shared game progress
+
+[Code 730b8549](https://github.com/menno420/superbot/commit/730b85494685fb01d9399aec5152bbed65ba48ed) in [#2881](https://github.com/menno420/superbot/pull/2881). Source, automated fixtures and independent peer review only. See the [held release handoff](../../../../.sessions/2026-12-29-qa29-deep.md).
+
+Mining +3 and Fishing +5 reading 94 shared game XP simultaneously could report no level crossing. At 98 they could report two. Both increments survived. Existing game award transactions now coordinate the total, daily cap and score date. Check a real overlapping finish near a level boundary and compare displayed totals, award notes and day and lifetime boards. The ranking still derives from the existing rows.
+
 ## Rubric (server function)
 
 ### A. Functional completeness — "does its job, in every case"
