@@ -54,9 +54,9 @@ def model_retired(provider: str, model: str) -> bool:
     )
 
 
-# Default per-task model. Kept conservative; operators can override
-# via env var or :func:`override` without code change. The setup
-# advisor used gpt-4o-mini historically; retain the ID for diagnostics.
+LUNA_MODEL = "gpt-6-luna"  # Reviewed Chat transport only. No default change.
+
+# Keep the existing per-task defaults and explicit overrides.
 _DEFAULT_MODELS: dict[AITask, str] = {
     AITask.SETUP_SUGGEST: "gpt-4o-mini",
     AITask.SETUP_EXPLAIN: "gpt-4o-mini",

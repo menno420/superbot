@@ -1,1 +1,0 @@
-- `codex/luna-transport-29` · **OpenAI adapter compatibility** — #2812 follow-up with unchanged defaults · `disbot/core/runtime/ai/providers/openai_provider.py` `disbot/core/runtime/ai/providers/base.py` `disbot/services/usage_service.py` `tests/unit/runtime/ai/test_openai_provider.py` · 2026-12-29 · draft
