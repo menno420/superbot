@@ -121,7 +121,11 @@ Owner sign-off and unaided first-use evidence are still outstanding.
 - Back to Mining failed twice. The server recorded an unavailable hub.
   Inventory points to Mining, a subsystem under Games. Use the appropriate
   visibility decision on every click, including rejection after access
-  changes. 21 private panel tests passed locally. Retest on both clients.
+  changes. 21 private panel tests passed locally.
+- Prior coordinator's final live retest on worker aabdb0f1 (#2860).
+  The previous panel expired. A fresh ordinary-member Inventory Help panel
+  returned to Mining and then Games in place. The other account saw neither
+  screen. This is historical evidence from the private handoff.
 
 ## Context delta
 

@@ -3,6 +3,22 @@
 > **Status:** `living-ledger` — per-unit completion certificate; updated as the unit is assessed /
 > certified. Source + merged PRs win. System: [`../README.md`](../README.md).
 
+## 29 December follow-up — automated evidence only
+
+The [coordinated release](../../../../.sessions/2026-12-29-role-restore.md)
+adds these checks. Keep the verdict **assessed**. Retest on the running
+worker and signed-in dashboard with disposable roles.
+
+| Scenario | Automated coverage | Remaining live check |
+|---|---|---|
+| Delete or repost from an old preview (#2864) | Changed choice, title or post, missing dashboard revision, concurrent action and cancellation | Leave confirmation open, edit or repost from the other surface, then confirm. Expect a refusal and the newer post intact. Reverse clients. |
+| Custom packs (#2861) | Revoked access, replay, colour selection and review before creation | Revoke Manage Roles at review. Check no role is made. Retry as owner and confirm once. |
+| Member counts (#2862) | Old post after repost, disabled counts and a large roster | Verify updated public counts and a private roster on the current message only. |
+| Reconnect (#2865) | Temporary read failure, partial restore and cancellation with a moved post | Try an existing button and dropdown after a normal restart. Do not induce a production outage. |
+
+Guided AI checks cannot replace an unaided participant or owner sign-off.
+Rapid navigation in a stale client remains open.
+
 ## 29 December supervised checks (Q-0291)
 
 **Assessed with two Discord accounts in one isolated guild. Owner sign-off remains open.**

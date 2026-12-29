@@ -646,3 +646,60 @@ async def test_old_form_cannot_replace_the_latest_role_editor(world, reason):
     assert not await modal.interaction_check(press)
     press.response.send_message.assert_awaited_once()
     assert press.response.send_message.await_args.kwargs["ephemeral"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("delete", [True, False])
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"title": "Updated"},
+        {"message_id": 9876},
+        {"options": [RoleOption(3, None, "Artist")]},
+    ],
+)
+async def test_old_preview_cannot_replace_or_delete_new_menu(world, delete, change):
+    world.saved[6] = _saved_menu(options=[RoleOption(1, None, "Regular")])
+    view = rmb.RoleMenuListView(SimpleNamespace(id=42), world.guild, world.channel)
+    await view._open(_press(), ["6"])
+    if delete:
+        await view._ask_delete(_press())
+    world.saved[6] = {**world.saved[6], **change}
+    await view._act(_press(), delete=delete)
+    world.service.delete_menu.assert_not_awaited()
+    world.channel.send.assert_not_awaited()
+    world.service.set_menu_location.assert_not_awaited()
+    assert "menu changed" in world.shown[-1]["content"]
+    assert view.menu == world.saved[6]
+    assert "Delete the menu" not in _labels(view)
+
+
+@pytest.mark.asyncio
+async def test_repost_blocks_delete_until_cancelled(world, monkeypatch):
+    monkeypatch.setattr(rmb.resources, "resolve_channel", lambda *_a, **_k: None)
+    world.saved[6] = _saved_menu(options=[RoleOption(1, None, "Regular")])
+    view = rmb.RoleMenuListView(SimpleNamespace(id=42), world.guild, world.channel)
+    await view._open(_press(), ["6"])
+    await view._ask_delete(_press())
+    started = asyncio.Event()
+
+    async def stalled(*args, **kwargs):
+        started.set()
+        await asyncio.Event().wait()
+
+    with patch.object(rmb.publishing, "post_again", side_effect=stalled):
+        other = rmb.RoleMenuListView(SimpleNamespace(id=42), world.guild, world.channel)
+        await other._open(_press(), ["6"])
+        task = asyncio.create_task(other._repost(_press()))
+        try:
+            await asyncio.wait_for(started.wait(), timeout=2)
+            await view._delete(_press())
+            world.service.delete_menu.assert_not_awaited()
+            assert "being updated" in world.shown[-1]["content"]
+        finally:
+            task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await task
+    await view._ask_delete(_press())
+    await view._delete(_press())
+    world.service.delete_menu.assert_awaited_once()

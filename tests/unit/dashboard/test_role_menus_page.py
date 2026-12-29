@@ -110,12 +110,13 @@ def test_a_new_menu_goes_to_the_bot(client, bot):  # noqa: F811
 
 
 def test_deleting_sends_no_draft(client, bot):  # noqa: F811
-    _post(client, {"menu": "1", "do": "delete"})
+    _post(client, {"menu": "1", "do": "delete", "revision": "seen"})
     assert bot.sent[0][1] == {
         "guild_id": 111,
         "user_id": 42,
         "menu": "1",
         "do": "delete",
+        "revision": "seen",
     }
 
 

@@ -10,6 +10,8 @@ What the acting person may give away is checked here, right before anything is m
 
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
 from collections.abc import Collection
 from dataclasses import dataclass
@@ -38,7 +40,7 @@ class Published:
 
     ``kind`` is ``posted``, ``saved``, ``unreached`` (saved, but the message is not
     there), ``staff`` (say yes to ``asks`` first), ``channel`` (choose another one),
-    ``gone`` (somebody deleted the menu) or ``refused``.
+    ``deleted``, ``gone`` (somebody deleted the menu) or ``refused``.
     """
 
     kind: str
@@ -49,7 +51,7 @@ class Published:
 
     @property
     def done(self) -> bool:
-        return self.kind in ("posted", "saved", "unreached")
+        return self.kind in ("posted", "saved", "unreached", "deleted")
 
 
 def as_messageable(channel: object) -> GuildMessageable | None:
@@ -160,6 +162,48 @@ def snapshot(draft: RoleMenuDraft) -> dict[str, Any]:
 # Both entry points run on the same worker loop. Reserve before the first await
 # and reject overlap instead of queuing an already reviewed draft behind Discord I/O.
 _saving: set[tuple[int, int]] = set()
+
+
+def menu_revision(menu: dict[str, Any], options: list[Any]) -> str:
+    """Identify the saved choices and exact post, independent of client formatting."""
+    state = json.dumps([dict(menu), option_dicts(options)], sort_keys=True, default=str)
+    return hashlib.sha256(state.encode()).hexdigest()
+
+
+async def act_on_preview(
+    bot: Any,
+    guild: Any,
+    actor: Any,
+    menu_id: int,
+    revision: str,
+    *,
+    delete: bool,
+    elsewhere: Any = None,
+) -> Published:
+    """Serialize destructive actions with edits from either interface."""
+    from services import reaction_role_service as service
+
+    key = (guild.id, menu_id)
+    if key in _saving:
+        return Published("refused", "This menu is being updated. Reopen it shortly.")
+    _saving.add(key)
+    try:
+        menu = await service.get_menu(menu_id)
+        if menu is None or int(menu["guild_id"]) != guild.id:
+            return Published("gone", "This menu is no longer available.")
+        options = await service.get_menu_options(menu_id)
+        if not revision or revision != menu_revision(menu, options):
+            return Published(
+                "refused",
+                "This menu changed. Nothing was done. Check the latest preview "
+                "before trying again. Reload if your view is out of date.",
+            )
+        if delete:
+            await delete_menu(guild, actor, menu)
+            return Published("deleted", "Deleted. The roles stay.", menu_id=menu_id)
+        return await post_again(bot, guild, menu, options, elsewhere=elsewhere)
+    finally:
+        _saving.discard(key)
 
 
 async def publish(
@@ -479,10 +523,12 @@ async def _delete_message(guild: Any, menu: dict[str, Any]) -> None:
 __all__ = [
     "GuildMessageable",
     "Published",
+    "act_on_preview",
     "adopt",
     "as_messageable",
     "cannot_post",
     "delete_menu",
+    "menu_revision",
     "message_url",
     "option_dicts",
     "post_again",

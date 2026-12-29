@@ -3,13 +3,15 @@ from __future__ import annotations
 import time
 
 
-def check_cooldown(last_ts: int, cooldown_seconds: int) -> tuple[bool, int]:
+def check_cooldown(
+    last_ts: int, cooldown_seconds: int, *, now: int | None = None
+) -> tuple[bool, int]:
     """Check whether a unix-timestamp cooldown has expired.
 
     Returns (on_cooldown: bool, remaining_seconds: int).
     remaining_seconds is 0 when not on cooldown.
     """
-    elapsed = int(time.time()) - last_ts
+    elapsed = (int(time.time()) if now is None else now) - last_ts
     if elapsed < cooldown_seconds:
         return True, cooldown_seconds - elapsed
     return False, 0

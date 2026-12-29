@@ -189,7 +189,14 @@ def _pick_daily(streak: int) -> tuple[int, str, str]:
 def _job_pay(job_name: str, times_worked: int) -> int:
     """Base pay × (1 + min(times_worked, 100) / 100)."""
     base = JOBS[job_name]["pay"]
-    return int(base * (1 + min(times_worked, 100) / 100))
+    return base * (100 + min(times_worked, 100)) // 100
+
+
+def _job_unlocked(data: dict, level: int, inventory: dict[str, int]) -> bool:
+    """Use the same requirements for job listings, choices and payouts."""
+    return level >= data["level"] and all(
+        inventory.get(item, 0) > 0 for item in data["items"]
+    )
 
 
 async def _available_jobs(user_id: int, guild_id: int) -> list[str]:
@@ -197,11 +204,7 @@ async def _available_jobs(user_id: int, guild_id: int) -> list[str]:
     row = await db.get_xp(user_id, guild_id)
     level = row["level"]
     inv = await db.get_inventory(user_id, guild_id)
-    return [
-        name
-        for name, data in JOBS.items()
-        if level >= data["level"] and all(item in inv for item in data["items"])
-    ]
+    return [name for name, data in JOBS.items() if _job_unlocked(data, level, inv)]
 
 
 def _shop_embed() -> discord.Embed:

@@ -17,6 +17,7 @@ from services.economy_helpers import (
     _WORK_COOLDOWN,
     JOBS,
     _job_pay,
+    _job_unlocked,
     _pick_daily,
 )
 from utils import db
@@ -39,7 +40,7 @@ class DailyClaim:
 
 @dataclass(frozen=True)
 class WorkDone:
-    """What a turn of work gave, or only ``wait`` when it is too early."""
+    """What a turn of work gave, or why it did not pay."""
 
     wait: int = 0
     pay: int = 0
@@ -49,16 +50,17 @@ class WorkDone:
     times: int = 0
     level: int = 0
     leveled_up: bool = False
+    unavailable: bool = False
 
 
 @one_at_a_time
 async def claim_daily(user_id: int, guild_id: int) -> DailyClaim:
     """Claim the daily reward; a streak ends after two days without one."""
     async with db.transaction() as conn:
-        now = int(time.time())
         row = await db.ensure_and_get_economy(user_id, guild_id, conn=conn)
+        now = int(time.time())
         last = row["last_daily"]
-        too_early, seconds = check_cooldown(last, _DAILY_COOLDOWN)
+        too_early, seconds = check_cooldown(last, _DAILY_COOLDOWN, now=now)
         if too_early:
             return DailyClaim(wait=seconds)
 
@@ -90,16 +92,30 @@ async def claim_daily(user_id: int, guild_id: int) -> DailyClaim:
 async def work(user_id: int, guild_id: int, job: str) -> WorkDone:
     """Work once in *job*: coins, XP and one more turn of experience in it."""
     async with db.transaction() as conn:
-        now = int(time.time())
         row = await db.ensure_and_get_economy(user_id, guild_id, conn=conn)
-        too_early, seconds = check_cooldown(row["last_worked"], _WORK_COOLDOWN)
+        now = int(time.time())
+        too_early, seconds = check_cooldown(row["last_worked"], _WORK_COOLDOWN, now=now)
         if too_early:
             return WorkDone(wait=seconds)
+
+        data = JOBS.get(job)
+        if data is None:
+            return WorkDone(unavailable=True)
+        if data["level"] or data["items"]:
+            # The panel may predate a reset. Match shop lock order: items before XP.
+            inv = (
+                await db.get_inventory(user_id, guild_id, conn=conn)
+                if data["items"]
+                else {}
+            )
+            progress = await db.get_xp(user_id, guild_id, conn=conn)
+            if not _job_unlocked(data, progress["level"], inv):
+                return WorkDone(unavailable=True)
 
         times = await db.increment_job(user_id, guild_id, job, conn=conn)
         before = times - 1
         pay = _job_pay(job, before)
-        xp = JOBS[job]["xp"]
+        xp = data["xp"]
         await score_service.add(
             guild_id, user_id, score_service.JOBS, detail=job, conn=conn
         )

@@ -40,6 +40,7 @@ logger = logging.getLogger("bot.views.role_menu_counter")
 # Discord's embed-field value cap; a roster option's member list is truncated to
 # fit, with an "…and N more" tail naming how many were elided.
 _ROSTER_FIELD_CAP = 1024
+_ROSTER_EMBED_CAP = 6000
 
 # Coalesce a click-burst into one message edit per window per message. In-memory
 # only: a refresh lost to a restart is harmless — the next click re-renders and
@@ -86,29 +87,31 @@ def format_total(total: int) -> str:
     return f"👥 {total} {noun} signed up"
 
 
-def _join_members(members: Sequence[discord.Member]) -> str:
+def _join_members(
+    members: Sequence[discord.Member], limit: int = _ROSTER_FIELD_CAP
+) -> str:
     """Join member mentions, truncated to one embed field with an "…and N more" tail.
 
     Mentions render as clickable names and never ping inside an embed. A busy
     option (hundreds of holders) is cut to fit Discord's 1024-char field cap;
     the tail names how many were elided so the count still reads honestly.
     """
-    mentions = [m.mention for m in members]
-    if not mentions:
+    if not members:
         return "—"
     shown: list[str] = []
     used = 0
-    for mention in mentions:
-        sep = 1 if shown else 0
-        # Reserve room for a possible "…and N more" tail.
-        if used + sep + len(mention) > _ROSTER_FIELD_CAP - 20 and shown:
+    for member in members:
+        mention = member.mention
+        hidden = len(members) - len(shown) - 1
+        tail = f"\n…and {hidden} more" if hidden else ""
+        used += len(mention) + int(bool(shown))
+        if used + len(tail) > limit:
             break
         shown.append(mention)
-        used += sep + len(mention)
     text = " ".join(shown)
-    hidden = len(mentions) - len(shown)
+    hidden = len(members) - len(shown)
     if hidden:
-        text += f"\n…and {hidden} more"
+        return f"{text}\n…and {hidden} more" if text else f"{hidden} members"
     return text
 
 
@@ -126,25 +129,31 @@ def build_roster_embed(
     """
     theme = presentation.get_theme((menu or {}).get("theme"))
     title = (menu or {}).get("title") or "Pick your roles"
-    embed = discord.Embed(title=f"👥 Who's in — {title}", color=theme.color)
-    any_option = False
-    for opt in options:
+    embed = discord.Embed(title=f"👥 Who's in — {title[:100]}", color=theme.color)
+    rows: list[tuple[str, list[discord.Member]]] = []
+    for opt in options[:25]:
         role = resources.resolve_role(guild, role_id=int(opt["role_id"]))
         if role is None:
             continue
-        any_option = True
         label = opt.get("label") or role.name
         members = sorted(
             getattr(role, "members", []),
             key=lambda m: (m.display_name or "").lower(),
         )
-        embed.add_field(
-            name=f"{label} · {len(members)}",
-            value=_join_members(members),
-            inline=False,
-        )
-    if not any_option:
+        rows.append((f"{label[:100]} · {len(members)}", members))
+    if not rows:
         embed.description = "This menu has no live roles right now."
+        return embed
+
+    # Reserve every heading first. A large early role must never crowd out
+    # another role or make the whole reply too large for Discord.
+    headings = (embed.title or "") + "".join(name for name, _ in rows)
+    remaining = _ROSTER_EMBED_CAP - len(headings.encode("utf-16-le")) // 2
+    for index, (name, members) in enumerate(rows):
+        limit = min(_ROSTER_FIELD_CAP, remaining // (len(rows) - index))
+        value = _join_members(members, limit)
+        embed.add_field(name=name, value=value, inline=False)
+        remaining -= len(value)
     return embed
 
 
@@ -190,10 +199,18 @@ async def _run_refresh(message: discord.Message, menu_id: int) -> None:
         guild = message.guild
         if guild is None:
             return
-        menu = await reaction_role_service.get_menu(menu_id)
-        if menu is None or not menu.get("show_counts"):
-            return
+        # Reposting moves the menu even if removing the old message fails.
+        # Check its location after the options read, just before rendering.
         opts = await reaction_role_service.get_menu_options(menu_id)
+        menu = await reaction_role_service.get_menu(menu_id)
+        if (
+            not menu
+            or not menu.get("show_counts")
+            or menu.get("guild_id") != guild.id
+            or menu.get("channel_id") != message.channel.id
+            or menu.get("message_id") != message.id
+        ):
+            return
         options = [
             {"role_id": o.role_id, "emoji": o.emoji, "label": o.label} for o in opts
         ]

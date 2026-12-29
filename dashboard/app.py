@@ -1542,7 +1542,9 @@ async def post_role_menus(request: Request, guild_id: str):
     if refused is not None:
         return JSONResponse({"ok": False, "message": refused["message"]})
     payload: dict[str, Any] = {"guild_id": int(guild_id), "user_id": user_id}
-    payload.update({k: form[k] for k in ("menu", "do", "channel_id") if form.get(k)})
+    payload.update(
+        {k: form[k] for k in ("menu", "do", "channel_id", "revision") if form.get(k)}
+    )
     try:
         if not form.get("do"):
             payload["draft"] = json.loads(form.get("draft") or "")
