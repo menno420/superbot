@@ -134,7 +134,13 @@ def build_ai_panel_embed(snapshot: Any = None) -> discord.Embed:
     embed.add_field(name="Server default", value=mode, inline=False)
     if policy.enabled is not None:
         wait = policy.cooldown_seconds
-        delay = f"{wait} seconds between answers" if wait else "No chat wait"
+        delay = (
+            "Wait unavailable"
+            if wait is None
+            else f"{wait} seconds between answers"
+            if wait
+            else "No chat wait"
+        )
         embed.add_field(
             name="Member access",
             value=(
@@ -143,6 +149,20 @@ def build_ai_panel_embed(snapshot: Any = None) -> discord.Embed:
             ),
             inline=False,
         )
+    else:
+        from core.runtime.subsystem_schema import get_schema
+
+        schema = get_schema("ai")
+        if schema:
+            wait_spec = next(
+                (s for s in schema.settings if s.name == "ai_cooldown_seconds"), None
+            )
+            if wait_spec:
+                embed.add_field(
+                    name="Standard chat wait",
+                    value=f"{wait_spec.default} seconds per member. Choose Chat wait to change it.",
+                    inline=False,
+                )
     if not policy.counts_failed:
         embed.add_field(
             name="Saved rules",
@@ -215,9 +235,11 @@ async def ai_home(
     from views.base import interaction_is_admin
 
     if not interaction_is_admin(interaction):
+        denied = _panel_view()
+        denied.clear_items()
         return discord.Embed(
             description="Only administrators can review AI settings."
-        ), _panel_view()
+        ), denied
     from services.ai_config_projection_service import build_home_snapshot
 
     snapshot = (

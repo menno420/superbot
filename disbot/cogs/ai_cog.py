@@ -25,6 +25,7 @@ from discord import app_commands
 from discord.ext import commands
 
 from core.runtime.ai.contracts import AITask
+from core.runtime.interaction_helpers import safe_defer, safe_edit
 from core.runtime.permission_checks import admin_or_owner, app_admin_or_owner
 from views.ai.diagnostic_embeds import (
     build_diagnostics_embed,
@@ -732,9 +733,10 @@ class AICog(commands.Cog):
     @app_commands.default_permissions(administrator=True)
     @app_admin_or_owner()
     async def aimenu_slash(self, interaction: discord.Interaction) -> None:
-        await interaction.response.defer(ephemeral=True)
+        if not await safe_defer(interaction, ephemeral=True):
+            return
         embed, view = await ai_home(interaction)
-        await interaction.edit_original_response(embed=embed, view=view)
+        await safe_edit(interaction, embed=embed, view=view)
 
     # ------------------------------------------------------------------
     # Help-menu hook (the standard SuperBot pattern).
