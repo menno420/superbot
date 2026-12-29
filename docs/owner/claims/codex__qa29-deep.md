@@ -1,0 +1,1 @@
+- `codex/qa29-deep` · **Cloud team** — #2875 role timer collisions, economy logs, XP accounting and dashboard retries · `services/role_automation.py` `services/xp_service.py` `dashboard/assets/role-menus.js` `docs/planning/feature-completion/units/` · 2026-12-29 · held, candidate only
