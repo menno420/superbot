@@ -2,6 +2,7 @@
 
 import asyncio
 import os
+from contextlib import asynccontextmanager
 from unittest.mock import AsyncMock
 
 import pytest
@@ -13,9 +14,6 @@ from services import score_service
 from utils import db
 from utils.db import pool
 
-pytestmark = pytest.mark.skipif(
-    not os.environ.get("DATABASE_URL"), reason="needs test Postgres"
-)
 USER, GUILD = 990_629, 990_630
 
 
@@ -33,8 +31,10 @@ async def clear():
         )
 
 
-@pytest_asyncio.fixture(autouse=True)
+@pytest_asyncio.fixture
 async def wallet(monkeypatch):
+    if not os.environ.get("DATABASE_URL"):
+        pytest.skip("needs test Postgres")
     await db.init()
     try:
         await clear()
@@ -72,7 +72,9 @@ async def snapshot():
 
 @pytest.mark.parametrize("kind", ["daily", "work"])
 @pytest.mark.parametrize("failure", [asyncio.CancelledError, ConnectionError])
-async def test_failure_at_cooldown_does_not_leave_payment(kind, failure, monkeypatch):
+async def test_failure_at_cooldown_does_not_leave_payment(
+    wallet, kind, failure, monkeypatch
+):
     with monkeypatch.context() as m:
         name = "set_daily_claim" if kind == "daily" else "set_last_worked"
         m.setattr(db, name, AsyncMock(side_effect=failure()))
@@ -88,7 +90,7 @@ async def test_failure_at_cooldown_does_not_leave_payment(kind, failure, monkeyp
 
 
 @pytest.mark.parametrize("kind", ["daily", "work"])
-async def test_lost_confirmation_keeps_cooldown_and_progress(kind, monkeypatch):
+async def test_lost_confirmation_keeps_cooldown_and_progress(wallet, kind, monkeypatch):
     with monkeypatch.context() as m:
         m.setattr(bus, "emit", AsyncMock(side_effect=asyncio.CancelledError()))
         with pytest.raises(asyncio.CancelledError):
@@ -108,7 +110,7 @@ async def test_lost_confirmation_keeps_cooldown_and_progress(kind, monkeypatch):
 
 
 @pytest.mark.parametrize("kind", ["daily", "work"])
-async def test_two_independent_callers_share_the_database_cooldown(kind):
+async def test_two_independent_callers_share_the_database_cooldown(wallet, kind):
     # Bypass the process-local decorator to exercise the row lock itself.
     async def claim():
         if kind == "daily":
@@ -121,7 +123,9 @@ async def test_two_independent_callers_share_the_database_cooldown(kind):
     assert coins > 0 and audit == [(coins, USER)]
 
 
-async def test_level_crossing_and_cooldown_are_visible_before_first_event(monkeypatch):
+async def test_level_crossing_and_cooldown_are_visible_before_first_event(
+    wallet, monkeypatch
+):
     from services import economy_service, xp_service
 
     await db.add_xp(USER, GUILD, 99, 1)
@@ -147,3 +151,40 @@ async def test_level_crossing_and_cooldown_are_visible_before_first_event(monkey
         xp_service.EVT_XP_AWARDED,
         xp_service.EVT_LEVEL_UP,
     ]
+
+
+@pytest.mark.parametrize("kind", ["daily", "work"])
+async def test_commit_failure_never_announces_a_reward(kind, monkeypatch):
+    """Keep the commit boundary exercised even in CI without Postgres."""
+    conn = object()
+
+    @asynccontextmanager
+    async def transaction():
+        yield conn
+        raise ConnectionError("commit not acknowledged")
+
+    monkeypatch.setattr(db, "transaction", transaction)
+    read = AsyncMock(
+        return_value=dict(last_daily=0, last_worked=0, daily_count=0, daily_streak=0)
+    )
+    monkeypatch.setattr(db, "ensure_and_get_economy", read)
+    monkeypatch.setattr(db, "increment_job", AsyncMock(return_value=1))
+    monkeypatch.setattr(db, "add_xp", AsyncMock(return_value=(110, 1, True)))
+    monkeypatch.setattr(score_service, "add", AsyncMock())
+    credit = AsyncMock(return_value=50)
+    monkeypatch.setattr(earn.economy_service, "credit_in_txn", credit)
+    stamp = AsyncMock()
+    monkeypatch.setattr(
+        db, "set_daily_claim" if kind == "daily" else "set_last_worked", stamp
+    )
+    emit = AsyncMock()
+    monkeypatch.setattr(bus, "emit", emit)
+    with pytest.raises(ConnectionError, match="commit not acknowledged"):
+        await collect(kind)
+    assert read.await_args.kwargs["conn"] is conn
+    assert credit.await_args.args[0] is conn
+    assert stamp.await_args.kwargs["conn"] is conn
+    if kind == "work":
+        assert db.add_xp.await_args.kwargs["conn"] is conn
+        assert db.increment_job.await_args.kwargs["conn"] is conn
+    emit.assert_not_awaited()
