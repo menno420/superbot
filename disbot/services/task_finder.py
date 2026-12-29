@@ -730,7 +730,7 @@ def search_terms(text: str) -> list[str]:
     if "role" in terms and terms & {"give", "assign", "grant"}:
         if terms <= {"role", "give", "assign", "grant", "member", "user", "manually"}:
             return ["assign", "role", "member"]
-        if terms & {"hour", "minute", "temp", "temporary"} and not terms & {
+        if terms & {"hour", "minute", "temp", "temporary"} and not raw & {
             "and",
             "after",
         }:

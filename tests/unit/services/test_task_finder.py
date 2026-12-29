@@ -248,6 +248,7 @@ def test_member_opt_ins_only_offer_the_authorized_role_editor(query):
         "Post an announcement",
         "Subscribe to announcements",
         "Let members choose games and play a quiz",
+        "Give a temporary role and post an announcement",
     ],
 )
 def test_other_requests_are_not_rewritten_as_role_setup(query):
