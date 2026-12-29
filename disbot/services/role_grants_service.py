@@ -26,6 +26,7 @@ from utils.db import role_grants as grants_db
 from utils.member_turns import one_at_a_time
 
 logger = logging.getLogger("bot.services.role_grants")
+SWEEP_MINUTES = 5
 
 
 def _utcnow() -> datetime:
@@ -174,12 +175,15 @@ async def _supersede(
 async def list_active_grants(
     guild: discord.Guild,
     member_id: int,
+    *,
+    include_pending: bool = False,
 ) -> list[tuple[discord.Role, datetime]]:
     """A member's still-active temp grants as ``(role, expires_at)``, soonest first.
 
     Reads through :func:`utils.db.role_grants.list_for_member` (which returns every
     grant row for the member, oldest expiry first). Exclude expired grants,
     deleted roles and assignments the member no longer has. Pure read.
+    Listings can include expired timers still awaiting removal in Discord.
     """
     now = _utcnow()
     try:
@@ -194,7 +198,7 @@ async def list_active_grants(
     active: list[tuple[discord.Role, datetime]] = []
     for row in rows:
         expires_at = row["expires_at"]
-        if expires_at <= now:
+        if not include_pending and expires_at <= now:
             continue
         role = resources.resolve_role(guild, role_id=int(row["role_id"]))
         if role is None or role not in member.roles:
@@ -302,6 +306,7 @@ async def _emit(
 
 
 __all__ = [
+    "SWEEP_MINUTES",
     "GrantUnavailableError",
     "grant_temp_role",
     "list_active_grants",

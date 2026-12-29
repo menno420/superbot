@@ -16,7 +16,9 @@ Recheck actor, member, role and both hierarchies under the member turn.
 Keep an existing untimed role intact. Renew tracked access without another
 Discord add. Store the expiry before granting access. On definite rejection
 retire the unsuccessful timer. Keep ambiguous attempts recoverable. Only list
-roles the member still holds. Isolate guild sweep failures and explain the
+roles the member still holds. The coordinator saw an elapsed timer disappear
+from the command before actual removal. Include those pending roles in the
+same query for the command and My Temp Roles. No extra polling. Isolate guild sweep failures and explain the
 five-minute cadence. No permission changes, migration or new worker.
 
 Tests cover an existing permanent role, failed database write, revoked access,

@@ -383,3 +383,17 @@ async def test_temporary_role_renewal_and_expiry_on_postgres(monkeypatch):
         assert await svc.grants_db.list_for_member(guild.id, member.id) == []
     finally:
         await svc.grants_db.remove(guild.id, member.id, role.id)
+
+
+async def test_pending_timer_only_appears_while_role_is_still_held(monkeypatch):
+    role = SimpleNamespace(id=42, name="VIP")
+    member = SimpleNamespace(id=5, roles=[role])
+    guild = _guild(member, role)
+    expired = svc._utcnow()
+    read = AsyncMock(return_value=[{"role_id": 42, "expires_at": expired}])
+    monkeypatch.setattr(svc.grants_db, "list_for_member", read)
+    assert await svc.list_active_grants(guild, member.id, include_pending=True) == [(role, expired)]
+    read.assert_awaited_once_with(guild.id, member.id)
+    assert await svc.list_active_grants(guild, member.id) == []
+    member.roles.clear()
+    assert await svc.list_active_grants(guild, member.id, include_pending=True) == []

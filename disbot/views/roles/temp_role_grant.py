@@ -44,7 +44,8 @@ def build_temp_grant_embed(
         title="⏳ Give a temporary role",
         description=(
             "Pick a member, a role and how long. SuperBot removes the role "
-            "after the timer ends. Removal checks run every 5 minutes."
+            "after the timer ends. Removal checks run every "
+            f"{role_grants_service.SWEEP_MINUTES} minutes."
         ),
         color=discord.Color.blurple(),
     )
@@ -195,9 +196,11 @@ class TempRoleGrantView(BaseView):
             content=(
                 f"✅ Gave {member.mention} **{role.name}** for "
                 f"{format_duration(seconds)} — expires "
-                f"<t:{int(expires.timestamp())}:R>."
+                f"<t:{int(expires.timestamp())}:R>. Removal checks run every "
+                f"{role_grants_service.SWEEP_MINUTES} minutes."
             ),
             embed=None,
             view=None,
+            allowed_mentions=discord.AllowedMentions.none(),
         )
         self.stop()

@@ -24,7 +24,7 @@ logger = logging.getLogger("bot.cogs.role_grants")
 
 # Cadence: expiry is approximate to within one tick. 5 min keeps the sweep cheap
 # while feeling prompt — matches the media/health maintenance loops.
-_SWEEP_MINUTES = 5
+_SWEEP_MINUTES = role_grants_service.SWEEP_MINUTES
 
 
 class RoleGrantsCog(commands.Cog):
@@ -112,7 +112,7 @@ class RoleGrantsCog(commands.Cog):
         await ctx.send(
             f"✅ Gave {member.mention} **{role.name}** for {format_duration(seconds)} "
             f"— expires <t:{int(expires.timestamp())}:R>. "
-            "Removal checks run every 5 minutes.",
+            f"Removal checks run every {_SWEEP_MINUTES} minutes.",
             allowed_mentions=discord.AllowedMentions.none(),
         )
 
@@ -123,7 +123,7 @@ class RoleGrantsCog(commands.Cog):
         ctx: commands.Context,
         member: discord.Member | None = None,
     ) -> None:
-        """List active temporary roles. Usage: !temproles (yours) or !temproles @member (staff)."""
+        """List temporary roles. Usage: !temproles (yours) or !temproles @member (staff)."""
         author = ctx.author
         target = member or author
         is_self = target.id == author.id
@@ -136,26 +136,18 @@ class RoleGrantsCog(commands.Cog):
             )
             return
 
+        from views.roles.time_roles_panel import temporary_role_summary
+
         try:
-            grants = await role_grants_service.list_active_grants(ctx.guild, target.id)
+            grants = await role_grants_service.list_active_grants(
+                ctx.guild, target.id, include_pending=True
+            )
         except role_grants_service.GrantUnavailableError as exc:
             await ctx.send(str(exc), delete_after=20)
             return
         whose = "You have" if is_self else f"**{target.display_name}** has"
-        if not grants:
-            await ctx.send(
-                f"📭 {whose} no active temp roles.",
-                allowed_mentions=discord.AllowedMentions.none(),
-            )
-            return
-
-        lines = [
-            f"• {role.mention} — expires <t:{int(expires.timestamp())}:R>"
-            for role, expires in grants
-        ]
-        header = f"⏳ {whose} {len(grants)} active temp role(s):"
         await ctx.send(
-            header + "\n" + "\n".join(lines),
+            temporary_role_summary(grants, whose),
             allowed_mentions=discord.AllowedMentions.none(),
         )
 
