@@ -19,13 +19,13 @@ NOT add an ``audit_log_channel_id`` column to ``ai_guild_policy``.
 
 from __future__ import annotations
 
-from core.runtime.ai.contracts import DEFAULT_AI_COOLDOWN_SECONDS
 from core.runtime.subsystem_schema import (
     BindingKind,
     BindingSpec,
     SettingSpec,
     SubsystemSchema,
 )
+from utils.ai_defaults import DEFAULT_AI_COOLDOWN_SECONDS
 from utils.settings_keys import (
     AI_COOLDOWN_SECONDS,
     AI_DEFAULT_MODEL,

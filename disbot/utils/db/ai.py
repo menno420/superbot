@@ -20,7 +20,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from core.runtime.ai.contracts import DEFAULT_AI_COOLDOWN_SECONDS
+from utils.ai_defaults import DEFAULT_AI_COOLDOWN_SECONDS
 from utils.db import pool
 
 logger = logging.getLogger("bot.db.ai")

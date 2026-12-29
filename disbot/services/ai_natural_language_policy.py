@@ -44,8 +44,9 @@ import logging
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from core.runtime.ai.contracts import DEFAULT_AI_COOLDOWN_SECONDS, PolicyDenialReason
+from core.runtime.ai.contracts import PolicyDenialReason
 from services import ai_permission_service
+from utils.ai_defaults import DEFAULT_AI_COOLDOWN_SECONDS
 from utils.db import ai as ai_db
 
 logger = logging.getLogger("bot.services.ai_natural_language_policy")

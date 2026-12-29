@@ -23,9 +23,9 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, Final
 
-from core.runtime.ai.contracts import DEFAULT_AI_COOLDOWN_SECONDS
 from services import ai_natural_language_policy
 from services.audit_events import emit_audit_action
+from utils.ai_defaults import DEFAULT_AI_COOLDOWN_SECONDS
 from utils.db import ai as ai_db
 
 logger = logging.getLogger("bot.services.ai_policy_mutation")
