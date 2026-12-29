@@ -32,7 +32,12 @@ from core.runtime.ai.providers.base import (
     record_tokens,
     token_count,
 )
-from core.runtime.ai.routing import LUNA_MODEL, ModelPolicyError, usable_model
+from core.runtime.ai.routing import (
+    LUNA_MODEL,
+    SOL_MODEL,
+    ModelPolicyError,
+    usable_model,
+)
 
 logger = logging.getLogger("bot.runtime.ai.openai_provider")
 
@@ -40,6 +45,9 @@ logger = logging.getLogger("bot.runtime.ai.openai_provider")
 # (they must agree). The live bound is now ``request.tool_budget.max_hops``; a request
 # without a budget uses this value, so default behaviour is unchanged.
 _TOOL_HOP_LIMIT = 4
+
+#: Room for reasoning on top of the text a caller asks for.
+REASONING_HEADROOM_TOKENS = 4000
 
 
 class OpenAIProvider:
@@ -130,11 +138,16 @@ class OpenAIProvider:
                 # reasoning, which would also eat the small output caps.
                 kwargs["reasoning_effort"] = "none"
                 kwargs["store"] = False
+            elif model == SOL_MODEL:
+                kwargs["reasoning_effort"] = "low"
+                kwargs["store"] = False
             # Honour the request's output cap (the Anthropic adapter already
             # does). Older models take ``max_tokens``; gpt-5 and gpt-6 refuse
             # that name.
             if request.max_output_tokens:
-                kwargs[_output_cap_name(model)] = request.max_output_tokens
+                # Sol's reasoning is billed and counted inside the same cap.
+                headroom = REASONING_HEADROOM_TOKENS if model == SOL_MODEL else 0
+                kwargs[_output_cap_name(model)] = request.max_output_tokens + headroom
             if response_format is not None:
                 kwargs["response_format"] = response_format
             if allow_tools:

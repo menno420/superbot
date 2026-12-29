@@ -254,14 +254,14 @@ def test_routing_picks_claude_models_for_anthropic(monkeypatch):
     assert nl.model == "claude-haiku-5-5"  # live chat → fast tier
 
     proposed = resolve(AITask.SETTINGS_PROPOSE)
-    assert proposed.model == "claude-sonnet-4-6"  # non-real-time → reasoning tier
+    assert proposed.model == "claude-sonnet-5-6"  # smart tier
 
     helped = resolve(AITask.HELP_ANSWER)
     assert helped.model == "claude-haiku-5-5"  # light tier
 
     # The helper is also usable directly.
     assert (
-        default_model_for("anthropic", AITask.SETTINGS_PROPOSE) == "claude-sonnet-4-6"
+        default_model_for("anthropic", AITask.SETTINGS_PROPOSE) == "claude-sonnet-5-6"
     )
     assert default_model_for("openai", AITask.HELP_ANSWER) == "gpt-6-luna"
 
@@ -384,7 +384,7 @@ def test_baseline_keeps_dedicated_routes():
         AITask.ADVENTURE_TELL,
         AITask.VIDEO_QA,
     ):
-        assert default_model_for("anthropic", task) == "claude-haiku-4-5"
+        assert default_model_for("anthropic", task) == "claude-haiku-5-5"
 
 
 async def test_haiku_ambiguous_failure_never_replayed(monkeypatch, caplog):

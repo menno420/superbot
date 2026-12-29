@@ -192,11 +192,9 @@ class OpenAISetupAdvisor:
         self,
         *,
         client: Any = None,
-        model: str | None = None,
         api_key: str | None = None,
     ) -> None:
         self._client = client
-        self._model = model or os.getenv("SETUP_ADVISOR_OPENAI_MODEL", "gpt-6-luna")
         self._api_key = api_key
         if client is None and not (api_key or os.getenv("OPENAI_API_KEY", "")):
             # Preserve the legacy constructor contract: build_advisor()
@@ -385,7 +383,6 @@ def build_advisor(
     provider: str | None = None,
     *,
     api_key: str | None = None,
-    model: str | None = None,
 ) -> SetupAdvisor:
     """Pick and instantiate the right advisor.
 
@@ -422,7 +419,7 @@ def build_advisor(
             )
             return DeterministicAdvisor()
         try:
-            return OpenAISetupAdvisor(api_key=api_key, model=model)
+            return OpenAISetupAdvisor(api_key=api_key)
         except Exception:
             logger.exception(
                 "setup_ai_advisor: OpenAISetupAdvisor construction failed; "

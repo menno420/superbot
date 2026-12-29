@@ -1,0 +1,1 @@
+- `claude/ai-model-tiers` · **AI model tiers** — quick/smart/safety routing and newer defaults · `disbot/core/runtime/ai` `disbot/views/ai/diagnostic_embeds.py` · 2026-12-29 · PR open

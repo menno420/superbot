@@ -68,6 +68,8 @@ builders into one shared `KnowledgeDomain` helper — until then this recipe is 
 
 ## Current state
 
+- **Three model tiers (2026-12-29):** quick, smart and safety replace the per-task
+  model tables. Defaults and precedence: [AI configuration](../ai-config-ownership.md).
 - **Cloudflare image generation:** [activation and acceptance runbook](../operations/ai-image-generation.md).
   Quick and Quality share the provider gateway and durable estimated-usage
   reservations. The rollout is explicitly opt-in with shared manual and Adventure budgets.
@@ -81,8 +83,7 @@ builders into one shared `KnowledgeDomain` helper — until then this recipe is 
   is sandbox-testable against the test bot; the old "model loop awaits the
   maintainer's production check" constraint is lifted. Boot recipes (floor-test
   vs prod-mirror) + the guild-`default_provider`-outranks-env-routing trap:
-  journal Runbook + router **Q-0095**. Model allocation canon: `btd6.answer` +
-  `general.nl_answer` → Haiku 4.5; rest OpenAI. Memory default (off + last-10
+  journal Runbook + router **Q-0095**. Memory default (off + last-10
   floor) is owner-confirmed canon (**Q-0094**). Live-found bug classes:
   `docs/health/bug-book.md` (BUG-0005…0010, first Q-0086 session).
 - **Shipped:** owner-gated `diagnostics_health_snapshot` tool (#541). Setup-advisor

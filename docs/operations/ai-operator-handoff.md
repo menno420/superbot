@@ -82,7 +82,9 @@ identifiers, balances, private prompts, credentials, trial bytes and blind keys 
 Start with `AI_ENABLED` and `AI_TASK_<TASK>_ENABLED`. Check server policy,
 mention and channel restrictions, permissions, available tools and specific
 consent or safety gates. Task routing considers in-process overrides, then
-`AI_ROUTING_<TASK>`, then defaults. Inspect the gateway's server overrides too.
+`AI_ROUTING_<TASK>` (deprecated), then the tier variable `AI_ROUTING_QUICK` or
+`AI_ROUTING_SMART`, then the tier default
+([tiers](../ai-config-ownership.md)). Inspect the gateway's server overrides too.
 On 27 December Railway listed `AI_ROUTING_GENERAL_NL_ANSWER` and
 `AI_ROUTING_BTD6_ANSWER`. Their values were not verified. Nonempty pins can
 prevent automatic selection. Do not clear them just to make a test pass.

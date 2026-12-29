@@ -1,4 +1,7 @@
-"""Task → (provider, model, timeout) resolution.
+"""Task → tier → (provider, model, timeout) resolution.
+
+Every task belongs to one of three tiers (:class:`AITier`), and a tier has one
+default model per provider. There are no per-task model tables.
 
 Routing keeps provider/model decisions out of the gateway core so
 the gateway stays focused on safety, redaction, and fault handling.
@@ -8,8 +11,10 @@ Resolution order:
 
 1. Explicit override stored via :func:`override` (test seam; cleared
    by :func:`clear_overrides`).
-2. Per-task env var: ``AI_ROUTING_<TASK_NAME>=<provider>:<model>``.
-3. Default registry built from :func:`feature_flags.ai_default_provider`.
+2. Per-task env var: ``AI_ROUTING_<TASK_NAME>=<provider>:<model>``. Deprecated;
+   still read so that a variable set before the tiers keeps its effect.
+3. Tier env var: ``AI_ROUTING_QUICK`` or ``AI_ROUTING_SMART``.
+4. The tier's model for :func:`feature_flags.ai_default_provider`.
 """
 
 from __future__ import annotations
@@ -17,11 +22,14 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from enum import Enum
 
 from core.runtime.ai.contracts import AITask
 from core.runtime.ai.feature_flags import ai_default_provider
 
 DEFAULT_TIMEOUT_SECONDS = 20.0
+#: Nobody is waiting on a live reply, and the smart models think before they write.
+SMART_TIMEOUT_SECONDS = 60.0
 
 
 class ModelPolicyError(RuntimeError):
@@ -31,6 +39,9 @@ class ModelPolicyError(RuntimeError):
 #: OpenAI's recommended replacement for the models it shuts down on 14 January 2027.
 #: On Chat Completions it takes function tools only with ``reasoning_effort="none"``.
 LUNA_MODEL = "gpt-6-luna"
+SOL_MODEL = "gpt-6.2-sol"
+HAIKU_MODEL = "claude-haiku-5-5"
+SONNET_MODEL = "claude-sonnet-5-6"
 
 # https://developers.openai.com/api/docs/deprecations, checked 2026-12-29. The page
 # gives a date only, so stop at the start of that day, UTC.
@@ -49,55 +60,90 @@ _RETIRING = frozenset(
     }
 )
 
-# Safety checks. Another model may not refuse what the measured one refuses, so a
-# retiring choice for them is never answered by a replacement here; each check names
-# the model it was measured with.
+
+class AITier(str, Enum):
+    """The only kinds of request a model is chosen for."""
+
+    #: Somebody is waiting, or there are many small calls.
+    QUICK = "quick"
+    #: Considered work nobody waits on a live reply for. No tools.
+    SMART = "smart"
+    #: Picture safety checks. Their model is the one they were measured with.
+    SAFETY = "safety"
+
+
+_SMART_TASKS = frozenset(
+    {
+        AITask.SETUP_SUGGEST,
+        AITask.SETTINGS_PROPOSE,
+        AITask.LOGS_TRIAGE,
+        AITask.CODE_CONTEXT_EXPLAIN,
+        AITask.MODERATION_ASSIST,
+        AITask.BTD6_STRATEGY_REVIEW,
+        AITask.ADVENTURE_INVENT,
+    }
+)
+
+# Another model may not refuse what the measured one refuses, so a retiring choice
+# for a safety check is never answered by a replacement; each check names the model
+# it was measured with.
 _MEASURED_CHECKS = frozenset({AITask.IMAGE_FIGHT_CHECK, AITask.PORTRAIT_CHECK})
+
+_TIER_MODELS: dict[str, dict[AITier, str]] = {
+    "openai": {
+        AITier.QUICK: LUNA_MODEL,
+        AITier.SMART: SOL_MODEL,
+        AITier.SAFETY: LUNA_MODEL,
+    },
+    "anthropic": {
+        AITier.QUICK: HAIKU_MODEL,
+        AITier.SMART: SONNET_MODEL,
+        AITier.SAFETY: HAIKU_MODEL,
+    },
+}
+
+# Older models a variable or a server's stored choice may still name. They are
+# answered by the tier's model; the stored choice is left as it is.
+_OUTDATED: dict[str, frozenset[str]] = {
+    "openai": _RETIRING | {"gpt-5.4-mini"},
+    "anthropic": frozenset(
+        {
+            "claude-haiku-4-5",
+            "claude-haiku-4-5-20251001",
+            "claude-sonnet-4-5",
+            "claude-sonnet-4-5-20250929",
+            "claude-sonnet-4-6",
+        }
+    ),
+}
+
+
+def tier_for(task: AITask) -> AITier:
+    """Return the tier ``task`` belongs to."""
+    if task in _MEASURED_CHECKS:
+        return AITier.SAFETY
+    return AITier.SMART if task in _SMART_TASKS else AITier.QUICK
 
 
 def usable_model(provider: str, model: str, task: AITask) -> str | None:
     """The model to send for a chosen one, or ``None`` when nothing may be sent.
 
-    A retiring OpenAI model, from a default, an ``AI_ROUTING_*`` variable or a
-    server's stored choice, is answered by :data:`LUNA_MODEL`; the stored choice is
-    left as it is. A safety check that names a retiring model keeps it until the
-    shutdown and then gets no model at all, which its caller reads as a refusal.
+    An outdated model, from an ``AI_ROUTING_*`` variable or a server's stored
+    choice, is answered by the tier's model. A safety check that names a retiring
+    model keeps it until the shutdown and then gets no model at all, which its
+    caller reads as a refusal.
     """
     name = model.strip().lower()
     # A fine-tune (``ft:<base>:...``) is shut down with its base model.
     if name.startswith("ft:"):
         name = name.split(":")[1]
-    if provider != "openai" or name not in _RETIRING:
+    if name not in _OUTDATED.get(provider, frozenset()):
         return model
     if task not in _MEASURED_CHECKS:
-        return LUNA_MODEL
+        return default_model_for(provider, task)
+    if name not in _RETIRING:
+        return model
     return model if datetime.now(timezone.utc) < _RETIRES_AT else None
-
-
-# Default per-task model. Kept conservative; operators can override
-# via env var or :func:`override` without code change.
-_DEFAULT_MODELS: dict[AITask, str] = {
-    AITask.SETUP_SUGGEST: LUNA_MODEL,
-    AITask.SETUP_EXPLAIN: LUNA_MODEL,
-    AITask.PLATFORM_EXPLAIN_STATUS: LUNA_MODEL,
-    AITask.PLATFORM_EXPLAIN_CONSISTENCY: LUNA_MODEL,
-    AITask.LOGS_TRIAGE: LUNA_MODEL,
-    AITask.SETTINGS_EXPLAIN: LUNA_MODEL,
-    AITask.SETTINGS_PROPOSE: LUNA_MODEL,
-    AITask.HELP_ANSWER: LUNA_MODEL,
-    AITask.CODE_CONTEXT_EXPLAIN: LUNA_MODEL,
-    AITask.MODERATION_ASSIST: LUNA_MODEL,
-    AITask.VIDEO_DESCRIBE: LUNA_MODEL,
-    AITask.VIDEO_COMPARE: LUNA_MODEL,
-    AITask.VIDEO_QA: LUNA_MODEL,
-    AITask.ADVENTURE_TELL: LUNA_MODEL,
-    AITask.ADVENTURE_UNDERSTAND: LUNA_MODEL,
-    # Both picture checks were measured on Luna; see the scripts/measure_* files.
-    AITask.IMAGE_FIGHT_CHECK: LUNA_MODEL,
-    AITask.PORTRAIT_CHECK: LUNA_MODEL,
-    # Three times a day at most, and a small model writes dull stories.
-    AITask.ADVENTURE_INVENT: "gpt-5.4-mini",
-}
 
 
 @dataclass(frozen=True)
@@ -126,50 +172,6 @@ def clear_overrides() -> None:
     _OVERRIDES.clear()
 
 
-# Default per-task Claude model when the resolved provider is Anthropic.
-#
-# Routing policy: the user is WAITING on a live reply for the
-# conversational tasks (general chat, BTD6 chat answers), and those are
-# also the heaviest tool users — a slow model there stacks tool-loop
-# round-trips and blows the gateway timeout. So real-time tasks default
-# to fast Haiku; their accuracy comes from the grounding tools + data,
-# not model size. Non-real-time tasks the user is NOT blocked on
-# (strategy review, setup/settings proposals, log triage, code/mod
-# analysis) default to the stronger Sonnet, where a few extra seconds is
-# fine. Lighter explain/answer tasks stay on Haiku.
-_ANTHROPIC_DEFAULT_MODELS: dict[AITask, str] = {
-    # Non-real-time / considered tasks → Sonnet.
-    AITask.SETUP_SUGGEST: "claude-sonnet-4-6",
-    AITask.SETTINGS_PROPOSE: "claude-sonnet-4-6",
-    AITask.LOGS_TRIAGE: "claude-sonnet-4-6",
-    AITask.CODE_CONTEXT_EXPLAIN: "claude-sonnet-4-6",
-    AITask.MODERATION_ASSIST: "claude-sonnet-4-6",
-    AITask.BTD6_STRATEGY_REVIEW: "claude-sonnet-4-6",
-    # Live chat (user is waiting) → fast Haiku.
-    AITask.BTD6_ANSWER: "claude-haiku-5-5",
-    AITask.PROJMOON_ANSWER: "claude-haiku-5-5",
-    AITask.GENERAL_NL_ANSWER: "claude-haiku-5-5",
-    # Lighter explain / answer tasks → Haiku.
-    AITask.SETUP_EXPLAIN: "claude-haiku-4-5",
-    AITask.SETTINGS_EXPLAIN: "claude-haiku-4-5",
-    AITask.PLATFORM_EXPLAIN_STATUS: "claude-haiku-4-5",
-    AITask.PLATFORM_EXPLAIN_CONSISTENCY: "claude-haiku-4-5",
-    AITask.HELP_ANSWER: "claude-haiku-5-5",
-    AITask.VIDEO_DESCRIBE: "claude-haiku-4-5",
-    AITask.VIDEO_COMPARE: "claude-haiku-4-5",
-    AITask.VIDEO_QA: "claude-haiku-4-5",
-    # Many small calls while people play → Haiku.
-    AITask.ADVENTURE_TELL: "claude-haiku-4-5",
-    AITask.ADVENTURE_UNDERSTAND: "claude-haiku-4-5",
-    AITask.IMAGE_FIGHT_CHECK: "claude-haiku-4-5",
-    AITask.PORTRAIT_CHECK: "claude-haiku-4-5",
-    AITask.ADVENTURE_INVENT: "claude-haiku-4-5",
-}
-
-_OPENAI_FALLBACK_MODEL = LUNA_MODEL
-_ANTHROPIC_FALLBACK_MODEL = "claude-sonnet-4-6"
-
-
 def default_model_for(provider: str, task: AITask) -> str:
     """Return the default model for ``task`` under ``provider``.
 
@@ -177,9 +179,8 @@ def default_model_for(provider: str, task: AITask) -> str:
     also supplying a model: the right vendor-specific default is chosen so
     an OpenAI model string never reaches Anthropic, or vice versa.
     """
-    if provider == "anthropic":
-        return _ANTHROPIC_DEFAULT_MODELS.get(task, _ANTHROPIC_FALLBACK_MODEL)
-    return _DEFAULT_MODELS.get(task, _OPENAI_FALLBACK_MODEL)
+    models = _TIER_MODELS.get(provider, _TIER_MODELS["openai"])
+    return models[tier_for(task)]
 
 
 def fallback_provider() -> str:
@@ -198,21 +199,18 @@ def resolve(task: AITask) -> RoutingTarget:
     if task in _OVERRIDES:
         return _OVERRIDES[task]
 
-    env_name = f"AI_ROUTING_{task.name}"
-    env_value = os.getenv(env_name, "").strip()
-    if env_value:
-        provider, _, model = env_value.partition(":")
-        if provider:
-            provider = provider.strip().lower()
-            return RoutingTarget(
-                provider=provider,
-                model=(model.strip() or default_model_for(provider, task)),
-                timeout_seconds=DEFAULT_TIMEOUT_SECONDS,
-            )
-
-    provider = ai_default_provider()
+    tier = tier_for(task)
+    timeout = SMART_TIMEOUT_SECONDS if tier is AITier.SMART else DEFAULT_TIMEOUT_SECONDS
+    env_value = (
+        os.getenv(f"AI_ROUTING_{task.name}", "").strip()
+        or os.getenv(f"AI_ROUTING_{tier.name}", "").strip()
+    )
+    provider, _, model = env_value.partition(":")
+    provider = provider.strip().lower() or ai_default_provider()
+    if not env_value.partition(":")[0].strip():
+        model = ""
     return RoutingTarget(
         provider=provider,
-        model=default_model_for(provider, task),
-        timeout_seconds=DEFAULT_TIMEOUT_SECONDS,
+        model=model.strip() or default_model_for(provider, task),
+        timeout_seconds=timeout,
     )

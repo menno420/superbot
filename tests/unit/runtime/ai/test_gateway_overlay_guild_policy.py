@@ -129,7 +129,7 @@ async def test_overlay_uses_typed_provider_only(monkeypatch):
     )
 
     assert result.provider == "openai"
-    assert result.model == "gpt-6-luna"  # the OpenAI default
+    assert result.model == "gpt-6.2-sol"  # the OpenAI default
 
 
 @pytest.mark.asyncio
@@ -264,7 +264,7 @@ async def test_overlay_coerces_claude_model_under_openai(monkeypatch):
     )
 
     assert result.provider == "openai"
-    assert result.model == "gpt-6-luna"
+    assert result.model == "gpt-6.2-sol"
 
 
 @pytest.mark.asyncio
@@ -339,7 +339,7 @@ async def test_gateway_execute_applies_overlay_for_guild_request(monkeypatch):
             return_value={
                 "enabled": True,
                 "default_provider": "openai",
-                "default_model": "gpt-5.4-mini",
+                "default_model": "gpt-6.1-terra",
             },
         ),
     )
@@ -350,8 +350,8 @@ async def test_gateway_execute_applies_overlay_for_guild_request(monkeypatch):
     response = await gateway.execute(_request(guild_id=42))
 
     assert response.provider == "openai"
-    assert response.model == "gpt-5.4-mini"
-    assert provider.received_model == "gpt-5.4-mini"
+    assert response.model == "gpt-6.1-terra"
+    assert provider.received_model == "gpt-6.1-terra"
 
 
 @pytest.mark.asyncio

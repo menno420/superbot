@@ -14,7 +14,7 @@ from services import ai_gateway
 from services.usage_writer import midnight, writer
 from utils.db import usage as db
 
-# Standard text rates in nano-USD per token, 2026-12-28. See
+# Standard text rates in nano-USD per token, 2026-12-29. See
 # docs/operations/usage-meter.md for source links and exclusions.
 # Order: fresh input, cache read, cache write, output.
 _RATES = {
@@ -23,6 +23,7 @@ _RATES = {
     ("anthropic", "claude-haiku-4-5"): (1000, 100, 1250, 5000),
     ("anthropic", "claude-haiku-4-5-20251001"): (1000, 100, 1250, 5000),
     ("anthropic", "claude-sonnet-4-6"): (3000, 300, 3750, 15000),
+    ("anthropic", "claude-sonnet-5-6"): (2000, 100, 2500, 10000),
 }
 
 
@@ -35,6 +36,12 @@ def _rates_for(key: tuple[str, str], inputs: int) -> tuple[int, int, int, int] |
         if inputs > 1_050_000:
             return None
         return (200, 20, 250, 750) if inputs > 272_000 else (100, 10, 125, 500)
+    if key == ("openai", "gpt-6.2-sol"):
+        if inputs > 1_050_000:
+            return None
+        if inputs > 272_000:
+            return (4000, 200, 5000, 15000)
+        return (2000, 100, 2500, 10000)
     return _RATES.get(key)
 
 

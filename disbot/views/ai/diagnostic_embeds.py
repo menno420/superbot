@@ -65,6 +65,33 @@ def build_providers_embed() -> discord.Embed:
     return embed
 
 
+_TIER_LABELS = (
+    ("quick", "Quick: chat, help, games, video"),
+    ("smart", "Smart: setup, analysis, story writing"),
+    ("safety", "Safety: picture checks"),
+)
+
+
+def _tier_summary(rows: list[dict[str, object]]) -> str:
+    """The tier's usual model, then only the tasks that differ from it."""
+    targets: dict[tuple[object, object], list[str]] = {}
+    for row in rows:
+        targets.setdefault((row["provider"], row["model"]), []).append(str(row["task"]))
+    usual = max(targets, key=lambda target: len(targets[target]))
+    lines = [f"`{usual[0]}` · `{usual[1]}` ({len(targets[usual])} tasks)"]
+    for target, tasks in targets.items():
+        if target != usual:
+            lines.append(
+                f"Set apart: {', '.join(tasks)} → `{target[0]}` · `{target[1]}`"
+            )
+    off = [str(row["task"]) for row in rows if not row["enabled"]]
+    if off:
+        lines.append(
+            f"Off: {'all of them' if len(off) == len(rows) else ', '.join(off)}"
+        )
+    return "\n".join(lines)[:1024]
+
+
 def build_routing_embed(task_name: str | None = None) -> discord.Embed:
     """Per-task routing table. With ``task_name``, narrows to one row."""
     rows = ai_diagnostics_service.list_task_routing()
@@ -73,8 +100,8 @@ def build_routing_embed(task_name: str | None = None) -> discord.Embed:
     embed = discord.Embed(
         title="AI Gateway — Routing",
         description=(
-            "Resolved provider/model/timeout for each AI task. This view "
-            "does not invoke any provider."
+            "One model for each kind of request. This view does not invoke "
+            "any provider."
         ),
         color=discord.Color.blurple(),
     )
@@ -84,18 +111,25 @@ def build_routing_embed(task_name: str | None = None) -> discord.Embed:
             value=f"Known tasks: {', '.join(t.value for t in AITask)}",
             inline=False,
         )
-        return embed
-    for row in rows:
+    elif task_name:
+        row = rows[0]
         embed.add_field(
             name=str(row["task"]),
             value=(
+                f"tier: `{row['tier']}`\n"
                 f"provider: `{row['provider']}`\n"
                 f"model: `{row['model']}`\n"
                 f"timeout: `{row['timeout_seconds']}s`\n"
                 f"enabled: `{row['enabled']}`"
             ),
-            inline=True,
         )
+    else:
+        for tier, label in _TIER_LABELS:
+            embed.add_field(
+                name=label,
+                value=_tier_summary([r for r in rows if r["tier"] == tier]),
+                inline=False,
+            )
     embed.set_footer(
         text=(
             "Per-guild overrides from ai_guild_policy.default_provider / "
