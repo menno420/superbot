@@ -1,1 +1,0 @@
-- `codex/earn-review-29` · **economy** — stale job eligibility and payout timing · `disbot/services/earning_service.py` `disbot/views/economy/work_panel.py` `tests/unit/services/test_earning_recovery.py` · 2026-12-29 · in progress
