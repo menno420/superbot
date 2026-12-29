@@ -82,6 +82,7 @@ def stored():
 def _channel() -> MagicMock:
     channel = MagicMock(spec=discord.TextChannel)
     channel.id = 100
+    channel.guild = MagicMock(id=42)
     channel.permissions_for = lambda _me: discord.Permissions.all()
     channel.send = AsyncMock(return_value=MagicMock(id=900, edit=AsyncMock()))
     return channel

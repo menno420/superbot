@@ -189,3 +189,18 @@ async def test_failed_message_tally_never_announces_a_level(xp_transaction):
     assert [call.args[2] for call in tally.await_args_list] == ["xp", "messages"]
     assert all(call.kwargs["conn"] is xp_transaction for call in tally.await_args_list)
     emit.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_chat_scores_stay_together_over_utc_midnight():
+    from datetime import date
+
+    sunday = date(2026, 12, 27)
+    with (
+        patch("services.xp_service.db.add_xp", AsyncMock(return_value=(1, 0, False))),
+        patch("services.score_service.score_day", side_effect=[sunday, date(2026, 12, 28)]),
+        patch("utils.db.scores.add", AsyncMock()) as tally,
+        patch("services.xp_service.bus.emit", AsyncMock()),
+    ):
+        await xp_service.award(1, 2, 1, source="chat")
+    assert [call.args[5] for call in tally.await_args_list] == [sunday, sunday]

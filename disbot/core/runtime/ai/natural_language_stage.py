@@ -43,6 +43,7 @@ from services import (
     ai_conversation_service,
     ai_decision_audit_service,
     ai_instruction_service,
+    ai_memory_service,
     ai_natural_language_policy,
     ai_permission_service,
     ai_pictures,
@@ -350,7 +351,12 @@ class AINaturalLanguageStage:
         user_text = _strip_bot_mention(raw_text, bot_user_id=bot_user_id)
 
         # Keep explicit replies in their own span, never reinsert them as new turns.
-        reply_target = ai_reply_context.replied_to(message, bot_user_id=bot_user_id)
+        history_allowed = ai_memory_service.can_read_history(message)
+        reply_target = (
+            ai_reply_context.replied_to(message, bot_user_id=bot_user_id)
+            if history_allowed
+            else None
+        )
 
         # Chat memory (bystander pre-record): record non-mention
         # messages the stage sees, whether or not the bot ends up
@@ -400,7 +406,7 @@ class AINaturalLanguageStage:
         try:
             from utils.btd6.keywords import has_btd6_context
 
-            conversation_btd6 = any(
+            conversation_btd6 = history_allowed and any(
                 has_btd6_context(turn.text)
                 for turn in ai_conversation_service.recent_turns(
                     guild_id,
@@ -662,7 +668,10 @@ class AINaturalLanguageStage:
                 task=routed.task,
                 text=raw_text,
                 guild_id=guild_id,
-                channel_id=channel_id,
+                # BTD6 uses a channel ID to look up earlier conversation topics.
+                channel_id=None
+                if routed.task is AITask.BTD6_ANSWER and not history_allowed
+                else channel_id,
                 author_id=user_id,
                 message_id=message.id,
                 conversation_followup=getattr(routed, "via_conversation_cue", False),
@@ -781,15 +790,15 @@ class AINaturalLanguageStage:
             # an empty list and the stack assembles without recent
             # turns, preserving the prior behaviour.
             try:
-                from services import ai_memory_service
-
-                recent_turns = await ai_memory_service.gather_recent_turns(
-                    guild_id=guild_id,
-                    channel_id=channel_id,
-                    channel=getattr(message, "channel", None),
-                    bot_user_id=bot_user_id,
-                    message_id=message.id,
-                )
+                recent_turns = []
+                if history_allowed and ai_memory_service.can_read_history(message):
+                    recent_turns = await ai_memory_service.gather_recent_turns(
+                        guild_id=guild_id,
+                        channel_id=channel_id,
+                        channel=getattr(message, "channel", None),
+                        bot_user_id=bot_user_id,
+                        message_id=message.id,
+                    )
             except Exception:  # noqa: BLE001 — defensive
                 # Warning, not debug: the reply still proceeds without
                 # recent context, but a persistent failure here silently
@@ -826,6 +835,13 @@ class AINaturalLanguageStage:
                 user_id=user_id,
             )
 
+            # A history scan or knowledge lookup may outlive access.
+            if history_allowed and not ai_memory_service.can_read_history(message):
+                recent_turns, reply_target = [], None
+                if pictures.images:
+                    pictures = ai_pictures.unseen("channel access changed")
+                if routed.task is AITask.BTD6_ANSWER:
+                    feature = FeatureFactsResult(facts=())
             recent_turns, prompt_target, labels = ai_reply_context.for_prompt(
                 recent_turns, reply_target, actor=message.author, bot_id=bot_user_id
             )

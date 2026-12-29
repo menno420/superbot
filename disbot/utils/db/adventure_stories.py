@@ -13,10 +13,13 @@ if TYPE_CHECKING:
     import asyncpg
 
 
-async def get(story_id: int) -> dict[str, Any] | None:
+async def get(
+    story_id: int, *, conn: asyncpg.Connection | None = None
+) -> dict[str, Any] | None:
     return await pool.fetchone(
         "SELECT id, guild_id, body FROM adventure_stories WHERE id=$1",
         (story_id,),
+        conn=conn,
     )
 
 

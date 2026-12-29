@@ -135,12 +135,16 @@ async def award(
         new_xp, new_level, leveled_up = await db.add_xp(
             user_id, guild_id, amount, ts, conn=tx
         )
+        # A chat award can straddle a UTC week boundary between writes.
+        day = score_service.score_day()
         if not source.startswith("admin:"):  # staff gifts are not an achievement
             await score_service.add(
-                guild_id, user_id, score_service.XP, amount, conn=tx
+                guild_id, user_id, score_service.XP, amount, day=day, conn=tx
             )
         if source == "chat":
-            await score_service.add(guild_id, user_id, score_service.MESSAGES, conn=tx)
+            await score_service.add(
+                guild_id, user_id, score_service.MESSAGES, day=day, conn=tx
+            )
 
     result = XpAward(new_xp, new_level, leveled_up, amount, source)
     if conn is None:

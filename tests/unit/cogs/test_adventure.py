@@ -1105,7 +1105,7 @@ async def shelf(store, monkeypatch):
             kept[len(kept) + 1] = {"id": len(kept) + 1, "guild_id": guild_id, "body": body}
             return len(kept)
 
-        async def get(story_id):
+        async def get(story_id, *, conn=None):
             return kept.get(story_id)
 
         async def of_guild(guild_id):
@@ -1277,3 +1277,45 @@ async def test_mountain_party_can_revise_before_last_vote_and_resume(store):
     assert "Waiting for" not in opening.embed.description
     assert "change your choice" not in opening.embed.description
     assert "A tie" in world.thread.newest.embed.description
+
+
+@pytest.mark.asyncio
+async def test_cold_start_uses_one_connection_for_story_and_party(shelf, monkeypatch):
+    """Waiters for the lobby row can already hold every other pool connection."""
+    from utils.db import adventure_stories
+
+    story = await shelf.keep(GUILD, _invented())
+    game = await service.open_lobby(
+        guild_id=GUILD, channel_id=CHANNEL, host_id=ANN, story=story.key, level=2, pace="live",
+    )
+    for user, hero in ((BOB, "warrior"), (ANN, "mage")):
+        await service.join(game.id, user, hero)
+    shelf._read.clear()
+    transaction = pool.transaction
+    used = []
+
+    @asynccontextmanager
+    async def tracked():
+        async with transaction() as conn:
+            used.append(conn if conn is not None else object())
+            yield used[-1]
+
+    monkeypatch.setattr(pool, "transaction", tracked)
+    reads = []
+    for module, name in (
+        (adventure_stories, "get"),
+        (character_service, "sheet"),
+        (character_service, "perks_of"),
+        (character_service, "moves_of"),
+    ):
+        read = AsyncMock(wraps=getattr(module, name))
+        monkeypatch.setattr(module, name, read)
+        reads.append(read)
+
+    started = await service.begin(game.id, ANN)
+    assert started.status == service.ACTIVE
+    assert len(used) == 1
+    assert [read.await_count for read in reads] == [1, 2, 2, 2]
+    for read in reads:
+        for call in read.await_args_list:
+            assert call.kwargs.get("conn") is used[0]

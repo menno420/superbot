@@ -91,6 +91,30 @@ async def read_memory_settings(guild_id: int) -> tuple[int, bool]:
     return window, scan_enabled
 
 
+def can_read_history(message: Any) -> bool:
+    """The bot and asker must both be able to read earlier messages here."""
+    from core.runtime.guild_resources import resolve_member
+
+    try:
+        if getattr(message.guild, "unavailable", False) is True:
+            return False
+        asker = resolve_member(message.guild, message.author.id)
+        if asker is None or asker.id != message.author.id:
+            return False
+        for member in (asker, message.guild.me):
+            if member is None:
+                return False
+            rights = message.channel.permissions_for(member)
+            if (
+                rights.view_channel is not True
+                or rights.read_message_history is not True
+            ):
+                return False
+        return True
+    except Exception:  # noqa: BLE001 — no context on unavailable permissions
+        return False
+
+
 async def gather_recent_turns(
     *,
     guild_id: int,
@@ -280,6 +304,7 @@ async def forget_channel(guild_id: int, channel_id: int, *, at: datetime) -> boo
 
 __all__ = [
     "PROMPT_FLOOR_TURNS",
+    "can_read_history",
     "forget_channel",
     "gather_recent_turns",
     "read_memory_settings",

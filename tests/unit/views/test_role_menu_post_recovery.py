@@ -145,3 +145,29 @@ async def test_two_tabs_and_lost_create_reply(monkeypatch):
     assert (await send(None)).kind == "refused"
     writer.assert_awaited_once()
     assert (await send(["2"])).kind == "posted"
+
+
+def test_menu_thread_access_is_checked_again_after_permissions_change():
+    channel = MagicMock(spec=discord.Thread)
+    me = SimpleNamespace(guild_permissions=discord.Permissions.all_channel())
+    channel.guild = SimpleNamespace(id=1, me=me)
+    channel.permissions_for.return_value = discord.Permissions.all_channel()
+    channel.archived = channel.locked = False
+    channel.is_private.return_value = True
+    channel.me = None
+
+    def problem():
+        return publishing.cannot_post(channel, me, picture=True)
+
+    assert "membership" in problem()
+    channel.me = object()
+    assert problem() is None
+    for attr in ("archived", "locked"):
+        setattr(channel, attr, True)
+        assert "open thread" in problem()
+        setattr(channel, attr, False)
+    channel.permissions_for.return_value.send_messages_in_threads = False
+    assert "Send Messages in Threads" in problem()
+    channel.permissions_for.return_value.send_messages_in_threads = True
+    assert problem() is None
+    assert publishing.cannot_post(channel, None, picture=False)

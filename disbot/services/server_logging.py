@@ -413,15 +413,15 @@ async def post_log_embed(
 async def log_staff_roles(guild: discord.Guild) -> list[discord.Role]:
     """The roles that should be able to read a bot-created log channel.
 
-    Today: the configured moderator role (``moderation.moderator_role``), when
+    Today: the configured moderator role (``governance.moderator_role``), when
     it still resolves.  Administrators need no grant — they see every channel.
     Fail-safe: a settings read error yields ``[]`` (the channel is then
     admin-only, which is the safe direction).
     """
-    from utils.settings_keys import MODERATOR_TIER_ROLE_ID
+    from core.runtime.config_arbitration import get_moderator_tier_role
 
     try:
-        raw = await db.get_setting(guild.id, MODERATOR_TIER_ROLE_ID, "")
+        raw = (await get_moderator_tier_role(guild.id)).value
     except Exception:  # noqa: BLE001 — privacy default must not depend on a read
         logger.debug("server_logging: moderator role read failed", exc_info=True)
         return []

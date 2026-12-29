@@ -72,9 +72,12 @@ class RoleCog(commands.Cog):
 
     @tasks.loop(hours=24)
     async def role_check(self) -> None:
-        for guild in self.bot.guilds:
-            with usage.scheduled("roles.daily", guild.id):
-                await self._assign_roles(guild)
+        for guild in list(self.bot.guilds):
+            try:
+                with usage.scheduled("roles.daily", guild.id):
+                    await self._assign_roles(guild)
+            except Exception:
+                logger.exception("Daily role check failed in guild=%s", guild.id)
 
     @role_check.before_loop
     async def before_role_check(self) -> None:

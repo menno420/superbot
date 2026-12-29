@@ -88,12 +88,20 @@ def as_messageable(channel: object) -> GuildMessageable | None:
 
 def cannot_post(channel: Any, me: Any, *, picture: bool) -> str | None:
     """Why the bot can not post a menu in *channel*, or ``None``."""
-    perms = channel.permissions_for(me)
+    from services.setup_capabilities import Action, assess
+
+    if me is None or getattr(channel.guild, "unavailable", False) is True:
+        return "I can't check my access yet. Try again when the server is available."
     in_thread = isinstance(channel, discord.Thread)
+    if in_thread:
+        access = assess(Action.EMBED, channel.guild, channel=channel)
+        if not access.available and not access.missing:
+            return access.reason
+    perms = channel.permissions_for(me)
     needed = [
         ("View Channel", perms.view_channel),
         (
-            "Send Messages",
+            "Send Messages in Threads" if in_thread else "Send Messages",
             perms.send_messages_in_threads if in_thread else perms.send_messages,
         ),
         ("Embed Links", perms.embed_links),
@@ -413,6 +421,10 @@ async def _publish(
     if _current_editor(guild, actor, require_admin) is None:
         return _lost_access(require_admin)
     if menu_id is None:
+        if made:
+            problem = cannot_post(channel, guild.me, picture=bool(draft.card_template))
+            if problem:
+                return Published("refused", f"{problem} {note}")
         return await _post(bot, guild, actor, draft, channel, note)
     return await _save(bot, guild, actor, draft, menu_id, note)
 

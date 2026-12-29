@@ -275,3 +275,25 @@ async def test_stale_log_cannot_reactivate_an_older_choice(monkeypatch, saved):
             discord.Embed(title="Work"),
         )
     log.send.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_staff_log_uses_current_moderator_role_not_retired_grant(monkeypatch):
+    from services import server_logging
+
+    guild = _place()
+    old, current = MagicMock(spec=discord.Role), MagicMock(spec=discord.Role)
+    old.id, current.id = 23, 24
+    old.guild = current.guild = guild
+    old.permissions = discord.Permissions.none()
+    guild.get_role = {23: old, 24: current}.get
+    monkeypatch.setattr("utils.db.get_setting", AsyncMock(return_value="23"))
+    selected = AsyncMock(return_value=SimpleNamespace(value=24))
+    monkeypatch.setattr("core.runtime.config_arbitration.get_moderator_tier_role", selected)
+    channel = guild.get_channel(9)
+    channel.overwrites[old] = discord.PermissionOverwrite(view_channel=True)
+    assert not await server_logging._can_deliver(guild, channel)
+    channel.overwrites = {current: discord.PermissionOverwrite(view_channel=True)}
+    assert await server_logging._can_deliver(guild, channel)
+    selected.side_effect = RuntimeError()
+    assert not await server_logging._can_deliver(guild, channel)

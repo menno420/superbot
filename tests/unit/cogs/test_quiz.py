@@ -163,7 +163,10 @@ def _channel(guild=None, channel_id: int = 100) -> MagicMock:
 
 
 def _guild(guild_id: int = 42) -> SimpleNamespace:
-    return SimpleNamespace(id=guild_id, me=object(), get_member=lambda _uid: None)
+    return SimpleNamespace(
+        id=guild_id, me=SimpleNamespace(guild_permissions=discord.Permissions.all()),
+        get_member=lambda _uid: None,
+    )
 
 
 # ------------------------------------------------------------------ playing solo

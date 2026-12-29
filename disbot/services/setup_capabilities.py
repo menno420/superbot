@@ -296,3 +296,18 @@ def assess(
     ):
         return blocked(Status.UNKNOWN, "Could not verify access. Check again.")
     return Capability(action, Status.AVAILABLE, required, "Access checked.")
+
+
+def embed_post_problem(guild: discord.Guild, channel: Any) -> str | None:
+    """Explain why a shared card cannot be posted before reserving its activity."""
+    from services.setup_permission_guide import PERMISSIONS
+
+    if isinstance(channel, discord.ForumChannel):
+        return "Choose an open forum post or a text channel."
+    access = assess(Action.EMBED, guild, channel=channel)
+    if access.available:
+        return None
+    if access.missing:
+        names = ", ".join(PERMISSIONS[key].name for key in access.missing)
+        return f"I need {names} to post the card here. Try another channel."
+    return access.reason
