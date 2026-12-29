@@ -13,18 +13,18 @@ unsaved-change guard · #2791 overlapping edits no longer overwrite one menu · 
 limitation and verified role journeys recorded). Owner sign-in and the two-way Discord and mobile
 dashboard edit passed on the same message, including stale saves in both directions. Live chat revision and publication, concurrent edit refusal, Help re-entry after discard,
 and private expiry after a restart passed (#2795, #2797–#2801). Unsaved work does not resume.
-Retest title and dropdown follow-ups after the model declined both on #2803.
-Verify delegated reaction forms, removal and mode after revocation live (offline checks passed),
-check rapid navigation during redraw,
-and finish explicit emoji target acceptance. Keep owner sign-off open. Use the resulting journey as the reference for the
+Title and dropdown follow-ups passed on #2805. The orphaned mode reset passed on #2806.
+After revocation, New message, unlink and mode changes were privately refused in live QA.
+Check recent-message and by-ID selection after revocation, rapid navigation during redraw
+and an externally deleted menu. Keep owner sign-off open. Use the resulting journey as the reference for the
 [website plan](planning/website-stages-ai-help-plan-2026-12-26.md).
 Keep urgent reliability fixes and model retirement moving independently.
 
-**Overnight integration shipped (29 December, #2830).** Chat/AI (#2807–#2813, #2827), setup and
+**Overnight integration shipped (29 December, #2830).** Chat/AI (#2807, #2808, #2810, #2811, #2813, #2827), setup and
 privacy (#2814, #2816), monitoring (#2815), game recovery and earnings (#2817, #2819, #2825, #2829)
-and RPG (#2820–#2823, #2826, #2828) merged as one release candidate with no schema change. It carries
-**no READY verdict** — verify the worker, panel and site **separately** and run supervised journeys
-before assuming any of it is live. Do not downgrade a new adventure save to an incompatible reader; the
+and RPG (#2820–#2823, #2826, #2828) shipped together without a schema change.
+Worker, panel and site were verified at 32328d49. See [live checks and remaining cases](../.sessions/2026-12-29-coordinator.md).
+No whole feature has been certified READY. Do not downgrade a new adventure save to an incompatible reader; the
 storyteller setting disables Dungeon Master direction on a compatible worker. The held funding,
 retirement and AI-SQL drafts (open PRs #2809/#2812/#2818/#2770/#2760/#2740/#2733–#2735) stay separate.
 
@@ -44,8 +44,8 @@ Only use an authorized test server and accounts. A release needs its own authori
 | 8 | Verify [usage and diagnostics](operations/usage-meter.md) against actual outcomes. | Compare 25–31 December once seven UTC days are complete. Include direct panels, job retries and provider attempts. Use a real outage record if available. Do not induce one. |
 | 9 | Exercise three-player quiz, poker and adventure, then [character entry](subsystems/new-member-start.md) on the future [showcase](planning/superbot-server-plan-2026-12-25.md). | Check elimination, side pots, interrupted play, one reward and returning membership before quests, new equipment or opening the server. |
 
-**Deadline alongside this queue.** Assign the [14 January model retirement](planning/ai-routing-and-budget-2026-12-27.md)
-now to a separate reviewer. Escalate if no safe path is ready before cutoff. Keep #2740 held and
+**Deadline alongside this queue.** Review the [14 January model retirement](planning/ai-routing-and-budget-2026-12-27.md)
+against #2836. It tests the cutoff and explicit Luna support without moving any route. Escalate if no safe path is ready before cutoff. Keep #2740 held and
 #2733–2735 together. Check the [migration collision and whole-worker effects](operations/ai-operator-handoff.md#what-the-ai-review-established).
 No paid trials, sharing change or default switch follows from this list.
 
