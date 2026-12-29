@@ -675,7 +675,8 @@ async def test_old_preview_cannot_replace_or_delete_new_menu(world, delete, chan
 
 
 @pytest.mark.asyncio
-async def test_repost_blocks_delete_until_cancelled(world):
+async def test_repost_blocks_delete_until_cancelled(world, monkeypatch):
+    monkeypatch.setattr(rmb.resources, "resolve_channel", lambda *_a, **_k: None)
     world.saved[6] = _saved_menu(options=[RoleOption(1, None, "Regular")])
     view = rmb.RoleMenuListView(SimpleNamespace(id=42), world.guild, world.channel)
     await view._open(_press(), ["6"])

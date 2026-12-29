@@ -348,7 +348,11 @@ if (typeof document !== "undefined") (() => {
       said = null;
       draw();
       const answer = demo ? { ok: true, message: "Done. This is the demo, so nothing is posted.", ...change() } : await send(fields);
-      if (answer.state) data = answer.state;
+      if (answer.state) {
+        // A refresh may replace the menu a pending Delete showed, even under the same ID.
+        removing = "";
+        data = answer.state;
+      }
       return answer;
     } finally {
       busy = false;
