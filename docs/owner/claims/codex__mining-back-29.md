@@ -1,0 +1,1 @@
+- `codex/mining-back-29` · **Back from Inventory to Mining** — parent navigation and privacy tests · 2026-12-29 · Codex coordinator
