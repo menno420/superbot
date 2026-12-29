@@ -1,1 +1,0 @@
-- `codex/qa29-demo-guild` · **QA29** — demo channel guild fixture · `scripts/export_site_preview.py` · 2026-12-29 · #2875 held
