@@ -1,0 +1,1 @@
+- `codex/role-confirm-29` · **role** — stale delete and repost from Discord · `disbot/views/roles/role_menu_builder.py` `disbot/views/roles/role_menu_publish.py` `tests/unit/views/test_role_menu_builder.py` · 2026-12-29 · coordinator, no migrations
