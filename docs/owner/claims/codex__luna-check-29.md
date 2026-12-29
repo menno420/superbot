@@ -1,0 +1,1 @@
+- `codex/luna-check-29` · **Held compatibility CI** — combine #2812 and #2834 with main · `disbot/core/runtime/ai/providers/openai_provider.py` `tests/unit/runtime/ai/test_openai_provider.py` · 2026-12-29 · draft
