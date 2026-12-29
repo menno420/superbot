@@ -10,7 +10,7 @@ from __future__ import annotations
 import discord
 
 from core.runtime.component_registry import stats_block
-from core.runtime.interaction_helpers import safe_defer, safe_edit
+from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
 from core.runtime.permission_checks import member_has_perms_or_owner
 from core.runtime.persistent_views import PersistentView, register
 from utils.ui_constants import ROLE_COLOR
@@ -85,6 +85,10 @@ class RoleHubPanelView(PersistentView):
             key = getattr(item, "custom_id", None)
             if not key or not key.startswith("role:") or "help" in key:
                 continue
+            if key == "role:choose":
+                if manage or admin:
+                    view.remove_item(item)
+                continue
             admin_only = key in {
                 "role:time",
                 "role:xp",
@@ -104,8 +108,8 @@ class RoleHubPanelView(PersistentView):
                 embed.remove_field(index)
         if not embed.fields:
             embed.description = (
-                "**Looking for a role?** Use the server’s role menu or reaction post. "
-                "If you can’t find one, ask a moderator where to pick roles.\n\n"
+                "**Looking for a role?** Press **Choose roles** for private links "
+                "to role menus posted in this channel.\n\n"
                 "Check an existing role with `!roleinfo Role Name`."
             )
             embed.set_footer(text="Creating or changing roles requires Manage Roles.")
@@ -119,6 +123,30 @@ class RoleHubPanelView(PersistentView):
                 "**Manage roles** · Create or Manage below. `!assignroles` runs time rewards for everyone."
             )
         return embed
+
+    @discord.ui.button(
+        label="Choose roles",
+        style=discord.ButtonStyle.green,
+        row=0,
+        custom_id="role:choose",
+    )
+    async def choose_btn(
+        self,
+        interaction: discord.Interaction,
+        _: discord.ui.Button,
+    ) -> None:
+        """Show only this member the published menus in the current channel."""
+        from views.roles.role_places import role_places_embed
+
+        if not await safe_defer(interaction, ephemeral=True, thinking=True):
+            return
+        embed = await role_places_embed(interaction, here_only=True)
+        await safe_followup(
+            interaction,
+            embed=embed,
+            ephemeral=True,
+            allowed_mentions=discord.AllowedMentions.none(),
+        )
 
     @discord.ui.button(
         label="📝 Create",
