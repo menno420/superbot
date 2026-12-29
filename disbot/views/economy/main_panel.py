@@ -27,6 +27,7 @@ from services.economy_helpers import (
     _available_jobs,
     _build_economy_embed,
     _job_pay,
+    _job_unlocked,
     _shop_embed,
 )
 from utils import db
@@ -54,9 +55,7 @@ async def jobs_panel(interaction: discord.Interaction) -> tuple[discord.Embed, N
             data = JOBS[name]
             times = await db.get_job_times(uid, gid, name)
             pay = _job_pay(name, times)
-            unlocked = level >= data["level"] and all(
-                item in inv for item in data["items"]
-            )
+            unlocked = _job_unlocked(data, level, inv)
             lock_str = "✅" if unlocked else "🔒"
             req_parts = []
             if data["level"]:

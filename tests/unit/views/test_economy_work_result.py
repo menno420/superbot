@@ -229,3 +229,24 @@ async def test_work_subview_back_re_attaches_grandparent_chain():
         isinstance(c, discord.ui.Button) and c.custom_id == "help:back"
         for c in rebuilt.children
     )
+
+
+async def test_stale_job_gets_private_recovery_without_a_success_log(monkeypatch):
+    from views.economy import work_panel as panel
+
+    view = _WorkSubView(_author(), guild_id=2, available=["delivery_driver"])
+    select = next(c for c in view.children if isinstance(c, _JobSelect))
+    select._values = ["delivery_driver"]
+    interaction = MagicMock()
+    monkeypatch.setattr(panel, "safe_defer", AsyncMock(return_value=True))
+    monkeypatch.setattr(
+        panel.earning_service, "work", AsyncMock(return_value=WorkDone(unavailable=True))
+    )
+    monkeypatch.setattr(panel, "safe_followup", AsyncMock())
+    monkeypatch.setattr(panel, "post_log_embed", AsyncMock())
+    await select.callback(interaction)
+    panel.safe_followup.assert_awaited_once()
+    assert panel.safe_followup.await_args.kwargs["ephemeral"]
+    assert "No turn was used" in panel.safe_followup.await_args.args[1]
+    panel.post_log_embed.assert_not_awaited()
+    assert not view.is_finished()
