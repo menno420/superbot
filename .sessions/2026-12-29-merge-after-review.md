@@ -1,6 +1,6 @@
 # 2026-12-29 — Merge right after review, with a live-testing list
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **Run type:** owner-directed
 
 ## What was done
@@ -9,7 +9,7 @@
   right away; no hold labels; what merged and what to test goes on #2838 (Q-0292).
 - #2838 opened and filled with the #2830 release checklist.
 - Codex round 1 found two gaps (unreviewed follow-up fixes, and a ready card releasing a PR
-  that waits on the owner). Both fixed; round 2 on `f22f0ba5` found nothing.
+  that waits on the owner). Both fixed; rounds 2 (`f22f0ba5`) and 3 (`5422c5c2`, after merging main) found nothing.
 
 ## 📤 Run report
 
