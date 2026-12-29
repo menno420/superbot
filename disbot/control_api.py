@@ -1835,6 +1835,7 @@ async def _role_menus_banner_handler(request: web.Request) -> web.Response:
         return _json_response({"error": err.message}, status=err.status)
     menu = {
         "card_template": request.query.get("card"),
+        "hide_banner_title": request.query.get("hide_banner_title") == "1",
         "theme": request.query.get("theme"),
         "title": request.query.get("title", "")[:100],
         "card_text": request.query.get("text", "")[:80],

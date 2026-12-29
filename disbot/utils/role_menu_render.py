@@ -63,6 +63,7 @@ def render_role_menu_card(
     *,
     style: str = "banner",
     title: str = "Pick your roles",
+    hide_title: bool = False,
     overlay: str | None = None,
     accent: RGB | None = None,
 ) -> bytes | None:
@@ -87,7 +88,16 @@ def render_role_menu_card(
     text_max = _WIDTH - text_x - 80
     heading = title or "Pick your roles"
 
-    if overlay:
+    if hide_title:
+        if overlay:
+            canvas.text(
+                (text_x, 110),
+                overlay,
+                size=30,
+                color=canvas.theme.subtle,
+                max_width=text_max,
+            )
+    elif overlay:
         canvas.text((text_x, 78), heading, size=58, bold=True, max_width=text_max)
         canvas.text(
             (text_x + 2, 158),

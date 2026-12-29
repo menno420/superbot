@@ -103,6 +103,8 @@ class RoleMenuDraft:
     template: str | None = None
     card_template: str | None = None
     card_text: str | None = None
+    hide_title: bool = False
+    hide_banner_title: bool = False
     show_counts: bool = False
     roles: list[DraftRole] = field(default_factory=list)
 
@@ -119,6 +121,8 @@ class RoleMenuDraft:
             template=menu.get("template"),
             card_template=menu.get("card_template"),
             card_text=menu.get("card_text"),
+            hide_title=bool(menu.get("hide_title")),
+            hide_banner_title=bool(menu.get("hide_banner_title")),
             show_counts=bool(menu.get("show_counts")),
             roles=[
                 DraftRole(
@@ -140,6 +144,8 @@ class RoleMenuDraft:
             description=_text(data, "description", 2000) or None,
             template=None,
             card_text=_text(data, "card_text", 80) or None,
+            hide_title=data.get("hide_title") is True,
+            hide_banner_title=data.get("hide_banner_title") is True,
             show_counts=data.get("show_counts") is True,
         )
         style, theme = data.get("style"), data.get("theme")
@@ -171,6 +177,8 @@ class RoleMenuDraft:
             "theme": self.theme,
             "card_template": self.card_template or "",
             "card_text": self.card_text or "",
+            "hide_title": self.hide_title,
+            "hide_banner_title": self.hide_banner_title,
             "show_counts": self.show_counts,
             "roles": [
                 {
@@ -231,6 +239,8 @@ class RoleMenuDraft:
             "theme": self.theme,
             "card_template": self.card_template,
             "card_text": self.card_text,
+            "hide_title": self.hide_title,
+            "hide_banner_title": self.hide_banner_title,
             "show_counts": self.show_counts,
         }
 

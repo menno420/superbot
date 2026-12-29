@@ -2504,6 +2504,8 @@
       }
      ],
      "rule": "any",
+     "hide_banner_title": false,
+     "hide_title": false,
      "show_counts": true,
      "style": "button",
      "theme": "pastel",
@@ -2559,6 +2561,8 @@
       }
      ],
      "rule": "any",
+     "hide_banner_title": false,
+     "hide_title": false,
      "show_counts": false,
      "style": "dropdown",
      "theme": "game",
@@ -2604,6 +2608,8 @@
       }
      ],
      "rule": "any",
+     "hide_banner_title": false,
+     "hide_title": false,
      "show_counts": false,
      "style": "dropdown",
      "theme": "announcement",
@@ -2663,6 +2669,8 @@
       }
      ],
      "rule": "one",
+     "hide_banner_title": false,
+     "hide_title": false,
      "show_counts": false,
      "style": "dropdown",
      "theme": "pastel",
@@ -2715,6 +2723,8 @@
       }
      ],
      "rule": "any",
+     "hide_banner_title": false,
+     "hide_title": false,
      "show_counts": false,
      "style": "dropdown",
      "theme": "default",
@@ -2739,6 +2749,8 @@
       }
      ],
      "rule": "keep",
+     "hide_banner_title": false,
+     "hide_title": false,
      "show_counts": false,
      "style": "button",
      "theme": "minimal",
@@ -2777,6 +2789,8 @@
       }
      ],
      "rule": "one",
+     "hide_banner_title": false,
+     "hide_title": false,
      "show_counts": true,
      "style": "button",
      "theme": "announcement",

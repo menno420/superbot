@@ -50,7 +50,9 @@ def build_menu_embed(
     """Render a menu row + its options into its themed embed."""
     theme = presentation.get_theme(menu.get("theme"))
     embed = discord.Embed(
-        title=menu.get("title") or "Pick your roles",
+        title=None
+        if menu.get("hide_title")
+        else menu.get("title") or "Pick your roles",
         description=menu.get("description") or None,
         color=theme.color,
     )
@@ -118,6 +120,7 @@ def render_menu_card(menu: dict) -> bytes | None:
     return role_menu_render.render_role_menu_card(
         style=card.style,
         title=menu.get("title") or "Pick your roles",
+        hide_title=bool(menu.get("hide_banner_title")),
         overlay=(menu.get("card_text") or None),
         accent=theme.color.to_rgb(),
     )

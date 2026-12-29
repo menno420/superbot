@@ -27,7 +27,7 @@ def _build_role_hub_embed() -> discord.Embed:
         [
             (
                 "🧾 Role Menus",
-                "Let members choose roles with buttons or a dropdown. Try Games first.",
+                "Create or edit a button or dropdown menu here. Shortcut · `!rolemenu`.",
                 False,
             ),
             (
