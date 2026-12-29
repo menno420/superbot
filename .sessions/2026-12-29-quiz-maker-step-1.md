@@ -1,6 +1,6 @@
 # 2026-12-29 - Quiz maker step 1
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **Run type:** manual
 > 📊 Model: Claude Sonnet 5.6
 > 📍 Venue: owner's Windows laptop (PR 2849)
@@ -20,7 +20,7 @@ have to renumber. Folio: [quiz](../docs/subsystems/quiz.md).
 - The full suite does not finish usefully on Windows (many errors from the laptop, not sorted out); CI is the
   full run.
 - Codex: three findings (hidden links in member text, practice without an approval check, a staff page turn
-  adopting a newer text), all fixed with tests; second review found no major issues.
+  adopting a newer text), all fixed with tests; the second and third (after the CI fixes) found no major issues.
 - Not tried live.
 
 ## Decisions made alone (reversible)
