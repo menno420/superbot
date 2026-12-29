@@ -1,0 +1,1 @@
+- `codex/qa29-balance` · **Economy button privacy** — Balance delivery and Work refusal · `disbot/views/economy/main_panel.py` `tests/unit/views/test_economy_work_result.py` · 2026-12-29 · in progress
