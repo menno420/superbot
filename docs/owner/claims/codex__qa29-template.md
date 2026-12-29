@@ -1,1 +1,0 @@
-- `codex/qa29-template` · **Role menu previews** — preserve added roles when removing suggestions, avoid double counting members · `dashboard/assets/role-menus.js` `disbot/views/roles/role_menu_builder.py` `tests/unit/dashboard/test_role_menus_page.py` `tests/unit/views/test_role_menu_builder.py` · 2026-12-29 · implementation

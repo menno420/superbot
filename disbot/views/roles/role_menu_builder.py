@@ -600,6 +600,7 @@ class RoleMenuBuilder(_OneMessageView):
         self._asking: list[DraftRole] = []
         self._after_asking = "roles"
         self._choices: list[DraftRole] = []
+        self._suggestions: set[DraftRole] = set()
         self._page = 0
         self._pack = ""
         self._busy = False
@@ -762,8 +763,8 @@ class RoleMenuBuilder(_OneMessageView):
         self._button("🎨 Design & banner", self._go("look"), 2)
         if self.menu_id is None:
             self.add_item(_Destination(self))
-        if draft.template and draft.roles:
-            self._button("Use my roles only", self._replace_suggestions, 2)
+        if self._suggestions.intersection(draft.roles):
+            self._button("Remove suggested roles", self._replace_suggestions, 2)
         new = len(draft.new_roles)
         roles = f" and make {new} new role{'' if new == 1 else 's'}" if new else ""
         verb = "🚀 Post" if self.menu_id is None else "💾 Save"
@@ -784,7 +785,8 @@ class RoleMenuBuilder(_OneMessageView):
             self._button("Cancel", self._go("cancel"), 3)
 
     async def _replace_suggestions(self, interaction: discord.Interaction) -> None:
-        self.draft.roles.clear()
+        self.draft.roles = [r for r in self.draft.roles if r not in self._suggestions]
+        self._suggestions.clear()
         self.draft.template = None
         await self._open_roles(interaction)
 
@@ -1039,6 +1041,7 @@ class RoleMenuBuilder(_OneMessageView):
         interaction: discord.Interaction,
         values: list[str],
     ) -> None:
+        self._suggestions.clear()
         recipe = presentation.get_template(values[0])
         if recipe is None:
             self.draft = RoleMenuDraft()
@@ -1051,6 +1054,7 @@ class RoleMenuBuilder(_OneMessageView):
             r for r in suggested if not self._refused(r) and not self._power(r)
         ]
         self.draft = draft
+        self._suggestions.update(draft.roles)
         note = "These roles are suggestions. Edit them or keep the design and use your own."
         if len(draft.roles) < len(suggested):
             note = "I left out protected or ambiguous matches. Check Roles to choose specific roles."
@@ -1100,6 +1104,8 @@ class RoleMenuBuilder(_OneMessageView):
         for index, mine in enumerate(shown):
             if index not in chosen:
                 self.draft.drop(mine)
+        # Re-selecting a removed suggestion is an explicit choice.
+        self._suggestions.intersection_update(self.draft.roles)
         self.draft.template = None
         await self._add(interaction, [shown[index] for index in sorted(chosen)])
 
@@ -1271,6 +1277,7 @@ class RoleMenuBuilder(_OneMessageView):
             self.menu_id, self._posted_url = result.menu_id, result.url
             self._saved = frozenset(r.role_id for r in self.draft.roles if r.role_id)
             self.draft.template = None
+            self._suggestions.clear()
             self._allowed.clear()
             self._expected = publishing.snapshot(self.draft)
             await self._show(interaction, "posted", result.words)

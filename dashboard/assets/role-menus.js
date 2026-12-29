@@ -16,6 +16,8 @@ const preview = (data, draft) => {
     const real = inServer(role);
     return { emoji: role.emoji, name: real ? real.name : role.name, color: real ? real.color : role.color, count: real ? real.members : 0 };
   });
+  // A new rule cannot tell us whether current holders overlap.
+  const held = lines.filter((line) => line.count);
   const most = Number(draft.rule) || 0;
   let foot = "";
   if (draft.rule === "one") foot = "Pick one — choosing another swaps it.";
@@ -32,6 +34,7 @@ const preview = (data, draft) => {
     lines,
     foot,
     counts: draft.show_counts,
+    total: held.length > 1 ? null : held[0]?.count ?? 0,
     buttons: draft.style === "button",
     closed: draft.rule === "one" ? "Pick one…" : "Select all roles you want to keep…",
   };
@@ -129,9 +132,7 @@ if (typeof document !== "undefined") (() => {
   };
   const drawPreview = () => {
     const see = preview(data, draft);
-    const held = see.lines.filter((l) => l.count);
-    // Somebody with two of these roles counts once, and only the bot can tell who.
-    const total = held.length < 2 || draft.rule === "one" ? held.reduce((n, l) => n + l.count, 0) : null;
+    const total = see.total;
     const lines = see.lines.map((l) => h("div", { class: "line" }, emojiOf(l.emoji), " ", h("span", { class: "role", color: l.color }, `@${l.name}`), see.counts ? ` · 👥 ${l.count}` : ""));
     const box = h("div", { class: "embed" },
       see.title && h("div", { class: "title" }, marked(see.title)),
