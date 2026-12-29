@@ -1089,8 +1089,10 @@ async def _teardown_adventures(guild_id: int) -> None:
 async def _teardown_quiz(guild_id: int) -> None:
     """Delete every quiz, result, score and plan for the departed guild."""
     try:
+        from utils.db.community_quizzes import delete_for_guild as _community_delete
         from utils.db.quiz import delete_for_guild as _quiz_delete
 
+        await _community_delete(guild_id)
         count = await _quiz_delete(guild_id)
         if count:
             logger.debug(

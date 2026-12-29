@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from services import score_picture_service as pictures
+from services.quiz import community
 from services.quiz.match import Mode
 from services.quiz.topics import TOPICS
 
@@ -30,6 +31,7 @@ class QuizPolicy:
     question_seconds: int = DEFAULT_QUESTION_SECONDS
     topics: tuple[str, ...] = tuple(TOPICS)
     style: str = pictures.AUTO  # the background, shared with the leaderboards
+    community_channels: tuple[int, ...] = ()  # empty: community quizzes are off
 
 
 def parse_topics_off(raw: object) -> frozenset[str]:
@@ -76,6 +78,9 @@ async def load_policy(guild_id: int) -> QuizPolicy:
         ),
         topics=tuple(key for key in TOPICS if key not in off),
         style=await pictures.load_style(guild_id),
+        community_channels=community.parse_channels(
+            await resolve_value(guild_id, SUBSYSTEM, "community_channels", ""),
+        ),
     )
 
 

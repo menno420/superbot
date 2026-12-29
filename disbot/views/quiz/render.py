@@ -7,6 +7,7 @@ from datetime import datetime
 
 import discord
 
+from services.quiz import community
 from services.quiz.levels import Level
 from services.quiz.match import Match, Mode, Player, RoundResult, Standing
 from services.quiz.names import LANGUAGES, translate
@@ -38,6 +39,9 @@ def plural(count: int, one: str, many: str) -> str:
     return f"{count:,} {one if count == 1 else many}"
 
 
+NO_POINTS_TEXT = "-# Community quiz: no points on the leaderboard."
+
+
 def mode_text(mode: Mode, length: int) -> str:
     """The mode, with the number of questions where that is a choice."""
     return f"{mode.emoji} {mode.label}" + (
@@ -45,7 +49,7 @@ def mode_text(mode: Mode, length: int) -> str:
     )
 
 
-def level_text(level: Level, mode: Mode, seconds: int) -> str:
+def level_text(level: Level, mode: Mode, seconds: int, *, points: bool = True) -> str:
     """The level in one line: everything somebody gets into."""
     parts = [f"{level.emoji} **{level.label}**"]
     if mode.timed:
@@ -60,7 +64,7 @@ def level_text(level: Level, mode: Mode, seconds: int) -> str:
         parts.append("no help")
     if mode.timed and level.pause:
         parts.append(f"{level.pause} seconds between questions")
-    if mode.counts:
+    if mode.counts and points:
         parts.append(plural(level.points, "point", "points"))
     return " · ".join(parts)
 
@@ -326,6 +330,8 @@ def solo_result_embed(
         lines.append(f"🔥 Best streak: {player.best_streak} in a row")
     if not match.mode.counts:
         lines.append("-# Practice does not count for the leaderboard.")
+    elif community.is_community(topic):
+        lines.append(NO_POINTS_TEXT)
     elif player.correct:
         points = player.correct * match.level.points
         lines.append(f"🏆 +{plural(points, 'point', 'points')} for the leaderboard")
@@ -389,8 +395,12 @@ def group_result_embed(
         color=DONE_COLOR,
     )
     worth = plural(match.level.points, "point", "points")
+    questions = plural(match.asked, "question", "questions")
     embed.set_footer(
-        text=f"{plural(match.asked, 'question', 'questions')} · A right answer gives "
-        f"{worth} on the leaderboard",
+        text=(
+            f"{questions} · Community quiz: no points"
+            if community.is_community(topic)
+            else f"{questions} · A right answer gives {worth} on the leaderboard"
+        ),
     )
     return embed

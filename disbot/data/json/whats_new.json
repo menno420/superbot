@@ -1,6 +1,24 @@
 {
   "news": [
     {
+      "date": "2026-12-29",
+      "title": "Make your own quiz",
+      "kind": "feature",
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "quiz"
+      ],
+      "summary": "Where staff turn it on, you can write a quiz of your own with Make a quiz in /quiz. Staff read it, and after their yes it can be played in that server.",
+      "points": [
+        "One form holds a question, the right answer and three wrong ones. A quiz has 3 to 20 questions.",
+        "Staff choose the channels and approve each quiz under /quizadmin → Community quizzes. A changed quiz goes back to them.",
+        "Community quizzes give no leaderboard points or XP."
+      ]
+    },
+    {
       "date": "2026-12-28",
       "title": "Make role menus on the website",
       "kind": "feature",
@@ -929,20 +947,6 @@
         "quiz"
       ],
       "summary": "The Norse questions now write all names the original way, such as Óðinn and Víðarr. Do you only know the English ones? Press English names under the question. Alone, the names change on the spot; in a quiz with others you get your own private copy. After each answer you see both names.",
-      "points": []
-    },
-    {
-      "date": "2026-12-23",
-      "title": "Winners of the week, and /leaderboard",
-      "kind": "feature",
-      "audience": "everyone",
-      "where": [
-        "bot"
-      ],
-      "features": [
-        "leaderboard"
-      ],
-      "summary": "SuperBot can now post the winners of the week every Monday: who was first in messages, fishing, the quiz and all other rankings, and who did best overall. Server admins turn it on by choosing a channel with Weekly winners under a leaderboard, and can look at an example first. Leaderboards also open with /leaderboard now, where you pick the ranking and the period from a list.",
       "points": []
     }
   ]

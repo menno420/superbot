@@ -11,7 +11,8 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from services.quiz import topics
+from services import community_quiz_service
+from services.quiz import community, topics
 from services.quiz.match import MODES
 from services.quiz_service import QuizError
 from utils.db import quiz as db
@@ -93,7 +94,14 @@ async def add(
     """Store a plan (raises QuizError)."""
     if mode not in MODES or not MODES[mode].group:
         raise QuizError("That game mode is for playing alone.")
-    if topic != topics.MIXED and topic not in topics.TOPICS:
+    if community.is_community(topic):
+        if MODES[mode].endless:
+            raise QuizError("A community quiz has no endless run.")
+        try:
+            await community_quiz_service.check_approved(guild_id, topic)
+        except community_quiz_service.CommunityError as exc:
+            raise QuizError(str(exc)) from exc
+    elif topic != topics.MIXED and topic not in topics.TOPICS:
         raise QuizError("I have no quiz about that.")
     row = await db.add_plan(
         guild_id=guild_id,

@@ -31,7 +31,7 @@ A row can include both shipped work and proposals. Check owner decisions and act
 | Plan | State |
 |---|---|
 | [AI routing, model retirement and spending reserve](ai-routing-and-budget-2026-12-27.md) | Combined draft #2740 includes #2733–35. Follow the [operator handoff](../operations/ai-operator-handoff.md) for the migration collision, retirement, evaluation, cost and sharing gates. |
-| [quiz-maker-plan-2026-12-29](quiz-maker-plan-2026-12-29.md) | Members draft quizzes, staff approve, chosen channels play them. Nothing built. No code from members or AI is ever run. |
+| [quiz-maker-plan-2026-12-29](quiz-maker-plan-2026-12-29.md) | Members draft quizzes, staff approve, chosen channels play them. Step 1 built (hand writing). No code from members or AI is ever run. |
 | [adventure-engine-plan-2026-12-24](adventure-engine-plan-2026-12-24.md) | Story rules, narration, interpreting choices and invention exist. Keep direction (2c) separate. Prove party recovery before expanding. |
 | [characters-and-skills-plan-2026-12-24](characters-and-skills-plan-2026-12-24.md) | Skill trees and mixed teams exist. Staffs, bows and robes remain. Rerun balance simulations before adding equipment. |
 | [cards-and-ai-controls-plan-2026-12-24](cards-and-ai-controls-plan-2026-12-24.md) | Cards, backgrounds and limited AI proposals exist. Verify permission loss at confirmation. Use Awareness for broader guidance. |

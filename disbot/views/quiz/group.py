@@ -21,6 +21,7 @@ from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followu
 from core.runtime.permission_checks import member_has_perms_or_owner
 from services import quiz_service
 from services import score_picture_service as pictures
+from services.quiz.community import is_community
 from services.quiz.config import (
     DEFAULT_QUESTION_SECONDS,
     MAX_GROUP_QUIZZES,
@@ -258,6 +259,7 @@ class GroupQuiz:
                 topic=self.topic,
                 length=self.length,
                 level=self.level,
+                channel=self.channel,
             )
         except QuizError as exc:
             await quiz_service.cancel(self.match_id)
@@ -440,7 +442,12 @@ class GroupQuiz:
             f"**{label(self.topic)}**",
             mode_text(self.mode, self.length),
             f"-# {self.mode.description}",
-            level_text(self.level, self.mode, self.seconds),
+            level_text(
+                self.level,
+                self.mode,
+                self.seconds,
+                points=not is_community(self.topic),
+            ),
             "",
         ]
         if self.opponent is None:

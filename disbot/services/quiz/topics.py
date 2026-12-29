@@ -21,7 +21,7 @@ from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
 from pathlib import Path
 
-from services.quiz import btd6_questions, limbus_questions
+from services.quiz import btd6_questions, community, limbus_questions
 from services.quiz.questions import Question, RoundQuestion, draw, problem
 from utils.scenes import DEFAULT as DEFAULT_SCENE
 
@@ -150,6 +150,8 @@ def label(key: str) -> str:
     """The topic as members see it, with its emoji."""
     if key == MIXED:
         return f"{MIXED_EMOJI} {MIXED_LABEL}"
+    if community.is_community(key):
+        return f"{community.EMOJI} {community.title(key)}"
     topic = TOPICS.get(key)
     return f"{topic.emoji} {topic.label}" if topic else key
 

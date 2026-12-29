@@ -1,6 +1,6 @@
 # Quiz maker: members make quizzes, the bot runs them
 
-> **Status:** `plan` — 29 December 2026. The owner asked for this written plan. Nothing is built.
+> **Status:** `plan` — 29 December 2026. The owner asked for this written plan. Step 1 is built (PR 2849) and not yet tried live; steps 2 and 3 are not built.
 > [NEXT-TASKS](../NEXT-TASKS.md) alone sets when.
 
 ## What the owner wants

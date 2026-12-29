@@ -122,6 +122,23 @@ never.*
 - The answer count is an edit without the file: Discord keeps the picture that is there.
 - The style is the server's, shared with the leaderboards: see [`leaderboard.md`](leaderboard.md).
 
+## Community quizzes (built 2026-12-29, not yet tried live)
+
+Step 1 of [the quiz maker](../planning/quiz-maker-plan-2026-12-29.md): members write quizzes, staff approve them.
+
+- Off until staff choose channels in `/quizadmin` → **Community quizzes** (setting `community_channels`).
+- **Make a quiz** on the quiz menu opens a private screen. A quiz is data only: title and 3 to 20 questions of
+  one right and three wrong answers. A server keeps 12.
+- `services/quiz/community.py` (pure), `services/community_quiz_service.py` (writes, and what may be played),
+  `views/quiz/community.py` (maker and review), migration 144.
+- Topic key `community:<number>`. Every read names the server. Only `approved` is played; any edit makes it a
+  draft again, and staff decide about the revision they read.
+- Played solo, as a duel, for everybody and planned. Not: the mix, trivia, the endless run.
+- Nothing is scored: no result, leaderboard points or XP. A group quiz keeps its `quiz_matches` row for the
+  restart clean-up.
+- A member's quizzes are removed when they leave (also while approved), and all of them when the bot leaves.
+  A leave during a bot outage is missed.
+
 ## Planned quizzes
 
 - `quiz_plans` (migration 115, `services/quiz_plan_service.py`): staff choose the quiz, then "starts
@@ -168,6 +185,6 @@ never.*
 
 0. Count per question how many had it right, so a wrong difficulty shows (needs many players first).
 
-1. **A server's own questions**, added by staff.
+1. **AI drafting** for community quizzes (step 2 of the quiz maker plan).
 2. A role to ping, and a prize, for a planned quiz.
 3. Typed answers, teams, a daily quiz, more topics (Greek mythology, other games).
