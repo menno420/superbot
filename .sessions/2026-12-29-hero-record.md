@@ -1,6 +1,6 @@
 # 2026-12-29 — A hero record on the Character screen
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **Run type:** owner-directed
 
 - **📊 Model:** claude · high · feature build
