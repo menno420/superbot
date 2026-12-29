@@ -226,6 +226,7 @@ def test_split_for_discord_short_text_is_single_chunk():
 
 async def test_gateway_no_dispatch_when_tools_flag_off(monkeypatch):
     monkeypatch.setenv("AI_ENABLED", "1")
+    monkeypatch.setenv("AI_ROUTING_GENERAL_NL_ANSWER", "openai:gpt-test")
     monkeypatch.delenv("AI_TOOLS_ENABLED", raising=False)
     provider = _CapturingProvider()
     gateway = AIGateway(providers={"openai": provider})
@@ -244,6 +245,7 @@ async def test_gateway_no_dispatch_when_tools_flag_off(monkeypatch):
 
 async def test_gateway_dispatch_routes_redacts_and_isolates(monkeypatch):
     monkeypatch.setenv("AI_ENABLED", "1")
+    monkeypatch.setenv("AI_ROUTING_GENERAL_NL_ANSWER", "openai:gpt-test")
     monkeypatch.setenv("AI_TOOLS_ENABLED", "1")
     provider = _CapturingProvider()
     gateway = AIGateway(providers={"openai": provider})
@@ -291,6 +293,7 @@ async def test_gateway_dispatch_routes_redacts_and_isolates(monkeypatch):
 
 async def test_gateway_end_to_end_tool_loop(monkeypatch):
     monkeypatch.setenv("AI_ENABLED", "1")
+    monkeypatch.setenv("AI_ROUTING_GENERAL_NL_ANSWER", "openai:gpt-test")
     monkeypatch.setenv("AI_TOOLS_ENABLED", "1")
     monkeypatch.setenv("AI_DEFAULT_PROVIDER", "openai")
     client = _FakeClient(
@@ -391,3 +394,30 @@ async def test_stage_invoke_gateway_no_tools_when_flag_off(monkeypatch):
 
     assert captured["tools"] == ()
     assert captured["handlers"] is None
+
+
+async def test_openai_tool_crossing_retirement_never_resubmits(monkeypatch):
+    from datetime import datetime, timezone
+
+    import pytest
+
+    from core.runtime.ai import routing
+
+    client = _FakeClient(
+        [_response(_msg(tool_calls=[_tool_call("c1", "clock", "{}")]))]
+    )
+    monkeypatch.setattr(
+        routing, "_OPENAI_CUTOFF", datetime.max.replace(tzinfo=timezone.utc)
+    )
+
+    async def dispatch(name, args):
+        monkeypatch.setattr(
+            routing, "_OPENAI_CUTOFF", datetime.min.replace(tzinfo=timezone.utc)
+        )
+        return "{}"
+
+    with pytest.raises(routing.ModelPolicyError, match="retired"):
+        await OpenAIProvider(client=client).execute(
+            _tool_request("clock"), model="gpt-4o-mini", dispatch=dispatch
+        )
+    assert len(client.chat.completions.calls) == 1

@@ -215,6 +215,14 @@ class _FailingProvider:
 
 
 async def test_run_case_forces_provider_appropriate_model(monkeypatch):
+    from datetime import datetime, timezone
+
+    from core.runtime.ai import routing
+
+    # Exercise the historical default independently of the test runner clock.
+    monkeypatch.setattr(
+        routing, "_OPENAI_CUTOFF", datetime.max.replace(tzinfo=timezone.utc)
+    )
     # Regression: forcing a provider must also force a model it serves —
     # an OpenAI run must never be handed a Claude model name (or vice versa).
     monkeypatch.setenv("AI_ENABLED", "1")

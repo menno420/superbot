@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
+from datetime import datetime, timezone
 
 from core.runtime.ai.contracts import AITask
 from core.runtime.ai.feature_flags import ai_default_provider
@@ -27,9 +28,35 @@ class ModelPolicyError(RuntimeError):
     """Terminal refusal or incompatible model. Never cascade to another vendor."""
 
 
+# https://developers.openai.com/api/docs/deprecations publishes a date.
+# Stop at the start of that UTC day. Never infer a replacement or change pins.
+_OPENAI_CUTOFF = datetime(2027, 1, 14, tzinfo=timezone.utc)
+_RETIRING = frozenset(
+    {
+        "gpt-4o-mini",
+        "gpt-4o-mini-2024-07-18",
+        "gpt-4o",
+        "gpt-4o-2024-08-06",
+        "gpt-4o-2024-11-20",
+        "gpt-4.1",
+        "gpt-4.1-2025-04-14",
+        "gpt-4.1-mini",
+        "gpt-4.1-mini-2025-04-14",
+    },
+)
+
+
+def model_retired(provider: str, model: str) -> bool:
+    return (
+        provider == "openai"
+        and model.strip().lower() in _RETIRING
+        and datetime.now(timezone.utc) >= _OPENAI_CUTOFF
+    )
+
+
 # Default per-task model. Kept conservative; operators can override
 # via env var or :func:`override` without code change. The setup
-# advisor used gpt-4o-mini historically; that's the safe default.
+# advisor used gpt-4o-mini historically; retain the ID for diagnostics.
 _DEFAULT_MODELS: dict[AITask, str] = {
     AITask.SETUP_SUGGEST: "gpt-4o-mini",
     AITask.SETUP_EXPLAIN: "gpt-4o-mini",

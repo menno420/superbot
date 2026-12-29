@@ -146,10 +146,10 @@ async def test_openai_breakdown_missing_details_timeout_rate_limit(events):
     )
     provider = OpenAIProvider(client=NS(chat=NS(completions=NS(create=create))))
     for _ in range(2):
-        await provider.execute(request(), model="gpt-4o-mini")
+        await provider.execute(request(), model="gpt-test")
     for exc in (asyncio.TimeoutError, RuntimeError):
         with pytest.raises(exc):
-            await provider.execute(request(), model="gpt-4o-mini")
+            await provider.execute(request(), model="gpt-test")
     a, b, c, d = events
     assert (a.fresh, a.cached, a.written, a.input_total) == (11, 20, None, 31)
     assert b.fresh is None and b.cached is None and b.input_total == 9 and b.output == 0
