@@ -224,7 +224,7 @@ class XpLevelModal(discord.ui.Modal, title="Set XP Threshold"):  # type: ignore[
         label="Enable auto-assign? (yes/no)",
         placeholder="yes",
         required=False,
-        max_length=3,
+        max_length=5,
     )
 
     def __init__(
@@ -259,7 +259,16 @@ class XpLevelModal(discord.ui.Modal, title="Set XP Threshold"):  # type: ignore[
             return
 
         raw_auto = self.auto_assign.value.strip().lower()
-        enabled = raw_auto not in ("no", "n", "false", "0")
+        if raw_auto in ("no", "nee", "n", "false", "0", "off", "uit"):
+            enabled = False
+        elif raw_auto in ("", "yes", "ja", "y", "true", "1", "on", "aan"):
+            enabled = True
+        else:
+            await interaction.response.send_message(
+                "Use yes or no (ja or nee) for auto-assign. Nothing changed.",
+                ephemeral=True,
+            )
+            return
 
         if not await safe_defer(interaction, ephemeral=True):
             return

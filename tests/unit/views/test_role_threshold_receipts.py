@@ -56,7 +56,7 @@ async def test_threshold_receipt(kind, remove, case):
         elif kind == "xp":
             form = xp_roles_panel.XpLevelModal(panel, role, picker=picker)
             form.level = MagicMock(value="4")
-            form.auto_assign = MagicMock(value="no")
+            form.auto_assign = MagicMock(value="Nee")
             await form.on_submit(i)
         else:
             form = time_roles_panel.TimeDaysModal(panel, role, picker=picker)
@@ -90,3 +90,18 @@ async def test_threshold_receipt(kind, remove, case):
         assert "1 day" in receipt["content"]
     i.edit_original_response.return_value.delete.assert_awaited_once_with(delay=15)
     i.followup.send.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_unclear_auto_assign_never_enables_a_reward():
+    interaction = MagicMock()
+    interaction.user.guild_permissions.administrator = True
+    interaction.response.send_message = AsyncMock()
+    form = xp_roles_panel.XpLevelModal(MagicMock(), SimpleNamespace(id=42, name="Wave"))
+    form.level = MagicMock(value="4")
+    form.auto_assign = MagicMock(value="n0")
+    with patch.object(xp_roles_panel.role_automation, "set_xp_threshold") as save:
+        await form.on_submit(interaction)
+    save.assert_not_awaited()
+    assert "Nothing changed" in interaction.response.send_message.await_args.args[0]
+    assert interaction.response.send_message.await_args.kwargs["ephemeral"]
