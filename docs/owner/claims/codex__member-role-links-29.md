@@ -1,0 +1,1 @@
+- `codex/member-role-links-29` · **Member role discovery** — private links to posted menus here · `disbot/views/roles/hub_panel.py` `disbot/views/roles/role_places.py` `tests/unit/views/test_role_hub_back.py` · 2026-12-29 · in progress
