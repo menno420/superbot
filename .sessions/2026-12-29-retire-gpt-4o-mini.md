@@ -42,6 +42,6 @@ with unchanged `main` by hand. `none` shipped.
 
 - **Did:** replaced retiring defaults, mapped stored and configured choices, closed two checks at the cutoff.
 - **Outcome:** offline tests with fake clients. No live call.
-- **Owner decisions needed:** whether to pay about a cent to measure Luna for portraits before 14 January.
+- **Owner decisions needed:** none for portraits; measured later the same day, see the portrait card.
 - **Rollback:** revert the merge before 14 January. After that date the old models do not answer.
 - **Next:** the live checklist on #2838.
