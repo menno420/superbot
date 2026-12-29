@@ -7437,3 +7437,15 @@ for delivery evidence and gaps.
 **What it means here.** The builder in `disbot/views/roles/role_menu_builder.py` is the example. `check_consistency.py`
 (`edit_in_place`) guards it; its list of exceptions still holds pickers in Setup, Cleanup and the other role pages that open a
 second message. Those are work to do, not a precedent. A private menu opened from a message that everybody sees stays allowed.
+
+### Q-0292 — Merge right after review, and list what needs testing (2026-12-29)
+
+**Status:** Given (owner, in chat).
+
+- **The words:** "We should ofcourse also incorporate the Codex reviews on the important PRs" and "We should also prevent the
+  not automerge labels. All work should be merged right away after proper review. But it should be clearly listen what merged
+  and what needs to be tested etc".
+- **Replaces:** the approval hold before merge (Q-0114), for merging only.
+
+**What it means here.** The rule is in `.claude/CLAUDE.md`, Session & plan workflow. The testing list is issue #2838. The list of
+which changes count as important, and when a PR may stay open, is the agent's reading of "proper review" and open to correction.

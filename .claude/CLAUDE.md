@@ -259,11 +259,24 @@ is **per-file**. Full convention: `docs/owner/ai-project-workflow.md` §9.
   merge (next bullet) when the work is good, or **close** it with a one-line reason if it should
   not land. Never leave your session PR open at session end. The Stop-hook session-log
   advisory and `scripts/check_session_log.py` remind you; the `/session-close` skill drives it.
-- **Merge approved work on green (Q-0123, Q-0191).** Finish the authorized PR yourself.
-  Use an eligible auto-merge or a direct merge after checking the final revision,
-  required checks and review. Respect explicit holds and `do-not-automerge` (Q-0114).
-  The former Hermes review label was retired in Q-0197. See
-  [current CI behavior](../docs/operations/ci-what-runs-where.md#december-check-before-opening-a-pr).
+- **Review, then merge right away (owner, 2026-12-29, Q-0292; with Q-0123, Q-0191).**
+  Finish your own PR. Do not add `do-not-automerge` or a HOLD title; the label stays only
+  as the owner's emergency brake.
+  - **Important PRs get a Codex review first:** anything touching stored data, money or
+    economy, permissions or moderation, background jobs and timing, CI or merge rules,
+    or a new player-facing feature. While the session card is still `in-progress`, post a
+    comment with `@codex review` and, on a second line, `<!-- codex-final-review -->`
+    (that marker stops the workflow asking again). Wait for the answer in both the PR
+    comments and the review comments, fix what is real, then flip the card. Three rounds
+    at most.
+  - Merge on a green final head. Auto-merge covers `claude/*`; merge other branches yourself.
+  - Leave a PR open only when the owner asked for that, the review has not answered, a known
+    defect remains, or it needs the owner's decision (money, a data migration). Say which,
+    in the PR.
+  - **After the merge, comment on [#2838](https://github.com/menno420/superbot/issues/2838):**
+    the PR, what changed for players, a checkbox per thing to try on the live bot, and
+    anything that makes rolling back unsafe.
+  - See [current CI behavior](../docs/operations/ci-what-runs-where.md#december-check-before-opening-a-pr).
 - **Deployment (Q-0193, clarified by #2748).** A matching merge can trigger a service
   build. Check [watch paths and serving revisions](../docs/operations/production-deployment.md)
   before reporting a restart. Separate live verification, rollback and data steps.
