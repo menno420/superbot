@@ -14,7 +14,12 @@ from utils.ui_constants import ECONOMY_COLOR
 from views.base import BaseView
 from views.navigation import attach_back_button, back_to
 from views.paginated_select import PaginatedSelectView
-from views.roles._helpers import RoleAutomationPanel, require_role_access
+from views.roles._helpers import (
+    RoleAutomationPanel,
+    finish_role_picker,
+    require_role_access,
+    threshold_access,
+)
 from views.roles.time_roles_panel import (
     _never_given,
     _row_is_stale,
@@ -93,7 +98,9 @@ class XpRolesPanel(RoleAutomationPanel):
 
     async def _rerender(self) -> None:
         if self.message:
-            await self.message.edit(embed=await self.build_embed(), view=self)
+            embed = await self.build_embed()
+            if not self.is_finished() and not self.lost_message(self.message):
+                await self.message.edit(embed=embed, view=self)
 
     @discord.ui.button(label="➕ Add / Edit", style=discord.ButtonStyle.green, row=0)
     async def add_btn(
@@ -129,14 +136,19 @@ class XpRolesPanel(RoleAutomationPanel):
             )
             for r in xp_rows
         ]
+
+        async def remove(press: discord.Interaction, values: list[str]) -> None:
+            await self._remove_threshold(press, values, picker)
+
+        picker = PaginatedSelectView(
+            interaction.user,
+            options,
+            remove,
+            placeholder="Choose an XP threshold to remove…",
+        )
         await interaction.response.send_message(
             "Select an XP threshold role to remove:",
-            view=PaginatedSelectView(
-                interaction.user,
-                options,
-                self._remove_threshold,
-                placeholder="Choose an XP threshold to remove…",
-            ),
+            view=picker,
             ephemeral=True,
         )
 
@@ -144,26 +156,32 @@ class XpRolesPanel(RoleAutomationPanel):
         self,
         interaction: discord.Interaction,
         values: list[str],
+        picker: PaginatedSelectView | None = None,
     ) -> None:
         if not await require_role_access(interaction, automation=True):
             return
         role_name = values[0]
         if not await safe_defer(interaction, ephemeral=True):
             return
-        # Audited seam: the field-specific clear (preserves any days_required on
-        # the row; drops it only when no time tier remains) + audit emit live in
-        # role_automation. The cache invalidate also runs there; this local call
-        # keeps the panel's invalidator wiring pinned by test_xp_cog_caching.
-        await role_automation.clear_xp_threshold(
-            guild_id=interaction.guild.id,
-            role_name=role_name,
-            actor_id=interaction.user.id,
-        )
+        if not await threshold_access(interaction, self, picker):
+            return
+        # The field-specific clear keeps the other threshold on a shared row.
+        try:
+            await role_automation.clear_xp_threshold(
+                guild_id=interaction.guild.id,
+                role_name=role_name,
+                actor_id=interaction.user.id,
+            )
+        except Exception:
+            logger.exception("Could not clear XP threshold")
+            await safe_followup(
+                interaction, "Check the list to confirm removal.", ephemeral=True
+            )
+            return
         invalidate_xp_threshold_roles(interaction.guild.id)
-        await safe_followup(
-            interaction,
-            f"✅ Removed XP threshold for **{role_name}**.",
-            ephemeral=True,
+        name = discord.utils.escape_markdown(role_name)
+        await finish_role_picker(
+            interaction, picker, f"✅ Removed the XP rule for **{name}**."
         )
         await self._rerender()
 
@@ -191,7 +209,9 @@ class _XpRolePickView(BaseView):
             )
             return
         stored = await role_automation.stored_threshold(interaction.guild.id, role)
-        await interaction.response.send_modal(XpLevelModal(self.parent, role, stored))
+        await interaction.response.send_modal(
+            XpLevelModal(self.parent, role, stored, picker=self)
+        )
 
 
 class XpLevelModal(discord.ui.Modal, title="Set XP Threshold"):  # type: ignore[call-arg]
@@ -204,7 +224,7 @@ class XpLevelModal(discord.ui.Modal, title="Set XP Threshold"):  # type: ignore[
         label="Enable auto-assign? (yes/no)",
         placeholder="yes",
         required=False,
-        max_length=3,
+        max_length=5,
     )
 
     def __init__(
@@ -212,8 +232,11 @@ class XpLevelModal(discord.ui.Modal, title="Set XP Threshold"):  # type: ignore[
         parent: XpRolesPanel,
         role: discord.Role,
         stored: dict | None = None,
+        *,
+        picker: BaseView | None = None,
     ) -> None:
         super().__init__()
+        self.picker = picker
         self.parent = parent
         self.role = role
         # A blank auto-assign field means yes, so a paused reward must say no.
@@ -236,29 +259,45 @@ class XpLevelModal(discord.ui.Modal, title="Set XP Threshold"):  # type: ignore[
             return
 
         raw_auto = self.auto_assign.value.strip().lower()
-        enabled = raw_auto not in ("no", "n", "false", "0")
-
-        try:
-            # Selector-sourced: the role exists, so persist its id + name snapshot.
-            # Audited seam (P0C): write + audit emit + XP-cache invalidation all
-            # live in role_automation.set_xp_threshold.
-            await role_automation.set_xp_threshold(
-                guild_id=interaction.guild.id,
-                role_id=self.role.id,
-                role_name=self.role.name,
-                level=lvl,
-                actor_id=interaction.user.id,
-                auto_assign=enabled,
-            )
-        except Exception as exc:
-            logger.error("XP threshold save failed: %s", exc, exc_info=True)
+        if raw_auto in ("no", "nee", "n", "false", "0", "off", "uit"):
+            enabled = False
+        elif raw_auto in ("", "yes", "ja", "y", "true", "1", "on", "aan"):
+            enabled = True
+        else:
             await interaction.response.send_message(
-                f"❌ Failed to save: {exc}",
+                "Use yes or no (ja or nee) for auto-assign. Nothing changed.",
                 ephemeral=True,
             )
             return
 
-        invalidate_xp_threshold_roles(interaction.guild.id)
-        if not await safe_defer(interaction):
+        if not await safe_defer(interaction, ephemeral=True):
             return
+        if not await threshold_access(interaction, self.parent, self.picker):
+            return
+        role = resources.resolve_role(interaction.guild, role_id=self.role.id)
+        if role is None:
+            await safe_followup(
+                interaction, "That role no longer exists.", ephemeral=True
+            )
+            return
+        try:
+            await role_automation.set_xp_threshold(
+                guild_id=interaction.guild.id,
+                role_id=role.id,
+                role_name=role.name,
+                level=lvl,
+                actor_id=interaction.user.id,
+                auto_assign=enabled,
+            )
+        except Exception:
+            logger.exception("Could not save XP threshold")
+            await safe_followup(
+                interaction, "Check the list to confirm the save.", ephemeral=True
+            )
+            return
+        invalidate_xp_threshold_roles(interaction.guild.id)
+        name = discord.utils.escape_markdown(role.name)
+        status = "on" if enabled else "paused"
+        receipt = f"✅ Saved **{name}** at XP level {lvl}. Auto-assign is {status}."
+        await finish_role_picker(interaction, self.picker, receipt)
         await self.parent._rerender()

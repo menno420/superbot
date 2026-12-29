@@ -104,8 +104,8 @@ class RoleCreatePanel(BaseView):
             description=(
                 "Pick a **name** and a **colour** below, then press **✅ Create** — "
                 "or press **✏️ Custom…** to type your own.\n"
-                "Need several at once? **📦 Role Packs** bulk-creates a whole "
-                "category (gaming, staff, pronouns, …) in one step.\n\n"
+                "Need several at once? **📦 Role Packs** lets you review a "
+                "category (gaming, staff, pronouns, …) before creating roles.\n\n"
                 f"**Name:** {self.pending_name or '*(none yet)*'}\n"
                 f"**Colour:** {self.pending_color_label}\n"
                 f"**Shown separately:** {'yes' if self.pending_hoist else 'no'}"
@@ -179,7 +179,7 @@ class RoleCreatePanel(BaseView):
         view = RolePackView(interaction.user, interaction.guild)
         await interaction.response.send_message(
             content=(
-                "📦 **Bulk-create roles.** Pick a category and multiselect its "
+                "📦 **Bulk-create roles.** Pick a category and review its "
                 "roles, or **✏️ Custom (bulk)** to type your own names with an "
                 "optional preset colour — existing same-named roles are reused:"
             ),

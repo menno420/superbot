@@ -101,7 +101,77 @@ async def test_edit_role_modal_edits_the_picked_role_by_id():
     assert req.operation == "edit"
     assert req.role_id == 555
     assert req.name == "NewName"
+    assert "NewName" in interaction.edit_original_response.await_args.kwargs["content"]
     parent._rerender.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("case", ["ok", "expired", "blocked", "missing", "revoked"])
+async def test_color_edit_replaces_only_the_private_picker(case):
+    import discord
+
+    from services.lifecycle import SUCCESS
+    from views.roles.management_panel import _EditRolePickView
+
+    parent = _parent()
+    role = SimpleNamespace(id=555, name="Blue", color="#112233")
+    picker = MagicMock()
+    picker.parent = parent
+    pick = _interaction()
+    pick.response.send_modal = AsyncMock()
+    i = _interaction()
+    i.user.guild_permissions.manage_roles = True
+    if case == "missing":
+        i.edit_original_response.side_effect = discord.NotFound(
+            MagicMock(status=404), "Unknown Message"
+        )
+
+    async def defer(*args, **kwargs):
+        if case == "revoked":
+            i.user.guild_permissions.manage_roles = False
+        return case != "expired"
+
+    async def apply(*args, **kwargs):
+        ack.assert_awaited_once_with(i, ephemeral=True)
+        return SimpleNamespace(
+            outcome="failed" if case == "blocked" else SUCCESS, first_error="denied"
+        )
+
+    with (
+        patch("views.roles.management_panel.resources.resolve_role", return_value=role),
+        patch("views.roles.management_panel.safe_defer", side_effect=defer) as ack,
+        patch("views.roles.management_panel.RoleLifecycleService") as service,
+    ):
+        await _EditRolePickView._on_select(picker, pick, role.id)
+        modal = pick.response.send_modal.await_args.args[0]
+        modal.new_name = MagicMock(value="")
+        modal.new_color = MagicMock(value="#1122ff")
+        service.return_value.apply = AsyncMock(side_effect=apply)
+        await modal.on_submit(i)
+
+    if case in {"expired", "revoked"}:
+        service.return_value.apply.assert_not_awaited()
+    else:
+        service.return_value.apply.assert_awaited_once()
+    if case in {"expired", "blocked", "revoked"}:
+        picker.stop.assert_not_called()
+        parent._rerender.assert_not_awaited()
+        i.edit_original_response.assert_not_awaited()
+        if case != "expired":
+            assert i.followup.send.await_args.kwargs["ephemeral"]
+        return
+    picker.stop.assert_called_once()
+    parent._rerender.assert_awaited_once()
+    original = i.edit_original_response.await_args.kwargs
+    assert original["view"] is None
+    assert original["allowed_mentions"].to_dict() == {"parse": []}
+    assert "Blue" in original["content"] and "#1122ff" in original["content"]
+    if case == "missing":
+        assert i.followup.send.await_args.kwargs["ephemeral"]
+        assert i.followup.send.await_args.kwargs["content"] == original["content"]
+    else:
+        i.followup.send.assert_not_awaited()
+        i.edit_original_response.return_value.delete.assert_awaited_once_with(delay=15)
 
 
 @pytest.mark.asyncio
@@ -162,7 +232,10 @@ async def test_delete_view_advances_to_a_confirmation_step():
     from views.roles.management_panel import ManagementPanel
 
     parent = ManagementPanel(SimpleNamespace(author=SimpleNamespace(id=7)))
-    roles = [SimpleNamespace(id=1, name="Alpha", members=[]), SimpleNamespace(id=2, name="Beta", members=[])]
+    roles = [
+        SimpleNamespace(id=1, name="Alpha", members=[]),
+        SimpleNamespace(id=2, name="Beta", members=[]),
+    ]
     view = _DeleteRolesView(parent, roles)
     view.selected_ids = [1, 2]
 
@@ -333,7 +406,9 @@ async def test_stale_edit_checks_actor_and_both_hierarchies_before_write(blocked
     service.assert_not_called()
     if blocked == "revoked":
         resolve.assert_not_called()
-    assert i.response.send_message.await_args.kwargs["ephemeral"]
+        assert i.response.send_message.await_args.kwargs["ephemeral"]
+    else:
+        assert i.followup.send.await_args.kwargs["ephemeral"]
 
 
 @pytest.mark.asyncio
@@ -455,7 +530,9 @@ async def test_batch_checks_actor_again_after_each_audited_delete():
         patch("views.roles.management_panel.safe_defer", AsyncMock(return_value=True)),
         patch("views.roles.management_panel.RoleLifecycleService") as service,
     ):
-        service.return_value.apply = AsyncMock(return_value=SimpleNamespace(outcome=SUCCESS))
+        service.return_value.apply = AsyncMock(
+            return_value=SimpleNamespace(outcome=SUCCESS)
+        )
         await _ConfirmDeleteView.confirm(controls, interaction, MagicMock())
         service.return_value.apply.assert_awaited_once()
         assert service.return_value.apply.await_args.args[1].role_id == 1

@@ -192,3 +192,61 @@ async def test_per_role_colour_walk_creates_each_with_its_colour() -> None:
     assert colours[1] == discord.Color.default()  # "no colour" → default
     on_created.assert_awaited_once()
     assert on_created.await_args.args[1] == [401, 402]
+
+
+@pytest.mark.asyncio
+async def test_pack_review_back_preserves_draft_and_invalidates_old_confirmation() -> (
+    None
+):
+    hook = AsyncMock()
+    flow = _view(hook)
+    interaction = _interaction()
+    await flow._on_pack(interaction, "pronouns")
+    with patch("services.reaction_role_service.ensure_role") as ensure:
+        await flow._on_roles(interaction, ["He/Him"])
+        reply = interaction.response.edit_message.await_args.kwargs
+        assert "He/Him" in reply["content"]
+        review = reply["view"]
+        await review.back_btn.callback(interaction)
+        new = interaction.response.edit_message.await_args.kwargs["view"]
+        assert new.on_created is hook
+        assert new._pack is None
+        await review.confirm_btn.callback(interaction)
+        await new._on_pack(interaction, "pronouns")
+        await new.back_btn.callback(interaction)
+        await new._on_roles(interaction, ["She/Her"])
+        assert interaction.response.edit_message.await_args.kwargs["view"]._pack is None
+        ensure.assert_not_called()
+        hook.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("permitted", [True, False])
+async def test_pack_review_rechecks_authority_and_commits_once(permitted: bool) -> None:
+    hook = AsyncMock()
+    flow = _view(hook)
+    interaction = _interaction()
+    interaction.edit_original_response = AsyncMock()
+    await flow._on_pack(interaction, "pronouns")
+    ensure = AsyncMock(return_value=(123, False, ""))
+    with patch("services.reaction_role_service.ensure_role", new=ensure):
+        await flow._on_roles(interaction, ["He/Him"])
+        ensure.assert_not_called()
+        review = interaction.response.edit_message.await_args.kwargs["view"]
+        with patch.object(_role_pack_flow, "_can_manage", return_value=permitted):
+            await review.confirm_btn.callback(interaction)
+            await review.confirm_btn.callback(interaction)
+    assert interaction.response.edit_message.await_args.kwargs["view"] is None
+    if permitted:
+        ensure.assert_awaited_once()
+        hook.assert_awaited_once_with(interaction, [123])
+        assert (
+            "Reused" in interaction.edit_original_response.await_args.kwargs["content"]
+        )
+    else:
+        ensure.assert_not_called()
+        hook.assert_not_called()
+        assert (
+            "Nothing changed"
+            in interaction.response.edit_message.await_args.kwargs["content"]
+        )

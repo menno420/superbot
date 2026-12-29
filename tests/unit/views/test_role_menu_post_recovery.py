@@ -1,0 +1,105 @@
+"""A role menu survives a missing post without advertising a broken link."""
+
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock
+
+import discord
+import pytest
+
+import control_api
+from cogs.role_cog import RoleCog
+from services import reaction_role_service as service
+from utils.role_menu_draft import RoleMenuDraft
+from views.roles import role_menu_publish as publishing
+from views.roles.role_menu_builder import RoleMenuListView
+from views.roles.role_places import role_places_embed
+
+
+@pytest.mark.asyncio
+async def test_raw_deletes_use_one_scoped_update_and_skip_dms(monkeypatch):
+    clear = AsyncMock(return_value=1)
+    monkeypatch.setattr(service.menus_db, "clear_deleted_menu_posts", clear)
+    payload = SimpleNamespace(guild_id=1, channel_id=2, message_id=3, message_ids={3, 4})
+    await RoleCog.on_raw_message_delete(None, payload)
+    clear.assert_awaited_once_with(1, 2, [3])
+    clear.reset_mock()
+    await RoleCog.on_raw_bulk_message_delete(None, payload)
+    clear.assert_awaited_once()
+    guild, channel, ids = clear.await_args.args
+    assert (guild, channel, set(ids)) == (1, 2, {3, 4})
+    clear.reset_mock()
+    payload.message_ids = set()
+    await RoleCog.on_raw_bulk_message_delete(None, payload)
+    payload.guild_id = None
+    payload.message_ids = {3, 4}
+    await RoleCog.on_raw_message_delete(None, payload)
+    await RoleCog.on_raw_bulk_message_delete(None, payload)
+    clear.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("stage", ["fetch", "edit"])
+@pytest.mark.parametrize("status, code", [(404, 10008), (404, 10003), (403, 50013), (503, 0)])
+async def test_only_confirmed_missing_message_repairs_a_missed_event(
+    monkeypatch, stage, status, code
+):
+    guild = MagicMock(id=42)
+    channel = MagicMock(spec=discord.TextChannel, id=43)
+    menu = dict(menu_id=1, guild_id=42, channel_id=43, message_id=44, title="Games")
+    monkeypatch.setattr(service, "get_menu", AsyncMock(return_value=menu))
+    monkeypatch.setattr(service, "get_menu_options", AsyncMock(return_value=[]))
+    monkeypatch.setattr(service, "update_menu", AsyncMock())
+    clear = AsyncMock()
+    monkeypatch.setattr(service, "menu_posts_deleted", clear)
+    monkeypatch.setattr(publishing.resources, "resolve_channel", lambda *a, **k: channel)
+    monkeypatch.setattr(publishing, "RoleMenuView", MagicMock())
+    monkeypatch.setattr(publishing, "build_menu_message", lambda *a: (MagicMock(), []))
+    error = discord.NotFound if status == 404 else discord.HTTPException
+    failure = error(MagicMock(status=status, reason="test"), {"code": code, "message": "test"})
+    message = SimpleNamespace(edit=AsyncMock(side_effect=failure))
+    channel.fetch_message = AsyncMock(return_value=message)
+    if stage == "fetch":
+        channel.fetch_message.side_effect = failure
+    result = await publishing._save(
+        MagicMock(), guild, MagicMock(id=5), RoleMenuDraft.from_menu(menu, []), 1, ""
+    )
+    assert result.kind == "unreached" and not result.url
+    if code == 10008:
+        clear.assert_awaited_once_with(42, 43, [44])
+    else:
+        clear.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_all_surfaces_keep_the_draft_but_drop_the_link(monkeypatch):
+    guild = MagicMock(id=42, roles=[], features=[])
+    guild.by_category.return_value = []
+    member = MagicMock(spec=discord.Member, id=9)
+    member.guild = guild
+    guild.get_member.return_value = member
+    channel = MagicMock(id=43)
+    channel.name = "games"
+    channel.permissions_for.return_value = discord.Permissions.all()
+    guild.get_channel.return_value = channel
+    interaction = SimpleNamespace(
+        guild=guild, channel_id=43, user=member, permissions=discord.Permissions.all()
+    )
+    menu = dict(menu_id=1, guild_id=42, channel_id=43, message_id=44, title="Games")
+    monkeypatch.setattr(service, "list_menus", AsyncMock(return_value=[menu]))
+    monkeypatch.setattr(service, "get_menu_options", AsyncMock(return_value=[]))
+    view = RoleMenuListView(member, guild, channel)
+    for post in (44, None, 45):
+        menu["message_id"] = post
+        directory = await role_places_embed(interaction, here_only=True)
+        listing = await view.build_embed()
+        page = await control_api._role_menus_state(guild, member)
+        [saved] = page["menus"]
+        assert saved["draft"]["title"] == "Games"
+        assert "Games" in listing.description
+        if post:
+            url = f"https://discord.com/channels/42/43/{post}"
+            assert saved["url"] == url and url in directory.description
+            assert "<#43>" in listing.description
+        else:
+            assert not saved["url"] and "https://" not in directory.description
+            assert "not posted" in listing.description

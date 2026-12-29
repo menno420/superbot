@@ -143,7 +143,7 @@ async def test_temp_roles_view_lists_active_grants():
     panel = TimeRolesPanel(_ctx())
     view = _TempRolesView(panel)
     interaction = _interaction(user_id=7)
-    expires = datetime(2026, 6, 30, 12, 0, tzinfo=timezone.utc)
+    expires = datetime(2020, 6, 30, 12, 0, tzinfo=timezone.utc)
     role = SimpleNamespace(id=42, mention="<@&42>")
 
     with patch(
@@ -153,8 +153,9 @@ async def test_temp_roles_view_lists_active_grants():
         embed = await view.build_embed(interaction)
 
     # Reads the viewer's own grants (the no-arg !temproles form).
-    list_mock.assert_awaited_once_with(interaction.guild, 7)
+    list_mock.assert_awaited_once_with(interaction.guild, 7, include_pending=True)
     assert "<@&42>" in embed.description
+    assert "1 awaiting removal" in embed.description and "5 minutes" in embed.description
 
 
 @pytest.mark.asyncio

@@ -2,7 +2,7 @@
 
 Mirrors the 🎨 Colours auto-create UX (``role_menu_builder._ColourRolesView``):
 pick a **category** (gaming / staff / pronouns / …), then a **multiselect** of the
-predefined roles in it, and the bot bulk-creates them in one step (reuse a
+predefined roles in it, then review before creating (reuse a
 same-named role, else create through the audited
 :func:`services.reaction_role_service.ensure_role` → ``RoleLifecycleService``).
 
@@ -64,7 +64,7 @@ class _PackCategorySelect(discord.ui.Select):
 
 
 class RolePackView(BaseView):
-    """Two-step bulk-create flow: pick a pack → multiselect its roles → create."""
+    """Pick a pack → select roles → review → create."""
 
     def __init__(
         self,
@@ -77,6 +77,7 @@ class RolePackView(BaseView):
         self.guild = guild
         self.on_created = on_created
         self._pack: role_packs.RolePack | None = None
+        self.remove_item(self.back_btn)
         self.add_item(_PackCategorySelect(self))
 
     @discord.ui.button(
@@ -103,8 +104,12 @@ class RolePackView(BaseView):
         if pack is None:  # pragma: no cover - select can only emit known keys
             await safe_defer(interaction)
             return
+        if self._pack is not None or self.is_finished():
+            await safe_defer(interaction)
+            return
         self._pack = pack
         self.clear_items()
+        self.add_item(self.back_btn)
         options = [
             discord.SelectOption(
                 label=role.name[:100],
@@ -119,32 +124,97 @@ class RolePackView(BaseView):
             options,
             self._on_roles,
             placeholder=f"Roles to create from {pack.label}…"[:150],
+            min_values=1,
             max_values=len(options),
             select_row=0,
         )
         await interaction.response.edit_message(
             content=(
-                f"Pick the roles to create from **{pack.label}** "
+                f"Pick roles from **{pack.label}** to review before creating "
                 "(existing same-named roles are reused, not duplicated):"
             ),
             view=self,
         )
+
+    @discord.ui.button(label="Back to packs", row=2)
+    async def back_btn(
+        self, interaction: discord.Interaction, _: discord.ui.Button
+    ) -> None:
+        await _restart_packs(interaction, self, self)
 
     async def _on_roles(
         self,
         interaction: discord.Interaction,
         values: list[str],
     ) -> None:
-        await _commit_pack_roles(interaction, self, values)
+        if self.is_finished() or self._pack is None or not values:
+            await safe_defer(interaction)
+            return
+        self.stop()
+        await interaction.response.edit_message(
+            content=(
+                f"**{self._pack.label}** · {', '.join(values)}\n"
+                "Create missing roles and reuse any with matching names?"
+            ),
+            view=_PackReview(interaction.user, self, values),
+        )
+
+
+async def _restart_packs(
+    interaction: discord.Interaction, current: BaseView, flow: RolePackView
+) -> None:
+    if current.is_finished():
+        await safe_defer(interaction)
+        return
+    current.stop()
+    await interaction.response.edit_message(
+        content="Pick a category to review roles, or choose Custom (bulk).",
+        view=RolePackView(interaction.user, flow.guild, on_created=flow.on_created),
+    )
+
+
+class _PackReview(BaseView):
+    def __init__(
+        self,
+        author: discord.Member | discord.User,
+        flow: RolePackView,
+        names: list[str],
+    ) -> None:
+        super().__init__(author, timeout=180)
+        self.flow = flow
+        self.names = names
+
+    @discord.ui.button(label="Create or reuse", style=discord.ButtonStyle.green)
+    async def confirm_btn(
+        self, interaction: discord.Interaction, _: discord.ui.Button
+    ) -> None:
+        if self.is_finished():
+            await safe_defer(interaction)
+            return
+        self.stop()
+        await _commit_pack_roles(interaction, self.flow, self.names, review=True)
+
+    @discord.ui.button(label="Back to packs")
+    async def back_btn(
+        self, interaction: discord.Interaction, _: discord.ui.Button
+    ) -> None:
+        await _restart_packs(interaction, self, self.flow)
 
 
 async def _commit_pack_roles(
     interaction: discord.Interaction,
     view: RolePackView,
     names: list[str],
+    *,
+    review: bool = False,
 ) -> None:
     """Create/reuse one role per picked pack name; report + run the on_created hook."""
     if not _can_manage(interaction):
+        if review:
+            await interaction.response.edit_message(
+                content="You need **Manage Roles**. Nothing changed.", view=None
+            )
+            return
         await interaction.response.send_message(
             "You need the **Manage Roles** permission to do that.",
             ephemeral=True,
@@ -168,7 +238,9 @@ async def _commit_pack_roles(
         except (ValueError, OverflowError):  # pragma: no cover - constant data
             color = discord.Color.default()
         specs.append((spec.name, color, spec.hoist))
-    await _create_roles(interaction, view, specs, reason="Bulk role creation (pack)")
+    await _create_roles(
+        interaction, view, specs, reason="Bulk role creation (pack)", review=review
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -418,6 +490,7 @@ async def _create_roles(
     specs: list[tuple[str, discord.Color, bool]],
     *,
     reason: str,
+    review: bool = False,
 ) -> None:
     """Create/reuse each ``(name, colour, hoist)`` spec; report + run on_created.
 
@@ -434,7 +507,9 @@ async def _create_roles(
             ephemeral=True,
         )
         return
-    if not await safe_defer(interaction, ephemeral=True, thinking=True):
+    if review:
+        await interaction.response.edit_message(content="Creating roles…", view=None)
+    elif not await safe_defer(interaction, ephemeral=True, thinking=True):
         return
 
     created: list[str] = []
@@ -465,10 +540,11 @@ async def _create_roles(
         parts.append(f"♻️ Reused existing {', '.join(reused)}")
     if notes:
         parts.append("\n".join(notes))
-    await interaction.followup.send(
-        "\n".join(parts) or "No roles were created.",
-        ephemeral=True,
-    )
+    receipt = "\n".join(parts) or "No roles were created."
+    if review:
+        await interaction.edit_original_response(content=receipt, view=None)
+    else:
+        await interaction.followup.send(receipt, ephemeral=True)
     if flow.on_created is not None and role_ids:
         await flow.on_created(interaction, role_ids)
 

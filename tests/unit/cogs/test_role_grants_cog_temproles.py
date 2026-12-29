@@ -37,7 +37,7 @@ async def test_temproles_lists_own_active_grants():
     author = _author(5)
     guild = SimpleNamespace(id=1)
     ctx = _ctx(author, guild)
-    expires = datetime(2026, 6, 21, 14, 0, tzinfo=timezone.utc)
+    expires = datetime(2099, 6, 21, 14, 0, tzinfo=timezone.utc)
     role = SimpleNamespace(id=42, mention="<@&42>")
 
     with patch(
@@ -46,7 +46,7 @@ async def test_temproles_lists_own_active_grants():
     ) as list_mock:
         await cog.temproles.callback(cog, ctx, None)
 
-    list_mock.assert_awaited_once_with(guild, 5)
+    list_mock.assert_awaited_once_with(guild, 5, include_pending=True)
     sent = ctx.send.await_args.args[0]
     assert "You have" in sent and "1 active temp role" in sent
     assert "<@&42>" in sent and str(int(expires.timestamp())) in sent
@@ -84,7 +84,7 @@ async def test_temproles_staff_can_view_other_member():
     cog = RoleGrantsCog(MagicMock())
     ctx = _ctx(_author(5, manage_roles=True), SimpleNamespace(id=1))
     other = _author(7, name="Other")
-    expires = datetime(2026, 6, 21, 14, 0, tzinfo=timezone.utc)
+    expires = datetime(2099, 6, 21, 14, 0, tzinfo=timezone.utc)
     role = SimpleNamespace(id=42, mention="<@&42>")
     with patch(
         "cogs.role_grants_cog.role_grants_service.list_active_grants",
@@ -92,7 +92,7 @@ async def test_temproles_staff_can_view_other_member():
     ) as list_mock:
         await cog.temproles.callback(cog, ctx, other)
 
-    list_mock.assert_awaited_once_with(ctx.guild, 7)
+    list_mock.assert_awaited_once_with(ctx.guild, 7, include_pending=True)
     sent = ctx.send.await_args.args[0]
     assert "**Other** has" in sent and "<@&42>" in sent
 
@@ -108,3 +108,32 @@ async def test_temproles_staff_viewing_self_uses_you_phrasing():
     ):
         await cog.temproles.callback(cog, ctx, author)
     assert "You have" in ctx.send.await_args.args[0]
+
+
+@pytest.mark.asyncio
+async def test_a_failed_guild_does_not_skip_other_expiries(monkeypatch):
+    from cogs import role_grants_cog
+
+    first, second = SimpleNamespace(id=1), SimpleNamespace(id=2)
+    cog = RoleGrantsCog(SimpleNamespace(guilds=[first, second]))
+    sweep = AsyncMock(side_effect=[ConnectionError(), 1])
+    monkeypatch.setattr(role_grants_cog.role_grants_service, "sweep_expired", sweep)
+    await cog._sweep_loop()
+    assert [call.args[0] for call in sweep.await_args_list] == [first, second]
+
+
+@pytest.mark.asyncio
+async def test_temproles_shows_elapsed_timer_pending_discord_removal():
+    cog = RoleGrantsCog(MagicMock())
+    ctx = _ctx(_author(5), SimpleNamespace(id=1))
+    role = SimpleNamespace(mention="<@&42>")
+    expired = datetime(2020, 1, 1, tzinfo=timezone.utc)
+    with patch(
+        "cogs.role_grants_cog.role_grants_service.list_active_grants",
+        AsyncMock(return_value=[(role, expired)]),
+    ):
+        await cog.temproles.callback(cog, ctx, None)
+    sent = ctx.send.await_args.args[0]
+    assert "1 awaiting removal" in sent and "5 minutes" in sent
+    assert "<@&42> — expired" in sent and "no active temp roles" not in sent
+    assert not ctx.send.await_args.kwargs["allowed_mentions"].roles

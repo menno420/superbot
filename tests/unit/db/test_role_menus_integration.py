@@ -4,17 +4,14 @@ PR 1's ``test_role_menus.py`` covers the base CRUD; this file exercises only the
 two helpers PR 2 adds — ``replace_options`` (transactional full-list replace, the
 builder's create/edit path) and ``list_posted_menus`` (the boot re-attach query).
 
-CI safety: no shared Postgres fixture and CI runs no Postgres service, so the
-module-local ``postgres_pool`` fixture ``pytest.skip()``s when ``DATABASE_URL`` is
-unset (CI) or the DB is unreachable. Isolation: rows live under a reserved test
-``guild_id`` swept on entry + exit.
+Run against disposable PostgreSQL only. The CI job requires PostgreSQL, so
+connection errors must fail the job. Cleanup targets one exact test guild.
 """
 
 from __future__ import annotations
 
 import os
 
-import asyncpg
 import pytest
 import pytest_asyncio
 
@@ -30,12 +27,11 @@ async def _sweep() -> None:
 
 @pytest_asyncio.fixture
 async def postgres_pool():
+    if os.environ.get("REQUIRE_POSTGRES") != "1":
+        pytest.skip("Set REQUIRE_POSTGRES=1 for disposable PostgreSQL only")
     if not os.environ.get("DATABASE_URL"):
-        pytest.skip("DATABASE_URL unset — real-Postgres integration test skipped (CI)")
-    try:
-        await pool.init()
-    except (OSError, asyncpg.PostgresError) as exc:
-        pytest.skip(f"Postgres unreachable ({type(exc).__name__}) — skipped")
+        pytest.fail("Disposable DATABASE_URL required")
+    await pool.init()
     await _sweep()
     try:
         yield pool
@@ -81,3 +77,34 @@ async def test_list_posted_menus_only_after_message_set(postgres_pool):
     await menus.set_menu_message(menu_id, 7777)
     posted_ids = {m["menu_id"] for m in await menus.list_posted_menus()}
     assert menu_id in posted_ids
+
+
+@pytest.mark.asyncio
+async def test_external_delete_only_clears_the_current_publication(postgres_pool):
+    from services import reaction_role_service as service
+
+    first, second, other = await _new_menu(), await _new_menu(), await _new_menu()
+    await menus.replace_options(first, [(90, None, "Blue")])
+    await menus.set_menu_message(first, 111)
+    await menus.set_menu_message(second, 112)
+    await menus.set_menu_message(other, 113)
+
+    assert await service.menu_posts_deleted(_TEST_GUILD + 1, 123, [111]) == 0
+    assert await service.menu_posts_deleted(_TEST_GUILD, 124, [111]) == 0
+    assert (await menus.get_menu(first))["message_id"] == 111
+    assert await service.menu_posts_deleted(_TEST_GUILD, 123, [111, 112, 999]) == 2
+    assert await service.menu_posts_deleted(_TEST_GUILD, 123, [111]) == 0
+    assert (await menus.get_menu(other))["message_id"] == 113
+    saved = await menus.get_menu(first)
+    assert saved["message_id"] is None and saved["channel_id"] == 123
+    assert saved["title"] == "A"
+    assert [row["role_id"] for row in await menus.get_options(first)] == [90]
+    posted = {m["menu_id"] for m in await menus.list_posted_menus()}
+    assert first not in posted and second not in posted and other in posted
+
+    await menus.set_menu_location(first, 123, 114)
+    assert await service.menu_posts_deleted(_TEST_GUILD, 123, [111, 112]) == 0
+    assert (await menus.get_menu(first))["message_id"] == 114
+    await menus.set_menu_location(first, 124, 115)
+    assert await service.menu_posts_deleted(_TEST_GUILD, 123, [114]) == 0
+    assert (await menus.get_menu(first))["message_id"] == 115

@@ -169,3 +169,27 @@ async def test_unlinked_mode_can_only_be_cleared():
         clear.assert_not_called()
         await cls._apply_mode(panel, interaction, ["555:normal"])
         clear.assert_awaited_once_with(guild_id=1, message_id=555, actor_id=42)
+
+
+@pytest.mark.asyncio
+async def test_unique_receipt_explains_how_to_switch_back() -> None:
+    from services import reaction_role_service as service
+
+    panel = _panel([])
+    interaction = MagicMock()
+    interaction.response.edit_message = AsyncMock()
+    with (
+        patch.object(reaction_panel, "_can_manage", return_value=True),
+        patch.object(
+            service, "list_bindings", AsyncMock(return_value=[{"message_id": 555}])
+        ),
+        patch.object(service, "set_message_mode") as change,
+    ):
+        await reaction_panel.ReactionRolesPanel._apply_mode(
+            panel, interaction, ["555:unique"]
+        )
+    change.assert_awaited_once()
+    reply = interaction.response.edit_message.await_args.kwargs
+    assert "stay highlighted" in reply["content"]
+    assert "remove the old reaction and add it again" in reply["content"]
+    assert reply["view"] is None

@@ -395,7 +395,18 @@ async def _save(
                 url=message.jump_url,
                 menu_id=menu_id,
             )
-        except discord.HTTPException:
+        except discord.HTTPException as exc:
+            # Unknown Message is definitive even if the gateway event was missed.
+            # Missing access or a server error is not proof of deletion.
+            if isinstance(exc, discord.NotFound) and exc.code == 10008:
+                await service.menu_posts_deleted(
+                    guild.id, int(menu["channel_id"]), [int(menu["message_id"])]
+                )
+                return Published(
+                    "unreached",
+                    "Saved. The original post is gone.",
+                    menu_id=menu_id,
+                )
             logger.info("posted role menu not updated", exc_info=True)
     return Published(
         "unreached", "Saved, but I can't reach the posted message.", menu_id=menu_id

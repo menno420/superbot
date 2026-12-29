@@ -76,6 +76,19 @@ async def set_menu_message(menu_id: int, message_id: int) -> None:
     )
 
 
+async def clear_deleted_menu_posts(
+    guild_id: int, channel_id: int, message_ids: Sequence[int]
+) -> int:
+    """Detach only matching posts. A delayed delete cannot detach a newer repost."""
+    rows = await pool.fetchall(
+        """UPDATE role_menus SET message_id=NULL
+            WHERE guild_id=$1 AND channel_id=$2 AND message_id=ANY($3::bigint[])
+            RETURNING menu_id""",
+        (guild_id, channel_id, list(message_ids)),
+    )
+    return len(rows)
+
+
 async def set_menu_location(menu_id: int, channel_id: int, message_id: int) -> None:
     """Record a menu's posted channel + message together (the repost/move flow).
 

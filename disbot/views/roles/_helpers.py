@@ -23,7 +23,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import discord
+from discord.ext import commands
 
+from core.runtime import resources
+from core.runtime.interaction_helpers import safe_followup
 from core.runtime.permission_checks import member_has_perms_or_owner
 from utils import role_packs
 from views.base import BaseView
@@ -34,6 +37,8 @@ __all__ = [
     "ROLE_PRESETS",
     "RolePreset",
     "RoleAutomationPanel",
+    "finish_role_picker",
+    "threshold_access",
     "require_role_access",
     "_find_role_normalized",
     "_parse_color",
@@ -124,7 +129,57 @@ async def require_role_access(
 class RoleAutomationPanel(BaseView):
     """The hub's administrator check follows each automation page."""
 
+    ctx: commands.Context
+
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if not await super().interaction_check(interaction):
             return False
         return await require_role_access(interaction, automation=True)
+
+
+async def finish_role_picker(
+    interaction: discord.Interaction,
+    picker: discord.ui.View | None,
+    receipt: str,
+) -> None:
+    """Replace the deferred private picker, leaving the shared panel alone."""
+    if picker is not None:
+        picker.stop()
+    mentions = discord.AllowedMentions.none()
+    message: discord.Message | None
+    try:
+        message = await interaction.edit_original_response(
+            content=receipt, view=None, embed=None, allowed_mentions=mentions
+        )
+    except discord.HTTPException:
+        message = await safe_followup(
+            interaction, receipt, ephemeral=True, allowed_mentions=mentions
+        )
+    if message is not None:
+        await message.delete(delay=15)
+
+
+async def threshold_access(
+    interaction: discord.Interaction,
+    panel: RoleAutomationPanel,
+    picker: discord.ui.View | None,
+) -> bool:
+    """Check current ownership and administrator access after deferral."""
+    guild = interaction.guild
+    if (
+        guild is not None
+        and guild.id == panel.ctx.guild.id
+        and interaction.user.id == panel.ctx.author.id
+        and not panel.is_finished()
+        and not panel.lost_message(panel.message)
+        and (picker is None or not picker.is_finished())
+    ):
+        actor = resources.resolve_member(guild, interaction.user.id)
+        if actor is not None and member_has_perms_or_owner(actor, administrator=True):
+            return True
+    await safe_followup(
+        interaction,
+        "This picker is no longer available. Reopen `!roles` as an administrator.",
+        ephemeral=True,
+    )
+    return False
