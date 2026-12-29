@@ -1,0 +1,1 @@
+- `codex/role-selection-29` · **Member role selection safety and joint acceptance** — selection functions in `disbot/services/reaction_role_service.py`, tests and role evidence · 2026-12-29 · Codex coordinator
