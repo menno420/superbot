@@ -14,6 +14,28 @@ from views.navigation import attach_back_button, back_to
 from views.roles._helpers import RoleAutomationPanel
 
 
+def _format_pickups(guild: discord.Guild, stats: list[dict]) -> str:
+    """Keep the ranking useful after a role is deleted or becomes unavailable."""
+    lines: list[str] = []
+    missing = 0
+    for row in stats:
+        role = resources.resolve_role(guild, role_id=int(row["role_id"]))
+        if role is None:
+            missing += 1
+        elif len(lines) < 5:
+            name = discord.utils.escape_markdown(
+                discord.utils.escape_mentions(role.name)
+            )
+            lines.append(
+                f"**{name}** — {row['picked']} picked · {row['removed']} removed"
+            )
+    if not lines:
+        lines.append("No pickups recorded for current roles.")
+    if missing:
+        lines.append(f"Unavailable roles excluded from this list: {missing}.")
+    return "\n".join(lines)[:1024]
+
+
 def _format_preflight(pf: role_automation.PreflightResult) -> str:
     """One-line role-automation health summary from a preflight result.
 
@@ -114,25 +136,9 @@ class DiagnosticsPanel(RoleAutomationPanel):
         # Self-role pickup analytics (PR 5, plan §10) — are these self-roles
         # actually used? Aggregate counts only (no per-member history).
         stats = await role_menus.get_pickup_stats(guild.id)
-        if stats:
-            lines = []
-            for s in stats[:5]:
-                role = resources.resolve_role(guild, role_id=int(s["role_id"]))
-                rname = role.name if role else f"id:{s['role_id']}"
-                lines.append(
-                    f"**{rname}** — {s['picked']} picked · {s['removed']} removed",
-                )
-            value = "\n".join(lines)
-            barely = sum(1 for s in stats if int(s["picked"]) <= 1)
-            if barely:
-                value += f"\n💤 {barely} self-role(s) barely used — consider archiving."
-            embed.add_field(name="📊 Role Pickups", value=value[:1024], inline=False)
-        else:
-            embed.add_field(
-                name="📊 Role Pickups",
-                value="*(no self-role pickups recorded yet)*",
-                inline=False,
-            )
+        embed.add_field(
+            name="📊 Role Pickups", value=_format_pickups(guild, stats), inline=False
+        )
         return embed
 
     async def _rerender(self) -> None:

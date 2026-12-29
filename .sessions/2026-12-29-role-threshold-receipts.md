@@ -37,3 +37,12 @@ expiry, remaining rule and Back navigation.
 - **⚑ Owner manual steps:** none
 - **⚑ Self-initiated:** none
 - **↪ Next:** coordinator checks integrated CI and supervised QA.
+
+## Coordinator review
+
+The live owner view ranked unavailable IDs ahead of both existing roles
+and suggested archiving roles that were already gone. Rank current roles
+first and report the excluded count without changing pickup history.
+Regression tests cover retired leaders, empty state and current choices.
+Combined local run with the threshold and role changes passed 328 cases
+and skipped one database-only case. Release and owner review are separate.

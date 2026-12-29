@@ -31,8 +31,32 @@
   remained as advertised. The owner removed each by ID and verified the empty
   role list on the website. Earlier, Help → Choose my roles → Back had also
   restored the private search results.
-- Remaining coverage includes loss of access during recent-message and ID
-  selection, concurrent redraws, an externally deleted menu and uncoached use.
+- Guided follow-up on 6baa40f4. Revocation after opening Pick recent and again
+  after filling By ID produced private denials. A fresh owner check found no
+  bindings. The website posted a two-role single-choice dropdown after a reorder.
+  Each account chose a different role and received its own private result. The
+  owner saw one assignment per role. One New message form accepted two emoji,
+  offered the two harmless roles and excluded the Manage Roles role. Both
+  reactions appeared in order. Unique saved on that message only.
+- With a Discord draft open, a dashboard title change updated the original
+  message. Saving the old draft showed a warning. Cancel and Discard returned
+  to the newer title. A non-author pressing Manage received a private refusal.
+  A colour-only edit kept the role ID and assignment. Member role info showed
+  the new colour and no notable permissions. The old picker stayed open without
+  a success receipt. A renewed grant survived its first deadline, but the
+  original list hid expired grants before the removal job ran.
+- Guided follow-up on worker 1b09d977. The private directory linked to the
+  updated post. Selecting the held role again returned “No changes.” Private
+  Diagnostics showed the expected two bindings. A temporary XP exemption
+  was set and cleared without changing either stacking policy. A paused
+  level-99 rule appeared with the pause indicator and was removed. A negative
+  number of days was rejected. My Temp Roles and both Back actions worked.
+  The XP editor left a second picker behind on save and removal.
+
+- Follow-up #2851 includes the #2848 and #2850 branches. The reviewer
+  reproduced two outdated pickers and found unavailable role IDs filling
+  the diagnostic ranking. The combined local run passed 328 focused tests
+  with one database case skipped. Use the release checks for live evidence.
 
 ## 28 December verification (Q-0291)
 
@@ -119,13 +143,11 @@
   #2801 returned to the original result, with successful re-entry twice on one message,
   including after Cancel → Discard draft. On the final worker the reaction loop also completed,
   but two rapid transitions needed a retry after redraw. Cause unconfirmed.
-- **Still to verify before certification.** Repeat delegated access and revocation on the
-  latest reaction paths, check rapid transitions, and verify targeting and cleanup on a new
-  message. No claim of automatic draft restoration or exhaustive coverage of every staff
-  tool. See [the queue](../../../NEXT-TASKS.md).
+- Use the [current queue](../../../NEXT-TASKS.md) for follow-up. Earlier
+  test gaps below describe the builds on which they were observed.
 
 > **Unit:** `role` · **Type:** server-fn · **Family:** management
-> **State:** ◐ assessed · **Assessed:** 2026-06-28 · **Certified:** —
+> **State:** ◐ assessed · **Assessed:** 2026-12-29 · **Certified:** —
 > Source: `disbot/cogs/role_cog.py` (`RoleHubPanelView` + commands + Help hook) ·
 > `disbot/views/roles/` (`reaction_panel.py` · `role_menu_view.py` · `role_menu_builder.py` ·
 > `_role_pack_flow.py` · `exemptions_panel.py`) ·
@@ -135,15 +157,12 @@
 > `disbot/services/role_exemption_service.py` · `disbot/cogs/role/schemas.py` ·
 > `disbot/utils/settings_keys/role.py` · `disbot/utils/role_packs.py`
 
-> Assessed during the completion-first arc (Q-0209). Roles is a **broad, mature** unit (the Carl-bot-
-> mature reaction-roles arc #1234…#1279 plus admin role ops + temp-roles): self-assign via emoji
-> reactions **and** button/dropdown menus (normal/unique/verify modes), admin create/grant/revoke, temp
-> roles with expiry sweep, colour + gradient presets, and role packs. It is **architecturally clean** —
-> every member mutation routes through the audited `role_automation` seam (perm + hierarchy preflight,
-> classified per-member failures, dead-binding self-heal) and every role-object op through
-> `role_lifecycle_service`, both pinned by AST invariants. The honest gaps are **best-in-class breadth**
-> (the gated web builder, exclusive role groups / per-menu limits, emoji-triggered *temp* roles, bulk
-> member grants) — feature scope, not defects.
+> The Discord and hosted editors share the same saved menus. Member choices
+> go through `reaction_role_service`, temporary assignments through
+> `role_grants_service`, and XP and time rewards through `role_automation`.
+> Role creation, edits and deletion use `role_lifecycle_service`.
+> The dated observations below preserve earlier findings. Use the latest
+> evidence above when deciding what to repeat.
 
 - Delegated reaction roles, offline only. Inspection found that New message could post after
   Manage Roles was revoked while the form was open. All three forms and the recent-message
@@ -192,12 +211,12 @@
       button/dropdown role menus (`role_menu_view.py`, restart-durable) with normal/unique/verify modes;
       admin role create/grant/revoke (`role_lifecycle_service` + `role_automation.apply`); temp-roles
       with expiry sweep (`role_grants_service.py`); time/XP auto-role thresholds.
-- [ ] **Every best-in-class sub-option exists** — ❌ **partial.** Has: multi-emote per message,
-      channel/message pickers, colour + gradient presets, role packs, verify/unique modes, exemptions.
-      **Missing vs Carl-bot:** web builder (gated — Surface A) · mutually-exclusive role *groups* /
-      per-menu max-N enforcement (the `max_roles` field exists; no group constraint) · emoji-triggered
-      *temporary* role · in-place menu-message edit (Save posts a new message) · bulk multi-member grant ·
-      menu-option reorder. → punch-list #2.
+- [x] **Menu creation and maintenance** — hosted dashboard and Discord editors,
+      role order, in-place changes, presets, one-choice swaps, maximum selection
+      counts and verification. These replace the old web and in-place edit gaps.
+- [ ] **Additional options to assess** — cross-menu exclusion groups, timed
+      emoji grants and bulk assignment to several members are separate from
+      the single-menu limit, staff-issued timers and bulk role creation.
 - [x] **Failure modes honest** — hierarchy/permission preflight via `check_preflight` +
       `_blocking_verdict`; classified per-member `ApplyError` codes surfaced via `summarize_failures`;
       dead reaction-role bindings self-heal (dropped + audited as `system`); per-member isolation (one
@@ -265,32 +284,26 @@
 - [x] **Authority/seam tests** — `test_no_direct_role_mutations.py` +
       `test_no_direct_role_threshold_writes.py` (AST fences); callback re-checks in view tests.
 - [x] **Mutation-seam tests** — audit emission asserted on grants/threshold writes.
-- [ ] **Live walkthrough recorded** — pending. → punch-list #3.
-- [ ] **Owner ✔** — pending. → punch-list #4.
+- [x] **Guided walkthrough recorded** — dated cases above. No first-use claim.
+- [ ] **Owner sign-off** — pending under Q-0209.
 
-## Punch-list (clear these to certify)
+## Open decisions and evidence
 
-1. **Web builder (Surface A)** *(owner-paced / gated)* — the hosted reaction-role builder, the one
-   remaining piece of the overhaul plan ([plan](../../../archive/planning/reaction-roles-overhaul-plan-2026-06-21.md)).
-2. **Best-in-class breadth (rubric A)** *(owner-paced, deepening)* — mutually-exclusive role *groups* /
-   enforced per-menu max-N · emoji-triggered temp-roles · in-place menu-message edit · bulk multi-member
-   grant · menu-option reorder.
-3. **Live walkthrough** *(owner / live-bot)* — `/verify-bot` boot + scripted click-through (reaction
-   builder → bind multi-emote → self-assign → temp-role grant + expiry → admin create/revoke), with
-   screenshots.
-4. **Owner sign-off** — maintainer uses it and confirms "it does its job the most convenient way."
+1. A fresh participant should set up a role choice and recover a missing post
+   without guidance. Record first action, detours and outcome.
+2. Keep the extra options under rubric A visible for a scope decision. Never
+   treat a menu limit as protection across different messages.
+3. Ask the owner to assess convenience after the remaining evidence is in.
 
 ## Evidence
 - **Tests:** `tests/unit/services/test_role_automation*.py` · `…/test_role_lifecycle_service.py` ·
   `…/test_role_grants_service.py` · `…/test_role_exemption_service.py` ·
   `tests/unit/.../test_reaction_role*.py` · `tests/unit/invariants/test_no_direct_role_mutations.py` ·
   `…/test_no_direct_role_threshold_writes.py`
-- **Walkthrough:** pending (punch-list #3)
-- **Owner sign-off:** pending (punch-list #4)
+- **Walkthrough** — see the dated Discord, dashboard and chat observations above.
+- **Owner sign-off** — open.
 
 ## Verdict
-Roles is **broad and architecturally clean** — Carl-bot-mature reaction roles + role menus + admin ops +
-temp-roles, every mutation through an audited seam (two AST invariants), classified failure handling,
-dead-binding self-heal, presets and packs. It is **not yet `✔ certified`**: the gaps are the **gated web
-builder** (#1) and **best-in-class breadth** (exclusive groups, emoji temp-roles, bulk grant, in-place
-edit — #2), plus the owner walkthrough/sign-off (#3/#4). No safety/audit/dead-end issues found.
+
+Assessed. Owner sign-off and first-use evidence remain open. Guided checks
+do not establish that an unfamiliar administrator can finish unaided.
