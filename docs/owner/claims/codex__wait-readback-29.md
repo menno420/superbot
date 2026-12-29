@@ -1,0 +1,1 @@
+- `codex/wait-readback-29` · **Dashboard chat wait** — read-only server projection · `disbot/control_api.py` `dashboard/templates/admin_guild.html` `tests/unit/runtime/test_control_api.py` `tests/unit/dashboard/test_app.py` · 2026-12-29 · draft
