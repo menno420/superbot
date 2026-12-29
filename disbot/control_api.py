@@ -1257,7 +1257,8 @@ async def _server_chat_wait(guild_id: int, item: dict[str, Any]) -> None:
             return
         wait = policy.cooldown_seconds
         if type(wait) is int and wait >= 0:
-            item.update(value=wait, provenance="server_policy", valid=True)
+            if item.get("value") != wait or not item.get("valid"):
+                item.update(value=wait, provenance="server_policy", valid=True)
             return
     item.update(value=None, provenance="unavailable", valid=False, unavailable=True)
 

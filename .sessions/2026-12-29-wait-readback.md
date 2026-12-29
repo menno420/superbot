@@ -39,14 +39,16 @@ Include the actual HTML input in cross-surface settings checks.
 ## 📤 Run report
 
 Combined #2832 with main 32328d49, retaining its role and diagnostics changes.
-Dashboard tests and supervised owner retest are separate release steps.
+First CI passed 303 dashboard tests. The demo fixture lacked its typed wait.
+Give it the application default and keep scalar provenance where values match.
+Recheck CI before supervised owner acceptance.
 
 ## 📊 Telemetry
 
 | Metric | Value |
 |---|---|
 | PRs merged this session | 0 |
-| CI-red rounds | 0 at submission |
+| CI-red rounds | 1 |
 | Repo-rule trips | 0 |
 | New ideas contributed | 0 |
 | Ideas groomed | 0 |

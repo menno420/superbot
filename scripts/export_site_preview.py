@@ -634,6 +634,7 @@ async def build_demo() -> dict[str, Any]:
     from core.runtime import guild_config
     from services import ai_natural_language_policy, server_logging
     from utils import db as db_package
+    from utils.ai_defaults import DEFAULT_AI_COOLDOWN_SECONDS
     from utils.db import ai as ai_db
     from utils.db import change_history as change_history_db
     from utils.db import command_access
@@ -649,6 +650,7 @@ async def build_demo() -> dict[str, Any]:
         "enabled": True,
         "natural_language_enabled": True,
         "mention_only": True,
+        "cooldown_seconds": DEFAULT_AI_COOLDOWN_SECONDS,
     }
     context = AsyncMock(return_value=(guild, owner))
     with (
