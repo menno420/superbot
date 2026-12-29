@@ -1,6 +1,6 @@
 # 2026-12-29 — Session 06 operation recovery
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **Release:** [#2817](https://github.com/menno420/superbot/pull/2817) · draft · HOLD worker for coordinated review
 > **Evidence:** Cloud, synthetic PostgreSQL 16.2, Python 3.12 and fake Discord clients. Main 1057a8a, implementation 620465c. No production query, live Discord, paid provider, release or multiplayer acceptance.
 
@@ -38,6 +38,7 @@ The [previous reconciliation](2026-12-28-reconcile.md) separated merged code and
 - **Delivery.** Seven giveaway regressions failed before the timer, withdrawal and reporting changes. End and cancel keep their original deadline until success. A boot read failure and a failed timer lookup retry after five minutes. Staff see the recorded result even if the announcement fails. Reminders formerly removed the entire batch before attempting its first delivery.
 - **Fixtures.** [Database interruption cases](../tests/unit/services/test_operation_recovery.py), [Adventure](../tests/unit/cogs/test_adventure.py), [giveaways](../tests/unit/cogs/test_giveaways.py), [reminders](../tests/unit/services/test_reminder_service.py), [duels](../tests/unit/cogs/test_deathmatch_member_duel.py) and neighboring game tests. Use only a disposable DATABASE_URL. Some existing tests clear tables. The ordinary CI suite skips many real database cases.
 - **Gates.** See the PR checks for the current revision. First push to the draft held at the expected session gate. Code Quality, type checks, strict architecture, consistency and deferred recovery were also exercised locally in Cloud. No live acceptance follows from a green build.
+- **Results at 620465c.** 1,070 passed and one in-memory skip for the database-only Adventure case. The separate role suite passed 12 tests. One combined run exposed a role fixture lock bound to another event loop. Role code unchanged. Existing mock coroutine warnings remain. Mypy passed 1,170 files. Architecture returned zero errors and 35 warnings. Deferred recovery returned zero findings. Daily and work tests here cover concurrent clicks only. Their interrupted writes are a separate Session 06 follow-up.
 
 ## Supervised follow-up in priority order
 
