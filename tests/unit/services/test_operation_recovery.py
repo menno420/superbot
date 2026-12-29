@@ -156,3 +156,46 @@ async def test_treasury_cannot_distribute_the_same_contribution_twice():
     )
     assert row["actor_id"] == 123
     assert row["user_id"] == (USER if results[0].success else other)
+
+
+async def test_repeated_entry_cannot_overwrite_an_unsettled_stake():
+    results = await asyncio.gather(deal(), deal(), return_exceptions=True)
+    assert sum(isinstance(r, wager.WagerAlreadyOpenError) for r in results) == 1
+    assert await db.get_coins(USER, GUILD) == 60
+    assert await restart() == 1
+    assert await db.get_coins(USER, GUILD) == 100
+
+
+async def test_old_opponent_cannot_consume_a_different_match():
+    other = USER + 1
+    await db.set_coins(other, GUILD, 100)
+    match = dict(
+        guild_id=GUILD,
+        channel_id=CHANNEL,
+        subsystem="test_recovery",
+        p1_id=USER,
+        p2_id=other,
+        reason="match",
+    )
+    await wager.open_pvp_wager(**match, stake=40, version=1)
+    old = dict(match, p2_id=USER + 2)
+    assert not (await wager.settle_pvp(**old, winner_id=USER)).paid
+    assert not (await wager.refund_pvp(**old)).paid
+    assert not (await wager.settle_pvp(**match, winner_id=USER + 2)).paid
+    paid = await asyncio.gather(
+        *(wager.settle_pvp(**match, winner_id=USER) for _ in range(2))
+    )
+    assert sorted(p.amount for p in paid) == [0, 80]
+    assert await db.get_coins(USER, GUILD) == 140
+    assert await db.get_coins(other, GUILD) == 60
+
+
+async def test_missing_tournament_winner_leaves_the_stake_recoverable():
+    await deal()
+    assert not (
+        await wager.payout_tournament(
+            guild_id=GUILD, subsystem="test_recovery", winner_id=None, reason="win"
+        )
+    ).paid
+    assert await restart() == 1
+    assert await db.get_coins(USER, GUILD) == 100

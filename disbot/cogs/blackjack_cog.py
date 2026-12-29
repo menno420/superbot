@@ -524,6 +524,20 @@ async def _launch_tournament(
                     extra_state={"rounds": tourn.rounds},
                 )
                 paid.add(uid)
+            except game_wager_workflow.WagerAlreadyOpenError:
+                # A previous tournament has unresolved fees. Never mix the pots.
+                await game_wager_workflow.recover_escrow(
+                    BLACKJACK_TOURNAMENT_SUBSYSTEM,
+                    guild_id=tourn.guild_id,
+                    reason="blackjack_tournament:cancelled",
+                )
+                _tournaments.pop(tourn.guild_id, None)
+                await tournament_state_service.clear_active(tourn.guild_id)
+                if announce:
+                    await announce.send(
+                        "Tournament cancelled because an earlier entry fee was still held. Please check your balance."
+                    )  # type: ignore[union-attr]
+                return
             except economy_service.InsufficientFundsError:
                 continue
         tourn.players = paid

@@ -186,6 +186,11 @@ class RpsTournament(SettleOnceMixin):
                         fee=self.entry_fee,
                         reason="rps:entry_fee",
                     )
+                except game_wager_workflow.WagerAlreadyOpenError:
+                    return (
+                        False,
+                        "An earlier entry fee is still held. Please ask staff to check it.",
+                    )
                 except economy_service.InsufficientFundsError:
                     return False, f"❌ You need **{self.entry_fee}** 🪙 to enter."
             self.players[user.id] = user
@@ -397,7 +402,7 @@ class RpsTournament(SettleOnceMixin):
                 subsystem=RPS_TOURNAMENT_SUBSYSTEM,
                 winner_id=winner.id,
                 reason="rps:tournament_win",
-                free_reward=FREE_REWARD,
+                free_reward=0 if self.entry_fee else FREE_REWARD,
                 free_reason="rps:tournament_free_reward",
             )
         except Exception:  # noqa: BLE001 — the pot is still held: give it back
@@ -426,7 +431,13 @@ class RpsTournament(SettleOnceMixin):
                 reason="rps_tournament:cancelled",
                 guild_id=self.guild.id,
             )
-        paid = " Everybody got their entry fee back." if back else ""
+        paid = ""
+        if self.entry_fee and self.players:
+            paid = (
+                " Everybody got their entry fee back."
+                if back == len(self.players)
+                else f" Confirmed refunds: {back}. Please ask staff about any missing fee."
+            )
         await self._say(f"❌ The RPS tournament is cancelled. {reason}{paid}")
 
     async def _close(self) -> None:

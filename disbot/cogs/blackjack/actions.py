@@ -116,6 +116,14 @@ async def start_solo_blackjack(
                 fee=bet,
                 reason="blackjack:solo_stake",
             )
+        except game_wager_workflow.WagerAlreadyOpenError:
+            _active.pop(key, None)
+            return SoloStartResult(
+                None,
+                None,
+                None,
+                ephemeral_message="An earlier stake is still held here. Please ask staff to check it.",
+            )
         except economy_service.InsufficientFundsError:
             _active.pop(key, None)
             bal = await db.get_coins(user.id, guild.id)
@@ -125,7 +133,7 @@ async def start_solo_blackjack(
                 None,
                 ephemeral_message=f"❌ You only have **{bal}** 🪙.",
             )
-        except Exception:
+        except (Exception, asyncio.CancelledError):
             _active.pop(key, None)
             raise
 

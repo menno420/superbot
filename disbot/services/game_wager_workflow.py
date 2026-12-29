@@ -59,7 +59,7 @@ STAKE_KEY = "bet"
 
 
 class WagerAlreadyOpenError(Exception):
-    """One of the two players still has a bet of this game open in this channel."""
+    """A player still has a bet of this game open in this channel."""
 
 
 @dataclass(frozen=True)
@@ -170,6 +170,19 @@ async def open_pvp_wager(
     return EscrowResult(escrowed=True, stake=stake)
 
 
+def _matching_pair(rows: list[dict], p1_id: int, p2_id: int) -> bool:
+    """A late result must not settle one player's next duel with someone else."""
+    peers = {p1_id: p2_id, p2_id: p1_id}
+    return (
+        len(rows) == len(peers) == 2
+        and {row["user_id"] for row in rows} == set(peers)
+        and all(
+            _row_stake(row) and row["state"].get("peer") == peers[row["user_id"]]
+            for row in rows
+        )
+    )
+
+
 async def settle_pvp(
     *,
     guild_id: int,
@@ -195,9 +208,9 @@ async def settle_pvp(
             channel_id=channel_id,
             user_ids=[p1_id, p2_id],
         )
-        pot = _sum_stakes(rows)
-        if pot <= 0:
+        if winner_id not in (p1_id, p2_id) or not _matching_pair(rows, p1_id, p2_id):
             return SettleResult(paid=False, amount=0)
+        pot = _sum_stakes(rows)
         new_balance = await economy_service.credit_in_txn(
             conn,
             guild_id,
@@ -235,7 +248,7 @@ async def refund_pvp(
             channel_id=channel_id,
             user_ids=[p1_id, p2_id],
         )
-        if _sum_stakes(rows) <= 0:
+        if not _matching_pair(rows, p1_id, p2_id):
             return SettleResult(paid=False, amount=0)
         total = 0
         for row in rows:
@@ -299,6 +312,16 @@ async def enter_tournament(
             reason=reason,
             actor_id=user_id,
         )
+        # The debit locks the wallet. A second entry must not replace an
+        # unrecovered fee, even after the in-memory registration disappeared.
+        if await game_state_service.fetch_rows_for_update(
+            guild_id,
+            subsystem,
+            conn=conn,
+            channel_id=channel_id,
+            user_ids=[user_id],
+        ):
+            raise WagerAlreadyOpenError
         await game_state_service.save(
             guild_id,
             user_id,
@@ -437,9 +460,13 @@ async def payout_tournament(
             # Paid tournament: release the escrowed entry rows and pay
             # the winner the summed pot (row deletion is the idempotency
             # guard — a replay finds no rows).
-            await _delete_escrow_rows(conn, guild_id, None, subsystem, rows)
-            if winner_id is None or pot <= 0:
+            if (
+                winner_id is None
+                or winner_id not in {r["user_id"] for r in rows}
+                or pot <= 0
+            ):
                 return SettleResult(paid=False, amount=0)
+            await _delete_escrow_rows(conn, guild_id, None, subsystem, rows)
             paid_reason, amount = reason, pot
         elif winner_id is not None and free_reward > 0:
             # Free tournament: fixed consolation reward, no escrow to

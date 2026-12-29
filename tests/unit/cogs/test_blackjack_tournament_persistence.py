@@ -148,3 +148,27 @@ async def test_on_guild_remove_scopes_tournament_refunds():
     recover.assert_any_await(
         "blackjack_tournament", guild_id=999, reason="blackjack_tournament:guild_remove_refund",
     )
+
+
+@pytest.mark.asyncio
+async def test_failed_results_message_releases_paid_tournament(monkeypatch):
+    from views.blackjack import tournament_views as views
+
+    game = views._BjTournament(guild_id=10, announce_id=20, entry_fee=50, rounds=1, duration_mins=5)
+    game.players = {1, 2}
+    game.results = {1: 20, 2: 18}
+    bot = MagicMock()
+    bot.get_guild.return_value = None
+    bot.get_channel.return_value.send = AsyncMock(side_effect=ConnectionError())
+    monkeypatch.setitem(views._tournaments, 10, game)
+    payout = AsyncMock(return_value=MagicMock(paid=True, amount=100))
+    clear = AsyncMock()
+    monkeypatch.setattr(views.game_wager_workflow, "payout_tournament", payout)
+    monkeypatch.setattr(views.tournament_state_service, "clear_active", clear)
+    with pytest.raises(ConnectionError):
+        await views._check_tourn_done(game, bot)
+    await views._check_tourn_done(game, bot)
+    assert 10 not in views._tournaments
+    clear.assert_awaited_once_with(10)
+    payout.assert_awaited_once()
+    assert payout.await_args.kwargs["free_reward"] == 0

@@ -260,7 +260,7 @@ async def _check_tourn_done(tourn: _BjTournament, bot: commands.Bot):
         subsystem=BLACKJACK_TOURNAMENT_SUBSYSTEM,
         winner_id=winner_id,
         reason="blackjack:tournament_win",
-        free_reward=200,
+        free_reward=0 if tourn.entry_fee else 200,
         free_reason="blackjack:tournament_free_reward",
     )
     if result.paid:
@@ -278,12 +278,15 @@ async def _check_tourn_done(tourn: _BjTournament, bot: commands.Bot):
             inline=False,
         )
 
-    if announce:
-        await announce.send(embed=embed)  # type: ignore[union-attr]
-
-    # Clean up private channels
-    if tourn.category:
-        await cleanup_category(tourn.category)
-
-    _tournaments.pop(tourn.guild_id, None)
-    await tournament_state_service.clear_active(tourn.guild_id)
+    # The payout has committed. Even a failed results post must release
+    # registration and the active marker so another game can start.
+    try:
+        if announce:
+            await announce.send(embed=embed)  # type: ignore[union-attr]
+    finally:
+        try:
+            if tourn.category:
+                await cleanup_category(tourn.category)
+        finally:
+            _tournaments.pop(tourn.guild_id, None)
+            await tournament_state_service.clear_active(tourn.guild_id)
