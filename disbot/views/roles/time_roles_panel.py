@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from datetime import datetime
 
 import discord
 from discord.ext import commands
@@ -289,6 +290,38 @@ class TimeRolesPanel(RoleAutomationPanel):
         )
 
 
+def temporary_role_summary(
+    grants: list[tuple[discord.Role, datetime]], whose: str
+) -> str:
+    """Distinguish a lapsed timer from a role that Discord has removed."""
+    from services.role_grants_service import SWEEP_MINUTES
+
+    if not grants:
+        return f"📭 {whose} no active temp roles."
+    now = discord.utils.utcnow()
+    pending = sum(expires <= now for _, expires in grants)
+    active = len(grants) - pending
+    header = f"⏳ {whose} {active} active temp role(s)"
+    if pending:
+        header = (
+            f"{header} · {pending} awaiting removal"
+            if active
+            else f"⏳ {whose} {pending} awaiting removal"
+        )
+    lines = [header]
+    for index, (role, expires) in enumerate(grants):
+        state = "expired" if expires <= now else "expires"
+        line = f"• {role.mention} — {state} <t:{int(expires.timestamp())}:R>"
+        if len("\n".join(lines)) + len(line) > 1760:
+            lines.append(f"… and {len(grants) - index} more.")
+            break
+        lines.append(line)
+    lines.append(f"Removal checks run every {SWEEP_MINUTES} minutes.")
+    if pending:
+        lines.append("If a role stays after the next check, ask staff to review it.")
+    return "\n".join(lines)
+
+
 class _TempRolesView(BaseView):
     """Read-only listing of the viewer's active *temporary* role grants.
 
@@ -313,21 +346,18 @@ class _TempRolesView(BaseView):
     async def build_embed(self, interaction: discord.Interaction) -> discord.Embed:
         from services import role_grants_service
 
-        grants = await role_grants_service.list_active_grants(
-            interaction.guild,
-            interaction.user.id,
-        )
         embed = discord.Embed(title="⏳ My Temp Roles", color=ROLE_COLOR)
-        if grants:
-            embed.description = "\n".join(
-                f"• {role.mention} — expires <t:{int(expires.timestamp())}:R>"
-                for role, expires in grants
+        try:
+            grants = await role_grants_service.list_active_grants(
+                interaction.guild,
+                interaction.user.id,
+                include_pending=True,
             )
-            embed.set_footer(
-                text="Temporary roles are removed automatically when they expire.",
-            )
-        else:
-            embed.description = "📭 You have no active temp roles."
+        except role_grants_service.GrantUnavailableError as exc:
+            embed.description = str(exc)
+            return embed
+        embed.description = temporary_role_summary(grants, "You have")
+        if not grants:
             embed.set_footer(
                 text="Staff grant temporary roles with !temprole @member 2h @role.",
             )

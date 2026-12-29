@@ -9,9 +9,11 @@ verify / max_roles) for both the button (``toggle_role``) and dropdown
 
 from __future__ import annotations
 
+import asyncio
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
+import discord
 import pytest
 
 from services import reaction_role_service as svc
@@ -59,7 +61,13 @@ class FakeGuild:
 
 
 def _menu(mode: str = "normal", max_roles: int = 0) -> dict:
-    return {"menu_id": 1, "mode": mode, "max_roles": max_roles, "style": "dropdown"}
+    return {
+        "guild_id": 1,
+        "menu_id": 1,
+        "mode": mode,
+        "max_roles": max_roles,
+        "style": "dropdown",
+    }
 
 
 def _patch_menu(menu: dict, option_ids: list[int]):
@@ -79,6 +87,7 @@ def _patch_menu(menu: dict, option_ids: list[int]):
 async def test_toggle_adds_role_when_absent():
     guild = FakeGuild([FakeRole(10), FakeRole(20)])
     member = FakeMember(roles=[])
+    guild.fetch_member = AsyncMock(return_value=member)
     p1, p2 = _patch_menu(_menu("normal"), [10, 20])
     with p1, p2:
         out = await svc.toggle_role(
@@ -97,6 +106,7 @@ async def test_toggle_removes_role_when_held():
     held = FakeRole(10)
     guild = FakeGuild([held, FakeRole(20)])
     member = FakeMember(roles=[held])
+    guild.fetch_member = AsyncMock(return_value=member)
     p1, p2 = _patch_menu(_menu("normal"), [10, 20])
     with p1, p2:
         out = await svc.toggle_role(
@@ -115,6 +125,7 @@ async def test_toggle_unique_clears_sibling():
     a, b = FakeRole(10), FakeRole(20)
     guild = FakeGuild([a, b])
     member = FakeMember(roles=[a])  # already holds the sibling
+    guild.fetch_member = AsyncMock(return_value=member)
     p1, p2 = _patch_menu(_menu("unique"), [10, 20])
     with p1, p2:
         out = await svc.toggle_role(
@@ -132,6 +143,7 @@ async def test_toggle_verify_never_removes():
     held = FakeRole(10)
     guild = FakeGuild([held])
     member = FakeMember(roles=[held])
+    guild.fetch_member = AsyncMock(return_value=member)
     p1, p2 = _patch_menu(_menu("verify"), [10])
     with p1, p2:
         out = await svc.toggle_role(
@@ -151,6 +163,7 @@ async def test_toggle_max_roles_blocks_extra_pick():
     a, b = FakeRole(10), FakeRole(20)
     guild = FakeGuild([a, b])
     member = FakeMember(roles=[a])  # already at the cap of 1
+    guild.fetch_member = AsyncMock(return_value=member)
     p1, p2 = _patch_menu(_menu("normal", max_roles=1), [10, 20])
     with p1, p2:
         out = await svc.toggle_role(
@@ -168,6 +181,7 @@ async def test_toggle_max_roles_blocks_extra_pick():
 async def test_toggle_unknown_role_is_rejected():
     guild = FakeGuild([FakeRole(10)])
     member = FakeMember(roles=[])
+    guild.fetch_member = AsyncMock(return_value=member)
     p1, p2 = _patch_menu(_menu("normal"), [10])
     with p1, p2:
         out = await svc.toggle_role(
@@ -190,6 +204,7 @@ async def test_apply_selection_reconciles_add_and_remove():
     a, b, c = FakeRole(10), FakeRole(20), FakeRole(30)
     guild = FakeGuild([a, b, c])
     member = FakeMember(roles=[a])  # holds A
+    guild.fetch_member = AsyncMock(return_value=member)
     p1, p2 = _patch_menu(_menu("normal"), [10, 20, 30])
     with p1, p2:
         out = await svc.apply_selection(
@@ -207,6 +222,7 @@ async def test_apply_selection_verify_only_adds():
     a, b = FakeRole(10), FakeRole(20)
     guild = FakeGuild([a, b])
     member = FakeMember(roles=[a])
+    guild.fetch_member = AsyncMock(return_value=member)
     p1, p2 = _patch_menu(_menu("verify"), [10, 20])
     with p1, p2:
         out = await svc.apply_selection(
@@ -224,6 +240,7 @@ async def test_apply_selection_unique_keeps_one():
     a, b = FakeRole(10), FakeRole(20)
     guild = FakeGuild([a, b])
     member = FakeMember(roles=[])
+    guild.fetch_member = AsyncMock(return_value=member)
     p1, p2 = _patch_menu(_menu("unique"), [10, 20])
     with p1, p2:
         out = await svc.apply_selection(
@@ -478,6 +495,7 @@ async def test_toggle_does_not_emit_audit():
     """Member self-assignment is high-volume + opt-in — never auto-audited (§9)."""
     guild = FakeGuild([FakeRole(10)])
     member = FakeMember(roles=[])
+    guild.fetch_member = AsyncMock(return_value=member)
     p1, p2 = _patch_menu(_menu("normal"), [10])
     with p1, p2, patch("services.audit_events.emit_audit_action") as audit:
         await svc.toggle_role(menu_id=1, member=member, guild=guild, clicked_role_id=10)
@@ -705,3 +723,117 @@ async def test_ensure_role_blank_name_falls_back():
             actor=SimpleNamespace(id=9),
         )
     assert apply_mock.await_args.args[1].name == "role"
+
+
+@pytest.mark.asyncio
+async def test_two_clicks_read_live_roles_after_waiting(monkeypatch):
+    guild = FakeGuild([FakeRole(10), FakeRole(20), FakeRole(30)])
+    stale = FakeMember([FakeRole(10)])
+    live = FakeMember([FakeRole(10)])
+    guild.fetch_member = AsyncMock(return_value=live)
+    started, release = asyncio.Event(), asyncio.Event()
+
+    async def add(role, **kwargs):
+        started.set()
+        await release.wait()
+        live.roles.append(role)
+
+    live.add_roles.side_effect = add
+    monkeypatch.setattr(svc, "_record_pickups", AsyncMock())
+    monkeypatch.setattr("services.role_grants_service.supersede_grants", AsyncMock())
+
+    async def select(rid):
+        return await svc.toggle_role(
+            menu_id=1, member=stale, guild=guild, clicked_role_id=rid
+        )
+
+    p1, p2 = _patch_menu(_menu("normal", 2), [10, 20, 30])
+    with p1, p2:
+        first = asyncio.create_task(select(20))
+        await asyncio.wait_for(started.wait(), 3)
+        second = asyncio.create_task(select(30))
+        await asyncio.sleep(0)
+        release.set()
+        assert (await first).added == (20,)
+        assert (await second).blocked == (30,)
+    assert [r.id for r in live.roles] == [10, 20]
+    stale.add_roles.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("failure", ["cannot_add", "cannot_remove", "hierarchy"])
+async def test_failed_swap_preserves_previous_choice(failure):
+    before, after = FakeRole(10), FakeRole(20)
+    guild = FakeGuild([before, after])
+    member = FakeMember([before])
+    guild.fetch_member = AsyncMock(return_value=member)
+    denied = discord.Forbidden(SimpleNamespace(status=403, reason="Denied"), "Denied")
+    if failure == "cannot_add":
+        member.add_roles.side_effect = denied
+    elif failure == "cannot_remove":
+        member.remove_roles.side_effect = [denied, None]
+    else:
+        after.position = 101
+    p1, p2 = _patch_menu(_menu("unique"), [10, 20])
+    with p1, p2, patch.object(svc, "_record_pickups", new=AsyncMock()) as record:
+        out = await svc.apply_selection(
+            menu_id=1, member=member, guild=guild, selected_ids=[20]
+        )
+    assert out.blocked and not out.changed
+    record.assert_not_awaited()
+    if failure == "cannot_remove":
+        assert [c.args[0].id for c in member.remove_roles.await_args_list] == [10, 20]
+    else:
+        member.remove_roles.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mode, selection", [("verify", [20]), ("normal", [30])])
+async def test_verify_cap_and_stale_dropdown_do_not_mutate(mode, selection):
+    guild = FakeGuild([FakeRole(10), FakeRole(20)])
+    member = FakeMember([FakeRole(10)])
+    guild.fetch_member = AsyncMock(return_value=member)
+    p1, p2 = _patch_menu(_menu(mode, 1), [10, 20])
+    with p1, p2:
+        out = await svc.apply_selection(
+            menu_id=1, member=member, guild=guild, selected_ids=selection
+        )
+    assert out.note and not out.changed
+    member.add_roles.assert_not_awaited()
+    member.remove_roles.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_old_post_cannot_change_roles():
+    guild = FakeGuild([FakeRole(20)])
+    member = FakeMember([])
+    guild.fetch_member = AsyncMock(return_value=member)
+    p1, p2 = _patch_menu(dict(_menu("normal"), channel_id=2, message_id=4), [20])
+    with p1, p2:
+        out = await svc.toggle_role(
+            menu_id=1,
+            member=member,
+            guild=guild,
+            clicked_role_id=20,
+            channel_id=2,
+            message_id=3,
+        )
+    assert "out of date" in out.note
+    member.add_roles.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_interrupted_swap_reconciles_lost_response():
+    before, after = FakeRole(10), FakeRole(20)
+    guild = FakeGuild([before, after])
+    member = FakeMember([before])
+    guild.fetch_member = AsyncMock(side_effect=[member, FakeMember([after])])
+    member.remove_roles.side_effect = [OSError(), None]
+    p1, p2 = _patch_menu(_menu("unique"), [10, 20])
+    with p1, p2:
+        out = await svc.apply_selection(
+            menu_id=1, member=member, guild=guild, selected_ids=[20]
+        )
+    assert out.blocked and not out.changed
+    assert [c.args[0].id for c in member.remove_roles.await_args_list] == [10, 20]
+    assert [c.args[0].id for c in member.add_roles.await_args_list] == [20, 10]
