@@ -30,7 +30,8 @@ from core.runtime.message_pipeline import is_bot_command
 from services import xp_service
 from utils import db
 from utils.cooldowns import check_cooldown
-from utils.guild_config_accessors import get_xp_config, get_xp_threshold_roles
+from utils.guild_config_accessors import XpConfig, get_xp_config, get_xp_threshold_roles
+from utils.member_turns import one_at_a_time
 from utils.ui_constants import ECONOMY_COLOR
 
 logger = logging.getLogger("bot.cogs.xp.listener")
@@ -101,14 +102,33 @@ async def handle_message(bot: commands.Bot, message: discord.Message) -> None:
 
     user_id = message.author.id
     guild_id = message.guild.id
+    cfg = await get_xp_config(guild_id)
+    result = await _award_message(user_id, guild_id, cfg, bot, message)
+    if result is not None and result.leveled_up:
+        await announce_level_up(
+            bot,
+            message,
+            new_xp=result.new_xp,
+            new_level=result.new_level,
+            announce_channel=cfg.announce_channel,
+        )
+
+
+@one_at_a_time
+async def _award_message(
+    user_id: int,
+    guild_id: int,
+    cfg: XpConfig,
+    bot: commands.Bot,
+    message: discord.Message,
+) -> xp_service.XpAward | None:
+    """Serialize the cooldown read and grant, leaving Discord delivery outside."""
     now = int(time.time())
 
-    cfg = await get_xp_config(guild_id)
-
     row = await db.get_xp(user_id, guild_id)
-    on_cd, _ = check_cooldown(row["last_xp"], cfg.cooldown)
+    on_cd, _ = check_cooldown(row["last_xp"], cfg.cooldown, now=now)
     if on_cd:
-        return
+        return None
 
     # Phase 2c PR-9 participation gate.  When ``participation.enabled``
     # is OFF (the declared default), behavior is identical to pre-PR-9
@@ -120,10 +140,10 @@ async def handle_message(bot: commands.Bot, message: discord.Message) -> None:
     # and ``utils.user_config_accessors`` are only touched when this
     # listener actually runs.
     if not await _xp_participation_allowed(user_id, guild_id):
-        return
+        return None
 
     amount = random.randint(cfg.xp_min, cfg.xp_max)
-    result = await xp_service.award(
+    return await xp_service.award(
         guild_id=guild_id,
         user_id=user_id,
         amount=amount,
@@ -131,15 +151,6 @@ async def handle_message(bot: commands.Bot, message: discord.Message) -> None:
         source="command" if is_bot_command(bot, message.content) else "chat",
         now=now,
     )
-
-    if result.leveled_up:
-        await announce_level_up(
-            bot,
-            message,
-            new_xp=result.new_xp,
-            new_level=result.new_level,
-            announce_channel=cfg.announce_channel,
-        )
 
 
 async def _level_up_channel(

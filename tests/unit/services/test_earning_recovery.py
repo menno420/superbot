@@ -246,3 +246,30 @@ async def test_job_requirements_checked_again_without_consuming_the_turn(wallet)
     assert result.pay == result.balance == earn.JOBS[job]["pay"]
     assert result.times == 1
     assert (await collect("work")).wait > 0
+
+
+async def test_standalone_level_failure_rolls_back_xp_and_cooldown(wallet, monkeypatch):
+    from services import xp_service
+
+    await db.add_xp(USER, GUILD, 99, 1)
+    before = await db.get_xp(USER, GUILD)
+    emit = AsyncMock()
+    monkeypatch.setattr(bus, "emit", emit)
+    with monkeypatch.context() as m:
+        m.setattr(pool, "execute", AsyncMock(side_effect=ConnectionError("level")))
+        with pytest.raises(ConnectionError, match="level"):
+            await xp_service.award(GUILD, USER, 1, source="chat", now=100)
+
+    assert await db.get_xp(USER, GUILD) == before
+    assert (await snapshot())[-1] == {}
+    emit.assert_not_awaited()
+
+    # Two independent grants, one actual crossing, no replay of the failed XP.
+    awards = await asyncio.gather(
+        *(xp_service.award(GUILD, USER, 1, source="chat", now=101) for _ in range(2))
+    )
+    assert sorted(a.new_xp for a in awards) == [100, 101]
+    assert sum(a.leveled_up for a in awards) == 1
+    assert (await db.get_xp(USER, GUILD))["level"] == 1
+    assert (await snapshot())[-1] == {score_service.XP: 2, score_service.MESSAGES: 2}
+    assert [c.args[0] for c in emit.await_args_list].count(xp_service.EVT_LEVEL_UP) == 1

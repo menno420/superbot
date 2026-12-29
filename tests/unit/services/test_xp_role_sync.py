@@ -105,3 +105,32 @@ def test_unresolvable_role_is_skipped():
     member = FakeMember(1, roles=[])
     ghost = [{"role_id": 30, "role_name": "Ghost", "level_required": 1}]
     assert _plan(member, 10, stack=True, xp_roles=ghost) == []
+
+
+def test_xp_tiers_never_replace_a_deleted_role_or_choose_between_namesakes():
+    replacement = FakeRole(30, "Level 5")
+    guild = FakeGuild([replacement, ROLE_B])
+    guild.roles = [replacement, ROLE_B]
+    guild.get_role = guild._by_id.get
+
+    def plan(rows, *, stack=True):
+        return xp_role_sync.plan_level_role_assignments(
+            guild,
+            FakeMember(1, [replacement]),
+            10,
+            stack=stack,
+            exempt_xp_ids=frozenset(),
+            xp_roles=rows,
+            reason="test",
+        )
+
+    # The unrelated replacement must not be stripped on promotion.
+    (promotion,) = plan(XP_ROLES, stack=False)
+    assert promotion.add_role_id == ROLE_B.id
+    assert promotion.remove_role_ids == ()
+
+    legacy = [{"role_name": "Level 10", "level_required": 10}]
+    assert plan(legacy)[0].add_role_id == ROLE_B.id
+    guild.roles.append(FakeRole(40, "Level 10"))
+    assert plan(legacy) == []
+    assert plan(XP_ROLES)[0].add_role_id == ROLE_B.id

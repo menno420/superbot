@@ -17,7 +17,12 @@ from __future__ import annotations
 
 import discord
 
-from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
+from core.runtime.interaction_helpers import (
+    is_private,
+    safe_defer,
+    safe_edit,
+    safe_followup,
+)
 from services import earning_service
 from services.economy_helpers import (
     JOBS,
@@ -174,7 +179,11 @@ class _WorkSubView(_WorkView):
             # Late import — main_panel imports from this module.
             from views.economy.main_panel import EconomyPanelView
 
-            embed = await _build_economy_embed(interaction.user, interaction.guild_id)
+            embed = await _build_economy_embed(
+                interaction.user,
+                interaction.guild_id,
+                private=is_private(interaction.message),
+            )
             return embed, EconomyPanelView()
 
         attach_back_button(
@@ -209,7 +218,11 @@ class _WorkResultView(BaseView):
             # Late import — main_panel imports from this module.
             from views.economy.main_panel import EconomyPanelView
 
-            embed = await _build_economy_embed(interaction.user, interaction.guild_id)
+            embed = await _build_economy_embed(
+                interaction.user,
+                interaction.guild_id,
+                private=is_private(interaction.message),
+            )
             return embed, EconomyPanelView()
 
         attach_back_button(

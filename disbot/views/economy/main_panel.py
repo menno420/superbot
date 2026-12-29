@@ -126,6 +126,10 @@ async def _personal_panel(
             interaction, replace_panel=True, attachments=[], embed=embed, view=view
         )
         return
+    if isinstance(view, PersistentView):
+        # A receipt needs no second copy of the shared hub.
+        await safe_followup(interaction, embed=embed, ephemeral=True)
+        return
     sent = await safe_followup(interaction, embed=embed, view=view, ephemeral=True)
     if sent is not None and hasattr(view, "message"):
         view.message = sent  # type: ignore[attr-defined]
@@ -191,8 +195,9 @@ class EconomyPanelView(PersistentView):
             value=f"🔥 **{claim.streak}** day{'' if claim.streak == 1 else 's'}",
             inline=True,
         )
-        embed.set_footer(text="Click ↩ Overview to return.")
-        await safe_edit(interaction, embed=embed, view=self)
+        if is_private(interaction.message):
+            embed.set_footer(text="Click ↩ Overview to return.")
+        await _personal_panel(interaction, embed, self)
 
         log_embed = discord.Embed(
             title="🎁 Daily Claimed",
@@ -219,13 +224,7 @@ class EconomyPanelView(PersistentView):
         if view is None:
             await safe_followup(interaction, embed=embed, ephemeral=True)
             return
-        await safe_edit(
-            interaction,
-            embed=embed,
-            view=view,
-            attachments=[],
-            replace_panel=True,
-        )
+        await _personal_panel(interaction, embed, view)
 
     @discord.ui.button(
         label="🛒 Shop",
@@ -243,7 +242,12 @@ class EconomyPanelView(PersistentView):
             # so the shop's Back button rebuilds Economy with the chain
             # re-attached.
             shop_view._back_target = getattr(self, "_back_target", None)
-            await interaction.response.edit_message(embed=_shop_embed(), view=shop_view)
+            if is_private(interaction.message):
+                await interaction.response.edit_message(
+                    embed=_shop_embed(), view=shop_view
+                )
+            else:
+                await _personal_panel(interaction, _shop_embed(), shop_view)
 
     @discord.ui.button(
         label="💰 Balance",
@@ -264,11 +268,7 @@ class EconomyPanelView(PersistentView):
         embed.set_thumbnail(url=interaction.user.display_avatar.url)
         embed.add_field(name="🪙 Coins", value=f"**{coins:,}**", inline=True)
         embed.add_field(name="🏆 Level", value=str(xp_row["level"]), inline=True)
-        # The hub promises a private check, even when opened from public Help.
-        if is_private(interaction.message):
-            await safe_edit(interaction, embed=embed, view=self, attachments=[])
-        else:
-            await safe_followup(interaction, embed=embed, ephemeral=True)
+        await _personal_panel(interaction, embed, self)
 
     @discord.ui.button(
         label="🎒 Inventory",
@@ -314,7 +314,7 @@ class EconomyPanelView(PersistentView):
         if interaction.response.is_done() or not await safe_defer(interaction):
             return
         embed, _ = await jobs_panel(interaction)
-        await safe_edit(interaction, embed=embed, view=self, attachments=[])
+        await _personal_panel(interaction, embed, self)
 
     @discord.ui.button(
         label="🏛️ Treasury",
@@ -352,7 +352,11 @@ class EconomyPanelView(PersistentView):
         _: discord.ui.Button,
     ):
         with usage.direct(interaction, "economy.overview"):
-            embed = await _build_economy_embed(interaction.user, interaction.guild_id)
+            embed = await _build_economy_embed(
+                interaction.user,
+                interaction.guild_id,
+                private=is_private(interaction.message),
+            )
             await interaction.response.edit_message(embed=embed, view=self)
 
 
@@ -385,7 +389,9 @@ def attach_back_to_economy_button(
     async def _build_economy_parent(
         interaction: discord.Interaction,
     ) -> tuple[discord.Embed, discord.ui.View]:
-        embed = await _build_economy_embed(author, interaction.guild_id)
+        embed = await _build_economy_embed(
+            author, interaction.guild_id, private=is_private(interaction.message)
+        )
         return embed, EconomyPanelView()
 
     composed_builder = chain_back(_build_economy_parent, grandparent)

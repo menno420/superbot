@@ -230,6 +230,11 @@ def test_role_setup_destinations(query, action):
         "Let members opt in to announcements",
         "I want members to choose which games they play",
         "Let members pick their games",
+        "Laat leden zelf hun rollen kiezen",
+        "Ik wil dat leden zelf hun games kunnen kiezen",
+        "Hoe laat ik leden zelf een kleur kiezen?",
+        "Leden laten kiezen voor meldingen",
+        "Hoe maak ik een rollenmenu?",
     ],
 )
 def test_member_opt_ins_only_offer_the_authorized_role_editor(query):
@@ -242,6 +247,8 @@ def test_member_opt_ins_only_offer_the_authorized_role_editor(query):
 @pytest.mark.parametrize(
     "query",
     [
+        "Ik wil zelf een rol kiezen",
+        "Leden kiezen een spel en spelen een quiz",
         "I want to play a game",
         "Which games do members play?",
         "I want members to play games",

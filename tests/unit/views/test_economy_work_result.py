@@ -387,3 +387,94 @@ async def test_work_and_jobs_quote_the_same_capped_mastery_pay(monkeypatch):
     assert bulk.await_count == 2
     assert all(call.args[1] == (41, 2) for call in bulk.await_args_list)
     panel.db.get_job_times.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("action", ["jobs", "work", "shop", "daily"])
+@pytest.mark.parametrize("expired", [False, True])
+async def test_two_members_keep_personal_economy_results_off_shared_help(
+    monkeypatch, action, expired
+):
+    from views.economy import main_panel as panel
+
+    hub = panel.EconomyPanelView()
+    message = MagicMock(id=42)
+    message.flags.ephemeral = False
+    monkeypatch.setattr(panel.db, "get_inventory", AsyncMock(return_value={}))
+    monkeypatch.setattr(
+        panel.db, "get_xp", AsyncMock(side_effect=lambda uid, gid: {"level": uid})
+    )
+    monkeypatch.setattr(
+        panel.db, "ensure_and_get_economy", AsyncMock(return_value={"last_worked": 0})
+    )
+    monkeypatch.setattr(panel, "_available_jobs", AsyncMock(return_value=["janitor"]))
+    monkeypatch.setattr(panel, "job_progress", AsyncMock(return_value={}))
+    monkeypatch.setattr(panel, "post_log_embed", AsyncMock())
+    monkeypatch.setattr(
+        panel.earning_service,
+        "claim_daily",
+        AsyncMock(
+            side_effect=lambda uid, gid: panel.earning_service.DailyClaim(streak=uid)
+        ),
+    )
+    for uid in (41, 42):
+        press = MagicMock(user=_author(uid), guild_id=2, message=message, id=uid)
+        press.response.is_done.return_value = False
+
+        def deferred(press=press, **kwargs):
+            press.response.is_done.return_value = True
+
+        press.response.defer = AsyncMock(side_effect=deferred)
+        press.response.send_message = AsyncMock()
+        press.followup.send = AsyncMock()
+        press.original_response = AsyncMock()
+        send = press.response.send_message if action == "shop" else press.followup.send
+        if expired:
+            send.side_effect = discord.NotFound(MagicMock(status=404), "expired")
+        await getattr(hub, action + "_btn").callback(press)
+        send.assert_awaited_once()
+        data = send.await_args.kwargs
+        assert data["ephemeral"] is True
+        if action in ("shop", "work"):
+            assert data["view"].user_id == uid
+            if not expired:
+                result = press.original_response if action == "shop" else send
+                assert data["view"].message is result.return_value
+        elif action == "jobs":
+            assert f"Your level: {uid}" in data["embed"].footer.text
+        else:
+            assert f"**{uid}**" in data["embed"].fields[1].value
+        press.edit_original_response.assert_not_called()
+        press.response.edit_message.assert_not_called()
+        press.followup.edit_message.assert_not_called()
+        message.edit.assert_not_called()
+        press.channel.send.assert_not_called()
+        assert not hub.is_finished()
+
+
+@pytest.mark.asyncio
+async def test_help_overview_reads_personal_status_only_in_private(monkeypatch):
+    from types import SimpleNamespace
+
+    from cogs.economy_cog import EconomyCog
+    from views.economy import main_panel as panel
+
+    read = AsyncMock(
+        return_value={"last_worked": 0, "last_daily": 0, "daily_streak": 31}
+    )
+    monkeypatch.setattr(panel.db, "ensure_and_get_economy", read)
+    cog = EconomyCog(MagicMock())
+    press = MagicMock(user=_author(41), guild_id=2)
+    press.message.flags.ephemeral = False
+    opener = SimpleNamespace(user=press.user, guild_id=press.guild_id)
+    shared, hub = await cog.build_help_menu_view(opener)
+    assert "/economy" in shared.description
+    press.response.edit_message = AsyncMock()
+    await hub.overview_btn.callback(press)
+    edited = press.response.edit_message.await_args.kwargs["embed"]
+    assert edited.description == shared.description
+    read.assert_not_awaited()
+    press.message.flags.ephemeral = True
+    personal, _ = await cog.build_help_menu_view(press)
+    read.assert_awaited_once_with(41, 2)
+    assert personal.fields[1].value == "31"
