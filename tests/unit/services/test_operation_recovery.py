@@ -241,3 +241,46 @@ async def test_one_recipe_produces_one_item_and_one_xp_award(monkeypatch):
     assert {k: v for k, v in inventory.items() if v} == {"pickaxe": 1}
     after = await db.get_game_xp_row(USER, GUILD, game)
     assert after["xp"] > before["xp"]
+
+
+@pytest.mark.parametrize("route", ["prefix", "panel", "replay"])
+async def test_unshown_hand_refunds_stake_and_releases_member(route, monkeypatch):
+    from unittest.mock import MagicMock
+
+    from cogs.blackjack import actions
+    from cogs.blackjack_cog import BlackjackCog
+    from views.blackjack import solo_view
+    from views.games import blackjack_panel
+
+    ctx = MagicMock()
+    ctx.guild.id = ctx.guild_id = GUILD
+    ctx.channel.id = CHANNEL
+    ctx.user.id = ctx.author.id = USER
+    monkeypatch.setattr(actions, "_is_blackjack", lambda cards: False)
+    if route == "prefix":
+        ctx.send = AsyncMock(side_effect=ConnectionError())
+        with pytest.raises(ConnectionError):
+            await BlackjackCog.blackjack.callback(MagicMock(), ctx, bet=40)
+    elif route == "panel":
+        ctx.response.edit_message = AsyncMock(side_effect=asyncio.CancelledError())
+        with pytest.raises(asyncio.CancelledError):
+            await blackjack_panel._spawn_solo(ctx, 40)
+    else:
+        monkeypatch.setattr(solo_view, "safe_defer", AsyncMock(return_value=True))
+        monkeypatch.setattr(solo_view, "safe_edit", AsyncMock(return_value=False))
+        view = solo_view._BlackjackSoloResultView(USER, GUILD, 40, None)
+        await view._replay(ctx)
+    assert (USER, GUILD) not in actions._active
+    assert await db.get_coins(USER, GUILD) == 100
+    assert not await game_state_service.list_active_for_subsystem(
+        actions.BLACKJACK_SOLO_STAKE_SUBSYSTEM, guild_id=GUILD
+    )
+
+
+async def test_recovered_hand_cannot_be_charged_for_a_late_double():
+    await deal()
+    await restart()
+    with pytest.raises(ValueError, match="no longer"):
+        await wager.raise_stake(**HAND, version=1, extra=40, reason="late double")
+    assert await db.get_coins(USER, GUILD) == 100
+    assert await restart() == 0

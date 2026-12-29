@@ -400,7 +400,12 @@ class BlackjackCog(commands.Cog):
         if started.ephemeral_message is not None:
             await ctx.send(started.ephemeral_message, delete_after=8)
             return
-        msg = await ctx.send(embed=started.embed, view=started.view)
+        try:
+            msg = await ctx.send(embed=started.embed, view=started.view)
+        except (Exception, asyncio.CancelledError):
+            if started.view is not None:
+                await started.view.abort_unshown_deal()
+            raise
         if started.view is not None:
             await commit_solo_blackjack(started.view, msg)
 
@@ -589,6 +594,12 @@ async def _launch_tournament(
             await _cancel_tournament(tourn, announce)
             return
 
+    if not seats:
+        await _cancel_tournament(
+            tourn, announce, reason="No registered players are available."
+        )
+        return
+
     for ps, ch, member in seats:
         try:
             await ch.send(
@@ -604,12 +615,18 @@ async def _launch_tournament(
     await _check_tourn_done(tourn, bot)
 
 
-async def _cancel_tournament(tourn: _BjTournament, announce) -> None:
+async def _cancel_tournament(
+    tourn: _BjTournament,
+    announce,
+    *,
+    reason: str = "I could not make a channel for every player. Please check Manage Channels.",
+) -> None:
     """Stop before the first hand and give every entry fee back."""
     if not tourn.claim_settlement():
         return
+    refunded = 0
     if tourn.entry_fee:
-        await game_wager_workflow.recover_escrow(
+        refunded = await game_wager_workflow.recover_escrow(
             BLACKJACK_TOURNAMENT_SUBSYSTEM,
             reason="tournament:cancelled",
             guild_id=tourn.guild_id,
@@ -619,11 +636,14 @@ async def _cancel_tournament(tourn: _BjTournament, announce) -> None:
     _tournaments.pop(tourn.guild_id, None)
     await tournament_state_service.clear_active(tourn.guild_id)
     if announce:
-        fees = " Everybody got their entry fee back." if tourn.entry_fee else ""
-        await announce.send(
-            "❌ Tournament cancelled — I could not make a channel for every player. "
-            f"I need the Manage Channels permission for that.{fees}",
-        )
+        fees = ""
+        if tourn.entry_fee:
+            fees = (
+                f" Confirmed refunds: {refunded} of {len(tourn.players)}."
+                if refunded <= len(tourn.players)
+                else f" Confirmed refunds: {refunded}."
+            )
+        await announce.send(f"❌ Tournament cancelled — {reason}{fees}")
 
 
 async def setup(bot: commands.Bot):

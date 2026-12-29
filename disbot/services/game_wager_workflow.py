@@ -359,6 +359,8 @@ async def raise_stake(
             channel_id=channel_id,
             user_ids=[user_id],
         )
+        if not _sum_stakes(rows):
+            raise ValueError("This hand no longer has a stake.")
         new_balance = await economy_service.debit_in_txn(
             conn,
             guild_id,

@@ -21,6 +21,7 @@ never expose replay/back.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 
 import discord
@@ -92,6 +93,20 @@ class BlackjackView(discord.ui.View):
             return False
         self._over = True
         return True
+
+    async def abort_unshown_deal(self) -> None:
+        """Release only this undelivered solo hand, never a later deal."""
+        game = self.game
+        key = (game.user_id, game.guild_id)
+        if _active.get(key) is not game or not self._ends_now():
+            return
+        self.stop()
+        try:
+            if game.bet:
+                await settle_solo_hand(game, 0, "blackjack:undelivered_refund")
+        finally:
+            if _active.get(key) is game:
+                _active.pop(key)
 
     async def _finish(
         self,
@@ -466,5 +481,12 @@ class _BlackjackSoloResultView(LeavesNewScreensAlone, discord.ui.View):
             await safe_edit(interaction, embed=result.embed, view=None)
             return
 
-        await safe_edit(interaction, embed=result.embed, view=result.view)
+        try:
+            shown = await safe_edit(interaction, embed=result.embed, view=result.view)
+        except (Exception, asyncio.CancelledError):
+            await result.view.abort_unshown_deal()
+            raise
+        if not shown:
+            await result.view.abort_unshown_deal()
+            return
         await commit_solo_blackjack(result.view, interaction.message)  # type: ignore[arg-type]
