@@ -151,5 +151,60 @@
     },
     "diamond boots": {
         "diamond": 2
+    },
+    "bronze staff": {
+        "bronze": 2,
+        "wood": 2
+    },
+    "bronze bow": {
+        "bronze": 1,
+        "wood": 3
+    },
+    "bronze robe": {
+        "bronze": 4
+    },
+    "iron staff": {
+        "iron": 2,
+        "wood": 2
+    },
+    "iron bow": {
+        "iron": 1,
+        "wood": 3
+    },
+    "iron robe": {
+        "iron": 4
+    },
+    "silver staff": {
+        "silver": 2,
+        "wood": 2
+    },
+    "silver bow": {
+        "silver": 1,
+        "wood": 3
+    },
+    "silver robe": {
+        "silver": 4
+    },
+    "gold staff": {
+        "gold": 2,
+        "wood": 2
+    },
+    "gold bow": {
+        "gold": 1,
+        "wood": 3
+    },
+    "gold robe": {
+        "gold": 4
+    },
+    "diamond staff": {
+        "diamond": 2,
+        "wood": 2
+    },
+    "diamond bow": {
+        "diamond": 1,
+        "wood": 3
+    },
+    "diamond robe": {
+        "diamond": 4
     }
 }

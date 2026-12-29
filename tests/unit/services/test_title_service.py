@@ -7,13 +7,22 @@ from unittest.mock import AsyncMock, patch
 import pytest
 
 from services import title_service as ts
+from utils.mining import titles
 from utils.skill_trees import TREES
 
 _ALL_WITS = {s.key: s.most for s in TREES["wits"].skills}
 
 
+@pytest.fixture(autouse=True)
+def no_deeds(monkeypatch):
+    """Nobody did anything here; the deed titles are tested with the screens."""
+    monkeypatch.setattr(
+        ts.hero_record_service, "deeds", AsyncMock(return_value=titles.Deeds())
+    )
+
+
 def _patch_state(*, alloc=None, max_depth=0, level=0):
-    """Patch the three progression reads build_context aggregates."""
+    """Patch the progression reads build_context aggregates."""
     return (
         patch.object(ts.db, "get_skills", AsyncMock(return_value=dict(alloc or {}))),
         patch.object(ts.db, "get_max_depth", AsyncMock(return_value=max_depth)),

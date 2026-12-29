@@ -183,7 +183,7 @@ async def remove_entry(giveaway_id: int, user_id: int) -> bool:
          WHERE giveaway_id=$1 AND user_id=$2
            AND EXISTS (
                SELECT 1 FROM giveaways
-                WHERE id=$1 AND status='running'
+                WHERE id=$1 AND status='running' AND ends_at > NOW()
                 FOR SHARE
            )
         RETURNING user_id

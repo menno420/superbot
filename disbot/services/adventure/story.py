@@ -8,6 +8,12 @@ new story cannot break one that is being played.
 Everything somebody can carry or know is an *item*: a rope, but also the trust
 of a merchant. Items open options, help rolls and weaken enemies; that is how an
 early choice matters later.
+
+A scene can have a menu (``between``): what the Dungeon Master may put between
+this scene and the next one. An :class:`Entry` is a side scene, an enemy or a
+find, and "nothing" is always allowed too. A side scene and an enemy are scenes
+of their own (*detours*) whose outcomes all go to :data:`ONWARD`: on to where the
+party was going. So a menu can't change where the story leads.
 """
 
 from __future__ import annotations
@@ -30,6 +36,18 @@ _MAX_TEXT = 900
 _MAX_PICTURE = 400
 _MAX_TASK_TEXT = 200  # four of them on one page
 _EASIEST, _HARDEST = 5, 18
+
+ONWARD = "onward"  # where the outcomes of a detour go
+NOTHING = "nothing"  # the Dungeon Master leaves the story as it is
+SIDE, ENEMY, FIND = "side", "enemy", "find"
+MAX_ENTRIES = 3  # in one menu, besides nothing
+_MAX_ABOUT = 200
+_MAX_FIND_HEAL = 8
+_ENTRY_FIELDS = {
+    SIDE: {"scene"},
+    ENEMY: {"scene"},
+    FIND: {"text", "gain", "heal"},
+}
 
 
 class StoryError(ValueError):
@@ -137,6 +155,20 @@ class Ending:
 
 
 @dataclass(frozen=True)
+class Entry:
+    """One thing on the menu of a scene."""
+
+    kind: str  # SIDE, ENEMY or FIND
+    title: str  # the players read it, and the Dungeon Master picks by it
+    about: str  # for the Dungeon Master: when this fits
+    scene: str = ""  # a side scene or an enemy: the detour
+    text: str = ""  # a find: what the players read
+    gain: tuple[str, ...] = ()
+    heal: int = 0
+    needs: str | None = None  # only on the menu with this item
+
+
+@dataclass(frozen=True)
 class Scene:
     key: str
     title: str
@@ -149,6 +181,11 @@ class Scene:
     # What its picture must show, for a text that a painter would take literally
     # ("like a cat"). Only what the players know by now.
     picture: str = ""
+    between: tuple[Entry, ...] = ()  # the menu when the party leaves
+
+    @property
+    def is_detour(self) -> bool:
+        return any(outcome.goto == ONWARD for outcome in self.outcomes())
 
     def option(self, key: str) -> Option | Task | None:
         found: list[Option | Task] = [*self.options]
@@ -225,6 +262,10 @@ def _enemy(key: str, raw: dict[str, Any]) -> Enemy:
     return Enemy(key, **{**raw, "half": half})
 
 
+def _entry(raw: dict[str, Any]) -> Entry:
+    return Entry(**{**raw, "gain": tuple(raw.get("gain", ()))})
+
+
 def _scene(key: str, raw: dict[str, Any], look: str) -> Scene:
     fight = raw.get("fight")
     return Scene(
@@ -246,6 +287,7 @@ def _scene(key: str, raw: dict[str, Any], look: str) -> Scene:
         ending=Ending(**raw["ending"]) if "ending" in raw else None,
         look=raw.get("look", look),
         picture=raw.get("picture", ""),
+        between=tuple(_entry(e) for e in raw.get("between", ())),
     )
 
 
@@ -322,12 +364,13 @@ def check(story: Story) -> None:
                 raise wrong(scene.key, f"no enemy {scene.fight.enemy!r}")
             _check_item(story, scene.key, scene.fight.weakened_by, wrong)
         for outcome in scene.outcomes():
-            if outcome.goto not in story.scenes:
+            if outcome.goto != ONWARD and outcome.goto not in story.scenes:
                 raise wrong(scene.key, f"no scene {outcome.goto!r}")
             if len(outcome.text) > _MAX_TEXT:
                 raise wrong(scene.key, "an outcome is too long")
             for item in (*outcome.gain, *outcome.lose):
                 _check_item(story, scene.key, item, wrong)
+    _check_menus(story, wrong)
     seen = _walk(story, wrong)
     unused = set(story.scenes) - seen
     if unused:
@@ -378,6 +421,78 @@ def _check_together(story: Story, scene: Scene, both: Together, wrong: Any) -> N
             raise wrong(where, "the text of a task is too long")
 
 
+def _check_menus(story: Story, wrong: Any) -> None:
+    """Every menu can only add something, and every detour is on one menu."""
+    if ONWARD in story.scenes:
+        raise wrong(ONWARD, "this name is taken")
+    detours: list[str] = []
+    for scene in story.scenes.values():
+        if not scene.between:
+            continue
+        if scene.ending or scene.is_detour:
+            raise wrong(scene.key, "an ending and a detour have no menu")
+        if any(_ends(story, outcome.goto) for outcome in scene.outcomes()):
+            raise wrong(scene.key, "a menu can't come right before an ending")
+        if len(scene.between) > MAX_ENTRIES:
+            raise wrong(scene.key, f"more than {MAX_ENTRIES} on the menu")
+        titles = [entry.title.strip().casefold() for entry in scene.between]
+        if len(set(titles)) != len(titles) or NOTHING in titles or "" in titles:
+            raise wrong(scene.key, "every entry needs a title of its own")
+        for entry in scene.between:
+            _check_entry(story, scene, entry, wrong)
+            if entry.scene:
+                detours.append(entry.scene)
+    if len(set(detours)) != len(detours):
+        raise wrong("between", "a detour is on one menu only, once")
+    for scene in story.scenes.values():
+        if any(outcome.goto in detours for outcome in scene.outcomes()):
+            raise wrong(scene.key, "only a menu leads to a detour")
+        if scene.key in detours:
+            if any(outcome.goto != ONWARD for outcome in scene.outcomes()):
+                raise wrong(scene.key, f"every outcome of a detour goes {ONWARD!r}")
+        elif scene.is_detour:
+            raise wrong(scene.key, f"goes {ONWARD!r} and is on no menu")
+    if story.start in detours:
+        raise wrong("start", "the story can't start with a detour")
+
+
+def _ends(story: Story, key: str) -> bool:
+    found = story.scenes.get(key)
+    return found is not None and found.ending is not None
+
+
+def _check_entry(story: Story, scene: Scene, entry: Entry, wrong: Any) -> None:
+    where = f"{scene.key}/{entry.title}"
+    allowed = _ENTRY_FIELDS.get(entry.kind)
+    if allowed is None:
+        raise wrong(where, "an entry is a side scene, an enemy or a find")
+    given = {f for f in ("scene", "text", "gain", "heal") if getattr(entry, f)}
+    if given - allowed:
+        raise wrong(
+            where, f"a {entry.kind} has no {', '.join(sorted(given - allowed))}"
+        )
+    if len(entry.title) > _MAX_LABEL or not 0 < len(entry.about) <= _MAX_ABOUT:
+        raise wrong(where, "the title or the about line is too long or missing")
+    _check_item(story, where, entry.needs, wrong)
+    if entry.kind == FIND:
+        if not 0 < len(entry.text) <= _MAX_TEXT:
+            raise wrong(where, "a find needs a text")
+        if not (entry.gain or entry.heal):
+            raise wrong(where, "a find gives something")
+        if not 0 <= entry.heal <= _MAX_FIND_HEAL:
+            raise wrong(where, f"a find heals at most {_MAX_FIND_HEAL}")
+        for item in entry.gain:
+            _check_item(story, where, item, wrong)
+        return
+    detour = story.scenes.get(entry.scene)
+    if detour is None:
+        raise wrong(where, f"no scene {entry.scene!r}")
+    if entry.kind == ENEMY and detour.fight is None:
+        raise wrong(where, "an enemy is a scene with a fight")
+    if entry.kind == SIDE and not (detour.options or detour.together):
+        raise wrong(where, "a side scene has options or tasks")
+
+
 def _walk(story: Story, wrong: Any) -> set[str]:
     """Every scene that can be reached; a circle would never end."""
     done: set[str] = set()
@@ -387,8 +502,13 @@ def _walk(story: Story, wrong: Any) -> set[str]:
             raise wrong(key, "the story goes round in a circle")
         if key in done:
             return
-        for outcome in story.scenes[key].outcomes():
-            visit(outcome.goto, (*path, key))
+        scene = story.scenes[key]
+        for outcome in scene.outcomes():
+            if outcome.goto != ONWARD:
+                visit(outcome.goto, (*path, key))
+        for entry in scene.between:
+            if entry.scene:
+                visit(entry.scene, (*path, key))
         done.add(key)
 
     visit(story.start, ())
@@ -396,10 +516,17 @@ def _walk(story: Story, wrong: Any) -> set[str]:
 
 
 __all__ = [
+    "ENEMY",
+    "FIND",
+    "MAX_ENTRIES",
     "MAX_OPTIONS",
+    "NOTHING",
+    "ONWARD",
+    "SIDE",
     "Check",
     "Ending",
     "Enemy",
+    "Entry",
     "Fight",
     "Half",
     "Item",

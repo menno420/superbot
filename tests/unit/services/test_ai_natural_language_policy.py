@@ -99,6 +99,7 @@ async def test_unconfigured_guild_denies(_stub_ai_db):
     decision = await policy.resolve(_msg())
     assert not decision.allowed
     assert decision.reason_code is PolicyDenialReason.GUILD_NOT_CONFIGURED
+    assert decision.effective_cooldown == 15
 
 
 async def test_ai_disabled_blocks_everything(_stub_ai_db):
@@ -429,3 +430,20 @@ async def test_channel_inherit_carries_param_overrides(_stub_ai_db):
     assert decision.allowed is True
     assert decision.effective_min_level == 2
     assert decision.effective_cooldown == 5
+
+
+@pytest.mark.parametrize("server,category,channel,expected", [
+    (None, None, None, 15), (30, None, None, 30), (0, None, None, 0),
+    (15, 30, None, 30), (30, 0, None, 0), (30, 71, 0, 0),
+    (30, 0, 15, 15), (0, 15, 30, 30), (15, 30, 43, 43),
+])
+async def test_chat_wait_inheritance(_stub_ai_db, server, category, channel, expected):
+    row = _enabled_policy(cooldown_seconds=server)
+    if server is None:
+        del row["cooldown_seconds"]
+    _stub_ai_db.update(policy=row, category={100: {"cooldown_seconds": category}},
+                       channel={10: {"cooldown_seconds": channel}})
+    for dry_run in (True, False):
+        decision = await policy.resolve(_msg(), dry_run=dry_run)
+        assert decision.allowed
+        assert decision.effective_cooldown == expected

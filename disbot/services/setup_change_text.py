@@ -8,7 +8,7 @@ reason there is no reason, and a value that could not be read says so.
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 from core.runtime import guild_resources
@@ -22,6 +22,7 @@ logger = logging.getLogger("bot.services.setup_change_text")
 
 NOT_SET = "not set"
 CANT_TELL = "can't tell"
+_DISABLED = "comparison is switched off"
 
 
 @dataclass(frozen=True)
@@ -37,6 +38,10 @@ class ChangeText:
     changes: bool = True
     creates: bool = False
     blocked: str = ""
+    read_failed: bool = False
+    # Labels can coincide for distinct deleted targets. Keep the comparison
+    # in memory only, out of user-facing copy and diagnostic reprs.
+    comparison: tuple[ChangeValue, ChangeValue] | None = field(default=None, repr=False)
 
     def line(self) -> str:
         """The result alone: ``Moderation log → #mod-logs``."""
@@ -206,6 +211,8 @@ def describe(entry: ChangePlanEntry, guild: Any) -> ChangeText:
         changes=entry.would_change,
         creates=entry.creates,
         blocked=entry.blocked,
+        comparison=(entry.current, entry.proposed),
+        read_failed=bool(entry.read_error) and entry.read_error != _DISABLED,
     )
 
 
@@ -224,7 +231,7 @@ async def describe_all(ops: list[SetupOperation], guild: Any) -> list[ChangeText
                 UNKNOWN,
                 ChangeValue(value=op.value or op.target_id or op.resource_name),
                 True,
-                read_error="comparison is switched off",
+                read_error=_DISABLED,
             )
             for op in ops
         ]

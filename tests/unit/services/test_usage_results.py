@@ -38,7 +38,7 @@ async def test_reminder_only_on_claim_and_distinct_system_scope(events, monkeypa
     monkeypatch.setattr(
         reminder_service.reminders,
         "take_due",
-        AsyncMock(side_effect=[[], [row], [row], [dict(row, reminder_id=16)]]),
+        AsyncMock(side_effect=[[], [row], [], [row], [], [dict(row, reminder_id=16)], []]),
     )
     monkeypatch.setattr(
         reminder_service, "_deliver", AsyncMock(side_effect=[False, False, True])

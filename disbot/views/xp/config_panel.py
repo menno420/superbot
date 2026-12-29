@@ -11,6 +11,7 @@ from __future__ import annotations
 import discord
 from discord.ext import commands
 
+from core.runtime import guild_resources
 from core.runtime.config_arbitration import get_xp_announce_channel
 from core.runtime.interaction_helpers import safe_edit
 from services.xp_helpers import _guild_xp_settings
@@ -53,13 +54,26 @@ class XpConfigView(BaseView):
         # in P0-3; arbitration resolves xp.announce_channel, legacy KV
         # remains the rollback fallback).
         ann = await get_xp_announce_channel(gid)
-        cid = ann.value or ""
-        channel_str = f"<#{cid}>" if cid else "Same channel as message"
+        channel = guild_resources.resolve_channel(self.ctx.guild, channel_id=ann.value)
+        if channel is not None:
+            channel_str = f"<#{channel.id}>"
+            if ann.source in ("fallback", "legacy"):
+                channel_str += " (from an earlier setting)"
+        elif ann.value or ann.binding_status in ("missing", "invalid"):
+            channel_str = "I can’t find the saved channel."
+        else:
+            channel_str = "No level-up channel found."
+
+        channel_str += (
+            "\nWithout a matching channel, I use the economy log, then the original chat. "
+            "Clearing this choice can restore an earlier setting. "
+            "It doesn’t turn off level-up messages."
+        )
 
         embed = discord.Embed(title="⚙️ XP Configuration", color=UTILITY_COLOR)
         embed.add_field(name="XP per message", value=f"{xp_min}–{xp_max}", inline=True)
         embed.add_field(name="Cooldown", value=f"{cooldown}s", inline=True)
-        embed.add_field(name="Level-up channel", value=channel_str, inline=True)
+        embed.add_field(name="Level-up channel", value=channel_str, inline=False)
         embed.set_footer(text="Click a button below to change a setting.")
         return embed
 

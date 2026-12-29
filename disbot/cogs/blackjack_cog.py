@@ -77,7 +77,7 @@ from services import (
     tournament_state_service,
 )
 from utils import db
-from utils.channels import cleanup_category, create_private_channel, delete_later
+from utils.channels import create_private_channel, delete_later
 from utils.ui_constants import SUCCESS_COLOR
 from views.blackjack import (  # noqa: F401 — re-exported
     BlackjackView,
@@ -92,6 +92,7 @@ from views.blackjack import (  # noqa: F401 — re-exported
     _TournRegistrationView,
     _update_tourn_embed,
 )
+from views.blackjack.tournament_views import _cancel_tournament
 
 logger = logging.getLogger("bot")
 
@@ -237,76 +238,10 @@ class BlackjackCog(commands.Cog):
             )
 
     async def _recover_blackjack_tournament(self) -> None:
-        """Refund every stranded tournament entry then clear the row.
-
-        Unlike the solo/PvP recovery paths, this one MUST refund:
-        entry fees were debited at launch and never paid back if the
-        bot crashed before _check_tourn_done.  The refund reason
-        string is filterable in economy_audit_log for incident
-        forensics.
-        """
-        try:
-            rows = await game_state_service.list_active_for_subsystem(
-                BLACKJACK_TOURNAMENT_SUBSYSTEM,
-            )
-        except Exception as exc:
-            logger.warning("blackjack_tournament recovery skipped: %s", exc)
-            return
-        if not rows:
-            return
-        refunded = 0
-        cleared = 0
-        for row in rows:
-            try:
-                version = row.get("version")
-                if version != BLACKJACK_TOURNAMENT_VERSION:
-                    logger.info(
-                        "blackjack_tournament recovery: version-mismatch row "
-                        "id=%s (saved=%s, current=%s) — refunding the entry "
-                        "fee before dropping",
-                        row["id"],
-                        version,
-                        BLACKJACK_TOURNAMENT_VERSION,
-                    )
-                # The entry fee was debited at launch and is owed regardless
-                # of the state-schema version: a VERSION bump on the
-                # merge=deploy restart must NOT forfeit live tournament fees
-                # (the previous code cleared version-mismatch rows without
-                # refunding).  `bet` is a stable top-level int in state, so
-                # refund it whenever present, then clear the row either way.
-                state = row.get("state") or {}
-                bet = state.get("bet")
-                if isinstance(bet, int) and bet > 0:
-                    try:
-                        await economy_service.refund(
-                            guild_id=row["guild_id"],
-                            user_id=row["user_id"],
-                            amount=bet,
-                            reason="blackjack_tournament:restart_refund",
-                        )
-                        refunded += 1
-                    except Exception as exc:
-                        logger.warning(
-                            "blackjack_tournament refund failed for "
-                            "user=%d guild=%d: %s",
-                            row.get("user_id"),
-                            row.get("guild_id"),
-                            exc,
-                        )
-                await game_state_service.clear_by_id(row["id"])
-                cleared += 1
-            except Exception as exc:
-                logger.warning(
-                    "blackjack_tournament recovery: row id=%s failed: %s",
-                    row.get("id"),
-                    exc,
-                )
-        if cleared or refunded:
-            logger.info(
-                "blackjack_tournament recovery: cleared %d row(s), issued %d refund(s)",
-                cleared,
-                refunded,
-            )
+        await game_wager_workflow.recover_escrow(
+            BLACKJACK_TOURNAMENT_SUBSYSTEM,
+            reason="blackjack_tournament:restart_refund",
+        )
 
     @commands.Cog.listener()
     async def on_guild_remove(self, guild) -> None:
@@ -316,45 +251,11 @@ class BlackjackCog(commands.Cog):
         before tournament resolution is equivalent to a crash from the
         player's perspective.
         """
-        # Tournament path: refund + clear (entries were pre-debited).
-        try:
-            rows = await game_state_service.list_active_for_subsystem(
-                BLACKJACK_TOURNAMENT_SUBSYSTEM,
-                guild_id=guild.id,
-            )
-            for row in rows:
-                state = row.get("state") or {}
-                bet = state.get("bet")
-                if isinstance(bet, int) and bet > 0:
-                    try:
-                        await economy_service.refund(
-                            guild_id=row["guild_id"],
-                            user_id=row["user_id"],
-                            amount=bet,
-                            reason="blackjack_tournament:guild_remove_refund",
-                        )
-                    except Exception as exc:
-                        logger.warning(
-                            "blackjack_tournament on_guild_remove "
-                            "refund failed for user=%d: %s",
-                            row.get("user_id"),
-                            exc,
-                        )
-                try:
-                    await game_state_service.clear_by_id(row["id"])
-                except Exception as exc:
-                    logger.warning(
-                        "blackjack_tournament on_guild_remove clear "
-                        "failed for id=%s: %s",
-                        row.get("id"),
-                        exc,
-                    )
-        except Exception as exc:
-            logger.warning(
-                "blackjack_tournament on_guild_remove failed for guild=%d: %s",
-                guild.id,
-                exc,
-            )
+        await game_wager_workflow.recover_escrow(
+            BLACKJACK_TOURNAMENT_SUBSYSTEM,
+            reason="blackjack_tournament:guild_remove_refund",
+            guild_id=guild.id,
+        )
 
         # Solo + PvP paths: clear without refund (no pre-debit).
         for subsystem in (BLACKJACK_SOLO_SUBSYSTEM, BLACKJACK_PVP_SUBSYSTEM):
@@ -500,7 +401,12 @@ class BlackjackCog(commands.Cog):
         if started.ephemeral_message is not None:
             await ctx.send(started.ephemeral_message, delete_after=8)
             return
-        msg = await ctx.send(embed=started.embed, view=started.view)
+        try:
+            msg = await ctx.send(embed=started.embed, view=started.view)
+        except (Exception, asyncio.CancelledError):
+            if started.view is not None:
+                await started.view.abort_unshown_deal()
+            raise
         if started.view is not None:
             await commit_solo_blackjack(started.view, msg)
 
@@ -624,6 +530,20 @@ async def _launch_tournament(
                     extra_state={"rounds": tourn.rounds},
                 )
                 paid.add(uid)
+            except game_wager_workflow.WagerAlreadyOpenError:
+                # A previous tournament has unresolved fees. Never mix the pots.
+                await game_wager_workflow.recover_escrow(
+                    BLACKJACK_TOURNAMENT_SUBSYSTEM,
+                    guild_id=tourn.guild_id,
+                    reason="blackjack_tournament:cancelled",
+                )
+                _tournaments.pop(tourn.guild_id, None)
+                await tournament_state_service.clear_active(tourn.guild_id)
+                if isinstance(announce, discord.abc.Messageable):
+                    await announce.send(
+                        "Tournament cancelled because an earlier entry fee was still held. Please check your balance."
+                    )
+                return
             except economy_service.InsufficientFundsError:
                 continue
         tourn.players = paid
@@ -638,10 +558,15 @@ async def _launch_tournament(
         return
 
     if announce:
-        await announce.send(  # type: ignore[union-attr]
-            f"🃏 **Blackjack Tournament starting** with {len(tourn.players)} players! "
-            "Check your private channel.",
-        )
+        try:
+            await announce.send(  # type: ignore[union-attr]
+                f"🃏 **Blackjack Tournament starting** with {len(tourn.players)} players! "
+                "Check your private channel.",
+            )
+        except (discord.HTTPException, OSError) as exc:
+            logger.warning("Blackjack tournament: start notice failed: %s", exc)
+            await _cancel_tournament(tourn, None)
+            return
 
     # Every channel first, then the first hands: without a channel for everybody
     # nobody plays, and everybody gets their entry fee back.
@@ -649,7 +574,7 @@ async def _launch_tournament(
     for uid in tourn.players:
         member = resources.resolve_member(guild, uid)
         if not member:
-            tourn.results[uid] = 0
+            tourn.undelivered.add(uid)
             continue
         try:
             ch = await create_private_channel(
@@ -675,6 +600,13 @@ async def _launch_tournament(
             await _cancel_tournament(tourn, announce)
             return
 
+    if not seats:
+        await _cancel_tournament(
+            tourn, announce, reason="No registered players are available."
+        )
+        return
+
+    dealt = False
     for ps, ch, member in seats:
         try:
             await ch.send(
@@ -683,33 +615,17 @@ async def _launch_tournament(
                 f"and start with **{TOURN_START_CHIPS}** chips. Good luck! 🃏",
             )
             await _start_tourn_round(ps, ch, tourn, bot)
-        except discord.HTTPException as exc:
+            dealt = True
+        except (discord.HTTPException, OSError) as exc:
             logger.warning("Blackjack tournament: first hand not dealt: %s", exc)
-            tourn.results[ps.user_id] = 0
+            tourn.undelivered.add(ps.user_id)
 
-    await _check_tourn_done(tourn, bot)
-
-
-async def _cancel_tournament(tourn: _BjTournament, announce) -> None:
-    """Stop before the first hand and give every entry fee back."""
-    if not tourn.claim_settlement():
+    if not dealt:
+        await _cancel_tournament(
+            tourn, announce, reason="No first hand could be delivered."
+        )
         return
-    if tourn.entry_fee:
-        await game_wager_workflow.recover_escrow(
-            BLACKJACK_TOURNAMENT_SUBSYSTEM,
-            reason="tournament:cancelled",
-            guild_id=tourn.guild_id,
-        )
-    if tourn.category is not None:
-        await cleanup_category(tourn.category)
-    _tournaments.pop(tourn.guild_id, None)
-    await tournament_state_service.clear_active(tourn.guild_id)
-    if announce:
-        fees = " Everybody got their entry fee back." if tourn.entry_fee else ""
-        await announce.send(
-            "❌ Tournament cancelled — I could not make a channel for every player. "
-            f"I need the Manage Channels permission for that.{fees}",
-        )
+    await _check_tourn_done(tourn, bot)
 
 
 async def setup(bot: commands.Bot):

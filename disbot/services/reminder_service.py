@@ -9,7 +9,7 @@ from typing import Any
 
 import discord
 
-from core.runtime import usage
+from core.runtime import guild_resources, usage
 from utils.db import reminders
 
 logger = logging.getLogger("bot.services.reminder_service")
@@ -57,6 +57,26 @@ def _text(row: dict[str, Any], now: datetime) -> str:
     return f"⏰ <@{row['user_id']}> — Reminder: {row['message']}{late}"
 
 
+def _can_post_here(channel: Any, row: dict[str, Any]) -> bool:
+    """A scheduled reminder must still have a channel the requester can use."""
+    if not isinstance(channel, (discord.abc.GuildChannel, discord.Thread)):
+        return False
+    if channel.guild.id != row["guild_id"]:
+        return False
+    member = guild_resources.resolve_member(channel.guild, row["user_id"])
+    if member is None:
+        return False
+    if isinstance(channel, discord.Thread):
+        if channel.parent is None:
+            return False
+        if channel.is_private() and not any(m.id == member.id for m in channel.members):
+            return False
+        perms = channel.permissions_for(member)
+        return perms.view_channel and perms.send_messages_in_threads
+    perms = channel.permissions_for(member)
+    return perms.view_channel and perms.send_messages
+
+
 async def _deliver(bot: discord.Client, row: dict[str, Any], now: datetime) -> bool:
     """In the channel it was asked in; when that is gone, in a private message."""
     text = _text(row, now)
@@ -66,7 +86,7 @@ async def _deliver(bot: discord.Client, row: dict[str, Any], now: datetime) -> b
         users=[discord.Object(row["user_id"])],
     )
     channel = bot.get_channel(row["channel_id"])
-    if isinstance(channel, discord.abc.Messageable):
+    if isinstance(channel, discord.abc.Messageable) and _can_post_here(channel, row):
         with contextlib.suppress(discord.HTTPException):
             await channel.send(text, allowed_mentions=only_them)
             return True
@@ -83,7 +103,13 @@ async def send_due(bot: discord.Client) -> int:
     """Send every reminder whose time has come. Returns how many arrived."""
     now = datetime.now(tz=timezone.utc)
     sent = 0
-    for row in await reminders.take_due(now, most=_AT_ONCE):
+    # Claim only the send we are about to attempt. A cancelled worker can
+    # lose that attempt, but leaves every later reminder for the next tick.
+    for _ in range(_AT_ONCE):
+        rows = await reminders.take_due(now, most=1)
+        if not rows:
+            break
+        row = rows[0]
         with usage.scheduled(
             "reminder.deliver", row.get("guild_id"), claim=row.get("reminder_id")
         ) as observed:

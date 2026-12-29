@@ -1,8 +1,8 @@
 """Behavior chooser — the entry view of the Behavior UI (PR-C).
 
-Top-level workflow dispatcher. Rows:
+Server style and the place picker change tone only. Combined presets also change reply mode.
 
-* Row 0: scope buttons ``Channel`` and ``Category``.
+* Row 0: server style and combined presets.
 * Row 1: ``Preview`` (reuses PR4B :class:`PreviewChannelSelectView`)
   and ``Advanced`` (opens the PR4A policy chooser for raw edits).
 
@@ -31,60 +31,18 @@ def build_behavior_chooser_page() -> tuple[discord.Embed, BehaviorChooserView]:
 
 
 def build_behavior_embed() -> discord.Embed:
-    """Behavior intro embed.
-
-    Behavior-oriented copy: tells the operator what each scope+preset
-    combination achieves, without exposing the underlying mode /
-    min_level / cooldown knobs (those still live behind ``Advanced``).
-    """
-    embed = discord.Embed(
-        title="AI Behavior",
+    return discord.Embed(
+        title="AI Behavior · Personality",
         description=(
-            "Pick **what the AI should do here**, then choose a scope. "
-            "Presets bind together a channel mode plus an instruction "
-            "profile. Use **Preview** to dry-run the resolver against "
-            "your own user before saving. **Advanced** opens the raw "
-            "policy editor."
+            "Choose **Server style** or pick a channel or category below. "
+            "Review the current style, choose Playful, Professional or Brief, "
+            "or remove a style to follow the level above.\n\n"
+            "**Combined presets** also change when I answer. Use these only if "
+            "you want to change both the style and the reply rule.\n"
+            "**Preview** checks your current access. **Advanced** opens reply permissions."
         ),
         color=_PANEL_COLOR,
     )
-    embed.add_field(
-        name="Channel",
-        value="Bind a preset to a single text channel.",
-        inline=False,
-    )
-    embed.add_field(
-        name="Category",
-        value="Bind a preset to a category (applies to its channels).",
-        inline=False,
-    )
-    embed.add_field(
-        name="Preview (dry-run)",
-        value=(
-            "See the precedence trace the resolver would produce for "
-            "your own user in a channel — no audit, no cooldown."
-        ),
-        inline=False,
-    )
-    embed.add_field(
-        name="Routing matrix",
-        value=(
-            "Read-only diagnostic showing the dry-run resolver "
-            "outcome for a channel — useful when an operator asks "
-            "*why* a channel allows or denies."
-        ),
-        inline=False,
-    )
-    embed.add_field(
-        name="Advanced",
-        value=(
-            "Open the raw policy editor (mode / min_level / cooldown / "
-            "profile). Sentinel-safe: untouched fields are preserved."
-        ),
-        inline=False,
-    )
-    embed.set_footer(text="Administrator-only · ephemeral follow-up.")
-    return embed
 
 
 class BehaviorChooserView(discord.ui.View):
@@ -108,8 +66,29 @@ class BehaviorChooserView(discord.ui.View):
             return False
         return True
 
+    @discord.ui.button(label="Server style", style=discord.ButtonStyle.success, row=0)
+    async def server_style(
+        self, interaction: discord.Interaction, _: discord.ui.Button
+    ) -> None:
+        from views.ai.behavior.style import open_style
+
+        await open_style(interaction)
+
+    @discord.ui.select(
+        cls=discord.ui.ChannelSelect,
+        channel_types=[discord.ChannelType.text, discord.ChannelType.category],
+        placeholder="Style for a channel or category…",
+        row=3,
+    )
+    async def place_style(
+        self, interaction: discord.Interaction, select: discord.ui.ChannelSelect
+    ) -> None:
+        from views.ai.behavior.style import open_style
+
+        await open_style(interaction, select.values[0])
+
     @discord.ui.button(
-        label="Channel",
+        label="Channel preset",
         style=discord.ButtonStyle.primary,
         row=0,
     )
@@ -131,7 +110,7 @@ class BehaviorChooserView(discord.ui.View):
         )
 
     @discord.ui.button(
-        label="Category",
+        label="Category preset",
         style=discord.ButtonStyle.primary,
         row=0,
     )
@@ -153,7 +132,7 @@ class BehaviorChooserView(discord.ui.View):
         )
 
     @discord.ui.button(
-        label="Preview (dry-run)",
+        label="Preview access",
         style=discord.ButtonStyle.secondary,
         row=1,
     )

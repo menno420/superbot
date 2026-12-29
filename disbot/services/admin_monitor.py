@@ -8,12 +8,14 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 import discord
 
 import config
+from core.runtime import tasks
 from core.runtime.ai import image_budget
 from services import command_tree_sync, health_snapshot_service, usage_service
 from services.health_contracts import (
@@ -77,12 +79,68 @@ async def binding(
     )
 
 
+# Unconditional workers in bot1.main and DiagnosticCog.cog_load only.
+_WORKERS = {
+    "runtime_lock_heartbeat": "Runtime lock",
+    "health_server": "Readiness server",
+    "usage_writer": "Usage writer",
+    "process_memory_sampler": "Memory sampler",
+    "lifecycle_close_driver": "Shutdown driver",
+    "diagnostic:admin-monitor": "Monitor",
+}
+_LOOPS = (
+    ("UtilityCog", "_reminder_loop", "Reminders"),
+    ("CountersCog", "_counter_sync_loop", "Counters"),
+    ("RoleGrantsCog", "_sweep_loop", "Role expiry"),
+    ("RoleCog", "role_check", "Daily roles"),
+)
+
+
+def background(bot: discord.Client, now: datetime) -> tuple[str, ...]:
+    """Only fixed labels leave this probe. A registration cannot prove progress."""
+    counts = Counter(t.get_name() for t in tasks.active() if t.get_name() in _WORKERS)
+    issues = [
+        f"{label} · {'duplicate' if counts[name] else 'missing'}"
+        for name, label in _WORKERS.items()
+        if counts[name] != 1
+    ]
+    lookup = getattr(bot, "get_cog", None)
+    for cog, attr, label in _LOOPS:
+        try:
+            instance = lookup(cog) if lookup else None
+            loop = getattr(instance, attr, None)
+            if cog == "CountersCog" and instance is not None:
+                # should_attempt consumes a skip. Read only the existing streak.
+                backoff = getattr(instance, "_backoff", None)
+                if backoff and any(backoff.fail_streak(g.id) >= 2 for g in bot.guilds):
+                    issues.append(
+                        "Counters · repeated sync failures · automatic backoff"
+                    )
+            if loop is None:
+                state = "unknown"
+            elif loop.failed():
+                state = "failed"
+            elif not loop.is_running():
+                state = "stopped"
+            elif (due := loop.next_iteration) is None:
+                state = "schedule unknown"
+            elif now - due > timedelta(seconds=INTERVAL):
+                state = "over 10 min late"
+            else:
+                continue
+        except Exception:
+            state = "unknown"
+        issues.append(f"{label} · {state}")
+    return tuple(issues)
+
+
 @dataclass(frozen=True)
 class Reading:
     health: HealthSnapshot | None
     usage: usage_service.Report | None
     settings: str
     changes: tuple[str, ...] | None = ()
+    background_issues: tuple[str, ...] | None = None
 
 
 async def recent_changes(bot: discord.Client, owner: int) -> tuple[str, ...] | None:
@@ -148,4 +206,5 @@ async def collect(bot: discord.Client, owner: int) -> Reading:
         usage if isinstance(usage, usage_service.Report) else None,
         settings,
         await recent_changes(bot, owner),
+        background(bot, discord.utils.utcnow()),
     )

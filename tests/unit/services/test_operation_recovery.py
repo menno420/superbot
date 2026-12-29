@@ -1,0 +1,326 @@
+"""Interruption and replay against real Postgres, using synthetic players."""
+
+import asyncio
+import os
+from unittest.mock import AsyncMock
+
+import pytest
+import pytest_asyncio
+
+from services import game_state_cleanup, game_state_service, treasury_service
+from services import game_wager_workflow as wager
+from services.shop_purchase_workflow import purchase_unique_item
+from utils import db
+from utils.db import pool
+
+pytestmark = pytest.mark.skipif(
+    not os.environ.get("DATABASE_URL"), reason="needs test Postgres"
+)
+GUILD, USER, CHANNEL = 990_606, 990_607, 990_608
+HAND = dict(guild_id=GUILD, user_id=USER, channel_id=CHANNEL, subsystem="test_recovery")
+
+
+@pytest_asyncio.fixture(autouse=True)
+async def wallet():
+    await db.init()
+    await pool.execute("DELETE FROM inventory WHERE guild_id=$1", (GUILD,))
+    await pool.execute("DELETE FROM guild_treasury WHERE guild_id=$1", (GUILD,))
+    try:
+        await pool.execute("DELETE FROM game_state WHERE guild_id=$1", (GUILD,))
+        await db.set_coins(USER, GUILD, 100)
+        yield
+    finally:
+        await pool.execute("DELETE FROM game_state WHERE guild_id=$1", (GUILD,))
+        await db.close()
+
+
+async def deal():
+    await wager.enter_tournament(**HAND, version=1, fee=40, reason="deal")
+
+
+async def restart():
+    return await wager.recover_escrow("test_recovery", reason="restart", guild_id=GUILD)
+
+
+async def test_two_restarts_only_refund_once():
+    await deal()
+    assert await restart() == 1
+    assert await restart() == 0
+    assert await db.get_coins(USER, GUILD) == 100
+
+
+async def test_recovery_races_normal_settlement():
+    await deal()
+    count, win = await asyncio.gather(
+        restart(), wager.settle_solo(**HAND, gain=40, reason="win")
+    )
+    assert count + int(win.paid) == 1
+    assert await db.get_coins(USER, GUILD) == (140 if win.paid else 100)
+    assert await restart() == 0
+
+
+@pytest.mark.parametrize("interrupt", [asyncio.CancelledError, ConnectionError])
+async def test_failure_after_credit_rolls_back_both_legs(interrupt, monkeypatch):
+    await deal()
+    with monkeypatch.context() as m:
+        m.setattr(db, "insert_economy_audit", AsyncMock(side_effect=interrupt()))
+        if interrupt is asyncio.CancelledError:
+            with pytest.raises(asyncio.CancelledError):
+                await restart()
+        else:
+            assert await restart() == 0
+    assert await db.get_coins(USER, GUILD) == 60
+    assert await restart() == 1
+    assert await db.get_coins(USER, GUILD) == 100
+
+
+async def test_lost_confirmation_after_commit_does_not_repeat_refund(monkeypatch):
+    await deal()
+    monkeypatch.setattr(
+        wager, "_emit_balance", AsyncMock(side_effect=asyncio.CancelledError())
+    )
+    with pytest.raises(asyncio.CancelledError):
+        await restart()
+    assert await restart() == 0
+    assert await db.get_coins(USER, GUILD) == 100
+
+
+async def test_gc_skips_refreshed_checkpoint_and_display_bets(monkeypatch):
+    await deal()
+    await pool.execute(
+        "UPDATE game_state SET updated_at=now()-interval '2 days' WHERE guild_id=$1",
+        (GUILD,),
+    )
+    old = await game_state_service.list_active_for_subsystem(
+        "test_recovery", guild_id=GUILD
+    )
+    await wager.raise_stake(**HAND, version=1, extra=10, reason="raise")
+    for mode in ("blackjack_pvp", "rps_pvp_pending"):
+        await game_state_service.save(GUILD, USER, CHANNEL, mode, {"bet": 40})
+    stale = [dict(old[0], subsystem="test_recovery")]
+    for mode in ("blackjack_pvp", "rps_pvp_pending"):
+        rows = await game_state_service.list_active_for_subsystem(mode, guild_id=GUILD)
+        stale.append(dict(rows[0], subsystem=mode))
+    monkeypatch.setattr(game_state_service, "list_stale", AsyncMock(return_value=stale))
+    result = await game_state_cleanup.sweep_stale_game_state()
+    assert (result.removed, result.refunded) == (2, 0)
+    assert await db.get_coins(USER, GUILD) == 50
+    assert await restart() == 1
+    assert await db.get_coins(USER, GUILD) == 100
+
+
+async def test_purchase_replay_after_lost_reply(monkeypatch):
+    async def buy():
+        return await purchase_unique_item(GUILD, USER, "test_item", 60, actor_id=USER)
+
+    with monkeypatch.context() as m:
+        m.setattr(wager.bus, "emit", AsyncMock(side_effect=ConnectionError()))
+        with pytest.raises(ConnectionError):
+            await buy()
+    assert (await buy()).already_owned
+    assert await db.get_inventory(USER, GUILD) == {"test_item": 1}
+    assert await db.get_coins(USER, GUILD) == 40
+
+
+async def test_double_click_and_insufficient_funds():
+    async def buy(item):
+        return await purchase_unique_item(GUILD, USER, item, 60)
+
+    results = await asyncio.gather(buy("a"), buy("a"))
+    assert sum(r.ok for r in results) == 1
+    assert (await buy("b")).insufficient
+    assert await db.get_inventory(USER, GUILD) == {"a": 1}
+    assert await db.get_coins(USER, GUILD) == 40
+
+
+async def test_treasury_cannot_distribute_the_same_contribution_twice():
+    other = USER + 1
+    await db.set_coins(other, GUILD, 0)
+    assert (await treasury_service.contribute(GUILD, USER, 100)).success
+    results = await asyncio.gather(
+        *(
+            treasury_service.disburse(GUILD, 123, member, 100)
+            for member in (USER, other)
+        )
+    )
+    assert sum(r.success for r in results) == 1
+    assert await treasury_service.get_balance(GUILD) == 0
+    assert sorted([await db.get_coins(member, GUILD) for member in (USER, other)]) == [
+        0,
+        100,
+    ]
+    row = await pool.fetchone(
+        """SELECT actor_id, user_id FROM economy_audit_log
+           WHERE guild_id=$1 AND reason='treasury:disburse' ORDER BY id DESC LIMIT 1""",
+        (GUILD,),
+    )
+    assert row["actor_id"] == 123
+    assert row["user_id"] == (USER if results[0].success else other)
+
+
+async def test_repeated_entry_cannot_overwrite_an_unsettled_stake():
+    results = await asyncio.gather(deal(), deal(), return_exceptions=True)
+    assert sum(isinstance(r, wager.WagerAlreadyOpenError) for r in results) == 1
+    assert await db.get_coins(USER, GUILD) == 60
+    assert await restart() == 1
+    assert await db.get_coins(USER, GUILD) == 100
+
+
+async def test_old_opponent_cannot_consume_a_different_match():
+    other = USER + 1
+    await db.set_coins(other, GUILD, 100)
+    match = dict(
+        guild_id=GUILD,
+        channel_id=CHANNEL,
+        subsystem="test_recovery",
+        p1_id=USER,
+        p2_id=other,
+        reason="match",
+    )
+    await wager.open_pvp_wager(**match, stake=40, version=1)
+    old = dict(match, p2_id=USER + 2)
+    assert not (await wager.settle_pvp(**old, winner_id=USER)).paid
+    assert not (await wager.refund_pvp(**old)).paid
+    assert not (await wager.settle_pvp(**match, winner_id=USER + 2)).paid
+    paid = await asyncio.gather(
+        *(wager.settle_pvp(**match, winner_id=USER) for _ in range(2))
+    )
+    assert sorted(p.amount for p in paid) == [0, 80]
+    assert await db.get_coins(USER, GUILD) == 140
+    assert await db.get_coins(other, GUILD) == 60
+
+
+async def test_missing_tournament_winner_leaves_the_stake_recoverable():
+    await deal()
+    assert not (
+        await wager.payout_tournament(
+            guild_id=GUILD, subsystem="test_recovery", winner_id=None, reason="win"
+        )
+    ).paid
+    assert await restart() == 1
+    assert await db.get_coins(USER, GUILD) == 100
+
+
+async def test_disconnect_before_audit_returns_checkpoint_to_pool(monkeypatch):
+    await deal()
+
+    async def lose_connection(*args, conn, **kwargs):
+        # Disconnect this test's own checkout before the transaction can commit.
+        conn.terminate()
+        raise ConnectionError("lost database connection")
+
+    with monkeypatch.context() as m:
+        m.setattr(db, "insert_economy_audit", lose_connection)
+        assert await restart() == 0
+    assert await db.get_coins(USER, GUILD) == 60
+    assert await restart() == 1
+    assert await db.get_coins(USER, GUILD) == 100
+
+
+async def test_one_recipe_produces_one_item_and_one_xp_award(monkeypatch):
+    from services import game_xp_service, mining_workflow
+
+    materials = {"wood": 2, "stone": 3}
+    await db.set_mining_inventory(str(USER), GUILD, materials)
+    game = game_xp_service.GAME_CRAFTING
+    before = await db.get_game_xp_row(USER, GUILD, game)
+
+    async def craft():
+        return await mining_workflow.craft(USER, GUILD, "pickaxe")
+
+    with monkeypatch.context() as m:
+        m.setattr(
+            game_xp_service, "award", AsyncMock(side_effect=asyncio.CancelledError())
+        )
+        with pytest.raises(asyncio.CancelledError):
+            await craft()
+    assert await db.get_mining_inventory(str(USER), GUILD) == materials
+    results = await asyncio.gather(craft(), craft())
+    assert sum(r.ok for r in results) == 1
+    inventory = await db.get_mining_inventory(str(USER), GUILD)
+    assert {k: v for k, v in inventory.items() if v} == {"pickaxe": 1}
+    after = await db.get_game_xp_row(USER, GUILD, game)
+    assert after["xp"] > before["xp"]
+
+
+@pytest.mark.parametrize("route", ["prefix", "panel", "replay"])
+async def test_unshown_hand_refunds_stake_and_releases_member(route, monkeypatch):
+    from unittest.mock import MagicMock
+
+    from cogs.blackjack import actions
+    from cogs.blackjack_cog import BlackjackCog
+    from views.blackjack import solo_view
+    from views.games import blackjack_panel
+
+    ctx = MagicMock()
+    ctx.guild.id = ctx.guild_id = GUILD
+    ctx.channel.id = CHANNEL
+    ctx.user.id = ctx.author.id = USER
+    monkeypatch.setattr(actions, "_is_blackjack", lambda cards: False)
+    if route == "prefix":
+        ctx.send = AsyncMock(side_effect=ConnectionError())
+        with pytest.raises(ConnectionError):
+            await BlackjackCog.blackjack.callback(MagicMock(), ctx, bet=40)
+    elif route == "panel":
+        ctx.response.edit_message = AsyncMock(side_effect=asyncio.CancelledError())
+        with pytest.raises(asyncio.CancelledError):
+            await blackjack_panel._spawn_solo(ctx, 40)
+    else:
+        monkeypatch.setattr(solo_view, "safe_defer", AsyncMock(return_value=True))
+        monkeypatch.setattr(solo_view, "safe_edit", AsyncMock(return_value=False))
+        view = solo_view._BlackjackSoloResultView(USER, GUILD, 40, None)
+        await view._replay(ctx)
+    assert (USER, GUILD) not in actions._active
+    assert await db.get_coins(USER, GUILD) == 100
+    assert not await game_state_service.list_active_for_subsystem(
+        actions.BLACKJACK_SOLO_STAKE_SUBSYSTEM, guild_id=GUILD
+    )
+
+
+async def test_recovered_hand_cannot_be_charged_for_a_late_double():
+    await deal()
+    await restart()
+    with pytest.raises(ValueError, match="no longer"):
+        await wager.raise_stake(**HAND, version=1, extra=40, reason="late double")
+    assert await db.get_coins(USER, GUILD) == 100
+    assert await restart() == 0
+
+
+async def test_tournament_cannot_take_a_different_roster_or_pay_twice():
+    await deal()
+    payout = dict(
+        guild_id=GUILD, subsystem="test_recovery", winner_id=USER, reason="win"
+    )
+    for roster in (set(), {USER, USER + 1}):
+        assert not (
+            await wager.payout_tournament(**payout, expected_players=roster)
+        ).paid
+    assert await db.get_coins(USER, GUILD) == 60
+    results = await asyncio.gather(
+        *(wager.payout_tournament(**payout, expected_players={USER}) for _ in range(2))
+    )
+    assert sorted(result.amount for result in results) == [0, 40]
+    assert await db.get_coins(USER, GUILD) == 100
+
+
+async def test_second_duelist_interruption_rolls_back_first_xp(monkeypatch):
+    from types import SimpleNamespace
+    from cogs import deathmatch_cog as dm
+
+    xp = dm.game_xp_service
+    first = SimpleNamespace(id=USER, bot=False, display_name="A")
+    second = SimpleNamespace(id=USER + 1, bot=False, display_name="B")
+    award = xp.award
+    before = await db.get_game_xp_row(USER, GUILD, xp.GAME_DUEL)
+
+    async def interrupted(guild_id, user_id, **kwargs):
+        if user_id == second.id:
+            raise asyncio.CancelledError
+        return await award(guild_id, user_id, **kwargs)
+
+    monkeypatch.setattr(xp, "award", interrupted)
+    monkeypatch.setattr(xp, "emit_award_events", AsyncMock())
+    with pytest.raises(asyncio.CancelledError):
+        await dm._award_duel_xp(GUILD, first, second, winner=first)
+    assert await db.get_game_xp_row(USER, GUILD, xp.GAME_DUEL) == before
+    xp.emit_award_events.assert_not_awaited()

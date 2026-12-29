@@ -282,6 +282,9 @@ def _record_user_turn_if_visible(
         user_id=user_id,
         role="user",
         text=ai_pictures.words_with_mark(message, text),
+        message_ids=(message.id,)
+        if isinstance(getattr(message, "id", None), int)
+        else (),
         display_name=getattr(message.author, "display_name", None),
     )
     return True
@@ -346,11 +349,8 @@ class AINaturalLanguageStage:
         # records the raw form below.
         user_text = _strip_bot_mention(raw_text, bot_user_id=bot_user_id)
 
-        # The message this one replies to. Restored into memory first when a
-        # restart or a fixed answer left it out, so the order stays right.
+        # Keep explicit replies in their own span, never reinsert them as new turns.
         reply_target = ai_reply_context.replied_to(message, bot_user_id=bot_user_id)
-        if reply_target is not None:
-            ai_reply_context.restore(guild_id, channel_id, user_id, reply_target)
 
         # Chat memory (bystander pre-record): record non-mention
         # messages the stage sees, whether or not the bot ends up
@@ -405,6 +405,9 @@ class AINaturalLanguageStage:
                 for turn in ai_conversation_service.recent_turns(
                     guild_id,
                     channel_id,
+                    before_id=message.id
+                    if isinstance(getattr(message, "id", None), int)
+                    else None,
                 )
             )
         except Exception:  # noqa: BLE001 — defensive: cue only
@@ -593,17 +596,9 @@ class AINaturalLanguageStage:
             else await ai_preset_service.lookup(guild_id, user_text)
         )
         if preset_answer:
-            preset_sent = None
+            delivered: list[tuple[discord.Message, str]] = []
             try:
-                reference = message.to_reference(fail_if_not_exists=False)
-                for index, chunk in enumerate(_split_for_discord(preset_answer)):
-                    sent = await message.channel.send(
-                        chunk,
-                        allowed_mentions=discord.AllowedMentions.none(),
-                        reference=reference if index == 0 else None,
-                    )
-                    if index == 0:
-                        preset_sent = sent
+                await _send_chunks(message, preset_answer, delivered)
             except discord.HTTPException:
                 logger.warning(
                     "ai preset reply send failed for message=%s",
@@ -631,13 +626,16 @@ class AINaturalLanguageStage:
                 reason_code=PolicyDenialReason.NONE,
                 policy_snapshot_hash=decision.policy_snapshot_hash,
             )
-            if preset_sent is not None:
+            if delivered:
+                preset_sent = delivered[0][0]
+                preset_answer = _delivered_text(delivered, preset_answer)
                 ai_reply_context.remember_own_reply(
                     guild_id,
                     channel_id,
                     user_id,
                     preset_answer,
                     avatar_grant=visual.grant,
+                    message_ids=_delivered_ids(delivered),
                 )
                 if visual.answer:
                     ai_permission_service.mark_reply_sent(guild_id, user_id)
@@ -738,14 +736,9 @@ class AINaturalLanguageStage:
                         exc_info=True,
                     )
                 if list_reply:
+                    delivered = []
                     try:
-                        reference = message.to_reference(fail_if_not_exists=False)
-                        for index, chunk in enumerate(_split_for_discord(list_reply)):
-                            await message.channel.send(
-                                chunk,
-                                allowed_mentions=discord.AllowedMentions.none(),
-                                reference=reference if index == 0 else None,
-                            )
+                        await _send_chunks(message, list_reply, delivered)
                     except discord.HTTPException:
                         logger.warning(
                             "btd6 deterministic list floor send failed for message=%s",
@@ -765,7 +758,8 @@ class AINaturalLanguageStage:
                         guild_id,
                         channel_id,
                         user_id,
-                        list_reply,
+                        _delivered_text(delivered, list_reply),
+                        message_ids=_delivered_ids(delivered),
                     )
                     await ai_decision_audit_service.record(
                         guild_id=guild_id,
@@ -832,6 +826,9 @@ class AINaturalLanguageStage:
                 user_id=user_id,
             )
 
+            recent_turns, prompt_target, labels = ai_reply_context.for_prompt(
+                recent_turns, reply_target, actor=message.author, bot_id=bot_user_id
+            )
             stack = await ai_instruction_service.assemble(
                 guild_id=guild_id,
                 user_message=user_text,
@@ -840,8 +837,22 @@ class AINaturalLanguageStage:
                 recent_turns=recent_turns,
                 bot_user_id=bot_user_id,
                 bot_knowledge_blocks=bot_knowledge_blocks,
-                replied_to=reply_target,
+                replied_to=prompt_target,
             )
+            if isinstance(stack, ai_instruction_service.InstructionStack):
+                stack = ai_reply_context.with_speaker(
+                    stack,
+                    labels,
+                    user_id,
+                    bot_user_id,
+                    missing_reply=prompt_target is None
+                    and isinstance(
+                        getattr(
+                            getattr(message, "reference", None), "message_id", None
+                        ),
+                        int,
+                    ),
+                )
             built = ai_context_service.build(
                 task=routed.task,
                 guild_id=guild_id,
@@ -1319,6 +1330,7 @@ class AINaturalLanguageStage:
         if ticket_offer_posted or wanted_picture or offer or _rolled(tool_events):
             rendered = None  # the fixed truthful line, never a task embed
 
+        delivered = []
         sent_message: discord.Message | None = None
         try:
             if rendered is not None:
@@ -1333,17 +1345,17 @@ class AINaturalLanguageStage:
                 # answer is visibly threaded to the question in a busy
                 # channel. ``fail_if_not_exists=False`` degrades to a plain
                 # send if the original was deleted mid-flight.
-                reference = message.to_reference(fail_if_not_exists=False)
-                for index, chunk in enumerate(_split_for_discord(reply_text)):
-                    sent = await message.channel.send(
-                        chunk,
-                        allowed_mentions=discord.AllowedMentions.none(),
-                        reference=reference if index == 0 else None,
-                    )
-                    # Remember the first chunk — the message users reply to.
-                    if index == 0:
-                        sent_message = sent
+                await _send_chunks(message, reply_text, delivered)
+                sent_message = delivered[0][0]
         except discord.HTTPException:
+            if delivered:
+                ai_reply_context.remember_own_reply(
+                    guild_id,
+                    channel_id,
+                    user_id,
+                    _delivered_text(delivered, reply_text),
+                    message_ids=_delivered_ids(delivered),
+                )
             logger.exception(
                 "ai_natural_language_stage: send failed for guild=%s "
                 "channel=%s message=%s",
@@ -1391,6 +1403,12 @@ class AINaturalLanguageStage:
             user_id=user_id,
             role="assistant",
             text=reply_text,
+            message_ids=_delivered_ids(delivered)
+            or (
+                (sent_message.id,)
+                if sent_message and isinstance(sent_message.id, int)
+                else ()
+            ),
             visual=(
                 replace(visual.reference, answer_id=sent_message.id)
                 if sent_message
@@ -1583,6 +1601,30 @@ async def _gather_feature_facts(req: FeatureFactRequest) -> FeatureFactsResult:
 _DISCORD_MESSAGE_LIMIT = 2000
 
 
+async def _send_chunks(
+    message: discord.Message, text: str, delivered: list[tuple[discord.Message, str]]
+) -> None:
+    """Track only acknowledged chunks, even if a later Discord send fails."""
+    reference = message.to_reference(fail_if_not_exists=False)
+    for chunk in _split_for_discord(text):
+        sent = await message.channel.send(
+            chunk,
+            allowed_mentions=discord.AllowedMentions.none(),
+            reference=None if delivered else reference,
+        )
+        delivered.append((sent, chunk))
+
+
+def _delivered_ids(delivered: list[tuple[discord.Message, str]]) -> tuple[int, ...]:
+    return tuple(m.id for m, _ in delivered if isinstance(getattr(m, "id", None), int))
+
+
+def _delivered_text(delivered: list[tuple[discord.Message, str]], original: str) -> str:
+    if len(delivered) == len(_split_for_discord(original)):
+        return original
+    return "\n".join(chunk for _, chunk in delivered)
+
+
 def _split_for_discord(text: str, *, limit: int = _DISCORD_MESSAGE_LIMIT) -> list[str]:
     """Split ``text`` into chunks no longer than ``limit`` characters.
 
@@ -1771,14 +1813,9 @@ async def _serve_btd6_floor(
         logger.warning("btd6 deterministic floor build failed", exc_info=True)
 
     if floor_reply:
+        delivered: list[tuple[discord.Message, str]] = []
         try:
-            reference = message.to_reference(fail_if_not_exists=False)
-            for index, chunk in enumerate(_split_for_discord(floor_reply)):
-                await message.channel.send(
-                    chunk,
-                    allowed_mentions=discord.AllowedMentions.none(),
-                    reference=reference if index == 0 else None,
-                )
+            await _send_chunks(message, floor_reply, delivered)
         except discord.HTTPException:
             logger.warning(
                 "btd6 floor send failed for message=%s",
@@ -1791,7 +1828,8 @@ async def _serve_btd6_floor(
                 guild.id,
                 message.channel.id,
                 message.author.id,
-                floor_reply,
+                _delivered_text(delivered, floor_reply),
+                message_ids=_delivered_ids(delivered),
             )
         return "replied", PolicyDenialReason.NONE
 
@@ -2048,6 +2086,21 @@ def _wrap_handlers_for_ledger(
     }
 
 
+# Questions about an earlier result and quoted requests must not authorize
+# another paid call. Leave the existing intent and availability gates in place.
+_PICTURE_DISCUSSION = re.compile(
+    r"^(?:what (?:did|colou?r|have|was|is|are)|did you|have you|who (?:asked|made)|"
+    r"wat (?:heb|had|is|was)|heb je|welke kleur|wie (?:vroeg|heeft)|"
+    r"(?:please )?(?:compare|vergelijk|describe|beschrijf)|give (?:it|the .+) a name)\b",
+    re.I,
+)
+_QUOTED_DRAWING = re.compile(
+    r'(?:^\s*>|["“‘`]|\b(?:said|zei|vroeg|asked)\s*:\s*)[^\n]*?'
+    r"\b(?:make|create|generate|draw|paint|imagine|maak|teken|genereer|schilder)\b",
+    re.I | re.M,
+)
+
+
 async def _invoke_gateway(
     stack: ai_instruction_service.InstructionStack,
     built: ai_context_service.BuiltContext,
@@ -2167,6 +2220,8 @@ async def _invoke_gateway(
         if (
             pictures.failures
             or picture_requests.picture_blocked(visual_ask)
+            or _PICTURE_DISCUSSION.match(visual_ask.strip())
+            or _QUOTED_DRAWING.search(visual_ask)
             or (not pictures.images and ai_pictures.file_in(message))
             or (pictures.images and not redraw)
         ):

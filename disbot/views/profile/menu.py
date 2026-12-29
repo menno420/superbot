@@ -5,7 +5,7 @@ from __future__ import annotations
 import discord
 
 from core.runtime import usage
-from core.runtime.interaction_helpers import safe_defer, safe_followup
+from core.runtime.interaction_helpers import is_private, safe_defer, safe_followup
 from services import member_menu as menus
 from services.governance_service import GovernanceContext
 from services.help_projection import project_help
@@ -25,17 +25,39 @@ async def home(interaction: discord.Interaction) -> None:
     await show_home(interaction)
 
 
-class PersonalPage(BaseView):
+class PersonalView(BaseView):
+    """Private pages and editors share the same audience, including modal returns."""
+
+    def __init__(
+        self, author: discord.Member | discord.User, guild_id: int | None = None
+    ) -> None:
+        super().__init__(author)
+        self._source_guild = (
+            guild_id
+            if guild_id is not None
+            else (author.guild.id if isinstance(author, discord.Member) else None)
+        )
+
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if not await super().interaction_check(interaction):
             return False
-        if not interaction.message or not interaction.message.flags.ephemeral:
+        if (
+            self.is_finished()
+            or not interaction.guild_id
+            or (
+                self._source_guild is not None
+                and interaction.guild_id != self._source_guild
+            )
+            or not is_private(interaction.message)
+        ):
             await interaction.response.send_message(
                 "Reopen /myprofile privately.", ephemeral=True
             )
             return False
         return True
 
+
+class PersonalPage(PersonalView):
     @discord.ui.button(label="My SuperBot", row=4)
     async def back_home(
         self, interaction: discord.Interaction, _: discord.ui.Button

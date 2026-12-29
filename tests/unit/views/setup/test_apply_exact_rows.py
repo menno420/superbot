@@ -28,9 +28,15 @@ from views.setup.final_review import (
 )
 
 ROLE = SetupOperation("create_managed_role", "roles", resource_name="Helper")
-RULE = SetupOperation("add_automation_rule", "automation", automation_rule_name="weekly")
-SETTING = SetupOperation("set_setting", "moderation", setting_name="dm_on_action", value="true")
-LATE = SetupOperation("set_setting", "moderation", setting_name="require_reason", value="true")
+RULE = SetupOperation(
+    "add_automation_rule", "automation", automation_rule_name="weekly"
+)
+SETTING = SetupOperation(
+    "set_setting", "moderation", setting_name="dm_on_action", value="true"
+)
+LATE = SetupOperation(
+    "set_setting", "moderation", setting_name="require_reason", value="true"
+)
 
 
 @pytest.fixture(autouse=True)
@@ -76,6 +82,7 @@ class Bench:
         self.broken: set[str] = set()
         self.during = None
         self.complete = AsyncMock()
+        self.describe = _describe
 
     async def apply(self, ops, **_kwargs):
         op = ops[0]
@@ -87,7 +94,10 @@ class Bench:
         return SetupOperationBatchResult(
             [
                 SetupOperationResult(
-                    "applied" if ok else "failed", op, op.kind, error=None if ok else "no"
+                    "applied" if ok else "failed",
+                    op,
+                    op.kind,
+                    error=None if ok else "no",
                 )
             ]
         )
@@ -98,8 +108,10 @@ class Bench:
             patch("services.setup_draft.list_rows", self.store.list_rows),
             patch("services.setup_draft.discard", self.store.discard),
             patch("services.setup_session.mark_complete", self.complete),
-            patch("services.setup_session.resume_session", AsyncMock(return_value=None)),
-            patch("views.setup.final_review.describe_all", _describe),
+            patch(
+                "services.setup_session.resume_session", AsyncMock(return_value=None)
+            ),
+            patch("views.setup.final_review.describe_all", self.describe),
         )
 
     async def press(self, view, button="_apply"):
@@ -115,10 +127,16 @@ class Bench:
 
 def _shown(interaction):
     edit = interaction.followup.edit_message
-    kwargs = (edit if edit.await_args else interaction.response.edit_message).await_args.kwargs
+    kwargs = (
+        edit if edit.await_args else interaction.response.edit_message
+    ).await_args.kwargs
     embed = kwargs["embed"]
     text = " ".join(
-        [embed.title or "", embed.description or "", *(f"{f.name} {f.value}" for f in embed.fields)]
+        [
+            embed.title or "",
+            embed.description or "",
+            *(f"{f.name} {f.value}" for f in embed.fields),
+        ]
     )
     return text.replace("**", ""), kwargs["view"]
 
@@ -209,6 +227,7 @@ async def test_a_change_that_was_already_so_is_not_called_live():
     bench = Bench(SETTING, RULE)
     same = ChangeText("Setup", "same", "on", "on", changes=False)
     new = ChangeText("Setup", "new", "off", "on")
+    bench.describe = AsyncMock(return_value=[same, new])
     view = FinalReviewView(_owner(), rows=bench.store.rows, texts=[same, new])
     assert view._apply.label == "Apply 1 change"
     await bench.press(view)
@@ -220,7 +239,9 @@ async def test_a_change_that_was_already_so_is_not_called_live():
 async def test_finish_anyway_drops_only_the_failed_ones():
     bench = Bench(SETTING)
     bench.broken = {"set_setting"}
-    _, recovery = _shown(await bench.press(FinalReviewView(_owner(), rows=bench.store.rows)))
+    _, recovery = _shown(
+        await bench.press(FinalReviewView(_owner(), rows=bench.store.rows))
+    )
     bench.store.stage(LATE)
     text, _ = _shown(await bench.press(recovery, "_finish_anyway"))
     assert bench.left() == [LATE]
@@ -240,8 +261,107 @@ async def test_nothing_runs_when_the_draft_cannot_be_read():
 
 @pytest.mark.asyncio
 async def test_opening_without_the_draft_says_so_instead_of_empty():
-    with patch("services.setup_draft.list_rows", AsyncMock(side_effect=RuntimeError("down"))):
+    with patch(
+        "services.setup_draft.list_rows", AsyncMock(side_effect=RuntimeError("down"))
+    ):
         embed, view = await load_final_review(_owner(), MagicMock(id=1))
     assert "could not read" in embed.title
     apply = next(c for c in view.children if c.custom_id == "setup_final_review:apply")
     assert apply.disabled
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("source", ["legacy_kv", "default"])
+async def test_clear_the_list_never_writes_or_pins_an_inherited_value(source):
+    from services.setup_change_text import describe_all
+
+    bench = Bench(SETTING)
+    bench.describe = describe_all
+    with patch(
+        "services.settings_resolution.resolve_setting",
+        AsyncMock(return_value=SimpleNamespace(value=True, provenance=source)),
+    ):
+        view = FinalReviewView(
+            _owner(),
+            rows=bench.store.rows,
+            texts=await describe_all([SETTING], _press().guild),
+        )
+        assert view._apply.label == "Clear the list"
+        await bench.press(view)
+    assert bench.ran == []
+    assert bench.left() == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("retry", [False, True])
+async def test_new_explicit_off_after_preview_protects_the_whole_batch(retry):
+    from services.setup_change_text import describe_all
+
+    bench = Bench(SETTING, LATE)
+    bench.describe = describe_all
+    current = SimpleNamespace(value=False, provenance="default")
+    with patch(
+        "services.settings_resolution.resolve_setting", AsyncMock(return_value=current)
+    ):
+        view = FinalReviewView(
+            _owner(),
+            rows=bench.store.rows,
+            texts=await describe_all([SETTING, LATE], _press().guild),
+        )
+        if retry:
+            bench.broken.add(SETTING.kind)
+            _, view = _shown(await bench.press(view))
+            assert isinstance(view, PartialApplyRecoveryView)
+            bench.ran.clear()
+            bench.broken.clear()
+        current.provenance = "legacy_kv"
+        text, fresh = _shown(await bench.press(view, "_retry" if retry else "_apply"))
+    assert not bench.ran and bench.left() == [SETTING, LATE]
+    assert "Nothing was applied" in text
+    assert isinstance(fresh, FinalReviewView)
+
+
+@pytest.mark.asyncio
+async def test_two_missing_channels_are_different_even_when_their_labels_match():
+    from services.setup_change_text import describe_all
+
+    op = SetupOperation("clear_binding", "logging", binding_name="members")
+    bench = Bench(op)
+    bench.describe = describe_all
+    guild = _press().guild
+    guild.get_channel.return_value = None
+    row = {"target_id": 41}
+    with patch("utils.db.bindings.get_one", AsyncMock(return_value=row)):
+        view = FinalReviewView(
+            _owner(), rows=bench.store.rows, texts=await describe_all([op], guild)
+        )
+        row["target_id"] = 42
+        await bench.press(view)
+    assert not bench.ran and bench.left() == [op]
+
+
+@pytest.mark.asyncio
+async def test_two_failed_reads_do_not_count_as_matching_server_state():
+    from services.setup_change_text import describe_all
+
+    bench = Bench(SETTING)
+    bench.describe = describe_all
+    with patch("services.settings_resolution.resolve_setting", AsyncMock(side_effect=OSError)):
+        view = FinalReviewView(_owner(), rows=bench.store.rows,
+                               texts=await describe_all([SETTING], _press().guild))
+        interaction = await bench.press(view)
+    assert "Nothing was applied" in str(interaction.response.send_message.await_args)
+    assert not bench.ran and bench.left() == [SETTING]
+
+
+@pytest.mark.asyncio
+async def test_retry_pairs_each_failed_row_with_its_preview_in_apply_order():
+    bench = Bench(RULE, SETTING)
+    bench.broken = {RULE.kind, SETTING.kind}
+    view = FinalReviewView(_owner(), rows=bench.store.rows, texts=await _describe([RULE, SETTING], None))
+    _, retry = _shown(await bench.press(view))
+    bench.broken.clear()
+    bench.ran.clear()
+    await bench.press(retry, "_retry")
+    assert bench.ran == [SETTING.kind, RULE.kind]
+    assert not bench.left()

@@ -173,7 +173,7 @@ async def list_active_for_subsystem(
     """Return every active checkpoint for *subsystem*, optionally guild-scoped.
 
     Used at cog_load to enumerate games that need restoring.  Each
-    row dict contains: guild_id, user_id, channel_id, state (decoded
+    row dict contains: id, guild_id, user_id, channel_id, state (decoded
     dict), version, updated_at.
     """
     return await game_state_db.list_active(subsystem, guild_id=guild_id)
@@ -207,3 +207,10 @@ async def clear_by_id(row_id: int) -> None:
     upserted at the same natural key.
     """
     await game_state_db.delete_checkpoint_by_id(row_id)
+
+
+async def consume_for_recovery(
+    row: dict[str, Any], subsystem: str, *, conn: Any
+) -> bool:
+    """Claim the exact snapshot in the transaction that pays the refund."""
+    return await game_state_db.consume_checkpoint(row, subsystem, conn=conn)

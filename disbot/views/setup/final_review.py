@@ -215,9 +215,15 @@ class _DraftView(BaseView):
         if summary.interrupted:
             view = _CheckAgainView(self._author, on_back=self.on_back)
         elif summary.failed:
+            # Apply order can differ from draft order. Keep each comparison
+            # paired with its own failed row on the retry screen.
+            by_id = {
+                row.id: text for row, text in zip(self.rows, self.texts, strict=False)
+            }
             view = PartialApplyRecoveryView(
                 self._author,
                 rows=summary.unfinished,
+                texts=[by_id[row.id] for row in summary.unfinished if row.id in by_id],
                 on_back=self.on_back,
             )
         elif summary.waiting or summary.warnings:
@@ -254,6 +260,9 @@ class _DraftView(BaseView):
         another admin edited, removed or already applied.
         """
         try:
+            # A second admin can change live settings without editing the draft.
+            # Compare before the first write so a stale batch stays together.
+            current = await describe_all(self.ops, guild) if self.texts else []
             now = await setup_draft.list_rows(guild.id)
         except Exception:
             logger.exception("final_review: draft read failed before apply")
@@ -264,7 +273,15 @@ class _DraftView(BaseView):
                 ephemeral=True,
             )
             return False
-        if _versions(self.rows) <= _versions(now):
+        if any(text.read_failed for text in current):
+            await safe_followup(
+                interaction,
+                "I couldn't check the current server settings. Nothing was applied. "
+                "Try again or leave the unreadable change out under One by one.",
+                ephemeral=True,
+            )
+            return False
+        if current == self.texts and _versions(self.rows) <= _versions(now):
             return True
         embed, fresh = await load_final_review(
             self._author, guild, on_back=self.on_back
@@ -598,22 +615,25 @@ async def _apply_rows_in_order(
         if progress is not None:
             await progress(number, len(rows))
         text = named.get(row.id)
-        batch = await apply_operations([row.op], guild=guild, actor=actor)
-        name = text.line() if text else batch.results[0].label
-        if batch.saved_with_warning:
-            title = text.title if text else row.op.setting_name or "Setting"
-            summary.warnings.append(f"{title}: {batch.results[0].warning}")
-        elif not batch.applied:
-            logger.warning(
-                "setup change failed (guild=%s, kind=%s)", guild.id, row.op.kind
-            )
-            why = await _why_not(row, guild)
-            title = text.title if text else name
-            summary.failed.append(f"{title}: {why or 'something went wrong here'}")
-            summary.unfinished.append(row)
-            continue
-        elif text is None or text.changes:
-            summary.applied.append(name)
+        # "Clear the list" retires the draft only. Writing even an equal
+        # value could turn an inherited default into a permanent override.
+        if text is None or text.changes:
+            batch = await apply_operations([row.op], guild=guild, actor=actor)
+            name = text.line() if text else batch.results[0].label
+            if batch.saved_with_warning:
+                title = text.title if text else row.op.setting_name or "Setting"
+                summary.warnings.append(f"{title}: {batch.results[0].warning}")
+            elif not batch.applied:
+                logger.warning(
+                    "setup change failed (guild=%s, kind=%s)", guild.id, row.op.kind
+                )
+                why = await _why_not(row, guild)
+                title = text.title if text else name
+                summary.failed.append(f"{title}: {why or 'something went wrong here'}")
+                summary.unfinished.append(row)
+                continue
+            else:
+                summary.applied.append(name)
         try:
             await setup_draft.discard(guild.id, [row])
         except Exception:
@@ -649,11 +669,7 @@ class PartialApplyRecoveryView(_DraftView):
         button: discord.ui.Button,
     ) -> None:
         del button
-        if interaction.guild is not None:
-            try:
-                self.texts = await describe_all(self.ops, interaction.guild)
-            except Exception:
-                logger.exception("final_review: could not describe a retry")
+        # Keep the original comparison until the locked check, just like Apply.
         await self._apply_rows(interaction)
 
     @discord.ui.button(label="Leave them", style=discord.ButtonStyle.secondary)

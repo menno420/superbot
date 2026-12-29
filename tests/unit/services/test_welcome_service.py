@@ -402,7 +402,8 @@ async def test_join_card_disabled_sends_embed_only(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_join_card_unavailable_falls_back_to_embed(monkeypatch):
+@pytest.mark.parametrize("fault", [None, OSError("render failure")])
+async def test_join_card_unavailable_falls_back_to_embed(monkeypatch, fault):
     """Pillow absent (renderer → None) ⇒ embed-only greeting, still posted."""
     channel = _text_channel()
     member = _member()
@@ -422,7 +423,7 @@ async def test_join_card_unavailable_falls_back_to_embed(monkeypatch):
     monkeypatch.setattr(
         welcome_service,
         "render_join_card",
-        MagicMock(return_value=None),
+        MagicMock(return_value=None, side_effect=fault),
     )
     import core.events
 
@@ -680,3 +681,56 @@ async def test_dm_greeting_is_never_deleted(monkeypatch):
     await welcome_service.handle_member_join(member)
     member.send.assert_awaited_once()
     assert "delete_after" not in member.send.await_args.kwargs
+
+
+@pytest.mark.asyncio
+async def test_replayed_join_sends_each_greeting_once_but_rejoin_is_new(monkeypatch):
+    import asyncio
+
+    monkeypatch.setattr(welcome_service, "_deliveries", set())
+    channel = _text_channel()
+    member = _member()
+    member.joined_at = dt.datetime(2026, 12, 29, tzinfo=dt.timezone.utc)
+    member.guild.get_channel.return_value = channel
+    member.send = AsyncMock()
+    policy = WelcomePolicy(enabled=True, join_enabled=True, channel_id=100, dm_enabled=True)
+    monkeypatch.setattr(welcome_service.welcome_config, "load_policy", AsyncMock(return_value=policy))
+    emit = AsyncMock()
+    monkeypatch.setattr(welcome_service, "_emit_greeted", emit)
+
+    async def delayed_send(**kwargs):
+        await asyncio.sleep(0)
+
+    channel.send.side_effect = delayed_send
+    join = welcome_service.handle_member_join
+    await asyncio.gather(join(member), join(member))
+    await join(member)
+    channel.send.assert_awaited_once()
+    member.send.assert_awaited_once()
+    emit.assert_awaited_once()
+
+    member.joined_at += dt.timedelta(seconds=1)
+    await join(member)
+    assert channel.send.await_count == member.send.await_count == emit.await_count == 2
+
+
+@pytest.mark.asyncio
+async def test_replayed_join_retries_only_the_failed_destination(monkeypatch):
+    monkeypatch.setattr(welcome_service, "_deliveries", set())
+    channel = _text_channel()
+    member = _member()
+    member.joined_at = dt.datetime(2026, 12, 28, tzinfo=dt.timezone.utc)
+    member.guild.get_channel.return_value = channel
+    member.send = AsyncMock()
+    policy = WelcomePolicy(enabled=True, join_enabled=True, channel_id=100, dm_enabled=True)
+    monkeypatch.setattr(welcome_service.welcome_config, "load_policy", AsyncMock(return_value=policy))
+    emit = AsyncMock()
+    monkeypatch.setattr(welcome_service, "_emit_greeted", emit)
+    channel.send.side_effect = [discord.Forbidden(MagicMock(), "revoked"), None]
+
+    await welcome_service.handle_member_join(member)
+    emit.assert_not_awaited()
+    await welcome_service.handle_member_join(member)
+    assert channel.send.await_count == 2
+    member.send.assert_awaited_once()
+    emit.assert_awaited_once()

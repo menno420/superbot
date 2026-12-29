@@ -325,3 +325,49 @@ jobs:
           pip install -r requirements.txt
       - name: Run the tests that need a real Postgres
         run: pytest tests/unit/services/test_scheduled_posts_integration.py tests/unit/db/test_setup_draft_database.py tests/unit/db/test_whats_new_database.py tests/unit/db/test_member_portraits_database.py tests/unit/db/test_adventurer_start_db.py tests/unit/db/test_filter_choices_database.py tests/unit/db/test_change_history_database.py tests/unit/db/test_word_lists_database.py -v --tb=short
+
+  rpg-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: superbot
+          POSTGRES_PASSWORD: superbot
+          POSTGRES_DB: superbot
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U superbot"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://superbot:superbot@localhost:5432/superbot
+      REQUIRE_POSTGRES: "1"
+      RPG_DISPOSABLE_DATABASE: "1"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.10"
+          cache: "pip"
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pytest==9.2.0 pytest-asyncio==1.4.1
+          pip install -r requirements.txt
+      - name: Exercise the quest and hero panels against real game records
+        run: pytest tests/unit/services/test_first_quest_database.py -v --tb=short
+      - name: Check recovery, cooldowns and reminder delivery on disposable Postgres
+        run: |
+          pytest tests/unit/services/test_operation_recovery.py tests/unit/services/test_earning_recovery.py -v --tb=short
+          pytest tests/unit/services/test_reminder_service.py -v --tb=short
+      - name: Exercise adventure choices, late decisions and party recovery
+        run: pytest tests/unit/services/test_adventure_director.py tests/unit/services/test_adventure_menus.py -v --tb=short

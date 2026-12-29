@@ -91,3 +91,47 @@ not establish freshness. Interrupted dependency work is eligible for retry.
 If history is unavailable the regular startup refresh remains the fallback.
 Check worker logs for `BTD6 resumed` and compare the BTD6 provider breakdown
 over equivalent windows before tuning source intervals.
+
+## Triage a partial outage
+
+Read the board's check time first. **Healthy** covers observed checks only. An
+old Discord message keeps its original title. Compare the next check with the
+current time and check the independent panel if the board falls behind. A
+snapshot older than ten minutes at render time is suppressed. A meter read
+failure or a queue at least 30 seconds behind degrades the board while
+preserving critical findings. Past writer errors remain visible after catch-up.
+
+| Evidence | What it establishes | Next step and blind spots |
+|---|---|---|
+| Railway deployment notice and panel probe | Deployment history and independent reachability. Worker `/health` shows event-loop response. `/ready` requires Discord readiness and command admission. | Align times with the approved release and check the active revision. Three misses can include planned restarts. Two passes close the readiness incident only. Check panel `/healthz` separately. No end-to-end dashboard or public site check here. |
+| Runtime, startup, extensions and consistency | Lifecycle phase, recorded startup steps, extension failures and selected registration/configuration checks. Database initialization precedes runtime lock acquisition. | Inspect startup summary and migration logs. A prior successful boot cannot certify every service binding or current schema. |
+| Database and Meter health | Fresh ping and historical peak busy connections and memory. | Check pool wait/operation latency and writer backlog. A ping alone misses contention. Missing readings mean unknown. |
+| Background checks | Exactly one active managed task each for lock heartbeat, readiness server, usage writer, memory sampler, shutdown driver and monitor. Checks next iteration, running and failure state for reminders, counters, daily roles and role expiry. | A loop more than ten minutes past its next iteration may be blocked or retrying. Inspect the named cog and worker logs. A missing monitor cannot report itself. Optional automation is excluded. No restart is requested. |
+| Counters | Two consecutive sync exceptions for any current server flag automatic backoff until success or loss of process state. | Check bindings and rename permissions. A caught channel error may escape this signal. The board discloses no server identity. |
+| Activity and daily summary | Tracked job outcomes within actions. Reminder delivery can fall back to DM. Unavailable means both paths failed for that claim. | Inspect Activity for job names and outcomes. Empty polls and skipped retries leave gaps. No general oldest-due, per-item completion or overdue giveaway/game check exists here. Verify recovery against durable receipts before any replay. |
+| AI and Images | Worker switch, in-process degradation flag, observed attempts and reported latency, ledger and delivery where tracked. | No active provider probe. Idle, disabled, missing credentials and provider rejection differ. Use AI readiness and routing diagnostics. A successful fallback can clear degradation. A reservation cannot establish delivery. |
+| Interactions, moderation and errors | Terminal events, selected minute stage counts, optional grouped log findings and reporter dispatch metrics. | Check affected feature permissions and restricted logs. A completed callback may contain a refusal. Reporter send errors increment a metric and can leave only debug logs. No guarantee anyone received the notice. |
+
+A changed background condition or writer delay opens a fresh board and
+clearing it posts the new state. Use the first changed post time as detection
+time. Exact onset can predate it. Repeated counts, increasing lag and historical
+job errors update in place. Compare the last two boards for recovery. A quiet
+period alone says nothing about expected deliveries.
+
+## Verify at the next approved release
+
+- Confirm the watched worker revision, migration completion, ready response,
+  independent panel and private channel audience. Never deliberately stop the worker.
+- Check two normal refreshes for one edited board, background labels and fresh
+  times. Confirm the former board is superseded after the presentation change.
+- In an approved test guild compare one synthetic reminder with its observed
+  outcome and verify member and ordinary admin denial of owner-wide Usage.
+  Check destination permissions separately. Keep failure injection offline.
+- Compare the daily archive with Activity. For 25–31 December 2026 wait until
+  1 January 2027 after the 00:05 UTC archive and writer catch-up. Use seven
+  closed UTC archives, from 25 December inclusive to 1 January exclusive.
+  The live seven-day view always includes today. In Activity → Text report
+  a day with no rows is distinct from a sampled day with zero actions.
+  Flag missing archives, rollout boundaries, lag, drops and unequal coverage.
+  Reconcile the same scope with existing totals, allowing for measuring controls,
+  automated jobs and provider retries. Never fill gaps or infer unique users.

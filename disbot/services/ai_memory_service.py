@@ -119,6 +119,7 @@ async def gather_recent_turns(
         window_minutes=window,
         min_floor=PROMPT_FLOOR_TURNS,
         limit=_MAX_PROMPT_TURNS,
+        before_id=message_id if isinstance(message_id, int) else None,
     )
     # Decide whether the buffer is short enough to warrant a scan.
     # We only scan when the operator has opted in AND the buffer
@@ -153,6 +154,7 @@ async def gather_recent_turns(
             window_minutes=window,
             min_floor=PROMPT_FLOOR_TURNS,
             limit=_MAX_PROMPT_TURNS,
+            before_id=message_id if isinstance(message_id, int) else None,
         )
     return turns
 
@@ -172,6 +174,11 @@ async def _seed_from_history(
     empty bodies; classifies the bot's own messages as ``role='assistant'``
     when ``bot_user_id`` is known.
     """
+    if (
+        getattr(channel, "id", channel_id) != channel_id
+        or getattr(getattr(channel, "guild", None), "id", guild_id) != guild_id
+    ):
+        return 0
     history_fn = getattr(channel, "history", None)
     if history_fn is None:
         return 0
@@ -182,17 +189,33 @@ async def _seed_from_history(
     # ancient history (e.g. the channel's first posts) instead of the
     # messages from just before the restart. Collect newest-first, then
     # reverse so the buffer ends up oldest->newest like live appends.
-    recent_messages = [msg async for msg in history_fn(limit=_SCAN_LIMIT)]
-    recent_messages.reverse()
     from utils.player_privacy import REDACTED_KEY, redact_player_keys
 
-    forgotten_at = (await _read_forgotten(guild_id)).get(str(channel_id), 0.0)
+    with ai_conversation_service.watch_history(guild_id, channel_id) as fresh:
+        recent_messages = [msg async for msg in history_fn(limit=_SCAN_LIMIT)]
+        # A clear may still be writing its cutoff after dropping the buffer.
+        # Discord I/O remains outside the settings lock.
+        async with _FORGET_LOCK:
+            forgotten_at = (await _read_forgotten(guild_id)).get(str(channel_id), 0.0)
+        # An edit or deletion during either await invalidates this snapshot.
+        # Keep the remaining path synchronous through merge.
+        if not fresh():
+            return 0
+    recent_messages.reverse()
     found: list[ai_conversation_service.ConversationTurn] = []
     for msg in recent_messages:
-        if message_id is not None and getattr(msg, "id", None) == message_id:
+        mid = getattr(msg, "id", None)
+        if isinstance(mid, int) and isinstance(message_id, int) and mid >= message_id:
             continue
-        author_id = getattr(getattr(msg, "author", None), "id", None)
-        body = getattr(msg, "content", "") or ""
+        if getattr(msg, "webhook_id", None) or (
+            callable(getattr(msg, "is_system", None)) and msg.is_system()
+        ):
+            continue
+        author = getattr(msg, "author", None)
+        author_id = getattr(author, "id", None)
+        if getattr(author, "bot", False) and author_id != bot_user_id:
+            continue
+        body = (getattr(msg, "content", "") or "").strip()
         if not body or author_id is None or REDACTED_KEY in redact_player_keys(body):
             continue
         # Discard messages that look like commands so the cache doesn't
@@ -218,6 +241,7 @@ async def _seed_from_history(
         found.append(
             ai_conversation_service.ConversationTurn(
                 user_id=author_id,
+                message_ids=(mid,) if isinstance(mid, int) else (),
                 role=role,
                 text=text.strip(),
                 ts=time.time() if ts_value is None else ts_value,
@@ -243,10 +267,12 @@ async def forget_channel(guild_id: int, channel_id: int, *, at: datetime) -> boo
     ``at`` is Discord's time of the command, so both sides use one clock.
     Returns whether anything was remembered.
     """
-    dropped = bool(ai_conversation_service.forget_channel(guild_id, channel_id))
     async with _FORGET_LOCK:
+        dropped = bool(ai_conversation_service.forget_channel(guild_id, channel_id))
         forgotten = await _read_forgotten(guild_id)
-        forgotten[str(channel_id)] = at.timestamp()
+        forgotten[str(channel_id)] = max(
+            at.timestamp(), forgotten.get(str(channel_id), 0.0)
+        )
         newest = sorted(forgotten.items(), key=lambda item: item[1])[-_MAX_FORGOTTEN:]
         await set_setting(guild_id, AI_MEMORY_FORGOTTEN, json.dumps(dict(newest)))
     return dropped

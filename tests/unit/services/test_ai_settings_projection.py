@@ -384,3 +384,43 @@ async def test_projection_failure_emits_bus_event(monkeypatch):
     assert payload["guild_id"] == 42
     assert payload["mutation_id"] == "m-bus"
     assert payload["exc_type"] == "RuntimeError"
+
+
+@pytest.mark.parametrize("old,key,wait,expected", [
+    (None, "ai_enabled", 15, 15),
+    (30, "ai_enabled", 15, 30),
+    (0, "ai_enabled", 15, 0),
+    (30, "ai_cooldown_seconds", 15, 15),
+    (15, "ai_cooldown_seconds", 0, 0),
+])
+async def test_projection_preserves_existing_wait(monkeypatch, old, key, wait, expected):
+    from services import settings_resolution
+    from utils.db import ai as ai_db
+
+    row = None if old is None else {"cooldown_seconds": old}
+    monkeypatch.setattr(ai_db, "get_guild_policy", AsyncMock(return_value=row))
+    monkeypatch.setattr(settings_resolution, "resolve_setting",
+                        _settings_resolution({"ai_cooldown_seconds": wait}))
+    save = AsyncMock()
+    monkeypatch.setattr(ai_policy_mutation, "set_guild_policy", save)
+    await ai_policy_mutation.project_from_legacy_settings(
+        1, _admin_actor(), mutation_id="wait", settings_key=key,
+    )
+    assert save.await_args.kwargs["cooldown_seconds"] == expected
+
+
+async def test_partial_guild_inserts_use_chat_default_only_for_new_rows(monkeypatch):
+    from utils.db import ai as ai_db
+
+    fetch = AsyncMock(return_value={"generation": 1})
+    monkeypatch.setattr(ai_db.pool, "get", lambda: SimpleNamespace(fetchrow=fetch))
+    await ai_db.bump_generation(1)
+    await ai_db.set_guild_mention_only(1, mention_only=True, updated_by=2)
+    await ai_db.set_guild_see_images(1, see_images=False, updated_by=2)
+    await ai_db.set_guild_orchestration_profile(1, orchestration_profile=None, updated_by=2)
+    for call in fetch.await_args_list:
+        sql, *args = call.args
+        insert, update = sql.split("ON CONFLICT")
+        assert "cooldown_seconds" in insert
+        assert args[-1] == 15
+        assert "cooldown_seconds" not in update

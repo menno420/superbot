@@ -46,6 +46,7 @@ from typing import Any, Literal
 
 from core.runtime.ai.contracts import PolicyDenialReason
 from services import ai_permission_service
+from utils.ai_defaults import DEFAULT_AI_COOLDOWN_SECONDS
 from utils.db import ai as ai_db
 
 logger = logging.getLogger("bot.services.ai_natural_language_policy")
@@ -246,7 +247,7 @@ async def resolve(
             allowed=False,
             reason_code=PolicyDenialReason.GUILD_NOT_CONFIGURED,
             effective_min_level=2,
-            effective_cooldown=30,
+            effective_cooldown=DEFAULT_AI_COOLDOWN_SECONDS,
             policy_snapshot_hash=_hash({"missing": True}),
             precedence_trace=tuple(trace or ()),
         )
@@ -258,7 +259,7 @@ async def resolve(
             policy,
             reason=PolicyDenialReason.AI_GLOBALLY_DISABLED,
             min_level=int(policy.get("minimum_level_default", 2)),
-            cooldown=int(policy.get("cooldown_seconds", 30)),
+            cooldown=int(policy.get("cooldown_seconds", DEFAULT_AI_COOLDOWN_SECONDS)),
             trace=trace,
         )
 
@@ -269,7 +270,7 @@ async def resolve(
     # Mode votes are captured separately so most-specific-wins can pick
     # without conflating "no opinion" with explicit modes.
     min_level = int(policy.get("minimum_level_default", 2))
-    cooldown = int(policy.get("cooldown_seconds", 30))
+    cooldown = int(policy.get("cooldown_seconds", DEFAULT_AI_COOLDOWN_SECONDS))
     profile_ids: list[int] = []
     if policy.get("guild_instruction_profile_id"):
         profile_ids.append(int(policy["guild_instruction_profile_id"]))
