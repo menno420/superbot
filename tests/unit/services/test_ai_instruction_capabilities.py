@@ -175,7 +175,7 @@ async def test_restricted_room_private_menu_and_server_off(room):
     )
     text = await room.prompt()
     assert "/games" in text and "!games" not in text and "!daily" not in text
-    assert "Public play needs separate permission" in text
+    assert "Public play is checked separately" in text
     room.policy.return_value = CommandAccessPolicySnapshot(
         "disabled_except_bootstrap", frozenset()
     )
@@ -251,3 +251,19 @@ async def test_declared_permissions_checked_even_when_catalog_says_member(room):
     assert not (await room.lookup({"what": "daily"}))["commands"]
     room.member.guild_permissions.manage_channels = True
     assert "!daily" in await room.prompt()
+
+
+@pytest.mark.asyncio
+async def test_unavailable_member_action_does_not_imply_staff_only(monkeypatch):
+    from core.runtime import command_descriptions as cd
+
+    fish = cd.CommandDescription(
+        "fish", "!fish", "prefix", "Cast a line", "", "fishing", "user"
+    )
+    monkeypatch.setattr(
+        cd, "get_cached_catalog", lambda: SimpleNamespace(entries=(fish,))
+    )
+    result = await ai_tools._make_find_bot_command(None)({"what": "fish"})
+    assert result["commands"] == []
+    assert "confirmed" in result["note"]
+    assert "staff" not in result["note"]

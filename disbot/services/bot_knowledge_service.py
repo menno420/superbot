@@ -63,10 +63,8 @@ _MAX_CATALOG_ENTRIES = 40
 _MAX_CATALOG_CHARS = 4000
 
 # Substring triggers — case-insensitive contains-match against lowercased text.
-# Includes introduction / "who are you" / "what do you do" phrasings: an
-# introduction IS a capability question, so the command catalog should reach
-# the model (alongside the always-present capability overview in
-# ai_instruction_service) when a user asks the bot to introduce itself.
+# Include mixed questions like "introduce yourself and explain !quiz".
+# A pure introduction only needs the guide (see _OVERVIEW_ONLY below).
 _CATALOG_SUBSTRING_TRIGGERS: tuple[str, ...] = (
     "what does",
     "what is the",
@@ -366,9 +364,10 @@ async def _guide_block(
         if len(usages) == 1 and usages <= {"!games", "!adventure", "!guide"}:
             private = "/" + usages.pop()[1:]
             if await bot_guide.available(reader, private):
-                lines.append(
-                    f"- Private menu: {private}. Public play needs separate permission."
+                note = (
+                    "" if private == "/guide" else " Public play is checked separately."
                 )
+                lines.append(f"- Private menu: {private}.{note}")
     return BotKnowledgeBlock(kind="bot_guide", text="\n".join(lines))
 
 

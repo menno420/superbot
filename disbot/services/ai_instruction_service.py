@@ -156,7 +156,7 @@ _TASK_CONTRACT = (
     " that are not listed.\n"
     "- For practical bot questions use 'bot_guide' and 'bot_command_catalog'."
     " Give one useful next step in their language. For how-to questions include"
-    " the relevant command exactly as supplied (e.g. `!farm`). Never invent"
+    " the relevant command exactly as supplied, keeping its prefix. Never invent"
     " commands or features. If a route is missing, use 'find_bot_command' when"
     " offered. Respect restrictions over examples. No match means unconfirmed"
     " here. Suggest Help if available. Never guarantee access, rewards or quota.\n"

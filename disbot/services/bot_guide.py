@@ -334,7 +334,12 @@ async def look_up(
                 for entry in found
             ]
         }
-    if search(query, "administrator"):
+    broader = search(query, "administrator")
+    if any(entry.visibility_tier == "user" for entry in broader):
+        # A member action omitted by the projection may be switched off or
+        # channel-limited. Elevation is neither required nor a remedy.
+        return {"commands": [], "note": "No matching command confirmed for you here."}
+    if broader:
         # Said without its name: "the bot can't do that" would be untrue.
         return {"commands": [], "note": "The bot can do this, but only for staff."}
     return {"commands": [], "note": "I found no command for this."}

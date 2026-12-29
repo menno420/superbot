@@ -28,7 +28,7 @@ checks still own the result. A private menu cannot promise a public game.
 
 Compared base and branch with a synthetic regular member, pictures enabled, no
 catalogue, history or profiles. System plus text payload for “hoi” fell from 25,574
-to 22,290 characters, and “stel je ff voor” from 25,586 to 23,853. At four characters
+to 22,295 characters, and “stel je ff voor” from 25,586 to 23,858. At four characters
 per token that saves roughly 820 and 430 tokens, excluding tool schemas. No provider
 token metering. The guide still costs cached permission reads on substantive turns.
 
