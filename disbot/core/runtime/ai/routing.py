@@ -57,7 +57,7 @@ def model_matches_provider(provider: str, model: str) -> bool:
 
 def retiring(provider: str, model: str) -> bool:
     """Published January shutdown list, including stored snapshots."""
-    return provider == "openai" and model in _RETIRING
+    return provider == "openai" and model.strip().lower() in _RETIRING
 
 
 def retired(provider: str, model: str, today: date | None = None) -> bool:

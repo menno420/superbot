@@ -31,9 +31,13 @@ def _periods() -> dict[str, str | None]:
     }
 
 
-def enabled() -> bool:
+def _gated(selection: dict[str, str | None]) -> bool:
     """Even a blank or partial configuration gates BOTH providers."""
-    return any(value is not None for value in _periods().values())
+    return any(value is not None for value in selection.values())
+
+
+def enabled() -> bool:
+    return _gated(_periods())
 
 
 def incentive_selected() -> bool:
@@ -221,7 +225,8 @@ class TextBilling:
     """One task, a distinct immutable reservation per network submission."""
 
     def __init__(self, request: AIRequest, provider: str) -> None:
-        self.active = enabled()
+        self._selection = _periods()
+        self.active = _gated(self._selection)
         self.provider = provider
         self.feature = "text." + request.context.task.value
         self.period: UUID | None = None
@@ -243,7 +248,7 @@ class TextBilling:
         if request.images:
             raise ModelPolicyError("media_price_unverified")
         try:
-            self.period = UUID(_periods()[provider] or "")
+            self.period = UUID(self._selection[provider] or "")
         except (KeyError, ValueError):
             raise ModelPolicyError("funding_unconfigured") from None
         context = request.context
@@ -324,6 +329,13 @@ class TextBilling:
                     )
             meter.record("budget", f"ai.text.incentive.{reason}", "denied")
             raise ModelPolicyError("funding_unavailable")
+        # Each continuation must still be authorized by its original grant.
+        # This includes an initially ungated call when funding is enabled mid-loop.
+        if self._selection != _periods():
+            meter.record("budget", "ai.text.reserve", "denied")
+            raise ModelPolicyError("funding_unavailable")
+        if retired(self.provider, args["model"]):
+            raise ModelPolicyError("model_retired")
         pending = None
         if self.active:
             try:
@@ -342,6 +354,12 @@ class TextBilling:
                 and incentive_selected()
             ):
                 meter.record("budget", "ai.text.incentive.changed", "denied")
+                raise ModelPolicyError("funding_unresolved")
+            # Reservation may cross midnight or yield to a period rotation.
+            # A submitted hold stays unavailable until reconciled.
+            if pending is not None and (
+                self._selection != _periods() or retired(self.provider, args["model"])
+            ):
                 raise ModelPolicyError("funding_unresolved")
             # Let the meter see original SDK errors, including 429 and timeout,
             # before converting funded failures to a terminal policy denial.

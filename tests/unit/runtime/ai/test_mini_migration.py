@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from core.runtime.ai import gateway, image_fights, image_people, routing
+from core.runtime.ai import funding, gateway, image_fights, image_people, routing
 from core.runtime.ai.contracts import AITask
 from core.runtime.ai.providers import openai_provider
 from services import ai_readiness_service as readiness
@@ -86,6 +86,7 @@ async def test_classifier_cannot_fallback_or_accept_ambiguous_turn(
     monkeypatch.setenv("AI_FALLBACK_PROVIDER", "anthropic")
     monkeypatch.setattr(gateway, "retired", lambda *_: case == "retired")
     monkeypatch.setattr(openai_provider, "retired", lambda *_: case == "retired")
+    monkeypatch.setattr(funding, "retired", lambda *_: case == "retired")
     data = (
         dict.fromkeys(image_people.POINTS, False)
         if portrait

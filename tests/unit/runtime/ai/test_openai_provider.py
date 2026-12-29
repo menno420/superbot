@@ -152,6 +152,7 @@ def test_retirement_exact_day_and_aliases():
     for name in ("gpt-4o-mini", "gpt-4o-mini-2024-07-18"):
         assert not retired("openai", name, date(2027, 1, 13))
         assert retired("openai", name, date(2027, 1, 14))
+        assert retired("openai", f" {name.upper()} ", date(2027, 1, 14))
     assert not retired("openai", "gpt-6-luna", date(2027, 1, 14))
 
 

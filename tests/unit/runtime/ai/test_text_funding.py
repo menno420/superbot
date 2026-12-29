@@ -61,7 +61,9 @@ def claude(*blocks):
     return Obj(
         model="claude-haiku-5-5",
         content=list(blocks),
-        stop_reason="tool_use" if any(getattr(b,"type",None)=="tool_use" for b in blocks) else "end_turn",
+        stop_reason="tool_use"
+        if any(getattr(b, "type", None) == "tool_use" for b in blocks)
+        else "end_turn",
         usage=usage(
             input_tokens=10,
             output_tokens=5,
@@ -482,3 +484,52 @@ def test_cache_lifetime_receipt_must_match_known_writes(provider):
         detail.update(invalid)
         with pytest.raises(ValueError, match="cache lifetime"):
             funding.usage_units(provider, receipt)
+
+
+@pytest.mark.parametrize("change", ["new_gate", "cutoff"])
+async def test_ungated_continuation_rechecks_authorization(monkeypatch, change):
+    for key in ("AI_OPENAI_FUNDING_PERIOD", "AI_ANTHROPIC_FUNDING_PERIOD"):
+        monkeypatch.delenv(key, raising=False)
+    billing = funding.TextBilling(request(), "openai")
+    create = AsyncMock()
+    args = {"model": "gpt-4o-mini"}
+    monkeypatch.setattr(funding, "retired", lambda *_: False)
+    async with billing.observed_submission(0, create, args):
+        pass
+    if change == "new_gate":
+        monkeypatch.setenv("AI_ANTHROPIC_FUNDING_PERIOD", "")
+    else:
+        monkeypatch.setattr(funding, "retired", lambda *_: True)
+    with pytest.raises(ModelPolicyError, match="funding_unavailable|model_retired"):
+        async with billing.observed_submission(1, create, args):
+            pytest.fail("unapproved continuation")
+    create.assert_awaited_once()
+
+
+@pytest.mark.parametrize("change", ["rotation", "removed", "cutoff"])
+async def test_submission_rechecks_after_reservation(ledger, monkeypatch, change):
+    async def transition(attempt, state):
+        if state == "submitted":
+            if change == "rotation":
+                monkeypatch.setenv("AI_OPENAI_FUNDING_PERIOD", str(uuid4()))
+            elif change == "removed":
+                monkeypatch.delenv("AI_OPENAI_FUNDING_PERIOD")
+            else:
+                monkeypatch.setattr(funding, "retired", lambda *_: True)
+        return True
+
+    ledger.transition.side_effect = transition
+    events = []
+    monkeypatch.setattr(funding.meter, "sink", events.append)
+    create = AsyncMock()
+    with pytest.raises(ModelPolicyError, match="funding_unresolved"):
+        async with funding.TextBilling(request(), "openai").observed_submission(
+            0, create, {"model": "gpt-6-luna", "max_completion_tokens": 64}
+        ):
+            pytest.fail("unexpected submission")
+    create.assert_not_awaited()
+    assert [c.args[1] for c in ledger.transition.await_args_list] == [
+        "submitted",
+        "uncertain",
+    ]
+    assert all(event.kind != "provider" for event in events)
