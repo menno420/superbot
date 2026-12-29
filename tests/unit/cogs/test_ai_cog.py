@@ -72,13 +72,14 @@ def test_providers_embed_builder_returns_embed():
     assert embed.title == "AI Gateway — Providers"
 
 
-def test_routing_embed_lists_all_tasks_by_default():
+def test_routing_embed_shows_one_line_per_tier_by_default():
     embed = build_routing_embed()
     assert isinstance(embed, discord.Embed)
-    # One field per AITask, plus zero overflow when no filter given.
-    field_names = {field.name for field in embed.fields}
-    for task in AITask:
-        assert task.value in field_names
+    assert [field.name.split(":")[0] for field in embed.fields] == [
+        "Quick",
+        "Smart",
+        "Safety",
+    ]
 
 
 def test_routing_embed_narrows_to_one_task():

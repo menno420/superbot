@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-29T14:53:11Z",
+    "generated_at": "2026-12-29T17:02:29Z",
     "build": {
-      "commit": "c0ffc6830",
-      "subject": "Review role packs, protect role changes and recover missing menus (#2854)",
-      "committed_at": "2026-12-29T14:53:11Z"
+      "commit": "66260827e",
+      "subject": "Merge remote-tracking branch 'origin/main' into claude/ai-model-tiers",
+      "committed_at": "2026-12-29T17:02:29Z"
     },
     "schema_version": 1,
     "counts": {
@@ -14,7 +14,7 @@
       "reviews": 0,
       "reviews_open": 0,
       "updates": 60,
-      "env_vars": 49,
+      "env_vars": 48,
       "cogs": 60,
       "commands": 552,
       "setting_keys": 167,
@@ -4087,6 +4087,14 @@
   "reviews": [],
   "updates": [
     {
+      "file": "2026-12-29-work-eligibility.md",
+      "date": "2026-12-29",
+      "title": "2026-12-29 — Earnings at the moment of collection",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-29-wait-readback.md",
       "date": "2026-12-29",
       "title": "2026-12-29 — Dashboard server wait readback",
@@ -4151,9 +4159,33 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-29-role-restore.md",
+      "date": "2026-12-29",
+      "title": "29 December — Recover role menus on reconnect",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-29-role-edit-receipt.md",
       "date": "2026-12-29",
       "title": "2026-12-29 — Private role edit receipt",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-29-role-count.md",
+      "date": "2026-12-29",
+      "title": "2026-12-29 — Counted role menus",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-29-role-confirm.md",
+      "date": "2026-12-29",
+      "title": "29 December — Confirm the same role menu",
       "status": "complete",
       "run_type": "manual",
       "self_initiated": false
@@ -4335,6 +4367,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-29-custom-role-review.md",
+      "date": "2026-12-29",
+      "title": "29 December 2026 — Custom role confirmation",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-29-coordinator.md",
       "date": "2026-12-29",
       "title": "2026-12-29 — Coordinated overnight integration",
@@ -4394,6 +4434,14 @@
       "file": "2026-12-29-ai-settings.md",
       "date": "2026-12-29",
       "title": "2026-12-29 — AI settings and personality",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-29-ai-model-tiers.md",
+      "date": "2026-12-29",
+      "title": "2026-12-29 — Three AI model tiers and newer defaults",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -4517,54 +4565,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": true
-    },
-    {
-      "file": "2026-12-28-one-punishment.md",
-      "date": "2026-12-28",
-      "title": "2026-12-28 — One message is punished once",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": true
-    },
-    {
-      "file": "2026-12-28-matcher-reliability.md",
-      "date": "2026-12-28",
-      "title": "2026-12-28 — Word matcher: three bugs, and a look at the message flow",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-28-history-fence.md",
-      "date": "2026-12-28",
-      "title": "2026-12-28 — Dashboard History and competing saves",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-28-harbor-refresh.md",
-      "date": "2026-12-28",
-      "title": "2026-12-28 — Refresh dashboard access for role acceptance",
-      "status": "ready",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-28-harbor-guard.md",
-      "date": "2026-12-28",
-      "title": "2026-12-28 — Delegated reaction forms",
-      "status": "ready",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-28-haiku-baseline.md",
-      "date": "2026-12-28",
-      "title": "2026-12-28 - Everyday Haiku compatibility",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
@@ -5962,90 +5962,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-24-quiz-review-live-checks",
-      "date": "2026-12-24",
-      "model": "claude",
-      "effort": "low",
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-24-coin-board-earned",
-      "date": "2026-12-24",
-      "model": "claude",
-      "effort": "low",
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-24-resetxp-keeps-coins",
-      "date": "2026-12-24",
-      "model": "claude",
-      "effort": "low",
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-24-exploration-games-mobile",
-      "date": "2026-12-24",
-      "model": "claude",
-      "effort": "low",
-      "task_class": "feature build",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-24-adventure-engine",
-      "date": "2026-12-24",
-      "model": "claude",
-      "effort": "low",
-      "task_class": "feature build",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-24-adventure-live-fixes",
-      "date": "2026-12-24",
-      "model": "claude",
-      "effort": "low",
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-24-fair-dice",
       "date": "2026-12-24",
@@ -8761,6 +8677,90 @@
         "merged_pr": null,
         "reverted_within_window": null
       }
+    },
+    {
+      "session": "2026-12-29-ai-model-tiers",
+      "date": "2026-12-29",
+      "model": "sonnet-5.6",
+      "effort": null,
+      "task_class": "feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": 2858,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-29-role-confirm",
+      "date": "2026-12-29",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-29-custom-role-review",
+      "date": "2026-12-29",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-29-role-count",
+      "date": "2026-12-29",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-29-work-eligibility",
+      "date": "2026-12-29",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-29-role-restore",
+      "date": "2026-12-29",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
     }
   ],
   "env_usage": [
@@ -8873,7 +8873,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 241,
+          "line": 240,
           "layer": "config",
           "has_default": true
         },
@@ -8895,7 +8895,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 240,
+          "line": 239,
           "layer": "config",
           "has_default": true
         }
@@ -8911,7 +8911,7 @@
       "usages": [
         {
           "file": "disbot/core/runtime/ai/routing.py",
-          "line": 193,
+          "line": 194,
           "layer": "core",
           "has_default": true
         }
@@ -9040,13 +9040,13 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 224,
+          "line": 223,
           "layer": "config",
           "has_default": true
         },
         {
           "file": "disbot/core/runtime/ai/providers/anthropic_provider.py",
-          "line": 99,
+          "line": 100,
           "layer": "core",
           "has_default": true
         }
@@ -9078,7 +9078,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 287,
+          "line": 286,
           "layer": "config",
           "has_default": true
         }
@@ -9126,7 +9126,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 279,
+          "line": 278,
           "layer": "config",
           "has_default": true
         }
@@ -9174,7 +9174,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 267,
+          "line": 266,
           "layer": "config",
           "has_default": true
         }
@@ -9190,7 +9190,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 270,
+          "line": 269,
           "layer": "config",
           "has_default": true
         }
@@ -9206,7 +9206,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 273,
+          "line": 272,
           "layer": "config",
           "has_default": true
         }
@@ -9480,7 +9480,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 223,
+          "line": 222,
           "layer": "config",
           "has_default": true
         },
@@ -9492,19 +9492,19 @@
         },
         {
           "file": "disbot/core/runtime/ai/providers/openai_provider.py",
-          "line": 80,
+          "line": 88,
           "layer": "core",
           "has_default": true
         },
         {
           "file": "disbot/services/setup_ai_advisor.py",
-          "line": 201,
+          "line": 199,
           "layer": "services",
           "has_default": true
         },
         {
           "file": "disbot/services/setup_ai_advisor.py",
-          "line": 417,
+          "line": 414,
           "layer": "services",
           "has_default": true
         }
@@ -9521,7 +9521,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 250,
+          "line": 249,
           "layer": "config",
           "has_default": true
         },
@@ -9544,7 +9544,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 254,
+          "line": 253,
           "layer": "config",
           "has_default": true
         },
@@ -9573,29 +9573,6 @@
       ]
     },
     {
-      "name": "SETUP_ADVISOR_OPENAI_MODEL",
-      "required": false,
-      "usage_count": 2,
-      "layers": [
-        "config",
-        "services"
-      ],
-      "usages": [
-        {
-          "file": "disbot/config.py",
-          "line": 222,
-          "layer": "config",
-          "has_default": true
-        },
-        {
-          "file": "disbot/services/setup_ai_advisor.py",
-          "line": 199,
-          "layer": "services",
-          "has_default": true
-        }
-      ]
-    },
-    {
       "name": "SETUP_ADVISOR_PROVIDER",
       "required": false,
       "usage_count": 3,
@@ -9619,7 +9596,7 @@
         },
         {
           "file": "disbot/services/setup_ai_advisor.py",
-          "line": 404,
+          "line": 401,
           "layer": "services",
           "has_default": true
         }
