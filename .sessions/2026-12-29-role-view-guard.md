@@ -10,7 +10,7 @@
 - **Discovered by hand** — two queued picks can see different emoji after message fetch.
 - **Decisions made alone** — reject a second click privately while the edit is in progress.
 - **Flagged for maintainer** — clicks before Discord dispatch remain unverified.
-- **Improvement** — tests pause fetch and edit to force overlap and replay old controls.
+- **Improvement** — tests pause fetch and edit to force overlap and replay old controls. The single-message check also covers the private recovery helper.
 
 ## 📤 Run report
 
@@ -27,7 +27,7 @@
 | Metric | Value |
 |---|---|
 | PRs merged this session | 0 |
-| CI-red rounds | 1 on draft session gate |
+| CI-red rounds | 2 including draft session gate and the refusal-count invariant |
 | Repo-rule trips | 0 |
 | New ideas contributed | 0 |
 | Ideas groomed | 0 |
