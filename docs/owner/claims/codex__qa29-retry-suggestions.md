@@ -1,0 +1,1 @@
+- `codex/qa29-retry-suggestions` · **Role menu recovery** — retain template suggestion identity through role creation on a failed post · `disbot/views/roles/role_menu_builder.py` `tests/unit/views/test_role_menu_builder.py` `disbot/utils/role_menu_draft.py` · 2026-12-29 · implementation on #2870
