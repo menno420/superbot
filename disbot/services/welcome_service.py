@@ -22,8 +22,11 @@ The cog (:mod:`cogs.welcome_cog`) is glue: it filters bots and delegates to
 
 from __future__ import annotations
 
+import asyncio
+import datetime as dt
 import logging
 import random
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 import discord
@@ -195,7 +198,34 @@ async def _post(
     return True
 
 
-async def _send_dm(member: discord.Member, embed: discord.Embed) -> None:
+# Discord can dispatch the same membership twice. Keep only the identity
+# of each in-flight or recently delivered greeting, never a Member or message.
+_deliveries: set[tuple[int, int, dt.datetime, str]] = set()
+
+
+async def _deliver_once(
+    member: discord.Member, route: str, send: Callable[[], Awaitable[bool]]
+) -> bool:
+    """Suppress a replay, but let a new join or a failed destination try again."""
+    joined = getattr(member, "joined_at", None)
+    if not isinstance(joined, dt.datetime):
+        return await send()
+    key = (member.guild.id, member.id, joined, route)
+    if key in _deliveries:
+        return False
+    _deliveries.add(key)
+    delivered = False
+    try:
+        delivered = await send()
+        return delivered
+    finally:
+        if delivered:
+            asyncio.get_running_loop().call_later(60, _deliveries.discard, key)
+        else:
+            _deliveries.discard(key)
+
+
+async def _send_dm(member: discord.Member, embed: discord.Embed) -> bool:
     """DM the joining ``member`` the greeting — fail-safe (logs, never raises).
 
     A closed-DM member raises :class:`discord.Forbidden`; that (and any other
@@ -204,6 +234,7 @@ async def _send_dm(member: discord.Member, embed: discord.Embed) -> None:
     """
     try:
         await member.send(embed=embed)
+        return True
     except discord.Forbidden:
         logger.info(
             "welcome: member %s has DMs closed — skipping DM greeting",
@@ -213,6 +244,7 @@ async def _send_dm(member: discord.Member, embed: discord.Embed) -> None:
         logger.warning("welcome: HTTP error sending DM greeting: %s", exc)
     except Exception:  # noqa: BLE001 — fail-safe wrapper
         logger.exception("welcome: unexpected error sending DM greeting")
+    return False
 
 
 async def _grant_entry_role(member: discord.Member, role_id: int) -> None:
@@ -315,23 +347,34 @@ async def handle_member_join(
     if policy.greet_on_join:
         channel = _resolve_text_channel(guild, policy.channel_id)
         if channel is not None:
-            embed = format_join_embed(member, policy, count)
-            file: discord.File | None = None
-            if policy.show_join_card:
-                file = render_join_card(member, count)
-                if file is not None:
-                    embed.set_image(url=f"attachment://{_WELCOME_CARD_FILENAME}")
-            if await _post(
-                channel,
-                embed,
-                file,
-                delete_after=policy.greeting_delete_after,
-                view=view,
-            ):
+
+            async def post_greeting() -> bool:
+                embed = format_join_embed(member, policy, count)
+                file: discord.File | None = None
+                if policy.show_join_card:
+                    try:
+                        file = render_join_card(member, count)
+                    except Exception:  # noqa: BLE001 — the card is optional
+                        logger.exception("welcome: could not draw greeting card")
+                    if file is not None:
+                        embed.set_image(url=f"attachment://{_WELCOME_CARD_FILENAME}")
+                return await _post(
+                    channel,
+                    embed,
+                    file,
+                    delete_after=policy.greeting_delete_after,
+                    view=view,
+                )
+
+            if await _deliver_once(member, "channel", post_greeting):
                 await _emit_greeted(member)
 
     if policy.dm_on_join:
-        await _send_dm(member, format_dm_embed(member, policy, count))
+        await _deliver_once(
+            member,
+            "dm",
+            lambda: _send_dm(member, format_dm_embed(member, policy, count)),
+        )
 
 
 async def handle_member_leave(member: discord.Member) -> None:
