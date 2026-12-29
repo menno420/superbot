@@ -151,6 +151,39 @@ class AICog(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
 
+    @commands.Cog.listener()
+    async def on_raw_message_delete(
+        self, payload: discord.RawMessageDeleteEvent
+    ) -> None:
+        from services import ai_conversation_service
+
+        if payload.guild_id:
+            ai_conversation_service.invalidate(
+                payload.guild_id, payload.channel_id, {payload.message_id}
+            )
+
+    @commands.Cog.listener()
+    async def on_raw_bulk_message_delete(
+        self, payload: discord.RawBulkMessageDeleteEvent
+    ) -> None:
+        from services import ai_conversation_service
+
+        if payload.guild_id:
+            ai_conversation_service.invalidate(
+                payload.guild_id, payload.channel_id, payload.message_ids
+            )
+
+    @commands.Cog.listener()
+    async def on_raw_message_edit(self, payload: discord.RawMessageUpdateEvent) -> None:
+        from services import ai_conversation_service
+
+        if payload.guild_id and (
+            "content" in payload.data or "attachments" in payload.data
+        ):
+            ai_conversation_service.invalidate(
+                payload.guild_id, payload.channel_id, {payload.message_id}
+            )
+
     async def cog_load(self) -> None:
         # Register the AI SubsystemSchema so the auto-dispatched
         # settings UI renders the AI section for free. Idempotent —
