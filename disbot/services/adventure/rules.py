@@ -18,7 +18,11 @@ from typing import Any
 
 from services.adventure.state import Adventure, Foe, Hero, Trained
 from services.adventure.story import (
+    FIND,
+    NOTHING,
+    ONWARD,
     Enemy,
+    Entry,
     Option,
     Outcome,
     Scene,
@@ -101,6 +105,10 @@ def fits(story: Story, state: Adventure) -> bool:
     scene = story.scenes.get(state.scene)
     if scene is None or any(item not in story.items for item in state.items):
         return False
+    if scene.is_detour != bool(state.onward):
+        return False
+    if state.onward and state.onward not in story.scenes:
+        return False
     if state.foe is None:
         return scene.fight is None
     return scene.fight is not None and scene.fight.enemy == state.foe.key
@@ -112,6 +120,26 @@ def options(story: Story, state: Adventure) -> list[Option] | list[Task]:
     if scene.together is not None:
         return list(scene.together.tasks)
     return [o for o in scene.options if o.needs is None or o.needs in state.items]
+
+
+def menu(story: Story, state: Adventure) -> list[Entry]:
+    """What the Dungeon Master may put between this scene and the next one."""
+    scene = story.scenes.get(state.scene)
+    if scene is None or state.ending is not None:
+        return []
+    return [e for e in scene.between if e.needs is None or e.needs in state.items]
+
+
+def plan(story: Story, state: Adventure, title: str) -> bool:
+    """Note the Dungeon Master's choice; anything that is not on the menu is not.
+
+    This changes only what comes when the party leaves the scene.
+    """
+    open_ = menu(story, state)
+    if not open_ or title not in (NOTHING, *(entry.title for entry in open_)):
+        return False
+    state.planned = title
+    return True
 
 
 def choose(story: Story, state: Adventure, user_id: int, choice: str) -> None:
@@ -357,8 +385,34 @@ def _apply(story: Story, state: Adventure, outcome: Outcome) -> None:
         for hero in state.party:
             _heal(hero, outcome.heal)
         state.events.append({"kind": "healed_all", "amount": outcome.heal})
-    state.scene = outcome.goto
+    state.scene = _next_scene(story, state, outcome.goto)
     _enter(story, state)
+
+
+def _next_scene(story: Story, state: Adventure, goto: str) -> str:
+    """Where the party goes now, with what the Dungeon Master put in between."""
+    if goto == ONWARD:
+        onward, state.onward = state.onward, ""
+        return onward
+    # Read from the menu as it is now: a story or a bag can have changed.
+    entry = next((e for e in menu(story, state) if e.title == state.planned), None)
+    state.planned = ""
+    if entry is None:
+        return goto
+    state.events.append({"kind": "detour", "entry": entry.kind, "title": entry.title})
+    if entry.kind != FIND:
+        state.onward = goto
+        return entry.scene
+    state.events.append({"kind": "text", "text": entry.text})
+    for item in entry.gain:
+        if item not in state.items:
+            state.items.append(item)
+            state.events.append({"kind": "found", "item": item})
+    if entry.heal:
+        for hero in state.party:
+            _heal(hero, entry.heal)
+        state.events.append({"kind": "healed_all", "amount": entry.heal})
+    return goto
 
 
 def _hurt(state: Adventure, amount: int) -> None:
@@ -588,7 +642,9 @@ __all__ = [
     "is_good_at",
     "leave",
     "lowest",
+    "menu",
     "options",
+    "plan",
     "resolve",
     "sides",
     "skill_of",
