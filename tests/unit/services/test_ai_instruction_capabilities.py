@@ -5,6 +5,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import pytest
+from tests.unit.runtime.ai.test_picture_requests import asked  # noqa: F401
 
 from services import ai_instruction_service as instr
 from services import ai_tools, bot_knowledge_service
@@ -145,6 +146,8 @@ def room(monkeypatch):
 
     return SimpleNamespace(
         prompt=prompt,
+        commands=commands,
+        member=member,
         policy=policy,
         rules=rules,
         projection=projection,
@@ -201,3 +204,50 @@ async def test_requested_menu_has_a_real_member_destination(what):
     source.author.roles = []
     results = await find_for(source, what, HelpProjection.registry_defaults("user"))
     assert results[0].destination == f"panel:{what}"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("text", "required"),
+    [
+        ("open games", True),
+        ("open het avontuurmenu", True),
+        ("laat het spelletjesmenu zien", True),
+        ("hoi", False),
+        ("What games do you have?", False),
+        ("hoe open ik het spelletjesmenu?", False),
+        ("can you make pictures?", False),
+        ("can you help with BTD6?", False),
+        ('Translate "open games"', False),
+    ],
+)
+async def test_real_request_uses_existing_menu_trigger_only_on_open(
+    text, required, asked
+):
+    from core.runtime.ai import natural_language_stage as stage
+    from core.runtime.ai.contracts import ToolRequirementMode
+    from tests.unit.runtime.ai.test_ai_orchestration_wiring import _built
+    from tests.unit.runtime.ai.test_picture_requests import _ctx
+
+    stack = await instr.assemble(guild_id=1, user_message=text, profile_ids=())
+    await stage._invoke_gateway(stack, _built(), _ctx(), tool_events=[])
+    request = asked["request"]
+    assert "show_menu" in asked["handlers"]
+    if required:
+        assert request.tool_choice.mode == ToolRequirementMode.REQUIRED_TOOL
+        assert request.tool_choice.tool_name == "show_menu"
+    else:
+        assert request.tool_choice.mode == ToolRequirementMode.AUTO
+
+
+@pytest.mark.asyncio
+async def test_declared_permissions_checked_even_when_catalog_says_member(room):
+    from core.runtime import permission_checks
+
+    room.commands["daily"].checks = [
+        permission_checks.perms_or_owner(manage_channels=True).predicate
+    ]
+    assert "!daily" not in await room.prompt("how do I use !daily?")
+    assert not (await room.lookup({"what": "daily"}))["commands"]
+    room.member.guild_permissions.manage_channels = True
+    assert "!daily" in await room.prompt()

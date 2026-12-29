@@ -38,12 +38,15 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from config import is_platform_owner
 from core.runtime import command_descriptions
 from services import ai_decision_audit_service, bot_guide
 from services.ai_instruction_service import BotKnowledgeBlock
+
+if TYPE_CHECKING:
+    from services.guides import Reader
 
 logger = logging.getLogger("bot.services.bot_knowledge_service")
 
@@ -264,6 +267,8 @@ async def gather(
     no trigger list anticipated. The larger command-catalog and audit
     blocks stay intent-gated to keep the prompt lean.
     """
+    from services.ai_gateway import image_guild_admitted
+
     blocks: list[BotKnowledgeBlock] = []
     # Offline evals supply no Discord objects. Partial live context must not
     # downgrade to an unfiltered reference guide.
@@ -273,22 +278,19 @@ async def gather(
         getattr(member, "id", None) == user_id
         and getattr(channel, "id", None) == channel_id
         and getattr(getattr(channel, "guild", None), "id", None) == guild_id
+        and getattr(member, "guild", None) is channel.guild
     )
     reader = (
         await bot_guide.reader_for(bot, member, channel)
         if matches and not greeting
         else None
     )
-    from services.ai_gateway import image_guild_admitted
-
     pictures = not greeting and image_guild_admitted(guild_id)
     if looks_like_command_question(user_text) and not _OVERVIEW_ONLY.fullmatch(
         user_text.strip()
     ):
         actions = (
-            await bot_guide.action_guidance(bot, member, channel)
-            if matches and getattr(member, "guild", None) is channel.guild
-            else {}
+            await bot_guide.action_guidance(bot, member, channel) if matches else {}
         )
         block = await _command_catalog_block(
             user_tier,
@@ -345,7 +347,7 @@ _USAGE = re.compile(r"(?<!\w)(?:/imagine quick|[!/][a-z][\w-]*)")
 
 
 async def _guide_block(
-    user_tier: str, *, pictures: bool, live: bool, reader: Any
+    user_tier: str, *, pictures: bool, live: bool, reader: Reader | None
 ) -> BotKnowledgeBlock:
     lines = []
     for line in bot_guide.guide(user_tier, pictures=pictures).splitlines():
@@ -353,24 +355,20 @@ async def _guide_block(
         usages = {match[0] for match in _USAGE.finditer(line)}
         if usages & {"!fish", "!roles", "!modmenu", "!warn"}:
             continue
-        if live:
-            for usage in usages:
-                if await bot_guide.available(reader, usage):
-                    continue
-                # These private menus have the same purpose as their public
-                # entry points. Never infer a slash command from spelling alone.
-                if usage not in {"!games", "!adventure", "!guide"}:
-                    break
-                private = "/" + usage[1:]
-                if not await bot_guide.available(reader, private):
-                    break
-                line = (
+        if not live or not usages:
+            lines.append(line)
+            continue
+        if all([await bot_guide.available(reader, usage) for usage in usages]):
+            lines.append(line)
+            continue
+        # These private menus have the same purpose as their public entry points.
+        # Never infer a slash command from spelling alone.
+        if len(usages) == 1 and usages <= {"!games", "!adventure", "!guide"}:
+            private = "/" + usages.pop()[1:]
+            if await bot_guide.available(reader, private):
+                lines.append(
                     f"- Private menu: {private}. Public play needs separate permission."
                 )
-            else:
-                lines.append(line)
-            continue
-        lines.append(line)
     return BotKnowledgeBlock(kind="bot_guide", text="\n".join(lines))
 
 
@@ -379,7 +377,7 @@ async def _command_catalog_block(
     user_text: str,
     *,
     actions: dict[str, str],
-    reader: Any,
+    reader: Reader | None,
     live: bool,
     pictures: bool,
 ) -> BotKnowledgeBlock | None:

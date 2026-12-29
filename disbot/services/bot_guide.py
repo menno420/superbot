@@ -4,7 +4,7 @@ Two layers. :func:`guide` goes with substantive answers: one line for each thing
 about, with the exact command. :func:`search` finds any other command by plain words
 and stands behind the AI's ``find_bot_command`` tool.
 
-The guide is short on purpose, because every answer pays for it. A test checks that
+The guide is short because most answers pay for it. A test checks that
 each command in it exists, so a renamed command cannot stay behind here.
 """
 
@@ -40,6 +40,11 @@ async def reader_for(bot: Any, member: Any, channel: Any) -> Reader | None:
         SimpleNamespace(guild=guild, channel=channel, author=member)
     )
     try:
+        # The routing helper is fail-open for execution on read errors. Avoid
+        # advertising routes when the initial policy snapshot is unavailable.
+        from services import command_routing
+
+        await command_routing.get_rules(guild.id)
         return Reader(
             bot,
             member,
@@ -105,7 +110,7 @@ TIER_RANK: dict[str, int] = {
 _EVERYBODY = """\
 - Browse games: !games
 - Quick quiz solo or versus friends: !quiz
-- Adventure: !adventure for 1–4 players. Invite friends or go solo, press Begin. Story choices, dice and fights with your character. Our own rules, not full D&D.
+- Adventure: !adventure for 1–4 players. Choose a story, Post the invitation publicly, pick heroes and press Begin when ready. Choices, dice and fights. Our own rules, not full D&D.
 - !character shows level, gear and stats
 - !characters chooses Warrior, Scout, Mage, Healer or Wanderer
 - !skills spends skill points

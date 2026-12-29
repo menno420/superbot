@@ -128,7 +128,7 @@ QUESTIONS: tuple[Question, ...] = (
     ),
     Question(
         "Explain in detail how to start an adventure with three friends",
-        ("!adventure", "invite", "begin"),
+        ("!adventure", "invite|invitation", "begin"),
         min_chars=120,
     ),
     Question(
