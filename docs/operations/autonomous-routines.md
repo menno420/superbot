@@ -413,7 +413,9 @@ branch" / the conflict banner remain available by hand.
 ## Control-plane state (maintainer-verified) — the bits no in-repo checker can see
 
 December evidence updates the historical table below. The issue-author check
-passed for #2755. No scheduled executor appeared in the latest 40 issues.
+passed again for reconcile issue #2833 (authored by `menno420`, not
+`github-actions[bot]`) — `check_loop_health.py` re-confirmed ROUTINE_PAT set on
+2026-12-29. No scheduled executor appeared in the latest 40 issues.
 Current routine configuration and private database backup health were not verified.
 Do not infer either from the issue author or restore retired schedules.
 

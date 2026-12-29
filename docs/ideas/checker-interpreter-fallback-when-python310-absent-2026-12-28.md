@@ -1,6 +1,10 @@
 # Docs-tooling interpreter fallback when `python3.10` is absent
 
 > **Status:** `ideas` — captured by the band-#2790 reconciliation pass (2026-12-28, Q-0107, Q-0089).
+> **Partially shipped 2026-12-29 (band-#2820 pass):** the Quick-reference half landed — a
+> `.session-journal.md` ⚡ row now tells the next agent the docs checkers run fine under 3.11 and only
+> the CI-parity tools are 3.10-pinned. The optional `PY=$(command -v python3.10 || command -v python3)`
+> shim in the scripts is still open.
 > **Subsystem:** operations / agent-workflow (the docs tooling + journal Quick reference).
 > Source code and binding contracts win over anything here.
 

@@ -1,6 +1,6 @@
 # SuperBot — next tasks
 
-> **Status:** `living-ledger` — the only work order, reviewed 28 December 2026 against #2790.
+> **Status:** `living-ledger` — the only work order, reviewed 29 December 2026 against #2830.
 > [Current state](current-state.md) records delivery. [Roadmap](roadmap.md) explains scope and dependencies.
 > Check [claims](owner/claims/README.md), open PRs and main before taking the highest available task.
 
@@ -19,6 +19,14 @@ check rapid navigation during redraw,
 and finish explicit emoji target acceptance. Keep owner sign-off open. Use the resulting journey as the reference for the
 [website plan](planning/website-stages-ai-help-plan-2026-12-26.md).
 Keep urgent reliability fixes and model retirement moving independently.
+
+**Overnight integration shipped (29 December, #2830).** Chat/AI (#2807–#2813, #2827), setup and
+privacy (#2814, #2816), monitoring (#2815), game recovery and earnings (#2817, #2819, #2825, #2829)
+and RPG (#2820–#2823, #2826, #2828) merged as one release candidate with no schema change. It carries
+**no READY verdict** — verify the worker, panel and site **separately** and run supervised journeys
+before assuming any of it is live. Do not downgrade a new adventure save to an incompatible reader; the
+storyteller setting disables Dungeon Master direction on a compatible worker. The held funding,
+retirement and AI-SQL drafts (open PRs #2809/#2812/#2818/#2770/#2760/#2740/#2733–#2735) stay separate.
 
 Keep the five communities working. Fix confirmed defects first. Combine supervised testing with fixes
 and [test through SuperBot first](operations/member-experience.md#test-through-superbot-first).
