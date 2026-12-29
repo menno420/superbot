@@ -111,10 +111,10 @@ def test_ai_minimum_level_default_is_two_with_presets():
     assert spec.presets == (0, 1, 2, 3, 5, 10)
 
 
-def test_ai_cooldown_seconds_default_thirty_with_presets():
+def test_ai_cooldown_seconds_default_fifteen_with_presets():
     spec = _spec("ai_cooldown_seconds")
     assert spec.value_type is int
-    assert spec.default == 30
+    assert spec.default == 15
     assert spec.input_hint == "numeric_presets"
     assert spec.presets == (0, 15, 30, 60, 120, 300)
 

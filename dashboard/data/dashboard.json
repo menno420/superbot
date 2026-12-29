@@ -17087,9 +17087,9 @@
           "constant": "AI_COOLDOWN_SECONDS",
           "key": "ai_cooldown_seconds",
           "type": "int",
-          "hint": "Seconds between natural-language replies per user. Zero disables the cooldown.",
+          "hint": "Seconds between chat answers per member. 0 removes the wait. ⏳ means try again after the wait.",
           "allowed_values": [],
-          "default": 30
+          "default": 15
         },
         {
           "constant": "AI_FRESH_USER_MENTION_ALLOWANCE",

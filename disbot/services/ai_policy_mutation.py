@@ -25,6 +25,7 @@ from typing import Any, Final
 
 from services import ai_natural_language_policy
 from services.audit_events import emit_audit_action
+from utils.ai_defaults import DEFAULT_AI_COOLDOWN_SECONDS
 from utils.db import ai as ai_db
 
 logger = logging.getLogger("bot.services.ai_policy_mutation")
@@ -564,6 +565,7 @@ async def project_from_legacy_settings(
     actor: Any,
     *,
     mutation_id: str,
+    settings_key: str | None = None,
 ) -> AIPolicyMutationResult | None:
     """Project the seven mapped AI scalar settings into ``ai_guild_policy``.
 
@@ -611,6 +613,15 @@ async def project_from_legacy_settings(
         # The scalar write and audit already committed. A failed read here
         # must neither imply the save failed nor overwrite an unknown profile.
         current = await ai_db.get_guild_policy(guild_id)
+        # Historical rows cannot distinguish an intentional wait from the old
+        # DB default. Only an edit/reset of the wait should replace that value.
+        if (
+            current
+            and settings_key is not None
+            and settings_key != "ai_cooldown_seconds"
+            and current.get("cooldown_seconds") is not None
+        ):
+            resolved["cooldown_seconds"] = current["cooldown_seconds"]
         instruction_profile_id = (
             current.get("guild_instruction_profile_id") if current else None
         )
@@ -642,7 +653,9 @@ async def project_from_legacy_settings(
                 default_provider=str(resolved.get("default_provider", "") or ""),
                 default_model=str(resolved.get("default_model", "") or ""),
                 minimum_level_default=int(resolved.get("minimum_level_default", 2)),
-                cooldown_seconds=int(resolved.get("cooldown_seconds", 30)),
+                cooldown_seconds=int(
+                    resolved.get("cooldown_seconds", DEFAULT_AI_COOLDOWN_SECONDS)
+                ),
                 fresh_user_mention_allowance=int(
                     resolved.get("fresh_user_mention_allowance", 1),
                 ),

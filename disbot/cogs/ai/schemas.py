@@ -25,6 +25,7 @@ from core.runtime.subsystem_schema import (
     SettingSpec,
     SubsystemSchema,
 )
+from utils.ai_defaults import DEFAULT_AI_COOLDOWN_SECONDS
 from utils.settings_keys import (
     AI_COOLDOWN_SECONDS,
     AI_DEFAULT_MODEL,
@@ -198,12 +199,12 @@ AI_SETTINGS: tuple[SettingSpec, ...] = (
     SettingSpec(
         name="ai_cooldown_seconds",
         value_type=int,
-        default=30,
+        default=DEFAULT_AI_COOLDOWN_SECONDS,
         settings_key=AI_COOLDOWN_SECONDS,
         capability_required=_CAPABILITY,
         hint=(
-            "Seconds between natural-language replies per user. Zero "
-            "disables the cooldown."
+            "Seconds between chat answers per member. "
+            "0 removes the wait. ⏳ means try again after the wait."
         ),
         validator=_validate_non_negative_int,
         input_hint="numeric_presets",

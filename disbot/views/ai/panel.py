@@ -65,8 +65,13 @@ def _format_audit_row(row: dict) -> str:
     """
     created_at = row.get("created_at")
     when = _relative_time(created_at) if isinstance(created_at, datetime) else "—"
+    wait = (
+        " ⏳ Wait before asking again."
+        if row["reason_code"] == "cooldown_active"
+        else ""
+    )
     return (
-        f"`{when:<8}` · `{row['decision']:<8}` · `{row['reason_code']}` · "
+        f"`{when:<8}` · `{row['decision']:<8}` · `{row['reason_code']}`{wait} · "
         f"task={row.get('task') or '—'} · route={row.get('route') or '—'} · "
         f"<#{row['channel_id']}> · <@{row['user_id']}> · "
         f"provider={row.get('provider') or '—'} model={row.get('model') or '—'}"
