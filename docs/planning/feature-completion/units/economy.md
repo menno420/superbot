@@ -145,3 +145,11 @@ tests. It is **not yet `✔ certified`**: the headline gaps are a missing **publ
 turn-key), **best-in-class breadth** (#2), an **admin balance panel** (#3), and **hardcoded currency** /
 no operator-tunable config (#4) — plus the owner walkthrough/sign-off (#5/#6). No safety/audit/dead-end
 issues found.
+
+## 29 December · [Cloud audit #2878](https://github.com/menno420/superbot/pull/2878)
+
+9ecbfba4 and a50ace3b. Two simulated members opening Jobs or Work replaced a shared hub with personalized information. Shared Overview could also display a streak and cooldowns. Shared panels now show generic guidance and send personal results privately. Daily logs omit streaks. Typed commands retain their existing audience. Successful transactions can still be logged separately, including amounts and purchases. Check the visibility of the configured or automatically adopted economy-log channel before testing.
+
+Use two clients for public Help, restored hub and private slash paths. Check Overview, Jobs, Work, Daily, Shop purchase, expiry and Back. Confirm a refusal never posts publicly and repeated clicks produce one payment. Compare pay, mastery, wallet and XP without resetting progress.
+
+Source and fixture evidence only. See the [session](../../../../.sessions/2026-12-29-qa29-cloud-audit.md) for review and the held candidate for exact CI. Live verification and owner assessment remain open.

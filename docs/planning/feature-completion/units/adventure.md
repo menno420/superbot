@@ -30,3 +30,9 @@ Assessment remains open. See the [supervised handoff](../../../../.sessions/2026
 - [x] **Behavior tests** — `tests/unit/cogs/test_adventure.py`, `tests/unit/services/test_adventure_rules.py`.
 - [x] **Live walkthrough recorded** — folio, "Seen live" (2026-12-24, one and two players).
 - [ ] **Owner ✔** — pending.
+
+## 29 December · [Cloud audit #2878](https://github.com/menno420/superbot/pull/2878)
+
+1cb2cbb4 and 7e2937ca. A simulated simultaneous join of two lobbies filled four slots against a limit of three. Both joins now take the existing invitation lock before counting. A hero change does not consume another slot. The RPG database job now includes the button journeys. Check My adventures after leaving, changing heroes and competing for the last seat in disposable games only. Do not disturb the original party.
+
+Source and fixture evidence only. See the [session](../../../../.sessions/2026-12-29-qa29-cloud-audit.md) for review and the held candidate for exact CI. Live verification and owner assessment remain open.

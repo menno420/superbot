@@ -396,3 +396,11 @@ dashboard showed no remaining roles to choose.
 
 Assessed. Owner sign-off and first-use evidence remain open. Guided checks
 do not establish that an unfamiliar administrator can finish unaided.
+
+## 29 December · [Cloud audit #2878](https://github.com/menno420/superbot/pull/2878)
+
+9ecbfba4. Time tiers matched unrelated menu roles by name. A promotion could remove an old tier before a failed grant. XP could strip a namesake after deletion. Isolated planner and fault tests reproduced these. Use stored IDs, unique legacy matches and the member turn shared by menu and automation. Recheck hierarchy and permissions after waiting, grant before cleanup. Discord edits remain separate. A failed cleanup may leave both roles, and the planner uses a roster snapshot. External changes and delayed events still require reconciliation.
+
+With disposable fixtures race a button and dropdown for the same member, then a time or XP grant. Compare IDs, profiles, both posts and private roster. Revoke Manage Roles while waiting. Check a failed promotion keeps the old tier and a recreated role stays untouched. Also check the existing pack, hierarchy, expiry, AI and dashboard matrix below.
+
+Source and fixture evidence only. See the [session](../../../../.sessions/2026-12-29-qa29-cloud-audit.md) for review and the held candidate for exact CI. Live verification and owner assessment remain open.

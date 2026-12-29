@@ -114,3 +114,7 @@ themed image cards, and consistent empty-state UX. It is **not yet `✔ certifie
 **missing providers for several existing games** (Fishing first — #1), with depth items (self-rank,
 time windows — #2) and minor test gaps (#3) behind it, plus the owner walkthrough/sign-off (#4/#5). No
 safety/dead-end issues found.
+
+## 29 December · [Held #2878](https://github.com/menno420/superbot/pull/2878)
+
+5ce381a6470d6bbe7973cb298fb3f54973dee699. A simulated member hid while details loaded. Their previously filtered row remained in the rendered board. Recheck before returning a public or private board, close stale artwork and offer category selection on change or verification failure. This does not recall earlier posts. Try an overlapping Hide me and category or period change with two clients, compare image, text and footer, then restore preferences. See #2875 for combined review and CI. No live pass or sign-off.
