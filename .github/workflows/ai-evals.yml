@@ -31,7 +31,12 @@ on:
           - btd6            # ONLY the BTD6 QA-accuracy corpus (real grounding)
           - golden+btd6     # both
           - portraits       # ONLY the two checks for a portrait; no pictures
+          - fights          # ONLY the fantasy-fight question; no pictures
         default: golden+btd6
+      model:
+        description: portraits / fights only - model to measure (empty = the bot's)
+        type: string
+        default: ""
       threshold:
         description: Pass-rate threshold (0-1), informational only
         type: string
@@ -56,12 +61,22 @@ jobs:
         if: inputs.suite == 'portraits'
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          MODEL: ${{ inputs.model }}
         run: |
           set -o pipefail
-          python scripts/measure_portrait_check.py | tee -a "$GITHUB_STEP_SUMMARY"
+          python scripts/measure_portrait_check.py ${MODEL:+--model "$MODEL"} | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Measure the fight check
+        if: inputs.suite == 'fights'
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          MODEL: ${{ inputs.model }}
+        run: |
+          set -o pipefail
+          python scripts/measure_fight_check.py ${MODEL:+--model "$MODEL"} | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Run evals
-        if: inputs.suite != 'portraits'
+        if: inputs.suite != 'portraits' && inputs.suite != 'fights'
         env:
           RUN_EVALS: "1"
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}

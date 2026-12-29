@@ -196,7 +196,7 @@ class OpenAISetupAdvisor:
         api_key: str | None = None,
     ) -> None:
         self._client = client
-        self._model = model or os.getenv("SETUP_ADVISOR_OPENAI_MODEL", "gpt-4o-mini")
+        self._model = model or os.getenv("SETUP_ADVISOR_OPENAI_MODEL", "gpt-6-luna")
         self._api_key = api_key
         if client is None and not (api_key or os.getenv("OPENAI_API_KEY", "")):
             # Preserve the legacy constructor contract: build_advisor()

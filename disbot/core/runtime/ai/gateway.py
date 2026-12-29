@@ -61,6 +61,7 @@ from core.runtime.ai.routing import (
     RoutingTarget,
     default_model_for,
     resolve,
+    usable_model,
 )
 from core.runtime.ai.safety import precheck
 from services import metrics
@@ -592,6 +593,19 @@ class AIGateway:
             return _degraded_response(
                 request, provider_name=provider.name, reason=denial
             )
+        # The one place every route passes: defaults, variables, a server's stored
+        # choice, a forced model and the second provider.
+        usable = usable_model(provider.name, model, request.context.task)
+        if usable is None:
+            self._collector.record_failure(
+                provider_active=provider.name,
+                error_type="ModelRetired",
+                fallback_reason="model_retired",
+            )
+            return _degraded_response(
+                request, provider_name=provider.name, reason="model_retired"
+            )
+        model = usable
         self._collector.record_request(provider_active=provider.name)
         dispatch: ToolDispatch | None = None
         if tool_handlers is not None and request.tools and ai_tools_enabled():
