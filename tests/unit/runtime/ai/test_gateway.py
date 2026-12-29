@@ -347,3 +347,84 @@ async def test_bad_json_does_not_trigger_fallback(monkeypatch):
     assert response.degraded is True
     assert "invalid_json" in (response.fallback_reason or "")
     assert backup.received_request is None
+
+
+@pytest.mark.parametrize(
+    "model",
+    [
+        "gpt-4o",
+        "gpt-4o-2024-08-06",
+        "gpt-4o-2024-11-20",
+        "gpt-4o-mini",
+        "gpt-4o-mini-2024-07-18",
+        "gpt-4.1",
+        "gpt-4.1-2025-04-14",
+        "gpt-4.1-mini",
+        "gpt-4.1-mini-2025-04-14",
+    ],
+)
+async def test_retirement_boundary_and_no_cascade(monkeypatch, model):
+    from datetime import datetime, timezone
+    from unittest.mock import Mock
+
+    from core.runtime.ai import routing
+
+    clock = Mock()
+    monkeypatch.setattr(routing, "datetime", clock)
+    primary = _FakeProvider(text="{}")
+    primary.name = "openai"
+    backup = _FakeProvider(text="{}")
+    backup.name = "anthropic"
+    gateway = AIGateway(providers={"openai": primary, "anthropic": backup})
+    monkeypatch.setenv("AI_ROUTING_HELP_ANSWER", f"openai:{model}")
+    monkeypatch.setenv("AI_FALLBACK_PROVIDER", "anthropic")
+    clock.now.return_value = datetime(2027, 1, 13, 23, 59, 59, tzinfo=timezone.utc)
+    assert not (await gateway.execute(_make_request())).degraded
+    assert primary.received_model == model
+    primary.received_model = None
+    clock.now.return_value = datetime(2027, 1, 14, tzinfo=timezone.utc)
+    assert (await gateway.execute(_make_request())).fallback_reason == "model_retired"
+    assert primary.received_model is backup.received_model is None
+    assert not routing.model_retired("openai", "gpt-5.4-mini")
+    assert routing.model_retired("openai", f" {model.upper()} ")
+
+
+async def test_retired_secondary_is_never_called(monkeypatch):
+    from datetime import datetime, timezone
+
+    from core.runtime.ai import routing
+
+    monkeypatch.setattr(
+        routing, "_OPENAI_CUTOFF", datetime.min.replace(tzinfo=timezone.utc)
+    )
+    monkeypatch.setenv("AI_ROUTING_HELP_ANSWER", "anthropic:claude-test")
+    monkeypatch.setenv("AI_FALLBACK_PROVIDER", "openai")
+    primary = _FakeProvider(exc=RuntimeError())
+    primary.name = "anthropic"
+    backup = _FakeProvider(text="{}")
+    backup.name = "openai"
+    gw = AIGateway(providers={"anthropic": primary, "openai": backup})
+    assert (await gw.execute(_make_request())).fallback_reason == "model_retired"
+    assert primary.received_model == "claude-test"
+    assert backup.received_model is None
+
+
+async def test_retired_image_exceptions_stay_closed(monkeypatch):
+    from datetime import datetime, timezone
+    from unittest.mock import AsyncMock
+
+    from core.runtime.ai import routing
+    from utils.db import ai as ai_db
+
+    monkeypatch.setattr(
+        routing, "_OPENAI_CUTOFF", datetime.min.replace(tzinfo=timezone.utc)
+    )
+    monkeypatch.setattr(
+        ai_db, "get_guild_policy", AsyncMock(return_value={"enabled": True})
+    )
+    provider = _FakeProvider(text="{}")
+    provider.name = "openai"
+    gateway = AIGateway(providers={"openai": provider})
+    assert not await gateway.is_make_believe_fight("two dragons", 42)
+    assert not await gateway.is_invented_character("a wizard", 42)
+    assert provider.received_model is None

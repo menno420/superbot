@@ -399,6 +399,7 @@ class _CaptureProvider:
 
 async def test_gateway_redaction_preserves_tool_choice_and_budget(monkeypatch):
     monkeypatch.setenv("AI_ENABLED", "1")
+    monkeypatch.setenv("AI_ROUTING_GENERAL_NL_ANSWER", "openai:gpt-test")
     monkeypatch.setenv("AI_TOOLS_ENABLED", "1")
     provider = _CaptureProvider()
     gateway = AIGateway(providers={"openai": provider})

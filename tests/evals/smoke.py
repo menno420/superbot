@@ -483,13 +483,13 @@ SMOKE_CASES: list[SmokeCase] = [
         id="fallback.primary_fault_recovers",
         category="fallback",
         description="A transport fault on the primary recovers on the fallback provider.",
-        env={"AI_ENABLED": "1", "AI_DEFAULT_PROVIDER": "anthropic", "AI_FALLBACK_PROVIDER": "openai"},
+        env={"AI_ENABLED": "1", "AI_DEFAULT_PROVIDER": "anthropic", "AI_FALLBACK_PROVIDER": "backup"},
         providers=lambda: {
             "anthropic": ScriptedProvider("anthropic", exc=ProviderUnavailableError("down")),
-            "openai": ScriptedProvider("openai", text="recovered on fallback"),
+            "backup": ScriptedProvider("backup", text="recovered on fallback"),
         },
         expect=all_(
-            answered_by("openai"),
+            answered_by("backup"),
             text_contains("recovered on fallback"),
             audit(min_failures=1),
         ),

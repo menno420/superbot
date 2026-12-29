@@ -127,6 +127,7 @@ async def test_registered_setup_dispatch_is_read_only(
     from utils.db import ai as ai_db
 
     monkeypatch.setenv("AI_ENABLED", "1")
+    monkeypatch.setenv("AI_ROUTING_SETUP_SUGGEST", "openai:gpt-test")
     monkeypatch.setenv("AI_FALLBACK_PROVIDER", "anthropic")
     mutations = []
     for method in (

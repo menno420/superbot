@@ -27,6 +27,7 @@ def enabled_setup(monkeypatch):
     from utils.db import ai as ai_db
 
     monkeypatch.setenv("AI_ENABLED", "1")
+    monkeypatch.setenv("AI_ROUTING_SETUP_SUGGEST", "openai:gpt-test")
     monkeypatch.setattr(
         ai_db, "get_guild_policy", AsyncMock(return_value={"enabled": True})
     )
@@ -189,3 +190,17 @@ async def test_setup_stops_if_routing_cannot_confirm_ai(monkeypatch, latest):
     assert policy.await_count == 2
     client.chat.completions.create.assert_not_awaited()
     assert draft.source == "deterministic"
+
+
+async def test_retired_setup_route_never_sends_approved_content(monkeypatch):
+    from datetime import datetime, timezone
+
+    from core.runtime.ai import routing
+
+    monkeypatch.setattr(routing, "_OPENAI_CUTOFF", datetime.min.replace(tzinfo=timezone.utc))
+    monkeypatch.setenv("AI_ROUTING_SETUP_SUGGEST", "openai:gpt-4o-mini")
+    client = MagicMock()
+    draft = await OpenAISetupAdvisor(client=client, api_key="fake").ask(_approval())
+    assert not draft.recommendations
+    assert "model_retired" in str(draft.dropped)
+    assert not client.mock_calls

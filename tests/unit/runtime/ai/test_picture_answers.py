@@ -103,7 +103,7 @@ async def test_claude_gets_the_picture_before_the_words():
 
 async def test_the_gateway_passes_pictures_on():
     provider, create = _openai()
-    await AIGateway().execute(_request(STILL), provider_override=provider)
+    await AIGateway().execute(_request(STILL), provider_override=provider, model_override="gpt-test")
     assert len(create.await_args.kwargs["messages"][-1]["content"]) == 3
 
 

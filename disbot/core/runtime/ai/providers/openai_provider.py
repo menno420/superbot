@@ -32,6 +32,7 @@ from core.runtime.ai.providers.base import (
     record_tokens,
     token_count,
 )
+from core.runtime.ai.routing import ModelPolicyError, model_retired
 
 logger = logging.getLogger("bot.runtime.ai.openai_provider")
 
@@ -81,7 +82,7 @@ class OpenAIProvider:
             raise ProviderUnavailableError(
                 "OPENAI_API_KEY is not set; cannot construct OpenAI client.",
             )
-        self._client = AsyncOpenAI(api_key=api_key)
+        self._client = AsyncOpenAI(api_key=api_key, max_retries=0)
         return self._client
 
     async def execute(
@@ -91,8 +92,12 @@ class OpenAIProvider:
         model: str,
         dispatch: ToolDispatch | None = None,
     ) -> str:
+        if model_retired(self.name, model):
+            raise ModelPolicyError("retired OpenAI model")
         client = self._ensure_client()
-        if request.context.task == AITask.SETUP_SUGGEST:
+        if request.context.task == AITask.SETUP_SUGGEST or getattr(
+            client, "max_retries", 0
+        ):
             # One confirmation covers one attempt, including SDK-level retries.
             client = client.with_options(max_retries=0)
         messages: list[dict[str, Any]] = [
@@ -126,12 +131,18 @@ class OpenAIProvider:
                 kwargs["tools"] = tool_params
                 kwargs["tool_choice"] = _openai_tool_choice(choice, hop)
 
-            with meter.observe(
-                "provider",
-                "text." + request.context.task.value,
-                provider="openai",
-                model=model,
-            ) as hop_usage:
+            # A tool may finish after the deadline. Denied hops cost nothing.
+            if model_retired(self.name, model):
+                raise ModelPolicyError("retired OpenAI model")
+            with (
+                state.guard_submission(images=bool(request.images)),
+                meter.observe(
+                    "provider",
+                    "text." + request.context.task.value,
+                    provider="openai",
+                    model=model,
+                ) as hop_usage,
+            ):
                 response = await client.chat.completions.create(**kwargs)
                 usage = getattr(response, "usage", None)
                 # OpenAI counts the cached part inside ``prompt_tokens``.
