@@ -23,7 +23,7 @@ Event = dict[str, Any]
 
 # How each weapon sounds: an Attack that lands, and one into a raised guard.
 _STRIKES = {
-    "sword": ("slashes {enemy}", "strikes a raised guard"),
+    "sword": ("strikes {enemy}", "hits a raised guard"),
     "staff": ("blasts {enemy}", "'s spell burns through the guard"),
     "bow": ("shoots {enemy}", "'s arrow hits the guard"),
 }

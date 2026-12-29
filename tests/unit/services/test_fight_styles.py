@@ -137,7 +137,7 @@ def test_a_set_with_a_staff_and_a_robe_gets_the_bonus():
 
 def test_the_lines_say_which_weapon_hit():
     event = {"move": ATTACK, "damage": 12, "how": engine.HIT}
-    assert words.tell(event, "A", "B") == "⚔️ A slashes B for **12**."
+    assert words.tell(event, "A", "B") == "⚔️ A strikes B for **12**."
     assert words.tell(event | {"weapon": "staff"}, "A", "B").startswith("🪄 A blasts")
     assert words.tell(event | {"weapon": "bow"}, "A", "B").startswith("🏹 A shoots")
     grazed = {"move": TRICK, "damage": 5, "how": engine.GRAZED, "weapon": "bow"}
