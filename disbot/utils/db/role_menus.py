@@ -14,8 +14,13 @@ is self-contained and its consumer is the new ``views/roles`` menu surface.
 from __future__ import annotations
 
 from collections.abc import Sequence
+from contextlib import nullcontext
+from typing import TYPE_CHECKING
 
 from utils.db import pool
+
+if TYPE_CHECKING:
+    import asyncpg
 
 # ---------------------------------------------------------------------------
 # Menus
@@ -37,6 +42,7 @@ async def create_menu(
     hide_title: bool = False,
     hide_banner_title: bool = False,
     show_counts: bool = False,
+    conn: asyncpg.Connection | None = None,
 ) -> int:
     """Insert a new (unposted) menu; return its generated ``menu_id``.
 
@@ -66,6 +72,7 @@ async def create_menu(
             hide_title,
             hide_banner_title,
         ),
+        conn=conn,
     )
     if row is None:  # pragma: no cover — RETURNING always yields a row on INSERT
         raise RuntimeError("create_menu: INSERT ... RETURNING produced no row")
@@ -120,6 +127,7 @@ async def update_menu(
     hide_title: bool = False,
     hide_banner_title: bool = False,
     show_counts: bool = False,
+    conn: asyncpg.Connection | None = None,
 ) -> None:
     """Edit a menu's presentation/behaviour fields in place (plan §4.6a).
 
@@ -147,6 +155,7 @@ async def update_menu(
             hide_title,
             hide_banner_title,
         ),
+        conn=conn,
     )
 
 
@@ -154,6 +163,17 @@ async def get_menu(menu_id: int) -> dict | None:
     """Return a single menu row, or ``None`` if it no longer exists."""
     return await pool.fetchone(
         "SELECT * FROM role_menus WHERE menu_id=$1",
+        (menu_id,),
+    )
+
+
+async def get_selection(menu_id: int) -> dict | None:
+    """One statement so a concurrent edit cannot mix modes and role lists."""
+    return await pool.fetchone(
+        """SELECT m.guild_id, m.channel_id, m.message_id, m.mode, m.max_roles,
+                  ARRAY(SELECT o.role_id FROM role_menu_options o
+                         WHERE o.menu_id=m.menu_id ORDER BY o.position, o.role_id) AS role_ids
+             FROM role_menus m WHERE m.menu_id=$1""",
         (menu_id,),
     )
 
@@ -238,6 +258,8 @@ async def get_options(menu_id: int) -> list[dict]:
 async def replace_options(
     menu_id: int,
     options: Sequence[tuple[int, str | None, str | None]],
+    *,
+    conn: asyncpg.Connection | None = None,
 ) -> None:
     """Replace a menu's full option list in one transaction (PR 2 builder).
 
@@ -258,13 +280,13 @@ async def replace_options(
         seen.add(rid)
         deduped.append((rid, emoji, label))
 
-    async with pool.get().acquire() as conn, conn.transaction():
-        await conn.execute(
+    async with pool.transaction() if conn is None else nullcontext(conn) as tx:
+        await tx.execute(
             "DELETE FROM role_menu_options WHERE menu_id=$1",
             menu_id,
         )
         if deduped:
-            await conn.executemany(
+            await tx.executemany(
                 """INSERT INTO role_menu_options
                        (menu_id, role_id, emoji, label, position)
                    VALUES ($1, $2, $3, $4, $5)""",

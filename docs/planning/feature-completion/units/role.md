@@ -3,6 +3,19 @@
 > **Status:** `living-ledger` — per-unit completion certificate; updated as the unit is assessed /
 > certified. Source + merged PRs win. System: [`../README.md`](../README.md).
 
+## 29 December 2026 · Branch evidence and pending live checks
+
+On d71d52fc, two clients confirmed stale Delete refusals across rename and repost. The dropdown changed actual assignments correctly, but the other post still showed 0/2 while its roster showed 1/1. This is a live failure, not a pass on the candidate.
+
+[Candidate #2875](https://github.com/menno420/superbot/pull/2875) integrates #2867–2874. Branch tests cover staff-filtered discovery, template retries, custom colour navigation, stale approvals, revisions on Save, guild-scoped refresh, private roster reads, and rollback of settings with options. Review caught reselected suggestions, overlapping posts, ambiguous retry matches and permission loss during a batch. No migration. Counts still rely on a current Discord member cache and successful message edits.
+
+- [ ] Before release, inspect active games and record both disposable posts, holders and settings. After release use the **same** posts. Swap roles through each. Compare both counters, member profiles and private roster after debounce, then try a manual change, reaction, temporary expiry, leave and an uncounted source.
+- [ ] Change design or remove counts while a refresh is due. Repost during a pending edit. Try stale Save, Delete and Repost in both directions and reload. Check the surviving link and banner.
+- [ ] Start empty, then from a template and an AI offer. Mix existing and new choices, remove suggestions, deliberately reselect one, change templates or cancel. Try a limit, verification, title combinations, banner text and duplicate channel names. Compare preview with saved and reopened menus on mobile.
+- [ ] Delegate only Manage Roles. Try colour Back, Previous, Cancel and rapid Confirm, then revoke access. Check protected roles, hierarchy, join, XP, time and exemptions. Test discovery as staff and ordinary member. Ask a first-time owner to configure a menu unaided before sign-off.
+
+Assessment remains open. See the [supervised handoff](../../../../.sessions/2026-12-29-qa29-cloud.md) and [live checklist](https://github.com/menno420/superbot/issues/2838).
+
 ## 29 December follow-up — automated evidence only
 
 The [coordinated release](../../../../.sessions/2026-12-29-role-restore.md)

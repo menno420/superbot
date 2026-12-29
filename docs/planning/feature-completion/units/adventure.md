@@ -9,6 +9,14 @@
 > `disbot/services/adventure_service.py` · `disbot/utils/db/adventure.py` (migration 122) ·
 > folio `docs/subsystems/adventure.md`
 
+## 29 December 2026 · Branch evidence and pending live checks
+
+On d71d52fc two people joined The Sleeping Mountain as Warrior and Mage. The start is unknown. A separate worker deployment happened later. Inspect invitation, thread, My adventures and history before any new action.
+
+[Candidate #2875](https://github.com/menno420/superbot/pull/2875) exercises those heroes with a changed vote, simulated restart and tie on memory and disposable PostgreSQL. Verify the waiting list, changed choice and explanation of a split outcome in Discord. Check cooperative contributions, combat, pause, recovery, completion and replay against the journal and rewards. Do not infer the original party status from fixtures.
+
+Assessment remains open. See the [supervised handoff](../../../../.sessions/2026-12-29-qa29-cloud.md) and [live checklist](https://github.com/menno420/superbot/issues/2838).
+
 ## Rubric (game)
 
 - [x] **Core promise delivered** — one story with four endings, for one to four people.

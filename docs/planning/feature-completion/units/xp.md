@@ -22,6 +22,12 @@
 > remaining gaps are **best-in-class breadth** (no no-XP channels, no per-channel/role XP multipliers, no
 > voice XP, hardcoded curve) — feature scope, not defects.
 
+## 29 December 2026 · Branch evidence and pending live checks
+
+[Candidate #2875](https://github.com/menno420/superbot/pull/2875) tests a rank subject hiding while a public card renders and while another edit is pending. Recheck with a consenting second account and restore the original visibility. Check the image disappears and the second account cannot reopen hidden details. Verify the actual XP delta on an eligible Work claim. No progress reset.
+
+Assessment remains open. See the [supervised handoff](../../../../.sessions/2026-12-29-qa29-cloud.md) and [live checklist](https://github.com/menno420/superbot/issues/2838).
+
 ## Rubric (server function)
 
 ### A. Functional completeness — "does its job, in every case"

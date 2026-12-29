@@ -22,6 +22,14 @@
 > balance panel** (set/add/reset), and a **hardcoded, non-configurable currency** — plus the daily/work/
 > shop tables being static-in-code. Scope decisions, not defects.
 
+## 29 December 2026 · Branch evidence and pending live checks
+
+The supervised d71d52fc session reported 0 → 1,047 Daily → 1,122 after Cashier (+75 coins, +15 XP). Immediate retries refused. Streak 1, level 4, 17/380 XP. Public Help → Earn and spend coins → Balance exposed the wallet to a second account. Overview was restored.
+
+[Candidate #2875](https://github.com/menno420/superbot/pull/2875) tests private Balance, failed sends, refusals and mastery pay. Recheck public Help and private slash entry with two clients. Confirm cooldown, lost item and pay preview against receipts without resetting progress. Keep intentional public prefix results separate.
+
+Assessment remains open. See the [supervised handoff](../../../../.sessions/2026-12-29-qa29-cloud.md) and [live checklist](https://github.com/menno420/superbot/issues/2838).
+
 ## Rubric (server function)
 
 ### A. Functional completeness — "does its job, in every case"
