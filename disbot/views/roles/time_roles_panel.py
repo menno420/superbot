@@ -25,6 +25,7 @@ from views.roles._helpers import (
     RoleAutomationPanel,
     finish_role_picker,
     require_role_access,
+    retry_threshold,
     threshold_access,
 )
 from views.selectors import attach_role_select
@@ -438,6 +439,11 @@ class TimeDaysModal(discord.ui.Modal, title="Set Day Threshold"):  # type: ignor
         if stored and role_automation.is_time_tier(stored):
             self.days.default = str(stored["days_required"])
 
+    def _retry(self) -> TimeDaysModal:
+        form = TimeDaysModal(self.parent, self.role, picker=self.picker)
+        form.days.default = self.days.value
+        return form
+
     async def on_submit(self, interaction: discord.Interaction) -> None:
         if not await require_role_access(interaction, automation=True):
             return
@@ -446,9 +452,12 @@ class TimeDaysModal(discord.ui.Modal, title="Set Day Threshold"):  # type: ignor
             if d < 0:
                 raise ValueError
         except ValueError:
-            await interaction.response.send_message(
+            await retry_threshold(
+                interaction,
+                self.picker,
+                self.role,
                 "Days must be a non-negative integer.",
-                ephemeral=True,
+                self._retry,
             )
             return
         if not await safe_defer(interaction, ephemeral=True):

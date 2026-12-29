@@ -18,6 +18,7 @@ from views.roles._helpers import (
     RoleAutomationPanel,
     finish_role_picker,
     require_role_access,
+    retry_threshold,
     threshold_access,
 )
 from views.roles.time_roles_panel import (
@@ -244,6 +245,12 @@ class XpLevelModal(discord.ui.Modal, title="Set XP Threshold"):  # type: ignore[
             self.level.default = str(stored["level_required"])
             self.auto_assign.default = "yes" if stored["xp_auto_assign"] else "no"
 
+    def _retry(self) -> XpLevelModal:
+        form = XpLevelModal(self.parent, self.role, picker=self.picker)
+        form.level.default = self.level.value
+        form.auto_assign.default = self.auto_assign.value
+        return form
+
     async def on_submit(self, interaction: discord.Interaction) -> None:
         if not await require_role_access(interaction, automation=True):
             return
@@ -252,9 +259,12 @@ class XpLevelModal(discord.ui.Modal, title="Set XP Threshold"):  # type: ignore[
             if lvl < 0:
                 raise ValueError
         except ValueError:
-            await interaction.response.send_message(
+            await retry_threshold(
+                interaction,
+                self.picker,
+                self.role,
                 "❌ Level must be a non-negative integer.",
-                ephemeral=True,
+                self._retry,
             )
             return
 
@@ -264,9 +274,12 @@ class XpLevelModal(discord.ui.Modal, title="Set XP Threshold"):  # type: ignore[
         elif raw_auto in ("", "yes", "ja", "y", "true", "1", "on", "aan"):
             enabled = True
         else:
-            await interaction.response.send_message(
+            await retry_threshold(
+                interaction,
+                self.picker,
+                self.role,
                 "Use yes or no (ja or nee) for auto-assign. Nothing changed.",
-                ephemeral=True,
+                self._retry,
             )
             return
 

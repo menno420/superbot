@@ -105,3 +105,41 @@ async def test_unclear_auto_assign_never_enables_a_reward():
     save.assert_not_awaited()
     assert "Nothing changed" in interaction.response.send_message.await_args.args[0]
     assert interaction.response.send_message.await_args.kwargs["ephemeral"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", ["xp", "time"])
+async def test_bad_threshold_retries_same_role_privately(kind):
+    i = MagicMock()
+    i.user.id = 7
+    i.user.guild_permissions.administrator = True
+    i.message.flags.ephemeral = True
+    i.response.edit_message = AsyncMock()
+    i.response.send_message = AsyncMock()
+    i.response.send_modal = AsyncMock()
+    role = SimpleNamespace(id=42, name="Wave")
+    picker = xp_roles_panel.BaseView(i.user)
+    if kind == "xp":
+        form = xp_roles_panel.XpLevelModal(MagicMock(), role, picker=picker)
+        form.level = MagicMock(value="99")
+        form.auto_assign = MagicMock(value="n0")
+    else:
+        form = time_roles_panel.TimeDaysModal(MagicMock(), role, picker=picker)
+        form.days = MagicMock(value="-1")
+    await form.on_submit(i)
+    assert i.response.edit_message.await_args.kwargs["view"] is picker
+    i.response.send_message.assert_not_awaited()
+    (retry,) = picker.children
+    assert "Wave" in retry.label
+    await retry.callback(i)
+    opened = i.response.send_modal.await_args.args[0]
+    assert opened.role is role and opened.picker is picker
+    if kind == "xp":
+        assert opened.level.default == "99"
+        assert opened.auto_assign.default == "n0"
+    else:
+        assert opened.days.default == "-1"
+    picker.stop()
+    await retry.callback(i)
+    i.response.send_modal.assert_awaited_once()
+    i.response.send_message.assert_awaited_once()
