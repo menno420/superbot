@@ -1910,7 +1910,9 @@ async def _role_menus_save_handler(request: web.Request) -> web.Response:
                 delete=do == "delete",
             )
         else:
-            options = await service.get_menu_options(int(menu["menu_id"])) if menu else []
+            options = (
+                await service.get_menu_options(int(menu["menu_id"])) if menu else []
+            )
             expected = None
             if menu is not None:
                 try:

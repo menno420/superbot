@@ -1,13 +1,13 @@
 # 29 December — Confirm the same role menu
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **📊 Model:** gpt-6
 
 ## 📤 Run report
 
 - **Did:** Check Discord and dashboard deletion and repost against the actual preview. Previously both actions could replace or delete a newer menu by ID. Share the existing worker reservation with saves.
 - **Outcome:** Regression cases cover changed choices, title, post, overlap, cancellation and old dashboard clients. No migration. No live test in this round.
-- **Shipped:** Branch only at submission.
+- **Shipped:** Codex review on 70ae6ef5 found no major issues. Release subject to integration checks.
 - **Run type:** manual
 - **⚑ Owner decisions needed:** none
 - **⚑ Owner manual steps:** none
