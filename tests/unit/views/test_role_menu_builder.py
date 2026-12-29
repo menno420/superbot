@@ -152,21 +152,21 @@ def _tick(view, *names: str) -> list[str]:
 
 
 def test_nothing_in_the_builder_opens_a_second_menu_message() -> None:
-    """Steps replace the message. Only a refusal may be a message of its own."""
+    """Steps replace the message. Only private refusals or recovery notes may stand alone."""
     tree = ast.parse(_SOURCE.read_text(encoding="utf-8"))
     sends = [
         node
         for node in ast.walk(tree)
         if isinstance(node, ast.Call)
-        and isinstance(node.func, ast.Attribute)
         and (
-            node.func.attr == "send_message"
+            ast.unparse(node.func).endswith(".send_message")
             or ast.unparse(node.func).endswith("followup.send")
+            or ast.unparse(node.func) == "safe_followup"
         )
     ]
-    assert len(sends) == 2
-    assert "Manage Roles" in ast.unparse(sends[0])
-    assert "out of date" in ast.unparse(sends[1])
+    assert len(sends) == 4
+    for reason in ("Manage Roles", "latest controls", "out of date", "confirm the update"):
+        assert sum(reason in ast.unparse(send) for send in sends) == 1
     for send in sends:
         assert {kw.arg: ast.literal_eval(kw.value) for kw in send.keywords} == {"ephemeral": True}
 
