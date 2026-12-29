@@ -1,1 +1,0 @@
-- `codex/monitor-29` · **Session 09 owner monitoring** — read-only task and meter evidence, private board, usage presentation, synthetic tests and runbook · `disbot/services/admin_monitor.py` `disbot/views/diagnostic/monitor.py` `disbot/views/ai/usage_report.py` `docs/operations/admin-monitor.md` · 2026-12-29 · held
