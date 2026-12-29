@@ -80,6 +80,8 @@ async def add_xp(
     guild_id: int,
     amount: int,
     now: int,
+    *,
+    conn: asyncpg.Connection | None = None,
 ) -> tuple[int, int, bool]:
     """Atomic XP increment.
 
@@ -89,7 +91,8 @@ async def add_xp(
     second UPDATE only fires when the new level is higher, preventing
     regression under any race).
     """
-    row = await pool.get().fetchrow(
+    executor = conn if conn is not None else pool.get()
+    row = await executor.fetchrow(
         """INSERT INTO xp (user_id, guild_id, xp, level, messages, last_xp)
            VALUES ($1, $2, $3, 0, 1, $4)
            ON CONFLICT (user_id, guild_id) DO UPDATE SET
@@ -110,6 +113,7 @@ async def add_xp(
         await pool.execute(
             "UPDATE xp SET level=$3 WHERE user_id=$1 AND guild_id=$2 AND level < $3",
             (user_id, guild_id, new_level),
+            conn=conn,
         )
     return new_xp, new_level, leveled_up
 
