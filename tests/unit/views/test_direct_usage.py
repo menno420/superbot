@@ -53,11 +53,13 @@ async def test_member_navigation_and_modal(events, monkeypatch):
     monkeypatch.setattr(shop_panel.db, "get_coins", AsyncMock(return_value=0))
     await select.callback(press(112))
     inv = press(113)
+    inv.message.flags.ephemeral = True
     await panel.inventory_btn.callback(inv)
     assert any(
         c.custom_id == "economy:back" for c in edit.await_args.kwargs["view"].children
     )
     bank = press(114)
+    bank.message.flags.ephemeral = True
     await panel.treasury_btn.callback(bank)
     treasury = edit.await_args.kwargs["view"]
     opening = press(115)

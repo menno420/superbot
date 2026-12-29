@@ -26,6 +26,8 @@
 
 The supervised d71d52fc session reported 0 → 1,047 Daily → 1,122 after Cashier (+75 coins, +15 XP). Immediate retries refused. Streak 1, level 4, 17/380 XP. Public Help → Earn and spend coins → Balance exposed the wallet to a second account. Overview was restored.
 
+Cloud fixture on 74e96d3d: Treasury renders the caller’s wallet and replaces the shared Economy post. Restored Inventory buttons also replace it. Branch `codex/qa29-private-treasury` sends both privately on shared posts. Check both accounts, Refresh and Back after deployment. Confirm private sources stay in place and explicit prefix commands keep their audience. No live pass.
+
 [Candidate #2875](https://github.com/menno420/superbot/pull/2875) tests private Balance, failed sends, refusals and mastery pay. Recheck public Help and private slash entry with two clients. Confirm cooldown, lost item and pay preview against receipts without resetting progress. Keep intentional public prefix results separate.
 
 Assessment remains open. See the [supervised handoff](../../../../.sessions/2026-12-29-qa29-cloud.md) and [live checklist](https://github.com/menno420/superbot/issues/2838).
