@@ -49,6 +49,18 @@ After a change run `scripts/export_dashboard_data.py`.
 
 ---
 
+## 2026-12-29 — Make your own quiz (feature)
+
+> For everyone · bot · quiz
+
+Where staff turn it on, you can write a quiz of your own with **Make a quiz** in `/quiz`. Staff read it, and after
+their yes it can be played in that server.
+
+- One form holds a question, the right answer and three wrong ones. A quiz has 3 to 20 questions.
+- Staff choose the channels and approve each quiz under `/quizadmin` → **Community quizzes**. A changed quiz goes
+  back to them.
+- Community quizzes give no leaderboard points or XP.
+
 ## 2026-12-28 — Make role menus on the website (feature)
 
 > For staff · website · role

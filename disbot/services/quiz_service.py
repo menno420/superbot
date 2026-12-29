@@ -10,22 +10,27 @@ only writes when it moves the row out of ``running``, in the same transaction.
 from __future__ import annotations
 
 import logging
+import random
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from core.runtime import usage
-from services import game_xp_service, score_service
+from services import community_quiz_service, game_xp_service, score_service
 from services.game_xp_service import GameXpAward
-from services.quiz import topics
+from services.quiz import community, topics
 from services.quiz.config import SUBSYSTEM, QuizPolicy, questions_needed
 from services.quiz.levels import NORMAL, Level, level_of
-from services.quiz.match import Match, Mode
-from services.quiz.questions import RoundQuestion
+from services.quiz.match import MODES, TRIVIA, Match, Mode
+from services.quiz.questions import RoundQuestion, draw
 from utils.db import pool
 from utils.db import quiz as db
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     import asyncpg
+
+    from services.quiz.questions import Question
 
 logger = logging.getLogger("bot.services.quiz")
 
@@ -69,8 +74,18 @@ async def prepare(
     topic: str,
     length: int,
     level: Level = NORMAL,
+    channel: object = None,
 ) -> list[RoundQuestion]:
     """Draw the questions of one match, new ones for these members first."""
+    if community.is_community(topic):
+        return await _prepare_community(
+            guild_id,
+            policy=policy,
+            mode=mode,
+            topic=topic,
+            length=length,
+            channel=channel,
+        )
     if topic != topics.MIXED and topic not in policy.topics:
         raise QuizError(f"{topics.label(topic)} is turned off in this server.")
     try:
@@ -98,6 +113,68 @@ async def prepare(
     if not drawn:
         raise QuizError("There are no questions for that choice right now.")
     return drawn
+
+
+async def check_community(
+    guild_id: int,
+    *,
+    policy: QuizPolicy,
+    mode: Mode,
+    topic: str,
+    channel: object,
+) -> tuple[Question, ...]:
+    """The questions of a community quiz, or why it can't be played like this."""
+    if mode.endless or mode.key == TRIVIA.key:
+        raise QuizError(f"A community quiz has no {mode.label.lower()}.")
+    try:
+        return await community_quiz_service.playable(
+            guild_id,
+            topic,
+            channels=policy.community_channels,
+            channel=channel,
+        )
+    except community_quiz_service.CommunityError as exc:
+        raise QuizError(str(exc)) from exc
+
+
+async def check_unchanged(
+    guild_id: int,
+    *,
+    policy: QuizPolicy,
+    topic: str,
+    channel: object,
+    asked: Sequence[Question],
+) -> None:
+    """Before kept questions are played again: staff still approve these ones."""
+    approved = await check_community(
+        guild_id,
+        policy=policy,
+        mode=MODES["practice"],
+        topic=topic,
+        channel=channel,
+    )
+    if not set(asked) <= set(approved):
+        raise QuizError("This quiz was changed, so these can't be practised.")
+
+
+async def _prepare_community(
+    guild_id: int,
+    *,
+    policy: QuizPolicy,
+    mode: Mode,
+    topic: str,
+    length: int,
+    channel: object,
+) -> list[RoundQuestion]:
+    pool_ = await check_community(
+        guild_id,
+        policy=policy,
+        mode=mode,
+        topic=topic,
+        channel=channel,
+    )
+    rng = random.Random()  # noqa: S311 — a game, not a secret
+    return draw(pool_, questions_needed(mode, length), rng=rng)
 
 
 async def saved_level(guild_id: int, user_id: int) -> Level:
@@ -162,7 +239,11 @@ async def record_group(match_id: int, guild_id: int, match: Match) -> list[GameX
     async with pool.transaction() as conn:
         if not await db.finish(match_id, _asked_ids(match), conn=conn):
             return []
-        awards = await _write_results(match_id, guild_id, match, conn)
+        awards = (
+            []
+            if _is_community(match)
+            else await _write_results(match_id, guild_id, match, conn)
+        )
     usage.committed(guild_id, "game.quiz.group", receipt=match_id)
     await _announce(awards)
     return awards
@@ -170,7 +251,8 @@ async def record_group(match_id: int, guild_id: int, match: Match) -> list[GameX
 
 async def record_solo(guild_id: int, topic: str, match: Match) -> list[GameXpAward]:
     """Store a finished solo quiz (practice is never stored)."""
-    if not match.mode.counts or not match.asked:
+    # A community quiz stores nothing: its maker knows the answers.
+    if not match.mode.counts or not match.asked or _is_community(match):
         return []
     user_id = next(iter(match.players))
     async with pool.transaction() as conn:
@@ -187,6 +269,10 @@ async def record_solo(guild_id: int, topic: str, match: Match) -> list[GameXpAwa
     usage.committed(guild_id, "game.quiz.solo", receipt=match_id)
     await _announce(awards)
     return awards
+
+
+def _is_community(match: Match) -> bool:
+    return any(community.is_community(q.question.topic) for q in match.questions)
 
 
 def _asked_ids(match: Match) -> list[str]:

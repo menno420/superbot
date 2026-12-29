@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-29T12:16:53Z",
+    "generated_at": "2026-12-29T13:21:52Z",
     "build": {
-      "commit": "32328d490",
-      "subject": "Release coordinated overnight chat, settings, recovery and adventure updates (#2830)",
-      "committed_at": "2026-12-29T12:16:53Z"
+      "commit": "c74228eeb",
+      "subject": "Start quiz maker step 1",
+      "committed_at": "2026-12-29T13:21:52Z"
     }
   },
   "counts": {
@@ -17380,6 +17380,24 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-29",
+      "title": "Make your own quiz",
+      "kind": "feature",
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "quiz"
+      ],
+      "summary": "Where staff turn it on, you can write a quiz of your own with Make a quiz in /quiz. Staff read it, and after their yes it can be played in that server.",
+      "points": [
+        "One form holds a question, the right answer and three wrong ones. A quiz has 3 to 20 questions.",
+        "Staff choose the channels and approve each quiz under /quizadmin → Community quizzes. A changed quiz goes back to them.",
+        "Community quizzes give no leaderboard points or XP."
+      ]
+    },
     {
       "date": "2026-12-28",
       "title": "Make role menus on the website",

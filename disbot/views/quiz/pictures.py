@@ -16,7 +16,7 @@ import discord
 
 from core.runtime import resources
 from services import score_picture_service as pictures
-from services.quiz import topics
+from services.quiz import community, topics
 from services.quiz.match import Match
 from utils.score_pictures import PictureRow, render_quiz_banner, render_quiz_result
 from views.quiz.render import plural
@@ -48,6 +48,8 @@ def edit_fields(embed: discord.Embed, picture: bytes | None) -> dict[str, Any]:
 
 
 def _title(topic: str) -> str:
+    if community.is_community(topic):
+        return community.title(topic)
     found = topics.TOPICS.get(topic)
     return found.label if found else topics.MIXED_LABEL
 

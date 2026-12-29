@@ -145,6 +145,7 @@
   "limits": {"question_seconds": "From 10 to 60."},
   "settings": {
   "members_can_host": ["Every member may start a quiz for the channel", "Off: only staff. Playing alone and challenging one member always work."],
+  "community_channels": ["Channels for quizzes members made", "Only quizzes your staff approved, and only in the channels you tick. None ticked: members cannot make quizzes."],
   "question_seconds": ["Seconds to answer a question on Normal", "Easy gives half as much more, Hard 40% less."],
   "topics_off": ["Topics that can't be played", "Tick what you don't want. At least one topic has to stay.", {"general": "General knowledge", "norse": "Norse mythology", "btd6": "Bloons TD 6", "limbus": "Limbus Company"}]}},
  "role": {"words": "automatic level time reaction pick", "settings": {
