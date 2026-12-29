@@ -20,13 +20,14 @@ automation, diagnostics, or any other surface.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import discord
 from discord.ext import commands
 
 from core.runtime import resources
-from core.runtime.interaction_helpers import safe_followup
+from core.runtime.interaction_helpers import is_private, safe_followup
 from core.runtime.permission_checks import member_has_perms_or_owner
 from utils import role_packs
 from views.base import BaseView
@@ -39,6 +40,7 @@ __all__ = [
     "RoleAutomationPanel",
     "finish_role_picker",
     "threshold_access",
+    "retry_threshold",
     "require_role_access",
     "_find_role_normalized",
     "_parse_color",
@@ -135,6 +137,44 @@ class RoleAutomationPanel(BaseView):
         if not await super().interaction_check(interaction):
             return False
         return await require_role_access(interaction, automation=True)
+
+
+class _RetryThreshold(discord.ui.Button[BaseView]):
+    """Reopen a rejected form even when Discord keeps its role selected."""
+
+    def __init__(
+        self, role: discord.Role, build: Callable[[], discord.ui.Modal]
+    ) -> None:
+        super().__init__(label=f"Try again · {role.name}"[:80])
+        self.build = build
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        if not await require_role_access(interaction, automation=True):
+            return
+        if self.view is None or self.view.is_finished():
+            await interaction.response.send_message(
+                "Reopen the role picker to try again.", ephemeral=True
+            )
+            return
+        await interaction.response.send_modal(self.build())
+
+
+async def retry_threshold(
+    interaction: discord.Interaction,
+    picker: BaseView | None,
+    role: discord.Role,
+    reason: str,
+    build: Callable[[], discord.ui.Modal],
+) -> None:
+    """Replace only the original private picker. Never change the shared hub."""
+    if picker is None or picker.is_finished() or not is_private(interaction.message):
+        await interaction.response.send_message(reason, ephemeral=True)
+        return
+    picker.clear_items()
+    picker.add_item(_RetryThreshold(role, build))
+    await interaction.response.edit_message(
+        content=reason, view=picker, allowed_mentions=discord.AllowedMentions.none()
+    )
 
 
 async def finish_role_picker(

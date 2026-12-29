@@ -46,3 +46,17 @@ first and report the excluded count without changing pickup history.
 Regression tests cover retired leaders, empty state and current choices.
 Combined local run with the threshold and role changes passed 328 cases
 and skipped one database-only case. Release and owner review are separate.
+
+## Follow-up after #2854
+
+On c0ffc683 the XP editor rejected a typo and did not enable the reward.
+The private selector stayed on the chosen role. Selecting it again did
+not reopen the form. A new selector accepted Dutch “nee” as paused and
+both save and removal replaced the picker with private receipts. Confirmed
+zero XP rules afterward.
+
+Give the original private XP or time picker a retry button with the same
+role and entered fields. A new modal runs the same permission, lifetime
+and write checks. No change to grants, rules or defaults. Local role
+overlay 357 passed and one database case skipped. Coordinator owns
+combined checks, release and live retry.
