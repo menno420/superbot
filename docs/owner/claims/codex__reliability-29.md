@@ -1,0 +1,1 @@
+- `codex/reliability-29` · **Session 06 recovery** — giveaway completion, Adventure turn/repaint, isolated economy tests · `disbot/cogs/proof_channel/giveaways.py` `disbot/services/giveaway_service.py` `disbot/utils/db/giveaways.py` `disbot/services/adventure_service.py` `tests/integration/test_operation_recovery.py` · 2026-12-29 · HOLD worker
