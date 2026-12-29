@@ -1,0 +1,1 @@
+- `codex/recovery-fix-29` · **Blackjack launch recovery** — coordinated follow-up to #2817 · `disbot/cogs/blackjack_cog.py` `disbot/views/blackjack/tournament_views.py` `tests/unit/cogs/test_blackjack_tournament_persistence.py` · 2026-12-29 · draft
