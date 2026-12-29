@@ -1180,6 +1180,14 @@ Dated descriptions below retain their original scope. Read a **Review** line fir
   so the agent still hand-greps `git log` titles to regroup (the band-#1620 pass did exactly this). Print
   the PR subject on every skeleton line (from the git log the helper already runs) so themes are readable
   without re-fetching. Additive, offline, disposable (Q-0105). → relates `scripts/band_pr_status.py`.
+- [`ledger-checker-release-fold-awareness-2026-12-29.md`](./ledger-checker-release-fold-awareness-2026-12-29.md) —
+  make the ledger/band tooling **release-fold aware**: a squash release candidate (#2830 folded
+  #2807–#2829) reports every component PR as API-`merged` yet none appears as its own commit subject
+  on `main`, so the git-subject checker saw only #2830 and called the band present. Parse the release
+  body's `Includes #A #B …` enumeration so folded PRs are recorded under the release and a
+  `folded-into #N` class exists — closing a #763-class false-green door neither existing guard
+  watches. Additive, offline, disposable (Q-0105). → relates
+  `scripts/check_current_state_ledger.py` · `scripts/band_pr_status.py` · the reconciliation routine.
 - [`band-pr-merge-status-helper-2026-06-19.md`](./band-pr-merge-status-helper-2026-06-19.md) —
   **SHIPPED 2026-06-20** as `scripts/band_pr_status.py` + `tests/unit/scripts/test_band_pr_status.py`,
   wired into the reconciliation routine's STEP 2. A stdlib
