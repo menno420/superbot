@@ -11,7 +11,8 @@
     "rune": {"label": "Broken seal", "emoji": "🔖"},
     "key": {"label": "Bronze key", "emoji": "🗝️"},
     "crystal": {"label": "Glowing crystal", "emoji": "💎"},
-    "name": {"label": "The guardian's true name", "emoji": "📜"}
+    "name": {"label": "The guardian's true name", "emoji": "📜"},
+    "plums": {"label": "Jar of plums", "emoji": "🫙"}
   },
   "enemies": {
     "drowned": {
@@ -30,6 +31,22 @@
       "wind_up": "The guardian raises both fists. Dust falls from the ceiling.",
       "weak": "cunning",
       "strong": "force"
+    },
+    "wisp": {
+      "name": "Bog Light",
+      "emoji": "🔵",
+      "health": 12,
+      "damage": 3,
+      "wind_up": "The light swells until it is as big as a pumpkin.",
+      "weak": "magic"
+    },
+    "crab": {
+      "name": "Helmet Crab",
+      "emoji": "🦀",
+      "health": 12,
+      "damage": 3,
+      "wind_up": "The crab raises its big claw and clicks it twice.",
+      "weak": "force"
     }
   },
   "scenes": {
@@ -37,6 +54,11 @@
       "title": "The missing caravan",
       "text": "Three wagons stand on the old moor road. The horses are gone and the fires are still warm. An old trader sits against a wheel, shaking. On the last wagon somebody has pressed a grey seal that no kingdom uses any more.\n\nThe rain is washing the tracks away. You have time for one thing.",
       "picture": "Three covered wagons without horses on an old moor road in the rain, small campfires still burning. A frightened old trader sits on the ground against a wagon wheel. A round grey wax seal on the last wagon.",
+      "between": [
+        {"kind": "find", "title": "A crate in the ditch", "about": "The party is hurt or has had a bad start and could use a meal on the way.", "text": "A crate lies in the ditch where a wagon lost it. Inside are apples, a round cheese and a note that says \"not for bandits\". You are not bandits.", "heal": 3},
+        {"kind": "side", "title": "The cart in the mud", "about": "A calm moment on the road, or the party likes to help people.", "scene": "cheesecart"},
+        {"kind": "enemy", "title": "A light on the bog", "about": "Things went too smoothly, or the party poked at something old.", "scene": "marshlight"}
+      ],
       "options": [
         {
           "key": "track",
@@ -92,6 +114,11 @@
       "text": "A stair goes down under the lake and ends at black water. The bridge across it has fallen in. On a rock in the middle lies a skeleton with something bronze around its neck. Loose stone is everywhere, and pieces of a wagon float by.",
       "look": "dark",
       "picture": "A stone stair goes down into a dark flooded underground passage with black water. A broken stone bridge. On a rock in the middle of the water something small and bronze glints, too far away to see what it is. Loose rubble, floating planks of a wagon.",
+      "between": [
+        {"kind": "find", "title": "A cupboard in the rock", "about": "The crossing was wet and hard and the party needs a breather.", "text": "On the far side a small cupboard is cut into the rock. In it are a thick blanket, neatly folded, and a jar of plums. The label says they are for whoever gets this far.", "gain": ["plums"], "heal": 3},
+        {"kind": "side", "title": "The painted wall", "about": "The party is curious about the city and in no great hurry.", "scene": "mural"},
+        {"kind": "enemy", "title": "A helmet that moves", "about": "The party made a lot of noise on the water.", "scene": "helmet"}
+      ],
       "options": [
         {
           "key": "mine",
@@ -239,6 +266,10 @@
       "title": "The library of lights",
       "text": "Thousands of small lamps burn without oil. The people of the caravan are here, asleep between the shelves, unharmed. Beyond them the floor shakes: the guardian of the city is coming to see who is making noise.\n\nA pale librarian looks up from her desk. She does not seem surprised.",
       "picture": "A vast old library with high shelves and thousands of small glowing lamps. Travellers sleep peacefully on the floor between the shelves. A pale librarian looks up from her desk, calm.",
+      "between": [
+        {"kind": "find", "title": "Bread for the rescuers", "about": "The party is worn out before the guardian arrives.", "text": "One sleeper from the caravan hugs a basket of bread. He will not miss two rolls, and if he does, you are busy rescuing him.", "heal": 2},
+        {"kind": "side", "title": "The shelf of lost things", "about": "A quiet moment among the shelves while the guardian is still far off.", "scene": "lostshelf"}
+      ],
       "options": [
         {
           "key": "ask",
@@ -363,6 +394,222 @@
       "text": "Everybody is alive, and nobody can explain it. In your pocket is a note in very old handwriting: *\"Please knock next time.\"*",
       "picture": "Tired but unharmed travellers wake up on the grass beside their wagons on a moor road in the early morning. One of them looks surprised at a small folded note in their hand.",
       "ending": {"key": "carried", "title": "Carried home", "emoji": "🌧️"}
+    },
+    "cheesecart": {
+      "title": "The cart in the mud",
+      "text": "A cheese seller stands beside her cart, which is in mud up to the axles. She has not seen any caravan. She has seen a great deal of mud.",
+      "picture": "A woman in a wool cloak stands beside a wooden cart full of round cheeses, stuck deep in mud on a rainy moor. A patient pony looks on.",
+      "options": [
+        {
+          "key": "lift",
+          "label": "Lift the back wheels",
+          "emoji": "💪",
+          "check": {
+            "skill": "might",
+            "target": 11
+          },
+          "win": {
+            "text": "The cart comes out with a noise like a boot. She pays in cheese, which is the only money that helps right now.",
+            "goto": "onward",
+            "heal": 3
+          },
+          "fail": {
+            "text": "The cart stays. You do not: you go in, face first. She hands you a cloth that smells of cheese.",
+            "goto": "onward",
+            "hurt": 1
+          }
+        },
+        {
+          "key": "planks",
+          "label": "Make a track of branches",
+          "emoji": "🪵",
+          "check": {
+            "skill": "wits",
+            "target": 11
+          },
+          "win": {
+            "text": "Branches, patience, one good push. She pays you in cheese and calls you clever, twice.",
+            "goto": "onward",
+            "heal": 3
+          },
+          "fail": {
+            "text": "The branches sink one after the other, as if the bog is collecting them.",
+            "goto": "onward",
+            "hurt": 1
+          }
+        },
+        {
+          "key": "dry",
+          "label": "Find the dry way on your map",
+          "emoji": "🗺️",
+          "needs": "map",
+          "win": {
+            "text": "Your map knows a stone path under the grass, older than the road. She drives off along it and leaves you half a cheese.",
+            "goto": "onward",
+            "heal": 4
+          }
+        },
+        {
+          "key": "wave",
+          "label": "Wish her luck",
+          "emoji": "👋",
+          "win": {
+            "text": "\"Luck,\" she says, and looks at the cart. You walk on.",
+            "goto": "onward"
+          }
+        }
+      ]
+    },
+    "marshlight": {
+      "title": "The light that knows best",
+      "text": "A blue light floats over the path and asks, in the voice of an aunt, where you think you are going without a coat. It is not your aunt.",
+      "look": "dark",
+      "picture": "A round blue ghostly light floats over a wet bog at dusk, above a narrow path between reeds. Mist and dark pools all around.",
+      "fight": {
+        "enemy": "wisp",
+        "win": {
+          "text": "The light goes out with a small, offended pop. Under it, on a dry stone, somebody has left a flask of something warm. You share it.",
+          "goto": "onward",
+          "heal": 5
+        },
+        "lose": {
+          "text": "The light walks you in circles until you all sit down. It gets bored and leaves, and you find the path under your own feet. At least you are rested.",
+          "goto": "onward",
+          "heal": 5
+        }
+      }
+    },
+    "mural": {
+      "title": "The painted wall",
+      "text": "A long wall is painted with the history of Aethermoor. There are towers, a flood and a man made of stone. Most of it is about taxes.",
+      "look": "dark",
+      "picture": "A long underground stone wall covered in a faded painting of a city with towers, a great flood and a huge figure made of stone. Shallow puddles below.",
+      "options": [
+        {
+          "key": "read",
+          "label": "Read it from the start",
+          "emoji": "📜",
+          "check": {
+            "skill": "wits",
+            "target": 11
+          },
+          "win": {
+            "text": "The city sank because it would not open its gate to the rain. You feel wiser, and somehow rested.",
+            "goto": "onward",
+            "heal": 3
+          },
+          "fail": {
+            "text": "You read it from the wrong end. In your version the city rises and pays everybody back. A drip finds your neck.",
+            "goto": "onward",
+            "hurt": 1
+          }
+        },
+        {
+          "key": "clean",
+          "label": "Climb up to the faded part",
+          "emoji": "🧗",
+          "check": {
+            "skill": "agility",
+            "target": 11
+          },
+          "win": {
+            "text": "Up there someone painted a picnic. Next to it is a real niche with real dried figs.",
+            "goto": "onward",
+            "heal": 3
+          },
+          "fail": {
+            "text": "The ledge is painted on. You find this out from above.",
+            "goto": "onward",
+            "hurt": 2
+          }
+        },
+        {
+          "key": "seal",
+          "label": "Hold your seal to the painting",
+          "emoji": "🔖",
+          "needs": "rune",
+          "win": {
+            "text": "The painted gate matches your seal, and a painted woman nods at you. The stone turns warm, and you dry your socks against it.",
+            "goto": "onward",
+            "heal": 4
+          }
+        },
+        {
+          "key": "walk",
+          "label": "Leave the history lesson",
+          "emoji": "👣",
+          "win": {
+            "text": "History stays where it is. That is what it is good at.",
+            "goto": "onward"
+          }
+        }
+      ]
+    },
+    "helmet": {
+      "title": "The new tenant",
+      "text": "An old helmet walks towards you on six legs. A crab has moved in, and it considers this whole passage part of the house.",
+      "look": "dark",
+      "picture": "A large crab wearing a rusty old helmet as its shell scuttles across a wet stone floor in a dark underground passage, one big claw raised.",
+      "fight": {
+        "enemy": "crab",
+        "win": {
+          "text": "The crab backs into its helmet and pretends to be furniture. Behind it you find the dry corner it was guarding, and you sit in it for a while.",
+          "goto": "onward",
+          "heal": 5
+        },
+        "lose": {
+          "text": "The crab chases you the whole length of the passage and then loses interest. You catch your breath where its house ends.",
+          "goto": "onward",
+          "heal": 5
+        }
+      }
+    },
+    "lostshelf": {
+      "title": "Lost and found",
+      "text": "For a moment the floor is still, as if somebody is listening. At the end of an aisle stands a shelf of things that people left in the library: gloves, a drum, one very good chair.",
+      "picture": "A wooden shelf full of odd lost objects, gloves, a drum, a hat, next to a comfortable old armchair, between tall bookcases lit by small lamps.",
+      "options": [
+        {
+          "key": "socks",
+          "label": "Dig for dry socks",
+          "emoji": "🧦",
+          "check": {
+            "skill": "agility",
+            "target": 11
+          },
+          "win": {
+            "text": "Two socks, both dry. They do not match, and nothing has ever felt this good.",
+            "goto": "onward",
+            "heal": 2
+          },
+          "fail": {
+            "text": "You find a mousetrap. It finds you first.",
+            "goto": "onward",
+            "hurt": 1
+          }
+        },
+        {
+          "key": "plums",
+          "label": "Share your jar of plums",
+          "emoji": "🫙",
+          "needs": "plums",
+          "win": {
+            "text": "You eat plums in a library, very quietly. The librarian takes one and says nothing about it, which is high praise.",
+            "goto": "onward",
+            "heal": 3
+          }
+        },
+        {
+          "key": "chair",
+          "label": "Try the good chair",
+          "emoji": "🪑",
+          "win": {
+            "text": "It is exactly as good as it looks. You get up before you forget why you came.",
+            "goto": "onward",
+            "heal": 1
+          }
+        }
+      ]
     }
   }
 }

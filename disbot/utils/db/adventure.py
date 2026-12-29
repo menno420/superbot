@@ -103,6 +103,20 @@ async def save(
     return int(row["revision"]) if row else 0
 
 
+async def keep_state(
+    adventure_id: int,
+    state: dict[str, Any],
+    *,
+    conn: asyncpg.Connection,
+) -> None:
+    """Store a change that nothing on show depends on: no new revision."""
+    await pool.execute(
+        "UPDATE adventures SET state=$2 WHERE id=$1",
+        (adventure_id, state),
+        conn=conn,
+    )
+
+
 async def add_turn(
     adventure_id: int,
     turn: int,

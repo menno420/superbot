@@ -282,3 +282,44 @@ async def test_an_old_choice_of_moves_does_nothing_in_a_later_round(world):
     await sent["view"].children[0].callback(press)
     assert view.duel.choices == {}
     assert "over" in press.response.edit_message.await_args.kwargs["content"]
+
+
+async def test_cancelled_final_award_releases_duel(world):
+    view = _view(world)
+    view.duel.fighters[1].health = 1
+    await _press(view, ANN, "attack")
+    world.xp.side_effect = asyncio.CancelledError()
+    with pytest.raises(asyncio.CancelledError):
+        await _press(view, BO, "trick")
+    assert not world.cog.active_duels
+    await view.on_timeout()
+    world.board.assert_not_awaited()
+
+
+async def test_challenge_timeout_closes_before_late_accept(world, monkeypatch):
+    invite = dm._ChallengeView(world.cog, ANN, BO, (1, 2))
+    invite.message = AsyncMock()
+    monkeypatch.setattr(dm, "safe_defer", AsyncMock())
+    monkeypatch.setattr(dm.character_service, "duelist", AsyncMock(side_effect=AssertionError))
+    await invite.on_timeout()
+    await invite._accept(MagicMock(), own=False)
+    assert not world.cog.active_duels
+
+
+@pytest.mark.parametrize("shown", [True, False])
+async def test_concurrent_invitations_and_failed_open(world, monkeypatch, shown):
+    monkeypatch.setattr(dm, "safe_defer", AsyncMock())
+    monkeypatch.setattr(dm, "safe_followup", AsyncMock())
+    monkeypatch.setattr(dm, "safe_edit", AsyncMock(return_value=shown))
+    monkeypatch.setattr(dm.character_service, "duelist", AsyncMock(side_effect=lambda gid, uid, name, **_: Duelist(uid, name)))
+    monkeypatch.setattr("services.settings_resolution.resolve_value", AsyncMock(return_value=60))
+
+    async def accept():
+        invite = dm._ChallengeView(world.cog, ANN, BO, (1, 2))
+        press = MagicMock(guild_id=42, original_response=AsyncMock())
+        await invite._accept(press, own=False)
+
+    await asyncio.gather(accept(), accept())
+    assert len(world.cog.active_duels) == int(shown)
+    if shown:
+        assert sum(isinstance(c.kwargs["view"], dm._DuelView) for c in dm.safe_edit.await_args_list) == 1

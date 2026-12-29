@@ -25,6 +25,7 @@ from discord import app_commands
 from discord.ext import commands
 
 from core.runtime.ai.contracts import AITask
+from core.runtime.interaction_helpers import safe_defer, safe_edit
 from core.runtime.permission_checks import admin_or_owner, app_admin_or_owner
 from views.ai.diagnostic_embeds import (
     build_diagnostics_embed,
@@ -32,9 +33,9 @@ from views.ai.diagnostic_embeds import (
     build_routing_embed,
     build_status_embed,
 )
-from views.ai.panel import AIPanelView, build_ai_panel_embed, build_denials_embed
 from views.ai.panel import _format_audit_row as _format_audit_row
 from views.ai.panel import _relative_time as _relative_time
+from views.ai.panel import ai_home, build_denials_embed
 from views.private_panel import launch_private
 
 logger = logging.getLogger("bot")
@@ -150,6 +151,39 @@ class AICog(commands.Cog):
 
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
+
+    @commands.Cog.listener()
+    async def on_raw_message_delete(
+        self, payload: discord.RawMessageDeleteEvent
+    ) -> None:
+        from services import ai_conversation_service
+
+        if payload.guild_id:
+            ai_conversation_service.invalidate(
+                payload.guild_id, payload.channel_id, {payload.message_id}
+            )
+
+    @commands.Cog.listener()
+    async def on_raw_bulk_message_delete(
+        self, payload: discord.RawBulkMessageDeleteEvent
+    ) -> None:
+        from services import ai_conversation_service
+
+        if payload.guild_id:
+            ai_conversation_service.invalidate(
+                payload.guild_id, payload.channel_id, payload.message_ids
+            )
+
+    @commands.Cog.listener()
+    async def on_raw_message_edit(self, payload: discord.RawMessageUpdateEvent) -> None:
+        from services import ai_conversation_service
+
+        if payload.guild_id and (
+            "content" in payload.data or "attachments" in payload.data
+        ):
+            ai_conversation_service.invalidate(
+                payload.guild_id, payload.channel_id, {payload.message_id}
+            )
 
     async def cog_load(self) -> None:
         # Register the AI SubsystemSchema so the auto-dispatched
@@ -732,11 +766,10 @@ class AICog(commands.Cog):
     @app_commands.default_permissions(administrator=True)
     @app_admin_or_owner()
     async def aimenu_slash(self, interaction: discord.Interaction) -> None:
-        await interaction.response.send_message(
-            embed=build_ai_panel_embed(),
-            view=AIPanelView(),
-            ephemeral=True,
-        )
+        if not await safe_defer(interaction, ephemeral=True):
+            return
+        embed, view = await ai_home(interaction)
+        await safe_edit(interaction, embed=embed, view=view)
 
     # ------------------------------------------------------------------
     # Help-menu hook (the standard SuperBot pattern).
@@ -747,7 +780,7 @@ class AICog(commands.Cog):
         interaction: discord.Interaction,
     ) -> tuple[discord.Embed, discord.ui.View]:
         """Direct-navigation hook used by ``help_cog.route``."""
-        return build_ai_panel_embed(), AIPanelView()
+        return await ai_home(interaction)
 
 
 async def setup(bot: commands.Bot) -> None:

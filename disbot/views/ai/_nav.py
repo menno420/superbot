@@ -49,7 +49,12 @@ class _BackButton(discord.ui.Button):
         self._builder = builder
 
     async def callback(self, interaction: discord.Interaction) -> None:
-        embed, view = self._builder()
+        if self._builder is ai_home_page:
+            from views.ai.panel import ai_home
+
+            embed, view = await ai_home(interaction)
+        else:
+            embed, view = self._builder()
         await interaction.response.edit_message(embed=embed, view=view)
 
 

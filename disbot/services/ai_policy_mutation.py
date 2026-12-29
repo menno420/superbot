@@ -25,6 +25,7 @@ from typing import Any, Final
 
 from services import ai_natural_language_policy
 from services.audit_events import emit_audit_action
+from utils.ai_defaults import DEFAULT_AI_COOLDOWN_SECONDS
 from utils.db import ai as ai_db
 
 logger = logging.getLogger("bot.services.ai_policy_mutation")
@@ -185,6 +186,15 @@ async def set_guild_policy(
     )
 
 
+async def bind_guild_profile(
+    guild_id: int, profile_id: int | None, *, actor: Any
+) -> AIPolicyMutationResult:
+    """Change only the server style, preserving reply and provider policy."""
+    actor_id = _check_admin(actor)
+    generation = await ai_db.bind_guild_profile(guild_id, profile_id, actor_id)
+    return await _typed_switch_saved(guild_id, generation)
+
+
 async def set_guild_mention_only(
     guild_id: int,
     *,
@@ -306,6 +316,15 @@ async def set_channel_policy(
     actor: Any,
 ) -> AIPolicyMutationResult:
     actor_id = _check_admin(actor)
+    # Style-only saves inherit on insert and omit mode on conflict.
+    style_only = (
+        mode is UNCHANGED
+        and instruction_profile_id is not UNCHANGED
+        and min_level is UNCHANGED
+        and cooldown_seconds is UNCHANGED
+    )
+    if style_only:
+        mode = "inherit"
     if mode is UNCHANGED:
         raise InvalidAIPolicyValueError(
             "channel mode is required on upsert (UNCHANGED not supported "
@@ -320,6 +339,8 @@ async def set_channel_policy(
     profile_val, profile_unchanged = _resolve_optional(instruction_profile_id)
 
     unchanged_fields: set[str] = set()
+    if style_only:
+        unchanged_fields.add("mode")
     if min_level_unchanged:
         unchanged_fields.add("min_level")
     if cooldown_unchanged:
@@ -328,7 +349,7 @@ async def set_channel_policy(
         unchanged_fields.add("instruction_profile_id")
 
     mutation_id = uuid.uuid4().hex
-    before = await place_mode(guild_id, "channel", channel_id)
+    before = None if style_only else await place_mode(guild_id, "channel", channel_id)
     await ai_db.upsert_channel_policy(
         guild_id,
         channel_id,
@@ -342,7 +363,8 @@ async def set_channel_policy(
     generation = await ai_db.bump_generation(guild_id)
     ai_natural_language_policy.invalidate(guild_id)
     event_emitted = await _emit("ai.policy.channel_changed", guild_id, mutation_id)
-    await _tell_mode(guild_id, "channel", channel_id, before, str(mode), actor_id)
+    if not style_only:
+        await _tell_mode(guild_id, "channel", channel_id, before, str(mode), actor_id)
     return AIPolicyMutationResult(
         mutation_id=mutation_id,
         table="ai_channel_policy",
@@ -364,6 +386,15 @@ async def set_category_policy(
     actor: Any,
 ) -> AIPolicyMutationResult:
     actor_id = _check_admin(actor)
+    # Style-only saves inherit on insert and omit mode on conflict.
+    style_only = (
+        mode is UNCHANGED
+        and instruction_profile_id is not UNCHANGED
+        and min_level is UNCHANGED
+        and cooldown_seconds is UNCHANGED
+    )
+    if style_only:
+        mode = "inherit"
     if mode is UNCHANGED:
         raise InvalidAIPolicyValueError(
             "category mode is required on upsert (UNCHANGED not supported "
@@ -379,6 +410,8 @@ async def set_category_policy(
     profile_val, profile_unchanged = _resolve_optional(instruction_profile_id)
 
     unchanged_fields: set[str] = set()
+    if style_only:
+        unchanged_fields.add("mode")
     if min_level_unchanged:
         unchanged_fields.add("min_level")
     if cooldown_unchanged:
@@ -387,7 +420,7 @@ async def set_category_policy(
         unchanged_fields.add("instruction_profile_id")
 
     mutation_id = uuid.uuid4().hex
-    before = await place_mode(guild_id, "category", category_id)
+    before = None if style_only else await place_mode(guild_id, "category", category_id)
     await ai_db.upsert_category_policy(
         guild_id,
         category_id,
@@ -401,7 +434,8 @@ async def set_category_policy(
     generation = await ai_db.bump_generation(guild_id)
     ai_natural_language_policy.invalidate(guild_id)
     event_emitted = await _emit("ai.policy.category_changed", guild_id, mutation_id)
-    await _tell_mode(guild_id, "category", category_id, before, str(mode), actor_id)
+    if not style_only:
+        await _tell_mode(guild_id, "category", category_id, before, str(mode), actor_id)
     return AIPolicyMutationResult(
         mutation_id=mutation_id,
         table="ai_category_policy",
@@ -531,6 +565,7 @@ async def project_from_legacy_settings(
     actor: Any,
     *,
     mutation_id: str,
+    settings_key: str | None = None,
 ) -> AIPolicyMutationResult | None:
     """Project the seven mapped AI scalar settings into ``ai_guild_policy``.
 
@@ -578,6 +613,15 @@ async def project_from_legacy_settings(
         # The scalar write and audit already committed. A failed read here
         # must neither imply the save failed nor overwrite an unknown profile.
         current = await ai_db.get_guild_policy(guild_id)
+        # Historical rows cannot distinguish an intentional wait from the old
+        # DB default. Only an edit/reset of the wait should replace that value.
+        if (
+            current
+            and settings_key is not None
+            and settings_key != "ai_cooldown_seconds"
+            and current.get("cooldown_seconds") is not None
+        ):
+            resolved["cooldown_seconds"] = current["cooldown_seconds"]
         instruction_profile_id = (
             current.get("guild_instruction_profile_id") if current else None
         )
@@ -609,7 +653,9 @@ async def project_from_legacy_settings(
                 default_provider=str(resolved.get("default_provider", "") or ""),
                 default_model=str(resolved.get("default_model", "") or ""),
                 minimum_level_default=int(resolved.get("minimum_level_default", 2)),
-                cooldown_seconds=int(resolved.get("cooldown_seconds", 30)),
+                cooldown_seconds=int(
+                    resolved.get("cooldown_seconds", DEFAULT_AI_COOLDOWN_SECONDS)
+                ),
                 fresh_user_mention_allowance=int(
                     resolved.get("fresh_user_mention_allowance", 1),
                 ),

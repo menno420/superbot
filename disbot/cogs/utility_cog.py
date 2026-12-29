@@ -134,7 +134,8 @@ async def _set_reminder(
         )
     except reminder_service.ReminderError as exc:
         return f"❌ {exc}"
-    return f"⏳ I will remind you <t:{int(due.timestamp())}:R>: {message.strip()}"
+    where = "in this channel if possible, otherwise by DM" if guild else "by DM"
+    return f"⏳ I will remind you <t:{int(due.timestamp())}:R> {where}."
 
 
 class UtilityCog(commands.Cog):
@@ -755,7 +756,7 @@ class _RemindModal(discord.ui.Modal, title="Set Reminder"):  # type: ignore[call
         max_length=5,
     )
     message = discord.ui.TextInput(  # type: ignore[var-annotated]
-        label="Reminder message",
+        label="Reminder to post in this channel",
         style=discord.TextStyle.paragraph,
         max_length=500,
     )
@@ -766,6 +767,13 @@ class _RemindModal(discord.ui.Modal, title="Set Reminder"):  # type: ignore[call
         self.channel = channel
 
     async def on_submit(self, interaction: discord.Interaction):
+        if interaction.user.id != self.user.id or interaction.channel_id != getattr(
+            self.channel, "id", None
+        ):
+            await interaction.response.send_message(
+                "Open Remind Me again in the channel you want.", ephemeral=True
+            )
+            return
         digits = self.minutes.value.strip()
         said = (
             await _set_reminder(

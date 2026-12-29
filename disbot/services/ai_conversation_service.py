@@ -30,6 +30,8 @@ from __future__ import annotations
 
 import time
 from collections import OrderedDict, deque
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 
 # Always-on minimum: even when an operator sets the memory window to
@@ -83,10 +85,33 @@ class ConversationTurn:
     display_name: str | None = None
     visual: VisualReference | None = None
     avatar_grant: AvatarGrant | None = None
+    # Process-only identity. Never serialize snowflakes into model context.
+    message_ids: tuple[int, ...] = ()
+    picture_request: int | None = None
 
 
 # OrderedDict so we can do channel-level LRU eviction cheaply.
 _BUFFERS: OrderedDict[tuple[int, int], deque[ConversationTurn]] = OrderedDict()
+
+
+# Only active reads hold tokens, including scans against an empty buffer.
+# Never retain invalidated IDs or message content to track a scan.
+_SCANS: dict[tuple[int, int], set[object]] = {}
+
+
+@contextmanager
+def watch_history(guild_id: int, channel_id: int) -> Iterator[Callable[[], bool]]:
+    """Check freshness after the last await, immediately before merging history."""
+    key = (guild_id, channel_id)
+    active = _SCANS.setdefault(key, set())
+    token = object()
+    active.add(token)
+    try:
+        yield lambda: token in active
+    finally:
+        active.discard(token)
+        if not active and _SCANS.get(key) is active:
+            del _SCANS[key]
 
 
 def _buffer_for(guild_id: int, channel_id: int) -> deque[ConversationTurn]:
@@ -113,6 +138,8 @@ def append(
     ts: float | None = None,
     display_name: str | None = None,
     visual: VisualReference | None = None,
+    message_ids: tuple[int, ...] = (),
+    picture_request: int | None = None,
     avatar_grant: AvatarGrant | None = None,
 ) -> None:
     """Append one turn to the channel's rolling buffer.
@@ -131,6 +158,9 @@ def append(
     if not text:
         return
     buf = _buffer_for(guild_id, channel_id)
+    ids = set(message_ids)
+    if ids and any(not ids.isdisjoint(t.message_ids) for t in buf):
+        invalidate(guild_id, channel_id, ids)
     buf.append(
         ConversationTurn(
             user_id=user_id,
@@ -139,19 +169,62 @@ def append(
             ts=ts if ts is not None else time.time(),
             display_name=display_name,
             visual=visual,
+            message_ids=message_ids,
+            picture_request=picture_request,
             avatar_grant=avatar_grant,
         ),
     )
+
+    if message_ids and len(buf) > 1 and buf[-2].message_ids > message_ids:
+        _order_messages(buf)
+
+
+def _order_messages(buf: deque[ConversationTurn]) -> None:
+    """Discord snowflakes order visible posts even when callbacks finish out of order.
+
+    Leave local-only outcomes in their existing slots.
+    """
+    indexed = sorted((t for t in buf if t.message_ids), key=lambda t: t.message_ids)
+    it = iter(indexed)
+    for i, t in enumerate(list(buf)):
+        if t.message_ids:
+            buf[i] = next(it)
+
+
+def invalidate(guild_id: int, channel_id: int, ids: set[int]) -> None:
+    """Drop affected turns and revoke links to changed or removed uploads."""
+    from dataclasses import replace
+
+    active = _SCANS.get((guild_id, channel_id))
+    if active:
+        active.clear()
+    buf = _BUFFERS.get((guild_id, channel_id))
+    if not buf:
+        return
+    retained = [
+        replace(t, visual=None) if t.visual and t.visual.source_id in ids else t
+        for t in buf
+        if ids.isdisjoint(t.message_ids)
+    ]
+    buf.clear()
+    buf.extend(retained)
 
 
 def merge(guild_id: int, channel_id: int, turns: list[ConversationTurn]) -> None:
     """Put older ``turns`` with the remembered ones: each once, in time order."""
     buf = _buffer_for(guild_id, channel_id)
-    known = {(t.user_id, t.role, t.text) for t in buf}
-    fresh = [t for t in turns if (t.user_id, t.role, t.text) not in known]
+    known = {mid for t in buf for mid in t.message_ids}
+    legacy = {(t.user_id, t.role, t.text) for t in buf if not t.message_ids}
+    fresh = []
+    for t in turns:
+        if known.intersection(t.message_ids) or (t.user_id, t.role, t.text) in legacy:
+            continue
+        known.update(t.message_ids)
+        fresh.append(t)
     ordered = sorted([*fresh, *buf], key=lambda turn: turn.ts)
     buf.clear()
     buf.extend(ordered)
+    _order_messages(buf)
 
 
 def recent_turns(
@@ -161,6 +234,7 @@ def recent_turns(
     window_minutes: int = 0,
     min_floor: int = MIN_FLOOR_TURNS,
     limit: int = _PER_CHANNEL_CAP,
+    before_id: int | None = None,
 ) -> list[ConversationTurn]:
     """Return recent turns for the channel, applying window + floor.
 
@@ -181,10 +255,15 @@ def recent_turns(
     # Touch on read so heavily-trafficked channels stay warm in the LRU.
     _BUFFERS.move_to_end(key)
 
-    all_turns = list(buf)
+    if limit <= 0:
+        return []
+    all_turns = [
+        t
+        for t in buf
+        if before_id is None or not t.message_ids or max(t.message_ids) < before_id
+    ]
     if window_minutes <= 0:
-        out = all_turns[-min_floor:]
-        return out[-limit:]
+        return all_turns[-min(min_floor, limit) :] if min_floor > 0 else []
 
     cutoff = time.time() - (window_minutes * 60)
     windowed = [t for t in all_turns if t.ts >= cutoff]
@@ -195,6 +274,9 @@ def recent_turns(
 
 def forget_guild(guild_id: int) -> int:
     """Drop every buffer scoped to ``guild_id``; returns the count."""
+    for (gid, _), active in _SCANS.items():
+        if gid == guild_id:
+            active.clear()
     drop = [key for key in _BUFFERS if key[0] == guild_id]
     for key in drop:
         del _BUFFERS[key]
@@ -204,6 +286,8 @@ def forget_guild(guild_id: int) -> int:
 def forget_channel(guild_id: int, channel_id: int) -> int:
     """Drop the buffer for one (guild, channel); returns 1 or 0."""
     key = (guild_id, channel_id)
+    if key in _SCANS:
+        _SCANS[key].clear()
     if key in _BUFFERS:
         del _BUFFERS[key]
         return 1
@@ -257,4 +341,5 @@ __all__ = [
     "merge",
     "recent_turns",
     "stats",
+    "watch_history",
 ]

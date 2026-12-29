@@ -23,6 +23,7 @@ Tournament behaviour:
 
 from __future__ import annotations
 
+import asyncio
 import logging
 
 import discord
@@ -298,10 +299,11 @@ async def _spawn_solo(interaction: discord.Interaction, bet: int) -> None:
         await interaction.response.edit_message(embed=result.embed, view=result_view)
         result_view.message = interaction.message
         return
-    await interaction.response.edit_message(
-        embed=result.embed,
-        view=result.view,
-    )
+    try:
+        await interaction.response.edit_message(embed=result.embed, view=result.view)
+    except (Exception, asyncio.CancelledError):
+        await result.view.abort_unshown_deal()
+        raise
     if interaction.message is not None and result.game is not None:
         await commit_solo_blackjack(result.view, interaction.message)
 

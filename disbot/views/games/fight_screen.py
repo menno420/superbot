@@ -10,10 +10,14 @@ from services.fights.duel import Duel, Duelist, move_label
 from services.fights.engine import SPECIAL_REST
 from services.fights.moves import (
     ATTACK,
+    BOW,
     LABELS,
     MOVES,
+    ROBE_DESCRIPTION,
     SPECIAL,
     SPECIALS,
+    STAFF,
+    SWORD,
     statuses,
 )
 from utils.characters import CHARACTERS, character_of
@@ -128,6 +132,13 @@ def side(duel: Duel, who: Duelist, *, chose: bool = False) -> str:
             line += f" · {more} learned {'move' if more == 1 else 'moves'}"
     else:
         line = f"{line}\n{bar(fighter.health, fighter.most)}"
+    style = [f"{fighter.weapon.emoji} {fighter.weapon.label}"]
+    if fighter.weapon is SWORD:
+        style = []
+    if who.wears_robe:
+        style.append("🧙 Robe")
+    if style:
+        line += f"\n-# {' · '.join(style)}"
     if fighter.status:
         line += f"\n-# {statuses(fighter.status)}"
     return line
@@ -139,6 +150,17 @@ def rules_text() -> str:
         f"{move.emoji} **{move.label}**: {move.description}."
         for move in LABELS.values()
     )
+
+
+def styles_text() -> str:
+    """What a staff, a bow and a robe change, for the pages that explain a duel."""
+    lines = [
+        f"{weapon.emoji} **{weapon.label}**: {weapon.description}."
+        for weapon in (STAFF, BOW)
+    ]
+    lines.append(f"🧙 **Robe**: {ROBE_DESCRIPTION}.")
+    lines.append("-# With a sword and a chestplate, the moves work as written above.")
+    return "\n".join(lines)
 
 
 def specials_text() -> str:
@@ -166,4 +188,5 @@ __all__ = [
     "rules_text",
     "side",
     "specials_text",
+    "styles_text",
 ]

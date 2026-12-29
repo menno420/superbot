@@ -160,7 +160,7 @@ async def test_a_channel_follows_until_it_has_its_own_choice(rows):
     embed, panel = await _open(guild)
     assert "Answers without being mentioned" in embed.description
     assert "Decided by the server" in embed.description
-    assert _click(panel, "Use server default").disabled
+    assert _click(panel, "Follow replies and limits above").disabled
 
     await _pick(panel, guild, "disabled")
     assert panel.state.value == "Stays quiet"
@@ -177,7 +177,7 @@ async def test_removing_the_exception_does_what_the_preview_said(rows):
     _, panel = await _open(guild)
     await _pick(panel, guild, "always_reply")
     promised = panel.state.without
-    await _click(panel, "Use server default").callback(_press(guild))
+    await _click(panel, "Follow replies and limits above").callback(_press(guild))
     assert panel.state.value == promised == "Answers only when mentioned"
     assert panel.state.decided_by == "its category"
     assert not (await _live(guild, mention=False)).allowed
@@ -220,7 +220,7 @@ async def test_undo_restores_the_whole_exception(rows):
     before = {"mode": "mention_only", "min_level": 7, "cooldown_seconds": 90}
     rows.channel[(1, CHANNEL)] = {"channel_id": CHANNEL, **before}
     _, panel = await _open(guild)
-    await _click(panel, "Use server default").callback(_press(guild))
+    await _click(panel, "Follow replies and limits above").callback(_press(guild))
     assert panel.state.own is None
     await _click(panel, "Undo").callback(_press(guild))
     assert panel.state.own == before
@@ -331,3 +331,13 @@ async def test_opening_needs_admin(rows):
     guild = _guild()
     with pytest.raises(ScopeError):
         await open_scope(_press(guild, admin=False), AIReplies(guild.places[CHANNEL]))
+
+
+async def test_wait_source_independent_of_reply_mode(rows):
+    guild = _guild()
+    rows.category[(1, CATEGORY)] = {"mode":"inherit","cooldown_seconds":0}
+    rows.channel[(1, CHANNEL)] = {"mode":"mention_only"}
+    embed, panel = await _open(guild)
+    assert "Wait set by its category" in embed.description
+    assert "0 seconds" in embed.description
+    assert panel.state.decided_by == "this channel"

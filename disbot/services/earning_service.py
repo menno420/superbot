@@ -9,6 +9,8 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass
 
+from core.events import bus
+from core.runtime import usage
 from services import economy_service, score_service, xp_service
 from services.economy_helpers import (
     _DAILY_COOLDOWN,
@@ -52,25 +54,28 @@ class WorkDone:
 @one_at_a_time
 async def claim_daily(user_id: int, guild_id: int) -> DailyClaim:
     """Claim the daily reward; a streak ends after two days without one."""
-    now = int(time.time())
-    row = await db.ensure_and_get_economy(user_id, guild_id)
-    last = row["last_daily"]
-    too_early, seconds = check_cooldown(last, _DAILY_COOLDOWN)
-    if too_early:
-        return DailyClaim(wait=seconds)
+    async with db.transaction() as conn:
+        now = int(time.time())
+        row = await db.ensure_and_get_economy(user_id, guild_id, conn=conn)
+        last = row["last_daily"]
+        too_early, seconds = check_cooldown(last, _DAILY_COOLDOWN)
+        if too_early:
+            return DailyClaim(wait=seconds)
 
-    kept = last > 0 and now - last <= _DAILY_COOLDOWN * 2
-    streak = (row["daily_streak"] if kept else 0) + 1
-    amount, tier, emoji = _pick_daily(streak)
-    claims = row["daily_count"] + 1
-    balance = await economy_service.credit(
-        guild_id,
-        user_id,
-        amount,
-        reason="daily",
-        actor_id=user_id,
-    )
-    await db.set_daily_claim(user_id, guild_id, now, streak, claims)
+        kept = last > 0 and now - last <= _DAILY_COOLDOWN * 2
+        streak = (row["daily_streak"] if kept else 0) + 1
+        amount, tier, emoji = _pick_daily(streak)
+        claims = row["daily_count"] + 1
+        balance = await economy_service.credit_in_txn(
+            conn,
+            guild_id,
+            user_id,
+            amount,
+            reason="daily",
+            actor_id=user_id,
+        )
+        await db.set_daily_claim(user_id, guild_id, now, streak, claims, conn=conn)
+    await _announce_payment(guild_id, user_id, amount, balance, "daily")
     return DailyClaim(
         amount=amount,
         tier=tier,
@@ -84,32 +89,39 @@ async def claim_daily(user_id: int, guild_id: int) -> DailyClaim:
 @one_at_a_time
 async def work(user_id: int, guild_id: int, job: str) -> WorkDone:
     """Work once in *job*: coins, XP and one more turn of experience in it."""
-    now = int(time.time())
-    row = await db.ensure_and_get_economy(user_id, guild_id)
-    too_early, seconds = check_cooldown(row["last_worked"], _WORK_COOLDOWN)
-    if too_early:
-        return WorkDone(wait=seconds)
+    async with db.transaction() as conn:
+        now = int(time.time())
+        row = await db.ensure_and_get_economy(user_id, guild_id, conn=conn)
+        too_early, seconds = check_cooldown(row["last_worked"], _WORK_COOLDOWN)
+        if too_early:
+            return WorkDone(wait=seconds)
 
-    before = await db.get_job_times(user_id, guild_id, job)
-    pay = _job_pay(job, before)
-    xp = JOBS[job]["xp"]
-    times = await db.increment_job(user_id, guild_id, job)
-    await score_service.add(guild_id, user_id, score_service.JOBS, detail=job)
-    balance = await economy_service.credit(
-        guild_id,
-        user_id,
-        pay,
-        reason=f"work:{job}",
-        actor_id=user_id,
-    )
-    award = await xp_service.award(
-        guild_id=guild_id,
-        user_id=user_id,
-        amount=xp,
-        source=f"work:{job}",
-        now=now,
-    )
-    await db.set_last_worked(user_id, guild_id, now)
+        times = await db.increment_job(user_id, guild_id, job, conn=conn)
+        before = times - 1
+        pay = _job_pay(job, before)
+        xp = JOBS[job]["xp"]
+        await score_service.add(
+            guild_id, user_id, score_service.JOBS, detail=job, conn=conn
+        )
+        balance = await economy_service.credit_in_txn(
+            conn,
+            guild_id,
+            user_id,
+            pay,
+            reason=f"work:{job}",
+            actor_id=user_id,
+        )
+        award = await xp_service.award(
+            guild_id=guild_id,
+            user_id=user_id,
+            amount=xp,
+            source=f"work:{job}",
+            now=now,
+            conn=conn,
+        )
+        await db.set_last_worked(user_id, guild_id, now, conn=conn)
+    await _announce_payment(guild_id, user_id, pay, balance, award.source)
+    await xp_service.emit_award_events(guild_id, user_id, award)
     return WorkDone(
         pay=pay,
         xp=xp,
@@ -118,6 +130,21 @@ async def work(user_id: int, guild_id: int, job: str) -> WorkDone:
         times=times,
         level=award.new_level,
         leveled_up=award.leveled_up,
+    )
+
+
+async def _announce_payment(
+    guild_id: int, user_id: int, amount: int, balance: int, reason: str
+) -> None:
+    """A cancelled listener cannot roll back a claim or reopen its cooldown."""
+    usage.committed(guild_id, "economy.credit")
+    await bus.emit(
+        economy_service.EVT_BALANCE_CHANGED,
+        guild_id=guild_id,
+        user_id=user_id,
+        delta=amount,
+        new_balance=balance,
+        reason=reason,
     )
 
 

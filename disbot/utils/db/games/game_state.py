@@ -43,11 +43,11 @@ _CLEAR_SQL = """DELETE FROM game_state
 
 _CLEAR_BY_ID_SQL = "DELETE FROM game_state WHERE id=$1"
 
-_LIST_ACTIVE_SQL = """SELECT guild_id, user_id, channel_id, state, version, updated_at
+_LIST_ACTIVE_SQL = """SELECT id, guild_id, user_id, channel_id, state, version, updated_at
                FROM game_state
                WHERE subsystem=$1"""
 
-_LIST_ACTIVE_GUILD_SQL = """SELECT guild_id, user_id, channel_id, state, version, updated_at
+_LIST_ACTIVE_GUILD_SQL = """SELECT id, guild_id, user_id, channel_id, state, version, updated_at
                FROM game_state
                WHERE subsystem=$1 AND guild_id=$2"""
 
@@ -162,7 +162,7 @@ async def list_active(
 ) -> list[dict[str, Any]]:
     """Return every active checkpoint for *subsystem*, optionally guild-scoped.
 
-    Each row dict contains: guild_id, user_id, channel_id, state
+    Each row dict contains: id, guild_id, user_id, channel_id, state
     (decoded), version, updated_at.
     """
     if guild_id is None:
@@ -171,6 +171,7 @@ async def list_active(
         rows = await pool.get().fetch(_LIST_ACTIVE_GUILD_SQL, subsystem, guild_id)
     return [
         {
+            "id": r["id"],
             "guild_id": r["guild_id"],
             "user_id": r["user_id"],
             "channel_id": r["channel_id"],
@@ -202,3 +203,23 @@ async def list_stale(cutoff_hours: int) -> list[dict[str, Any]]:
         }
         for r in rows
     ]
+
+
+async def consume_checkpoint(row: dict[str, Any], subsystem: str, *, conn: Any) -> bool:
+    """Only take the listed revision. An upsert can reuse the same id."""
+    taken = await pool.fetchone(
+        """DELETE FROM game_state
+           WHERE id=$1 AND updated_at=$2 AND guild_id=$3 AND user_id=$4
+             AND channel_id=$5 AND subsystem=$6
+           RETURNING id""",
+        (
+            row["id"],
+            row["updated_at"],
+            row["guild_id"],
+            row["user_id"],
+            row["channel_id"],
+            subsystem,
+        ),
+        conn=conn,
+    )
+    return taken is not None

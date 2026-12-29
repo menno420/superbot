@@ -2451,11 +2451,9 @@ def _make_btd6_ct_team_status(guild_id: int) -> ToolHandler:
 _FIND_BOT_COMMAND_SPEC = AIToolSpec(
     name="find_bot_command",
     description=(
-        "Find the commands of THIS bot for something a user wants to do or know "
-        "('how do I sell fish', 'waar zie ik mijn waarschuwingen'). Call it before "
-        "you name any command that is not in the bot_guide span, and before you say "
-        "that the bot cannot do something. It returns only commands the user may "
-        "use, and when there are none it says why: tell the user that. Never answer with a command it did not return."
+        "Look up a missing bot command for a specific task. Use the guide and "
+        "command catalog first. Respect returned restrictions. A match does "
+        "not guarantee execution. Do not look up greetings or introductions."
     ),
     parameters={
         "type": "object",
@@ -2481,10 +2479,13 @@ def _make_find_bot_command(
     async def handler(arguments: dict[str, Any]) -> dict[str, Any]:
         from services import bot_guide, bot_knowledge_service
 
-        return bot_guide.look_up(
+        return await bot_guide.look_up(
             str(arguments.get("what") or ""),
             bot_knowledge_service.resolve_user_tier(member),
             actions=await bot_guide.action_guidance(bot, member, channel),
+            bot=bot,
+            member=member,
+            channel=channel,
         )
 
     return handler
@@ -2502,15 +2503,9 @@ def _make_find_bot_command(
 _AI_TOOL_CATALOG_SPEC = AIToolSpec(
     name="get_ai_tool_catalog",
     description=(
-        "List the tools YOU (this bot) can call for the asking user — your "
-        "live capability catalog: each tool's name, a one-line purpose, its "
-        "toolsets, and that it is read-only. Call this to answer 'what can "
-        "you do (here)?', 'what tools/capabilities do you have?', 'can you "
-        "look up X?'. The list is already filtered to the asker's permission "
-        "tier — higher-tier tools are counted in hidden_above_scope but "
-        "never named, so answer from the returned list only and do not "
-        "speculate about hidden tools. Every listed tool is read-only: you "
-        "can look things up but never change settings or perform actions."
+        "Use for explicit questions about which AI tools you can call. Name "
+        "only returned tools. For introductions and general questions about "
+        "SuperBot features, use bot_guide instead."
     ),
     parameters=_NO_ARGS_SCHEMA,
     min_scope=AIScope.USER,

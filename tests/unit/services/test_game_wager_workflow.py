@@ -92,8 +92,8 @@ async def test_settle_pvp_credits_pot(fake_db, monkeypatch):
         "fetch_rows_for_update",
         AsyncMock(
             return_value=[
-                {"user_id": 10, "channel_id": 2, "state": {"bet": 40}},
-                {"user_id": 20, "channel_id": 2, "state": {"bet": 40}},
+                {"user_id": 10, "channel_id": 2, "state": {"bet": 40, "peer": 20}},
+                {"user_id": 20, "channel_id": 2, "state": {"bet": 40, "peer": 10}},
             ]
         ),
     )
@@ -140,8 +140,8 @@ async def test_refund_pvp_credits_each_own_stake(fake_db, monkeypatch):
         "fetch_rows_for_update",
         AsyncMock(
             return_value=[
-                {"user_id": 10, "channel_id": 2, "state": {"bet": 40}},
-                {"user_id": 20, "channel_id": 2, "state": {"bet": 25}},
+                {"user_id": 10, "channel_id": 2, "state": {"bet": 40, "peer": 20}},
+                {"user_id": 20, "channel_id": 2, "state": {"bet": 25, "peer": 10}},
             ]
         ),
     )

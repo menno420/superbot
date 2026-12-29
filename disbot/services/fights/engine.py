@@ -5,11 +5,12 @@ fighter comes out. A game turns those into its own words. Nothing here knows a
 game, Discord or the database.
 
 Everybody chooses before anything happens, so nobody has the advantage of
-starting. The numbers were chosen by calculating perfect play between two equal
-duelists (2026-12-24): resting special moves aside, the best mix is about 47%
-Attack, 28% Defend and 25% Trick, so none of them is useless or always right.
-Two different characters win between 44% and 56% against each other, except the
-Healer against the Warrior (61%).
+starting. With perfect play between two equal duelists with swords, resting
+special moves aside, the best mix is about 43% Attack, 35% Defend and 22% Trick,
+so none of them is useless or always right. Two different characters win between
+44% and 56% against each other, except the Healer against the Warrior (61%).
+A staff and a bow change a few of these rules (``moves.Weapon``);
+``tools/game_sim/fight_sim.py`` measures all of it.
 """
 
 from __future__ import annotations
@@ -32,17 +33,17 @@ from services.fights.moves import (
     SPECIALS,
     STATUS_ROUNDS,
     STRONG,
+    SWORD,
     TOUGH,
     TRICK,
     WEAK,
     Special,
+    Weapon,
 )
 from utils import skill_trees as trees
 
 BIG_TIMES = 2.2
 
-_GUARDED = 0.25  # of a normal hit on somebody who defends
-_BACK = 0.9  # what they hit back with
 _THROUGH = 1.25  # a trick on somebody who defends
 _HALF_TRICK = 0.5  # a trick on somebody who does something else
 _WEAK = 1.3
@@ -59,6 +60,7 @@ GUARDED = "guarded"  # Defend held it, and hit back
 BLOCKED = "blocked"  # a big hit on somebody who defends, or on a shield wall
 THROUGH = "through"  # a trick got past Defend
 TOO_LATE = "too_late"  # a trick against somebody who hit first
+GRAZED = "grazed"  # a trick that still reached somebody who hit first
 MISSED = "missed"  # bad luck
 
 
@@ -79,6 +81,8 @@ class Fighter:
     strong: str = ""
     learned: tuple[str, ...] = ()  # more special moves
     status: dict[str, int] = field(default_factory=dict)  # rounds left
+    weapon: Weapon = SWORD
+    focus: int = 0  # rounds that Defend takes off the rest of a special move
     # What skills add, as shares.
     tricks: float = 0.0
     counter: float = 0.0
@@ -278,6 +282,8 @@ class _Round:
             me.rest = self._special(key).rest
         elif me.rest:
             me.rest -= 1
+            if self.did[key].move == DEFEND and not self.did[key].lost:
+                me.rest = max(0, me.rest - me.focus)
 
     def _heal(self, key: int) -> None:
         me, did = self.all[key], self.did[key]
@@ -334,14 +340,16 @@ class _Round:
                 and key in self._targets(target)
             )
             if hits_me:
-                return Blow(target, 0, TOO_LATE)
-            how, times = (THROUGH, _THROUGH) if defends else (HIT, _HALF_TRICK)
+                if not me.weapon.graze:
+                    return Blow(target, 0, TOO_LATE)
+                how, times = GRAZED, me.weapon.graze
+            else:
+                how, times = (THROUGH, _THROUGH) if defends else (HIT, _HALF_TRICK)
         elif defends and move == ATTACK:
-            how, times = GUARDED, _GUARDED
+            how, times = GUARDED, me.weapon.through_guard
+            back_with = other.weapon.hit_back * (1 + other.counter)
             if me.side not in self.walls:
-                back = self._amount(other, me, _BACK * (1 + other.counter), other.kind)[
-                    0
-                ]
+                back = self._amount(other, me, back_with, other.kind)[0]
         elif defends and move == BIG_HIT:
             return Blow(target, 0, BLOCKED)
         elif defends and move == SPECIAL:
@@ -398,6 +406,7 @@ _NOTHING = Special("", "", "", "")
 __all__ = [
     "BIG_TIMES",
     "BLOCKED",
+    "GRAZED",
     "GUARDED",
     "HIT",
     "MISSED",

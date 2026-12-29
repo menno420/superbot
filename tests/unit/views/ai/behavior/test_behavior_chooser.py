@@ -25,16 +25,14 @@ _BEHAVIOR_DIR = (
 
 def test_behavior_embed_lists_workflow_affordances():
     embed = build_behavior_embed()
-    names = {f.name for f in embed.fields}
-    assert {"Channel", "Category"} <= names
-    assert any("Preview" in n for n in names)
-    assert any("Advanced" in n for n in names)
+    for text in ("Server style", "channel or category", "Preview", "Advanced", "also change when"):
+        assert text in embed.description
 
 
 def test_chooser_view_has_expected_buttons():
     view = BehaviorChooserView()
     labels = {c.label for c in view.children if hasattr(c, "label")}
-    assert {"Channel", "Category"} <= labels
+    assert {"Server style", "Channel preset", "Category preset"} <= labels
     assert any(label and "Preview" in label for label in labels)
     assert "Advanced" in labels
 

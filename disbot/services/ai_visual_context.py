@@ -188,6 +188,12 @@ def _previous(
         resolved = ai_pictures.replied_to(message)
         if not resolved or resolved.author.id != bot_id:
             return None
+    elif _MISSING.search(text) and re.search(
+        r"\b(?:original|earlier|originele|eerdere)\b", text, re.I
+    ):
+        # The latest answer cannot identify an older version. Require a
+        # direct reply instead of spending an allowance on a guess.
+        return None
     elif not re.search(
         r"\b(?:it|this|that|these|the picture|the image|the background|zoom in|look again|dit|dat|deze|het plaatje|de achtergrond)\b",
         text,

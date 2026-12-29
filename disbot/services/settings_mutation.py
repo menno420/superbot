@@ -588,7 +588,7 @@ class SettingsMutationPipeline:
         if settings_key not in ai_policy_mutation.projectable_keys():
             return True
         done = await ai_policy_mutation.project_from_legacy_settings(
-            guild_id, actor, mutation_id=mutation_id
+            guild_id, actor, mutation_id=mutation_id, settings_key=settings_key
         )
         if done is None:
             # Only values nobody typed: never the setting's name or value (CodeQL).

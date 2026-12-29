@@ -100,7 +100,8 @@ def _schema() -> ParticipationSchema:
 def _interaction(user_id: int = 7) -> SimpleNamespace:
     return SimpleNamespace(
         user=SimpleNamespace(id=user_id),
-        guild_id=1,
+        guild_id=99,
+        message=SimpleNamespace(flags=SimpleNamespace(ephemeral=True)),
         response=SimpleNamespace(
             edit_message=AsyncMock(),
             send_message=AsyncMock(),
@@ -381,3 +382,30 @@ async def test_editor_shows_text_not_a_raw_pair():
     assert "**Participation:**" in embed.description
     assert "ParticipationState" not in embed.description
     assert not embed.description.startswith("(")
+
+
+@pytest.mark.parametrize("reason", ["other", "server", "public", "unknown", "expired"])
+async def test_profile_editor_and_modal_recheck_private_context(reason):
+    view = await _make_editor()
+    home = ProfileEditorHomeView(view._author, 99)
+    modal = editor_mod._PreferenceModal(view, view._schema.preference_specs[2])
+    modal._field._value = "42"
+    interaction = _interaction(8 if reason == "other" else 7)
+    if reason == "server":
+        interaction.guild_id = 100
+    elif reason == "public":
+        interaction.message.flags.ephemeral = False
+    elif reason == "unknown":
+        interaction.message = None
+    elif reason == "expired":
+        home.stop()
+        view.stop()
+    with patch.object(editor_mod._PIPELINE, "set_preference", AsyncMock()) as write:
+        for page in (home, view):
+            assert not await page.interaction_check(interaction)
+            assert interaction.response.send_message.await_args.kwargs["ephemeral"]
+            interaction.response.send_message.reset_mock()
+        await modal.on_submit(interaction)
+        write.assert_not_awaited()
+        interaction.response.edit_message.assert_not_awaited()
+        assert interaction.response.send_message.await_args.kwargs["ephemeral"]

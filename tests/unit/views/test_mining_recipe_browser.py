@@ -59,6 +59,7 @@ def test_armour_types_are_in_body_order_helmet_to_boots():
     assert _types_by_category()["Armour"] == [
         "helmet",
         "chestplate",
+        "robe",
         "leggings",
         "boots",
     ]

@@ -23,9 +23,8 @@ from discord.ext import commands
 
 from core.runtime.interaction_helpers import help_ctx_shim
 from views.base import send_panel
-from views.explore.world_hub import ExploreWorldHubView, build_world_hub_embed
+from views.explore.world_hub import build_explore_panel
 from views.games.hub import build_games_hub_panel
-from views.games.menu_picture import put_above
 from views.navigation import help_nav_send_kwargs
 from views.private_panel import Panel, send_game_panel
 
@@ -55,10 +54,11 @@ class GamesCog(commands.Cog):
         """
 
         async def open_world(interaction: discord.Interaction) -> Panel:
-            embed = build_world_hub_embed()
-            view = ExploreWorldHubView(interaction.user, interaction.guild_id)
-            await put_above(view, embed, "world", interaction)
-            return embed, view
+            return await build_explore_panel(
+                interaction,
+                interaction.user,
+                interaction.guild_id,
+            )
 
         await send_game_panel(ctx, open_world)
 

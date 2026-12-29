@@ -131,6 +131,7 @@ class _BjTournament(TournamentRegistration, SettleOnceMixin):
         super().__init__(host_id, guild_id, announce_id, entry_fee, duration_mins)
         self.rounds = rounds
         self.results: dict[int, int] = {}  # user_id → final chips
+        self.undelivered: set[int] = set()
         self.category: discord.CategoryChannel | None = None
 
 

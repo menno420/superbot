@@ -6,17 +6,27 @@ from typing import Any
 
 from services.fights import engine
 from services.fights.moves import (
+    ATTACK,
     BIG_HIT,
     DEFEND,
     LABELS,
     SPECIAL,
     SPECIALS,
     STATUSES,
+    SWORD,
     TRICK,
+    WEAPONS,
     WIND_UP,
 )
 
 Event = dict[str, Any]
+
+# How each weapon sounds: an Attack that lands, and one into a raised guard.
+_STRIKES = {
+    "sword": ("strikes {enemy}", "hits a raised guard"),
+    "staff": ("blasts {enemy}", "casts into a raised guard"),
+    "bow": ("shoots {enemy}", "shoots at a raised guard"),
+}
 
 
 def event_of(did: engine.Did) -> Event:
@@ -55,25 +65,33 @@ def _tell(event: Event, who: str, enemy: str) -> str:
     if move == SPECIAL:
         return _special(event, who, enemy, how)
     if move == DEFEND:
-        return f"🛡️ {who} defends."
+        if event.get("charged"):
+            return f"🛡️ {who} guards and gathers power."
+        return f"🛡️ {who} raises a guard."
     if move == WIND_UP:
         return f"⚠️ {who} winds up for a big hit!"
     if move == BIG_HIT and how == engine.BLOCKED:
         return f"✨ {who} swings hard, but the big hit hurts nobody."
     if move == BIG_HIT:
         return f"💥 {who} lands the big hit for **{event['damage']}**!"
-    emoji, damage = LABELS[move].emoji, f"**{event['damage']}**"
+    weapon = WEAPONS[event.get("weapon", SWORD.key)]
+    emoji = weapon.emoji if move == ATTACK else LABELS[move].emoji
+    damage = f"**{event['damage']}**"
     if how == engine.TOO_LATE:
-        return f"{emoji} {who} tries a trick, but {enemy} hits first."
+        return f"{emoji} {who} goes for a trick, but {enemy} is quicker."
     if how == engine.BLOCKED:
         return f"{emoji} {who} can't reach {enemy} this round."
-    if how == engine.GUARDED:
-        back = f", and gets **{event['back']}** back" if event.get("back") else ""
-        return f"{emoji} {who} hits a raised guard: only {damage}{back}."
+    if how == engine.GRAZED:
+        return f"{weapon.emoji} {who} looses a snap shot on the move: {damage}."
     if how == engine.THROUGH:
-        return f"{emoji} {who} tricks past the guard for {damage}.{_extra(event)}"
-    verb = "tricks" if move == TRICK else "hits"
-    return f"{emoji} {who} {verb} for {damage}.{_extra(event)}"
+        return f"{emoji} {who} slips past the guard for {damage}.{_extra(event)}"
+    strike, guarded = _STRIKES[weapon.key]
+    if how == engine.GUARDED:
+        back = f", and takes **{event['back']}** back" if event.get("back") else ""
+        return f"{emoji} {who} {guarded}: only {damage}{back}."
+    if move == TRICK:
+        return f"{emoji} {who} fools {enemy} for {damage}.{_extra(event)}"
+    return f"{emoji} {who} {strike.format(enemy=enemy)} for {damage}.{_extra(event)}"
 
 
 def _special(event: Event, who: str, enemy: str, how: str) -> str:

@@ -29,6 +29,8 @@ import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
+import asyncpg
+
 from core.events import bus
 from services import score_service
 from services.audit_events import emit_audit_action
@@ -99,6 +101,7 @@ async def award(
     *,
     source: str,
     now: int | None = None,
+    conn: asyncpg.Connection | None = None,
 ) -> XpAward:
     """Grant *amount* XP to *user_id* in *guild_id* and emit events.
 
@@ -112,6 +115,9 @@ async def award(
         now: optional Unix timestamp for the cooldown column.  Defaults
             to ``int(time.time())``.
 
+        conn: caller transaction. The caller must run emit_award_events
+            after commit when supplying a connection.
+
     Returns:
         :class:`XpAward` describing the post-award state.
 
@@ -122,37 +128,39 @@ async def award(
         msg = f"award amount must be positive, got {amount}"
         raise ValueError(msg)
     ts = now if now is not None else int(time.time())
-    new_xp, new_level, leveled_up = await db.add_xp(user_id, guild_id, amount, ts)
+    new_xp, new_level, leveled_up = await db.add_xp(
+        user_id, guild_id, amount, ts, conn=conn
+    )
     if not source.startswith("admin:"):  # staff gifts are not an achievement
-        await score_service.add(guild_id, user_id, score_service.XP, amount)
+        await score_service.add(guild_id, user_id, score_service.XP, amount, conn=conn)
     if source == "chat":
-        await score_service.add(guild_id, user_id, score_service.MESSAGES)
+        await score_service.add(guild_id, user_id, score_service.MESSAGES, conn=conn)
 
+    result = XpAward(new_xp, new_level, leveled_up, amount, source)
+    if conn is None:
+        await emit_award_events(guild_id, user_id, result)
+    return result
+
+
+async def emit_award_events(guild_id: int, user_id: int, result: XpAward) -> None:
+    """Publish a committed grant so listeners can read the final balances."""
     await bus.emit(
         EVT_XP_AWARDED,
         guild_id=guild_id,
         user_id=user_id,
-        delta=amount,
-        new_xp=new_xp,
-        new_level=new_level,
-        source=source,
+        delta=result.delta,
+        new_xp=result.new_xp,
+        new_level=result.new_level,
+        source=result.source,
     )
-    if leveled_up:
+    if result.leveled_up:
         await bus.emit(
             EVT_LEVEL_UP,
             guild_id=guild_id,
             user_id=user_id,
-            new_level=new_level,
-            source=source,
+            new_level=result.new_level,
+            source=result.source,
         )
-
-    return XpAward(
-        new_xp=new_xp,
-        new_level=new_level,
-        leveled_up=leveled_up,
-        delta=amount,
-        source=source,
-    )
 
 
 async def import_level(

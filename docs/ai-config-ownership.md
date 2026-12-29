@@ -114,7 +114,7 @@ settings UI yet.
 
 | Subject | Mutation entry point |
 |---|---|
-| Guild AI policy (master switch, NL baseline, provider, model, level, cooldown, fresh-user, guild instruction profile binding) | `services.ai_policy_mutation.set_guild_policy` |
+| Guild AI policy (master switch, NL baseline, provider, model, level, cooldown, fresh-user, guild instruction profile binding) | `services.ai_policy_mutation.set_guild_policy` for full projection, `bind_guild_profile` for a style-only change |
 | Guild "only when mentioned" (`ai_guild_policy.mention_only`, migration 110; typed-only, no scalar, per Q-0063) | `services.ai_policy_mutation.set_guild_mention_only` |
 | Guild "may look at pictures" (`ai_guild_policy.see_images`, migration 111; typed-only, off by default) | `services.ai_policy_mutation.set_guild_see_images` |
 | Channel / category / role overrides | `services.ai_policy_mutation.set_channel_policy` / `set_category_policy` / `set_role_policy` |
@@ -152,7 +152,7 @@ mutation chokepoint. The preset-owned guild fields are exactly
 
 ## 4. UI surfaces
 
-Every operator-facing surface reads from `AIConfigSnapshot` (and, where
+Operator-facing surfaces read from `AIConfigSnapshot` or its component projections (and, where
 applicable, the resolver's `dry_run=True` trace). No surface reads raw
 `guild_settings` rows or queries `ai_*` tables directly.
 
@@ -169,7 +169,7 @@ applicable, the resolver's `dry_run=True` trace). No surface reads raw
 | `!ai diagnostics` | `provider` | — |
 | `!ai providers` | `provider` | — |
 | `!ai forget` | — (mutates the conversation cache directly via `ai_conversation_service.forget_channel`; not a read surface) | — |
-| AI panel header | `provider` only (no guild context) | — |
+| AI panel header | `policy`, `provider`, `instruction` | `build_home_snapshot` reuses these three builders without audit, routing or memory reads |
 | AI panel buttons | full snapshot per click | resolver dry-run for policy preview |
 | Behavior preview | `policy`, `instruction` | resolver `dry_run=True` (PR-4B) |
 
@@ -227,17 +227,19 @@ do not relitigate them.
   answer was gone, and asked about it the model was right 0 of 15 times,
   against 15 of 15 with 10. BTD6 topic carry-over still looks at 3
   (`ai_conversation_service.MIN_FLOOR_TURNS`).
-- **Instruction-profile scalar.** `ai_guild_instruction_profile` is
-  hidden from the auto-rendered subsystem settings panel (PR-6). The
-  Behavior chooser hosts the only authoritative editor; writes go
-  through `ai_instruction_mutation.upsert_profile` and then bind the
-  resulting profile id via `ai_policy_mutation.set_guild_policy`. The
-  legacy KV row is retained for backcompat reads only.
-- **`mention_only` at guild scope.** Not supported. The Behavior
-  chooser hides preset cards whose mode is `mention_only` from the
-  guild button with a tooltip explaining the restriction; the service
-  raises `GuildScopeNotSupportedError` if a caller asks for it (PR-6).
-  Apply `mention_only` to a category or channel instead.
+- **Personality.** The original `ai_guild_instruction_profile` scalar is a
+  migration seed. Editing it does not change the active profile. The Discord
+  editor uses `ai_behavior_profile_service.save_style` to create or reuse a
+  server-owned profile via `ai_instruction_mutation`. It binds the ID through
+  `ai_policy_mutation.bind_guild_profile`, `set_category_policy` or
+  `set_channel_policy`. Style-only writes omit the mode on conflict and use
+  `inherit` for a new place. Removing a style clears just that binding.
+  Server, category and channel profile data are assembled in order. The
+  instruction service treats their contents as untrusted data. A requested
+  tone is a preference. Legacy combined presets also set the reply mode.
+- **Mentions.** Server replies supports mentions across the server via
+  `set_guild_mention_only`. More specific reply rules still apply. The master
+  switch gates all places.
 - **Provider precedence (env vs. per-guild).** `ai_default_provider`
   exists both as the `AI_DEFAULT_PROVIDER` environment default and as a
   per-guild scalar setting. They do **not** conflict. Routing
@@ -277,11 +279,11 @@ retired and the operator action required (if any). Adding new buttons
 is allowed; PR descriptions should verify no test asserts a fixed
 `len(view.children)`.
 
-The AI panel's button custom_ids today: `ai:refresh`, `ai:diagnostics`,
-`ai:providers`, `ai:routing`, `ai:settings`, `ai:policy`, `ai:behavior`.
-PR-3 adds `ai:memory`. Phase 3 adds `ai:tools` (Tools & Workflows —
-orchestration profiles), routed by `handle_ai_interaction` and dispatched
-to `views.ai.tools.ToolsChooserView`.
+Home keeps `ai:server`, `ai:policy`, `ai:behavior` and `ai:refresh`, and adds
+`ai:wait` and `ai:advanced`. Advanced retains `ai:diagnostics`, `ai:providers`,
+`ai:routing`, `ai:settings`, `ai:tools`, `ai:image_quick` and `ai:image_quality`.
+Only the platform owner sees `ai:usage` and `ai:image_budget` on new pages.
+The registered view still dispatches old IDs with the original access checks.
 
 ### Additive nullable migrations (I-4)
 

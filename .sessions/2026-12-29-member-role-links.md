@@ -10,7 +10,8 @@ despite a posted menu in the same channel. The role hub now offers Choose roles.
 The shared directory builds a private answer limited to the current channel.
 Staff editors and the server-wide private directory retain their existing scope.
 
-Connector-only draft from 1057a8a5. Check full CI including the focused hub tests.
+Connector-only draft from 1057a8a5. The combined revision inherits #2831
+at bd00c8cd including #2830 at b2ac487c. Check full CI including the focused hub tests.
 Retest as an ordinary member on a newly opened hub, follow a menu link and confirm
 the public hub never prints names or links. Check no history access, a missing
 post, and a second channel. No production changes or live acceptance by this author.

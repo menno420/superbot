@@ -1,0 +1,640 @@
+{
+  "title": "The Night Express",
+  "emoji": "🚂",
+  "teaser": "The ticket inspector has arrested your cake. The wedding is at nine.",
+  "minutes": "15 to 30 minutes",
+  "start": "berth",
+  "look": "storybook",
+  "items": {
+    "galoshes": {"label": "Rubber galoshes", "emoji": "🥾"},
+    "timetable": {"label": "Page from the timetable", "emoji": "📄"},
+    "sugar": {"label": "Sugar lumps", "emoji": "🍬"},
+    "oil": {"label": "Long-spouted oil can", "emoji": "🛢️"},
+    "stub": {"label": "Yellow ticket from 1981", "emoji": "🎫"}
+  },
+  "enemies": {
+    "swan": {
+      "name": "Dining Car Swan",
+      "emoji": "🦢",
+      "health": 26,
+      "damage": 5,
+      "wind_up": "The swan opens both wings. They nearly reach both walls.",
+      "weak": "cunning"
+    },
+    "bunk": {
+      "name": "Self-Folding Bunk",
+      "emoji": "🛏️",
+      "health": 16,
+      "damage": 3,
+      "wind_up": "The bunk creaks back on its hinges and takes aim.",
+      "weak": "force"
+    },
+    "pigeons": {
+      "name": "Hamper of Pigeons",
+      "emoji": "🐦",
+      "health": 16,
+      "damage": 3,
+      "wind_up": "All the pigeons take off at once and turn round together.",
+      "weak": "magic"
+    },
+    "engine": {
+      "name": "Ticket Engine",
+      "emoji": "🤖",
+      "health": 45,
+      "damage": 6,
+      "wind_up": "The Engine raises both punches over its head. Steam whistles from its ears.",
+      "weak": "cunning",
+      "strong": "force"
+    }
+  },
+  "scenes": {
+    "berth": {
+      "title": "A card under the door",
+      "text": "Berth 9 of the Night Express, a little after two. Somebody has slid a card under your door:\n\n*One cake, three tiers, travelling without a ticket. Held in the luggage van. A. Pettigrew, Inspector.*\n\nThat is your cake. The wedding is at nine, in Port Sallow, and the train gets in at seven. The van is at the far end, and the doors in between are locked until morning, mostly.\n\nThere is time for one thing before you find your shoes.",
+      "picture": "A small cosy sleeping compartment in an old steam train at night: a narrow bunk, a brass lamp, a dark window with moonlit fields rushing past. A small white card lies on the floor just inside the door.",
+      "between": [
+        {
+          "kind": "side",
+          "title": "The man conducting in the corridor",
+          "about": "A sleepwalker in striped pyjamas leads an orchestra that is not there. Fits a party that is kind or talkative.",
+          "scene": "sleepwalker"
+        },
+        {
+          "kind": "enemy",
+          "title": "The bunk that folds itself",
+          "about": "A spare bed springs shut on anybody who passes. Fits when things went too easily.",
+          "scene": "bunkfight"
+        },
+        {
+          "kind": "find",
+          "title": "Galoshes nobody wants",
+          "about": "Dry feet before the night gets wet and windy. Fits a party with no good footwear yet.",
+          "text": "Outside berth 4 stands a pair of galoshes with a label: HELP YOURSELF, I AM NOT GOING ANYWHERE WET.",
+          "gain": ["galoshes"]
+        }
+      ],
+      "options": [
+        {
+          "key": "porter",
+          "label": "Help the porter polish shoes",
+          "emoji": "👞",
+          "check": {"skill": "heart", "target": 11},
+          "win": {
+            "text": "Forty pairs of shoes, one very tired porter. When you are done he lends you his rubber galoshes. \"In case you end up somewhere you should not,\" he says.",
+            "goto": "dining",
+            "gain": ["galoshes"]
+          },
+          "fail": {
+            "text": "You do a brown shoe with black polish. The porter thanks you in a very small voice and takes the brush back.",
+            "goto": "dining"
+          }
+        },
+        {
+          "key": "timetable",
+          "label": "Read the timetable by your bed",
+          "emoji": "📖",
+          "check": {"skill": "wits", "target": 11},
+          "win": {
+            "text": "Page six is about the line itself: forty thousand sleepers under the rails, and not one of them has ever asked for a second blanket. You tear it out, with apologies.",
+            "goto": "dining",
+            "gain": ["timetable"]
+          },
+          "fail": {
+            "text": "The print is tiny and the lamp is yellow. You learn that Tuesdays are different.",
+            "goto": "dining"
+          }
+        },
+        {
+          "key": "trolley",
+          "label": "Visit the sleeping tea trolley",
+          "emoji": "🫖",
+          "check": {"skill": "agility", "target": 11},
+          "win": {
+            "text": "You lift the lid without one clink and pocket a fistful of sugar lumps. You will leave a coin for them. Probably.",
+            "goto": "dining",
+            "gain": ["sugar"]
+          },
+          "fail": {
+            "text": "The lid clinks. A voice from berth 8 asks for two sugars and a bit of hush, and then throws a boot.",
+            "goto": "dining",
+            "hurt": 2
+          }
+        },
+        {
+          "key": "drawer",
+          "label": "Open the jammed drawer under your bunk",
+          "emoji": "💪",
+          "check": {"skill": "might", "target": 11},
+          "win": {
+            "text": "It gives all at once. Inside is a long-spouted oil can, left by somebody who really wanted something to stop squeaking.",
+            "goto": "dining",
+            "gain": ["oil"]
+          },
+          "fail": {
+            "text": "The drawer stays where it is. Your fingers do not, quite.",
+            "goto": "dining",
+            "hurt": 3
+          }
+        }
+      ]
+    },
+    "dining": {
+      "title": "Table one is taken",
+      "text": "The dining car is dark, closed and occupied. A swan sits at the best table, on a napkin, with the air of somebody who has paid for the seat. The only door to the rest of the train is behind it.\n\nThe swan looks at you. Then it looks at your shoes.",
+      "picture": "A dim elegant dining car of an old train at night, with small brass lamps and white tablecloths. A large white swan sits upright on a chair at one table with a napkin in front of it. Behind it a wooden door.",
+      "options": [
+        {
+          "key": "sugar",
+          "label": "Offer the swan a sugar lump",
+          "emoji": "🍬",
+          "needs": "sugar",
+          "win": {
+            "text": "The swan considers the lump, accepts it, and considers you again, more kindly. It lifts one wing like a level crossing and you duck under.",
+            "goto": "roof"
+          }
+        },
+        {
+          "key": "crawl",
+          "label": "Crawl past under the tables",
+          "emoji": "🤫",
+          "check": {"skill": "agility", "target": 13},
+          "win": {
+            "text": "Six tables, on hands and knees, past one crust and a lost earring. The swan never looks down.",
+            "goto": "roof"
+          },
+          "fail": {
+            "text": "Your knee finds the only spoon on the whole floor. The swan looks down.",
+            "goto": "swan"
+          }
+        },
+        {
+          "key": "wedding",
+          "label": "Explain about the wedding",
+          "emoji": "💐",
+          "check": {"skill": "heart", "target": 13},
+          "win": {
+            "text": "You tell it about the bride, the groom and all three tiers. The swan is a romantic. It shuffles aside and pretends it was going to anyway.",
+            "goto": "roof",
+            "heal": 3
+          },
+          "fail": {
+            "text": "It is going beautifully until you call it a goose. It is not a goose.",
+            "goto": "swan"
+          }
+        },
+        {
+          "key": "waiter",
+          "label": "Pretend to be the waiter",
+          "emoji": "🍽️",
+          "check": {"skill": "wits", "target": 13},
+          "win": {
+            "text": "Napkin over one arm, you announce that table six is ready. The swan has clearly been waiting for table six, and goes.",
+            "goto": "roof"
+          },
+          "fail": {
+            "text": "The swan asks for the menu, in its own way. There is no menu.",
+            "goto": "swan"
+          }
+        },
+        {
+          "key": "through",
+          "label": "Walk straight past it",
+          "emoji": "🚶",
+          "win": {
+            "text": "You square your shoulders. So does the swan. It has more of them, somehow.",
+            "goto": "swan"
+          }
+        }
+      ]
+    },
+    "swan": {
+      "title": "The swan stands up",
+      "text": "It climbs down from the table in no hurry at all. It is much bigger standing up.",
+      "picture": "A large proud white swan with its wings spread wide stands in the aisle of a dim old dining car. Tablecloths flutter and a teacup tumbles from a table.",
+      "fight": {
+        "enemy": "swan",
+        "weakened_by": "sugar",
+        "win": {
+          "text": "The swan decides that it has made its point. It settles back on its napkin and looks firmly out of the window while you go by.",
+          "goto": "roof",
+          "heal": 4
+        },
+        "lose": {
+          "text": "The swan chases you the whole length of the train, straight through a sleeping brass band, which is now awake, and up against the door at the far end. Then it goes back to supper.",
+          "goto": "knitting"
+        }
+      }
+    },
+    "roof": {
+      "title": "Over the top",
+      "text": "The next carriage holds a brass band, asleep from wall to wall among its trombones. There is no way through that does not end in a march. So: up through the hatch and along the roof.\n\nThe train is crossing the Long Viaduct. It is a long way down and very pretty. Everything has to happen at once.",
+      "look": "dark",
+      "picture": "The curved roof of an old steam train crossing a very tall stone viaduct at night. An open roof hatch, a rope, billowing steam, a big moon and a river far below. A tunnel entrance waits ahead in a hillside.",
+      "between": [
+        {
+          "kind": "side",
+          "title": "The mail coach that never sleeps",
+          "about": "A clerk sorts letters and has trouble with one parcel. Fits a party that still needs help or a tool.",
+          "scene": "mailcoach"
+        },
+        {
+          "kind": "enemy",
+          "title": "The hamper comes open",
+          "about": "Racing pigeons in a very bad mood. Fits when the roof walk was too easy.",
+          "scene": "pigeonfight"
+        },
+        {
+          "kind": "find",
+          "title": "Soup through a window",
+          "about": "The cook passes out something hot. Fits a party that is hurt, cold or has had a hard night.",
+          "text": "The cook, who is not supposed to be awake either, passes a flask of leek soup through a little window without asking a single question.",
+          "heal": 6
+        }
+      ],
+      "together": {
+        "hurt": 3,
+        "tasks": [
+          {
+            "key": "hatch",
+            "label": "Hold the hatch open",
+            "emoji": "💪",
+            "check": {"skill": "might", "target": 10},
+            "win": "The wind wants it shut. The wind loses.",
+            "fail": "It shuts on your coat, and stays fond of it."
+          },
+          {
+            "key": "ridge",
+            "label": "Walk the ridge with the rope",
+            "emoji": "🤸",
+            "check": {"skill": "agility", "target": 10, "helped_by": "galoshes"},
+            "win": "Arms out, small steps, and not one look at the river.",
+            "fail": "You arrive, mostly on your stomach."
+          },
+          {
+            "key": "arches",
+            "label": "Count the arches to the tunnel",
+            "emoji": "🧮",
+            "check": {"skill": "wits", "target": 10, "helped_by": "timetable"},
+            "win": "\"Duck!\" you shout, at exactly the right arch.",
+            "fail": "You count in the wrong direction. The tunnel does not mind."
+          },
+          {
+            "key": "nerve",
+            "label": "Keep everybody's nerve up",
+            "emoji": "💛",
+            "check": {"skill": "heart", "target": 10},
+            "win": "You talk about breakfast the whole way. It works.",
+            "fail": "You mention how high it is. Once is enough."
+          }
+        ],
+        "win": {
+          "text": "You drop through the far hatch one after another, with red ears and very clear heads.",
+          "goto": "knitting",
+          "heal": 3
+        },
+        "fail": {
+          "text": "You reach the far hatch one way or another, and mostly the other. Nobody wishes to talk about it.",
+          "goto": "knitting"
+        }
+      }
+    },
+    "knitting": {
+      "title": "The lady at the van door",
+      "text": "At the van door an old lady sits on a folding stool, knitting something that is already longer than she is. The van key hangs round her neck.\n\n\"I can't sleep either,\" she says. \"Answer me this and you may have the key. What has forty thousand sleepers, and not one of them snores?\"",
+      "picture": "An old lady with round glasses sits on a folding stool in front of a wooden door at the end of a train corridor, knitting an extremely long striped scarf. A brass key hangs on a string round her neck.",
+      "options": [
+        {
+          "key": "riddle",
+          "label": "Answer: \"This railway line\"",
+          "emoji": "🛤️",
+          "check": {"skill": "wits", "target": 12, "helped_by": "timetable"},
+          "win": {
+            "text": "You point at the floor, and at what is under it. She is so pleased that she gives you the key, and then a small yellow ticket. \"Mr. Pettigrew asked me to mind that in 1981. Tell him I have minded it.\"",
+            "goto": "van",
+            "gain": ["stub"]
+          },
+          "fail": {
+            "text": "You have the right idea and say it in the wrong order. \"Try the next one,\" she says, and there are nine next ones. You get the key at number ten.",
+            "goto": "van",
+            "hurt": 3
+          }
+        },
+        {
+          "key": "scarf",
+          "label": "Answer: \"A very long scarf\"",
+          "emoji": "🧣",
+          "win": {
+            "text": "She looks at her knitting for some time. \"Flattery,\" she says, delighted, \"and wrong.\" Whatever she was minding stays in her bag, but you were polite, so you get the key.",
+            "goto": "van"
+          }
+        },
+        {
+          "key": "wool",
+          "label": "Hold her wool while she talks",
+          "emoji": "🧶",
+          "check": {"skill": "heart", "target": 12},
+          "win": {
+            "text": "After the third grandchild she gets to the inspector who never gets off the train. She gives you the key, and a yellow ticket she has been minding for him since 1981.",
+            "goto": "van",
+            "gain": ["stub"]
+          },
+          "fail": {
+            "text": "The wool wins. Once you are fully wound, she unlocks the door out of pity.",
+            "goto": "van"
+          }
+        },
+        {
+          "key": "hinges",
+          "label": "Lift the door off its hinges",
+          "emoji": "🚪",
+          "check": {"skill": "might", "target": 13},
+          "win": {
+            "text": "You lift it off, walk through, and hang it back. \"Neat,\" she says, without dropping a stitch.",
+            "goto": "van"
+          },
+          "fail": {
+            "text": "The door comes off faster than planned and sits on you for a while. She counts stitches until you are free.",
+            "goto": "van",
+            "hurt": 3
+          }
+        },
+        {
+          "key": "lock",
+          "label": "Pick the lock with a spare needle",
+          "emoji": "🪡",
+          "check": {"skill": "agility", "target": 13},
+          "win": {
+            "text": "She lends you the needle herself. \"I like to see it done properly.\" Click.",
+            "goto": "van"
+          },
+          "fail": {
+            "text": "You bend the needle. She looks at it for a very long time, and then hands you the key as if you have suffered enough.",
+            "goto": "van"
+          }
+        }
+      ]
+    },
+    "van": {
+      "title": "The luggage van",
+      "text": "The van is cold and full of things people meant to keep: trunks, a tuba, a stuffed bear and, on a high shelf, your cake. Still three tiers.\n\nBefore the shelf stands the Ticket Engine, brass, as big as a wardrobe, asleep with a little hiss. It punches whatever has no ticket. It has not noticed you yet.",
+      "picture": "A dim luggage van of an old train with trunks, a tuba and a stuffed bear. A white three-tier wedding cake sits on a high shelf. In front of it stands a sleeping brass machine as tall as a wardrobe with two large ticket punches for hands.",
+      "options": [
+        {
+          "key": "rest",
+          "label": "Sit on the mail sacks for a minute",
+          "emoji": "💤",
+          "win": {
+            "text": "They are full of birthday cards and very soft. For a few minutes nobody wants a ticket from you.",
+            "goto": "engine",
+            "heal": 12
+          }
+        },
+        {
+          "key": "search",
+          "label": "Look for something that stops squeaks",
+          "emoji": "🔎",
+          "check": {"skill": "wits", "target": 12},
+          "win": {
+            "text": "In a box marked LOST, NOT MISSED there is a long-spouted oil can. The Engine squeaks in its sleep, as if it knows.",
+            "goto": "engine",
+            "gain": ["oil"]
+          },
+          "fail": {
+            "text": "You find a left glove, another left glove and a harmonica that plays by itself for one very long second.",
+            "goto": "engine"
+          }
+        },
+        {
+          "key": "trunk",
+          "label": "Force the trunk marked DO NOT OPEN",
+          "emoji": "🧳",
+          "check": {"skill": "might", "target": 12},
+          "win": {
+            "text": "It is full of sugar lumps. Somebody did not want to share. You take some for your nerves.",
+            "goto": "engine",
+            "gain": ["sugar"],
+            "heal": 4
+          },
+          "fail": {
+            "text": "The lid comes down on your thumb. It did say.",
+            "goto": "engine",
+            "hurt": 3
+          }
+        }
+      ]
+    },
+    "engine": {
+      "title": "The Ticket Engine",
+      "text": "It wakes with a ping. \"TICKETS,\" it says, and holds out two punches the size of hedge shears. You have none. The cake has none. This is going to be a discussion.",
+      "look": "dark",
+      "picture": "A huge brass clockwork machine with glowing round eyes and two enormous ticket punches for hands looms in a dark luggage van full of trunks, steam pouring from its joints.",
+      "fight": {
+        "enemy": "engine",
+        "weakened_by": "oil",
+        "win": {
+          "text": "With a long sigh of steam the Engine sits down on a trunk. It punches one neat hole in the air, for form's sake, and goes back to sleep.",
+          "goto": "inspector"
+        },
+        "lose": {
+          "text": "The Engine lifts you by the collar, one after the other, and sets you all down politely on the platform at Nether Halt, cake included. The train leaves.",
+          "goto": "halt"
+        }
+      }
+    },
+    "inspector": {
+      "title": "Mr. Pettigrew",
+      "text": "The van door opens. Mr. Pettigrew comes in: cap, dressing gown, slippers, clipboard. He looks at the sleeping Engine, then at the clock.\n\n\"That cake,\" he says, \"still has no ticket.\" He says it without much hope. He looks like somebody who has not had a day off in a very long time.",
+      "picture": "A thin tired ticket inspector with a grey moustache, a peaked cap, a long dressing gown and slippers stands in the doorway of a luggage van, holding a clipboard. Next to him a brass machine sleeps on a trunk.",
+      "options": [
+        {
+          "key": "go",
+          "label": "Take the cake and go",
+          "emoji": "🎂",
+          "win": {
+            "text": "You say \"Port Sallow\" and walk, holding the cake very level. Nobody stops you. He writes something down and underlines it.",
+            "goto": "wedding"
+          }
+        },
+        {
+          "key": "punch",
+          "label": "Punch his own old ticket",
+          "emoji": "🎫",
+          "needs": "stub",
+          "win": {
+            "text": "He takes the yellow ticket in both hands. You punch it. Click. \"Valid,\" he reads, \"as far as Port Sallow.\" His voice goes odd. \"Nobody ever checked mine.\"",
+            "goto": "retired",
+            "lose": ["stub"]
+          }
+        },
+        {
+          "key": "slice",
+          "label": "Offer him tea and a first slice",
+          "emoji": "☕",
+          "check": {"skill": "heart", "target": 12, "helped_by": "sugar"},
+          "win": {
+            "text": "He sits down on a trunk. After one bite he takes off his cap. After two he says \"Fetch the others,\" and you do.",
+            "goto": "breakfast"
+          },
+          "fail": {
+            "text": "\"Not on duty,\" he says. He is always on duty. You take the cake and go before either of you weakens.",
+            "goto": "wedding"
+          }
+        }
+      ]
+    },
+    "sleepwalker": {
+      "title": "The midnight orchestra",
+      "text": "A man in striped pyjamas fills the corridor. His eyes are shut, and he is conducting, with great feeling, a toothbrush.",
+      "picture": "A man in striped pyjamas with closed eyes conducts an imaginary orchestra with a toothbrush in a narrow lamplit train corridor.",
+      "options": [
+        {
+          "key": "bed",
+          "label": "Steer him gently to bed",
+          "emoji": "🛌",
+          "check": {"skill": "heart", "target": 11},
+          "win": {
+            "text": "He goes like a lamb, and at the door he presses his fee into your hand: sugar lumps, from his pyjama pocket.",
+            "goto": "onward",
+            "gain": ["sugar"]
+          },
+          "fail": {
+            "text": "He takes you for the second violin and will not let you go until the end of the movement.",
+            "goto": "onward"
+          }
+        },
+        {
+          "key": "play",
+          "label": "Play along until the finale",
+          "emoji": "🎻",
+          "check": {"skill": "wits", "target": 11},
+          "win": {
+            "text": "You guess the piece and come in at the right moment. He bows, to you in particular, and you feel unreasonably good.",
+            "goto": "onward",
+            "heal": 4
+          },
+          "fail": {
+            "text": "You come in early. He raps you on the head with the toothbrush.",
+            "goto": "onward",
+            "hurt": 2
+          }
+        },
+        {
+          "key": "duck",
+          "label": "Slip under his arm",
+          "emoji": "🏃",
+          "win": {
+            "text": "You time it between two big chords and are past.",
+            "goto": "onward"
+          }
+        }
+      ]
+    },
+    "bunkfight": {
+      "title": "The bunk has opinions",
+      "text": "A spare bed leans out of the wall, snaps shut, and leans out again. It has caught a slipper already and it wants more.",
+      "picture": "A folding train bunk bed with rumpled sheets swings out of a corridor wall like a snapping jaw, holding one slipper.",
+      "fight": {
+        "enemy": "bunk",
+        "win": {
+          "text": "The bunk folds up with a click and stays that way. You keep the slipper's secret.",
+          "goto": "onward",
+          "heal": 5
+        },
+        "lose": {
+          "text": "You are tucked in very firmly and it takes a while to get out. You feel oddly rested, and late.",
+          "goto": "onward",
+          "heal": 3
+        }
+      }
+    },
+    "mailcoach": {
+      "title": "The night sorting",
+      "text": "The mail coach is all pigeonholes. A clerk with sleeve garters is losing an argument with a parcel that ticks. \"It's only a clock,\" she says. \"I think.\"",
+      "picture": "A night mail coach full of wooden pigeonholes and canvas sacks. A woman clerk with sleeve garters frowns at a brown paper parcel on a sorting table.",
+      "options": [
+        {
+          "key": "address",
+          "label": "Read the smudged address",
+          "emoji": "✉️",
+          "check": {"skill": "wits", "target": 11},
+          "win": {
+            "text": "It is for a clockmaker in Port Sallow. The clerk is so relieved that she gives you her bookmark: a timetable page about the line, sleeper by sleeper.",
+            "goto": "onward",
+            "gain": ["timetable"]
+          },
+          "fail": {
+            "text": "You read it as \"Clock Maker, Sailor's Port\" and the whole argument starts again.",
+            "goto": "onward"
+          }
+        },
+        {
+          "key": "stack",
+          "label": "Heave the sacks onto the rack",
+          "emoji": "📦",
+          "check": {"skill": "might", "target": 11},
+          "win": {
+            "text": "Done in a minute. She pours everybody a cup from a flask that has been waiting for company.",
+            "goto": "onward",
+            "heal": 5
+          },
+          "fail": {
+            "text": "A sack of seed catalogues lands on your foot.",
+            "goto": "onward",
+            "hurt": 2
+          }
+        },
+        {
+          "key": "wave",
+          "label": "Wish her luck and move on",
+          "emoji": "👋",
+          "win": {
+            "text": "\"Luck,\" she says, to the parcel.",
+            "goto": "onward"
+          }
+        }
+      ]
+    },
+    "pigeonfight": {
+      "title": "A hamper of pigeons",
+      "text": "The hamper is labelled RACING STOCK, DO NOT ALARM. Somebody has alarmed them.",
+      "picture": "A burst wicker hamper in a train corridor with a whirl of grey pigeons and flying feathers around it.",
+      "fight": {
+        "enemy": "pigeons",
+        "win": {
+          "text": "The pigeons file back into the hamper in order of finishing. One leaves a feather as a sort of apology.",
+          "goto": "onward",
+          "heal": 5
+        },
+        "lose": {
+          "text": "You retreat behind a door until the pigeons tire of it. It takes some time and all your dignity.",
+          "goto": "onward",
+          "heal": 3
+        }
+      }
+    },
+    "wedding": {
+      "title": "Cake at nine",
+      "text": "You step down at Port Sallow at seven with all three tiers level. At nine the bride cuts the cake and finds one tiny round hole punched through the icing. She says it is the best decoration on it.",
+      "picture": "A sunny small wedding in a seaside town: a bride in a white dress cuts a three-tier cake while guests clap. A steam train waits at the station behind.",
+      "ending": {"key": "wedding", "title": "Cake at nine", "emoji": "🎂"}
+    },
+    "retired": {
+      "title": "His stop",
+      "text": "Mr. Pettigrew gets off at Port Sallow in his slippers. He stands on the platform for a long time, doing nothing at all, very carefully. Asked to the wedding, he says he has never been to one that did not move.",
+      "picture": "An old inspector in slippers and a dressing gown stands smiling on a small sunny station platform by the sea, his peaked cap in his hands, while a steam train pulls away behind him.",
+      "ending": {"key": "retired", "title": "His stop", "emoji": "🎫"}
+    },
+    "breakfast": {
+      "title": "Breakfast for all",
+      "text": "By seven there is one tier left. Half the train, the lady with the scarf and the swan have had the rest. The wedding gets a small, excellent cake, and a story that runs longer than the speeches.",
+      "picture": "A cheerful early breakfast in a train dining car at sunrise: a porter, brass band players, an old lady with a long scarf and a white swan share slices of cake around the tables.",
+      "ending": {"key": "breakfast", "title": "Breakfast for all", "emoji": "☕"}
+    },
+    "halt": {
+      "title": "Nether Halt",
+      "text": "Nether Halt has one bench, one lamp and one milk cart a day. You ride to Port Sallow between the churns and arrive as the dancing starts. The bride says cake is better late, and asks the carter to stay.",
+      "picture": "At dusk a horse-drawn milk cart full of churns carries travellers and a slightly leaning three-tier cake down a country lane towards a lit village dance.",
+      "ending": {"key": "halt", "title": "Nether Halt", "emoji": "🥛"}
+    }
+  }
+}

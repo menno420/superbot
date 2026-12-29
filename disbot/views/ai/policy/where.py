@@ -85,6 +85,7 @@ class AIReplies(ScopedSetting):
         # ``place`` may be Discord's light picker shell; id and name are enough.
         self.place = place
         self.is_category = place.type is discord.ChannelType.category
+        self.follow_label = "Follow replies and limits above"
         name = place.name if self.is_category else f"#{place.name}"
         self.title = f"🤖 AI replies in {name}"[:256]
         self.here = "this category" if self.is_category else "this channel"
@@ -102,6 +103,7 @@ class AIReplies(ScopedSetting):
         server = await server_decision(guild.id)
         levels: list[tuple[str, str | None]] = [("The server", _says(server))]
         notes: list[str] = []
+        above = None
         if self.is_category:
             row = await ai_db.get_category_policy(guild.id, place.id)
             now, without = await _decide(guild.id, place.id, 0), server
@@ -126,10 +128,19 @@ class AIReplies(ScopedSetting):
                 levels.append(("Its category", _LABELS.get(_row_mode(above) or "")))
         own, mode = _exception(row), _row_mode(row)
         levels.append((self.here.capitalize(), _LABELS.get(mode or "")))
-        notes.append(
-            f"Members need level {now.effective_min_level} and wait "
-            f"{now.effective_cooldown} seconds between answers. Admins need no level.",
-        )
+        if server.effective_mode:
+            notes.append(
+                f"Members need level {now.effective_min_level} and wait "
+                f"{now.effective_cooldown} seconds between answers. Admins need no level.",
+            )
+            wait_source = "the server"
+            if (row or {}).get("cooldown_seconds") is not None:
+                wait_source = self.here
+            elif (above or {}).get("cooldown_seconds") is not None:
+                wait_source = "its category"
+            notes.append(
+                f"Wait set by {wait_source}. Leave a limit empty to follow the level above. Zero removes the wait."
+            )
         decided_by = {
             "channel": "this channel",
             "category": self.here if self.is_category else "its category",
@@ -193,13 +204,13 @@ class LimitsModal(discord.ui.Modal, title="Level and waiting time"):  # type: ig
 
     min_level: discord.ui.TextInput = discord.ui.TextInput(
         label="Lowest level that gets answers",
-        placeholder="Empty: use the server default",
+        placeholder="Empty uses the level above",
         required=False,
         max_length=4,
     )
     cooldown: discord.ui.TextInput = discord.ui.TextInput(
         label="Seconds between answers for one person",
-        placeholder="Empty: use the server default",
+        placeholder="Empty uses the level above",
         required=False,
         max_length=6,
     )
