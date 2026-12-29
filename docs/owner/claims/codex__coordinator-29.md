@@ -1,0 +1,1 @@
+- `codex/coordinator-29` · **overnight integration** — #2807–23 review, shared release slot and guided role QA, read-only AI, recovery and RPG reviewers · `telemetry/model-usage.jsonl` `docs/planning/feature-completion/units/role.md` `disbot/` · 2026-12-29 · coordinating, no independent restarts
