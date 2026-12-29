@@ -1,0 +1,1 @@
+- `codex/qa29-voice-label` · **Role menu channels** — distinguish voice chat destinations from text channels · `disbot/control_api.py` `dashboard/assets/role-menus.js` `tests/unit/dashboard/test_role_menus_page.py` · 2026-12-29 · implementation on #2870
