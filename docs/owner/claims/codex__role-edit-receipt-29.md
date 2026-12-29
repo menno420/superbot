@@ -1,1 +1,0 @@
-- `codex/role-edit-receipt-29` · **role edit receipt** — retire private picker after success · `disbot/views/roles/management_panel.py` `tests/unit/views/test_role_management_panel.py` `telemetry/model-usage.jsonl` · 2026-12-29 · active

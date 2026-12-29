@@ -4,7 +4,7 @@ import discord
 from discord.ext import commands
 
 from core.runtime import resources
-from core.runtime.interaction_helpers import safe_defer
+from core.runtime.interaction_helpers import safe_defer, safe_followup
 from core.runtime.permission_checks import member_has_perms_or_owner
 from services.lifecycle import SUCCESS
 from services.role_lifecycle_service import RoleLifecycleRequest, RoleLifecycleService
@@ -228,7 +228,7 @@ class _EditRolePickView(BaseView):
                 ephemeral=True,
             )
             return
-        await interaction.response.send_modal(EditRoleModal(self.parent, role))
+        await interaction.response.send_modal(EditRoleModal(self.parent, role, self))
 
 
 class EditRoleModal(discord.ui.Modal, title="Edit Role"):  # type: ignore[call-arg]
@@ -243,8 +243,14 @@ class EditRoleModal(discord.ui.Modal, title="Edit Role"):  # type: ignore[call-a
         required=False,
     )
 
-    def __init__(self, parent: ManagementPanel, role: discord.Role) -> None:
+    def __init__(
+        self,
+        parent: ManagementPanel,
+        role: discord.Role,
+        picker: _EditRolePickView | None = None,
+    ) -> None:
         super().__init__()
+        self.picker = picker
         self.parent = parent
         self.role = role
         # The role is already chosen (no "find by name" field): show which one
@@ -256,15 +262,6 @@ class EditRoleModal(discord.ui.Modal, title="Edit Role"):  # type: ignore[call-a
     async def on_submit(self, interaction: discord.Interaction) -> None:
         if not await require_role_access(interaction):
             return
-        # Resolve id-first so a rename between picking and submitting is caught.
-        role = resources.resolve_role(interaction.guild, role_id=self.role.id)
-        if role is None:
-            await interaction.response.send_message(
-                f"❌ Role **{self.role.name}** no longer exists.",
-                ephemeral=True,
-            )
-            return
-
         new_name = self.new_name.value.strip() or None
         new_color = None
         if self.new_color.value.strip():
@@ -284,12 +281,26 @@ class EditRoleModal(discord.ui.Modal, title="Edit Role"):  # type: ignore[call-a
             )
             return
 
-        # The target can move above the actor while this form is open.
-        verdict = evaluate_role(
-            role, bot_member=interaction.guild.me, actor=interaction.user
-        )
+        # A modal opened by the private picker defers a message update.
+        # Keep that source as the target rather than creating a second panel.
+        if not await safe_defer(interaction, ephemeral=True):
+            return
+        actor = resources.resolve_member(interaction.guild, interaction.user.id)
+        role = resources.resolve_role(interaction.guild, role_id=self.role.id)
+        if actor is None or not member_has_perms_or_owner(actor, manage_roles=True):
+            await safe_followup(
+                interaction, "I couldn't confirm your role access.", ephemeral=True
+            )
+            return
+        if role is None:
+            await safe_followup(
+                interaction, "That role no longer exists.", ephemeral=True
+            )
+            return
+        verdict = evaluate_role(role, bot_member=interaction.guild.me, actor=actor)
         if not verdict.ok:
-            await interaction.response.send_message(
+            await safe_followup(
+                interaction,
                 f"{verdict.reason}. {remedy_for(verdict.code)} Reopen `!roles` to choose again.",
                 ephemeral=True,
             )
@@ -302,17 +313,35 @@ class EditRoleModal(discord.ui.Modal, title="Edit Role"):  # type: ignore[call-a
                 name=new_name,
                 color=new_color,
             ),
-            interaction.user,
+            actor,
             actor_type="admin",
         )
         if result.outcome != SUCCESS:
-            await interaction.response.send_message(
+            await safe_followup(
+                interaction,
                 f"❌ Could not edit role: {result.first_error}",
                 ephemeral=True,
+                allowed_mentions=discord.AllowedMentions.none(),
             )
             return
-        if not await safe_defer(interaction):
-            return
+        if self.picker is not None:
+            self.picker.stop()
+        name = discord.utils.escape_markdown(new_name or role.name)
+        receipt = f"✅ Updated **{name}**."
+        if new_color is not None:
+            receipt += f" Color: `{new_color}`."
+        mentions = discord.AllowedMentions.none()
+        message: discord.Message | None
+        try:
+            message = await interaction.edit_original_response(
+                content=receipt, view=None, embed=None, allowed_mentions=mentions
+            )
+        except discord.HTTPException:
+            message = await safe_followup(
+                interaction, receipt, ephemeral=True, allowed_mentions=mentions
+            )
+        if message is not None:
+            await message.delete(delay=15)
         await self.parent._rerender()
 
 
