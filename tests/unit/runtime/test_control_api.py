@@ -1818,3 +1818,51 @@ async def test_a_wrong_role_menu_is_refused_in_plain_words(
     status, said = await _role_menu_post(monkeypatch, draft={**_MENU_DRAFT, **change})
     assert status == 400 and words in said["error"]
     role_menus.publish.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("enabled", "wait", "failed", "expected"),
+    [
+        (True, 30, False, 30),
+        (False, 0, False, 0),
+        (True, 43, False, 43),
+        (None, None, False, 15),
+        (True, None, False, None),
+        (None, None, True, None),
+        (True, -1, False, None),
+    ],
+)
+async def test_dashboard_wait_uses_only_server_policy(monkeypatch, enabled, wait, failed, expected):
+    from core.runtime import subsystem_schema
+    from services import ai_config_projection_service as projection
+    from services import settings_resolution
+    from utils import subsystem_registry
+
+    name = "ai_cooldown_seconds"
+    schema = SimpleNamespace(settings=[SimpleNamespace(name=name, value_type=int)])
+    monkeypatch.setattr(subsystem_registry, "SUBSYSTEMS", {"ai": object()})
+    monkeypatch.setattr(subsystem_schema, "get_schema", lambda key: schema)
+    scalar = SimpleNamespace(name=name, value=15, default=15, valid=True, provenance="default")
+    monkeypatch.setattr(settings_resolution, "resolve_batch", AsyncMock(return_value=[scalar]))
+    policy = projection.PolicySnapshot(
+        guild_id=31, enabled=enabled, cooldown_seconds=wait, read_failed=failed,
+        channel_override_count=2, category_override_count=1,
+    )
+    read = AsyncMock(return_value=SimpleNamespace(policy=policy))
+    monkeypatch.setattr(projection, "build_home_snapshot", read)
+    item, = (await control_api._resolve_guild_settings(31))["ai"]
+    read.assert_awaited_once_with(31)
+    assert item["value"] == expected
+    assert item["default"] == 15
+    assert item["valid"] is (expected is not None)
+    assert bool(item.get("unavailable")) is (expected is None)
+    assert scalar.value == 15
+
+
+async def test_dashboard_wait_failed_read_never_offers_scalar(monkeypatch):
+    from services import ai_config_projection_service as projection
+
+    monkeypatch.setattr(projection, "build_home_snapshot", AsyncMock(side_effect=ConnectionError()))
+    item = {"value": 15, "valid": True}
+    await control_api._server_chat_wait(31, item)
+    assert item["unavailable"] and item["value"] is None

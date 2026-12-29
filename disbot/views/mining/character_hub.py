@@ -1,6 +1,6 @@
 """Character screen of the mining game: your card, with what belongs to you below.
 
-The card itself (level, gear, coins, picture) is what the Character button
+The card itself (level, gear, deeds, picture) is what the Character button
 opens; there is no list of buttons first. Every button edits this one message.
 Writes go through ``services.mining_workflow`` from the panels it opens.
 """

@@ -152,7 +152,7 @@ class MiningCog(commands.Cog):
         extras={"classification": "panel_action"},
     )
     async def stats(self, ctx):
-        """Your level, deepest place, gear and wealth (the character screen)."""
+        """Your level, deepest place, gear and deeds (the character screen)."""
         await self.character(ctx)
 
     # ---------------------------------------------------------- build / crafting
@@ -346,7 +346,7 @@ class MiningCog(commands.Cog):
         extras={"classification": "panel_action"},
     )
     async def character(self, ctx):
-        """Show your full mining character — the paper-doll, location, stats, wealth."""
+        """Show your character, location, stats and deeds."""
 
         async def build(
             interaction: discord.Interaction,

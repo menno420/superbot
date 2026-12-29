@@ -13,18 +13,18 @@ unsaved-change guard · #2791 overlapping edits no longer overwrite one menu · 
 limitation and verified role journeys recorded). Owner sign-in and the two-way Discord and mobile
 dashboard edit passed on the same message, including stale saves in both directions. Live chat revision and publication, concurrent edit refusal, Help re-entry after discard,
 and private expiry after a restart passed (#2795, #2797–#2801). Unsaved work does not resume.
-Retest title and dropdown follow-ups after the model declined both on #2803.
-Verify delegated reaction forms, removal and mode after revocation live (offline checks passed),
-check rapid navigation during redraw,
-and finish explicit emoji target acceptance. Keep owner sign-off open. Use the resulting journey as the reference for the
+Title and dropdown follow-ups passed on #2805. The orphaned mode reset passed on #2806.
+After revocation, New message, unlink and mode changes were privately refused in live QA.
+Check recent-message and by-ID selection after revocation, rapid navigation during redraw
+and an externally deleted menu. Keep owner sign-off open. Use the resulting journey as the reference for the
 [website plan](planning/website-stages-ai-help-plan-2026-12-26.md).
 Keep urgent reliability fixes and model retirement moving independently.
 
-**Overnight integration shipped (29 December, #2830).** Chat/AI (#2807–#2813, #2827), setup and
+**Overnight integration shipped (29 December, #2830).** Chat/AI (#2807, #2808, #2810, #2811, #2813, #2827), setup and
 privacy (#2814, #2816), monitoring (#2815), game recovery and earnings (#2817, #2819, #2825, #2829)
-and RPG (#2820–#2823, #2826, #2828) merged as one release candidate with no schema change. It carries
-**no READY verdict** — verify the worker, panel and site **separately** and run supervised journeys
-before assuming any of it is live. Do not downgrade a new adventure save to an incompatible reader; the
+and RPG (#2820–#2823, #2826, #2828) shipped together without a schema change.
+Worker, panel and site were verified at 32328d49. See [live checks and remaining cases](../.sessions/2026-12-29-coordinator.md).
+No whole feature has been certified READY. Do not downgrade a new adventure save to an incompatible reader; the
 storyteller setting disables Dungeon Master direction on a compatible worker. The held funding,
 retirement and AI-SQL drafts (open PRs #2809/#2812/#2818/#2770/#2760/#2740/#2733–#2735) stay separate.
 
@@ -47,8 +47,8 @@ Only use an authorized test server and accounts. A release needs its own authori
 **Deadline alongside this queue (14 January, model retirement).** Text answers moved off the retiring OpenAI
 models: defaults are `gpt-6-luna`, and a stored or configured retiring model is answered by it. Still open:
 live checks of Luna (chat, a tool question, setup suggestions), and the two picture safety questions, which
-[close on the 14th](operations/ai-image-generation.md) until a replacement is measured. The held drafts stay
-held. No paid trials, sharing change or vendor switch follows from this.
+[close on the 14th](operations/ai-image-generation.md) until a replacement is measured. The held drafts (#2740, #2733–#2735, #2812, #2834, #2836) stay
+held; reconcile them with this change before any of them lands. No paid trials, sharing change or vendor switch follows from this.
 
 **Why rows 3 and 4 are separate.** Q-0290 requested investigation. Placing further list work before roles
 is an inference. If approval or ownership is unclear, advance the next available task. Q-0289 places
