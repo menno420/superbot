@@ -13,8 +13,9 @@
 - Duel pacing: gear no longer changes how long a duel takes.
 - `tools/game_sim/fight_sim.py`: perfect play worked out from the real rules, then measured.
 - New fight lines; the bot plays a mix that fits its weapon. Draft PR #2820, held.
-- Measured (bronze, silver, diamond): the same character stays within 40–60% with every build;
-  69–74 of 435 cross-character pairs are outside, mostly Healer over Warrior and Scout over Mage.
+- Measured (bronze, silver, diamond): 69–74 of 435 pairs are outside 40–60%, mostly Healer over
+  Warrior and Scout over Mage. With the same character on both sides one pair is outside: bronze
+  Warrior bow+robe over staff+chestplate, just above 60%.
 - `check_quality.py --full` and `check_architecture.py --mode strict`: exit 0.
 
 ## Findings
