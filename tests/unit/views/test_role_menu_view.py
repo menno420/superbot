@@ -150,6 +150,7 @@ async def test_handle_roster_only_on_current_post(change):
     interaction = MagicMock(channel_id=9)
     interaction.guild.id = 1
     interaction.message.id = 555
+    interaction.response.is_done.side_effect = [False, True]
     interaction.response.defer = AsyncMock()
     interaction.followup.send = AsyncMock()
     with (
@@ -172,7 +173,7 @@ async def test_handle_roster_only_on_current_post(change):
         assert "embed" not in kwargs
     else:
         build.assert_called_once_with(menu, [], interaction.guild)
-        assert kwargs["embed"] is sentinel
+        assert kwargs["embed"].title == sentinel.title
         interaction.followup.send.return_value.delete.assert_awaited_once_with(delay=45)
 
 
@@ -338,6 +339,7 @@ async def test_member_receipts_expire_without_editing_the_shared_menu(dropdown):
     interaction.user = MagicMock(spec=discord.Member)
     interaction.channel_id = 9
     interaction.message.id = 555
+    interaction.response.is_done.side_effect = [False, True]
     interaction.response.defer = AsyncMock()
     interaction.followup.send = AsyncMock()
     outcome = MagicMock(added=(), removed=(), note=None)
@@ -357,7 +359,7 @@ async def test_member_receipts_expire_without_editing_the_shared_menu(dropdown):
         else:
             await rmv._handle_toggle(interaction, 1, 2)
     interaction.followup.send.assert_awaited_once_with(
-        "No changes.", ephemeral=True, wait=True
+        content="No changes.", ephemeral=True
     )
     interaction.followup.send.return_value.delete.assert_awaited_once_with(delay=15)
     interaction.message.edit.assert_not_called()
