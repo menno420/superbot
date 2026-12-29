@@ -32,6 +32,7 @@ from core.runtime.ai.providers.base import (
     record_tokens,
     token_count,
 )
+from core.runtime.ai.routing import LUNA_MODEL, ModelPolicyError, usable_model
 
 logger = logging.getLogger("bot.runtime.ai.openai_provider")
 
@@ -91,6 +92,10 @@ class OpenAIProvider:
         model: str,
         dispatch: ToolDispatch | None = None,
     ) -> str:
+        usable = usable_model(self.name, model, request.context.task)
+        if usable is None:
+            raise ModelPolicyError("openai: retired model")
+        model = usable
         client = self._ensure_client()
         if request.context.task == AITask.SETUP_SUGGEST:
             # One confirmation covers one attempt, including SDK-level retries.
@@ -115,9 +120,14 @@ class OpenAIProvider:
         for hop in range(budget.max_hops + 1):
             allow_tools = tool_params is not None and state.may_offer_tools(hop)
             kwargs: dict[str, Any] = {"model": model, "messages": messages}
+            if model == LUNA_MODEL:
+                # Chat Completions takes Luna's function tools only without
+                # reasoning, which would also eat the small output caps.
+                kwargs["reasoning_effort"] = "none"
+                kwargs["store"] = False
             # Honour the request's output cap (the Anthropic adapter already
-            # does). The default model (gpt-4o-mini) takes ``max_tokens``; the
-            # gpt-5 models refuse that name.
+            # does). Older models take ``max_tokens``; gpt-5 and gpt-6 refuse
+            # that name.
             if request.max_output_tokens:
                 kwargs[_output_cap_name(model)] = request.max_output_tokens
             if response_format is not None:
@@ -126,6 +136,9 @@ class OpenAIProvider:
                 kwargs["tools"] = tool_params
                 kwargs["tool_choice"] = _openai_tool_choice(choice, hop)
 
+            # A tool can finish after the shutdown; a measured check must not go on.
+            if usable_model(self.name, model, request.context.task) is None:
+                raise ModelPolicyError("openai: retired model")
             with meter.observe(
                 "provider",
                 "text." + request.context.task.value,
@@ -145,9 +158,17 @@ class OpenAIProvider:
                     observed=hop_usage,
                     reported=usage,
                     model=model,
-                    fresh=token_count(usage, "prompt_tokens") - cached,
+                    fresh=token_count(usage, "prompt_tokens")
+                    - cached
+                    - token_count(
+                        getattr(usage, "prompt_tokens_details", None),
+                        "cache_write_tokens",
+                    ),
                     cache_read=cached,
-                    cache_write=0,
+                    cache_write=token_count(
+                        getattr(usage, "prompt_tokens_details", None),
+                        "cache_write_tokens",
+                    ),
                     output=token_count(usage, "completion_tokens"),
                 )
             message = _message_of(response)
@@ -193,7 +214,8 @@ class OpenAIProvider:
 
 
 def _output_cap_name(model: str) -> str:
-    return "max_completion_tokens" if model.startswith("gpt-5") else "max_tokens"
+    new = model.startswith(("gpt-5", "gpt-6"))
+    return "max_completion_tokens" if new else "max_tokens"
 
 
 def _user_content(request: AIRequest) -> str | list[dict[str, Any]]:

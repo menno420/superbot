@@ -69,6 +69,7 @@ with incomplete token breakdowns are excluded. Standard prices checked
 | Source | Fresh input | Cache read | Cache write | Output |
 |---|---:|---:|---:|---:|
 | [GPT-4o mini](https://developers.openai.com/api/docs/models/gpt-4o-mini) | 0.15 | 0.075 | — | 0.60 |
+| [GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna), up to 272,000 input | 0.10 | 0.01 | 0.125 | 0.50 |
 | [GPT-5.4 mini](https://developers.openai.com/api/docs/models/gpt-5.4-mini) | 0.75 | 0.075 | — | 4.50 |
 | [Claude Haiku 4.5](https://platform.claude.com/docs/en/about-claude/pricing) | 1 | 0.10 | 1.25 | 5 |
 | [Claude Sonnet 4.6](https://platform.claude.com/docs/en/about-claude/pricing) | 3 | 0.30 | 3.75 | 15 |

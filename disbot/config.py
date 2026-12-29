@@ -211,7 +211,7 @@ LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
 # ==========================
 # Provider for the AI-assisted setup advisor. One of:
 #   * ``deterministic`` — name-matching rules only (default).
-#   * ``openai``        — OpenAI gpt-4o-mini behind strict JSON schema.
+#   * ``openai``        — OpenAI gpt-6-luna behind strict JSON schema.
 #                          Requires ``OPENAI_API_KEY``.
 #   * ``anthropic``     — Claude Sonnet / Haiku. Requires ``ANTHROPIC_API_KEY``.
 #                          Reserved; concrete adapter ships in a follow-up.
@@ -219,7 +219,7 @@ LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
 # the factory falls back to ``deterministic`` so CI / dev envs never make
 # external calls by accident.
 SETUP_ADVISOR_PROVIDER = os.getenv("SETUP_ADVISOR_PROVIDER", "deterministic").lower()
-SETUP_ADVISOR_OPENAI_MODEL = os.getenv("SETUP_ADVISOR_OPENAI_MODEL", "gpt-4o-mini")
+SETUP_ADVISOR_OPENAI_MODEL = os.getenv("SETUP_ADVISOR_OPENAI_MODEL", "gpt-6-luna")
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
 

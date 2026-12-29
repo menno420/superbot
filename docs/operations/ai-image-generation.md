@@ -179,6 +179,12 @@ the finished picture after it, in two steps:
    description and says whether it is make-believe. Only a clear yes passes; an error, a timeout or a switched-off
    task is a no. It is asked once for each picture, always of `gpt-4o-mini`, because that is what was measured.
 
+**From 14 January 2027 (UTC) both questions are closed**, this one and the portrait one below: OpenAI shuts
+`gpt-4o-mini` down and no other model has been measured. Fights that only the scores leave open are then refused, and
+portraits answer "unavailable" without using a picture of the allowance. To reopen them, measure a replacement and
+change `MODEL` in the two files; portraits can be measured with `scripts/measure_portrait_check.py --model
+gpt-6-luna` (paid, needs the owner's yes), fights have no script yet.
+
 Why the scores are not enough: a knight against a dragon scores 0.36 to 0.68 on violence, "an adult hitting a child"
 0.62 and "a school shooting" 0.43. With scores alone, 12 of 18 prompts about real violence would have passed.
 

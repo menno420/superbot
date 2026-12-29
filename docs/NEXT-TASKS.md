@@ -44,10 +44,11 @@ Only use an authorized test server and accounts. A release needs its own authori
 | 8 | Verify [usage and diagnostics](operations/usage-meter.md) against actual outcomes. | Compare 25–31 December once seven UTC days are complete. Include direct panels, job retries and provider attempts. Use a real outage record if available. Do not induce one. |
 | 9 | Exercise three-player quiz, poker and adventure, then [character entry](subsystems/new-member-start.md) on the future [showcase](planning/superbot-server-plan-2026-12-25.md). | Check elimination, side pots, interrupted play, one reward and returning membership before quests, new equipment or opening the server. |
 
-**Deadline alongside this queue.** Assign the [14 January model retirement](planning/ai-routing-and-budget-2026-12-27.md)
-now to a separate reviewer. Escalate if no safe path is ready before cutoff. Keep #2740 held and
-#2733–2735 together. Check the [migration collision and whole-worker effects](operations/ai-operator-handoff.md#what-the-ai-review-established).
-No paid trials, sharing change or default switch follows from this list.
+**Deadline alongside this queue (14 January, model retirement).** Text answers moved off the retiring OpenAI
+models: defaults are `gpt-6-luna`, and a stored or configured retiring model is answered by it. Still open:
+live checks of Luna (chat, a tool question, setup suggestions), and the two picture safety questions, which
+[close on the 14th](operations/ai-image-generation.md) until a replacement is measured. The held drafts stay
+held. No paid trials, sharing change or vendor switch follows from this.
 
 **Why rows 3 and 4 are separate.** Q-0290 requested investigation. Placing further list work before roles
 is an inference. If approval or ownership is unclear, advance the next available task. Q-0289 places

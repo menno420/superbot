@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
+from datetime import datetime, timezone
 
 from core.runtime.ai.contracts import AITask
 from core.runtime.ai.feature_flags import ai_default_provider
@@ -27,28 +28,69 @@ class ModelPolicyError(RuntimeError):
     """Terminal refusal or incompatible model. Never cascade to another vendor."""
 
 
+#: OpenAI's recommended replacement for the models it shuts down on 14 January 2027.
+#: On Chat Completions it takes function tools only with ``reasoning_effort="none"``.
+LUNA_MODEL = "gpt-6-luna"
+
+# https://developers.openai.com/api/docs/deprecations, checked 2026-12-29. The page
+# gives a date only, so stop at the start of that day, UTC.
+_RETIRES_AT = datetime(2027, 1, 14, tzinfo=timezone.utc)
+_RETIRING = frozenset(
+    {
+        "gpt-4o-mini",
+        "gpt-4o-mini-2024-07-18",
+        "gpt-4o",
+        "gpt-4o-2024-08-06",
+        "gpt-4o-2024-11-20",
+        "gpt-4.1",
+        "gpt-4.1-2025-04-14",
+        "gpt-4.1-mini",
+        "gpt-4.1-mini-2025-04-14",
+    }
+)
+
+# Safety checks whose answers were measured with one model. Another model may not
+# refuse what that one refuses, so they are never moved to it unmeasured.
+_MEASURED_CHECKS = frozenset({AITask.IMAGE_FIGHT_CHECK, AITask.PORTRAIT_CHECK})
+
+
+def usable_model(provider: str, model: str, task: AITask) -> str | None:
+    """The model to send for a chosen one, or ``None`` when nothing may be sent.
+
+    A retiring OpenAI model, from a default, an ``AI_ROUTING_*`` variable or a
+    server's stored choice, is answered by :data:`LUNA_MODEL`; the stored choice is
+    left as it is. A measured safety check keeps its model until the shutdown and
+    then gets no model at all, which its caller reads as a refusal.
+    """
+    if provider != "openai" or model.strip().lower() not in _RETIRING:
+        return model
+    if task not in _MEASURED_CHECKS:
+        return LUNA_MODEL
+    return model if datetime.now(timezone.utc) < _RETIRES_AT else None
+
+
 # Default per-task model. Kept conservative; operators can override
-# via env var or :func:`override` without code change. The setup
-# advisor used gpt-4o-mini historically; that's the safe default.
+# via env var or :func:`override` without code change.
 _DEFAULT_MODELS: dict[AITask, str] = {
-    AITask.SETUP_SUGGEST: "gpt-4o-mini",
-    AITask.SETUP_EXPLAIN: "gpt-4o-mini",
-    AITask.PLATFORM_EXPLAIN_STATUS: "gpt-4o-mini",
-    AITask.PLATFORM_EXPLAIN_CONSISTENCY: "gpt-4o-mini",
-    AITask.LOGS_TRIAGE: "gpt-4o-mini",
-    AITask.SETTINGS_EXPLAIN: "gpt-4o-mini",
-    AITask.SETTINGS_PROPOSE: "gpt-4o-mini",
-    AITask.HELP_ANSWER: "gpt-4o-mini",
-    AITask.CODE_CONTEXT_EXPLAIN: "gpt-4o-mini",
-    AITask.MODERATION_ASSIST: "gpt-4o-mini",
-    AITask.VIDEO_DESCRIBE: "gpt-4o-mini",
-    AITask.VIDEO_COMPARE: "gpt-4o-mini",
-    AITask.VIDEO_QA: "gpt-4o-mini",
-    AITask.ADVENTURE_TELL: "gpt-4o-mini",
-    AITask.ADVENTURE_UNDERSTAND: "gpt-4o-mini",
+    AITask.SETUP_SUGGEST: LUNA_MODEL,
+    AITask.SETUP_EXPLAIN: LUNA_MODEL,
+    AITask.PLATFORM_EXPLAIN_STATUS: LUNA_MODEL,
+    AITask.PLATFORM_EXPLAIN_CONSISTENCY: LUNA_MODEL,
+    AITask.LOGS_TRIAGE: LUNA_MODEL,
+    AITask.SETTINGS_EXPLAIN: LUNA_MODEL,
+    AITask.SETTINGS_PROPOSE: LUNA_MODEL,
+    AITask.HELP_ANSWER: LUNA_MODEL,
+    AITask.CODE_CONTEXT_EXPLAIN: LUNA_MODEL,
+    AITask.MODERATION_ASSIST: LUNA_MODEL,
+    AITask.VIDEO_DESCRIBE: LUNA_MODEL,
+    AITask.VIDEO_COMPARE: LUNA_MODEL,
+    AITask.VIDEO_QA: LUNA_MODEL,
+    AITask.ADVENTURE_TELL: LUNA_MODEL,
+    AITask.ADVENTURE_UNDERSTAND: LUNA_MODEL,
+    # Pinned to the model they were measured with; see ``usable_model``.
     AITask.IMAGE_FIGHT_CHECK: "gpt-4o-mini",
     AITask.PORTRAIT_CHECK: "gpt-4o-mini",
-    # Three times a day at most, and gpt-4o-mini writes dull stories.
+    # Three times a day at most, and a small model writes dull stories.
     AITask.ADVENTURE_INVENT: "gpt-5.4-mini",
 }
 
@@ -119,7 +161,7 @@ _ANTHROPIC_DEFAULT_MODELS: dict[AITask, str] = {
     AITask.ADVENTURE_INVENT: "claude-haiku-4-5",
 }
 
-_OPENAI_FALLBACK_MODEL = "gpt-4o-mini"
+_OPENAI_FALLBACK_MODEL = LUNA_MODEL
 _ANTHROPIC_FALLBACK_MODEL = "claude-sonnet-4-6"
 
 
