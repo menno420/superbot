@@ -22,6 +22,21 @@ are separate. Guided baseline member was privately refused on the owner draft.
 A published games menu returned a private Minecraft receipt to that member.
 Owner selection still needs independent verification.
 
+## Release candidate
+
+Combine #2824 a87d3835 (including corrected equipment art), #2828 3628d5bb
+and #2829 3d49ad6d. This supersedes separate release attempts. Check mixed
+tournament delivery and adventure budget races on the final revision. Preserve
+menu-compatible adventure readers on rollback. Disable storyteller for affected
+servers if needed. No downgrading an active detour to an older reader.
+
+Guided regression on 1057a8a5 with two independent accounts confirmed different
+game roles on native profiles. A dashboard rename updated the same Discord post.
+Manage Roles alone enabled the owner Help route. Removing the grant with the
+reaction New message form open caused private refusal on submit and no public
+post. The temporary delegate role was removed and dashboard absence confirmed.
+Recheck the games post across deployment, then remove the QA menu and roles.
+
 ## Context delta
 
 - **Needed but missing:** Independent client identity until verified in Discord.

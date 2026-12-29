@@ -151,9 +151,13 @@ def _enemy(event: dict[str, Any], story: Story) -> str:
     return story.enemies[event["enemy"]].name
 
 
+# What the Dungeon Master put in between, by kind of menu entry.
+_DETOURS = {"side": "🧭", "enemy": "⚔️", "find": "🎁"}
+
 # One line per kind of event. A new event needs a line here; a test checks it.
 EVENT_LINES: dict[str, Any] = {
     "chosen": _chosen,
+    "detour": lambda e, _s: f"\n{_DETOURS.get(e['entry'], '🧭')} **{e['title']}**",
     "roll": _roll,
     "task": lambda e, _s: f"**{e['label']}**: {_all(e['users'])}",
     "told": lambda e, _s: f"-# {e['text']}",
