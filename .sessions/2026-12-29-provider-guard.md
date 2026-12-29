@@ -51,7 +51,7 @@ and the portrait preflight. Regenerate conflicting web exports on the final base
 | Metric | Value |
 |---|---|
 | PRs merged this session | 0 |
-| CI-red rounds | Pending at submission |
+| CI-red rounds | 1 (generated source line references) |
 | Repo-rule trips | 0 |
 | New ideas contributed | 0 |
 | Ideas groomed | 0 |
