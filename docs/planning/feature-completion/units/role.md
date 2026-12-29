@@ -24,6 +24,13 @@
   returned a private Manage Roles refusal. A fresh owner panel still showed
   Normal and the same binding. Both temporary bindings, posts and delegation
   roles were removed. The removal receipt correctly explained retained reactions.
+- On ba7ad1b2 (#2840), an ordinary member used Roles → Choose roles. Only that
+  account saw the link and following it opened the original post. The owner
+  deleted the disposable menu on the website. The post disappeared and a fresh
+  lookup offered guidance without the old link. The five disposable roles
+  remained as advertised. The owner removed each by ID and verified the empty
+  role list on the website. Earlier, Help → Choose my roles → Back had also
+  restored the private search results.
 - Remaining coverage includes loss of access during recent-message and ID
   selection, concurrent redraws, an externally deleted menu and uncoached use.
 

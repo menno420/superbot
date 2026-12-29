@@ -72,7 +72,15 @@ The monitor showed healthy at startup and on its next refresh.
 
 ### Remaining supervised tests
 
-- [ ] Recheck Hero, private role discovery and dashboard wait after #2840.
+- [x] #2840 at ba7ad1b2 reached all three services. 19,786 passed, 311 skipped
+      and two expected failures in worker CI. Both clients saw the same new Hero
+      card with the ending intact and no financial totals. The member followed
+      the private role link, then verified empty guidance after owner deletion.
+      No QA menu, binding or role remains. The fresh Discord AI home and the
+      website both showed 30 seconds. The website explained the default of 15.
+      No setting was overwritten. Previously posted cards are unchanged.
+- [ ] Verify Character command wording after #2842. Exercise genuine fallback
+      attribution on the next naturally occurring warning.
 - [ ] Test an actual first join, Welcome replay and returning-owner partial save.
 - [ ] Compare edited and deleted image history, style overrides and speaker identity.
 - [ ] Verify delegated by-ID and recent-message expiry with another account.
