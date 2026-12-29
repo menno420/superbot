@@ -1,0 +1,1 @@
+- `codex/director-fix-29` · **Dungeon Master handoff from #2823** — stale scene charge and compatible save recovery · `disbot/services/adventure/director.py` `disbot/views/adventure/painter.py` `disbot/services/adventure_service.py` `tests/unit/services/test_adventure_director.py` `tests/unit/services/test_adventure_menus.py` · 2026-12-29 · in progress
