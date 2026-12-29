@@ -1,6 +1,6 @@
 # 2026-12-29 — the AI Dungeon Master directs the adventure
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **Run type:** manual (owner request: more game and RPG feel, and the Dungeon Master; phase 2c is approved under Q-0279)
 > **📊 Model:** not recorded here: this environment bars model names in pushed files
 > **📍 Venue:** cloud container, Python 3.10 from `uv`, local PostgreSQL 16. No Discord, no real AI call.
@@ -12,6 +12,9 @@
 - Menus for both written stories and a third story, The Night Express, data only.
 - The storyteller reads earlier choices from the journal (`recall.so_far`) and speaks like a Dungeon Master.
 - `adventure_sim.py --menus`. No command, setting, migration or AI task added.
+
+Checks at the last code commit: `check_quality.py --full` exit 0 (19462 passed, 263 skipped, 2 xfailed) and
+`check_architecture.py --mode strict` exit 0. CI results are on the PR.
 
 How it works: [the adventure folio](../docs/subsystems/adventure.md#the-dungeon-master). Plan:
 [phase 2c](../docs/planning/adventure-engine-plan-2026-12-24.md) (its status line is outside this session's files and
