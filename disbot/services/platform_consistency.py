@@ -673,28 +673,42 @@ async def _collect_config_arbitration() -> SectionResult:
         f"calls_total={calls}; fallback={fallback}; missing={missing}; broken={broken}."
     )
     if fallback or broken:
-        # PR1: name *which* keys degraded, not just how many.  The
-        # attribution list is redacted (internal IDs only) and bounded
-        # by config_arbitration; absence is handled gracefully.
+        # The provider samples recent reads across servers, including ordinary
+        # unset options. Filter before limiting examples. Discord shows only
+        # three detail lines, so reserve space for each warning category.
         attribution = snap.get("attribution") if isinstance(snap, dict) else None
-        detail_lines = [
-            "Non-zero fallback/broken — the arbiter is degrading to legacy "
-            "reads. Offending keys:",
-        ]
-        if isinstance(attribution, list) and attribution:
-            for rec in attribution[:4]:
+        fallbacks: list[str] = []
+        failures: list[str] = []
+        if isinstance(attribution, list):
+            for rec in attribution:
                 if not isinstance(rec, dict):
                     continue
+                subsystem = rec.get("subsystem")
+                binding = rec.get("binding_name")
+                if not subsystem or not binding:
+                    continue
+                key = f"{subsystem}/{binding}"
+                status = rec.get("binding_status")
+                if rec.get("source") == "fallback":
+                    legacy = rec.get("legacy_key")
+                    fallbacks.append(f"{key} ({legacy})" if legacy else key)
+                if status in ("missing", "invalid"):
+                    failures.append(f"{key} ({status})")
+
+        detail_lines = []
+        for count, label, examples in (
+            (fallback, "Used a legacy setting", fallbacks),
+            (broken, "Missing or invalid binding", failures),
+        ):
+            if count:
+                sample = ", ".join(list(dict.fromkeys(examples))[:3])
                 detail_lines.append(
-                    f"{rec.get('subsystem')}/{rec.get('binding_name')} "
-                    f"(legacy={rec.get('legacy_key')}) "
-                    f"src={rec.get('source')} flag={rec.get('flag_state')} "
-                    f"binding={rec.get('binding_status')}",
+                    f"{label} · {sample or 'No matching key in the recent sample.'}"
                 )
-        else:
-            detail_lines.append(
-                "Per-key attribution unavailable — see `!platform flags`.",
-            )
+        scope = "Recent examples across servers."
+        if missing:
+            scope += " Missing values can include unset options."
+        detail_lines.append(scope)
         return SectionResult(
             name=name,
             status=SectionStatus.WARNING,
