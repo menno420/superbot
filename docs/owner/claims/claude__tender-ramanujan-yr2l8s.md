@@ -1,1 +1,0 @@
-- `claude/tender-ramanujan-yr2l8s` · merge-after-review rule · `.claude/CLAUDE.md`, router Q-0292 · 2026-12-29
