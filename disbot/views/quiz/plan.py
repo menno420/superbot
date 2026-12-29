@@ -24,7 +24,7 @@ def plan_line(plan: Plan) -> str:
     """One plan on the staff page."""
     moment = f"<t:{int(plan.next_at.timestamp())}:f>"
     line = (
-        f"• {moment} · <#{plan.channel_id}> · {topics.label(plan.topic)} · "
+        f"• {moment} · <#{plan.channel_id}> · {topics.markdown_label(plan.topic)} · "
         f"{mode_text(MODES[plan.mode], plan.length)} · "
         f"{level_of(plan.difficulty).label}"
     )

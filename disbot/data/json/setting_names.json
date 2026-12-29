@@ -450,6 +450,9 @@
       "members_can_host": {
         "label": "Every member may start a quiz for the channel"
       },
+      "community_channels": {
+        "label": "Channels for quizzes members made"
+      },
       "question_seconds": {
         "label": "Seconds to answer a question on Normal"
       },

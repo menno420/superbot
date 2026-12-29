@@ -19,8 +19,8 @@ from discord.ext import commands
 from core.runtime import resources, tasks
 from core.runtime.interaction_helpers import safe_defer, safe_followup
 from core.runtime.permission_checks import app_perms_or_owner, perms_or_owner
-from services import quiz_plan_service, quiz_service
-from services.quiz import topics
+from services import community_quiz_service, quiz_plan_service, quiz_service
+from services.quiz import community, topics
 from services.quiz.config import DEFAULT_LENGTH, QuizPolicy, load_policy
 from services.quiz.levels import LEVELS, level_of
 from services.quiz.match import MODES
@@ -31,7 +31,13 @@ from views.base import send_panel
 from views.private_panel import launch_private
 from views.quiz.admin import open_admin
 from views.quiz.group import GroupQuiz, is_quiz_staff
-from views.quiz.menu import build_solo, home_embed, open_home, start_group
+from views.quiz.menu import (
+    build_solo,
+    community_choices,
+    home_embed,
+    open_home,
+    start_group,
+)
 from views.quiz.pictures import picture_parts
 
 logger = logging.getLogger("bot.cogs.quiz")
@@ -191,7 +197,11 @@ class QuizCog(commands.Cog):
             embed, view = await open_home(ctx.author, ctx.guild.id, self)
             await send_panel(ctx, embed=embed, view=view)
             return
-        key = topics.find(topic)
+        key = topics.find(topic) or await self._own_topic(
+            ctx.guild.id,
+            ctx.channel,
+            topic,
+        )
         if key is None:
             known = ", ".join(f"`!quiz {t.words[0]}`" for t in topics.TOPICS.values())
             await ctx.send(
@@ -260,6 +270,11 @@ class QuizCog(commands.Cog):
             )
             return
         key = topics.find(topic) if topic else topics.MIXED
+        key = key or await self._own_topic(
+            interaction.guild.id,
+            interaction.channel,
+            topic,
+        )
         rules = MODES.get(mode)
         try:
             if key is None:
@@ -327,11 +342,46 @@ class QuizCog(commands.Cog):
             return []
         policy = await self.policy(interaction.guild_id)
         wanted = current.casefold()
+        own = await community_choices(
+            interaction.guild_id,
+            policy,
+            interaction.channel,
+        )
         return [
             app_commands.Choice(name=topics.label(key), value=key)
-            for key in (topics.MIXED, *policy.topics)
+            for key in (topics.MIXED, *policy.topics, *(q.key for q in own))
             if wanted in topics.label(key).casefold() or wanted in key
         ][:25]
+
+    async def _own_topic(
+        self,
+        guild_id: int,
+        channel: object,
+        text: str,
+    ) -> str | None:
+        """A quiz of this server by its key (from the list) or its title."""
+        if community.is_community(text):
+            return text  # whether it may be played is checked when it is drawn
+        wanted = " ".join(text.casefold().split())
+        policy = await self.policy(guild_id)
+        for quiz in await community_choices(guild_id, policy, channel):
+            if quiz.title.casefold() == wanted:
+                return quiz.key
+        return None
+
+    @commands.Cog.listener()
+    async def on_raw_member_remove(
+        self,
+        payload: discord.RawMemberRemoveEvent,
+    ) -> None:
+        """A member's quizzes do not outlive their stay."""
+        try:
+            await community_quiz_service.forget_member(
+                payload.guild_id,
+                payload.user.id,
+            )
+        except Exception:  # noqa: BLE001
+            logger.exception("quiz: quizzes of a member who left were kept")
 
     # ------------------------------------------------------------------ staff
 

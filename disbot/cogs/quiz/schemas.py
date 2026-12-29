@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from core.runtime.subsystem_schema import SettingSpec, SubsystemSchema
+from services.quiz.community import check_channels
 from services.quiz.config import (
     DEFAULT_MEMBERS_CAN_HOST,
     DEFAULT_QUESTION_SECONDS,
@@ -12,6 +13,7 @@ from services.quiz.config import (
 )
 from services.quiz.topics import TOPICS
 from utils.settings_keys import (
+    QUIZ_COMMUNITY_CHANNELS,
     QUIZ_MEMBERS_CAN_HOST,
     QUIZ_QUESTION_SECONDS,
     QUIZ_TOPICS_OFF,
@@ -74,6 +76,18 @@ QUIZ_SETTINGS: tuple[SettingSpec, ...] = (
             + ". Easier with a menu: `!quizadmin`."
         ),
         validator=check_topics_off,
+    ),
+    SettingSpec(
+        name="community_channels",
+        value_type=str,
+        default="",
+        settings_key=QUIZ_COMMUNITY_CHANNELS,
+        capability_required=_QUIZ_CAPABILITY,
+        hint=(
+            "Channels where quizzes written by members may be played. Empty: "
+            "community quizzes are off. Easier with a menu: `!quizadmin`."
+        ),
+        validator=check_channels,
     ),
 )
 

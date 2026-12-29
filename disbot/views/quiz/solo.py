@@ -19,6 +19,7 @@ from core.runtime import tasks
 from core.runtime.interaction_helpers import safe_defer
 from services import game_run_service, quiz_service
 from services import score_picture_service as pictures
+from services.quiz.community import as_markdown
 from services.quiz.levels import NAMES, NORMAL, Level
 from services.quiz.match import Match, Mode, Submit
 from services.quiz.names import languages, translated
@@ -343,7 +344,7 @@ class SoloQuizView(BaseView):
                 title=f"🧠 Question {self.match.asked}",
                 description="\n".join(
                     [
-                        f"### {question.question.prompt}",
+                        f"### {as_markdown(question.question.topic, question.question.prompt)}",
                         "",
                         verdict,
                         answer_text(question),

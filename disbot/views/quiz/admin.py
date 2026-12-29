@@ -7,8 +7,8 @@ from typing import Any
 import discord
 
 from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
-from services import quiz_plan_service
-from services.quiz import topics
+from services import community_quiz_service, quiz_plan_service
+from services.quiz import community, topics
 from services.quiz.config import SUBSYSTEM, QuizPolicy
 from services.quiz.levels import LEVELS
 from services.quiz_plan_service import Plan
@@ -19,8 +19,9 @@ from services.settings_mutation import (
 )
 from utils.duration import format_duration
 from views.base import HubView
+from views.quiz.community import staff_list
 from views.quiz.group import GroupQuiz, is_quiz_staff
-from views.quiz.menu import GROUP, PLAN, QuizSetupView
+from views.quiz.menu import GROUP, PLAN, QuizSetupView, community_choices
 from views.quiz.plan import plan_line
 from views.quiz.render import QUIZ_COLOR, QUIZ_EMOJI, mode_text
 from views.score_style import StyleButton, style_label
@@ -43,7 +44,7 @@ def admin_embed(
     embed.add_field(
         name="Running now",
         value="\n".join(
-            f"• {quiz.channel.mention} · {topics.label(quiz.topic)} · "  # type: ignore[union-attr]
+            f"• {quiz.channel.mention} · {topics.markdown_label(quiz.topic)} · "  # type: ignore[union-attr]
             f"{mode_text(quiz.mode, quiz.length)} · {quiz.level.label} · {len(quiz.player_ids)} players"
             for quiz in running
         )
@@ -96,6 +97,8 @@ async def open_admin(
     policy = await cog.policy(guild_id)
     running = running_in(cog, guild_id)
     plans = await quiz_plan_service.for_guild(guild_id)
+    if any(community.is_community(p.topic) for p in plans):
+        await community_quiz_service.of_server(guild_id)  # their titles
     return admin_embed(policy, running, plans), QuizAdminView(
         user,
         guild_id,
@@ -187,6 +190,23 @@ class QuizAdminView(HubView):
         await self.reload(interaction)
 
     @discord.ui.button(
+        label="Community quizzes",
+        emoji="✏️",
+        style=discord.ButtonStyle.secondary,
+        row=4,
+    )
+    async def community_button(
+        self,
+        interaction: discord.Interaction,
+        _button: discord.ui.Button,
+    ) -> None:
+        if not await safe_defer(interaction):
+            return
+        embed, view = await staff_list(interaction.user, self.guild_id, self.cog)
+        view.message = interaction.message
+        await safe_edit(interaction, embed=embed, view=view)
+
+    @discord.ui.button(
         label="Start a quiz here",
         emoji="▶️",
         style=discord.ButtonStyle.success,
@@ -219,6 +239,11 @@ class QuizAdminView(HubView):
             self.cog,
             self.policy,
             purpose=purpose,
+            quizzes=await community_choices(
+                self.guild_id,
+                self.policy,
+                interaction.channel,
+            ),
         )
         view.message = interaction.message
         await safe_edit(interaction, embed=view.build_embed(), view=view)

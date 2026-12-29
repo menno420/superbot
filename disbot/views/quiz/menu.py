@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import random
 from collections.abc import Sequence
 from typing import Any
@@ -10,9 +11,9 @@ import discord
 
 from core.runtime import resources
 from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
-from services import command_reach, quiz_service
+from services import command_reach, community_quiz_service, quiz_service
 from services import score_picture_service as pictures
-from services.quiz import topics
+from services.quiz import community, topics
 from services.quiz.config import DEFAULT_LENGTH, QuizPolicy
 from services.quiz.levels import LEVELS, NORMAL, Level, next_level
 from services.quiz.match import LENGTHS, MODES
@@ -21,6 +22,7 @@ from services.quiz_service import Profile, QuizError, Rank
 from utils.score_pictures import PictureRow
 from views.base import BaseView, HubView
 from views.navigation import attach_back_button
+from views.quiz.community import open_maker
 from views.quiz.group import LOBBY_SECONDS, GroupQuiz, is_quiz_staff
 from views.quiz.pictures import picture_parts
 from views.quiz.plan import PlanModal
@@ -33,6 +35,8 @@ from views.quiz.render import (
     plural,
 )
 from views.quiz.solo import SoloQuizView
+
+logger = logging.getLogger("bot.views.quiz")
 
 SOLO = "solo"
 DUEL = "duel"
@@ -50,6 +54,21 @@ STAFF_ONLY_TEXT = (
     "In this server only staff can start a quiz for everybody. "
     "You can still play alone or challenge someone."
 )
+
+
+async def community_choices(
+    guild_id: int,
+    policy: QuizPolicy,
+    channel: Any,
+) -> list[community.Quiz]:
+    """The server's approved quizzes, where they may be played."""
+    if not community.allowed_in(policy.community_channels, channel):
+        return []
+    try:
+        return await community_quiz_service.approved(guild_id)
+    except Exception:  # noqa: BLE001 — the built-in topics still work
+        logger.warning("quiz: could not read community quizzes", exc_info=True)
+        return []
 
 
 def quiz_cog(interaction: discord.Interaction) -> Any:  # -> QuizCog | None
@@ -130,6 +149,8 @@ class QuizHomeView(HubView):
         self.cog = cog
         self.policy = policy
         self.level = level
+        if not (guild_id and policy.community_channels):
+            self.remove_item(self.make)
 
     async def _setup(
         self,
@@ -145,6 +166,11 @@ class QuizHomeView(HubView):
             purpose=purpose,
             level=self.level,
             mode=mode,
+            quizzes=await community_choices(
+                self.guild_id,
+                self.policy,
+                interaction.channel,
+            ),
         )
         view.message = interaction.message
         await safe_edit(interaction, embed=view.build_embed(), view=view)
@@ -222,6 +248,19 @@ class QuizHomeView(HubView):
             await safe_followup(interaction, STAFF_ONLY_TEXT, ephemeral=True)
             return
         await self._setup(interaction, GROUP)
+
+    @discord.ui.button(
+        label="Make a quiz",
+        emoji="✏️",
+        style=discord.ButtonStyle.secondary,
+        row=1,
+    )
+    async def make(
+        self,
+        interaction: discord.Interaction,
+        _button: discord.ui.Button,
+    ) -> None:
+        await open_maker(interaction, self.guild_id)
 
     @discord.ui.button(
         label="Leaderboard",
@@ -349,6 +388,7 @@ async def build_solo(
         topic=topic,
         length=length,
         level=chosen,
+        channel=channel,
     )
     if level is not None:
         await quiz_service.save_level(guild_id, user.id, level)
@@ -421,9 +461,22 @@ def add_after_quiz_buttons(quiz: SoloQuizView) -> None:
 
     class _Practise(discord.ui.Button):
         async def callback(self, interaction: discord.Interaction) -> None:
-            if await safe_defer(interaction):
-                await _show_solo(interaction, _practice(quiz))
-                quiz.stop()
+            if not await safe_defer(interaction):
+                return
+            if community.is_community(quiz.topic):
+                try:
+                    await quiz_service.check_unchanged(
+                        quiz.guild_id,
+                        policy=await quiz_cog(interaction).policy(quiz.guild_id),
+                        topic=quiz.topic,
+                        channel=interaction.channel,
+                        asked=[q.question for q in quiz.mistakes],
+                    )
+                except QuizError as exc:
+                    await safe_followup(interaction, f"❌ {exc}", ephemeral=True)
+                    return
+            await _show_solo(interaction, _practice(quiz))
+            quiz.stop()
 
     class _Menu(discord.ui.Button):
         async def callback(self, interaction: discord.Interaction) -> None:
@@ -484,8 +537,10 @@ class QuizSetupView(BaseView):
         level: Level = NORMAL,
         mode: str = "classic",
         wait_seconds: int = LOBBY_SECONDS,
+        quizzes: Sequence[community.Quiz] = (),
     ) -> None:
         super().__init__(author, timeout=300)
+        self.quizzes = tuple(quizzes)
         self.guild_id = guild_id
         self.cog = cog
         self.policy = policy
@@ -516,14 +571,21 @@ class QuizSetupView(BaseView):
 
     def build_embed(self) -> discord.Embed:
         lines = [
-            f"**{topics.label(self.topic)}**",
+            f"**{topics.markdown_label(self.topic)}**",
             mode_text(self.mode, self.length),
             f"-# {self.mode.description}",
         ]
         lines += [
             "",
-            level_text(self.level, self.mode, self.policy.question_seconds),
+            level_text(
+                self.level,
+                self.mode,
+                self.policy.question_seconds,
+                points=not community.is_community(self.topic),
+            ),
         ]
+        if community.is_community(self.topic):
+            lines.append("-# Community quiz: no points on the leaderboard.")
         if self.purpose == DUEL:
             lines.append(
                 f"⚔️ Against {self.opponent.mention}"
@@ -631,7 +693,16 @@ async def start_group(
         if refusal:
             raise QuizError(refusal)
     policy = await cog.policy(guild.id)
-    if topic != topics.MIXED and topic not in policy.topics:
+    if community.is_community(topic):
+        # Before the invitation: an unapproved quiz is never announced.
+        await quiz_service.check_community(
+            guild.id,
+            policy=policy,
+            mode=MODES[mode],
+            topic=topic,
+            channel=channel,
+        )
+    elif topic != topics.MIXED and topic not in policy.topics:
         raise QuizError(f"{topics.label(topic)} is turned off in this server.")
     chosen = level or await quiz_service.saved_level(guild.id, host.id)
     quiz = GroupQuiz(
@@ -673,6 +744,17 @@ class _TopicSelect(discord.ui.Select):
             )
             for key in setup.policy.topics
         ]
+        if not setup.mode.endless:  # a community quiz keeps no records
+            options += [
+                discord.SelectOption(
+                    label=quiz.title[:100],
+                    value=quiz.key,
+                    emoji=community.EMOJI,
+                    description="Made by a member of this server",
+                    default=setup.topic == quiz.key,
+                )
+                for quiz in setup.quizzes[: 25 - len(options)]
+            ]
         super().__init__(placeholder="Topic", options=options, row=0)
         self.setup = setup
 
@@ -695,6 +777,7 @@ class _ModeSelect(discord.ui.Select):
                 )
                 for mode in MODES.values()
                 if (mode.solo if setup.purpose == SOLO else mode.group)
+                and not (mode.endless and community.is_community(setup.topic))
             ],
             row=1,
         )

@@ -1,15 +1,15 @@
 {
   "meta": {
-    "generated_at": "2026-12-29T12:16:53Z",
+    "generated_at": "2026-12-29T13:21:52Z",
     "build": {
-      "commit": "32328d490",
-      "subject": "Release coordinated overnight chat, settings, recovery and adventure updates (#2830)",
-      "committed_at": "2026-12-29T12:16:53Z"
+      "commit": "c74228eeb",
+      "subject": "Start quiz maker step 1",
+      "committed_at": "2026-12-29T13:21:52Z"
     },
     "schema_version": 1,
     "counts": {
       "functions": 48,
-      "ideas": 262,
+      "ideas": 263,
       "bugs": 49,
       "reviews": 0,
       "reviews_open": 0,
@@ -17,12 +17,12 @@
       "env_vars": 49,
       "cogs": 60,
       "commands": 552,
-      "setting_keys": 166,
+      "setting_keys": 167,
       "setting_domains": 26,
-      "typed_settings": 144,
+      "typed_settings": 145,
       "visible_subsystems": 48,
       "synonyms": 90,
-      "bot_changelog": 91
+      "bot_changelog": 92
     }
   },
   "catalogue": [
@@ -1592,6 +1592,14 @@
     }
   ],
   "ideas": [
+    {
+      "file": "ledger-checker-release-fold-awareness-2026-12-29.md",
+      "title": "Ledger checker: see PRs folded into a release candidate, not just main's commit subjects",
+      "status": "ideas",
+      "date": "2026-12-29",
+      "summary": "This band landed as one squash **release candidate** (#2830) that folded ~20 feature PRs",
+      "subsystems": null
+    },
     {
       "file": "parity-harness-keeps-body-with-attachments-2026-12-29.md",
       "title": "Parity harness: keep the message body when a file is attached",
@@ -4071,6 +4079,14 @@
   "reviews": [],
   "updates": [
     {
+      "file": "2026-12-29-wait-readback.md",
+      "date": "2026-12-29",
+      "title": "2026-12-29 — Dashboard server wait readback",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-29-setup-return.md",
       "date": "2026-12-29",
       "title": "Session 07 · Returning owners and installation",
@@ -4095,6 +4111,30 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-29-reconcile-2833.md",
+      "date": "2026-12-29",
+      "title": "2026-12-29 — SuperBot reconciliation run (band-#2820, issue #2833)",
+      "status": "complete",
+      "run_type": "routine",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-29-quiz-maker-step-1.md",
+      "date": "2026-12-29",
+      "title": "2026-12-29 - Quiz maker step 1",
+      "status": "in-progress",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-29-quiz-maker-plan.md",
+      "date": "2026-12-29",
+      "title": "2026-12-29 - Quiz maker plan",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-29-operation-recovery.md",
       "date": "2026-12-29",
       "title": "2026-12-29 — Session 06 operation recovery",
@@ -4108,6 +4148,14 @@
       "title": "2026-12-29 — Private monitoring and scheduled outcomes",
       "status": "complete",
       "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-29-member-role-links.md",
+      "date": "2026-12-29",
+      "title": "2026-12-29 — Help a member find role menus from !roles",
+      "status": "complete",
+      "run_type": "manual",
       "self_initiated": false
     },
     {
@@ -4140,6 +4188,14 @@
       "title": "2026-12-29 — A hero record on the Character screen",
       "status": "complete",
       "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-29-hero-privacy.md",
+      "date": "2026-12-29",
+      "title": "2026-12-29 — Keep wallet totals off Hero cards",
+      "status": "complete",
+      "run_type": "manual",
       "self_initiated": false
     },
     {
@@ -4207,6 +4263,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-29-character-copy.md",
+      "date": "2026-12-29",
+      "title": "2026-12-29 — Align Character descriptions with the privacy fix",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-29-blackjack-rounds.md",
       "date": "2026-12-29",
       "title": "2026-12-29 — Blackjack round delivery",
@@ -4218,6 +4282,14 @@
       "file": "2026-12-29-blackjack-launch.md",
       "date": "2026-12-29",
       "title": "2026-12-29 — Blackjack launch recovery",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-29-arbitration-attribution.md",
+      "date": "2026-12-29",
+      "title": "2026-12-29 — Explain configuration warnings with matching keys",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -4485,73 +4557,27 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-27-own-invite-links.md",
-      "date": "2026-12-27",
-      "title": "2026-12-27 — Automatic filters: links to the server itself",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-27-open-control-panel.md",
-      "date": "2026-12-27",
-      "title": "2026-12-27 — The live control panel is open",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-27-one-switch.md",
-      "date": "2026-12-27",
-      "title": "2026-12-27 — One switch per feature",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-27-message-rules-shared-parts.md",
-      "date": "2026-12-27",
-      "title": "2026-12-27 — Message rules, step 1: the shared parts",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-27-message-rules-map.md",
-      "date": "2026-12-27",
-      "title": "2026-12-27 — Message rules: the map and a recommendation",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-27-history-undo.md",
-      "date": "2026-12-27",
-      "title": "2026-12-27 — The history page, with undo",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-27-history-review.md",
-      "date": "2026-12-27",
-      "title": "2026-12-27 — The history page, reviewed and repaired",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-27-filters-rest.md",
-      "date": "2026-12-27",
-      "title": "2026-12-27 — The rest of the automatic filters, and a staff log in plain words",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-29",
+      "title": "Make your own quiz",
+      "kind": "feature",
+      "audience": "everyone",
+      "where": [
+        "bot"
+      ],
+      "features": [
+        "quiz"
+      ],
+      "summary": "Where staff turn it on, you can write a quiz of your own with Make a quiz in /quiz. Staff read it, and after their yes it can be played in that server.",
+      "points": [
+        "One form holds a question, the right answer and three wrong ones. A quiz has 3 to 20 questions.",
+        "Staff choose the channels and approve each quiz under /quizadmin → Community quizzes. A changed quiz goes back to them.",
+        "Community quizzes give no leaderboard points or XP."
+      ]
+    },
     {
       "date": "2026-12-28",
       "title": "Make role menus on the website",
@@ -5928,118 +5954,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-23-counting-codex-findings",
-      "date": "2026-12-23",
-      "model": "claude",
-      "effort": "low",
-      "task_class": "bugfix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": 3,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-23-ai-checks-equations",
-      "date": "2026-12-23",
-      "model": "claude",
-      "effort": "low",
-      "task_class": "feature",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": 2549,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-23-quiz",
-      "date": "2026-12-23",
-      "model": "claude",
-      "effort": "low",
-      "task_class": "feature",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": 2550,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-23-quiz-plans",
-      "date": "2026-12-23",
-      "model": "claude",
-      "effort": "low",
-      "task_class": "feature",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-23-quiz-live-fixes",
-      "date": "2026-12-23",
-      "model": "claude",
-      "effort": "low",
-      "task_class": "bugfix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-23-scorebook",
-      "date": "2026-12-23",
-      "model": "claude",
-      "effort": "low",
-      "task_class": "feature",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-23-scorebook-live-fixes",
-      "date": "2026-12-23",
-      "model": "claude",
-      "effort": "low",
-      "task_class": "bugfix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-23-quiz-pictures",
-      "date": "2026-12-23",
-      "model": "claude",
-      "effort": "low",
-      "task_class": "feature",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-23-quiz-pictures-live",
       "date": "2026-12-23",
@@ -8720,6 +8634,118 @@
       "model": "gpt-6",
       "effort": null,
       "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-29-reconcile-2833",
+      "date": "2026-12-29",
+      "model": "opus-4.8",
+      "effort": null,
+      "task_class": "docs",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": 2837,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-29-arbitration-attribution",
+      "date": "2026-12-29",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-29-member-role-links",
+      "date": "2026-12-28",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-29-wait-readback",
+      "date": "2026-12-29",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-29-hero-privacy",
+      "date": "2026-12-29",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-29-quiz-maker-plan",
+      "date": "2026-12-29",
+      "model": "claude-sonnet-5-6",
+      "effort": null,
+      "task_class": "idea/planning",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-29-character-copy",
+      "date": "2026-12-29",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-29-quiz-maker-step-1",
+      "date": "2026-12-29",
+      "model": "claude-sonnet-5-6",
+      "effort": null,
+      "task_class": "feature build",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,
@@ -18020,6 +18046,14 @@
           "key": "quiz_topics_off",
           "type": "str",
           "hint": "",
+          "allowed_values": [],
+          "default": ""
+        },
+        {
+          "constant": "QUIZ_COMMUNITY_CHANNELS",
+          "key": "quiz_community_channels",
+          "type": "str",
+          "hint": "Channels where quizzes written by members may be played. Empty: community quizzes are off. Easier with a menu: `!quizadmin`.",
           "allowed_values": [],
           "default": ""
         }

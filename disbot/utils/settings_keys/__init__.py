@@ -163,6 +163,7 @@ from utils.settings_keys.proof_channel import (
     GIVEAWAYS_ENABLED,
 )
 from utils.settings_keys.quiz import (
+    QUIZ_COMMUNITY_CHANNELS,
     QUIZ_MEMBERS_CAN_HOST,
     QUIZ_QUESTION_SECONDS,
     QUIZ_TOPICS_OFF,
@@ -319,6 +320,7 @@ __all__ = [
     "SWEARJAR_USE_DEFAULT_WORDS",
     "QUIZ_MEMBERS_CAN_HOST",
     "QUIZ_QUESTION_SECONDS",
+    "QUIZ_COMMUNITY_CHANNELS",
     "QUIZ_TOPICS_OFF",
     "UWULOCK_DEFAULT_MINUTES",
     "UWULOCK_DEFAULT_STYLE",
