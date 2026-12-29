@@ -39,11 +39,12 @@ and provider controls have separate access checks.
   clears just that binding. Undo can restore the prior custom profile while
   the panel is open. Replaced profiles remain stored. A previous profile
   may still influence answers if bound higher up.
-- Session 01 should verify the interpretation of style preferences. They
-  remain untrusted profile data. Tone, length and language are not enforced.
+- Session 01 draft #2810 at bf7d5f6 explicitly asks for compatible style
+  and language preferences. An isolated overlay with its four service files
+  passed the PostgreSQL prompt assembly test. Profiles remain untrusted data. Tone, length and language are not enforced.
   There is no new free-text or language editor. The old scalar cannot update
   the active profile. Combined presets explicitly change mode too.
-- Session 04 should consider showing the running value beside a differing
+- Session 04 (#2811) should consider showing the running value beside a differing
   scalar on generic editors, and making migration-only notes read-only.
   Server waits can differ from the displayed scalar after a historical
   insert or partial save. Refresh home to check the running policy.
@@ -96,7 +97,7 @@ including the parent place and the effect of clearing it.
 ## 📋 Run report
 
 - **Did:** simplified the Discord home and added profile-only edits using the scoped editor.
-- **Outcome:** 2,292 combined checks, two aimenu parity replays, strict architecture and mypy passed. PostgreSQL 16 retained a disabled channel, level 7 and zero wait through style changes. No live acceptance.
+- **Outcome:** 2,292 combined checks, two aimenu parity replays, strict architecture and mypy passed. PostgreSQL 16 retained a disabled channel, level 7 and zero wait through style changes. The boundary test allows a reply at 15.00 seconds while a 30-second choice still waits. No live acceptance.
 - **Owner decisions needed:** coordinated release authority and slot.
 - **Rollback:** undo style changes before reverting the views. Reverting code alone keeps bound profiles.
 - **Next:** review above checklist after integration. Keep funding drafts held.

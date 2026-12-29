@@ -127,3 +127,28 @@ def test_empty_place_is_not_an_override_but_explicit_zero_is():
     assert not projection.has_place_rule({"mode": "inherit", "cooldown_seconds": None})
     assert projection.has_place_rule({"mode": "inherit", "cooldown_seconds": 0})
     assert projection.has_place_rule({"mode": "inherit", "instruction_profile_id": 1})
+
+
+def test_member_can_ask_again_at_the_exact_chat_boundary(monkeypatch):
+    from cogs.ai.schemas import AI_CONFIG_SCHEMA
+    from services import ai_permission_service as permissions
+
+    wait = next(
+        spec.default
+        for spec in AI_CONFIG_SCHEMA.settings
+        if spec.name == "ai_cooldown_seconds"
+    )
+    now = SimpleNamespace(time=lambda: 100.0)
+    monkeypatch.setattr(permissions, "time", now)
+    guild = 920_000_000_000_000_302
+    try:
+        permissions.mark_reply_sent(guild, 33)
+        now.time = lambda: 114.99
+        assert permissions.is_on_cooldown(guild, 33, wait)
+        assert not permissions.is_on_cooldown(guild, 34, wait)
+        assert not permissions.is_on_cooldown(guild, 33, 0)
+        now.time = lambda: 115.0
+        assert not permissions.is_on_cooldown(guild, 33, wait)
+        assert permissions.is_on_cooldown(guild, 33, 30)
+    finally:
+        permissions.forget_guild(guild)
