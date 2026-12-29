@@ -24,8 +24,8 @@ Event = dict[str, Any]
 # How each weapon sounds: an Attack that lands, and one into a raised guard.
 _STRIKES = {
     "sword": ("strikes {enemy}", "hits a raised guard"),
-    "staff": ("blasts {enemy}", "'s spell burns through the guard"),
-    "bow": ("shoots {enemy}", "'s arrow hits the guard"),
+    "staff": ("blasts {enemy}", "casts into a raised guard"),
+    "bow": ("shoots {enemy}", "shoots at a raised guard"),
 }
 
 
@@ -88,8 +88,7 @@ def _tell(event: Event, who: str, enemy: str) -> str:
     strike, guarded = _STRIKES[weapon.key]
     if how == engine.GUARDED:
         back = f", and takes **{event['back']}** back" if event.get("back") else ""
-        gap = "" if guarded.startswith("'") else " "
-        return f"{emoji} {who}{gap}{guarded}: only {damage}{back}."
+        return f"{emoji} {who} {guarded}: only {damage}{back}."
     if move == TRICK:
         return f"{emoji} {who} fools {enemy} for {damage}.{_extra(event)}"
     return f"{emoji} {who} {strike.format(enemy=enemy)} for {damage}.{_extra(event)}"
