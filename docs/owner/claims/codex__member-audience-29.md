@@ -1,0 +1,1 @@
+- `codex/member-audience-29` · **Session 08 leaderboard audience** — separate personal visibility from public standings, synthetic view fixtures · `disbot/cogs/leaderboard_cog.py` `tests/unit/cogs/test_leaderboard_screen.py` · 2026-12-29 · #2816 draft
