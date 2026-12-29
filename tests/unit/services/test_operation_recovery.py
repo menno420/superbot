@@ -301,3 +301,26 @@ async def test_tournament_cannot_take_a_different_roster_or_pay_twice():
     )
     assert sorted(result.amount for result in results) == [0, 40]
     assert await db.get_coins(USER, GUILD) == 100
+
+
+async def test_second_duelist_interruption_rolls_back_first_xp(monkeypatch):
+    from types import SimpleNamespace
+    from cogs import deathmatch_cog as dm
+
+    xp = dm.game_xp_service
+    first = SimpleNamespace(id=USER, bot=False, display_name="A")
+    second = SimpleNamespace(id=USER + 1, bot=False, display_name="B")
+    award = xp.award
+    before = await db.get_game_xp_row(USER, GUILD, xp.GAME_DUEL)
+
+    async def interrupted(guild_id, user_id, **kwargs):
+        if user_id == second.id:
+            raise asyncio.CancelledError
+        return await award(guild_id, user_id, **kwargs)
+
+    monkeypatch.setattr(xp, "award", interrupted)
+    monkeypatch.setattr(xp, "emit_award_events", AsyncMock())
+    with pytest.raises(asyncio.CancelledError):
+        await dm._award_duel_xp(GUILD, first, second, winner=first)
+    assert await db.get_game_xp_row(USER, GUILD, xp.GAME_DUEL) == before
+    xp.emit_award_events.assert_not_awaited()
