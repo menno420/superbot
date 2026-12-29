@@ -40,6 +40,16 @@ rubric).
   `services.ai_tools` but executes deterministic stubs (no DB).
 - `test_evals_harness.py` — the CI machinery test (fake provider, **no API**).
 
+## Conversation continuity
+
+Run `python -m pytest tests/evals/test_conversation_continuity.py` offline.
+The cases inspect what reaches the gateway and the evidence retained after
+simulated Discord sends. They include mixed-language replies, interrupted
+generation, two versions delivered in reverse order and an unavailable
+original. They cannot score model comprehension or conversational quality.
+Use the [supervised cases](../../.sessions/2026-12-29-context-continuity.md#supervised-cases)
+with the existing AI acceptance procedure for that.
+
 ## Image analysis
 
 Run `python -m pytest tests/evals/test_vision.py` offline. It sends generated
