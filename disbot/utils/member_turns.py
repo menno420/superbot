@@ -33,8 +33,11 @@ class _Turn:
         self.task: asyncio.Task[object] | None = None
 
 
-# Gone by itself when nobody holds or waits for it.
-_turns: WeakValueDictionary[tuple[int, int], _Turn] = WeakValueDictionary()
+# A retained traceback can outlive a worker loop. A contended asyncio lock
+# belongs to that loop, even after release. Keep the existing weak lifetime.
+_turns: WeakValueDictionary[tuple[asyncio.AbstractEventLoop, int, int], _Turn] = (
+    WeakValueDictionary()
+)
 
 
 def one_at_a_time(action: Callable[P, Awaitable[R]]) -> Callable[P, Awaitable[R]]:
@@ -50,7 +53,11 @@ def one_at_a_time(action: Callable[P, Awaitable[R]]) -> Callable[P, Awaitable[R]
     @functools.wraps(action)
     async def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
         given = signature.bind(*args, **kwargs).arguments
-        key = (int(given["guild_id"]), int(given["user_id"]))
+        key = (
+            asyncio.get_running_loop(),
+            int(given["guild_id"]),
+            int(given["user_id"]),
+        )
         turn = _turns.get(key)
         if turn is None:
             turn = _turns[key] = _Turn()
