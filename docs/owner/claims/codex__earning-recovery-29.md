@@ -1,1 +1,0 @@
-- `codex/earning-recovery-29` · **Session 06 daily and work** — optional transaction connection on economy and XP domain helpers, no pool/migration/settings edits · `disbot/utils/db/economy.py` `disbot/utils/db/xp.py` `disbot/services/earning_service.py` `disbot/services/xp_service.py` `tests/unit/services/test_earning_recovery.py` · 2026-12-29 · HOLD worker
