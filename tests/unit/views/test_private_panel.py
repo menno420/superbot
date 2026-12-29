@@ -394,3 +394,30 @@ async def test_failed_panel_delivery_resolves_private_defer_without_public_retry
     }
     ctx.send.assert_not_awaited()
     it.response.edit_message.assert_not_awaited()
+
+
+async def test_inventory_back_checks_mining_as_a_subsystem(monkeypatch):
+    from cogs import help_cog
+    from views import navigation
+
+    it = click()
+    projection = MagicMock()
+    projection.is_hub_advertised.return_value = False
+    projection.is_subsystem_advertised.side_effect = [True, False]
+    resolve = AsyncMock(return_value=projection)
+    monkeypatch.setattr(help_cog, "_resolve_projection", resolve)
+    panel = discord.ui.View()
+    builder = AsyncMock(return_value=(discord.Embed(title="Mining"), panel))
+    monkeypatch.setattr(
+        help_cog,
+        "_cog_for_subsystem",
+        lambda *_: SimpleNamespace(build_help_menu_view=builder),
+    )
+    back = navigation._make_hub_opener("mining")
+    assert (await back(it))[1] is panel
+    with pytest.raises(PermissionError):
+        await back(it)
+    assert resolve.await_count == 2
+    projection.is_subsystem_advertised.assert_called_with("mining")
+    projection.is_hub_advertised.assert_not_called()
+    builder.assert_awaited_once_with(it)

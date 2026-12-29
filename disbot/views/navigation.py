@@ -395,11 +395,18 @@ def _make_hub_opener(hub_key: str) -> ParentBuilder:
         if privileged(hub_key):
             from cogs.help_cog import _resolve_projection
             from services.governance_service import GovernanceContext
+            from utils.hub_registry import get_hub
 
             current = await _resolve_projection(
                 GovernanceContext.from_interaction(interaction)
             )
-            if not current.is_hub_advertised(hub_key):
+            # Inventory opens from Mining, a subsystem within Games.
+            advertised = (
+                current.is_hub_advertised(hub_key)
+                if get_hub(hub_key) is not None
+                else current.is_subsystem_advertised(hub_key)
+            )
+            if not advertised:
                 raise PermissionError("This hub is unavailable here.")
         cog = _cog_for_subsystem(interaction.client, hub_key)  # type: ignore[arg-type]
         builder = getattr(cog, "build_help_menu_view", None) if cog else None

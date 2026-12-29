@@ -110,6 +110,19 @@ privately with their inputs preserved. The corrected XP rule was paused
 and removed. No QA role, menu, grant, threshold or binding remains.
 Owner sign-off and unaided first-use evidence are still outstanding.
 
+## Inventory and onboarding checks after #2857
+
+- Owner Welcome → Start for new members was off. Preview identified the
+  missing channel and entry role. Back left it off. No real join or replay.
+- Ordinary member !inventory shared their own empty inventory in channel
+  as documented. A second account asking for that inventory was refused.
+  Help → My SuperBot → Privacy & Data opened privately. /help inventory
+  showed the inventory privately, verified from the other account.
+- Back to Mining failed twice. The server recorded an unavailable hub.
+  Inventory points to Mining, a subsystem under Games. Use the appropriate
+  visibility decision on every click, including rejection after access
+  changes. 21 private panel tests passed locally. Retest on both clients.
+
 ## Context delta
 
 - **Needed but missing:** Independent client identity until verified in Discord.
