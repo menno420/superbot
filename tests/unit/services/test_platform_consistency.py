@@ -924,3 +924,87 @@ def test_config_arbitration_warns_only_about_real_problems(
     with patch("services.diagnostics_service.snapshot", return_value=snap):
         result = asyncio.run(pc._collect_config_arbitration())
     assert result.status == status
+
+
+def test_arbitration_only_names_keys_that_explain_the_warning():
+    unset = dict(
+        subsystem="xp", binding_name="announce", source="missing",
+        binding_status="unresolved", flag_state="on",
+    )
+    fallback = dict(
+        unset, binding_name="staff", source="fallback", legacy_key="staff_role",
+        guild_id=999999, value="private-value",
+    )
+    snap = {
+        "arbitration": {
+            "calls_total": 69,
+            "by_source": {"fallback": 7, "missing": 45},
+            "by_binding_status": {"unresolved": 52},
+        },
+        "attribution": [unset] * 5 + [None, fallback, dict(fallback, guild_id=123)],
+    }
+    with patch("services.diagnostics_service.snapshot", return_value=snap):
+        result = asyncio.run(pc._collect_config_arbitration())
+    assert result.status == pc.SectionStatus.WARNING
+    assert result.summary == "calls_total=69; fallback=7; missing=45; broken=0."
+    assert result.details == (
+        "Used a legacy setting · xp/staff (staff_role)",
+        "Recent examples across servers. Missing values can include unset options.",
+    )
+
+
+def test_arbitration_keeps_both_warning_types_in_the_visible_details():
+    fallback = dict(subsystem="roles", source="fallback", binding_status="unresolved")
+    snap = {
+        "arbitration": {
+            "calls_total": 7,
+            "by_source": {"fallback": 5, "missing": 2},
+            "by_binding_status": {"missing": 1, "invalid": 1},
+        },
+        "attribution": [
+            *(dict(fallback, binding_name=f"old{i}") for i in range(5)),
+            dict(fallback, source="missing", binding_name="gone", binding_status="missing"),
+            dict(fallback, source="missing", binding_name="wrong", binding_status="invalid"),
+        ],
+    }
+    with patch("services.diagnostics_service.snapshot", return_value=snap):
+        result = asyncio.run(pc._collect_config_arbitration())
+    assert result.details[:2] == (
+        "Used a legacy setting · roles/old0, roles/old1, roles/old2",
+        "Missing or invalid binding · roles/gone (missing), roles/wrong (invalid)",
+    )
+    assert len(result.details) <= 3
+
+
+@pytest.mark.parametrize(
+    "sample",
+    [
+        None,
+        [],
+        [None, {}],
+        [
+            dict(
+                subsystem="xp",
+                binding_name="normal",
+                source="missing",
+                binding_status="unresolved",
+            )
+        ],
+    ],
+)
+def test_arbitration_keeps_warning_without_inventing_a_key(sample):
+    snap = {
+        "arbitration": {
+            "calls_total": 2,
+            "by_source": {"missing": 2},
+            "by_binding_status": {"missing": 1, "unresolved": 1},
+        },
+        "attribution": sample,
+    }
+    with patch("services.diagnostics_service.snapshot", return_value=snap):
+        result = asyncio.run(pc._collect_config_arbitration())
+    assert result.status == pc.SectionStatus.WARNING
+    assert result.details[0] == (
+        "Missing or invalid binding · No matching key in the recent sample."
+    )
+    assert "legacy" not in " ".join(result.details)

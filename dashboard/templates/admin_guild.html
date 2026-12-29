@@ -109,12 +109,15 @@
             <div class="min-w-0 flex-1">
               <div class="font-medium">{{ s.label }}</div>
               {% if s.help %}<div class="text-sm text-slate-400">{{ s.help }}</div>{% endif %}
-              {% if not s.valid|default(true) %}<div class="text-sm text-amber-300">The saved value can not be used. The usual one is used.</div>{% endif %}
-              {% set usual = 'Usually ' ~ s.default ~ '.' if s.kind == 'number' and s.default is not none and s.default != '' else '' %}
+              {% if s.unavailable|default(false) %}<div class="text-sm text-amber-300">Server wait unavailable. Reload before editing.</div>
+              {% elif not s.valid|default(true) %}<div class="text-sm text-amber-300">The saved value can not be used. The usual one is used.</div>{% endif %}
+              {% set usual = 'Usually ' ~ s.default ~ '.' if s.kind == 'number' and s.name != 'ai_cooldown_seconds' and s.default is not none and s.default != '' else '' %}
               {% if s.limit or usual %}<div class="text-sm text-slate-400">{{ s.limit }} {{ usual }}</div>{% endif %}
               <div class="said text-sm" role="status"></div>
             </div>
-            {% if s.kind == 'switch' %}
+            {% if s.unavailable|default(false) %}
+              <span class="text-sm text-slate-400">Editing paused</span>
+            {% elif s.kind == 'switch' %}
               {{ switch('value', s.value, 'true', 'false', s.label) }}
             {% else %}
               <div class="flex flex-wrap items-start gap-2">

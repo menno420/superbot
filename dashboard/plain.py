@@ -361,7 +361,14 @@ def attention(
             )
     for group in setting_groups(current):
         for row in group["rows"]:
-            if not row.get("valid", True):
+            if row.get("unavailable"):
+                out.append(
+                    {
+                        "id": row["id"],
+                        "text": f"{row['label']} is unavailable. Reload before editing.",
+                    }
+                )
+            elif not row.get("valid", True):
                 out.append(
                     {
                         "id": row["id"],

@@ -4,11 +4,21 @@
 > Merged-PR notes, newest-first, trimmed out of the live ledger to keep it lean.
 > **Source code and merged PRs win over anything here.** Start at [`current-state.md`](current-state.md).
 
-## Catch-up through 27 December 2026
+## Catch-up through 28 December 2026
 
 GitHub merge dates from 10 August onward, excluding the previous ledger through #2393.
 These groups identify merged changes. They do not certify every deployment or journey.
 
+- #2766–#2793 · role menus across Discord and the website (first administration task, Q-0291: real
+  menu in one message at every step, website menus beside each choice, Help/chat guidance, server-list
+  refresh and acceptance, editor exit and unsaved-change guard, overlap protection, authenticated-
+  dashboard limitation recorded); named word lists extended (#2771/#2772 ready-made start, #2774
+  duplicate-pick fix); forwarded content filters (#2776 every protection filter reads forwarded
+  messages with each server's own choices, BUG-0045 FIXED, helper `utils/message_text.py`; #2777
+  forwarded pictures); #2766 one punishment per edited-during-removal message (BUG-0044 FIXED); AI/vision
+  (#2768 everyday Haiku 5.5 with bounded tool responses and tier-aware Usage Meter, #2769 screenshot
+  readings kept out of game fact lookups, #2767 failed-picture recovery and image-grounded redraws).
+  Reconciled by band-#2820 (2026-12-29).
 - #2752–#2763 · named word lists with their own channels, action and guarded undo (migrations
   141–142), the matcher repair for invisible-only, disguised and spaced-out words (BUG-0040–0042),
   History restore guards against intervening saves, shared-navigation and context-pack rebuild, the
