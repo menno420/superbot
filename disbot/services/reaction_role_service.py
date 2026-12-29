@@ -465,6 +465,15 @@ async def set_menu_message(menu_id: int, message_id: int) -> None:
     await menus_db.set_menu_message(menu_id, message_id)
 
 
+async def menu_posts_deleted(
+    guild_id: int, channel_id: int, message_ids: list[int]
+) -> int:
+    """Forget confirmed missing posts, never the saved menus or assigned roles."""
+    if not guild_id or not channel_id or not message_ids:
+        return 0
+    return await menus_db.clear_deleted_menu_posts(guild_id, channel_id, message_ids)
+
+
 async def set_menu_location(menu_id: int, channel_id: int, message_id: int) -> None:
     """Record a reposted menu's new channel + message (post-flow, not audited).
 
@@ -975,6 +984,7 @@ __all__ = [
     "list_menus",
     "list_message_modes",
     "list_posted_menus",
+    "menu_posts_deleted",
     "prune_dead_bindings",
     "reaction_roles_enabled",
     "set_menu_location",
