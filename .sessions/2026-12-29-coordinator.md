@@ -87,13 +87,28 @@ The monitor showed healthy at startup and on its next refresh.
       warning. The fresh private diagnostic had zero broken or fallback reads.
 - [ ] Test an actual first join, Welcome replay and returning-owner partial save.
 - [ ] Compare edited and deleted image history, style overrides and speaker identity.
-- [ ] Verify delegated by-ID and recent-message expiry with another account.
+- [x] Revoking Manage Roles blocked both By ID and Pick recent. See the role certificate.
 - [ ] Cover three-player elimination, interrupted games, concurrent earnings,
       and one-time rewards with isolated balances. Keep failure injection offline.
 - [ ] Check the director separately. Completing a normal adventure does not
       establish that a provider directed it.
 - [ ] Compare seven complete UTC days after archive catch-up on 1 January.
       Owner certification remains open.
+
+## Role release and follow-up
+
+Worker and site reached c0ffc683. The panel was unchanged. GitHub tested
+853606d1 after integrating the quiz release. 19,912 passed, 329 skipped,
+two expected failures and 289 separate PostgreSQL checks passed. The game
+checkpoint view was empty before the merge.
+
+See the [role walkthrough](../docs/planning/feature-completion/units/role.md) for
+exact release boundaries, private retries, post recovery and remaining scope.
+
+On worker b5006d83 (#2857), invalid XP and time submissions reopened
+privately with their inputs preserved. The corrected XP rule was paused
+and removed. No QA role, menu, grant, threshold or binding remains.
+Owner sign-off and unaided first-use evidence are still outstanding.
 
 ## Context delta
 

@@ -58,6 +58,65 @@
   the diagnostic ranking. The combined local run passed 328 focused tests
   with one database case skipped. Use the release checks for live evidence.
 
+## 29 December release verification (#2854)
+
+Worker and site reached c0ffc683. The panel was unchanged. GitHub tested
+853606d1 after integrating the quiz release. 19,912 passed, 329 skipped,
+two expected failures and 289 separate PostgreSQL checks passed. The game
+checkpoint view was empty before the merge.
+
+- On the previous worker, a single-choice menu changed from dropdown to
+  buttons on the original post. A member switched choices and the other
+  account confirmed the new assignment. The member then switched between
+  two Unique reactions. Each settled on just one role, although Discord
+  kept both reactions highlighted. Removing the latest left no selection.
+  The new mode picker explains the remaining highlights.
+- On c0ffc683 staff could not turn a permanent role into a timed grant.
+  A second role appeared as active, then awaiting removal with a five-minute
+  check interval. After the sweep the other account saw only the permanent
+  role. The member saw no remaining timers.
+- An independent AI tester chose /role. Discord ranked a giveaway first.
+  The tester found /community, Roles, Role Menus and Start empty from the
+  relayed choices. The coordinator operated the clients. This was a guided
+  simulation. Words had rejected a new title twice on the prior worker.
+  A public Change form had also rejected a fresh title.
+- After deployment, one Chrome tab reported stale controls on Change and
+  an expired private action. Some accessible button names still described
+  the previous screen. After reloading that tab the owner edited both new
+  and existing public preview titles. The member saw both edits. A private
+  /community draft accepted a new title, explained the one-role swap and
+  stayed private. Discard left only the original menu. No claim that every
+  rapid click reaches the bot or that users never need to refresh Discord.
+- Create → Role Packs → Notifications showed two selected names before
+  creation. Back to packs returned to categories. Diagnostics still counted
+  three roles including the managed role, ranked the two usable roles and
+  excluded ten unavailable ones. A colour edit replaced the private picker
+  with a receipt. Member role info retained the same ID and one assignment.
+- A mistyped auto-assign answer made no change. Choosing the same item
+  again did not open a new form. A fresh picker accepted Dutch “nee”,
+  showed level 99 paused, and removal left zero XP rules. Each success
+  replaced the picker. Follow-up #2857 covers the same-role retry.
+- External deletion left the website menu marked not posted, two choices
+  retained. A fresh private directory offered no dead link. Post it again
+  created a different message, which the directory linked. Its button
+  added one role and removed the other privately. Deleting the menu on
+  the website removed its post and retained one assignment per role.
+- Staff cleared the saved reaction mode, unlinked both bindings and saw
+  an empty reaction panel. Both test posts and all three temporary roles
+  were removed. The website and member directory showed no choices.
+  No test threshold, exemption, timer or delegated permission remained.
+
+## Same-role retry (#2857)
+
+The worker reached b5006d83 after 19,914 passes, 329 skips and two expected
+failures. A new role with no permissions and zero members was used for
+both cases. Entering 99 and n0 offered Try again in the private picker.
+The second account could not see it. Both inputs survived. Correcting only
+the typo to nee saved one paused rule, then removal returned the XP list
+to empty. Negative days also offered Try again and kept the input.
+Cancel left no time rule. Staff deleted the test role by ID and the
+dashboard showed no remaining roles to choose.
+
 ## 28 December verification (Q-0291)
 
 - #2773 adds the continuous preview. #2778 removes the extra launcher. In isolated Discord QA on
