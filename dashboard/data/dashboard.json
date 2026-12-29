@@ -14171,7 +14171,7 @@
           "aliases": [
             "char"
           ],
-          "brief": "Show your full mining character — the paper-doll, location, stats, wealth.",
+          "brief": "Show your character, location, stats and deeds.",
           "classification": "panel_action",
           "has_panel": true,
           "button_backed": true
@@ -14369,7 +14369,7 @@
           "parent": null,
           "access": "",
           "aliases": [],
-          "brief": "Your level, deepest place, gear and wealth (the character screen).",
+          "brief": "Your level, deepest place, gear and deeds (the character screen).",
           "classification": "panel_action",
           "has_panel": false,
           "button_backed": true

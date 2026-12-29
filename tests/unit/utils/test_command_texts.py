@@ -58,3 +58,11 @@ def test_no_text_is_too_long_for_the_slash_menu():
         assert len(slash_text(name) or "") <= SLASH_LIMIT
     assert all(slash_text(name) == text for name, text in _DATA["slash"].items())
     assert slash_text("cleanuphistory") is None  # 127 characters: keeps its own
+
+
+def test_public_character_help_describes_progress_without_promising_wealth():
+    for name in ("character", "minestats"):
+        description = command_text(_cmd(name), details=True).lower()
+        assert "character" in description
+        assert not any(word in description for word in ("coins", "wealth", "wallet"))
+    assert "deeds" in command_text(_cmd("character")).lower()
