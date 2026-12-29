@@ -79,8 +79,12 @@ The monitor showed healthy at startup and on its next refresh.
       No QA menu, binding or role remains. The fresh Discord AI home and the
       website both showed 30 seconds. The website explained the default of 15.
       No setting was overwritten. Previously posted cards are unchanged.
-- [ ] Verify Character command wording after #2842. Exercise genuine fallback
-      attribution on the next naturally occurring warning.
+- [x] #2842 at 6baa40f4 reached all three services after 19,787 worker passes,
+      311 skips and two expected failures. Discord Help, command search and the
+      public detail page agree on deeds instead of coins. The panel explained
+      the restart and recovered on refresh. Wait still 30 and replies still off.
+- [ ] Exercise genuine fallback attribution on the next naturally occurring
+      warning. The fresh private diagnostic had zero broken or fallback reads.
 - [ ] Test an actual first join, Welcome replay and returning-owner partial save.
 - [ ] Compare edited and deleted image history, style overrides and speaker identity.
 - [ ] Verify delegated by-ID and recent-message expiry with another account.
