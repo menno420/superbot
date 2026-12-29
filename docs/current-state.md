@@ -5,7 +5,7 @@
 >
 > **▶ Next action:** the one ranked list in [`NEXT-TASKS.md`](NEXT-TASKS.md). No other page sets the order.
 >
-> **Last reconciliation pass:** PR #2830 (2026-12-29, band-#2820 — [record](../.sessions/2026-12-29-reconcile-2833.md)). Next boundary at PR 2850.
+> **Last reconciliation pass:** PR #2854 (2026-12-29, band-#2850 — [record](../.sessions/2026-12-29-reconcile-2855.md)). Next boundary at PR 2880.
 
 - **The bot is live and actively improved.** Work resumed on 2026-12-16 after a stop since July. See [service watch paths](operations/production-deployment.md). Nothing in this repo is frozen.
 - **It is free for everyone** (Q-0190). A new feature is on by default when it stays silent until staff start it,
@@ -37,7 +37,22 @@ An empty directory does not prove a task is free.
 
 ## Recently shipped
 
-Band reconciled to PR #2830 on 2026-12-29. Older notes: [`current-state-archive.md`](current-state-archive.md).
+Band reconciled to PR #2854 on 2026-12-29. Older notes: [`current-state-archive.md`](current-state-archive.md).
+
+- **Since the #2830 integration** (#2839–#2854, no schema change beyond the quiz-maker migration):
+  - **Model retirement** (#2844): text answers moved off the OpenAI models retiring 14 January
+    (`gpt-4o-mini`, `gpt-4o`, `gpt-4.1`, `gpt-4.1-mini`). OpenAI defaults, the fallback default and the
+    setup advisor are `gpt-6-luna`; a stored or forced retiring model is answered by Luna without
+    rewriting the stored value. The held AI drafts still reconcile against this before landing.
+  - **Quiz maker for members** (#2843 plan, #2849 step 1): a server's own quizzes, staff-approved,
+    restricted to chosen channels, with no member- or AI-supplied code executed (migration 144).
+  - **Role forms** (#2854): current role forms stay usable and superseded controls are refused —
+    retained listeners are ignored only when the current source, controls and navigation tracker
+    all match; wrong-source, public, superseded and missing-control cases are covered. Live retest
+    pending; adds to the Q-0291 role-menu build below.
+  - **Workflow** (#2839, Q-0292): important PRs get a Codex review before the session card closes;
+    each merge appends a live-testing checklist to #2838; `do-not-automerge` stays only as the
+    owner's emergency brake.
 
 - **Overnight integration** (one release candidate, #2830, combining #2807–#2829; no schema change;
   excludes the held funding, retirement and AI-SQL drafts). Check the worker, panel and site

@@ -1,6 +1,6 @@
 # SuperBot — next tasks
 
-> **Status:** `living-ledger` — the only work order, reviewed 29 December 2026 against #2830.
+> **Status:** `living-ledger` — the only work order, reviewed 29 December 2026 against #2854 (band-#2850 reconciliation).
 > [Current state](current-state.md) records delivery. [Roadmap](roadmap.md) explains scope and dependencies.
 > Check [claims](owner/claims/README.md), open PRs and main before taking the highest available task.
 

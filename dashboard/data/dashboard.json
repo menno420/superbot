@@ -1,15 +1,15 @@
 {
   "meta": {
-    "generated_at": "2026-12-29T13:21:52Z",
+    "generated_at": "2026-12-29T14:53:11Z",
     "build": {
-      "commit": "c74228eeb",
-      "subject": "Start quiz maker step 1",
-      "committed_at": "2026-12-29T13:21:52Z"
+      "commit": "c0ffc6830",
+      "subject": "Review role packs, protect role changes and recover missing menus (#2854)",
+      "committed_at": "2026-12-29T14:53:11Z"
     },
     "schema_version": 1,
     "counts": {
       "functions": 48,
-      "ideas": 263,
+      "ideas": 264,
       "bugs": 49,
       "reviews": 0,
       "reviews_open": 0,
@@ -1592,6 +1592,14 @@
     }
   ],
   "ideas": [
+    {
+      "file": "dashboard-export-volatile-metadata-churn-2026-12-29.md",
+      "title": "Idea — split volatile build-metadata out of the committed dashboard export",
+      "status": "ideas",
+      "date": "2026-12-29",
+      "summary": "`scripts/export_dashboard_data.py` writes committed artifacts",
+      "subsystems": null
+    },
     {
       "file": "ledger-checker-release-fold-awareness-2026-12-29.md",
       "title": "Ledger checker: see PRs folded into a release candidate, not just main's commit subjects",
@@ -4087,6 +4095,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-29-temp-roles.md",
+      "date": "2026-12-29",
+      "title": "2026-12-29 — Temporary role grants and expiry",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-29-setup-return.md",
       "date": "2026-12-29",
       "title": "Session 07 · Returning owners and installation",
@@ -4111,6 +4127,54 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-29-role-view-guard.md",
+      "date": "2026-12-29",
+      "title": "2026-12-29 — Role editor callback safety",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-29-role-threshold-receipts.md",
+      "date": "2026-12-29",
+      "title": "2026-12-29 — Private threshold receipts",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-29-role-selection.md",
+      "date": "2026-12-29",
+      "title": "2026-12-29 — Role selection and recovery",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-29-role-edit-receipt.md",
+      "date": "2026-12-29",
+      "title": "2026-12-29 — Private role edit receipt",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-29-retire-gpt-4o-mini.md",
+      "date": "2026-12-29",
+      "title": "2026-12-29 — Move off the models OpenAI retires on 14 January",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-29-reconcile-2855.md",
+      "date": "2026-12-29",
+      "title": "2026-12-29 — Docs reconciliation (band-#2850, issue #2855)",
+      "status": "complete",
+      "run_type": "routine",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-29-reconcile-2833.md",
       "date": "2026-12-29",
       "title": "2026-12-29 — SuperBot reconciliation run (band-#2820, issue #2833)",
@@ -4122,7 +4186,7 @@
       "file": "2026-12-29-quiz-maker-step-1.md",
       "date": "2026-12-29",
       "title": "2026-12-29 - Quiz maker step 1",
-      "status": "in-progress",
+      "status": "complete",
       "run_type": "manual",
       "self_initiated": false
     },
@@ -4132,6 +4196,14 @@
       "title": "2026-12-29 - Quiz maker plan",
       "status": "complete",
       "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-29-portrait-check-luna.md",
+      "date": "2026-12-29",
+      "title": "2026-12-29 — Portrait check moves to GPT-6 Luna",
+      "status": "complete",
+      "run_type": "",
       "self_initiated": false
     },
     {
@@ -4148,6 +4220,22 @@
       "title": "2026-12-29 — Private monitoring and scheduled outcomes",
       "status": "complete",
       "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-29-merge-after-review.md",
+      "date": "2026-12-29",
+      "title": "2026-12-29 — Merge right after review, with a live-testing list",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-29-menu-post-recovery.md",
+      "date": "2026-12-29",
+      "title": "2026-12-29 — Recover a role menu after its post is deleted",
+      "status": "complete",
+      "run_type": "manual",
       "self_initiated": false
     },
     {
@@ -4213,6 +4301,14 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": true
+    },
+    {
+      "file": "2026-12-29-fight-check-luna.md",
+      "date": "2026-12-29",
+      "title": "2026-12-29 — Fight check moves to GPT-6 Luna",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
     },
     {
       "file": "2026-12-29-earning-recovery.md",
@@ -4468,94 +4564,6 @@
       "title": "2026-12-28 - Everyday Haiku compatibility",
       "status": "complete",
       "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-28-filters-check-forwards.md",
-      "date": "2026-12-28",
-      "title": "2026-12-28 — The filters check forwarded messages",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": true
-    },
-    {
-      "file": "2026-12-28-acceptance.md",
-      "date": "2026-12-28",
-      "title": "2026-12-28 — Coordinated acceptance preparation",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-27-workspace-routes.md",
-      "date": "2026-12-27",
-      "title": "2026-12-27 — SuperBot startup and parallel work review",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-27-website-order.md",
-      "date": "2026-12-27",
-      "title": "2026-12-27 — The order for the website, and what is left of the filters",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-27-temporary-role-renewal.md",
-      "date": "2026-12-27",
-      "title": "2026-12-27 — Protect renewed temporary roles",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-27-site-clear-words.md",
-      "date": "2026-12-27",
-      "title": "2026-12-27 — The website and the control panel, read as a visitor",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-27-setup-outcomes.md",
-      "date": "2026-12-27",
-      "title": "2026-12-27 — Safer setup for returning servers",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-27-session-review.md",
-      "date": "2026-12-27",
-      "title": "2026-12-27 — Session and deployment review",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-27-private-navigation.md",
-      "date": "2026-12-27",
-      "title": "2026-12-27 - One private message through Games and Chicken Farm",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-27-prefix-games.md",
-      "date": "2026-12-27",
-      "title": "2026-12-27 - Keep the audience across Help and game panels",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-27-pig-latin.md",
-      "date": "2026-12-27",
-      "title": "2026-12-27 — Message rules, step 2: Pig Latin",
-      "status": "complete",
-      "run_type": "",
       "self_initiated": false
     }
   ],
@@ -5954,160 +5962,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-23-quiz-pictures-live",
-      "date": "2026-12-23",
-      "model": "claude",
-      "effort": "low",
-      "task_class": "bugfix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-23-weekly-winners",
-      "date": "2026-12-23",
-      "model": "claude",
-      "effort": "low",
-      "task_class": "feature build",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-23-weekly-winners-live",
-      "date": "2026-12-23",
-      "model": "claude",
-      "effort": "low",
-      "task_class": "bugfix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-23-quiz-names",
-      "date": "2026-12-23",
-      "model": "claude",
-      "effort": "low",
-      "task_class": "feature build",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-23-quiz-levels",
-      "date": "2026-12-23",
-      "model": "claude",
-      "effort": "low",
-      "task_class": "feature build",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-23-quiz-endless",
-      "date": "2026-12-23",
-      "model": "claude",
-      "effort": "low",
-      "task_class": "feature build",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-23-quiz-levels-live-fixes",
-      "date": "2026-12-23",
-      "model": "claude",
-      "effort": "low",
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-23-trivia-duel-runs",
-      "date": "2026-12-23",
-      "model": "claude",
-      "effort": "low",
-      "task_class": "feature build",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-23-trivia-duel-live-fixes",
-      "date": "2026-12-23",
-      "model": "claude",
-      "effort": "low",
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-24-quiz-review-fixes",
-      "date": "2026-12-24",
-      "model": "claude",
-      "effort": "low",
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-24-quiz-review-hardening",
-      "date": "2026-12-24",
-      "model": "claude",
-      "effort": "low",
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-24-quiz-review-live-checks",
       "date": "2026-12-24",
@@ -8643,6 +8497,20 @@
       }
     },
     {
+      "session": "2026-12-29-merge-after-review",
+      "date": "2026-12-29",
+      "model": null,
+      "effort": null,
+      "task_class": "docs",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
       "session": "2026-12-29-reconcile-2833",
       "date": "2026-12-29",
       "model": "opus-4.8",
@@ -8653,6 +8521,20 @@
         "ci_green_first_push": false,
         "checker_findings": null,
         "merged_pr": 2837,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-29-retire-gpt-4o-mini",
+      "date": "2026-12-29",
+      "model": "sonnet-5.6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
         "reverted_within_window": null
       }
     },
@@ -8746,6 +8628,132 @@
       "model": "claude-sonnet-5-6",
       "effort": null,
       "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-29-portrait-check-luna",
+      "date": "2026-12-29",
+      "model": "sonnet-5.6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": 2844,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-29-fight-check-luna",
+      "date": "2026-12-29",
+      "model": "sonnet-5.6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": 2844,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-29-role-edit-receipt",
+      "date": "2026-12-29",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-29-menu-post-recovery",
+      "date": "2026-12-29",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-29-temp-roles",
+      "date": "2026-12-29",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-29-role-view-guard",
+      "date": "2026-12-29",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-29-role-selection",
+      "date": "2026-12-29",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-29-role-threshold-receipts",
+      "date": "2026-12-29",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-29-reconcile-2855",
+      "date": "2026-12-29",
+      "model": "opus-4.8",
+      "effort": null,
+      "task_class": "docs-only",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,
@@ -8903,7 +8911,7 @@
       "usages": [
         {
           "file": "disbot/core/runtime/ai/routing.py",
-          "line": 146,
+          "line": 193,
           "layer": "core",
           "has_default": true
         }
@@ -9484,7 +9492,7 @@
         },
         {
           "file": "disbot/core/runtime/ai/providers/openai_provider.py",
-          "line": 79,
+          "line": 80,
           "layer": "core",
           "has_default": true
         },
@@ -15863,7 +15871,7 @@
           "parent": null,
           "access": "",
           "aliases": [],
-          "brief": "List active temporary roles. Usage: !temproles (yours) or !temproles @member (staff).",
+          "brief": "List temporary roles. Usage: !temproles (yours) or !temproles @member (staff).",
           "classification": "",
           "has_panel": false,
           "button_backed": false

@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-29T13:21:52Z",
+    "generated_at": "2026-12-29T14:53:11Z",
     "build": {
-      "commit": "c74228eeb",
-      "subject": "Start quiz maker step 1",
-      "committed_at": "2026-12-29T13:21:52Z"
+      "commit": "c0ffc6830",
+      "subject": "Review role packs, protect role changes and recover missing menus (#2854)",
+      "committed_at": "2026-12-29T14:53:11Z"
     }
   },
   "counts": {

@@ -174,6 +174,13 @@ STEP 1b — CHECK CODEX FIRST (first priority, before the reconcile pass — Q-0
   docs/archive/planning/codex-review-integration-plan-2026-06-17.md.
 
 STEP 2 — RECONCILE (the Q-0107 pass):
+  - INTERPRETER NOTE: every `python3.10` below names the CI-pinned interpreter, but the
+    reconciliation checkers are **pure-stdlib docs tools** (ledger, docs, loop_health,
+    band_pr_status, export/check_dashboard, check_*_marker). If a container ships no `python3.10`
+    (`command not found` — some only have 3.11/3.12/3.13), run them under any available
+    `python3.N` and trust the result. Only the 3.10-pinned CI-parity tools (`check_quality.py`,
+    mypy, pytest) give a false signal off-version, and a docs-only pass never runs those. (Journal
+    ⚡-row guard; idea `checker-interpreter-fallback-when-python310-absent-2026-12-28`.)
   - Ledger: run `python3.10 scripts/check_current_state_ledger.py --strict`; fix all drift (add
     missing merged-PR entries; trim Recently-shipped past the ratchet into the archive).
     - To split the band's PRs into **merged / closed-unmerged / open** deterministically (instead
@@ -413,9 +420,11 @@ branch" / the conflict banner remain available by hand.
 ## Control-plane state (maintainer-verified) — the bits no in-repo checker can see
 
 December evidence updates the historical table below. The issue-author check
-passed again for reconcile issue #2833 (authored by `menno420`, not
+passed again for reconcile issue #2855 (authored by `menno420`, not
 `github-actions[bot]`) — `check_loop_health.py` re-confirmed ROUTINE_PAT set on
-2026-12-29. No scheduled executor appeared in the latest 40 issues.
+2026-12-29 (band-#2850 pass). No scheduled executor appeared in recent history
+(`loop-self-fired` SKIP), as expected since the dispatch cadence moved to the
+owner-paused console Schedule trigger.
 Current routine configuration and private database backup health were not verified.
 Do not infer either from the issue author or restore retired schedules.
 
