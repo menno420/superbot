@@ -119,8 +119,12 @@ async def test_shared_level_derivation_matches_level_progress():
 async def test_award_passes_the_workflow_conn_through():
     sentinel = object()
     p_row, p_total, p_add = _db_patches()
-    with p_row as row, p_total as total, p_add as add:
+    with (
+        p_row as row, p_total as total, p_add as add,
+        patch.object(gx.db, "lock_game_xp", AsyncMock()) as lock,
+    ):
         await gx.award(99, 1, game="mining", action="mine", conn=sentinel)
+    lock.assert_awaited_once_with(1, 99, conn=sentinel)
     assert row.await_args.kwargs["conn"] is sentinel
     assert total.await_args.kwargs["conn"] is sentinel
     assert add.await_args.kwargs["conn"] is sentinel
@@ -217,3 +221,63 @@ async def test_emit_award_events_skips_level_up_when_not_crossed():
         amount=3,
         total=ANY,
     )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("start", [94, 98])
+async def test_two_games_cross_one_shared_level(monkeypatch, start):
+    """Both read the old total without a transaction lock: zero or two notices."""
+    import asyncio
+    from types import SimpleNamespace
+
+    total = start
+    lock = asyncio.Lock()
+
+    async def read(*args, **kwargs):
+        snapshot = total
+        await asyncio.sleep(0)  # let the second game try to read before the write
+        return snapshot
+
+    async def add(user, guild, game, amount, **kwargs):
+        nonlocal total
+        total += amount
+        return amount
+
+    async def play(game, action):
+        conn = SimpleNamespace(locked=False)
+
+        async def execute(query, key):
+            assert "pg_advisory_xact_lock" in query
+            assert key == "game_xp:1:2"
+            await lock.acquire()
+            conn.locked = True
+
+        conn.execute = execute
+        try:
+            return await gx.award(1, 2, game=game, action=action, conn=conn)
+        finally:
+            if conn.locked:
+                lock.release()
+
+    monkeypatch.setattr(db, "get_total_xp", read)
+    monkeypatch.setattr(db, "add_game_xp", add)
+    monkeypatch.setattr(db, "get_game_xp_row", AsyncMock(return_value={"day": None}))
+    awards = await asyncio.gather(play("mining", "mine"), play("fishing", "fish"))
+    assert total == start + 8
+    assert sum(a.leveled_up for a in awards) == 1
+    assert max(a.shared_total for a in awards) == total
+
+
+@pytest.mark.asyncio
+async def test_daily_counter_and_score_use_same_utc_day():
+    from datetime import date
+
+    sunday = date(2026, 12, 27)
+    row, total, write = _db_patches()
+    with (
+        row, total, write as stored,
+        patch.object(gx.score_service, "score_day", side_effect=[sunday, date(2026, 12, 28)]),
+        patch("utils.db.scores.add", AsyncMock()) as tally,
+    ):
+        await gx.award(1, 2, game="fishing", action="fish")
+    assert stored.await_args.kwargs["day"] == tally.await_args.args[5] == sunday

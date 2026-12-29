@@ -127,6 +127,7 @@ from utils.db.games.game_xp import (
     get_game_xp,
     get_game_xp_row,
     get_total_xp,
+    lock_game_xp,
     top_game_xp,
     top_total_xp,
 )
@@ -444,6 +445,7 @@ __all__ = [
     "get_game_xp",
     "get_game_xp_row",
     "get_total_xp",
+    "lock_game_xp",
     "top_game_xp",
     "top_total_xp",
     "get_max_depth",

@@ -324,3 +324,45 @@ async def test_second_duelist_interruption_rolls_back_first_xp(monkeypatch):
         await dm._award_duel_xp(GUILD, first, second, winner=first)
     assert await db.get_game_xp_row(USER, GUILD, xp.GAME_DUEL) == before
     xp.emit_award_events.assert_not_awaited()
+
+
+@pytest.mark.parametrize("start", [94, 98])
+async def test_two_games_share_one_level_boundary(start, monkeypatch):
+    import asyncpg
+
+    from services import game_xp_service as xp, score_service
+
+    player = USER + 10
+    for table in ("game_xp", "score_totals", "score_days"):
+        await pool.execute(
+            f"DELETE FROM {table} WHERE guild_id=$1 AND user_id=$2", (GUILD, player)
+        )
+    day = score_service.score_day()
+    await db.add_game_xp(player, GUILD, xp.GAME_FARM, start, day=day)
+    emit = AsyncMock()
+    monkeypatch.setattr(xp.bus, "emit", emit)
+
+    async def fish(conn):
+        return await xp.award(
+            GUILD, player, game=xp.GAME_FISHING, action="fish", trains={}, conn=conn
+        )
+
+    async with db.transaction() as first:
+        mined = await xp.award(
+            GUILD, player, game=xp.GAME_MINING, action="mine", trains={}, conn=first
+        )
+        # The second game has no row to contend with. Only the shared lock
+        # can keep it from reading the pre-mining level before commit.
+        with pytest.raises(asyncpg.LockNotAvailableError):
+            async with db.transaction() as second:
+                await second.execute("SET LOCAL lock_timeout = '100ms'")
+                await fish(second)
+    await xp.emit_award_events(mined)
+    async with db.transaction() as retry:
+        caught = await fish(retry)
+    await xp.emit_award_events(caught)
+
+    assert [mined.shared_total, caught.shared_total] == [start + 3, start + 8]
+    assert await db.get_total_xp(player, GUILD) == start + 8
+    assert (await score_service.amounts(GUILD, score_service.GAME_XP, [player], day)) == {player: 8}
+    assert [call.args[0] for call in emit.await_args_list].count(xp.EVT_GAME_LEVEL_UP) == 1
