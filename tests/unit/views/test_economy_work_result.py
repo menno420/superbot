@@ -250,3 +250,68 @@ async def test_stale_job_gets_private_recovery_without_a_success_log(monkeypatch
     assert "No turn was used" in panel.safe_followup.await_args.args[1]
     panel.post_log_embed.assert_not_awaited()
     assert not view.is_finished()
+
+
+@pytest.mark.parametrize("private", [False, True])
+async def test_balance_never_replaces_a_shared_panel(monkeypatch, private):
+    from views.economy import main_panel as panel
+
+    view = panel.EconomyPanelView()
+    interaction = MagicMock(user=_author(41), guild_id=2)
+    interaction.message.flags.ephemeral = private
+    interaction.response.is_done.return_value = False
+    monkeypatch.setattr(panel.db, "get_coins", AsyncMock(return_value=12345))
+    monkeypatch.setattr(panel.db, "get_xp", AsyncMock(return_value={"level": 9}))
+    monkeypatch.setattr(panel, "safe_defer", AsyncMock(return_value=True))
+    monkeypatch.setattr(panel, "safe_followup", AsyncMock())
+    monkeypatch.setattr(panel, "safe_edit", AsyncMock())
+
+    await view.balance_btn.callback(interaction)
+
+    panel.db.get_coins.assert_awaited_once_with(41, 2)
+    if private:
+        panel.safe_followup.assert_not_awaited()
+        panel.safe_edit.assert_awaited_once()
+        kwargs = panel.safe_edit.await_args.kwargs
+        assert kwargs["view"] is view
+    else:
+        panel.safe_edit.assert_not_awaited()
+        panel.safe_followup.assert_awaited_once()
+        kwargs = panel.safe_followup.await_args.kwargs
+        assert kwargs["ephemeral"] is True
+        assert "view" not in kwargs
+    assert "12,345" in kwargs["embed"].fields[0].value
+
+
+@pytest.mark.parametrize("action", ["daily", "cooldown", "locked"])
+async def test_refusals_leave_shared_economy_controls_in_place(monkeypatch, action):
+    from views.economy import main_panel as panel
+
+    view = panel.EconomyPanelView()
+    interaction = MagicMock(user=_author(), guild_id=2)
+    interaction.message.flags.ephemeral = False
+    interaction.response.is_done.return_value = False
+    monkeypatch.setattr(panel, "safe_defer", AsyncMock(return_value=True))
+    monkeypatch.setattr(panel, "safe_followup", AsyncMock())
+    monkeypatch.setattr(panel, "safe_edit", AsyncMock())
+    if action == "daily":
+        claim = panel.earning_service.DailyClaim(wait=300)
+        monkeypatch.setattr(
+            panel.earning_service, "claim_daily", AsyncMock(return_value=claim)
+        )
+        await view.daily_btn.callback(interaction)
+    else:
+        monkeypatch.setattr(
+            panel.db,
+            "ensure_and_get_economy",
+            AsyncMock(return_value={"last_worked": 0}),
+        )
+        monkeypatch.setattr(
+            panel, "check_cooldown", lambda *_: (action == "cooldown", 300)
+        )
+        monkeypatch.setattr(panel, "_available_jobs", AsyncMock(return_value=[]))
+        await view.work_btn.callback(interaction)
+    panel.safe_edit.assert_not_awaited()
+    panel.safe_followup.assert_awaited_once()
+    assert panel.safe_followup.await_args.kwargs["ephemeral"] is True
+    assert not view.is_finished()
