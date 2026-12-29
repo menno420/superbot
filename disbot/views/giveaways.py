@@ -330,7 +330,9 @@ class LeaveGiveawayView(BaseView):
             return
         left = await giveaway_service.leave(giveaway, self.user_id)
         await interaction.response.edit_message(
-            content="You left the giveaway." if left else "You weren't entered.",
+            content="You left the giveaway."
+            if left
+            else "No change. Entries are closed or you already left.",
             embed=None,
             view=None,
         )

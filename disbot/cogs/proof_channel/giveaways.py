@@ -115,6 +115,10 @@ class GiveawayCommandsMixin(_MixinBase):
                 raise
             except Exception:  # noqa: BLE001 — never let a timer crash the loop
                 logger.exception("giveaway: timed end failed for #%s", giveaway.id)
+                # The initial read can fail before the draw's own retry guard.
+                # Never replace a newer timer or retry a completed draw.
+                if self._giveaway_tasks.get(giveaway.id) is asyncio.current_task():
+                    self._schedule_giveaway_end(giveaway, retry_in=_GUILD_RETRY_SECONDS)
             finally:
                 if self._giveaway_tasks.get(giveaway.id) is asyncio.current_task():
                     self._giveaway_tasks.pop(giveaway.id, None)
@@ -148,10 +152,16 @@ class GiveawayCommandsMixin(_MixinBase):
             running = await giveaway_service.all_running()
         except Exception:  # noqa: BLE001 — no giveaways is not fatal
             logger.exception("giveaway: failed to read running giveaways")
+
+            async def retry() -> None:
+                await asyncio.sleep(_GUILD_RETRY_SECONDS)
+                await self._reconcile_giveaways()
+
+            tasks.spawn("giveaway:retry_reconcile", retry())
             return
         for giveaway in running:
-            if self.bot.get_guild(giveaway.guild_id) is None:
-                continue  # not in that server (now); teardown drops its rows
+            if giveaway.id in self._giveaway_tasks:
+                continue  # a live timer may already be announcing its result
             try:
                 self._schedule_giveaway_end(giveaway)
             except Exception:  # noqa: BLE001 — isolate one bad row
@@ -292,7 +302,6 @@ class GiveawayCommandsMixin(_MixinBase):
             if actor_id is None:
                 self._schedule_giveaway_end(current, retry_in=_GUILD_RETRY_SECONDS)
             return None
-        self._cancel_giveaway_timer(giveaway_id)
         async with self._message_lock(giveaway_id):
             try:
                 result = await giveaway_service.end_and_draw(
@@ -301,7 +310,8 @@ class GiveawayCommandsMixin(_MixinBase):
                     actor_id=actor_id,
                 )
             except Exception:
-                # Nothing was committed — it is still running; retry the draw.
+                # Re-read status on retry, including after an ambiguous commit.
+                # Staff attempts leave the original deadline in place.
                 if actor_id is None:
                     self._schedule_giveaway_end(
                         current,
@@ -310,6 +320,7 @@ class GiveawayCommandsMixin(_MixinBase):
                 raise
             if result is None:
                 return None
+            self._cancel_giveaway_timer(giveaway_id)
             giveaway, winner_ids, entries = result
             await self._announce_winners(guild, giveaway, winner_ids, entries)
         return giveaway
@@ -344,8 +355,8 @@ class GiveawayCommandsMixin(_MixinBase):
         if giveaway.status != giveaway_service.STATUS_ENDED:
             raise GiveawayError("That giveaway was cancelled, so it has no winners.")
         guild = self.bot.get_guild(giveaway.guild_id)
-        if guild is None:
-            raise GiveawayError("I'm not in that server any more.")
+        if guild is None or guild.unavailable:
+            raise GiveawayError("The server is unavailable. Try the reroll later.")
         entrants = await giveaway_service.entry_ids(giveaway.id)
         weights = await giveaway_service.weigh(
             giveaway,
@@ -486,7 +497,6 @@ class GiveawayCommandsMixin(_MixinBase):
         return f"Head to {proof.mention} to claim your prize (open to you{until})."
 
     async def _cancel_giveaway(self, giveaway_id: int, *, actor_id: int) -> Giveaway:
-        self._cancel_giveaway_timer(giveaway_id)
         async with self._message_lock(giveaway_id):
             giveaway = await giveaway_service.finish(
                 giveaway_id,
@@ -495,6 +505,7 @@ class GiveawayCommandsMixin(_MixinBase):
             )
             if giveaway is None:
                 raise GiveawayError("That giveaway isn't running.")
+            self._cancel_giveaway_timer(giveaway_id)
             message = self._giveaway_message(giveaway)
             if message is not None:
                 embed = cancelled_embed(giveaway)
@@ -677,8 +688,12 @@ class GiveawayCommandsMixin(_MixinBase):
             return f"❌ {exc}"
         ended = await self._end_giveaway(giveaway_id, actor_id=actor_id)
         if ended is None:
-            return "❌ That giveaway isn't running."
-        return f"{GIVEAWAY_EMOJI} Giveaway #{giveaway_id} ended — winners announced."
+            return (
+                "❌ No draw made. The giveaway is closed or the server is unavailable."
+            )
+        # The result is durable even if Discord rejected the announcement.
+        winners = ", ".join(str(uid) for uid in ended.winner_ids) or "none"
+        return f"{GIVEAWAY_EMOJI} Giveaway #{giveaway_id} ended. Recorded winner IDs: {winners}."
 
     async def _reroll_text(
         self,
