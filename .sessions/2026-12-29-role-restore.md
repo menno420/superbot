@@ -1,6 +1,6 @@
 # 29 December — Recover role menus on reconnect
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **📊 Model:** gpt-6
 
 ## Context delta
@@ -15,7 +15,7 @@
 ## 📤 Run report
 
 - **Did:** Prevent a temporary menu lookup failure from disabling the remaining startup steps or suppressing future reconnects. **Outcome:** 38 focused tests passed on a Windows source overlay. Ruff check and format passed on the runtime file.
-- **Shipped:** Branch only at submission. No database or live changes.
+- **Shipped:** Integration PR #2865 includes #2864 and its parents #2861–#2863. Independent reviews returned no major issues. The combined local run before recovery changes passed 326 tests with 12 skipped. Release and live verification tracked separately. No database or live changes.
 - **Run type:** manual
 - **⚑ Owner decisions needed:** none
 - **⚑ Owner manual steps:** none
