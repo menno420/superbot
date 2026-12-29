@@ -384,7 +384,7 @@ if (typeof document !== "undefined") (() => {
     (staff.length ? $("steps").querySelector("[role=alert]") : $("finish")).scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
   const act = async (m, what) => {
-    const answer = await save({ menu: m.id, do: what }, () => { if (what === "delete") data.menus = data.menus.filter((x) => x.id !== m.id); return {}; });
+    const answer = await save({ menu: m.id, do: what, revision: m.revision || "" }, () => { if (what === "delete") data.menus = data.menus.filter((x) => x.id !== m.id); return {}; });
     if (!answer) return;
     removing = "";
     if (answer.ok && what === "delete" && menu === m.id) start(empty(), null, "", true);

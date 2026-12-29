@@ -1694,6 +1694,7 @@ async def _role_menus_state(guild: Any, member: Any) -> dict[str, Any]:
                     if posted
                     else ""
                 ),
+                "revision": publishing.menu_revision(menu, options),
                 "draft": draft_json(RoleMenuDraft.from_menu(menu, options)),
             }
         )
@@ -1899,13 +1900,17 @@ async def _role_menus_save_handler(request: web.Request) -> web.Response:
         return _json_response({"error": err.message}, status=err.status)
     bot = request.app["bot"]
     try:
-        if menu is not None and do == "delete":
-            await publishing.delete_menu(guild, member, menu)
-            return _json_response({"ok": True, "words": "Deleted. The roles stay."})
-        options = await service.get_menu_options(int(menu["menu_id"])) if menu else []
-        if menu is not None and do == "again":
-            result = await publishing.post_again(bot, guild, menu, options)
+        if menu is not None and do:
+            result = await publishing.act_on_preview(
+                bot,
+                guild,
+                member,
+                int(menu["menu_id"]),
+                str(body.get("revision") or ""),
+                delete=do == "delete",
+            )
         else:
+            options = await service.get_menu_options(int(menu["menu_id"])) if menu else []
             expected = None
             if menu is not None:
                 try:

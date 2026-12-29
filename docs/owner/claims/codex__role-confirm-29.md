@@ -1,1 +1,0 @@
-- `codex/role-confirm-29` · **role** — prevent stale delete/repost · `disbot/views/roles/role_menu_builder.py` `disbot/views/roles/role_menu_publish.py` `disbot/control_api.py` `dashboard/assets/role-menus.js` `dashboard/app.py` `tests/unit/views/test_role_menu_builder.py` `tests/unit/runtime/test_control_api.py` · 2026-12-29 · coordinator, no migrations
