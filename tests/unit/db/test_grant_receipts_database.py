@@ -29,8 +29,8 @@ from services.role_grant_policy import (
 )
 
 JOIN = datetime(2026, 12, 30, tzinfo=timezone.utc)
-ONE = (11, 12, JOIN, 13)
-OTHER = (21, 12, JOIN, 13)
+ONE = (11, 12, JOIN, 13, uuid4())
+OTHER = (21, 12, JOIN, 13, uuid4())
 MENU = ("add", "menu", "1")
 XP = ("add", "xp", "1")
 DUE = JOIN + timedelta(hours=1)
@@ -56,21 +56,36 @@ async def database():
         try:
             await db.execute(DDL.read_text(encoding="utf-8"))
             await db.executemany(
-                "INSERT INTO grant_member VALUES ($1,$2,$3)", [ONE[:3], OTHER[:3]]
+                "INSERT INTO grant_member VALUES ($1,$2,$3,$4)", [_membership(ONE), _membership(OTHER)]
             )
             await db.executemany(
                 """INSERT INTO grant_target (guild_id, member_id, joined_at, role_id)
-                   VALUES ($1,$2,$3,$4)""", [ONE, OTHER]
+                   VALUES ($1,$2,$3,$4)""", [ONE[:4], OTHER[:4]]
             )
             yield db
         finally:
             await db.execute(f'DROP SCHEMA "{schema}" CASCADE')
 
 
+def _membership(target):
+    # The final field travels with the original callback. Never refresh it.
+    guild, member, joined, _, enrollment = target
+    return guild, member, joined, enrollment
+
+
+async def _erase(db, member):
+    """Trusted request scoped to the enrollment authorized at intake."""
+    return bool(await db.fetchval(
+        """DELETE FROM grant_member
+           WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3 AND enrollment=$4 RETURNING true""",
+        *member
+    ))
+
+
 async def _lock_member(conn, member):
     return await conn.fetchval(
         """SELECT true FROM grant_member
-           WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3 FOR UPDATE""", *member
+           WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3 AND enrollment=$4 FOR UPDATE""", *member
     )
 
 
@@ -78,7 +93,7 @@ async def _lock(conn, target):
     return await conn.fetchrow(
         """SELECT target_id, revision, revoked, retired FROM grant_target
            WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3 AND role_id=$4
-           FOR UPDATE""", *target
+           FOR UPDATE""", *target[:4]
     )
 
 
@@ -96,7 +111,10 @@ async def _needs_review(conn, member):
                WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3
                GROUP BY request_id
            )
-           SELECT EXISTS (
+           SELECT (SELECT count(*) FROM expected) <> (
+               SELECT request_count FROM grant_member
+               WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3
+           ) OR EXISTS (
                SELECT FROM expected FULL JOIN actual USING(request_id)
                WHERE role_ids IS DISTINCT FROM recorded OR mixed OR uncertain
            )""",
@@ -109,7 +127,7 @@ async def retire(conn, target):
     async with conn.transaction():
         if await conn.fetchval("SHOW transaction_isolation") != "read committed":
             return "blocked"
-        if not await _lock_member(conn, target[:3]):
+        if not await _lock_member(conn, _membership(target)):
             return "missing"
         row = await _lock(conn, target)
         if row is None:
@@ -137,15 +155,18 @@ async def _batch(conn, request, steps):
     if not steps:
         return "blocked"
     member = steps[0][0][:3]
+    enrollment = _membership(steps[0][0])
     steps = sorted(steps, key=lambda step: step[0][3])
     roles = [step[0][3] for step in steps]
-    if len(set(roles)) != len(roles) or any(step[0][:3] != member for step in steps):
+    if len(set(roles)) != len(roles) or any(
+        _membership(step[0]) != enrollment for step in steps
+    ):
         return "blocked"
     try:
         async with conn.transaction():
             if await conn.fetchval("SHOW transaction_isolation") != "read committed":
                 return "blocked"
-            if not await _lock_member(conn, member):
+            if not await _lock_member(conn, enrollment):
                 return "missing"
             manifest = await conn.fetchval(
                 """SELECT role_ids FROM grant_request
@@ -165,6 +186,11 @@ async def _batch(conn, request, steps):
                     return "busy"
                 await conn.execute(
                     "INSERT INTO grant_request VALUES ($1,$2,$3,$4,$5)", *member, request, roles
+                )
+                await conn.execute(
+                    """UPDATE grant_member SET request_count=request_count+1
+                       WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3""",
+                    *member
                 )
             statuses = set()
             for step in steps:
@@ -224,7 +250,7 @@ async def _step(conn, request, target, revision, change, held, exclusive, *, rep
             renewing = active < deadline
     current = await conn.fetch("SELECT kind, source_key FROM grant_source WHERE target_id=$1", key)
     before = frozenset(Source(Kind(k), v) for k, v in current)
-    identity = Target(*target)
+    identity = Target(*target[:4])
     decision = plan(
         Snapshot(identity, row["revision"], before, row["revoked"]),
         target=identity, expected_revision=revision, held=held,
@@ -256,7 +282,7 @@ async def finish(conn, target, request, confirmed):
         return "blocked"
     if await conn.fetchval("SHOW transaction_isolation") != "read committed":
         return "blocked"
-    if not await _lock_member(conn, target[:3]):
+    if not await _lock_member(conn, _membership(target)):
         return "missing"
     if await _needs_review(conn, target[:3]):
         return "review"
@@ -306,7 +332,7 @@ async def complete(db, request, confirmed=True, target=ONE):
 async def sources(db, target=ONE):
     rows = await db.fetch(
         """SELECT kind, source_key FROM grant_source JOIN grant_target USING(target_id)
-           WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3 AND role_id=$4""", *target
+           WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3 AND role_id=$4""", *target[:4]
     )
     return {tuple(row) for row in rows}
 
@@ -372,16 +398,16 @@ async def test_erasure_cascades_and_late_work_cannot_touch_rejoined_member(datab
         assert await complete(db, request, target=target) == "confirmed"
     pending = uuid4()
     assert await reserve(db, ONE, pending, 1, MENU, held=True) == "reserved"
-    await db.execute("DELETE FROM grant_member WHERE guild_id=$1 AND member_id=$2", 11, 12)
+    assert await _erase(db, _membership(ONE))
     assert await db.fetchval("SELECT count(*) FROM grant_request") == 1
     assert await db.fetchval("SELECT count(*) FROM grant_operation") == 1
     assert await db.fetchval("SELECT count(*) FROM grant_source") == 1
     assert await reserve(db, ONE, pending, 1, MENU, held=True) == "missing"
-    new = (11, 12, JOIN + timedelta(microseconds=1), 13)
-    await db.execute("INSERT INTO grant_member VALUES ($1,$2,$3)", *new[:3])
+    new = (11, 12, JOIN + timedelta(microseconds=1), 13, uuid4())
+    await db.execute("INSERT INTO grant_member VALUES ($1,$2,$3,$4)", *_membership(new))
     await db.execute(
         """INSERT INTO grant_target (guild_id, member_id, joined_at, role_id)
-           VALUES ($1,$2,$3,$4)""", *new
+           VALUES ($1,$2,$3,$4)""", *new[:4]
     )
     assert await complete(db, pending) == "missing"
     assert await complete(db, pending, target=new) == "unchanged"
@@ -391,10 +417,10 @@ async def test_erasure_cascades_and_late_work_cannot_touch_rejoined_member(datab
 
 async def test_batch_refusal_rolls_back_first_reservation(database):
     db = database
-    second = (11, 12, JOIN, 14)
+    second = (*ONE[:3], 14, ONE[4])
     await db.execute(
         """INSERT INTO grant_target (guild_id, member_id, joined_at, role_id)
-           VALUES ($1,$2,$3,$4)""", *second
+           VALUES ($1,$2,$3,$4)""", *second[:4]
     )
     batch = uuid4()
     steps = [(ONE, 0, MENU, False, False), (second, 0, XP, True, False)]
@@ -460,7 +486,7 @@ async def delta(db, request, target=ONE):
     return await db.fetchval(
         """SELECT discord_delta FROM grant_operation JOIN grant_target USING(target_id)
            WHERE request_id=$1 AND guild_id=$2 AND member_id=$3 AND joined_at=$4 AND role_id=$5""",
-        request, *target
+        request, *target[:4]
     )
 
 
@@ -509,10 +535,10 @@ async def test_unknown_origin_and_missing_access_require_review(database):
 
 async def test_one_request_can_have_different_deltas_per_role(database):
     db = database
-    second = (11, 12, JOIN, 14)
+    second = (*ONE[:3], 14, ONE[4])
     await db.execute(
         """INSERT INTO grant_target (guild_id, member_id, joined_at, role_id)
-           VALUES ($1,$2,$3,$4)""", *second
+           VALUES ($1,$2,$3,$4)""", *second[:4]
     )
     first = uuid4()
     assert await reserve(db, ONE, first, 0, MENU, held=False) == "reserved"
@@ -601,10 +627,10 @@ async def test_aborted_renewal_keeps_deadline_and_expiry_preserves_menu(database
 
 async def test_member_request_cannot_grow_or_move_to_another_role(database):
     db = database
-    second = (11, 12, JOIN, 14)
+    second = (*ONE[:3], 14, ONE[4])
     await db.execute(
         """INSERT INTO grant_target (guild_id, member_id, joined_at, role_id)
-           VALUES ($1,$2,$3,$4)""", *second
+           VALUES ($1,$2,$3,$4)""", *second[:4]
     )
     request = uuid4()
     assert await reserve(db, ONE, request, 0, MENU, held=False) == "reserved"
@@ -618,10 +644,10 @@ async def test_member_request_cannot_grow_or_move_to_another_role(database):
 @pytest.mark.parametrize("same_request", [True, False])
 async def test_two_workers_reserve_disjoint_roles_for_one_member(database, same_request):
     db = database
-    second = (11, 12, JOIN, 14)
+    second = (*ONE[:3], 14, ONE[4])
     await db.execute(
         """INSERT INTO grant_target (guild_id, member_id, joined_at, role_id)
-           VALUES ($1,$2,$3,$4)""", *second
+           VALUES ($1,$2,$3,$4)""", *second[:4]
     )
     a = uuid4()
     b = a if same_request else uuid4()
@@ -641,7 +667,10 @@ async def test_reject_duplicate_and_cross_membership_steps(database):
     db = database
     step = (ONE, 0, MENU, False, False)
     async with db.acquire() as conn:
-        for target in [ONE, OTHER, (11, 12, DUE, 14), (11, 15, JOIN, 14)]:
+        for target in [
+            ONE, OTHER, (11, 12, DUE, 14, ONE[4]), (11, 15, JOIN, 14, ONE[4]),
+            (*ONE[:3], 14, uuid4()),
+        ]:
             steps = [step, (target, 0, XP, False, False)]
             assert await _batch(conn, uuid4(), steps) == "blocked"
     assert not await db.fetchval("SELECT count(*) FROM grant_request")
@@ -649,10 +678,10 @@ async def test_reject_duplicate_and_cross_membership_steps(database):
 
 async def test_mixed_noop_cannot_report_success_or_keep_partial_work(database):
     db = database
-    second = (11, 12, JOIN, 14)
+    second = (*ONE[:3], 14, ONE[4])
     await db.execute(
         """INSERT INTO grant_target (guild_id, member_id, joined_at, role_id)
-           VALUES ($1,$2,$3,$4)""", *second
+           VALUES ($1,$2,$3,$4)""", *second[:4]
     )
     seed = uuid4()
     assert await reserve(db, second, seed, 0, MENU, held=False) == "reserved"
@@ -667,10 +696,10 @@ async def test_mixed_noop_cannot_report_success_or_keep_partial_work(database):
 @pytest.mark.parametrize("incoming_first", [False, True])
 async def test_mixed_delivery_stops_fresh_writes(database, incoming_first):
     db = database
-    second = (11, 12, JOIN, 14)
+    second = (*ONE[:3], 14, ONE[4])
     await db.execute(
         """INSERT INTO grant_target (guild_id, member_id, joined_at, role_id)
-           VALUES ($1,$2,$3,$4)""", *second
+           VALUES ($1,$2,$3,$4)""", *second[:4]
     )
     seed, batch = uuid4(), uuid4()
     assert await reserve(db, ONE, seed, 0, MENU, held=False) == "reserved"
@@ -693,11 +722,11 @@ async def test_mixed_delivery_stops_fresh_writes(database, incoming_first):
 
 async def test_member_lock_is_local_and_rejects_stale_snapshot(database):
     db = database
-    other = (11, 15, JOIN, 13)
-    await db.execute("INSERT INTO grant_member VALUES ($1,$2,$3)", *other[:3])
+    other = (11, 15, JOIN, 13, uuid4())
+    await db.execute("INSERT INTO grant_member VALUES ($1,$2,$3,$4)", *_membership(other))
     await db.execute(
         """INSERT INTO grant_target (guild_id, member_id, joined_at, role_id)
-           VALUES ($1,$2,$3,$4)""", *other
+           VALUES ($1,$2,$3,$4)""", *other[:4]
     )
     request = uuid4()
     async with db.acquire() as left, db.acquire() as right:
@@ -717,7 +746,7 @@ async def test_completing_a_step_waits_for_the_member_guard(database):
     assert await reserve(db, ONE, batch, 0, MENU, held=False) == "reserved"
     async with db.acquire() as left, db.acquire() as right:
         async with left.transaction():
-            assert await _lock_member(left, ONE[:3])
+            assert await _lock_member(left, _membership(ONE))
             # Only the membership row is locked. A target-only UPDATE
             # could change a pending result between the guard's reads.
             with pytest.raises(asyncpg.LockNotAvailableError):
@@ -731,10 +760,10 @@ async def test_completing_a_step_waits_for_the_member_guard(database):
 @pytest.mark.parametrize("lost", ["confirmed", "aborted", "both"])
 async def test_lost_target_cannot_hide_a_mixed_request(database, lost):
     db = database
-    second, fresh = (11, 12, JOIN, 14), (11, 12, JOIN, 15)
+    second, fresh = (*ONE[:3], 14, ONE[4]), (*ONE[:3], 15, ONE[4])
     await db.executemany(
         """INSERT INTO grant_target (guild_id, member_id, joined_at, role_id)
-           VALUES ($1,$2,$3,$4)""", [second, fresh]
+           VALUES ($1,$2,$3,$4)""", [second[:4], fresh[:4]]
     )
     batch = uuid4()
     steps = [(ONE, 0, MENU, False, False), (second, 0, XP, False, False)]
@@ -787,10 +816,10 @@ async def test_retirement_keeps_receipts_and_never_adopts_a_replacement(database
     assert await reserve(db, ONE, request, 0, TIMER, held=False) == "retired"
     assert await reserve(db, ONE, uuid4(), 2, XP, held=False) == "retired"
 
-    replacement = (*ONE[:3], 14)
+    replacement = (*ONE[:3], 14, ONE[4])
     await db.execute(
         """INSERT INTO grant_target (guild_id, member_id, joined_at, role_id)
-           VALUES ($1,$2,$3,$4)""", *replacement
+           VALUES ($1,$2,$3,$4)""", *replacement[:4]
     )
     assert await reserve(db, replacement, request, 0, TIMER, held=False) == "mismatch"
     assert not await sources(db, replacement)
@@ -804,7 +833,7 @@ async def test_pending_retirement_requires_review_until_erasure(database):
         assert await reserve(db, target, request, 0, XP, held=False) == "reserved"
     async with db.acquire() as left, db.acquire() as right:
         async with left.transaction():
-            assert await _lock_member(left, ONE[:3])
+            assert await _lock_member(left, _membership(ONE))
             with pytest.raises(asyncpg.LockNotAvailableError):
                 async with right.transaction():
                     await right.execute("SET LOCAL lock_timeout='100ms'")
@@ -815,9 +844,7 @@ async def test_pending_retirement_requires_review_until_erasure(database):
     assert await reserve(db, ONE, request, 0, XP, held=False) == "review"
     assert await db.fetchval("SELECT count(*) FROM grant_operation WHERE status='pending'") == 2
     assert await complete(db, request, target=OTHER) == "confirmed"
-    await db.execute(
-        "DELETE FROM grant_member WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3", *ONE[:3]
-    )
+    assert await _erase(db, _membership(ONE))
     for table in ("grant_member", "grant_request", "grant_target", "grant_operation", "grant_source"):
         assert await db.fetchval(f"SELECT count(*) FROM {table}") == 1
     assert await complete(db, request) == "missing"
@@ -843,26 +870,42 @@ async def test_unprotected_completion_cannot_commit_a_partial_receipt(database):
     assert await sources(db) == {("menu", "1")}
 
 
-async def export_membership(db, member):
-    """One statement snapshot. Never join requests by UUID alone."""
+async def _snapshot(db, member):
+    """Single statement projection for private delivery. No raw ledger fields."""
     return await db.fetchval(
         """SELECT jsonb_build_object(
-               'membership', to_jsonb(m),
-               'requests', ARRAY(SELECT to_jsonb(r) FROM grant_request r
-                   WHERE (r.guild_id,r.member_id,r.joined_at)=(m.guild_id,m.member_id,m.joined_at)
-                   ORDER BY request_id),
+               'guild_id', m.guild_id::text, 'member_id', m.member_id::text, 'joined_at', m.joined_at,
                'roles', ARRAY(SELECT jsonb_build_object(
-                   'role', to_jsonb(t) - 'target_id',
-                   'sources', ARRAY(SELECT to_jsonb(s) - 'target_id' FROM grant_source s
+                   'role_id', t.role_id::text, 'revoked', t.revoked, 'retired', t.retired,
+                   'sources', ARRAY(SELECT jsonb_build_object(
+                       'kind', s.kind, 'expires_at', s.expires_at) FROM grant_source s
                        WHERE s.target_id=t.target_id ORDER BY kind,source_key),
-                   'operations', ARRAY(SELECT to_jsonb(o) - 'target_id' FROM grant_operation o
+                   'operations', ARRAY(SELECT jsonb_build_object(
+                       'action', o.action, 'kind', o.kind, 'status', o.status,
+                       'deadline', o.deadline) FROM grant_operation o
                        WHERE o.target_id=t.target_id ORDER BY request_id))
                    FROM grant_target t
                    WHERE (t.guild_id,t.member_id,t.joined_at)=(m.guild_id,m.member_id,m.joined_at)
                    ORDER BY role_id))
-           FROM grant_member m WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3""",
+           FROM grant_member m
+           WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3 AND enrollment=$4""",
         *member
     )
+
+
+async def _private_handoff(conn, member, *, authenticated_scope):
+    """Caller owns the private sink and its short transaction. No HTTP under lock.
+
+    The scope comes from the authenticated guild and recipient, never callback
+    parameters. Resolve at handoff, never cache a snapshot in a queue.
+    """
+    if not conn.is_in_transaction() or authenticated_scope != member[:2]:
+        return None
+    if await conn.fetchval("SHOW transaction_isolation") != "read committed":
+        return None
+    if not await _lock_member(conn, member):
+        return None
+    return await _snapshot(conn, member)
 
 
 async def test_snapshot_during_completion_and_after_erasure(database):
@@ -871,26 +914,93 @@ async def test_snapshot_during_completion_and_after_erasure(database):
     for target, change in ((ONE, TIMER), (OTHER, XP)):
         assert await reserve(db, target, request, 0, change, held=False) == "reserved"
     assert await complete(db, request, target=OTHER) == "confirmed"
-    other = await export_membership(db, OTHER[:3])
+    other = await _snapshot(db, _membership(OTHER))
     async with db.acquire() as conn, conn.transaction():
         assert await finish(conn, ONE, request, True) == "confirmed"
         # Another connection sees the pre-commit receipt and no source.
-        pending = json.loads(await export_membership(db, ONE[:3]))
-        assert len(pending["requests"]) == 1
-        assert pending["requests"][0]["guild_id"] == ONE[0]
+        pending = json.loads(await _snapshot(db, _membership(ONE)))
+        assert pending["guild_id"] == str(ONE[0])
         role, = pending["roles"]
         assert role["operations"][0]["status"] == "pending"
         assert not role["sources"]
-    result = json.loads(await export_membership(db, ONE[:3]))
+    result = json.loads(await _snapshot(db, _membership(ONE)))
     role, = result["roles"]
     operation, = role["operations"]
     source, = role["sources"]
     assert operation["status"] == "confirmed"
     assert source["kind"] == "timer"
     assert source["expires_at"] == operation["deadline"]
-    assert await export_membership(db, (11, 12, JOIN + timedelta(seconds=1))) is None
+    assert await _snapshot(db, (11, 12, JOIN + timedelta(seconds=1), ONE[4])) is None
+    assert await _erase(db, _membership(ONE))
+    assert await _snapshot(db, _membership(ONE)) is None
+    assert await _snapshot(db, _membership(OTHER)) == other
+
+
+@pytest.mark.parametrize("confirmed", [None, False, True])
+async def test_missing_manifest_and_all_receipts_quarantine_member(database, confirmed):
+    db = database
+    request = uuid4()
+    assert await reserve(db, ONE, request, 0, MENU, held=False) == "reserved"
+    if confirmed is not None:
+        assert await complete(db, request, confirmed) == ("confirmed" if confirmed else "aborted")
+    # Both sides of the old FULL JOIN now agree on an empty set.
+    await db.execute("DELETE FROM grant_request WHERE request_id=$1", request)
+    await db.execute("DELETE FROM grant_operation WHERE request_id=$1", request)
+    assert await reserve(db, ONE, request, 0, MENU, held=False) == "review"
+    assert await reserve(db, ONE, uuid4(), int(confirmed is not None), XP, held=bool(confirmed)) == "review"
+    assert await complete(db, request) == "review"
+    assert await reserve(db, OTHER, request, 0, MENU, held=False) == "reserved"
+
+
+async def test_same_join_after_erasure_rejects_old_callbacks(database):
+    db = database
+    request = uuid4()
+    assert await reserve(db, ONE, request, 0, MENU, held=False) == "reserved"
+    assert await _erase(db, _membership(ONE))
+    fresh = (*ONE[:4], uuid4())
+    await db.execute("INSERT INTO grant_member VALUES ($1,$2,$3,$4)", *_membership(fresh))
     await db.execute(
-        "DELETE FROM grant_member WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3", *ONE[:3]
+        """INSERT INTO grant_target (guild_id, member_id, joined_at, role_id)
+           VALUES ($1,$2,$3,$4)""", *fresh[:4]
     )
-    assert await export_membership(db, ONE[:3]) is None
-    assert await export_membership(db, OTHER[:3]) == other
+    assert await reserve(db, ONE, request, 0, MENU, held=False) == "missing"
+    assert await reserve(db, fresh, request, 0, XP, held=False) == "reserved"
+    assert await complete(db, request) == "missing"
+    async with db.acquire() as conn, conn.transaction():
+        assert await retire(conn, ONE) == "missing"
+        assert await _private_handoff(conn, _membership(ONE), authenticated_scope=ONE[:2]) is None
+    assert await complete(db, request, target=fresh) == "confirmed"
+    assert not await _erase(db, _membership(ONE))
+    assert await sources(db, fresh) == {("xp", "1")}
+
+
+async def test_private_export_rechecks_recipient_and_serializes_erasure(database):
+    db = database
+    request = uuid4()
+    change = ("add", "menu", "internal-key")
+    assert await reserve(db, ONE, request, 0, change, held=False) == "reserved"
+    assert await complete(db, request) == "confirmed"
+    member = _membership(ONE)
+    async with db.acquire() as left, db.acquire() as right:
+        assert await _private_handoff(left, member, authenticated_scope=ONE[:2]) is None
+        async with left.transaction():
+            for wrong in [(11, 15), OTHER[:2]]:
+                assert await _private_handoff(left, member, authenticated_scope=wrong) is None
+            value = await _private_handoff(left, member, authenticated_scope=ONE[:2])
+            assert all(key not in value for key in ("internal-key", str(request), str(ONE[4])))
+            result = json.loads(value)
+            assert set(result) == {"guild_id", "member_id", "joined_at", "roles"}
+            assert (result["guild_id"], result["member_id"]) == ("11", "12")
+            role, = result["roles"]
+            assert role == {
+                "role_id": "13", "revoked": False, "retired": False,
+                "sources": [{"kind": "menu", "expires_at": None}],
+                "operations": [{"kind": "menu", "action": "add", "status": "confirmed", "deadline": None}],
+            }
+            with pytest.raises(asyncpg.LockNotAvailableError):
+                async with right.transaction():
+                    await right.execute("SET LOCAL lock_timeout='100ms'")
+                    assert await _erase(right, member)
+        assert await _erase(right, member)
+        async with left.transaction():
+            assert await _private_handoff(left, member, authenticated_scope=ONE[:2]) is None

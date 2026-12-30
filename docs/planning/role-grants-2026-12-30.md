@@ -178,7 +178,7 @@ check now compares requests and recorded role IDs in both directions
 before accepting work. Retire a deleted role by exact ID and preserve
 the outcome. Pending retirement needs review. Erasing one membership
 removes its dependent rows without erasing a matching request elsewhere.
-These checks cannot detect a lost request together with all of its
+Those original checks could not detect a lost request together with all of its
 receipts. Before production use, bound the history scan, add an authorized
 review path, exercise exports, and verify recovery with live sources
 in a disposable database.
@@ -190,3 +190,42 @@ adventure grant. The automation executor must join the same member
 turn. An observed Discord change alone cannot distinguish a staff
 decision from a delayed event. Do not retry an uncertain grant or
 reverse an unattempted change.
+
+## QA34 follow-up · Disposable only (#2941)
+
+The member row now carries a random enrollment ID and a request count.
+Capture the ID at intake even if the exact join is known. A stale completion,
+retirement, erasure or export must never refresh it from the current row.
+The count catches deletion of a manifest together with every operation.
+It cannot detect a coordinated replacement or loss of the witness itself.
+A generated bit-set model checked 360,000 single-target transitions across
+nine source types. It provides no evidence of live writer adoption.
+
+Before activation, keep the full comparison for offline audits. Measure a
+bounded protocol with sealed, immutable request ranges and a per-member
+watermark. Validate the open range under lock, quarantine a gap or overflow
+and retain replay protection for sealed requests. A plain LIMIT can hide
+a mixed outcome. Test compaction, erasure and restore together before
+retiring history. The private projection includes string IDs, source kinds,
+dates and outcomes. Only an authenticated self-service context may supply
+the guild and recipient. Serialize handoff with erasure, cancel queued work
+on erasure and revalidate at delivery. The test stops at a transaction-local
+handoff. Never hold the transaction across Discord HTTP.
+
+For a saved draft, bind the original location (including no post), actor,
+destination and full preview to the request. Consume the dispatch permit
+once. Read the receipt after a lost commit response. The fixture uses xmin
+to expose short edit-and-restore races. Replace it with a durable revision
+advanced by every writer. Lock the parent before options everywhere,
+including standalone replacement, deletion and cosmetic refresh.
+
+For a new draft, persist a shared draft ID before role creation. Reserve
+the draft generation and each choice before calling Discord. Store returned
+role IDs before proceeding. A missing response leaves that choice pending.
+Never adopt a namesake. Recheck the actor, role IDs, hierarchy, Manage Roles
+and destination View Channel, Send Messages and Embed Links before sending.
+Check the affected row before removing an old post. If delivery is unknown,
+tell staff “Your draft is saved. I couldn't confirm the post. Check the
+destination and original message before trying again.” Keep retries blocked
+until an authorized operator verifies the exact result. These are release
+gates. The fixture cannot verify Discord permissions or accepted messages.

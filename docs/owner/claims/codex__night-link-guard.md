@@ -1,1 +1,0 @@
-- `codex/night-link-guard` · **Link posts only at expected location** — runtime CAS · `disbot/utils/db/role_menus.py` `disbot/services/reaction_role_service.py` `disbot/views/roles/role_menu_publish.py` `tests/unit/views/test_role_menu_builder.py` `tests/unit/db/test_role_menus_integration.py` · 2026-12-30 · active
