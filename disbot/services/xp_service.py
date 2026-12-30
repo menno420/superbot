@@ -119,9 +119,7 @@ async def award_message(
         on_cooldown, _ = check_cooldown(row["last_xp"], cooldown, now=now)
         if on_cooldown:
             return None
-        return await award(
-            guild_id, user_id, amount, source=source, now=now, conn=conn
-        )
+        return await award(guild_id, user_id, amount, source=source, now=now, conn=conn)
 
 
 async def award(
