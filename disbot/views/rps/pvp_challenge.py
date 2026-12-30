@@ -20,7 +20,7 @@ from views.rps._helpers import (
     RPS_PVP_ESCROW_VERSION,
     RPS_PVP_PENDING_SUBSYSTEM,
     RPS_PVP_PENDING_VERSION,
-    _rps_pvp_pending,
+    PendingMatch,
     rps_pvp_canonical_user_id,
 )
 
@@ -58,12 +58,39 @@ class _RpsPvpChallengeView(SettleOnceMixin, discord.ui.View):
         if not self.claim_settlement():
             await safe_defer(interaction)  # a second press; the first one counts
             return
-        # Local import avoids the views.rps.pvp_play → views.rps.pvp_challenge
-        # cycle.
-        from views.rps.pvp_play import _RpsPvpPlayView
-
         for item in self.children:
             item.disabled = True  # type: ignore[attr-defined]
+        if interaction.channel_id is None:
+            await safe_edit(
+                interaction, content="Challenge again in a channel.", view=self
+            )
+            self.stop()
+            return
+        pending = PendingMatch(
+            self.guild_id, interaction.channel_id, self.challenger.id, self.opponent.id
+        )
+        if not pending.acquire():
+            if await safe_edit(
+                interaction,
+                content="One of you is already playing here. Finish that match, then challenge again.",
+                view=self,
+            ):
+                self.stop()
+            else:
+                self.rearm_settlement()
+            return
+        started = False
+        try:
+            started = await self._start(interaction, pending)
+        finally:
+            if not started:
+                pending.release()
+
+    async def _start(
+        self, interaction: discord.Interaction, pending: PendingMatch
+    ) -> bool:
+        from views.rps.pvp_play import _RpsPvpPlayView
+
         # Bail if the edit fails: the rest of this handler persists the
         # pending match and spawns the play view in the channel, and
         # an already-failed interaction means the players won't see the
@@ -74,7 +101,7 @@ class _RpsPvpChallengeView(SettleOnceMixin, discord.ui.View):
             view=self,
         ):
             self.rearm_settlement()
-            return
+            return False
         # P0-1 (D1) — escrow both stakes the moment the challenge is
         # accepted.  The pot leaves both wallets atomically here, so the
         # loser cannot be short at settle (the old credit-then-overdraft-
@@ -102,7 +129,7 @@ class _RpsPvpChallengeView(SettleOnceMixin, discord.ui.View):
                     view=self,
                 )
                 self.stop()
-                return
+                return False
             except game_wager_workflow.WagerAlreadyOpenError:
                 await safe_edit(
                     interaction,
@@ -113,21 +140,13 @@ class _RpsPvpChallengeView(SettleOnceMixin, discord.ui.View):
                     view=self,
                 )
                 self.stop()
-                return
-        key = frozenset({self.challenger.id, self.opponent.id})
-        _rps_pvp_pending[key] = {
-            "choices": {},
-            "guild_id": self.guild_id,
-            "bet": self.bet,
-            "channel_id": interaction.channel_id,
-        }
+                return False
         # PR G1 — persist the pending match so cog_load can drop
         # stranded rows after a restart.  The view itself cannot be
         # restored (live view objects do not survive a process bounce),
         # so the saved state is recovery telemetry, not a resume
         # surface: cog_load lists and clears.  Failures are non-fatal —
-        # the in-memory dict above is the authoritative source while
-        # the bot is alive.
+        # the active play view owns choices until settlement.
         try:
             await game_state_service.save(
                 guild_id=self.guild_id,
@@ -158,6 +177,7 @@ class _RpsPvpChallengeView(SettleOnceMixin, discord.ui.View):
             ch,  # type: ignore[arg-type]
             self.mode,
         )
+        play_view.pending = pending
         if self.bet > 0:
             play_view.match_id = escrow.match_id
         play_view.message = await ch.send(  # type: ignore[union-attr]
@@ -166,6 +186,7 @@ class _RpsPvpChallengeView(SettleOnceMixin, discord.ui.View):
             view=play_view,
         )
         self.stop()
+        return True
 
     @discord.ui.button(label="Decline", style=discord.ButtonStyle.red, emoji="❌")
     async def decline(self, interaction: discord.Interaction, _: discord.ui.Button):
