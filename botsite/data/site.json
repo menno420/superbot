@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-30T10:30:57Z",
+    "generated_at": "2026-12-30T17:43:31Z",
     "build": {
-      "commit": "c16595724",
-      "subject": "Open band-#2880 reconciliation (issue #2885)",
-      "committed_at": "2026-12-30T10:30:57Z"
+      "commit": "7109bcf47",
+      "subject": "Release reviewed QA31 role controls, Help and Blackjack fixes (#2913)",
+      "committed_at": "2026-12-30T17:43:31Z"
     }
   },
   "counts": {

@@ -131,6 +131,16 @@ Dated descriptions below retain their original scope. Read a **Review** line fir
   (`#2834 may be superseded by #2844/#2858`). Topic axis to the existing age/CI
   `reconcile-open-pr-staleness-classifier-2026-06-22`; never closes, never blocks. Subsystem: none
   (operations tooling).
+- [`folded-component-pr-close-signal-2026-12-30.md`](./folded-component-pr-close-signal-2026-12-30.md) —
+  **session ender (2026-12-30, Q-0107 reconciliation for #2914, Q-0089):** this band left four
+  `codex/qa30-*` drafts (#2889/#2891/#2893/#2894) still open although the release candidate #2892 that
+  shipped them had merged — its body lists them literally (`combined review target for #2888, #2889,
+  #2890, #2891, #2893, #2894`). A number a merged release body folds *and* that is still open is
+  superseded by definition. Add a warn-only signal that reuses the `ledger-checker-release-fold-awareness`
+  parse, crosses the fold list against the open-PR set, and prints `#2893 is folded into merged #2892 —
+  owner: safe to close`. The **deterministic** (zero-false-positive) join of the topic-overlap
+  `held-draft-supersession-signal-2026-12-30` and the recording-side `ledger-checker-release-fold-awareness-2026-12-29`;
+  never closes, never blocks. Subsystem: none (operations tooling).
 - [`competitive-teardown-2026-06-10.md`](./competitive-teardown-2026-06-10.md) —
   **Reference.** Game and economy comparisons, ecosystem patterns and migration research.
   Verify any mechanic before reuse. Large-scale migration is parked.

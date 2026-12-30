@@ -5,7 +5,7 @@
 >
 > **▶ Next action:** the one ranked list in [`NEXT-TASKS.md`](NEXT-TASKS.md). No other page sets the order.
 >
-> **Last reconciliation pass:** PR #2883 (2026-12-30, band-#2880 — [record](../.sessions/2026-12-30-reconcile-2885.md)). Next boundary at PR 2910.
+> **Last reconciliation pass:** PR #2913 (2026-12-30, band-#2910 — [record](../.sessions/2026-12-30-reconcile-2914.md)). Next boundary at PR 2940.
 
 - **The bot is live and actively improved.** Work resumed on 2026-12-16 after a stop since July. See [service watch paths](operations/production-deployment.md). Nothing in this repo is frozen.
 - **It is free for everyone** (Q-0190). A new feature is on by default when it stays silent until staff start it,
@@ -24,7 +24,16 @@
 
 Railway reported success for all three services at `a380946e` (#2747, History repair).
 On 27 December #2749 (`7f26d240`) updated the panel and site. The worker build
-was skipped. Recheck each service before acting. A deployment alone says nothing
+was skipped. On 30 December the band-#2910 role work was deployed under **supervised
+acceptance** (owner evidence on [#2838](https://github.com/menno420/superbot/issues/2838),
+comment 8228075397): #2913 worker and panel verified at `7109bcf4` (site unchanged at
+`977f451c`), then #2915 worker at `46c2e1a7`. This is a deployment with supervised
+acceptance, **not** READY certification — **role ownership remains blocked** (an exclusive
+choice can still remove a role held through an active reaction; this release adds only a
+decision model and disposable-storage tests), and first-time owner/delegated journeys,
+interrupted publication, audit delivery, mobile, grant recovery and payout reliability stay
+open. No READY request. Preserve incomplete grant ownership and the open acceptance items.
+Recheck each service before acting. A deployment alone says nothing
 about guild activation or acceptance. [Review evidence](../.sessions/2026-12-27-session-review.md)
 separates live journeys from pending checks. Keep using the existing queue.
 Open bugs: [`health/bug-book.md`](health/bug-book.md).
@@ -37,7 +46,36 @@ An empty directory does not prove a task is free.
 
 ## Recently shipped
 
-Band reconciled to PR #2883 on 2026-12-30. Older notes: [`current-state-archive.md`](current-state-archive.md).
+Band reconciled to PR #2913 on 2026-12-30. Older notes: [`current-state-archive.md`](current-state-archive.md).
+
+- **Since the #2883 reconciliation** (#2892 + #2902 + #2903 + #2913; no schema, migration or model
+  change): the QA30→QA31 supervised role-menu safety hardening that continues the Q-0291 role-menu
+  build, plus Help routing and Blackjack click-time rechecks. **#2913 has since been deployed under
+  supervised acceptance** (worker/panel `7109bcf4`; owner evidence on #2838) but is **not
+  READY-certified** — role ownership stays blocked and acceptance items remain open (see the
+  Stability baseline above); #2892/#2902/#2903 carry no separate live acceptance beyond that
+  supervised release.
+  - **Combined role identity and recovery** (#2892, folding #2888–#2901): ambiguous written grants,
+    reaction bindings and role-deletion previews are refused; live role labels and duplicate picker
+    choices resolve by ID, including uncounted posts; individual staff confirmations are re-checked
+    against names and exact permission bits on Discord and the authenticated dashboard (removed choices
+    drop out of the approval list; old dashboard tabs must reload); unsaved editor steps explain
+    recovery and preserve Dutch/English draft options; time and XP rules stay tied to their saved role
+    identity and refuse collisions, stale removals and ambiguous legacy writes (a zero-day rule and XP
+    cannot share a storage row); observed staff-permission gains warn via an admin-only audit route with
+    private diagnostics and no historical inference or public fallback; reposting an unlinked or moved
+    menu requires fresh review through Copy; a reconnect invalidates stale editor state; registration is
+    serialized per server in the worker. Owner directs keeping published choices active and selected
+    **independent grants** (Q-0293).
+  - **Standalone role fixes** (#2902 recheck role permissions and XP choices before saving; #2903 show
+    role IDs for indistinguishable choices across picker pages).
+  - **QA31 candidate** (#2913, folding #2904–#2912): missing-moderator placeholder warning; duplicate
+    IDs, stale unlink and published staff-warning removal; role-menu dashboard shows staff permissions
+    for existing choices; changed reaction bindings are preserved when a role link is removed;
+    introductory Help routes to the guide while compound inventory requests are preserved; Dutch combined
+    Help and English guide discovery; Blackjack admin access and Double Down eligibility are re-checked
+    at click time (no payout-recovery or inter-worker fencing claim); independent grant receipts verified
+    on disposable PostgreSQL before migration.
 
 - **Since the #2854 reconciliation** (#2858 + the #2875 supervised release candidate; no schema change):
   - **AI model tiers** (#2858): models are chosen by three tiers — Quick (`gpt-6-luna` /
