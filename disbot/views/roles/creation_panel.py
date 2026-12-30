@@ -5,11 +5,13 @@ import logging
 import discord
 from discord.ext import commands
 
-from core.runtime.interaction_helpers import safe_defer
+from core.runtime import resources
+from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
 from core.runtime.permission_checks import member_has_perms_or_owner
 from services import role_automation
 from services.lifecycle import SUCCESS
 from services.role_lifecycle_service import RoleLifecycleRequest, RoleLifecycleService
+from utils.db.roles import ThresholdConflictError
 from utils.guild_config_accessors import invalidate_xp_threshold_roles
 from utils.ui_constants import ROLE_COLOR
 from views.base import BaseView
@@ -17,8 +19,11 @@ from views.navigation import attach_back_button, back_to
 from views.roles._helpers import (
     _COLOR_OPTIONS,
     ROLE_PRESETS,
+    RoleAutomationPanel,
     _parse_color,
+    parse_xp_auto_assign,
     require_role_access,
+    threshold_access,
 )
 
 logger = logging.getLogger("bot")
@@ -323,7 +328,7 @@ async def _created(
         await interaction.response.send_message(text, ephemeral=True)
 
 
-class RoleAutomationView(BaseView):
+class RoleAutomationView(RoleAutomationPanel):
     """Offered after role creation: configure XP automation or skip."""
 
     def __init__(
@@ -380,9 +385,9 @@ class RoleAutomationModal(
     )
     auto_assign_enabled = discord.ui.TextInput(  # type: ignore[var-annotated]
         label="Enable auto-assign? (yes/no)",
-        placeholder="yes",
+        placeholder="yes / ja (default) or no / nee",
         required=False,
-        max_length=3,
+        max_length=5,
     )
 
     def __init__(
@@ -413,40 +418,65 @@ class RoleAutomationModal(
             )
             return
 
-        raw_auto = self.auto_assign_enabled.value.strip().lower()
-        auto_assign = raw_auto not in ("no", "n", "false", "0")
+        auto_assign = parse_xp_auto_assign(self.auto_assign_enabled.value)
+        if auto_assign is None:
+            await interaction.response.send_message(
+                "Use yes or no (ja or nee) for auto-assign. Nothing changed. "
+                "Choose Configure Automation to try again.",
+                ephemeral=True,
+            )
+            return
 
+        if not await safe_defer(interaction, ephemeral=True):
+            return
+        if not await threshold_access(interaction, self._parent_view, None):
+            return
+        role = resources.resolve_role(interaction.guild, role_id=self.role_id)
+        if role is None:
+            await safe_followup(
+                interaction,
+                "I can't find the role you created. Nothing changed. "
+                "Reopen XP Roles to choose a current role.",
+                ephemeral=True,
+            )
+            return
         try:
-            # Audited seam (P0C): write + audit emit + XP-cache invalidation all
-            # live in role_automation.set_xp_threshold. role_id is the freshly
-            # created role's id (threaded from the lifecycle result).
             await role_automation.set_xp_threshold(
                 guild_id=interaction.guild.id,
-                role_id=self.role_id,
-                role_name=self.role_name,
+                role_id=role.id,
+                role_name=role.name,
                 level=level,
                 actor_id=interaction.user.id,
                 auto_assign=auto_assign,
             )
-        except Exception as exc:
-            logger.error("set_xp_threshold failed: %s", exc, exc_info=True)
-            await interaction.response.send_message(
-                f"❌ Failed to save automation config: {exc}",
+        except ThresholdConflictError:
+            await safe_followup(
+                interaction,
+                "Nothing saved. Check XP Roles and Time Roles for a conflicting rule.",
+                ephemeral=True,
+            )
+            return
+        except Exception:
+            logger.exception("Could not save XP automation after creating a role")
+            await safe_followup(
+                interaction,
+                "I couldn't confirm the save. Check XP Roles before trying again.",
                 ephemeral=True,
             )
             return
 
         invalidate_xp_threshold_roles(interaction.guild.id)
-
-        for item in self._parent_view.children:
+        name = discord.utils.escape_mentions(discord.utils.escape_markdown(role.name))
+        status = "on" if auto_assign else "paused"
+        receipt = f"✅ Saved **{name}** at XP level {level}. Auto-assign is {status}."
+        parent = self._parent_view
+        if parent.is_finished() or parent.lost_message(parent.message):
+            await safe_followup(interaction, receipt, ephemeral=True)
+            return
+        for item in parent.children:
             item.disabled = True
-        status = "enabled" if auto_assign else "saved (auto-assign disabled)"
-        await interaction.response.edit_message(
-            content=(
-                f"✅ Role **{self.role_name}** XP automation {status}.\n"
-                f"Level threshold: **{level}** | "
-                f"Auto-assign: **{'yes' if auto_assign else 'no'}**"
-            ),
-            view=self._parent_view,
-        )
-        self._parent_view.stop()
+        parent.stop()
+        if not await safe_edit(
+            interaction, content=receipt, view=parent, replace_panel=True
+        ):
+            await safe_followup(interaction, receipt, ephemeral=True)

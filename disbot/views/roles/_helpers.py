@@ -40,6 +40,7 @@ __all__ = [
     "RolePreset",
     "RoleAutomationPanel",
     "finish_role_picker",
+    "parse_xp_auto_assign",
     "role_write_target",
     "threshold_access",
     "retry_threshold",
@@ -151,6 +152,16 @@ async def role_write_target(
             allowed_mentions=discord.AllowedMentions.none(),
         )
     return role
+
+
+def parse_xp_auto_assign(value: str) -> bool | None:
+    """Blank means enabled on both XP forms. Unknown answers require a retry."""
+    answer = value.strip().casefold()
+    if answer in ("no", "nee", "n", "false", "0", "off", "uit"):
+        return False
+    if answer in ("", "yes", "ja", "y", "true", "1", "on", "aan"):
+        return True
+    return None
 
 
 async def require_role_access(
