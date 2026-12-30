@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
@@ -48,6 +49,7 @@ _ROSTER_EMBED_CAP = 6000
 class _Window:
     guild: discord.Guild
     roles: set[int] | None = field(default_factory=set)  # None repairs every post
+    labels: set[int] = field(default_factory=set)
     sources: dict[int, discord.Message] = field(default_factory=dict)
 
 
@@ -122,6 +124,26 @@ def _join_members(
     return text
 
 
+def live_options(guild: discord.Guild, options: Sequence[dict]) -> list[dict]:
+    """Resolve labels by ID without changing the saved editor revision."""
+    rows = []
+    for option in options:
+        rid = int(option["role_id"])
+        role = resources.resolve_role(guild, role_id=rid)
+        name = role.name if role else f"Unavailable · {rid}"
+        rows.append({**option, "label": name})
+
+    # Buttons truncate after 80 characters. Keep the ID visible when two
+    # options would otherwise look identical, even for long role names.
+    keys = [row["label"][:80].casefold() for row in rows]
+    counts = Counter(keys)
+    for row, key in zip(rows, keys, strict=True):
+        if counts[key] > 1:
+            suffix = f" · {row['role_id']}"
+            row["label"] = row["label"][: 80 - len(suffix)] + suffix
+    return rows
+
+
 def build_roster_embed(
     menu: dict | None,
     options: Sequence[dict],
@@ -138,11 +160,11 @@ def build_roster_embed(
     title = (menu or {}).get("title") or "Pick your roles"
     embed = discord.Embed(title=f"👥 Who's in — {title[:100]}", color=theme.color)
     rows: list[tuple[str, list[discord.Member]]] = []
-    for opt in options[:25]:
+    for opt in live_options(guild, options[:25]):
         role = resources.resolve_role(guild, role_id=int(opt["role_id"]))
         if role is None:
             continue
-        label = opt.get("label") or role.name
+        label = opt["label"]
         members = sorted(
             getattr(role, "members", []),
             key=lambda m: (m.display_name or "").lower(),
@@ -179,6 +201,7 @@ def roles_changed(
     changed_roles: Sequence[int] | None,
     *,
     message: discord.Message | None = None,
+    labels: bool = False,
 ) -> None:
     """Combine gateway and menu changes. None requests a full recovery pass."""
     if changed_roles is not None and not changed_roles:
@@ -198,6 +221,8 @@ def roles_changed(
             window = _dirty[gid] = _Window(guild)
         if window.roles is not None:
             window.roles.update(changed_roles)
+            if labels:
+                window.labels.update(changed_roles)
         if message is not None and message.guild is window.guild:
             window.sources[message.id] = message
     if gid not in _pending:
@@ -215,7 +240,9 @@ async def _drain(gid: int) -> None:
             window = _dirty.pop(gid)
             roles = sorted(window.roles) if window.roles is not None else None
             try:
-                posts = await reaction_role_service.list_counted_posts(gid, roles)
+                posts = await reaction_role_service.list_counted_posts(
+                    gid, roles, labels=sorted(window.labels)
+                )
             except Exception:  # noqa: BLE001 — best-effort cosmetic refresh
                 logger.warning("Cannot list counted role menus", exc_info=True)
                 continue
@@ -229,7 +256,11 @@ async def _drain(gid: int) -> None:
                         if partial is None:
                             continue
                         target = partial(mid)
-                    await _run_refresh(target, post["menu_id"])
+                    await _run_refresh(
+                        target,
+                        post["menu_id"],
+                        labels=roles is None or bool(window.labels),
+                    )
                 except Exception:  # noqa: BLE001 — isolate unavailable channels
                     logger.debug("Cannot resolve counted role post", exc_info=True)
     finally:
@@ -238,12 +269,15 @@ async def _drain(gid: int) -> None:
 
 
 async def _run_refresh(
-    message: discord.Message | discord.PartialMessage, menu_id: int
+    message: discord.Message | discord.PartialMessage,
+    menu_id: int,
+    *,
+    labels: bool = False,
 ) -> None:
     """Edit a current post after the shared debounce window.
 
     Re-reads the menu + options + counts at edit time so the figure is current.
-    Bails cleanly if the menu was deleted or its counts were turned off mid-window.
+    A rename or reconnect also updates labels on menus without counts.
     Cosmetic, so every failure mode is swallowed — the role mutation that
     triggered the refresh already succeeded and must never be undone by a bad edit.
     """
@@ -251,7 +285,7 @@ async def _run_refresh(
     # back here would be a cycle.
     from services import reaction_role_service
     from views.roles.role_menu_publish import reserve_post
-    from views.roles.role_menu_view import build_menu_embed
+    from views.roles.role_menu_view import RoleMenuView, build_menu_embed
 
     try:
         guild = message.guild
@@ -264,7 +298,7 @@ async def _run_refresh(
             menu = await reaction_role_service.get_menu(menu_id)
             if (
                 not menu
-                or not menu.get("show_counts")
+                or (not labels and not menu.get("show_counts"))
                 or menu.get("guild_id") != guild.id
                 or menu.get("channel_id") != message.channel.id
                 or menu.get("message_id") != message.id
@@ -288,7 +322,11 @@ async def _run_refresh(
             # (editing the embed alone keeps the message's current attachments).
             if attachments:
                 embed.set_image(url=f"attachment://{attachments[0].filename}")
-            await message.edit(embed=embed)
+            if labels:
+                view = RoleMenuView(menu, live_options(guild, options))
+                await message.edit(embed=embed, view=view)
+            else:
+                await message.edit(embed=embed)
     except discord.HTTPException:
         pass  # message gone / not editable / rate-limited — counter is cosmetic
     except Exception:  # noqa: BLE001 — a refresh must never crash the click path
@@ -300,6 +338,7 @@ __all__ = [
     "collect_counts",
     "format_count",
     "format_total",
+    "live_options",
     "roles_changed",
     "schedule_count_refresh",
 ]

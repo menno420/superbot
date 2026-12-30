@@ -30,6 +30,7 @@ from core.runtime.permission_checks import (
 from utils import role_feasibility
 from utils.role_menu_draft import DraftRole, RoleMenuDraft, staff_power, with_id
 from views.roles._helpers import _parse_color
+from views.roles.role_menu_counter import live_options
 from views.roles.role_menu_view import RoleMenuView, build_menu_message
 
 logger = logging.getLogger("bot.views.role_menu_publish")
@@ -511,7 +512,7 @@ async def _post(
                 "refused", "This menu changed. Reopen Role Menus before continuing."
             )
         options = await service.get_menu_options(menu_id)
-        rows = option_dicts(options)
+        rows = live_options(guild, option_dicts(options))
         view = RoleMenuView(menu, rows)
         embed, files = build_menu_message(menu or {}, rows, guild)
 
@@ -577,7 +578,7 @@ async def _save(
     await service.update_menu(menu_id=menu_id, **_fields(guild, actor, draft))
     menu = await service.get_menu(menu_id) or {}
     options = await service.get_menu_options(menu_id)
-    rows = option_dicts(options)
+    rows = live_options(guild, option_dicts(options))
     view = RoleMenuView(menu, rows)
     channel = post_channel(guild, int(menu.get("channel_id") or 0))
     if menu.get("message_id") and isinstance(channel, discord.abc.Messageable):
@@ -633,7 +634,7 @@ async def post_again(
     if problem:
         return Published("refused", problem)
     menu_id = int(menu["menu_id"])
-    rows = option_dicts(options)
+    rows = live_options(guild, option_dicts(options))
     view = RoleMenuView(menu, rows)
     embed, files = build_menu_message(menu, rows, guild)
     try:
