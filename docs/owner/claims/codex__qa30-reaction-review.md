@@ -1,1 +1,0 @@
-- `codex/qa30-reaction-review` · **Reaction role picker** — recheck actor and selected role after reading message · `disbot/views/roles/reaction_panel.py` `tests/unit/views/test_reaction_roles_refinement.py` `tests/unit/views/test_role_view_turns.py` · 2026-12-30 · coordinator review, held
