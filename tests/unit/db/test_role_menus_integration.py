@@ -555,16 +555,17 @@ class _Draft(NamedTuple):
     revision: int
     actor: int
     destination: int
-    choices: list[UUID]
+    choices: tuple[UUID, ...]
 
 
 @pytest.mark.asyncio
-async def test_reserve_draft_before_creating_any_roles(postgres_pool):
+@pytest.mark.parametrize("blocked", [False, True])
+async def test_reserve_draft_before_creating_any_roles(postgres_pool, blocked):
     """No menu row exists yet. The two editors must share a saved draft identity."""
     table = "qa_draft_" + uuid4().hex
     # The editor owns the revision. Every change, even an undo, advances it.
     # The choice tokens identify the ordered subset that needs role creation.
-    preview = _Draft(_TEST_GUILD, uuid4(), 1, 42, 123, [uuid4(), uuid4()])
+    preview = _Draft(_TEST_GUILD, uuid4(), 1, 42, 123, (uuid4(), uuid4()))
     await pool.execute(
         f"""CREATE TABLE {table} (
             guild_id bigint NOT NULL, draft uuid NOT NULL, revision bigint NOT NULL,
@@ -624,7 +625,7 @@ async def test_reserve_draft_before_creating_any_roles(postgres_pool):
         first, second = preview.choices
         role = 9000000000000000051
         assert not await claim(preview, None)
-        duplicate = preview._replace(draft=uuid4(), choices=[first, first])
+        duplicate = preview._replace(draft=uuid4(), choices=(first, first))
         await pool.execute(
             f"INSERT INTO {table} VALUES ($1,$2,$3,$4,$5,$6)", tuple(duplicate)
         )
@@ -632,7 +633,7 @@ async def test_reserve_draft_before_creating_any_roles(postgres_pool):
         changed = [
             preview._replace(guild=1), preview._replace(draft=uuid4()),
             preview._replace(revision=2), preview._replace(actor=43),
-            preview._replace(destination=124), preview._replace(choices=[second, first]),
+            preview._replace(destination=124), preview._replace(choices=(second, first)),
         ]
         for editor in changed:
             assert not await claim(editor, uuid4())
@@ -667,9 +668,15 @@ async def test_reserve_draft_before_creating_any_roles(postgres_pool):
         assert not await advance(preview, request, first)
         assert await advance(preview, request, second)
         assert not await advance(preview, request, second, verified_id=role)
-        # Staff intervention freezes the record for manual review.
-        await pool.execute(f"UPDATE {table} SET blocked=true WHERE request=$1", (request,))
-        assert not await advance(preview, request, second, verified_id=role + 1)
-        assert await receipt() == (request, second, [role])
+        if blocked:
+            # Staff intervention freezes the record for manual review.
+            await pool.execute(f"UPDATE {table} SET blocked=true WHERE request=$1", (request,))
+            assert not await advance(preview, request, second, verified_id=role + 1)
+            assert await receipt() == (request, second, [role])
+        else:
+            assert await advance(preview, request, second, verified_id=role + 1)
+            assert await receipt() == (request, None, [role, role + 1])
+            assert not await advance(preview, request, second)
+            assert not await claim(preview, uuid4())
     finally:
         await pool.execute(f"DROP TABLE {table}")

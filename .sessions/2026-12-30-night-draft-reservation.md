@@ -1,6 +1,6 @@
 # 2026-12-30 — draft-reservation
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **📊 Model:** gpt-6
 
 ## Context delta
