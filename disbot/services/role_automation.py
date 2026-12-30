@@ -932,6 +932,7 @@ async def clear_time_threshold(
     *,
     guild_id: int,
     role_name: str,
+    role_id: int | None,
     actor_id: int | None,
     actor_type: str = "user",
 ) -> str:
@@ -951,11 +952,14 @@ async def clear_time_threshold(
     from utils.guild_config_accessors import invalidate_xp_threshold_roles
 
     old = await _threshold_row(guild_id, role_name)
+    if old is None or old.get("role_id") != role_id:
+        raise roles_db.RoleThresholdConflict(
+            "Rule changed. Reopen the list and try again."
+        )
     mutation_id = str(uuid.uuid4())
-    await roles_db.clear_role_time_threshold(guild_id, role_name)
+    await roles_db.clear_role_time_threshold(guild_id, role_name, role_id=role_id)
     invalidate_xp_threshold_roles(guild_id)
-    role_id = old.get("role_id") if old else None
-    prev_days = old.get("days_required") if old else None
+    prev_days = old.get("days_required")
     await emit_audit_action(
         mutation_id=mutation_id,
         subsystem="role_automation",
@@ -976,6 +980,7 @@ async def clear_xp_threshold(
     *,
     guild_id: int,
     role_name: str,
+    role_id: int | None,
     actor_id: int | None,
     actor_type: str = "user",
 ) -> str:
@@ -995,11 +1000,14 @@ async def clear_xp_threshold(
     from utils.guild_config_accessors import invalidate_xp_threshold_roles
 
     old = await _threshold_row(guild_id, role_name)
+    if old is None or old.get("role_id") != role_id:
+        raise roles_db.RoleThresholdConflict(
+            "Rule changed. Reopen the list and try again."
+        )
     mutation_id = str(uuid.uuid4())
-    await roles_db.clear_role_xp_threshold(guild_id, role_name)
+    await roles_db.clear_role_xp_threshold(guild_id, role_name, role_id=role_id)
     invalidate_xp_threshold_roles(guild_id)
-    role_id = old.get("role_id") if old else None
-    prev_level = old.get("level_required") if old else None
+    prev_level = old.get("level_required")
     await emit_audit_action(
         mutation_id=mutation_id,
         subsystem="role_automation",

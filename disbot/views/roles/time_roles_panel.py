@@ -11,6 +11,7 @@ from core.runtime import resources
 from core.runtime.interaction_helpers import safe_defer, safe_followup
 from services import role_automation
 from utils import db
+from utils.db.roles import RoleThresholdConflict
 from utils.guild_config_accessors import invalidate_xp_threshold_roles
 from utils.role_feasibility import (
     evaluate_role,
@@ -133,14 +134,15 @@ class TimeRolesPanel(RoleAutomationPanel):
                 suffix = "  — *role missing*" if stale else ""
                 if blocked:
                     suffix = f"  — *I can't give it: {blocked}*"
+                name = r.get("display_name") or r["role_name"]
                 lines.append(
-                    f"{marker}**{r['role_name']}** — {_time_rule(r)}{suffix}",
+                    f"{marker}**{name}** — {_time_rule(r)}{suffix}",
                 )
             embed.description = "\n".join(lines)
             if stale_any:
                 embed.set_footer(
-                    text="⚠️ A configured role no longer exists — remove it or "
-                    "re-add the current role.",
+                    text="⚠️ A configured role no longer exists. "
+                    "Check its ID under Remove.",
                 )
             else:
                 embed.set_footer(text="Roles auto-assigned based on days in server.")
@@ -185,15 +187,25 @@ class TimeRolesPanel(RoleAutomationPanel):
             return
         options = [
             discord.SelectOption(
-                label=r["role_name"],
+                label=r.get("display_name") or r["role_name"],
                 value=r["role_name"],
-                description=_days(r["days_required"]),
+                description=(
+                    _days(r["days_required"])
+                    + (f" · ID {r['role_id']}" if r.get("role_id") else " · Name only")
+                ),
             )
             for r in thresholds
         ]
 
+        identities = {r["role_name"]: r.get("role_id") for r in thresholds}
+
         async def remove(press: discord.Interaction, values: list[str]) -> None:
-            await self._remove_threshold(press, values, picker)
+            if not values or values[0] not in identities:
+                await press.response.send_message("Reopen the list.", ephemeral=True)
+                return
+            await self._remove_threshold(
+                press, values, picker, role_id=identities[values[0]]
+            )
 
         picker = PaginatedSelectView(
             interaction.user,
@@ -212,6 +224,8 @@ class TimeRolesPanel(RoleAutomationPanel):
         interaction: discord.Interaction,
         values: list[str],
         picker: PaginatedSelectView | None = None,
+        *,
+        role_id: int | None = None,
     ) -> None:
         if not await require_role_access(interaction, automation=True):
             return
@@ -225,8 +239,12 @@ class TimeRolesPanel(RoleAutomationPanel):
             await role_automation.clear_time_threshold(
                 guild_id=interaction.guild.id,
                 role_name=role_name,
+                role_id=role_id,
                 actor_id=interaction.user.id,
             )
+        except RoleThresholdConflict as exc:
+            await safe_followup(interaction, str(exc), ephemeral=True)
+            return
         except Exception:
             logger.exception("Could not clear time threshold")
             await safe_followup(
@@ -261,23 +279,26 @@ class TimeRolesPanel(RoleAutomationPanel):
                 ephemeral=True,
             )
             return
-        cleared: list[str] = []
-        for r in stale:
-            await role_automation.clear_time_threshold(
-                guild_id=interaction.guild.id,
-                role_name=r["role_name"],
-                actor_id=interaction.user.id,
-            )
-            cleared.append(r["role_name"])
-        invalidate_xp_threshold_roles(interaction.guild.id)
         if not await safe_defer(interaction, ephemeral=True):
             return
+        cleared = 0
+        for r in stale:
+            try:
+                await role_automation.clear_time_threshold(
+                    guild_id=interaction.guild.id,
+                    role_name=r["role_name"],
+                    role_id=r.get("role_id"),
+                    actor_id=interaction.user.id,
+                )
+            except RoleThresholdConflict:
+                continue
+            cleared += 1
+        invalidate_xp_threshold_roles(interaction.guild.id)
         await self._rerender()
-        await interaction.followup.send(
-            f"🧹 Cleared {len(cleared)} missing-role threshold(s): "
-            f"{', '.join(cleared)}.",
-            ephemeral=True,
-        )
+        message = f"🧹 Cleared {cleared} missing-role threshold(s)."
+        if cleared != len(stale):
+            message += " Some rules changed. Reopen the list to check them."
+        await interaction.followup.send(message, ephemeral=True)
 
     @discord.ui.button(label="▶️ Run Now", style=discord.ButtonStyle.blurple, row=1)
     async def run_btn(
@@ -478,6 +499,9 @@ class TimeDaysModal(discord.ui.Modal, title="Set Day Threshold"):  # type: ignor
                 days=d,
                 actor_id=interaction.user.id,
             )
+        except RoleThresholdConflict as exc:
+            await safe_followup(interaction, str(exc), ephemeral=True)
+            return
         except Exception:
             logger.exception("Could not save time threshold")
             await safe_followup(

@@ -131,6 +131,7 @@ async def test_clear_missing_button_clears_only_stale_rows():
     seam.assert_awaited_once_with(
         guild_id=99,
         role_name="Ghost",
+        role_id=1,
         actor_id=7,
     )
 
@@ -373,3 +374,36 @@ async def test_narrower_grant_cannot_submit_old_automation_form(kind):
     xp.assert_not_awaited()
     time.assert_not_awaited()
     assert i.response.send_message.await_args.kwargs["ephemeral"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("tier", ["time", "xp"])
+async def test_remove_snapshot_keeps_original_role_id(tier):
+    from views.roles import time_roles_panel, xp_roles_panel
+
+    row = {
+        "role_name": "Blue",
+        "role_id": 11,
+        "days_required": 3,
+        "level_required": 2,
+    }
+    module = time_roles_panel if tier == "time" else xp_roles_panel
+    panel_type = (
+        time_roles_panel.TimeRolesPanel if tier == "time" else xp_roles_panel.XpRolesPanel
+    )
+    panel = panel_type(MagicMock())
+    panel._remove_threshold = AsyncMock()
+    interaction = _interaction()
+    with (
+        patch.object(module.db, "get_role_thresholds", AsyncMock(return_value=[row])),
+        patch.object(module, "PaginatedSelectView") as picker,
+    ):
+        await panel.remove_btn.callback(interaction)
+
+    _, options, remove = picker.call_args.args
+    assert "11" in options[0].description
+    row["role_id"] = 22
+    await remove(interaction, ["Blue"])
+    panel._remove_threshold.assert_awaited_once_with(
+        interaction, ["Blue"], picker.return_value, role_id=11
+    )
