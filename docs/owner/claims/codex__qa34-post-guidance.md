@@ -1,0 +1,1 @@
+- `codex/qa34-post-guidance` · **Clarify dashboard role post recovery** — QA34 · `dashboard/assets/role-menus.js` `tests/unit/dashboard/test_role_menus_page.py` · 2026-12-30 · in progress
