@@ -1,0 +1,1 @@
+- `codex/qa31-grants` · **Q-0293 grant ownership** — staged source policy, tests and persistence plan, no production rollout · `disbot/services/role_grant_policy.py` `tests/unit/services/test_role_grant_policy.py` `docs/planning/role-grants-2026-12-30.md` · 2026-12-30 · in-progress
