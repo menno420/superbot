@@ -124,6 +124,7 @@ TASKS: tuple[Entry, ...] = (
         "Open Posts → New post to choose a channel and time.",
         "📣",
         panel_permission="administrator",
+        action="schedule_post",
     ),
     # --- keeping the server tidy
     _task(

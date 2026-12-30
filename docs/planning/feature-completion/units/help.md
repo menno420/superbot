@@ -132,3 +132,19 @@ Source and fixture evidence only. See the [session](../../../../.sessions/2026-1
 ## 30 December · Cloud regression checks
 
 [Candidate evidence](../../../../.sessions/2026-12-30-qa30-probes.md) · No live acceptance or status change. Try Dutch personal role selection plus balance, balance plus fishing, and manual grants plus channel creation. Compare delegated and restricted accounts. Each action needs its own gate. Check Back and expired results.
+
+## 30 December · Guided Help on 9b842ae9
+
+Both Dutch self-selection and roles plus balance had returned no result on
+0ada5dc2. Both now offered role discovery privately. Four correct links
+appeared, including the voice-channel message. Balance plus fishing gave
+two actions. Adding role selection yielded three. Balance opened the private
+wallet via the economy panel. The second account saw no wallet or queries.
+
+For the ordinary member, game choice plus quiz offered only the quiz.
+Role assignment plus channel creation and temporary grant plus announcement
+offered no privileged actions. Search again worked. The owner saw both
+temporary grants and announcements through a locked launcher. The member
+was privately refused. Posts explained the disabled clock. Back led to
+the results and the role hub exposed Temp Roles. Verify an administrator
+who is not the platform owner separately.

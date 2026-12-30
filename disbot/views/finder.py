@@ -30,6 +30,7 @@ from views.settings.destinations import (
     needs_admin,
     open_destination,
     open_task_action,
+    task_available,
 )
 
 if TYPE_CHECKING:
@@ -65,7 +66,8 @@ async def find_for(
 
     def allowed(entry: Entry) -> bool:
         if entry.panel_permission:
-            return gates.setdefault((entry.subsystem, entry.panel_permission), False)
+            gate = gates.setdefault((entry.subsystem, entry.panel_permission), False)
+            return gate and task_available(entry, getattr(member, "id", None))
         if needs_admin(entry.destination):
             return admin
         return projection.is_subsystem_advertised(entry.subsystem)

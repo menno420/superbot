@@ -60,6 +60,11 @@ _BACK_CUSTOM_ID = "server_management:back"
 _BACK_LABEL = "↩ Server Management"
 
 
+def posts_visible(viewer_id: int | None) -> bool:
+    """The owner can prepare posts even when delivery is switched off."""
+    return clock_state() != "off" or is_platform_owner(viewer_id)
+
+
 def build_hub_embed(status: HubStatus) -> discord.Embed:
     """Render a :class:`HubStatus` into the hub embed (read-only badges)."""
     embed = discord.Embed(
@@ -131,7 +136,7 @@ class ServerManagementHubView(PersistentView):
     def for_viewer(cls, viewer_id: int | None) -> ServerManagementHubView:
         """Without 📣 Posts while posts do not go out; the bot's owner sees it."""
         view = cls()
-        if clock_state() == "off" and not is_platform_owner(viewer_id):
+        if not posts_visible(viewer_id):
             view.remove_item(view.posts_btn)
         return view
 

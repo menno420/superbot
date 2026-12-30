@@ -184,8 +184,15 @@ async def test_role_automation_modal_routes_xp_through_seam_with_created_id():
     modal.level_threshold = MagicMock(value="5")
     modal.auto_assign_enabled = MagicMock(value="yes")
     interaction = _interaction()
-    interaction.response.edit_message = AsyncMock()
+    parent_view.ctx.author = interaction.user
+    parent_view.ctx.guild = interaction.guild
+    parent_view.is_finished.return_value = False
+    parent_view.lost_message.return_value = False
+    interaction.guild.get_member.return_value = interaction.user
+    interaction.guild.get_role.return_value = SimpleNamespace(id=321, name="Pro")
     with (
+        patch("views.roles.creation_panel.safe_defer", AsyncMock(return_value=True)),
+        patch("views.roles.creation_panel.safe_edit", AsyncMock(return_value=True)),
         patch("views.roles.creation_panel.role_automation") as ra,
         patch("views.roles.creation_panel.invalidate_xp_threshold_roles"),
     ):
@@ -443,3 +450,93 @@ async def test_clear_missing_rechecks_legacy_name_after_deferring():
     ):
         await view.clear_missing_btn.callback(_interaction())
     clear.assert_not_awaited()
+
+
+def _created_role_form(monkeypatch, answer, role_id=321):
+    from views.roles import creation_panel as panel
+
+    interaction = _interaction()
+    interaction.response.is_done.return_value = True
+    interaction.guild.get_member.return_value = interaction.user
+    interaction.guild.get_role.return_value = SimpleNamespace(id=321, name="New **name**")
+    parent = MagicMock(children=[])
+    parent.ctx.author = interaction.user
+    parent.ctx.guild = interaction.guild
+    parent.is_finished.return_value = False
+    parent.lost_message.return_value = False
+    modal = panel.RoleAutomationModal(parent.ctx, "Old", parent, role_id=role_id)
+    modal.level_threshold = MagicMock(value="4")
+    modal.auto_assign_enabled = MagicMock(value=answer)
+    monkeypatch.setattr(panel, "safe_defer", AsyncMock(return_value=True))
+    monkeypatch.setattr(panel, "safe_edit", AsyncMock(return_value=True))
+    monkeypatch.setattr(panel, "invalidate_xp_threshold_roles", MagicMock())
+    monkeypatch.setattr(panel.role_automation, "set_xp_threshold", AsyncMock())
+    return panel, interaction, modal, parent
+
+
+@pytest.mark.parametrize(
+    ("answer", "enabled"),
+    [("nee", False), ("OFF", False), ("uit", False), ("false", False),
+     ("ja", True), (" aan ", True), ("", True), ("yes", True)],
+)
+async def test_created_role_honours_xp_choices_and_uses_current_name(monkeypatch, answer, enabled):
+    panel, i, modal, parent = _created_role_form(monkeypatch, answer)
+    await modal.on_submit(i)
+    i.guild.get_role.assert_called_once_with(321)
+    panel.role_automation.set_xp_threshold.assert_awaited_once_with(
+        guild_id=99, role_id=321, role_name="New **name**", level=4,
+        actor_id=7, auto_assign=enabled,
+    )
+    receipt = panel.safe_edit.await_args.kwargs["content"]
+    assert "New" in receipt and "Old" not in receipt
+    assert ("is on" if enabled else "paused") in receipt
+    parent.stop.assert_called_once()
+
+
+@pytest.mark.parametrize("reason", ["typo", "missing_id", "namesake", "revoked", "closed", "defer"])
+async def test_created_role_rechecks_before_saving_xp(monkeypatch, reason):
+    panel, i, modal, parent = _created_role_form(
+        monkeypatch, "yse" if reason == "typo" else "yes",
+        role_id=None if reason == "missing_id" else 321,
+    )
+    i.guild.roles = [SimpleNamespace(name="Old", id=555)]
+
+    async def defer(*args, **kwargs):
+        if reason == "namesake":
+            i.guild.get_role.return_value = None
+        if reason == "closed":
+            parent.is_finished.return_value = True
+        if reason == "revoked":
+            i.guild.get_member.return_value = None
+        return reason != "defer"
+
+    panel.safe_defer.side_effect = defer
+    await modal.on_submit(i)
+    panel.role_automation.set_xp_threshold.assert_not_awaited()
+    panel.safe_edit.assert_not_awaited()
+    if reason == "typo":
+        assert "ja or nee" in i.response.send_message.await_args.args[0]
+        assert i.response.send_message.await_args.kwargs["ephemeral"]
+    elif reason != "defer":
+        assert i.followup.send.await_args.kwargs["ephemeral"]
+
+
+@pytest.mark.parametrize("failure", ["conflict", "storage", "receipt"])
+async def test_created_role_private_recovery_never_exposes_exceptions(monkeypatch, failure):
+    panel, i, modal, parent = _created_role_form(monkeypatch, "nee")
+    save = panel.role_automation.set_xp_threshold
+    if failure == "receipt":
+        panel.safe_edit.return_value = False
+    else:
+        error = panel.ThresholdConflictError if failure == "conflict" else RuntimeError
+        save.side_effect = error("private storage details")
+    await modal.on_submit(i)
+    save.assert_awaited_once()
+    result = i.followup.send.await_args.kwargs
+    assert result["ephemeral"] and "private storage details" not in result["content"]
+    if failure == "receipt":
+        assert "paused" in result["content"]
+        parent.stop.assert_called_once()
+    else:
+        assert "XP Roles" in result["content"]
+        parent.stop.assert_not_called()

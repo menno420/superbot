@@ -474,3 +474,28 @@ Source and fixture evidence only. See the [session](../../../../.sessions/2026-1
 ## 30 December · Cloud regression checks
 
 [Candidate evidence](../../../../.sessions/2026-12-30-qa30-probes.md) · No live acceptance or status change. Reopen the original menus with two accounts. Try namesakes, a rejoin before a queued grant, a changed staff choice while creating another role, interrupted reposts and partial packs. Verify existing choices stay active and sensitive alerts reach only administrators. Grant policy is recorded in Q-0293 and awaits implementation.
+
+## 30 December · Guided live acceptance on 9b842ae9
+
+[Release checklist](https://github.com/menno420/superbot/issues/2838#issuecomment-8224259725).
+Both original messages retained one member per option and two distinct members.
+The ordinary account opened both private rosters. Both matched the original
+choices. For the older post the reply became visible after Jump To Present.
+The owner dashboard retained all four links, including the voice text chat.
+
+A renamed disposable button now displayed its live name. After an uncertain
+first interaction, role info confirmed zero holders before retry. The private
+receipt and owner lookup then confirmed the targeted ID gained one member
+and the identical namesake stayed empty. A second choice gave two roles to
+one distinct person. Removing each returned both counts to zero.
+
+Two authenticated owner tabs edited the same disposable title. The older
+save was refused with a reopen instruction. Discord kept the first edit.
+Restored the original and discarded the stale tab. At 360 CSS pixels via
+desktop zoom, page width was 362 and the visible editor controls fit.
+This was not a physical phone test. The ordinary account was redirected
+to its own server list and could not open owner diagnostics.
+
+**Partial.** Outstanding Q-0293 implementation, private staff alerts, changed
+permissions at publication, timed and earned overlaps, interrupted sends,
+independent usage and owner review. No READY.
