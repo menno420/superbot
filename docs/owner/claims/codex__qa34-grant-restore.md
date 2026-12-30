@@ -1,1 +1,0 @@
-- `codex/qa34-grant-restore` · **disposable grant restore** — QA34 · `tests/unit/db/test_grant_upgrade.py` `.github/workflows/code-quality.yml` · 2026-12-30 · in progress
