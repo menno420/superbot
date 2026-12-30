@@ -36,6 +36,7 @@ from core.events import bus
 from services import score_service
 from services.audit_events import emit_audit_action
 from utils import db
+from utils.cooldowns import check_cooldown
 
 logger = logging.getLogger("bot.xp_service")
 
@@ -93,6 +94,34 @@ async def get_user_record(
     if messages == 0 and xp == 0 and level == 0:
         return None
     return UserXPRecord(xp=xp, level=level, messages=messages)
+
+
+async def award_message(
+    *,
+    guild_id: int,
+    user_id: int,
+    amount: int,
+    source: str,
+    now: int,
+    cooldown: int,
+) -> XpAward | None:
+    """Decide chat or command eligibility under the same lock as the grant.
+
+    Use the original message check time, so waiting behind another worker
+    cannot turn an overlapping message into a later award. The listener
+    publishes the committed result after releasing its member turn.
+    """
+    if source not in ("chat", "command"):
+        msg = "Expected a chat or command XP source"
+        raise ValueError(msg)
+    async with db.transaction() as conn:
+        row = await db.get_xp(user_id, guild_id, conn=conn, ensure=True)
+        on_cooldown, _ = check_cooldown(row["last_xp"], cooldown, now=now)
+        if on_cooldown:
+            return None
+        return await award(
+            guild_id, user_id, amount, source=source, now=now, conn=conn
+        )
 
 
 async def award(

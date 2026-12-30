@@ -32,7 +32,9 @@ async def test_overlapping_messages(monkeypatch, cooldown, expected):
 
     award = AsyncMock(side_effect=grant)
     monkeypatch.setattr(listener.db, "get_xp", read)
-    monkeypatch.setattr(listener.xp_service, "award", award)
+    monkeypatch.setattr(listener.xp_service, "award_message", award)
+    emit = AsyncMock()
+    monkeypatch.setattr(listener.xp_service, "emit_award_events", emit)
     member = SimpleNamespace(id=718, bot=False)
     guild = SimpleNamespace(id=9122)
     bot = object()
@@ -44,4 +46,51 @@ async def test_overlapping_messages(monkeypatch, cooldown, expected):
             for text in ("hi", "there")
         )
     )
-    assert award.await_count == expected
+    assert award.await_count == emit.await_count == expected
+
+
+@pytest.mark.parametrize("won", [True, False])
+async def test_only_committed_chat_xp_reaches_subscribers_after_member_turn(monkeypatch, won):
+    from core import events
+    from utils.member_turns import one_at_a_time
+
+    service = listener.xp_service
+    cfg = XpConfig(xp_min=1, xp_max=1, cooldown=60, announce_channel="")
+    monkeypatch.setattr(listener, "get_xp_config", AsyncMock(return_value=cfg))
+    monkeypatch.setattr(listener, "_xp_participation_allowed", AsyncMock(return_value=True))
+    monkeypatch.setattr(listener, "time", SimpleNamespace(time=lambda: 500))
+    monkeypatch.setattr(listener.db, "get_xp", AsyncMock(return_value={"last_xp": 0}))
+    # The local read passed. A competing writer can still win the locked check.
+    result = service.XpAward(100, 1, True, 1, "chat") if won else None
+    commit = AsyncMock(return_value=result)
+    monkeypatch.setattr(service, "award_message", commit)
+    bus = events.EventBus()
+    monkeypatch.setattr(service, "bus", bus)
+    monkeypatch.setattr(events, "_HANDLER_TIMEOUT", 1.0)
+    observed = []
+
+    @one_at_a_time
+    async def refresh(guild_id, user_id, event):
+        observed.append((guild_id, user_id, event))
+
+    async def subscriber(**payload):
+        event = "award" if "delta" in payload else "level"
+        await asyncio.gather(refresh(payload["guild_id"], payload["user_id"], event))
+
+    bus.on(service.EVT_XP_AWARDED, subscriber)
+    bus.on(service.EVT_LEVEL_UP, subscriber)
+    announce = AsyncMock()
+    monkeypatch.setattr(listener, "announce_level_up", announce)
+    msg = SimpleNamespace(
+        author=SimpleNamespace(id=718, bot=False), guild=SimpleNamespace(id=9122), content="hi"
+    )
+    await listener.handle_message(object(), msg)
+    commit.assert_awaited_once_with(
+        guild_id=9122, user_id=718, amount=1, source="chat", now=500, cooldown=60
+    )
+    if won:
+        assert observed == [(9122, 718, "award"), (9122, 718, "level")]
+        announce.assert_awaited_once()
+    else:
+        assert not bus.delivery_stats()
+        announce.assert_not_awaited()

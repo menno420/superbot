@@ -23,6 +23,7 @@ OWN_GUARD = {
     # transactions take this lock before the first read (test_two_games_cross_one_shared_level).
     "game_xp_service.award": "transaction advisory lock per guild and player across games",
     "xp_service.award": "atomic XP upsert locks the row through level and score writes",
+    "xp_service.award_message": "lock the XP row before checking cooldown, even on first use",
     "xp_service.reset": "zero upsert locks the XP row before deleting both tallies",
     "character_service.choose": "refuses when the character is not the one that was seen",
     "game_state_service.save": "one statement",
