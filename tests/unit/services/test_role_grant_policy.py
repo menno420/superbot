@@ -1,7 +1,7 @@
 """Q-0293 contract tests. No database or Discord client required."""
 
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone, tzinfo
 from itertools import combinations
 
 import pytest
@@ -128,3 +128,15 @@ def test_identity_must_be_explicit():
         replace(TARGET, role_id=0)
     with pytest.raises(ValueError):
         Source(Kind.MENU, " ")
+
+
+def test_repeated_local_clock_hour_cannot_alias_a_different_membership():
+    class FallBack(tzinfo):
+        def utcoffset(self, dt):
+            return timedelta(hours=2 - dt.fold)
+
+    first = datetime(2026, 10, 25, 2, 30, tzinfo=FallBack())
+    second = first.replace(fold=1)
+    assert first == second
+    assert replace(TARGET, joined_at=first) != replace(TARGET, joined_at=second)
+    assert replace(TARGET, joined_at=first).joined_at.tzinfo is timezone.utc
