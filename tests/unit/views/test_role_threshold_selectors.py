@@ -215,11 +215,13 @@ def test_row_is_stale_by_role_id():
 def test_row_is_stale_legacy_name_fallback():
     from views.roles.time_roles_panel import _row_is_stale
 
-    guild = MagicMock()
-    with patch("views.roles.time_roles_panel.resources") as res:
-        res.resolve_role.return_value = None
-        assert _row_is_stale(guild, {"role_id": None, "role_name": "Ghost"}) is True
-        assert res.resolve_role.call_args.kwargs.get("name") == "Ghost"
+    guild = SimpleNamespace(roles=[])
+    row = {"role_id": None, "role_name": "Ghost"}
+    assert _row_is_stale(guild, row)
+    guild.roles.append(SimpleNamespace(name=" ghost "))
+    assert not _row_is_stale(guild, row)
+    guild.roles.append(SimpleNamespace(name="GHOST"))
+    assert not _row_is_stale(guild, row)
 
 
 def test_hardcoded_defaults_and_ensure_defaults_are_removed():
@@ -397,13 +399,43 @@ async def test_remove_snapshot_keeps_original_role_id(tier):
     with (
         patch.object(module.db, "get_role_thresholds", AsyncMock(return_value=[row])),
         patch.object(module, "PaginatedSelectView") as picker,
+        patch.object(
+            time_roles_panel.resources,
+            "resolve_role",
+            return_value=SimpleNamespace(id=11, name="Sky"),
+        ),
     ):
         await panel.remove_btn.callback(interaction)
 
     _, options, remove = picker.call_args.args
+    assert options[0].label == "Sky"
     assert "11" in options[0].description
     row["role_id"] = 22
     await remove(interaction, ["Blue"])
     panel._remove_threshold.assert_awaited_once_with(
-        interaction, ["Blue"], picker.return_value, role_id=11
+        interaction, ["Blue"], picker.return_value, role_id=11, label="Sky"
     )
+
+
+@pytest.mark.asyncio
+async def test_clear_missing_rechecks_legacy_name_after_deferring():
+    from views.roles import time_roles_panel as panel
+
+    ctx = MagicMock()
+    ctx.guild.roles = []
+    view = panel.TimeRolesPanel(ctx)
+    view.message = None
+    row = {"role_id": None, "role_name": "Blue", "days_required": 3}
+
+    async def defer(*_args, **_kwargs):
+        ctx.guild.roles.append(SimpleNamespace(name=" blue "))
+        return True
+
+    with (
+        patch.object(panel.db, "get_role_thresholds", AsyncMock(return_value=[row])),
+        patch.object(panel, "safe_defer", defer),
+        patch.object(panel.role_automation, "clear_time_threshold") as clear,
+        patch.object(panel, "invalidate_xp_threshold_roles"),
+    ):
+        await view.clear_missing_btn.callback(_interaction())
+    clear.assert_not_awaited()

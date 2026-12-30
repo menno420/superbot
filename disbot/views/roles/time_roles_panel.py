@@ -44,7 +44,16 @@ def _row_is_stale(guild: discord.Guild, row: dict) -> bool:
     rid = row.get("role_id")
     if rid is not None:
         return resources.resolve_role(guild, role_id=rid) is None
-    return resources.resolve_role(guild, name=row["role_name"]) is None
+    return not role_automation.legacy_role_matches(guild, row["role_name"])
+
+
+def _threshold_label(guild: discord.Guild, row: dict) -> str:
+    """The storage key may predate a rename. Never look up a namesake."""
+    if row.get("role_id") is not None:
+        role = resources.resolve_role(guild, role_id=row["role_id"])
+        if role is not None:
+            return role.name
+    return row.get("display_name") or row["role_name"]
 
 
 def _never_given(guild: discord.Guild, row: dict) -> str:
@@ -134,7 +143,7 @@ class TimeRolesPanel(RoleAutomationPanel):
                 suffix = "  — *role missing*" if stale else ""
                 if blocked:
                     suffix = f"  — *I can't give it: {blocked}*"
-                name = r.get("display_name") or r["role_name"]
+                name = _threshold_label(self.ctx.guild, r)
                 lines.append(
                     f"{marker}**{name}** — {_time_rule(r)}{suffix}",
                 )
@@ -185,9 +194,12 @@ class TimeRolesPanel(RoleAutomationPanel):
                 ephemeral=True,
             )
             return
+        labels = {
+            r["role_name"]: _threshold_label(self.ctx.guild, r) for r in thresholds
+        }
         options = [
             discord.SelectOption(
-                label=r.get("display_name") or r["role_name"],
+                label=labels[r["role_name"]],
                 value=r["role_name"],
                 description=(
                     _days(r["days_required"])
@@ -204,7 +216,11 @@ class TimeRolesPanel(RoleAutomationPanel):
                 await press.response.send_message("Reopen the list.", ephemeral=True)
                 return
             await self._remove_threshold(
-                press, values, picker, role_id=identities[values[0]]
+                press,
+                values,
+                picker,
+                role_id=identities[values[0]],
+                label=labels[values[0]],
             )
 
         picker = PaginatedSelectView(
@@ -226,6 +242,7 @@ class TimeRolesPanel(RoleAutomationPanel):
         picker: PaginatedSelectView | None = None,
         *,
         role_id: int | None = None,
+        label: str | None = None,
     ) -> None:
         if not await require_role_access(interaction, automation=True):
             return
@@ -252,7 +269,7 @@ class TimeRolesPanel(RoleAutomationPanel):
             )
             return
         invalidate_xp_threshold_roles(interaction.guild.id)
-        name = discord.utils.escape_markdown(role_name)
+        name = discord.utils.escape_markdown(label or role_name)
         await finish_role_picker(
             interaction, picker, f"✅ Removed the time rule for **{name}**."
         )
@@ -283,6 +300,8 @@ class TimeRolesPanel(RoleAutomationPanel):
             return
         cleared = 0
         for r in stale:
+            if not _row_is_stale(self.ctx.guild, r):
+                continue
             try:
                 await role_automation.clear_time_threshold(
                     guild_id=interaction.guild.id,

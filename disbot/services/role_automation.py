@@ -249,14 +249,19 @@ def _normalize(name: str | None) -> str:
     return (name or "").strip().lower()
 
 
-def _resolve_role(guild: Any, name: str) -> Any | None:
-    """Legacy rows can only identify a role by an unambiguous name."""
+def legacy_role_matches(guild: Any, name: str) -> list[Any]:
+    """Ambiguity prevents assignment, but does not mean the role is missing."""
     norm = _normalize(name)
-    matches = [
+    return [
         role
         for role in getattr(guild, "roles", ()) or ()
         if _normalize(role.name) == norm
     ]
+
+
+def _resolve_role(guild: Any, name: str) -> Any | None:
+    """Legacy rows can only identify a role by an unambiguous name."""
+    matches = legacy_role_matches(guild, name)
     return matches[0] if len(matches) == 1 else None
 
 
@@ -1038,6 +1043,7 @@ __all__ = [
     "compute_assignments",
     "explain_assignment_for",
     "give_role",
+    "legacy_role_matches",
     "plan_role",
     "set_time_threshold",
     "set_xp_threshold",

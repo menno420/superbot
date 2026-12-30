@@ -25,6 +25,7 @@ from views.roles._helpers import (
 from views.roles.time_roles_panel import (
     _never_given,
     _row_is_stale,
+    _threshold_label,
     send_reward_role_picker,
 )
 from views.selectors import attach_role_select
@@ -65,7 +66,7 @@ class XpRolesPanel(RoleAutomationPanel):
             lines = []
             stale_any = False
             for r in sorted(xp_rows, key=lambda x: x["level_required"]):
-                name = r.get("display_name") or r["role_name"]
+                name = _threshold_label(self.ctx.guild, r)
                 stale = _row_is_stale(self.ctx.guild, r)
                 stale_any = stale_any or stale
                 if stale:
@@ -131,9 +132,10 @@ class XpRolesPanel(RoleAutomationPanel):
                 ephemeral=True,
             )
             return
+        labels = {r["role_name"]: _threshold_label(self.ctx.guild, r) for r in xp_rows}
         options = [
             discord.SelectOption(
-                label=r.get("display_name") or r["role_name"],
+                label=labels[r["role_name"]],
                 value=r["role_name"],
                 description=(
                     f"Level {r['level_required']}"
@@ -150,7 +152,11 @@ class XpRolesPanel(RoleAutomationPanel):
                 await press.response.send_message("Reopen the list.", ephemeral=True)
                 return
             await self._remove_threshold(
-                press, values, picker, role_id=identities[values[0]]
+                press,
+                values,
+                picker,
+                role_id=identities[values[0]],
+                label=labels[values[0]],
             )
 
         picker = PaginatedSelectView(
@@ -172,6 +178,7 @@ class XpRolesPanel(RoleAutomationPanel):
         picker: PaginatedSelectView | None = None,
         *,
         role_id: int | None = None,
+        label: str | None = None,
     ) -> None:
         if not await require_role_access(interaction, automation=True):
             return
@@ -198,7 +205,7 @@ class XpRolesPanel(RoleAutomationPanel):
             )
             return
         invalidate_xp_threshold_roles(interaction.guild.id)
-        name = discord.utils.escape_markdown(role_name)
+        name = discord.utils.escape_markdown(label or role_name)
         await finish_role_picker(
             interaction, picker, f"✅ Removed the XP rule for **{name}**."
         )

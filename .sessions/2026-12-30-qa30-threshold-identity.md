@@ -18,7 +18,7 @@ The coordinator asked for a separate, held investigation. On main 977f451c a fou
 
 ## 📤 Run report
 
-- **Did:** Reproduced the baseline with SQLite in memory. Six adapted regression scenarios passed there, with PostgreSQL locking and concurrent interleaving reserved for CI. Added disposable Postgres coverage for collisions, stale clears, legacy identities, renames, races and zero-day safety. Added service and picker checks. All six scenarios passed against real disposable PostgreSQL at 343dd3b4, including concurrent writers. Fixed an exception naming lint failure and prioritized an existing ID over a legacy name in the edit form.
+- **Did:** Reproduced the baseline with SQLite in memory. Six adapted regression scenarios passed there, with PostgreSQL locking and concurrent interleaving reserved for CI. Added disposable Postgres coverage for collisions, stale clears, legacy identities, renames, races and zero-day safety. Added service and picker checks. All six scenarios passed against real disposable PostgreSQL at 343dd3b4, including concurrent writers. Fixed an exception naming lint failure and prioritized an existing ID over a legacy name in the edit form. Independent checks found additional legacy case collisions, cleanup after defer, renamed receipts and partial setup outcomes. Guarded normalized legacy tiers, verified IDs again for setup and retained a newly created role on conflict so retry can reuse it.
 - **Shipped:** Branch only. No merge, deployment, production calls, provider or spending changes.
 - **Run type:** manual
 - **⚑ Owner decisions needed:** Release clearance stays with the coordinator and Menno.

@@ -246,6 +246,10 @@ async def test_legacy_threshold_requires_name_only_identity(threshold_guild):
     await roles.set_role_threshold(guild, "Blue", 5)
     with pytest.raises(roles.ThresholdConflictError):
         await roles.set_role_xp_threshold(guild, "Blue", 2, True, role_id=11)
+    with pytest.raises(roles.ThresholdConflictError):
+        await roles.set_role_threshold(guild, " blue ", 3, role_id=11)
+    (legacy,) = await roles.get_role_thresholds(guild)
+    assert legacy["role_id"] is None and legacy["days_required"] == 5
     await roles.clear_role_time_threshold(guild, "Blue", role_id=None)
     assert not await roles.get_role_thresholds(guild)
 

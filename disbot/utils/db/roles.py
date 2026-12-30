@@ -39,12 +39,27 @@ async def _save_tier(
             guild_id,
         )
         if role_id is not None:
-            rows = await pool.fetchall(
-                "SELECT role_name FROM role_thresholds "
-                "WHERE guild_id=$1 AND role_id=$2 FOR UPDATE",
+            candidates = await pool.fetchall(
+                "SELECT role_id, role_name, days_required, level_required, xp_auto_assign "
+                "FROM role_thresholds WHERE guild_id=$1 AND (role_id=$2 OR role_id IS NULL) "
+                "FOR UPDATE",
                 (guild_id, role_id),
                 conn=conn,
             )
+            # The time engine resolves legacy names with strip().lower().
+            # A second key differing only by case could silently undo this save.
+            rows = []
+            for row in candidates:
+                if row["role_id"] is not None:
+                    rows.append(row)
+                elif row["role_name"].strip().lower() == role_name.strip().lower() and (
+                    row["days_required"] > 0
+                    or (row["level_required"] is None and not row["xp_auto_assign"])
+                ):
+                    raise ThresholdConflictError(
+                        "Nothing saved. A name-only time rule matches this role. "
+                        "Review it under Time Roles."
+                    )
             if len(rows) > 1:
                 raise ThresholdConflictError(
                     "Nothing saved. Several rules refer to this role. "
