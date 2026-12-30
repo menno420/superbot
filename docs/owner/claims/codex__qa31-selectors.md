@@ -1,0 +1,1 @@
+- `codex/qa31-selectors` · **Role picker identity** — share duplicate disambiguation · `disbot/views/selectors` `tests/unit/views/test_selectors.py` · 2026-12-30 · in progress
