@@ -100,11 +100,24 @@ An ordinary release cannot retract XP or tenure. Only a separate, authorized
 recalculation may do that. One request can require different Discord changes
 for different roles. Read its outcome by exact target and request together.
 The fixture takes an explicit held observation. It neither authorizes callers
-nor performs HTTP. It models timer membership only, **not renewal or expiry
-deadlines**. Do not copy its tables into startup migrations.
+nor performs HTTP. The [timer extension](https://github.com/menno420/superbot/pull/2924)
+stores the absolute expiry on the source. Its operation deadline means
+the requested new expiry for an add and the trusted sweep cutoff for
+an expiry. The test clock is synthetic. The service must validate UTC
+instants and caller intent. A pending removal prevents renewal. If removal
+wins, require a new authorized request with fresh membership evidence.
+Never resubmit a blocked renewal automatically. A member can still
+deliberately release the timer before its deadline.
+
+The fixture uses the target revision to invalidate stale writers. The
+live migration 080 table has no such reservation. A second worker may
+renew the same row during Discord removal. A conditional delete alone
+cannot undo the external removal. Keep one worker and avoid overlapping
+legacy sweeps until every writer uses the same protocol. Do not copy
+these test tables into startup migrations.
 
 1. Before proposing a numbered migration, add member-wide request identity,
-   immutable target lists, deadlines and expected timer versions. Reject
+   immutable target lists and per-timer generations for conversion. Reject
    reuse with a changed set of targets. Test crash recovery with both orders
    of partial delivery. Re-read state after a lost commit reply. Unknown
    delivery must remain pending or under review, never a new dispatch.

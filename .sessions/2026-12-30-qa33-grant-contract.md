@@ -30,3 +30,12 @@
 | Repo-rule trips | 1 |
 | New ideas contributed | 0 |
 | Ideas groomed | 0 |
+
+## Timer follow-up · #2924
+
+The legacy expiry path lost a concurrent renewal in a synthetic interleaving
+using its SQL against a local substitute. Disposable PostgreSQL job 163526583170
+passed 87 role tests with the proposed deadline and pending lock. Independent
+review led to a new request ID after expiry and a late sweep. Codex clear at
+46882295b6. The test service assumes trusted timestamps and current authority.
+No new migration, activation, conversion or observed incident in a live guild.
