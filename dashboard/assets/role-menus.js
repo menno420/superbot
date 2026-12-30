@@ -99,6 +99,10 @@ const currentApprovals = (allowed, chosen, roles) => allowed.filter(approval => 
     live.power === approval.power;
 });
 
+// Server questions concern existing selections. Local additions are still pending.
+const pendingReviews = (asking, chosen) => asking.filter(role =>
+  !role.reviewSelected || chosen.some(item => item.id === role.id));
+
 // Keep object identity: template suggestions are tracked by reference.
 const recoverRoles = (roles, assigned = {}) => {
   for (const role of roles) {
@@ -113,7 +117,7 @@ const createFields = (menus, channel) => ({
   seen_menus: JSON.stringify(menus.filter(m => m.channel_id === channel).map(m => m.id)),
 });
 
-if (typeof module !== "undefined") module.exports = { staffApproval, currentApprovals, createFields, preview, same, hasChanges, destination, placeFor, recoverRoles, roleLabels, groupChoice };
+if (typeof module !== "undefined") module.exports = { pendingReviews, staffApproval, currentApprovals, createFields, preview, same, hasChanges, destination, placeFor, recoverRoles, roleLabels, groupChoice };
 
 if (typeof document !== "undefined") (() => {
   const root = document.getElementById("role-menus");
@@ -228,25 +232,35 @@ if (typeof document !== "undefined") (() => {
     drawBanner();
   };
 
-  /** The question about a staff role, next to the roles where it came from. */
-  const staffQuestion = (label) => asking.length && h("div", { class: "mb-3 rounded-xl border border-amber-900/60 bg-amber-950/30 px-4 py-3 text-sm text-amber-200", role: "alert" },
-    asking.map((r) => h("p", {}, `⚠️ ${label(inServer(r) || r)} ${(inServer(r) || {}).power || "has extra permissions"}.`)),
-    h("p", { class: "mb-3" }, "Every member could give this to themselves. Add it anyway?"),
-    row(
-      button("staff-no", "Leave it out", () => { draft.roles = draft.roles.filter((r) => !asking.some((a) => same(a, r))); asking = []; draw(); }, { class: green }),
-      button("staff-yes", "Add it anyway", () => {
-        const wanted = asking;
-        asking = [];
-        const approvals = wanted.map(role => staffApproval(inServer(role)));
-        if (approvals.some(a => !a)) {
-          said = { ok: false, text: "Reload the page and review the current staff roles." };
-          draw();
-          return;
-        }
-        allowed.push(...approvals);
-        add(wanted);
-      }),
-    ));
+  /** Each warning applies to just the role on this button. */
+  const staffQuestion = (label) => {
+    const role = asking[0];
+    if (!role) return null;
+    const real = inServer(role);
+    const approval = staffApproval(real);
+    const answer = yes => {
+      if (busy || asking[0] !== role) return;
+      asking.shift();
+      if (!yes) {
+        draft.roles = draft.roles.filter(r => !same(r, role));
+        draw();
+      } else if (!approval) {
+        said = { ok: false, text: "Reload the page and review the current staff roles." };
+        draw();
+      } else {
+        allowed.push(approval);
+        add([role]);
+      }
+    };
+    return h("div", { class: "mb-3 rounded-xl border border-amber-900/60 bg-amber-950/30 px-4 py-3 text-sm text-amber-200", role: "alert" },
+      h("p", {}, `⚠️ ${label(real || role)} ${real?.power || "has extra permissions"}.`),
+      h("p", { class: "mb-3" }, "Every member could give this role to themselves.",
+        asking.length > 1 ? ` Review ${asking.length} roles one at a time.` : ""),
+      row(
+        button(`staff-no-${role.id}`, "Leave it out", () => answer(false), { class: green }),
+        button(`staff-yes-${role.id}`, "Add it anyway", () => answer(true)),
+      ));
+  };
 
   /* ── what posting does, and the button for it ────────────── */
   const dirty = () => hasChanges(draft, original || empty(), !menu && channel, asking.length);
@@ -440,6 +454,7 @@ if (typeof document !== "undefined") (() => {
   const drawSide = () => { drawPreview(); drawFinish(); };
   const draw = () => {
     allowed = currentApprovals(allowed, draft.roles, data.roles);
+    asking = pendingReviews(asking, draft.roles);
     const at = document.activeElement?.dataset?.key;
     $("doing").textContent = menu ? `Change “${data.menus.find((m) => m.id === menu)?.draft.title || draft.title}”` : "New menu";
     drawMine();
@@ -516,7 +531,7 @@ if (typeof document !== "undefined") (() => {
         return;
       }
       allowed = allowed.filter(a => !staff.includes(a.id));
-      asking = current.map(r => ({ ...r, emoji: "" }));
+      asking = current.map(r => ({ ...r, emoji: "", reviewSelected: true }));
     }
     said = staff.length ? null : { ok: answer.ok, text: answer.ok && answer.reached === false ? `${answer.message} Use “Post it again” above.` : answer.message, url: answer.url };
     draw();

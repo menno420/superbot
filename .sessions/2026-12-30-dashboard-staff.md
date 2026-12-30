@@ -4,7 +4,7 @@
 
 ## Change and verification
 
-The dashboard used to send only the role ID after a warning. A role could keep its ID while its name or permissions changed. Starting at #2890, the shared publisher checks immutable approvals again after role creation. This follow-up sends the exact ID, name, permission bits and warning seen by the editor. The worker compares them to the live role and forwards only the publisher's snapshot. IDs and permission bits cross JSON as strings. Removing a role or refreshing changed state clears its approval. A bare ID from an old tab requires a reload.
+The dashboard used to send only the role ID after a warning. A role could keep its ID while its name or permissions changed. Starting at #2890, the shared publisher checks immutable approvals again after role creation. This follow-up sends the exact ID, name, permission bits and warning seen by the editor. The worker compares them to the live role and forwards only the publisher's snapshot. IDs and permission bits cross JSON as strings. Independent review caught grouped confirmation re-adding a removed selection. Ask one role at a time and prune pending draft questions as well as approved roles. Removing a role or refreshing changed state clears its approval. A bare ID from an old tab requires a reload.
 
 The first parent includes #2890 at f8f8479b. No edits to that branch. The connector claim covered only dashboard JavaScript, the control API and their tests. Checked visible PRs, indexed claims and sibling branches. Unpublished work remains outside this view. No migration, post-publication policy change, live permissions, UI or release action.
 

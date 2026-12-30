@@ -455,7 +455,7 @@ def test_staff_consent_is_pruned_when_selection_or_role_changes():
             "-e",
             """
             const assert = require('node:assert/strict');
-            const {staffApproval, currentApprovals} = require(process.argv[1]);
+            const {staffApproval, currentApprovals, pendingReviews} = require(process.argv[1]);
             const role = {id:'9007199254740993', name:'Mod', power:'can manage roles',
                 permissions:'18014398509481985', color:'#123456', members:4};
             const consent = staffApproval(role);
@@ -470,6 +470,14 @@ def test_staff_consent_is_pruned_when_selection_or_role_changes():
                 {power:'new warning'}, {permissions:'18014398509481984'}, {refused:'lost'}]) {
                 assert.deepEqual(keep([{...role, ...change}]), []);
             }
+            const one = {...role, reviewSelected:true};
+            const two = {...one, id:'2'};
+            const local = {...role, id:'3'};
+            const review = pendingReviews([one, two, local], [two]);
+            assert.deepEqual(review, [two, local]);
+            assert.deepEqual(staffApproval(review.shift()), {...consent, id:'2'});
+            assert.deepEqual(review, [local]);
+            assert.deepEqual(pendingReviews([one, two], []), []);
             role.name = 'Changed in place';
             assert.equal(consent.name, 'Mod');
             assert.deepEqual(keep([role]), []);
