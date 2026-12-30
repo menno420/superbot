@@ -4,6 +4,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import discord
+from aiohttp import ClientError
 import pytest
 
 
@@ -53,7 +54,7 @@ async def test_restart_recovers_flags_without_touching_lookalikes(monkeypatch, k
     assert not deletions
 
 
-@pytest.mark.parametrize("cancel", [True, False])
+@pytest.mark.parametrize("cancel", ["forbidden", "connection", "client", None])
 async def test_only_created_channels_are_deleted_even_on_partial_launch(monkeypatch, cancel):
     from cogs import blackjack_cog as bj
     from views.blackjack import tournament_views as views
@@ -70,6 +71,10 @@ async def test_only_created_channels_are_deleted_even_on_partial_launch(monkeypa
     ]
     category.channels = [foreign, first, second]
     failure = discord.Forbidden(MagicMock(status=403), "denied")
+    if cancel == "connection":
+        failure = ConnectionError("lost reply")
+    elif cancel == "client":
+        failure = ClientError("no response")
     create = AsyncMock(side_effect=[first, failure if cancel else second])
     monkeypatch.setattr(bj, "create_private_channel", create)
     monkeypatch.setattr(bj.resources, "resolve_member", MagicMock())

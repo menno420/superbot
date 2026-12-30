@@ -15,6 +15,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 import discord
+from aiohttp import ClientError
 
 from cogs.rps_tournament._helpers import (
     add_player_to_db,
@@ -123,7 +124,6 @@ class RpsTournament(SettleOnceMixin):
 
     async def open(self) -> None:
         """Post the sign-up message and start its clock."""
-        await tournament_state_service.set_active(self.guild.id, "rps")
         embed = discord.Embed(
             title="🎮 Rock Paper Scissors Tournament",
             description=(
@@ -144,7 +144,7 @@ class RpsTournament(SettleOnceMixin):
                 embed=embed,
                 view=_RpsRegistrationView(self),
             )
-        except discord.HTTPException:
+        except (discord.HTTPException, OSError, ClientError):
             await self.cancel("I could not post the sign-up.")
             return
         self._sign_up_clock = tasks.spawn(
@@ -152,7 +152,7 @@ class RpsTournament(SettleOnceMixin):
         )
         try:
             await self.message.add_reaction(JOIN_EMOJI)
-        except discord.HTTPException:
+        except (discord.HTTPException, OSError, ClientError):
             logger.debug("rps: no reaction on the sign-up", exc_info=True)
 
     async def _count_down(self) -> None:
@@ -210,7 +210,7 @@ class RpsTournament(SettleOnceMixin):
         if self.message is not None:
             try:
                 await self.message.edit(view=None)
-            except discord.HTTPException:
+            except (discord.HTTPException, OSError, ClientError):
                 logger.debug("rps: sign-up message not closed", exc_info=True)
         if len(self.players) < MIN_PLAYERS:
             await self.cancel(
@@ -478,7 +478,7 @@ class RpsTournament(SettleOnceMixin):
         """A message that cannot be sent must not stop the tournament."""
         try:
             await (channel or self.channel).send(text, **kwargs)
-        except discord.HTTPException:
+        except (discord.HTTPException, OSError, ClientError):
             logger.warning("rps: message not sent", exc_info=True)
 
 

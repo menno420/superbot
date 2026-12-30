@@ -236,50 +236,51 @@ async def open_blackjack_tournament(
     """
     from cogs.blackjack_cog import _launch_tournament  # local — avoid cycle
 
-    if _tournaments.get(guild.id):
-        return TournamentStartResult(
-            None,
-            None,
-            None,
-            ephemeral_message="A tournament is already running.",
-        )
-    existing = await tournament_state_service.get_active(guild.id)
-    if existing:
-        return TournamentStartResult(
-            None,
-            None,
-            None,
-            ephemeral_message=(
-                f"A **{existing}** tournament is already active in this server."
-            ),
-        )
-    if entry_fee < 0 or rounds < 1 or duration_mins < 1:
-        return TournamentStartResult(
-            None,
-            None,
-            None,
-            ephemeral_message="Invalid parameters.",
-        )
+    async with tournament_state_service.activation_lock(guild.id):
+        if _tournaments.get(guild.id):
+            return TournamentStartResult(
+                None,
+                None,
+                None,
+                ephemeral_message="A tournament is already running.",
+            )
+        existing = await tournament_state_service.get_active(guild.id)
+        if existing:
+            return TournamentStartResult(
+                None,
+                None,
+                None,
+                ephemeral_message=(
+                    f"A **{existing}** tournament is already active in this server."
+                ),
+            )
+        if entry_fee < 0 or rounds < 1 or duration_mins < 1:
+            return TournamentStartResult(
+                None,
+                None,
+                None,
+                ephemeral_message="Invalid parameters.",
+            )
 
-    tourn = _BjTournament(
-        host.id,
-        guild.id,
-        channel.id,
-        entry_fee,
-        rounds,
-        duration_mins,
-    )
-    # The flag read can overlap another command or panel in this worker.
-    if _tournaments.setdefault(guild.id, tourn) is not tourn:
-        return TournamentStartResult(
-            None, None, None, ephemeral_message="A tournament is already running."
+        tourn = _BjTournament(
+            host.id,
+            guild.id,
+            channel.id,
+            entry_fee,
+            rounds,
+            duration_mins,
         )
-    try:
-        await tournament_state_service.set_active(guild.id, "blackjack")
-    except (Exception, asyncio.CancelledError):
-        if _tournaments.get(guild.id) is tourn:
-            del _tournaments[guild.id]
-        raise
+        # Keep the identity check for registrations outside this helper.
+        if _tournaments.setdefault(guild.id, tourn) is not tourn:
+            return TournamentStartResult(
+                None, None, None, ephemeral_message="A tournament is already running."
+            )
+        try:
+            await tournament_state_service.set_active(guild.id, "blackjack")
+        except (Exception, asyncio.CancelledError):
+            if _tournaments.get(guild.id) is tourn:
+                del _tournaments[guild.id]
+            raise
 
     async def _auto_start():
         await asyncio.sleep(duration_mins * 60)

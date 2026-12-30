@@ -4,6 +4,7 @@ import asyncio
 import logging
 
 import discord
+from aiohttp import ClientError
 
 logger = logging.getLogger("bot.utils.channels")
 
@@ -79,5 +80,5 @@ async def delete_later(channel, delay: float = DELETE_AFTER_SECONDS) -> None:
         await channel.delete()
     except discord.NotFound:
         pass
-    except (discord.HTTPException, OSError) as exc:
+    except (discord.HTTPException, OSError, ClientError) as exc:
         logger.warning("Channel %s not deleted: %s", channel.id, exc)

@@ -40,7 +40,9 @@ ONLY inside this module. CI fails if a future caller adds a new
 
 from __future__ import annotations
 
+import asyncio
 import logging
+from weakref import WeakValueDictionary
 
 from utils import db
 from utils.settings_keys import ACTIVE_TOURNAMENT
@@ -51,6 +53,17 @@ logger = logging.getLogger("bot.tournament_state")
 # rejects anything outside this allowlist so a typo can't silently
 # wedge the "is a tournament active?" check.
 _VALID_KINDS: frozenset[str] = frozenset({"rps", "blackjack"})
+
+_activation_locks: WeakValueDictionary[int, asyncio.Lock] = WeakValueDictionary()
+
+
+def activation_lock(guild_id: int) -> asyncio.Lock:
+    """Serialize each guild's sign-up and startup checks in the single worker.
+
+    Keep the lock across the flag read and write, never across Discord I/O.
+    Waiters retain a strong reference until the last turn ends.
+    """
+    return _activation_locks.setdefault(guild_id, asyncio.Lock())
 
 
 async def get_active(guild_id: int) -> str:
@@ -89,6 +102,7 @@ async def clear_active(guild_id: int) -> None:
 
 
 __all__ = [
+    "activation_lock",
     "clear_active",
     "get_active",
     "set_active",
