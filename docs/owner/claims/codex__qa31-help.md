@@ -1,0 +1,1 @@
+- `codex/qa31-help` · **Guide and inventory phrases** — Help discovery · `disbot/services/task_finder.py` `tests/unit/services/test_task_finder.py` · 2026-12-30 · active
