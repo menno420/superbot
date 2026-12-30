@@ -16,6 +16,7 @@ from services.lifecycle import SUCCESS
 from services.role_lifecycle_service import RoleLifecycleRequest, RoleLifecycleService
 from utils import db
 from utils.db import role_grants
+from utils.db.roles import ThresholdConflictError
 from utils.guild_config_accessors import invalidate_xp_threshold_roles
 from utils.helpers import normalize_name
 from utils.ui_constants import ROLE_COLOR
@@ -316,13 +317,17 @@ class RoleCog(commands.Cog):
         # Audited seam (P0C): route through role_automation so the change is
         # audited. role_id is captured when the named role resolves (rename-safe);
         # the legacy free-text path keeps a name-only write (role_id=None).
-        await role_automation.set_time_threshold(
-            guild_id=ctx.guild.id,
-            role_id=discord_role.id if discord_role else None,
-            role_name=store_name,
-            days=days,
-            actor_id=ctx.author.id,
-        )
+        try:
+            await role_automation.set_time_threshold(
+                guild_id=ctx.guild.id,
+                role_id=discord_role.id if discord_role else None,
+                role_name=store_name,
+                days=days,
+                actor_id=ctx.author.id,
+            )
+        except ThresholdConflictError as exc:
+            await private_report(ctx, str(exc), permission="administrator")
+            return
         await private_report(
             ctx,
             f"✅ Role **{store_name}** will be assigned after **{days}** day(s).",
@@ -340,24 +345,45 @@ class RoleCog(commands.Cog):
         thresholds = await db.get_role_thresholds(ctx.guild.id)
         key = normalize_name(role_name)
         matches = [
-            r["role_name"] for r in thresholds if normalize_name(r["role_name"]) == key
+            r
+            for r in thresholds
+            if normalize_name(r["role_name"]) == key and role_automation.is_time_tier(r)
         ]
+        live = [r for r in ctx.guild.roles if normalize_name(r.name) == key]
         if len(matches) > 1:
             await ctx.send(
                 "Several time rules match. Choose one in `!roles` → Time Roles.",
                 delete_after=20,
             )
             return
-        match = matches[0] if matches else role_name
+        if not matches or len(live) > 1:
+            await ctx.send(
+                "Choose a single time rule in `!roles` → Time Roles.",
+                delete_after=20,
+            )
+            return
+        match = matches[0]["role_name"]
+        role_id = matches[0].get("role_id")
+        if role_id is not None and (not live or live[0].id != role_id):
+            await ctx.send(
+                "The role changed. Check its ID in `!roles` → Time Roles.",
+                delete_after=20,
+            )
+            return
         # Audited seam: the field-specific clear (preserves any XP config on the
         # row; drops it only when no automation remains) + audit emit live in
         # role_automation. The cache invalidate also runs there; this local call
         # keeps the cog's invalidator wiring pinned by test_xp_cog_caching.
-        await role_automation.clear_time_threshold(
-            guild_id=ctx.guild.id,
-            role_name=match,
-            actor_id=ctx.author.id,
-        )
+        try:
+            await role_automation.clear_time_threshold(
+                guild_id=ctx.guild.id,
+                role_name=match,
+                role_id=role_id,
+                actor_id=ctx.author.id,
+            )
+        except ThresholdConflictError as exc:
+            await private_report(ctx, str(exc), permission="administrator")
+            return
         invalidate_xp_threshold_roles(ctx.guild.id)
         await private_report(
             ctx,

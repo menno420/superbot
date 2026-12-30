@@ -23,6 +23,8 @@ See the [role certificate](../docs/planning/feature-completion/units/role.md) fo
 
 Additional review covered English and Dutch role lists on revisions, including labels containing negation or roster options. 170 isolated parser cases passed with stubbed role services. Live verification remains open.
 
+A second independent pass exercised 197 isolated parser cases after the Buttons label regression. The held candidate now incorporates #2893. Its [threshold investigation](2026-12-30-qa30-threshold-identity.md) reproduces a name collision on the old SQL. The integration preserves the ID-based removal path and both sets of PostgreSQL regressions. Confirm the new head's actual checks in #2892. No new release or owner sign-off.
+
 ## 📤 Run report
 
 - **Did:** Released the approved candidate and exercised role journeys · **Outcome:** partial
