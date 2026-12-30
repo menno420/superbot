@@ -1,0 +1,1 @@
+- `codex/qa30-dashboard-staff` · **QA30 integration** — supervised release safety and acceptance · `.sessions/2026-12-30-qa30-preflight.md` `docs/planning/feature-completion/units/role.md` · 2026-12-30 · #2892 held
