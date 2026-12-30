@@ -66,6 +66,13 @@ async def database():
             await db.execute(f'DROP SCHEMA "{schema}" CASCADE')
 
 
+async def _lock_member(conn, member):
+    return await conn.fetchval(
+        """SELECT true FROM grant_member
+           WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3 FOR UPDATE""", *member
+    )
+
+
 async def _lock(conn, target):
     return await conn.fetchrow(
         """SELECT target_id, revision, revoked FROM grant_target
@@ -95,10 +102,7 @@ async def _batch(conn, request, steps):
         async with conn.transaction():
             if await conn.fetchval("SHOW transaction_isolation") != "read committed":
                 return "blocked"
-            if not await conn.fetchval(
-                """SELECT true FROM grant_member
-                   WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3 FOR UPDATE""", *member
-            ):
+            if not await _lock_member(conn, member):
                 return "missing"
             manifest = await conn.fetchval(
                 """SELECT role_ids FROM grant_request
@@ -207,7 +211,9 @@ async def reserve(db, target, request, revision, change, *, held, exclusive=Fals
 
 
 async def finish(conn, target, request, confirmed):
-    """Require the caller's transaction. No dispatch or retries here."""
+    """Use the same member-before-target lock order as reservation."""
+    if not await _lock_member(conn, target[:3]):
+        return "missing"
     row = await _lock(conn, target)
     if row is None:
         return "missing"
@@ -653,3 +659,20 @@ async def test_member_lock_is_local_and_rejects_stale_snapshot(database):
             await right.execute("SET LOCAL lock_timeout='2s'")
             assert await _reserve(left, ONE, request, 0, MENU, held=False) == "reserved"
             assert await _reserve(right, other, request, 0, XP, held=False) == "reserved"
+
+
+async def test_completing_a_step_waits_for_the_member_guard(database):
+    db = database
+    batch = uuid4()
+    assert await reserve(db, ONE, batch, 0, MENU, held=False) == "reserved"
+    async with db.acquire() as left, db.acquire() as right:
+        async with left.transaction():
+            assert await _lock_member(left, ONE[:3])
+            # Only the membership row is locked. A target-only UPDATE
+            # could change a pending result between the guard's reads.
+            with pytest.raises(asyncpg.LockNotAvailableError):
+                async with right.transaction():
+                    await right.execute("SET LOCAL lock_timeout='100ms'")
+                    await finish(right, ONE, batch, False)
+    assert await reserve(db, ONE, batch, 0, MENU, held=False) == "pending"
+    assert await complete(db, batch, False) == "aborted"
