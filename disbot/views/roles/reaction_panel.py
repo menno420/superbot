@@ -204,14 +204,14 @@ class ReactionRolesPanel(BaseView):
             await self._do_remove(pick, binding)
 
         options = []
-        for i, r in enumerate(rows):
-            role = resources.resolve_role(self.ctx.guild, role_id=r["role_id"])
-            rname = role.name if role else f"role {r['role_id']}"
+        for key, (message_id, emoji, role_id) in bindings.items():
+            role = resources.resolve_role(self.ctx.guild, role_id=role_id)
+            rname = role.name if role else f"role {role_id}"
             options.append(
                 discord.SelectOption(
-                    label=f"{r['emoji']} → {rname}"[:100],
-                    value=str(i),
-                    description=f"Message ID: {r['message_id']} · Role ID: {r['role_id']}",
+                    label=f"{emoji} → {rname}"[:100],
+                    value=key,
+                    description=f"Message ID: {message_id} · Role ID: {role_id}",
                 ),
             )
         await interaction.response.send_message(

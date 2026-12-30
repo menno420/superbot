@@ -314,3 +314,28 @@ async def test_unlink_retains_message_emoji_and_role_from_the_private_picker(rem
         receipt = interaction.response.edit_message.await_args.kwargs
         assert ("Unlinked" if removed else "Nothing was removed") in receipt["content"]
         assert receipt["view"] is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("allowed,guild_id", [(False, 1), (True, 2)])
+async def test_unlink_checks_permission_and_server_again_on_pick(allowed, guild_id):
+    panel = _panel([])
+    panel._do_remove = reaction_panel.ReactionRolesPanel._do_remove.__get__(panel)
+    rows = [{"message_id": 555, "emoji": "🎮", "role_id": 42}]
+    opening = MagicMock(guild_id=1)
+    opening.response.send_message = AsyncMock()
+    pick = MagicMock(guild_id=guild_id)
+    pick.response.send_message = AsyncMock()
+    with (
+        patch.object(reaction_panel, "_can_manage", side_effect=[True, allowed]),
+        patch.object(reaction_panel.resources, "resolve_role", return_value=_FakeRole(42)),
+        patch("services.reaction_role_service.list_bindings", return_value=rows),
+        patch("services.reaction_role_service.unbind_emoji") as unlink,
+        patch.object(reaction_panel, "PaginatedSelectView") as picker,
+    ):
+        await reaction_panel.ReactionRolesPanel.remove_btn(panel, opening, None)
+        _, choices, choose = picker.call_args.args
+        await choose(pick, [choices[0].value])
+        unlink.assert_not_awaited()
+        panel._rerender.assert_not_awaited()
+        assert pick.response.send_message.await_args.kwargs["ephemeral"]

@@ -92,11 +92,10 @@ async def unbind_emoji(
         guild_id, message_id, emoji, prev_role
     ):
         return False
+    event = "reaction_role_not_found" if prev_role is None else "remove_reaction_role"
     await _emit(
         guild_id,
-        mutation_type=(
-            "remove_reaction_role" if prev_role is not None else "reaction_role_not_found"
-        ),
+        mutation_type=event,
         role_id=prev_role,
         prev_value=f"message={message_id},emoji={emoji}",
         new_value=None,
@@ -298,8 +297,12 @@ async def _self_heal_dead_binding(
         return False
     # Even on a compare miss, stop processing this obsolete reaction.
     await unbind_emoji(
-        guild.id, message_id, emoji, actor_id=None,
-        actor_type="system", expected_role_id=role_id,
+        guild.id,
+        message_id,
+        emoji,
+        actor_id=None,
+        actor_type="system",
+        expected_role_id=role_id,
     )
     return True
 
