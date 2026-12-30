@@ -1,1 +1,0 @@
-- `codex/qa30-menu-rejoin` · **Role menu rejoin** — verify membership after menu reads and during rollback · `disbot/services/reaction_role_service.py` `tests/unit/services/test_reaction_role_service_menus.py` · 2026-12-30 · stacked on #2892, held
