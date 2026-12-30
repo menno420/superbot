@@ -60,6 +60,7 @@ def asks_to_open(text: str) -> bool:
     own = _words(text)
     role_request = re.search(
         r"^(?:please )?(?:(?:make|build|create|maak)\b.*\bmenu\b.*(?:#|roles?|pick|choose|rollen)|"
+        r"maak (?:een )?rollenmenu\b|"
         r"(?:use|gebruik) (?:buttons|dropdown|knoppen) (?:instead|on the role menu))",
         own,
         re.I,
@@ -91,6 +92,20 @@ def role_words(text: str) -> tuple[str, list[str]]:
     return _words(_QUOTED.sub(literal, raw)), titles
 
 
+def role_style_edit(own: str) -> str | None:
+    """Recognize a complete replacement instruction, never a list of role names."""
+    if re.fullmatch(r"(?:please )?use a dropdown instead of buttons[.!]?", own, re.I):
+        return "dropdown"
+    if re.fullmatch(
+        r"(?:please )?use buttons instead of (?:a )?dropdown[.!]?"
+        r"|maak er knoppen van(?:,? maar verander verder niets)?[.!]?",
+        own,
+        re.I,
+    ):
+        return "button"
+    return None
+
+
 def role_revision(message: Any) -> bool:
     """Force only a narrowly worded edit of the author's current draft."""
     raw = getattr(message, "content", None)
@@ -109,7 +124,8 @@ def role_revision(message: Any) -> bool:
     if remove:
         return any(r.name.casefold() == remove[1].casefold() for r in draft.draft.roles)
     return bool(
-        ROLE_TEXT_EDIT.fullmatch(own)
+        role_style_edit(own)
+        or ROLE_TEXT_EDIT.fullmatch(own)
         or re.fullmatch(
             r"(?:please )?(?:(?:change|switch|set|wijzig|verander|zet) "
             r"(?:(?:my|the|mijn|het) )?(?:(?:role menu|rollenmenu) )?(?:draft|concept) "
