@@ -1,1 +1,0 @@
-- `codex/qa33-repost` · **QA33 role publication** — interrupted repost in Discord preview · `disbot/views/roles/role_menu_builder.py` `tests/unit/views/test_role_menu_builder.py` `.sessions/2026-12-30-qa33-interrupted-menu.md` · 2026-12-30 · in progress

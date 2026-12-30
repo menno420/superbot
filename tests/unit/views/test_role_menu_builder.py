@@ -1299,6 +1299,16 @@ async def test_repost_uncertainty_requires_new_panel(world, monkeypatch, failure
     await view._open(_press(), ["6"])
     await view._repost(_press())
     world.channel.send.assert_awaited_once()
+    world.saved[7] = _saved_menu(
+        menu_id=7, message_id=71, options=[RoleOption(1, None, "Regular")]
+    )
+    await view._open(_press(), ["7"])
+    assert any(getattr(item, "label", "") == "📤 Post it again" for item in view.children)
+    await view._repost(_press())
+    assert world.channel.send.await_count == 2
+    await view._open(_press(), ["6"])
+    await view._repost(_press())
+    assert world.channel.send.await_count == 2
 
 
 async def test_repost_rejection_can_retry_after_permissions_return(world, monkeypatch):
