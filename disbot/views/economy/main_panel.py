@@ -15,6 +15,8 @@ and :func:`disbot.views.games.hub.attach_back_to_games_button`.
 
 from __future__ import annotations
 
+import logging
+
 import discord
 
 from core.runtime import usage
@@ -39,8 +41,11 @@ from services.server_logging import post_log_embed
 from utils import db
 from utils.cooldowns import check_cooldown, format_remaining
 from utils.db.economy import job_progress
+from utils.discord_retry import DISCORD_ERRORS
 from utils.ui_constants import ECONOMY_COLOR, INFO_COLOR
 from views.navigation import BackTarget, attach_back_button, chain_back
+
+logger = logging.getLogger(__name__)
 
 
 async def jobs_panel(interaction: discord.Interaction) -> tuple[discord.Embed, None]:
@@ -119,20 +124,20 @@ async def work_panel(
 
 async def _personal_panel(
     interaction: discord.Interaction, embed: discord.Embed, view: discord.ui.View
-) -> None:
-    """Keep member details off shared hubs, including restored legacy posts."""
+) -> bool:
+    """Keep member details off shared hubs and report confirmed delivery."""
     if is_private(interaction.message):
-        await safe_edit(
+        return await safe_edit(
             interaction, replace_panel=True, attachments=[], embed=embed, view=view
         )
-        return
     if isinstance(view, PersistentView):
         # A receipt needs no second copy of the shared hub.
-        await safe_followup(interaction, embed=embed, ephemeral=True)
-        return
-    sent = await safe_followup(interaction, embed=embed, view=view, ephemeral=True)
-    if sent is not None and hasattr(view, "message"):
-        view.message = sent  # type: ignore[attr-defined]
+        sent = await safe_followup(interaction, embed=embed, ephemeral=True)
+    else:
+        sent = await safe_followup(interaction, embed=embed, view=view, ephemeral=True)
+        if sent is not None and hasattr(view, "message"):
+            view.message = sent  # type: ignore[attr-defined]
+    return sent is not None
 
 
 @register
@@ -195,9 +200,28 @@ class EconomyPanelView(PersistentView):
             value=f"🔥 **{claim.streak}** day{'' if claim.streak == 1 else 's'}",
             inline=True,
         )
-        if is_private(interaction.message):
+        private = is_private(interaction.message)
+        if private:
             embed.set_footer(text="Click ↩ Overview to return.")
-        await _personal_panel(interaction, embed, self)
+        try:
+            delivered = await _personal_panel(interaction, embed, self)
+        except (*DISCORD_ERRORS, OSError):
+            delivered = False
+        # The claim committed. Only a failed private edit gets a fallback.
+        # A shared panel already attempted its one private receipt.
+        if private and not delivered:
+            try:
+                sent = await safe_followup(
+                    interaction,
+                    "Your daily reward was paid. This receipt is for the same claim.",
+                    embed=embed.copy().remove_footer(),
+                    ephemeral=True,
+                )
+                delivered = sent is not None
+            except (*DISCORD_ERRORS, OSError):
+                delivered = False
+        if not delivered:
+            logger.warning("Daily receipt delivery unconfirmed after payment")
 
         log_embed = discord.Embed(
             title="🎁 Daily Claimed",
