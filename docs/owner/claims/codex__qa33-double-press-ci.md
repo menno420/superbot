@@ -1,1 +1,0 @@
-- `codex/qa33-double-press-ci` · **QA33 disposable PostgreSQL coverage** — include skipped double-press tests · `.github/workflows/code-quality.yml` · 2026-12-30 · in progress
