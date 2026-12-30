@@ -499,3 +499,23 @@ to its own server list and could not open owner diagnostics.
 **Partial.** Outstanding Q-0293 implementation, private staff alerts, changed
 permissions at publication, timed and earned overlaps, interrupted sends,
 independent usage and owner review. No READY.
+
+## 30 December · Guided verification of #2902
+
+On 9b842ae9 the owner converted a disposable counted button menu to an
+uncounted exclusive list in place. The ordinary account switched roles.
+Its private receipt and a separate holder count confirmed the swap.
+Restored the original counted buttons and cleared the last choice.
+
+On worker ddd3deb1 with panel 9b842ae9 both preserved originals still showed
+one holder per choice and two people. The private voice-chat roster matched.
+From an empty XP configuration the owner created an unprivileged test role.
+A misspelled Dutch answer was refused, then nee on retry saved a paused
+level 999 rule. The XP list confirmed paused. Removed the rule by ID and
+verified an empty list. Reaction Roles → Add → By ID listed two identical
+names with no visible distinction. Used a different unique role. A reaction
+and its removal changed the shared menu count from zero to one and back.
+Unlinked the binding. Bot reaction remains until fixture cleanup.
+
+**Partial.** Repeat the namesake picker after release. No claim for multiple
+independent grants or delegated permission changes from these checks.
