@@ -1,0 +1,1 @@
+- `codex/qa31-expiry-cache-recovery` · **roles** — expiry cache recovery · `disbot/services/role_grants_service.py` `tests/unit/services/test_role_grants_service.py` · 2026-12-30 · active
