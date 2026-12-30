@@ -923,3 +923,24 @@ def test_explicit_style_replacements_preserve_every_other_field():
     assert changed.roles[0] is not original.roles[0]
     assert changed.roles[0].choice_token is original.roles[0].choice_token
     assert buttons.style == "button" and original.style == "dropdown"
+
+
+@pytest.mark.parametrize("text", [
+    "Create a role menu where members pick up to 3 roles in #games.",
+    "Maak een rollenmenu waarin leden maximaal drie spellen kunnen kiezen in <#99>.",
+    "Let members pick up to 3 here.",
+])
+def test_role_limit_before_a_visible_destination(text):
+    from views.ai.role_menu_offer import _destination, prepare
+
+    channel = MagicMock(spec=discord.TextChannel)
+    channel.name, channel.id = "games", 99
+    member = MagicMock(spec=discord.Member)
+    msg = SimpleNamespace(
+        guild=SimpleNamespace(text_channels=[channel]), channel=channel,
+        author=member, content=text,
+    )
+    assert prepare(msg, [], None).rule == "3"
+    assert _destination(msg) is channel
+    channel.permissions_for.return_value.view_channel = False
+    assert _destination(msg) is None

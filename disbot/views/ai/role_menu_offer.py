@@ -131,6 +131,7 @@ def _limits(text: str) -> set[int]:
         match = re.match(
             r"\s+(\w+)\b(?:\s+(?:roles?|games?|choices?|items?|rol(?:len)?|"
             r"spellen|spelletjes|spel|keuzes?))?(?:\s+(?:kunnen )?kiezen)?"
+            r"(?:\s+(?:in )?(?:<#\d+>|#[\w-]+|here|hier))?"
             r"(?=\s*(?:$|[.!?](?!\d)|[,;](?!\s*(?:\d|of\b|or\b))|"
             r"(?:and|en)\s+(?:show|display|hide|toon|verberg|laat|use|gebruik|"
             r"at most|up to|maximaal|pick|choose|kies)\b))",
