@@ -354,7 +354,7 @@ async def test_repost_survives_worker_loss_before_link(postgres_pool):
     await pool.execute(
         f"""CREATE TABLE {table} (
             guild_id bigint NOT NULL, menu_id bigint NOT NULL, request_id uuid NOT NULL UNIQUE,
-            posted_id bigint);
+            expected_message_id bigint NOT NULL, posted_id bigint);
             CREATE UNIQUE INDEX ON {table} (guild_id, menu_id) WHERE posted_id IS NULL"""
     )
 
@@ -371,9 +371,10 @@ async def test_repost_survives_worker_loss_before_link(postgres_pool):
             if not await lock(conn, original):
                 return False
             won = await conn.fetchval(
-                f"""INSERT INTO {table} (guild_id,menu_id,request_id) VALUES ($1,$2,$3)
+                f"""INSERT INTO {table} (guild_id,menu_id,request_id,expected_message_id)
+                    VALUES ($1,$2,$3,$4)
                     ON CONFLICT DO NOTHING RETURNING true""",
-                _TEST_GUILD, menu, request,
+                _TEST_GUILD, menu, request, original,
             )
         return bool(won)
 
@@ -383,8 +384,9 @@ async def test_repost_survives_worker_loss_before_link(postgres_pool):
                 return False
             owned = await conn.fetchval(
                 f"""UPDATE {table} SET posted_id=$4 WHERE guild_id=$1 AND menu_id=$2
-                    AND request_id=$3 AND posted_id IS NULL RETURNING true""",
-                _TEST_GUILD, menu, request, posted,
+                    AND request_id=$3 AND posted_id IS NULL
+                    AND expected_message_id=$5 RETURNING true""",
+                _TEST_GUILD, menu, request, posted, original,
             )
             if not owned:
                 return False
@@ -417,7 +419,14 @@ async def test_repost_survives_worker_loss_before_link(postgres_pool):
         assert not await link(winner, 10, 12)
         assert not await reserve(uuid4(), 10)
         assert not await reserve(winner, 11)
-        assert await reserve(uuid4(), 11)
-        assert (await menus.get_menu(menu))["message_id"] == 11
+        fresh = uuid4()
+        assert await reserve(fresh, 11)
+        # An independent writer moved the post. Even a refreshed caller cannot
+        # reinterpret the dispatch permit as permission to overwrite that move.
+        await menus.set_menu_message(menu, 12)
+        assert not await link(fresh, 11, 13)
+        assert not await link(fresh, 12, 13)
+        assert not await reserve(uuid4(), 12)
+        assert (await menus.get_menu(menu))["message_id"] == 12
     finally:
         await pool.execute(f"DROP TABLE {table}")
