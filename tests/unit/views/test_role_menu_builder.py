@@ -1259,3 +1259,14 @@ async def test_cancelled_defer_still_allows_first_post(world):
     await view._commit(_press())
     world.channel.send.assert_awaited_once()
     assert view.menu_id == 50
+
+
+async def test_unreached_edit_points_to_fresh_menu_before_retry(world):
+    view = _builder(world, RoleMenuDraft(roles=[DraftRole("Regular", 1)]), menu_id=50)
+    result = SimpleNamespace(kind="unreached", words="Saved.")
+    with patch.object(rmb.publishing, "publish", AsyncMock(return_value=result)):
+        await view._commit(_press())
+    words = world.shown[-1]["content"]
+    assert "!rolemenu" in words and "Change" in words
+    assert "confirm the post is missing" in words
+    world.channel.send.assert_not_awaited()

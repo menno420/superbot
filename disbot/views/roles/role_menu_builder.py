@@ -1349,9 +1349,10 @@ class RoleMenuBuilder(_OneMessageView):
             await self._show(
                 interaction,
                 "main",
-                f"💾 {result.words} Check the channel first. If the post is there, "
-                "restore access and save again. If it is missing, open `!rolemenu`, "
-                "choose this menu and select **📤 Post it again**.",
+                f"💾 {result.words} Check the channel first. Open `!rolemenu` and "
+                "select the saved menu. If the post is there, restore access, "
+                "choose **Change** and save again. Only choose **Post it again** "
+                "if you confirm the post is missing.",
             )
         else:
             if result.kind == "gone":
