@@ -144,13 +144,17 @@ def _prepare(
             return draft
     buttons = re.search(r"\b(buttons?|knoppen)\b", text)
     dropdown = re.search(r"\bdropdown\b", text)
-    if re.search(
-        r"\b(?:not|never|niet|geen|don't|don’t|no|zonder|without) "
-        r"(?:(?:use|gebruik|a|the|een|live|let members) )*"
-        r"(?:buttons?|knoppen|dropdown|exclusive|exclusief|show|display|toon|hide|"
-        r"verberg|pick|choose|select|kies|counts?|aantallen|tellers|multiple|several|"
-        r"one|één|meerdere|up to|at most|maximaal)\b",
+    # A standalone "do not publish" is already guaranteed by this editor.
+    # Other negation can precede or follow its option, especially in Dutch.
+    instructions = re.sub(
+        r"\b(?:(?:do not|don't|don’t|never) (?:post|publish)(?: it)?(?: yet)?"
+        r"|(?:nog )?niet (?:publiceren|plaatsen))(?=\s*(?:[.!?,;]|$))",
+        "",
         text,
+    )
+    if re.search(
+        r"\b(?:not|never|niet|geen|nooit|don't|don’t|no|zonder|without)\b",
+        instructions,
     ):
         raise DraftOptionError("State the options you want, or use the editor.")
     if buttons and dropdown:
@@ -173,26 +177,26 @@ def _prepare(
         draft.set_rule("any")
     limits = set(re.findall(r"\b(?:up to|at most|maximaal) (\d+)\b", text))
     if limits:
-        if len(limits) != 1 or many:
+        if len(limits) != 1 or re.search(r"\bpick any\b", text):
             raise DraftOptionError("Choose one selection rule.")
         limit = int(limits.pop())
-        if one and limit != 1:
+        if (one and limit != 1) or (many and limit == 1):
             raise DraftOptionError("Choose one selection rule.")
         if not 1 <= limit <= 25:
             raise DraftOptionError("Choose a limit from 1 to 25.")
         draft.set_rule("one" if limit == 1 else str(limit))
-    if re.search(r"\b(counts?|aantallen|tellers)\b", text):
-        enable = re.search(
-            r"\b(?:(?:show|display|toon) (?:the |de )?(?:live )?(?:counts?|aantallen|tellers)"
-            r"|laat (?:de )?(?:live )?(?:aantallen|tellers) zien)\b",
-            text,
-        )
-        disable = re.search(
-            r"\b(?:hide|verberg) (?:the |de )?(?:live )?(?:counts?|aantallen|tellers)\b",
-            text,
-        )
-        if bool(enable) == bool(disable):
-            raise DraftOptionError("Say “show counts” or “hide counts”.")
+    enable = re.search(
+        r"\b(?:(?:show|display|toon) (?:the |de )?(?:live )?(?:counts?|aantallen|tellers)"
+        r"|laat (?:de )?(?:live )?(?:aantallen|tellers) zien)\b",
+        text,
+    )
+    disable = re.search(
+        r"\b(?:hide|verberg) (?:the |de )?(?:live )?(?:counts?|aantallen|tellers)\b",
+        text,
+    )
+    if enable and disable:
+        raise DraftOptionError("Say “show counts” or “hide counts”.")
+    if enable or disable:
         draft.show_counts = bool(enable)
     existing_only = re.search(r"\b(?:existing roles?|bestaande rol(?:len)?)\b", text)
     if existing_only and (draft.new_roles or (not names and not draft.roles)):
