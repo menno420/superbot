@@ -1,6 +1,6 @@
 # 2026-12-30 — Grant policy and receipt checks
 
-> **Status:** `complete`
+> **Status:** `in-progress`
 > **📊 Model:** gpt-6
 
 ## Context delta
@@ -39,3 +39,7 @@ passed 87 role tests with the proposed deadline and pending lock. Independent
 review led to a new request ID after expiry and a late sweep. Codex clear at
 46882295b6. The test service assumes trusted timestamps and current authority.
 No new migration, activation, conversion or observed incident in a live guild.
+
+## Member request follow-up
+
+Testing changed target sets and interrupted swaps in isolation.
