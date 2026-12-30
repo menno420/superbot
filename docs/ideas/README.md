@@ -122,6 +122,15 @@ Dated descriptions below retain their original scope. Read a **Review** line fir
   on a no-op regen. Producer-side precondition for `dashboard-refresh-coalesce-loop-2026-07-25`;
   artifact-side complement to `dashboard-drift-reporter-content-feed-blindspot-2026-12-28`.
   Friction→guard; Subsystem: none (dev tooling).
+- [`held-draft-supersession-signal-2026-12-30.md`](./held-draft-supersession-signal-2026-12-30.md) —
+  **session ender (2026-12-30, Q-0107 reconciliation for #2885, Q-0089):** the open-PR set has grown
+  a stack of eleven owner-held `codex/*` HOLD drafts, six of them about OpenAI retirement / funding /
+  Luna transport — a topic that has now shipped twice from other branches (#2844, #2858), so some
+  held drafts are plausibly superseded, yet nothing surfaces it. Add a warn-only, owner-facing
+  signal: flag a held draft whose topic terms overlap a ledger entry merged since it opened
+  (`#2834 may be superseded by #2844/#2858`). Topic axis to the existing age/CI
+  `reconcile-open-pr-staleness-classifier-2026-06-22`; never closes, never blocks. Subsystem: none
+  (operations tooling).
 - [`competitive-teardown-2026-06-10.md`](./competitive-teardown-2026-06-10.md) —
   **Reference.** Game and economy comparisons, ecosystem patterns and migration research.
   Verify any mechanic before reuse. Large-scale migration is parked.
