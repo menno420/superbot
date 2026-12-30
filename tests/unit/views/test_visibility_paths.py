@@ -20,9 +20,13 @@ async def test_rank_self_and_stale_toggle(monkeypatch):
     await XpCog.rank.callback(None, ctx, "coins")
     assert "private" in ctx.send.await_args.args[0]
     view = _RankView(ctx.author, ctx.guild, "both")
-    press = MagicMock(response=AsyncMock())
+    press = MagicMock(edit_original_response=AsyncMock())
+    press.response.is_done.return_value = False
+    press.response.defer = AsyncMock()
+    view.children[0]._values = ["coins"]
     await view.children[0].callback(press)
-    edit = press.response.edit_message.await_args.kwargs
+    press.response.defer.assert_awaited_once()
+    edit = press.edit_original_response.await_args.kwargs
     assert edit["attachments"] == []
     assert edit["view"] is None
     assert hidden.await_count == 2
@@ -219,3 +223,107 @@ async def test_prefix_xp_only_shares_the_player_panel(monkeypatch):
         )
     public.assert_awaited_once()
     ctx.send.assert_not_awaited()
+
+
+@pytest.mark.parametrize("viewer", [22, 33])
+@pytest.mark.parametrize("category", ["coins", "mining"])
+async def test_public_rank_checks_privacy_after_card_render(
+    monkeypatch, viewer, category
+):
+    from cogs import xp_cog
+
+    member = MagicMock(id=22)
+    ctx = MagicMock(
+        author=MagicMock(id=viewer), guild=MagicMock(id=9), send=AsyncMock()
+    )
+    monkeypatch.setattr(
+        xp_cog.commands.MemberConverter, "convert", AsyncMock(return_value=member)
+    )
+    hidden = AsyncMock(side_effect=[set(), {22}])
+    monkeypatch.setattr(score_service, "hidden_members", hidden)
+    build = AsyncMock(return_value=(MagicMock(), MagicMock()))
+    monkeypatch.setattr(xp_cog, "build_rank_response", build)
+    monkeypatch.setattr(xp_cog, "_build_rank_provider_response", build)
+    await XpCog.rank.callback(None, ctx, category, "@member")
+    build.assert_awaited_once()
+    ctx.send.assert_awaited_once()
+    assert not ctx.send.await_args.kwargs
+    assert "private" in ctx.send.await_args.args[0]
+    assert hidden.await_args_list[0] == hidden.await_args_list[1]
+
+
+@pytest.mark.parametrize("viewer", [22, 33])
+@pytest.mark.parametrize("changed", [True, False])
+async def test_rank_switch_rechecks_subject_after_render(monkeypatch, viewer, changed):
+    from views.xp import rank_view
+
+    view = _RankView(MagicMock(id=22), MagicMock(id=9), "both")
+    press = MagicMock(user=MagicMock(id=viewer))
+    press.response.is_done.return_value = False
+    press.response.defer = AsyncMock()
+    press.response.edit_message = AsyncMock()
+    press.edit_original_response = AsyncMock()
+    hidden = AsyncMock(side_effect=[set(), {22} if changed else set()])
+    monkeypatch.setattr(score_service, "hidden_members", hidden)
+    embed, card = MagicMock(), MagicMock()
+    build = AsyncMock(return_value=(embed, card))
+    monkeypatch.setattr(rank_view, "build_rank_response", build)
+    select = view.children[0]
+    select._values = ["coins"]
+    await select.callback(press)
+    build.assert_awaited_once_with(view.member, view.guild, "coins", viewer=press.user)
+    press.response.defer.assert_awaited_once()
+    press.response.edit_message.assert_not_awaited()
+    edit = press.edit_original_response.await_args.kwargs
+    if changed:
+        assert edit["view"] is None
+        assert edit["attachments"] == []
+        assert "private" in edit["embed"].description
+        assert view.is_finished()
+    else:
+        assert edit == dict(embed=embed, view=view, attachments=[card])
+
+
+async def test_newer_hidden_rank_cannot_be_restored_by_slow_public_edit(monkeypatch):
+    import asyncio
+
+    from views.xp import rank_view
+
+    view = _RankView(MagicMock(id=22), MagicMock(id=9), "both")
+    select = view.children[0]
+    visible_started = asyncio.Event()
+    release = asyncio.Event()
+    edits = []
+    hidden = set()
+
+    async def publish(**kwargs):
+        if kwargs["view"] is view:
+            visible_started.set()
+            await release.wait()
+        edits.append(kwargs["attachments"])
+
+    def press(viewer):
+        click = MagicMock(user=MagicMock(id=viewer))
+        click.response.is_done.return_value = False
+        click.response.defer = AsyncMock()
+        click.response.edit_message = AsyncMock(side_effect=publish)
+        click.edit_original_response = AsyncMock(side_effect=publish)
+        return click
+
+    monkeypatch.setattr(score_service, "hidden_members", AsyncMock(return_value=hidden))
+    monkeypatch.setattr(
+        rank_view, "build_rank_response", AsyncMock(return_value=(MagicMock(), "card"))
+    )
+    select._values = ["coins"]
+    first = asyncio.create_task(select.callback(press(33)))
+    await asyncio.wait_for(visible_started.wait(), timeout=2)
+    hidden.add(22)
+    select._values = ["xp"]
+    second_press = press(22)
+    second = asyncio.create_task(select.callback(second_press))
+    await asyncio.sleep(0)
+    release.set()
+    await asyncio.gather(first, second)
+    assert edits == [["card"], []]
+    second_press.response.defer.assert_awaited_once()
+    assert view.is_finished()

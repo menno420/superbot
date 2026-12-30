@@ -22,6 +22,30 @@
 > balance panel** (set/add/reset), and a **hardcoded, non-configurable currency** — plus the daily/work/
 > shop tables being static-in-code. Scope decisions, not defects.
 
+## 30 December · Held candidate [#2882](https://github.com/menno420/superbot/pull/2882)
+
+[Cloud evidence](../../../../.sessions/2026-12-30-qa30-recovery.md) for #2875. Live assessment remains open.
+
+Automatic log adoption now yields to a concurrently saved choice or clear. Check both staff and ordinary accounts during log reassignment, channel recreation and permission loss. Validate a reversed wager, refund and a contribution overlapping a disbursement without repeating actual payouts.
+
+## 29 December · Held [#2879](https://github.com/menno420/superbot/pull/2879) in review for #2875
+
+Source, automated fixtures and independent peer review on the [combined code](https://github.com/menno420/superbot/commit/20d343de8af288a56e94d1106129b69275113e69). See [handoff](../../../../.sessions/2026-12-29-qa29-deep.md) for evidence boundaries. No new live verdict.
+
+Public destinations could receive transaction logs through both legacy and current settings. The corrected delivery checks private staff access on every send, including moderator role arbitration. Startup skips ambiguous public, cleared or missing bindings. An unconfigured guild can still adopt one private economy-log. A failed log does not undo earnings. Binding history records the actor, the current ID alone does not prove who chose it.
+
+- [ ] Inspect the actual audience before spending. Try private Work and a purchase with an ordinary observer. Revoke channel privacy and check for no log, then restore and verify exactly one delivery. Confirm setup guidance and try a deleted namesake channel in disposable QA. Do not copy receipts into issue comments.
+
+## 29 December 2026 · Branch evidence and pending live checks
+
+The supervised d71d52fc session reported 0 → 1,047 Daily → 1,122 after Cashier (+75 coins, +15 XP). Immediate retries refused. Streak 1, level 4, 17/380 XP. Public Help → Earn and spend coins → Balance exposed the wallet to a second account. Overview was restored.
+
+Cloud fixture on 74e96d3d: Treasury renders the caller’s wallet and replaces the shared Economy post. Restored Inventory buttons also replace it. Branch `codex/qa29-private-treasury` sends both privately on shared posts. Check both accounts, Refresh and Back after deployment. Confirm private sources stay in place and explicit prefix commands keep their audience. No live pass.
+
+[Candidate #2875](https://github.com/menno420/superbot/pull/2875) tests private Balance, failed sends, refusals and mastery pay. Recheck public Help and private slash entry with two clients. Confirm cooldown, lost item and pay preview against receipts without resetting progress. Keep intentional public prefix results separate.
+
+Assessment remains open. See the [supervised handoff](../../../../.sessions/2026-12-29-qa29-cloud.md) and [live checklist](https://github.com/menno420/superbot/issues/2838).
+
 ## Rubric (server function)
 
 ### A. Functional completeness — "does its job, in every case"
@@ -135,3 +159,11 @@ tests. It is **not yet `✔ certified`**: the headline gaps are a missing **publ
 turn-key), **best-in-class breadth** (#2), an **admin balance panel** (#3), and **hardcoded currency** /
 no operator-tunable config (#4) — plus the owner walkthrough/sign-off (#5/#6). No safety/audit/dead-end
 issues found.
+
+## 29 December · [Cloud audit #2878](https://github.com/menno420/superbot/pull/2878)
+
+9ecbfba4 and a50ace3b. Two simulated members opening Jobs or Work replaced a shared hub with personalized information. Shared Overview could also display a streak and cooldowns. Shared panels now show generic guidance and send personal results privately. Daily logs omit streaks. Typed commands retain their existing audience. Successful transactions can still be logged separately, including amounts and purchases. Check the visibility of the configured or automatically adopted economy-log channel before testing.
+
+Use two clients for public Help, restored hub and private slash paths. Check Overview, Jobs, Work, Daily, Shop purchase, expiry and Back. Confirm a refusal never posts publicly and repeated clicks produce one payment. Compare pay, mastery, wallet and XP without resetting progress.
+
+Source and fixture evidence only. See the [session](../../../../.sessions/2026-12-29-qa29-cloud-audit.md) for review and the held candidate for exact CI. Live verification and owner assessment remain open.

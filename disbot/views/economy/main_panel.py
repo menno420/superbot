@@ -18,7 +18,12 @@ from __future__ import annotations
 import discord
 
 from core.runtime import usage
-from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
+from core.runtime.interaction_helpers import (
+    is_private,
+    safe_defer,
+    safe_edit,
+    safe_followup,
+)
 from core.runtime.persistent_views import PersistentView, register
 from services import earning_service
 from services.economy_helpers import (
@@ -30,9 +35,10 @@ from services.economy_helpers import (
     _job_unlocked,
     _shop_embed,
 )
+from services.server_logging import post_log_embed
 from utils import db
 from utils.cooldowns import check_cooldown, format_remaining
-from utils.helpers import post_log_embed
+from utils.db.economy import job_progress
 from utils.ui_constants import ECONOMY_COLOR, INFO_COLOR
 from views.navigation import BackTarget, attach_back_button, chain_back
 
@@ -49,11 +55,12 @@ async def jobs_panel(interaction: discord.Interaction) -> tuple[discord.Embed, N
     for name, data in JOBS.items():
         tiers.setdefault(data["tier"], []).append(name)
 
+    progress = await job_progress(uid, gid)
     for tier_num in sorted(tiers):
         lines = []
         for name in tiers[tier_num]:
             data = JOBS[name]
-            times = await db.get_job_times(uid, gid, name)
+            times = progress.get(name, 0)
             pay = _job_pay(name, times)
             unlocked = _job_unlocked(data, level, inv)
             lock_str = "✅" if unlocked else "🔒"
@@ -63,7 +70,7 @@ async def jobs_panel(interaction: discord.Interaction) -> tuple[discord.Embed, N
             if data["items"]:
                 req_parts.append(", ".join(data["items"]))
             req = f" *(req: {', '.join(req_parts)})*" if req_parts else ""
-            mastery = f" | mastery {times}/100" if times else ""
+            mastery = f" | mastery {min(times, 100)}/100" if times else ""
             lines.append(
                 f"{lock_str} {data['emoji']} **{name.replace('_', ' ').title()}** "
                 f"— {pay} 🪙 / work{req}{mastery}",
@@ -98,10 +105,34 @@ async def work_panel(
         ), None
     embed = discord.Embed(
         title="Job Center",
-        description="Choose a job below. Pay increases **+1%** each time you work the same job (max +100%).",
+        description="Choose a job below. Pay includes mastery. Each shift adds 1% of base pay for next time, up to 100%. Coins round down.",
         color=INFO_COLOR,
     )
-    return embed, _WorkSubView(interaction.user, gid, available, back_target=back)
+    return embed, _WorkSubView(
+        interaction.user,
+        gid,
+        available,
+        back_target=back,
+        progress=await job_progress(uid, gid),
+    )
+
+
+async def _personal_panel(
+    interaction: discord.Interaction, embed: discord.Embed, view: discord.ui.View
+) -> None:
+    """Keep member details off shared hubs, including restored legacy posts."""
+    if is_private(interaction.message):
+        await safe_edit(
+            interaction, replace_panel=True, attachments=[], embed=embed, view=view
+        )
+        return
+    if isinstance(view, PersistentView):
+        # A receipt needs no second copy of the shared hub.
+        await safe_followup(interaction, embed=embed, ephemeral=True)
+        return
+    sent = await safe_followup(interaction, embed=embed, view=view, ephemeral=True)
+    if sent is not None and hasattr(view, "message"):
+        view.message = sent  # type: ignore[attr-defined]
 
 
 @register
@@ -164,14 +195,15 @@ class EconomyPanelView(PersistentView):
             value=f"🔥 **{claim.streak}** day{'' if claim.streak == 1 else 's'}",
             inline=True,
         )
-        embed.set_footer(text="Click ↩ Overview to return.")
-        await safe_edit(interaction, embed=embed, view=self)
+        if is_private(interaction.message):
+            embed.set_footer(text="Click ↩ Overview to return.")
+        await _personal_panel(interaction, embed, self)
 
         log_embed = discord.Embed(
             title="🎁 Daily Claimed",
             description=(
                 f"{interaction.user.mention} claimed **{claim.emoji} {claim.tier}** "
-                f"— **+{claim.amount}** 🪙  (streak: {claim.streak})"
+                f"— **+{claim.amount}** 🪙"
             ),
             color=ECONOMY_COLOR,
         )
@@ -189,13 +221,10 @@ class EconomyPanelView(PersistentView):
         embed, view = await work_panel(
             interaction, back=getattr(self, "_back_target", None)
         )
-        await safe_edit(
-            interaction,
-            embed=embed,
-            view=view or self,
-            attachments=[],
-            replace_panel=True,
-        )
+        if view is None:
+            await safe_followup(interaction, embed=embed, ephemeral=True)
+            return
+        await _personal_panel(interaction, embed, view)
 
     @discord.ui.button(
         label="🛒 Shop",
@@ -213,7 +242,12 @@ class EconomyPanelView(PersistentView):
             # so the shop's Back button rebuilds Economy with the chain
             # re-attached.
             shop_view._back_target = getattr(self, "_back_target", None)
-            await interaction.response.edit_message(embed=_shop_embed(), view=shop_view)
+            if is_private(interaction.message):
+                await interaction.response.edit_message(
+                    embed=_shop_embed(), view=shop_view
+                )
+            else:
+                await _personal_panel(interaction, _shop_embed(), shop_view)
 
     @discord.ui.button(
         label="💰 Balance",
@@ -222,7 +256,7 @@ class EconomyPanelView(PersistentView):
         row=1,
     )
     async def balance_btn(self, interaction: discord.Interaction, _: discord.ui.Button):
-        if not await safe_defer(interaction):
+        if interaction.response.is_done() or not await safe_defer(interaction):
             return
         uid, gid = interaction.user.id, interaction.guild_id
         coins = await db.get_coins(uid, gid)
@@ -234,7 +268,7 @@ class EconomyPanelView(PersistentView):
         embed.set_thumbnail(url=interaction.user.display_avatar.url)
         embed.add_field(name="🪙 Coins", value=f"**{coins:,}**", inline=True)
         embed.add_field(name="🏆 Level", value=str(xp_row["level"]), inline=True)
-        await safe_edit(interaction, embed=embed, view=self, attachments=[])
+        await _personal_panel(interaction, embed, self)
 
     @discord.ui.button(
         label="🎒 Inventory",
@@ -268,13 +302,7 @@ class EconomyPanelView(PersistentView):
                 interaction.user,
                 grandparent=getattr(self, "_back_target", None),
             )
-            await safe_edit(
-                interaction,
-                replace_panel=True,
-                attachments=[],
-                embed=view.build_hub_embed(),
-                view=view,
-            )
+            await _personal_panel(interaction, view.build_hub_embed(), view)
 
     @discord.ui.button(
         label="📋 Jobs",
@@ -286,7 +314,7 @@ class EconomyPanelView(PersistentView):
         if interaction.response.is_done() or not await safe_defer(interaction):
             return
         embed, _ = await jobs_panel(interaction)
-        await safe_edit(interaction, embed=embed, view=self, attachments=[])
+        await _personal_panel(interaction, embed, self)
 
     @discord.ui.button(
         label="🏛️ Treasury",
@@ -310,9 +338,7 @@ class EconomyPanelView(PersistentView):
                 interaction.user, interaction.guild_id
             )
             # The treasury brings its own buttons back to Economy and Help.
-            await safe_edit(
-                interaction, replace_panel=True, attachments=[], embed=embed, view=view
-            )
+            await _personal_panel(interaction, embed, view)
 
     @discord.ui.button(
         label="↩ Overview",
@@ -326,7 +352,11 @@ class EconomyPanelView(PersistentView):
         _: discord.ui.Button,
     ):
         with usage.direct(interaction, "economy.overview"):
-            embed = await _build_economy_embed(interaction.user, interaction.guild_id)
+            embed = await _build_economy_embed(
+                interaction.user,
+                interaction.guild_id,
+                private=is_private(interaction.message),
+            )
             await interaction.response.edit_message(embed=embed, view=self)
 
 
@@ -359,7 +389,9 @@ def attach_back_to_economy_button(
     async def _build_economy_parent(
         interaction: discord.Interaction,
     ) -> tuple[discord.Embed, discord.ui.View]:
-        embed = await _build_economy_embed(author, interaction.guild_id)
+        embed = await _build_economy_embed(
+            author, interaction.guild_id, private=is_private(interaction.message)
+        )
         return embed, EconomyPanelView()
 
     composed_builder = chain_back(_build_economy_parent, grandparent)

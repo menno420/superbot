@@ -259,7 +259,9 @@ async def test_self_pick_holds_member_turn_through_grant_retirement():
         id=5, roles=[role], add_roles=AsyncMock(), remove_roles=AsyncMock()
     )
     guild = SimpleNamespace(
-        id=1, unavailable=False, get_member=lambda _: member, get_role=lambda _: role
+        # Keep this contested member turn independent of the preceding
+        # renewal race, which runs on a different pytest event loop.
+        id=251, unavailable=False, get_member=lambda _: member, get_role=lambda _: role
     )
     superseded = False
 
@@ -447,3 +449,71 @@ async def test_expiry_verifies_cached_absence(monkeypatch, outcome):
     assert resolved == (outcome in ("present", "missing"))
     assert drop.await_count == int(resolved)
     assert live.remove_roles.await_count == int(outcome == "present")
+
+
+@pytest.mark.skipif(
+    not (os.getenv("GITHUB_ACTIONS") and os.getenv("DATABASE_URL")),
+    reason="disposable PostgreSQL role job only",
+)
+async def test_earned_tier_retires_only_its_own_pending_timer(monkeypatch):
+    from datetime import timedelta
+    from uuid import uuid4
+
+    from services import role_automation as automation
+    from utils import db
+
+    await db.init()
+    role = SimpleNamespace(id=42, name="VIP", position=1)
+    member = SimpleNamespace(
+        id=5, roles=[role], joined_at=svc._utcnow() - timedelta(days=8),
+        display_name="A", add_roles=AsyncMock(), remove_roles=AsyncMock()
+    )
+    guild = _guild(member, role, guild_id=uuid4().int >> 67)
+    guild.roles, guild.members = [role], [member]
+    monkeypatch.setattr(automation, "emit_audit_action", AsyncMock())
+    expired = svc._utcnow() - timedelta(seconds=1)
+    try:
+        await svc.grants_db.grant(guild.id, 5, 42, expired)
+        await svc.grants_db.grant(guild.id, 6, 42, expired + timedelta(days=1))
+        timers = await svc.grants_db.timed_roles(guild.id)
+        assert timers == {(5, 42), (6, 42)}
+        assert await svc.grants_db.timed_roles(guild.id, 5) == {(5, 42)}
+        plans = automation.compute_assignments(
+            guild, [automation.RoleThreshold("VIP", 7)], timed=timers
+        )
+        assert (await automation.apply(guild, plans)).succeeded == 1
+        assert await svc.sweep_expired(guild) == 0
+        assert await svc.grants_db.timed_roles(guild.id) == {(6, 42)}
+        member.remove_roles.assert_not_awaited()
+    finally:
+        await svc.grants_db.delete_for_guild(guild.id)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("stage", ["fetch", "remove"])
+async def test_transport_loss_keeps_one_timer_and_sweeps_the_next(monkeypatch, stage):
+    import asyncio
+
+    from aiohttp import ClientPayloadError
+
+    role = SimpleNamespace(id=42)
+    first = SimpleNamespace(id=5, roles=[role], remove_roles=AsyncMock(side_effect=asyncio.TimeoutError))
+    second = SimpleNamespace(id=6, roles=[role], remove_roles=AsyncMock())
+    guild = _guild(first, role)
+    guild.get_member = {5: None if stage == "fetch" else first, 6: second}.get
+    guild.fetch_member.side_effect = ClientPayloadError
+    rows = [
+        {"grant_id": 7, "member_id": 5, "role_id": 42},
+        {"grant_id": 8, "member_id": 6, "role_id": 42},
+    ]
+    drop = AsyncMock()
+    audit = AsyncMock()
+    monkeypatch.setattr(svc.grants_db, "list_expired", AsyncMock(return_value=rows))
+    monkeypatch.setattr(svc.grants_db, "still_expired", AsyncMock(return_value=True))
+    monkeypatch.setattr(svc.grants_db, "delete_grant", drop)
+    monkeypatch.setattr(svc, "_emit", audit)
+    assert await svc.sweep_expired(guild) == 1
+    drop.assert_awaited_once_with(8)
+    second.remove_roles.assert_awaited_once()
+    audit.assert_awaited_once()
+    assert audit.await_args.kwargs["member_id"] == 6

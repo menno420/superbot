@@ -46,8 +46,10 @@ async def record_battle_outcome(
     Two upserts on the same connection so the pair commits atomically with the
     winner's xp award (the caller's transaction).
     """
-    await pool.execute(_RECORD_OUTCOME_SQL, (winner_id, guild_id, 1, 0), conn=conn)
-    await pool.execute(_RECORD_OUTCOME_SQL, (loser_id, guild_id, 0, 1), conn=conn)
+    # Opposite outcomes must lock the same player rows in the same order.
+    rows = [(winner_id, guild_id, 1, 0), (loser_id, guild_id, 0, 1)]
+    for row in sorted(rows):
+        await pool.execute(_RECORD_OUTCOME_SQL, row, conn=conn)
 
 
 async def get_battle_record(

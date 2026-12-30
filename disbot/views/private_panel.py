@@ -76,6 +76,15 @@ def private_destination(target: str | None) -> bool:
     )
 
 
+def private_menu_destination(target: str | None) -> bool:
+    """Help and navigation must not publish the caller's wallet or bag.
+
+    Explicit prefix commands keep their own audience via send_game_panel.
+    Public gameplay remains in place. Staff panels always stay private.
+    """
+    return target in {"treasury", "inventory"} or private_destination(target)
+
+
 def privileged(target: str | None) -> bool:
     """Destinations that require a fresh visibility check, regardless of audience."""
     return target in _PLAYER_PANELS or private_destination(target)

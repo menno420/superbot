@@ -109,6 +109,11 @@ def test_a_new_menu_goes_to_the_bot(client, bot):  # noqa: F811
     }
 
 
+def test_create_snapshot_reaches_worker(client, bot):  # noqa: F811
+    _post(client, {"draft": "{}", "channel_id": "102", "seen_menus": '["7"]'})
+    assert bot.sent[0][1]["seen_menus"] == ["7"]
+
+
 def test_deleting_sends_no_draft(client, bot):  # noqa: F811
     _post(client, {"menu": "1", "do": "delete", "revision": "seen"})
     assert bot.sent[0][1] == {
@@ -258,7 +263,10 @@ def test_unsaved_role_menu_changes():
             "-e",
             """
             const assert = require('node:assert/strict');
-            const {hasChanges} = require(process.argv[1]);
+            const {hasChanges, createFields} = require(process.argv[1]);
+            const opened = [{id: '7', channel_id: '42'}, {id: '8', channel_id: '41'}];
+            assert.deepEqual(createFields(opened, '42'), {channel_id:'42', seen_menus:'["7"]'});
+            assert.equal(createFields(opened, '43').seen_menus, '[]');
             const saved = {title: 'Games', roles: [{id: '1'}, {id: '2'}]};
             const draft = structuredClone(saved);
             assert.equal(hasChanges(draft, saved, '', 0), false);
@@ -292,3 +300,136 @@ def test_delegated_role_manager_gets_a_discord_route_only(client, bot):
     assert client.get("/admin/111/role-menus", follow_redirects=False).status_code == 302
     assert not any(path == "/control/role-menus" for path, _ in bot.asked)
     assert not bot.sent
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node")
+def test_pick_one_cannot_assume_existing_members_hold_only_one_role():
+    subprocess.run(  # noqa: S603 - our own script
+        [
+            shutil.which("node"),
+            "-e",
+            """
+            const assert = require('node:assert/strict');
+            const {preview} = require(process.argv[1]);
+            const roles = [{id:'1', members:1}, {id:'2', members:1}];
+            const data = {themes:[{key:'test'}], roles};
+            const draft = {roles, rule:'one', show_counts:true};
+            // Both roles could belong to the same person before the rule change.
+            assert.equal(preview(data, draft).total, null);
+            roles[1].members = 0;
+            assert.equal(preview(data, draft).total, 1);
+            roles[0].members = 0;
+            assert.equal(preview(data, draft).total, 0);
+            """,
+            str(SCRIPT),
+        ],
+        check=True,
+    )
+
+
+@pytest.mark.asyncio
+async def test_role_destinations_keep_voice_chat_and_posting_checks(monkeypatch):
+    from unittest.mock import AsyncMock, MagicMock
+
+    import discord
+
+    import control_api
+    from services import reaction_role_service
+
+    text = MagicMock(spec=discord.TextChannel)
+    voice = MagicMock(spec=discord.VoiceChannel)
+    stage = MagicMock(spec=discord.StageChannel)
+    channels = [text, voice, stage]
+    for index, channel in enumerate(channels):
+        channel.id = 10 + index
+        channel.name = "General" if index else "general"
+        channel.type = ("text", "voice", "stage_voice")[index]
+        channel.permissions_for.return_value = SimpleNamespace(
+            view_channel=True, send_messages=channel is not stage, embed_links=True
+        )
+    guild = SimpleNamespace(
+        id=1, roles=[], me=object(), features=[], by_category=lambda: [(None, channels)]
+    )
+    monkeypatch.setattr(reaction_role_service, "list_menus", AsyncMock(return_value=[]))
+    state = await control_api._role_menus_state(guild, object())
+    places = state["channels"]
+    assert [p["id"] for p in places] == ["10", "11", "12"]
+    assert [p.get("chat_kind") for p in places] == [None, "voice", "stage"]
+    assert [p["posts"] for p in places] == [True, True, False]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node")
+def test_voice_chat_destination_labels_and_help():
+    subprocess.run(  # noqa: S603 - our own script
+        [
+            shutil.which("node"),
+            "-e",
+            """
+            const assert = require('node:assert/strict');
+            const {destination} = require(process.argv[1]);
+            assert.deepEqual(destination('general'), {label:'#general', hint:''});
+            const voice = destination('General', 'voice');
+            assert.equal(voice.label, 'Voice chat · General');
+            assert.match(voice.hint, /Show Chat.*without joining/);
+            assert.equal(destination('General', 'stage').label, 'Stage chat · General');
+            """,
+            str(SCRIPT),
+        ],
+        check=True,
+    )
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node")
+def test_duplicate_destinations_and_partial_retry():
+    subprocess.run(  # noqa: S603 - exercise the editor's own helpers
+        [
+            shutil.which("node"),
+            "-e",
+            """
+            const assert = require('node:assert/strict');
+            const {placeFor, recoverRoles} = require(process.argv[1]);
+            const places = ['Games', 'Staff', 'Games'].map((category, i) =>
+              ({id:String(i+1), category, name:'chat'}));
+            const labels = places.map(p => placeFor(p, places).label);
+            assert.equal(new Set(labels).size, 3);
+            assert.match(labels[1], /Staff/);
+            assert.match(placeFor({name:'', id:'4'}, places).label, /unavailable/i);
+            const roles = [{name:'Blue'}, {name:'Green'}, {id:'9', name:'Red'}];
+            const suggestions = new Set(roles.slice(0,2));
+            recoverRoles(roles, {Blue:'5', GREEN:'7', Red:'8'});
+            assert.equal(roles[0].id, '5');
+            assert.ok(!roles[1].id);
+            assert.deepEqual(roles.filter(r => !suggestions.has(r)), [{id:'9', name:'Red'}]);
+            """,
+            str(SCRIPT),
+        ],
+        check=True,
+    )
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node")
+def test_duplicate_role_names_keep_distinct_ids_and_safe_group_actions():
+    subprocess.run(  # noqa: S603 - exercise the editor's own helpers
+        [
+            shutil.which("node"),
+            "-e",
+            """
+            const assert = require('node:assert/strict');
+            const {roleLabels, groupChoice} = require(process.argv[1]);
+            const red = {name:'Red', id:'9007199254740993'};
+            const other = {name:'RED', id:'9007199254740994', power:'staff'};
+            const blue = {name:'Blue', id:'3'};
+            const label = roleLabels([red, other, blue]);
+            assert.equal(label(red), 'Red · ID 9007199254740993');
+            assert.equal(label(other), 'RED · ID 9007199254740994');
+            assert.equal(label(blue), 'Blue');
+            const chip = {name:'red'};
+            assert.equal(label(chip), 'red');
+            assert.deepEqual(groupChoice([blue], chip), {selected:false, removable:null});
+            assert.equal(groupChoice([blue, red], chip).removable, red);
+            assert.deepEqual(groupChoice([red, other], chip), {selected:true, removable:null});
+            """,
+            str(SCRIPT),
+        ],
+        check=True,
+    )

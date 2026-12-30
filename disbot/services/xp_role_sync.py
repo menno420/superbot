@@ -33,6 +33,7 @@ def plan_level_role_assignments(
     exempt_xp_ids: frozenset[int],
     xp_roles: list[dict],
     reason: str,
+    timed: frozenset[tuple[int, int]] = frozenset(),
 ) -> list[Assignment]:
     """Return the role assignments that bring *member* to *new_level*.
 
@@ -45,8 +46,8 @@ def plan_level_role_assignments(
       carrying the promote to the top qualifying role plus demotions of every
       other configured tier the member currently holds.
 
-    Role resolution is id-first with a normalized-name fallback (migration
-    056), so a renamed role keeps its tier.
+    A stored ID survives a rename, never a deletion. Only legacy rows
+    without an ID may use an unambiguous exact name.
     """
     member_role_ids = {r.id for r in getattr(member, "roles", ())}
     if member_role_ids & exempt_xp_ids:
@@ -55,11 +56,14 @@ def plan_level_role_assignments(
     qualifying: list = []  # earned roles (level_required <= new_level)
     configured: list = []  # every configured XP role that resolves
     for role_cfg in xp_roles:
-        discord_role = resources.resolve_role(
-            guild,
-            role_id=role_cfg.get("role_id"),
-            name=role_cfg["role_name"],
-        )
+        role_id = role_cfg.get("role_id")
+        if role_id is None:
+            name = role_cfg["role_name"]
+            if sum(role.name == name for role in guild.roles) > 1:
+                continue
+            discord_role = resources.resolve_role(guild, name=name)
+        else:
+            discord_role = resources.resolve_role(guild, role_id=role_id)
         if discord_role is None:
             continue
         configured.append(discord_role)
@@ -68,7 +72,9 @@ def plan_level_role_assignments(
     if not qualifying:
         return []
 
-    member_roles = member.roles
+    # A timed assignment is not a permanent reward and remains under
+    # the sweep's control until an earned grant succeeds.
+    member_roles = [r for r in member.roles if (member.id, r.id) not in timed]
     member_display = getattr(member, "display_name", str(getattr(member, "id", "?")))
     assignments: list[Assignment] = []
 

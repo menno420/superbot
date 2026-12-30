@@ -25,7 +25,8 @@ from utils.db import role_menus  # noqa: E402
 async def test_create_menu_returns_generated_id(monkeypatch):
     captured: dict[str, object] = {}
 
-    async def _fetchone(sql, params=()):
+    async def _fetchone(sql, params=(), *, conn=None):
+        assert conn is None
         captured["sql"] = sql
         captured["params"] = params
         return {"menu_id": 7}
@@ -67,7 +68,8 @@ async def test_create_menu_persists_card_columns(monkeypatch):
     """The banner-card columns (migration 085) flow into the INSERT params."""
     captured: dict[str, object] = {}
 
-    async def _fetchone(sql, params=()):
+    async def _fetchone(sql, params=(), *, conn=None):
+        assert conn is None
         captured["sql"] = sql
         captured["params"] = params
         return {"menu_id": 9}
@@ -93,7 +95,8 @@ async def test_create_menu_persists_card_columns(monkeypatch):
 async def test_update_menu_persists_card_columns(monkeypatch):
     captured: dict[str, object] = {}
 
-    async def _execute(sql, params=()):
+    async def _execute(sql, params=(), *, conn=None):
+        assert conn is None
         captured["sql"] = sql
         captured["params"] = params
 
@@ -121,7 +124,8 @@ async def test_create_menu_persists_show_counts(monkeypatch):
     """The sign-up-counter flag (migration 102) flows into the INSERT params."""
     captured: dict[str, object] = {}
 
-    async def _fetchone(sql, params=()):
+    async def _fetchone(sql, params=(), *, conn=None):
+        assert conn is None
         captured["sql"] = sql
         captured["params"] = params
         return {"menu_id": 11}
@@ -144,7 +148,8 @@ async def test_create_menu_persists_show_counts(monkeypatch):
 async def test_update_menu_persists_show_counts(monkeypatch):
     captured: dict[str, object] = {}
 
-    async def _execute(sql, params=()):
+    async def _execute(sql, params=(), *, conn=None):
+        assert conn is None
         captured["sql"] = sql
         captured["params"] = params
 

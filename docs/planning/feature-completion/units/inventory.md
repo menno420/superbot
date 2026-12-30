@@ -128,3 +128,9 @@ declared mutation capabilities are unenforced placeholders, and there is no serv
 display-logic test gap is now closed (punch #7, 2026-06-29). None of this is a safety hazard (it's
 read-only), but a `◐ → ✔` path needs an owner decision on item actions + audit + capability cleanup
 (#1–#3) before it is "done-done."
+
+## 29 December · [Cloud audit #2878](https://github.com/menno420/superbot/pull/2878)
+
+a50ace3b. Shared navigation to the bag now uses private delivery across Help, Finder, hubs and Back. Check !help inventory and restored Economy controls with two clients. Try pagination, Mining and Games, private delivery failure and toolbar expiry. Explicit !inventory retains its public audience.
+
+Source and fixture evidence only. See the [session](../../../../.sessions/2026-12-29-qa29-cloud-audit.md) for review and the held candidate for exact CI. Live verification and owner assessment remain open.

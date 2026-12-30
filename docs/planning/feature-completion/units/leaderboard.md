@@ -21,6 +21,12 @@
 > time-window (weekly/monthly) boards, fixed top-10 with **no self-rank when off-board** (the
 > `member_rank()` infra exists but isn't surfaced here), and no web leaderboard.
 
+## 29 December · Shared game progress
+
+[Code 730b8549](https://github.com/menno420/superbot/commit/730b85494685fb01d9399aec5152bbed65ba48ed) in [#2881](https://github.com/menno420/superbot/pull/2881). Source, automated fixtures and independent peer review only. See the [held release handoff](../../../../.sessions/2026-12-29-qa29-deep.md).
+
+Mining +3 and Fishing +5 reading 94 shared game XP simultaneously could report no level crossing. At 98 they could report two. Both increments survived. Existing game award transactions now coordinate the total, daily cap and score date. Check a real overlapping finish near a level boundary and compare displayed totals, award notes and day and lifetime boards. The ranking still derives from the existing rows.
+
 ## Rubric (server function)
 
 ### A. Functional completeness — "does its job, in every case"
@@ -114,3 +120,7 @@ themed image cards, and consistent empty-state UX. It is **not yet `✔ certifie
 **missing providers for several existing games** (Fishing first — #1), with depth items (self-rank,
 time windows — #2) and minor test gaps (#3) behind it, plus the owner walkthrough/sign-off (#4/#5). No
 safety/dead-end issues found.
+
+## 29 December · [Held #2878](https://github.com/menno420/superbot/pull/2878)
+
+5ce381a6470d6bbe7973cb298fb3f54973dee699. A simulated member hid while details loaded. Their previously filtered row remained in the rendered board. Recheck before returning a public or private board, close stale artwork and offer category selection on change or verification failure. This does not recall earlier posts. Try an overlapping Hide me and category or period change with two clients, compare image, text and footer, then restore preferences. See #2875 for combined review and CI. No live pass or sign-off.

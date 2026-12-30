@@ -43,6 +43,7 @@ async def test_member_navigation_and_modal(events, monkeypatch):
     monkeypatch.setattr(menu, "_panel_data", AsyncMock(return_value=(0, 0)))
     panel = main_panel.EconomyPanelView()
     first = press()
+    first.message.flags.ephemeral = True
     await panel.shop_btn.callback(first)
     shop = first.response.edit_message.await_args.kwargs["view"]
     select = next(
@@ -53,11 +54,13 @@ async def test_member_navigation_and_modal(events, monkeypatch):
     monkeypatch.setattr(shop_panel.db, "get_coins", AsyncMock(return_value=0))
     await select.callback(press(112))
     inv = press(113)
+    inv.message.flags.ephemeral = True
     await panel.inventory_btn.callback(inv)
     assert any(
         c.custom_id == "economy:back" for c in edit.await_args.kwargs["view"].children
     )
     bank = press(114)
+    bank.message.flags.ephemeral = True
     await panel.treasury_btn.callback(bank)
     treasury = edit.await_args.kwargs["view"]
     opening = press(115)
@@ -118,6 +121,7 @@ async def test_failed_edit_and_timeout(events, monkeypatch):
     monkeypatch.setattr(main_panel, "safe_defer", AsyncMock(return_value=False))
     await panel.inventory_btn.callback(press())
     interaction = press(112)
+    interaction.message.flags.ephemeral = True
     interaction.response.edit_message.side_effect = TimeoutError
     with pytest.raises(TimeoutError):
         await panel.shop_btn.callback(interaction)
@@ -170,6 +174,7 @@ async def test_inventory_and_back_callbacks_count_real_controls(events, monkeypa
         shop_panel, "_build_economy_embed", AsyncMock(return_value=discord.Embed())
     )
     click = press(119)
+    click.message.flags.ephemeral = True
     await panel.shop_btn.callback(click)
     shop = click.response.edit_message.await_args.kwargs["view"]
     back = next(c for c in shop.children if c.custom_id == "economy:shop:back")

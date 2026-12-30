@@ -62,13 +62,13 @@ _MAX_DETAILS = 24  # a Discord menu holds 25, one is "all of them"
 _EARNED = ("work:", "daily", "mining:sell", "farm:collect")
 
 
-def _today() -> date:
+def score_day() -> date:
     return datetime.now(timezone.utc).date()
 
 
 def since(period: str, today: date | None = None) -> date | None:
     """First day of the period: weeks start on Monday, days are UTC."""
-    today = today or _today()
+    today = today or score_day()
     if period == WEEK:
         return today - timedelta(days=today.weekday())
     if period == LAST_WEEK:
@@ -95,23 +95,28 @@ async def add(
     amount: int = 1,
     *,
     detail: str = "",
+    day: date | None = None,
     conn: asyncpg.Connection | None = None,
 ) -> None:
     """Count ``amount`` for a member. Nothing to add is not an error."""
     if amount <= 0 or not guild_id:
         return
     if conn is not None:
-        await db.add(guild_id, user_id, stat, detail, amount, _today(), conn=conn)
+        await db.add(
+            guild_id, user_id, stat, detail, amount, day or score_day(), conn=conn
+        )
         return
     try:
-        await db.add(guild_id, user_id, stat, detail, amount, _today())
+        await db.add(guild_id, user_id, stat, detail, amount, day or score_day())
     except Exception:  # noqa: BLE001 — the action itself is already done
         logger.warning("scorebook: %s was not counted", stat, exc_info=True)
 
 
-async def reset_member(guild_id: int, user_id: int, *stats: str) -> None:
+async def reset_member(
+    guild_id: int, user_id: int, *stats: str, conn: asyncpg.Connection | None = None
+) -> None:
     """Take a member off these boards, when staff reset what they are about."""
-    await db.delete_for_member(guild_id, user_id, list(stats))
+    await db.delete_for_member(guild_id, user_id, list(stats), conn=conn)
 
 
 async def ranking(
@@ -175,7 +180,7 @@ async def top_shown(
 
 async def forget_old_days() -> None:
     """Drop days no period needs any more; totals stay."""
-    await db.delete_days_before(_today() - timedelta(days=_KEEP_DAYS))
+    await db.delete_days_before(score_day() - timedelta(days=_KEEP_DAYS))
 
 
 __all__ = [
@@ -208,6 +213,7 @@ __all__ = [
     "is_earned",
     "ranking",
     "reset_member",
+    "score_day",
     "since",
     "top_shown",
     "until",

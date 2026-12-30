@@ -384,15 +384,18 @@ async def test_modlogs_modal_defers_ephemeral_before_db_read():
     modal = _ModLogsModal()
     modal.member_input = MagicMock(value="someone")
     interaction = _interaction()
+    interaction.guild.id = interaction.guild_id
+    interaction.guild.unavailable = False
+    interaction.guild.get_member.return_value = interaction.user
+    interaction.user.guild_permissions.manage_roles = True
     tracker = _OrderTracker()
 
     with (
         patch("views.moderation.modals._parse_member", return_value=_member()),
         patch("views.moderation.modals.safe_defer", tracker.defer()) as defer,
         patch("views.moderation.modals.safe_followup", tracker.followup()),
-        patch("views.moderation.modals.db") as mock_db,
+        patch("utils.db.get_mod_logs", tracker.slow("get_mod_logs", return_value=[])),
     ):
-        mock_db.get_mod_logs = tracker.slow("get_mod_logs", return_value=[])
         await modal.on_submit(interaction)
 
     assert tracker.calls[0] == "defer"

@@ -316,3 +316,96 @@ async def test_custom_colours_reject_stale_events_and_revoked_access(revoke_at) 
         assert result["embed"] is None
         ensure.assert_not_called()
         hook.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_custom_review_labels_existing_roles_and_can_revise_one_colour():
+    flow = _view()
+    flow.guild.roles = [SimpleNamespace(name="Writer", id=92)]
+    interaction = _interaction()
+    bulk = _role_pack_flow._BulkColourView(flow, ["Artist", "Writer"])
+    assert "Back to packs" in [getattr(c, "label", "") for c in bulk.children]
+    await bulk.per_role_btn.callback(interaction)
+    walker = interaction.response.edit_message.await_args.kwargs["view"]
+    await walker._on_pick(interaction, "#3498db")
+    await walker.previous_btn.callback(interaction)
+    assert walker.index == 0
+    await walker._on_pick(interaction, "#e74c3c")
+    await walker._on_pick(interaction, "#3498db")
+    reply = interaction.response.edit_message.await_args.kwargs
+    lines = reply["embed"].description.splitlines()
+    assert "Artist" in lines[0] and "Red" in lines[0] and "#e74c3c" in lines[0]
+    assert "Writer" in lines[1] and "unchanged" in lines[1] and "Blue" not in lines[1]
+    await reply["view"].back_btn.callback(interaction)
+    assert isinstance(
+        interaction.response.edit_message.await_args.kwargs["view"], RolePackView
+    )
+
+
+@pytest.mark.asyncio
+async def test_custom_review_cannot_create_a_role_that_was_to_be_reused():
+    flow = _view()
+    flow.guild.roles = [SimpleNamespace(name="Writer", id=92)]
+    interaction = _interaction()
+    bulk = _role_pack_flow._BulkColourView(flow, ["Writer"])
+    await bulk.no_colour_btn.callback(interaction)
+    review = interaction.response.edit_message.await_args.kwargs["view"]
+    flow.guild.roles.clear()
+    with patch("services.reaction_role_service.ensure_role") as ensure:
+        await review.confirm_btn.callback(interaction)
+        ensure.assert_not_called()
+    assert "changed" in interaction.response.edit_message.await_args.kwargs["content"]
+
+
+@pytest.mark.asyncio
+async def test_role_appearing_mid_batch_is_not_silently_adopted():
+    flow = _view(AsyncMock())
+    flow.guild.roles = []
+    interaction = _interaction()
+    bulk = _role_pack_flow._BulkColourView(flow, ["Writer", "Artist"])
+    await bulk.no_colour_btn.callback(interaction)
+    review = interaction.response.edit_message.await_args.kwargs["view"]
+
+    async def create(*args, **kwargs):
+        flow.guild.roles.append(SimpleNamespace(name="Artist", id=94))
+        return 93, True, ""
+
+    with patch("services.reaction_role_service.ensure_role", side_effect=create) as ensure:
+        await review.confirm_btn.callback(interaction)
+        ensure.assert_awaited_once()
+    flow.on_created.assert_awaited_once_with(interaction, [93])
+    assert "Artist" in interaction.edit_original_response.await_args.kwargs["content"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("names", [",".join(str(i) for i in range(26)), "x" * 101])
+async def test_custom_modal_never_truncates_choices_silently(names):
+    flow = _view()
+    interaction = _interaction()
+    modal = _role_pack_flow._CustomBulkModal(flow)
+    modal.names_in._value = names
+    await modal.on_submit(interaction)
+    interaction.response.send_message.assert_awaited_once()
+    assert interaction.response.send_message.await_args.kwargs["ephemeral"]
+    assert not flow.is_finished()
+
+
+@pytest.mark.asyncio
+async def test_pack_stops_when_cached_delegation_changes_mid_batch():
+    flow = _view(AsyncMock())
+    interaction = _interaction()
+    current = _interaction().user
+    flow.guild.get_member = lambda uid: current
+
+    async def create(*args, **kwargs):
+        current.guild_permissions.manage_roles = False
+        return 93, True, ""
+
+    with patch("services.reaction_role_service.ensure_role", side_effect=create) as ensure:
+        await _role_pack_flow._create_roles(
+            interaction, flow, [("Writer", None, False), ("Artist", None, False)],
+            reason="test",
+        )
+        ensure.assert_awaited_once()
+    assert "Manage Roles" in interaction.followup.send.await_args.args[0]
+    flow.on_created.assert_not_awaited()

@@ -60,6 +60,7 @@ class StepResult:
     target_name: str
     ok: bool
     error: str | None = None
+    http_status: int | None = None
 
 
 @dataclass(frozen=True)

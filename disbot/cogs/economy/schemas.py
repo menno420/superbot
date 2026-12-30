@@ -33,8 +33,8 @@ ECONOMY_BINDINGS: tuple[BindingSpec, ...] = (
         kind=BindingKind.CHANNEL,
         required=False,
         hint=(
-            "Where I note coins earned, spent and given away. Without a channel "
-            "nothing is noted."
+            "Choose a private staff channel for earnings, purchases and transfers. "
+            "Logging pauses if other members can see it."
         ),
         capability_required="economy.settings.configure",
         label="Coins log",

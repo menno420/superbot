@@ -3,6 +3,34 @@
 > **Status:** `living-ledger` — per-unit completion certificate; updated as the unit is assessed /
 > certified. Source + merged PRs win. System: [`../README.md`](../README.md).
 
+## 30 December · Held candidate [#2882](https://github.com/menno420/superbot/pull/2882)
+
+[Cloud evidence](../../../../.sessions/2026-12-30-qa30-recovery.md) for #2875. Live assessment remains open.
+
+Expiry and level-up fixtures cover stale cached roles, announcement timeout, interrupted timer deletion and a failure partway through a sweep. A server error after a role menu send can leave a saved menu without a confirmed post. Check the channel before any explicit repost. Verify both reserved menus, a rejected gradient and a real expiry with separate disposable roles. Leave ambiguous earned-role precedence to Menno.
+
+## 29 December · Held [#2879](https://github.com/menno420/superbot/pull/2879) in review for #2875
+
+Source, automated fixtures and independent peer review on the [combined code](https://github.com/menno420/superbot/commit/20d343de8af288a56e94d1106129b69275113e69). See [handoff](../../../../.sessions/2026-12-29-qa29-deep.md) for evidence boundaries. No new live verdict.
+
+The XP and time planners skipped already held targets with a live timer. The time planner could also remove a timed tier early. The fix treats pending timers as temporary during planning, retires only a successfully granted target and rechecks timers under the member turn before tier cleanup. Opted-in imports now use final stored levels. New dashboard posts reserve the channel and compare the IDs present when drafting. A second simulated tab used to post twice. Standalone menu limits and explicit menu or reaction removals still act on real roles. They do not accumulate ownership claims.
+
+- [ ] Use separate disposable roles for earned vs timed grants in both orders. Race expiry with selection, rejoin and a revoked hierarchy. Check both preserved posts and counters. Verify an uncertain new post in two tabs, reload before intentionally starting another. Check an archived thread and private membership. A Discord write and a timer change still cannot commit atomically.
+
+## 29 December 2026 · Branch evidence and pending live checks
+
+On d71d52fc, two clients confirmed stale Delete refusals across rename and repost. The dropdown changed actual assignments correctly, but the other post still showed 0/2 while its roster showed 1/1. This is a live failure, not a pass on the candidate.
+
+[Candidate #2875](https://github.com/menno420/superbot/pull/2875) integrates #2867–2874. Branch tests cover staff-filtered discovery, template retries, custom colour navigation, stale approvals, revisions on Save, guild-scoped refresh, private roster reads, and rollback of settings with options. Review caught reselected suggestions, overlapping posts, ambiguous retry matches and permission loss during a batch. No migration. Counts still rely on a current Discord member cache and successful message edits.
+
+- [ ] In the dashboard, try two disposable roles named alike. Check the ID in the picker, draft and staff warning. With both selected, a group shortcut must keep both. Remove one explicitly and verify the remaining ID after saving. Cloud Node reproduction only on `codex/qa29-role-identity`.
+- [ ] Before release, inspect active games and record both disposable posts, holders and settings. After release use the **same** posts. Swap roles through each. Compare both counters, member profiles and private roster after debounce, then try a manual change, reaction, temporary expiry, leave and an uncounted source.
+- [ ] Change design or remove counts while a refresh is due. Repost during a pending edit. Try stale Save, Delete and Repost in both directions and reload. Check the surviving link and banner.
+- [ ] Start empty, then from a template and an AI offer. Mix existing and new choices, remove suggestions, deliberately reselect one, change templates or cancel. Try a limit, verification, title combinations, banner text and duplicate channel names. Compare preview with saved and reopened menus on mobile.
+- [ ] Delegate only Manage Roles. Try colour Back, Previous, Cancel and rapid Confirm, then revoke access. Check protected roles, hierarchy, join, XP, time and exemptions. Test discovery as staff and ordinary member. Ask a first-time owner to configure a menu unaided before sign-off.
+
+Assessment remains open. See the [supervised handoff](../../../../.sessions/2026-12-29-qa29-cloud.md) and [live checklist](https://github.com/menno420/superbot/issues/2838).
+
 ## 29 December follow-up — automated evidence only
 
 The [coordinated release](../../../../.sessions/2026-12-29-role-restore.md)
@@ -382,3 +410,11 @@ dashboard showed no remaining roles to choose.
 
 Assessed. Owner sign-off and first-use evidence remain open. Guided checks
 do not establish that an unfamiliar administrator can finish unaided.
+
+## 29 December · [Cloud audit #2878](https://github.com/menno420/superbot/pull/2878)
+
+9ecbfba4. Time tiers matched unrelated menu roles by name. A promotion could remove an old tier before a failed grant. XP could strip a namesake after deletion. Isolated planner and fault tests reproduced these. Use stored IDs, unique legacy matches and the member turn shared by menu and automation. Recheck hierarchy and permissions after waiting, grant before cleanup. Discord edits remain separate. A failed cleanup may leave both roles, and the planner uses a roster snapshot. External changes and delayed events still require reconciliation.
+
+With disposable fixtures race a button and dropdown for the same member, then a time or XP grant. Compare IDs, profiles, both posts and private roster. Revoke Manage Roles while waiting. Check a failed promotion keeps the old tier and a recreated role stays untouched. Also check the existing pack, hierarchy, expiry, AI and dashboard matrix below.
+
+Source and fixture evidence only. See the [session](../../../../.sessions/2026-12-29-qa29-cloud-audit.md) for review and the held candidate for exact CI. Live verification and owner assessment remain open.

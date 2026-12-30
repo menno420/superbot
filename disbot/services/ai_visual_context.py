@@ -10,7 +10,7 @@ from typing import Any
 
 from core.runtime import guild_resources
 from services import ai_conversation_service as memory
-from services import ai_pictures
+from services import ai_memory_service, ai_pictures
 from utils import picture_requests
 
 _LIFETIME = 300
@@ -85,13 +85,17 @@ def _can_read(message: Any, member: Any) -> bool:
 async def _fresh(message: Any, source_id: int, owner: int) -> Any | None:
     """Never use historical URLs or cached message contents to recover pixels."""
     try:
-        if not all(
-            _can_read(message, who) for who in (message.author, message.guild.me)
-        ):
+        if not ai_memory_service.can_read_history(message):
             return None
-        source = await asyncio.wait_for(message.channel.fetch_message(source_id), 3)
+        with memory.watch_history(
+            message.guild.id, message.channel.id, source_id=source_id
+        ) as current:
+            source = await asyncio.wait_for(message.channel.fetch_message(source_id), 3)
+            if not current():
+                return None
         if (
-            source.id == source_id
+            ai_memory_service.can_read_history(message)
+            and source.id == source_id
             and source.channel.id == message.channel.id
             and source.guild.id == message.guild.id
             and source.author.id == owner
@@ -103,7 +107,9 @@ async def _fresh(message: Any, source_id: int, owner: int) -> Any | None:
     return None
 
 
-async def _avatars(message: Any, text: str, bot_id: int | None) -> tuple[str, ...]:
+async def _avatars(
+    message: Any, text: str, bot_id: int | None
+) -> tuple[tuple[int, str], ...]:
     """Never resolve by guessed name, implicit reply mention, or a model tool."""
     owners = [int(i) for i in _MENTION.findall(text) if int(i) != bot_id]
     actor = message.author.id
@@ -112,7 +118,7 @@ async def _avatars(message: Any, text: str, bot_id: int | None) -> tuple[str, ..
     owners = list(dict.fromkeys(owners))
     if not 1 <= len(owners) <= ai_pictures.MAX_PICTURES:
         return ()
-    urls: list[str] = []
+    avatars: list[tuple[int, str]] = []
     grants: list[memory.AvatarGrant] = []
     for owner in owners:
         member = (
@@ -157,9 +163,14 @@ async def _avatars(message: Any, text: str, bot_id: int | None) -> tuple[str, ..
             if owner == actor and re.search(r"\b(?:global|globale)\b", text, re.I)
             else member.display_avatar
         )
-        urls.append(str(asset.with_size(512).url))
+        avatars.append((owner, str(asset.with_size(512).url)))
     # No await between validating and consuming a one-use permission.
     current = _recent(message)
+    for owner in owners:
+        if owner != actor and not _can_read(
+            message, guild_resources.resolve_member(message.guild, owner)
+        ):
+            return ()
     for grant in grants:
         if grant.used or not any(
             t.avatar_grant is grant and time.time() - t.ts <= _LIFETIME for t in current
@@ -167,7 +178,7 @@ async def _avatars(message: Any, text: str, bot_id: int | None) -> tuple[str, ..
             return ()
     for grant in grants:
         grant.used = True
-    return tuple(urls)
+    return tuple(avatars)
 
 
 def _previous(
@@ -313,7 +324,7 @@ async def prepare(
             grant=memory.AvatarGrant(requester, message.id),
         )
 
-    urls: tuple[str, ...] = ()
+    avatars: tuple[tuple[int, str], ...] = ()
     source, ref = message, None
     if direct:
         if message.edited_at is None:
@@ -338,8 +349,8 @@ async def prepare(
             return VisualTurn(
                 answer="Ask me directly to describe your own avatar or mention a consenting member."
             )
-        urls = await _avatars(message, text, bot_id)
-        if not urls:
+        avatars = await _avatars(message, text, bot_id)
+        if not avatars:
             return VisualTurn(
                 answer=_OPT_IN
                 if _MENTION.search(text)
@@ -395,22 +406,51 @@ async def prepare(
     ):
         return VisualTurn(answer=_RESTORE if allowed else disabled)
 
-    pictures = await ai_pictures.look(
-        source,
-        allowed=allowed,
-        guild_id=message.guild.id,
-        user_id=message.author.id,
-        include_reply=False,
-        avatar_urls=urls,
-        correlation_id=correlation_id,
-    )
+    # Do not keep pixels or a reusable link if the source was changed or
+    # removed while Discord's CDN and the decoder were working.
+    with memory.watch_history(
+        message.guild.id,
+        message.channel.id,
+        source_id=getattr(source or message, "id", None),
+    ) as current:
+        pictures = await ai_pictures.look(
+            source,
+            allowed=allowed,
+            guild_id=message.guild.id,
+            user_id=message.author.id,
+            include_reply=False,
+            avatar_urls=tuple(url for _, url in avatars),
+            correlation_id=correlation_id,
+        )
+        if pictures.images and any(
+            owner != message.author.id
+            and (
+                not ai_memory_service.can_read_history(message)
+                or not _can_read(
+                    message, guild_resources.resolve_member(message.guild, owner)
+                )
+            )
+            for owner, _ in avatars
+        ):
+            return VisualTurn(answer=_OPT_IN)
+        if pictures.images and (
+            not current()
+            or (
+                source is not None
+                and source is not message
+                and not ai_memory_service.can_read_history(message)
+            )
+        ):
+            return VisualTurn(answer=_RESTORE)
     if (
         pictures.failures
         and not pictures.images
-        and (_SIMPLE.fullmatch(text) or urls or picture_requests.requests_redraw(text))
+        and (
+            _SIMPLE.fullmatch(text) or avatars or picture_requests.requests_redraw(text)
+        )
     ):
         return VisualTurn(answer=_failure(pictures.failures[0].reason, nl))
-    if urls:
+    if avatars:
         pictures = replace(
             pictures,
             note="These are explicitly requested Discord avatars, self first if included, then mentions in order. "

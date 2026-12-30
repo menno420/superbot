@@ -78,6 +78,8 @@ class DraftRole:
     emoji: str | None = None
     color: str = "#99aab5"
     secondary: str | None = None
+    # Draft-local identity survives with_id() but is never stored or sent to clients.
+    choice_token: object = field(default_factory=object, compare=False, repr=False)
 
     @property
     def is_new(self) -> bool:

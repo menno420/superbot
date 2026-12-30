@@ -103,3 +103,71 @@ async def test_all_surfaces_keep_the_draft_but_drop_the_link(monkeypatch):
         else:
             assert not saved["url"] and "https://" not in directory.description
             assert "not posted" in listing.description
+
+
+@pytest.mark.asyncio
+async def test_two_tabs_and_lost_create_reply(monkeypatch):
+    import asyncio
+
+    entered, finish = asyncio.Event(), asyncio.Event()
+    rows = [{"channel_id": 88, "menu_id": 1}]
+    monkeypatch.setattr(service, "list_menus", AsyncMock(return_value=rows))
+
+    async def write(*args):
+        entered.set()
+        if writer.await_count == 1:
+            await finish.wait()
+        rows.append({"channel_id": 42, "menu_id": 2})
+        return publishing.Published("posted", menu_id=2)
+
+    writer = AsyncMock(side_effect=write)
+    monkeypatch.setattr(publishing, "_publish", writer)
+
+    def send(seen):
+        return publishing.publish(
+            None,
+            SimpleNamespace(id=1),
+            None,
+            RoleMenuDraft(),
+            channel=SimpleNamespace(id=42),
+            require_admin=True,
+            seen_menus=seen,
+        )
+
+    first = asyncio.create_task(send([]))
+    try:
+        await asyncio.wait_for(entered.wait(), 2)
+        assert (await send([])).kind == "refused"
+    finally:
+        finish.set()
+        await first  # Simulate the client never receiving this response.
+    assert (await send([])).kind == "refused"
+    assert (await send(None)).kind == "refused"
+    writer.assert_awaited_once()
+    assert (await send(["2"])).kind == "posted"
+
+
+def test_menu_thread_access_is_checked_again_after_permissions_change():
+    channel = MagicMock(spec=discord.Thread)
+    me = SimpleNamespace(guild_permissions=discord.Permissions.all_channel())
+    channel.guild = SimpleNamespace(id=1, me=me)
+    channel.permissions_for.return_value = discord.Permissions.all_channel()
+    channel.archived = channel.locked = False
+    channel.is_private.return_value = True
+    channel.me = None
+
+    def problem():
+        return publishing.cannot_post(channel, me, picture=True)
+
+    assert "membership" in problem()
+    channel.me = object()
+    assert problem() is None
+    for attr in ("archived", "locked"):
+        setattr(channel, attr, True)
+        assert "open thread" in problem()
+        setattr(channel, attr, False)
+    channel.permissions_for.return_value.send_messages_in_threads = False
+    assert "Send Messages in Threads" in problem()
+    channel.permissions_for.return_value.send_messages_in_threads = True
+    assert problem() is None
+    assert publishing.cannot_post(channel, None, picture=False)

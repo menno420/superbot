@@ -212,6 +212,14 @@ async def credit_in_txn(
     return new_balance
 
 
+async def lock_wallets_in_txn(
+    conn: asyncpg.Connection, guild_id: int, *user_ids: int
+) -> None:
+    """Reserve even absent wallets in member order before locking other funds."""
+    for user in sorted(user_ids):
+        await db.credit_coins(user, guild_id, 0, conn=conn)
+
+
 async def transfer(
     guild_id: int,
     from_user: int,
@@ -238,8 +246,7 @@ async def transfer(
         raise ValueError(msg)
     async with db.transaction() as conn:
         # Both rows in a fixed order: two members who pay each other can't block.
-        for user in sorted((from_user, to_user)):
-            await db.credit_coins(user, guild_id, 0, conn=conn)
+        await lock_wallets_in_txn(conn, guild_id, from_user, to_user)
         new_from = await debit_in_txn(
             conn,
             guild_id,

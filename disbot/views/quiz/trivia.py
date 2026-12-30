@@ -24,6 +24,7 @@ from services.quiz.names import LANGUAGES, languages, translated
 from services.quiz.questions import RoundQuestion
 from services.quiz.topics import label
 from services.quiz_service import QuizError
+from services.setup_capabilities import embed_post_problem
 from utils.discord_retry import DISCORD_ERRORS, retry_connection
 from views.base import BaseView
 from views.quiz.pictures import banner, edit_fields, picture_parts
@@ -79,16 +80,9 @@ class Trivia:
             raise QuizError(
                 "There is already a question in this channel. Try that one!"
             )
-        perms = self.channel.permissions_for(self.guild.me)  # type: ignore[union-attr]
-        can_send = (
-            perms.send_messages_in_threads
-            if isinstance(self.channel, discord.Thread)
-            else perms.send_messages
-        )
-        if not (perms.view_channel and can_send and perms.embed_links):
-            raise QuizError(
-                "I need View Channel, Send Messages and Embed Links in this channel.",
-            )
+        problem = embed_post_problem(self.guild, self.channel)
+        if problem:
+            raise QuizError(problem)
         self.running[self.channel.id] = self  # before the first await
         try:
             await self._post()

@@ -677,3 +677,57 @@ async def test_prefix_menu_opens_in_place_after_recheck(role_search, monkeypatch
             await button.callback(i)
         edit.assert_awaited_once()
         assert i.followup.send.await_args.kwargs["ephemeral"]
+
+
+@pytest.mark.asyncio
+async def test_prefix_help_treasury_only_reads_wallet_on_private_owner_click():
+    from cogs.treasury_cog import TreasuryCog
+    from tests.unit.views.test_private_panel import click
+    from views.private_panel import PrivateLauncher
+
+    owner = click()
+    bot = MagicMock()
+    ctx = MagicMock(
+        author=owner.user, guild=owner.guild, bot=bot, send=AsyncMock(), prefix="!"
+    )
+    read = AsyncMock(return_value=(123, 4567))
+    with (
+        patch("cogs.help_cog.GovernanceContext.from_ctx"),
+        patch("cogs.help_cog.GovernanceContext.from_interaction"),
+        patch("cogs.help_cog._resolve_projection", AsyncMock(return_value=MagicMock())),
+        patch("cogs.help_cog._cog_for_subsystem", return_value=TreasuryCog(bot)),
+        patch("views.treasury.menu._panel_data", read),
+    ):
+        await HelpCog.help_command.callback(HelpCog(bot), ctx, category="treasury")
+        sent = ctx.send.await_args.kwargs
+        assert set(sent) == {"view"}
+        launcher = sent["view"]
+        assert isinstance(launcher, PrivateLauncher)
+        other = click(actor=24)
+        await launcher.open_panel.callback(other)
+        assert other.response.send_message.await_args.kwargs["ephemeral"]
+        read.assert_not_awaited()
+        await launcher.open_panel.callback(owner)
+    read.assert_awaited_once_with(owner.user.id, owner.guild_id)
+    owner.response.defer.assert_awaited_once_with(ephemeral=True, thinking=True)
+    embed = owner.edit_original_response.await_args.kwargs["embed"]
+    assert "4,567" in embed.fields[1].value
+    owner.response.edit_message.assert_not_awaited()
+    ctx.send.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("target", ["treasury", "inventory"])
+async def test_shared_finder_buttons_never_publish_the_wallet_or_bag(target):
+    entry = Entry("Personal panel", f"panel:{target}", target)
+    assert finder.private_result(entry)
+    view = finder.FindResultsView(MagicMock(id=5), target, [entry])
+    it = _interaction()
+    it.message.flags.ephemeral = False
+    page = (discord.Embed(title="Personal data"), discord.ui.View())
+    with patch.object(finder, "open_destination", AsyncMock(return_value=page)):
+        await _button(view, entry.title).callback(it)
+    assert it.followup.send.await_args.kwargs["ephemeral"]
+    assert it.followup.send.await_args.kwargs["embed"] is page[0]
+    it.followup.edit_message.assert_not_awaited()
+    it.response.edit_message.assert_not_awaited()

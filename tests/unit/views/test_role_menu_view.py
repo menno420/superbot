@@ -428,3 +428,28 @@ async def test_cancelled_recovery_releases_guard_without_rebinding(recovery):
     menus.return_value[1]["message_id"] = 557
     assert await rmv.reattach_role_menus(bot) == 1
     assert [call.kwargs["message_id"] for call in bot.add_view.call_args_list] == [555, 557]
+
+
+@pytest.mark.asyncio
+async def test_roster_does_not_read_replacement_roles_during_save():
+    from views.roles.role_menu_publish import reserve_post
+
+    menu = dict(_menu(), show_counts=True, guild_id=1)
+    view = rmv.RoleMenuView(menu, _opts())
+    interaction = MagicMock(channel_id=9)
+    interaction.guild.id = 1
+    interaction.message.id = 555
+    with (
+        patch.object(rmv, "safe_defer", return_value=True),
+        patch.object(rmv, "safe_followup", return_value=None) as reply,
+        patch("services.reaction_role_service.get_menu", return_value=menu),
+        patch("services.reaction_role_service.get_menu_options", return_value=[]) as roles,
+        patch.object(rmv.role_menu_counter, "build_roster_embed") as render,
+    ):
+        async with reserve_post(1, menu["menu_id"]):
+            await rmv._handle_roster(interaction, view)
+    roles.assert_not_awaited()
+    render.assert_not_called()
+    reply.assert_awaited_once()
+    assert reply.await_args.kwargs == {"ephemeral": True}
+    assert "unavailable" in reply.await_args.args[1]

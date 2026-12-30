@@ -150,8 +150,13 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-async def _game(row: dict[str, Any], players: list[dict[str, Any]]) -> Game:
-    await library.load(row["story"])
+async def _game(
+    row: dict[str, Any],
+    players: list[dict[str, Any]],
+    *,
+    conn: asyncpg.Connection | None = None,
+) -> Game:
+    await library.load(row["story"], conn=conn)
     return Game(
         id=int(row["id"]),
         guild_id=int(row["guild_id"]),
@@ -198,7 +203,7 @@ async def _change(adventure_id: int) -> AsyncIterator[tuple[Game, asyncpg.Connec
         row = await db.get(adventure_id, lock=True, conn=conn)
         if row is None:
             raise AdventureError("I can't find this adventure any more.")
-        game = await _game(row, await db.players(adventure_id, conn=conn))
+        game = await _game(row, await db.players(adventure_id, conn=conn), conn=conn)
         previous = game.status
         try:
             yield game, conn
@@ -359,6 +364,9 @@ async def join(adventure_id: int, user_id: int, hero: str) -> Game:
         if game.player(user_id) is None:
             if len(game.party) >= rules.MAX_PARTY:
                 raise AdventureError("This party is full.")
+            # Different lobbies lock different rows. Serialize admission with
+            # other joins and new invitations until this seat is committed.
+            await db.lock_guild(game.guild_id, conn=conn)
             await _check_member_limit(
                 game.guild_id,
                 user_id,
@@ -371,7 +379,7 @@ async def join(adventure_id: int, user_id: int, hero: str) -> Game:
 
 async def begin(adventure_id: int, user_id: int) -> Game:
     """The host starts the story with whoever joined."""
-    async with _change(adventure_id) as (game, _conn):
+    async with _change(adventure_id) as (game, conn):
         _in_lobby(game)
         if user_id != game.host_id:
             raise AdventureError(
@@ -381,9 +389,11 @@ async def begin(adventure_id: int, user_id: int) -> Game:
             raise AdventureError("Pick a hero first.")
         if game.story is None:
             raise AdventureError("This story does not exist any more.")
-        # What everybody trained outside the story.
+        # Waiters on this lobby can hold the remaining pool connections.
+        # Read each hero's training on the connection that owns the lock.
         trained = {
-            p.user_id: await _trained(game.guild_id, p.user_id) for p in game.party
+            p.user_id: await _trained(game.guild_id, p.user_id, conn)
+            for p in game.party
         }
         game.state = rules.begin(
             game.story,
@@ -396,13 +406,13 @@ async def begin(adventure_id: int, user_id: int) -> Game:
     return await _fresh(adventure_id)
 
 
-async def _trained(guild_id: int, user_id: int) -> Trained:
-    has = (await character_service.sheet(guild_id, user_id)).levels
+async def _trained(guild_id: int, user_id: int, conn: asyncpg.Connection) -> Trained:
+    has = (await character_service.sheet(guild_id, user_id, conn=conn)).levels
     return Trained(
         {skill: lowest_roll(has[stat]) for skill, stat in SKILL_STATS.items()},
         spell_bonus(has[MAGIC]),
-        await character_service.perks_of(guild_id, user_id),
-        await character_service.moves_of(guild_id, user_id),
+        await character_service.perks_of(guild_id, user_id, conn=conn),
+        await character_service.moves_of(guild_id, user_id, conn=conn),
     )
 
 
@@ -590,7 +600,7 @@ async def keep_plan(adventure_id: int, scene: str, title: str) -> bool:
         row = await db.get(adventure_id, lock=True, conn=conn)
         if row is None:
             return False
-        game = await _game(row, await db.players(adventure_id, conn=conn))
+        game = await _game(row, await db.players(adventure_id, conn=conn), conn=conn)
         story, state = game.story, game.state
         if (
             game.status != ACTIVE

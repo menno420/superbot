@@ -14,10 +14,12 @@ from services import reaction_role_service, role_automation
 from services.lifecycle import SUCCESS
 from services.role_lifecycle_service import RoleLifecycleRequest, RoleLifecycleService
 from utils import db
+from utils.db import role_grants
 from utils.guild_config_accessors import invalidate_xp_threshold_roles
 from utils.helpers import normalize_name
 from utils.ui_constants import ROLE_COLOR
 from views.private_panel import launch_private, private_report
+from views.roles import role_menu_counter
 from views.roles._helpers import _find_role_normalized, _parse_color
 from views.roles.hub_panel import (  # noqa: F401 — re-exported for callers/tests
     RoleHubPanelView,
@@ -70,9 +72,12 @@ class RoleCog(commands.Cog):
 
     @tasks.loop(hours=24)
     async def role_check(self) -> None:
-        for guild in self.bot.guilds:
-            with usage.scheduled("roles.daily", guild.id):
-                await self._assign_roles(guild)
+        for guild in list(self.bot.guilds):
+            try:
+                with usage.scheduled("roles.daily", guild.id):
+                    await self._assign_roles(guild)
+            except Exception:
+                logger.exception("Daily role check failed in guild=%s", guild.id)
 
     @role_check.before_loop
     async def before_role_check(self) -> None:
@@ -116,6 +121,7 @@ class RoleCog(commands.Cog):
         assignments = role_automation.compute_assignments(
             guild,
             threshold_objs,
+            timed=await role_grants.timed_roles(guild.id),
             exempt_role_ids=exempt.time,
             keep_previous_tier=keep_previous,
         )
@@ -546,10 +552,37 @@ class RoleCog(commands.Cog):
         )
         await private_report(ctx, embed=embed, permission="manage_roles")
 
+    # All assignment paths (including manual Discord changes, reactions,
+    # expiry and rewards) update the member cache via these same events.
+    @commands.Cog.listener()
+    async def on_member_update(
+        self, before: discord.Member, after: discord.Member
+    ) -> None:
+        changed = {r.id for r in before.roles} ^ {r.id for r in after.roles}
+        role_menu_counter.roles_changed(after.guild, list(changed))
+
+    @commands.Cog.listener()
+    async def on_member_remove(self, member: discord.Member) -> None:
+        role_menu_counter.roles_changed(
+            member.guild, [r.id for r in member.roles if r.id != member.guild.id]
+        )
+
+    @commands.Cog.listener()
+    async def on_guild_role_delete(self, role: discord.Role) -> None:
+        role_menu_counter.roles_changed(role.guild, [role.id])
+
+    @commands.Cog.listener()
+    async def on_guild_available(self, guild: discord.Guild) -> None:
+        # Membership may have changed while the worker was disconnected.
+        role_menu_counter.roles_changed(guild, None)
+
     # ------------------------------------------------------------------ on_member_join
 
     @commands.Cog.listener()
     async def on_member_join(self, member: discord.Member) -> None:
+        role_menu_counter.roles_changed(
+            member.guild, [r.id for r in member.roles if r.id != member.guild.id]
+        )
         if member.bot:
             return
         thresholds = await db.get_role_thresholds(member.guild.id)
@@ -567,6 +600,7 @@ class RoleCog(commands.Cog):
             member.guild,
             member,
             threshold_objs,
+            timed=await role_grants.timed_roles(member.guild.id, member.id),
             exempt_role_ids=exempt.time,
             keep_previous_tier=keep_previous,
         )

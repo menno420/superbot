@@ -64,3 +64,16 @@ async def test_top_battlers_orders_by_wins_and_filters_winless():
     assert "ORDER BY wins DESC, losses ASC, user_id ASC" in flat
     assert params == (1, 5)
     assert out == [(7, 9, 2)]
+
+
+@pytest.mark.asyncio
+async def test_opposite_outcomes_lock_the_same_rows_in_the_same_order():
+    conn = object()
+    with patch.object(creature_battles.pool, "execute", new_callable=AsyncMock) as write:
+        for winner, loser in ((7, 9), (9, 7)):
+            await creature_battles.record_battle_outcome(winner, loser, 1, conn=conn)
+    assert [call.args[1] for call in write.await_args_list] == [
+        (7, 1, 1, 0), (9, 1, 0, 1),
+        (7, 1, 0, 1), (9, 1, 1, 0),
+    ]
+    assert all(call.kwargs["conn"] is conn for call in write.await_args_list)

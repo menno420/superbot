@@ -578,7 +578,7 @@ async def get_xp_announce_channel(guild_id: int) -> ConfigReadResult:
 async def get_economy_log_channel(guild_id: int) -> ConfigReadResult:
     """Resolve the economy log channel; value normalized to ``int|None``.
 
-    Consumers (``utils.helpers.post_log_embed``) then do
+    Consumers (``services.server_logging.post_log_embed``) then do
     ``guild.get_channel(value)``.  An unparseable legacy value becomes
     ``None`` with a diagnostic explaining the parse failure.
 

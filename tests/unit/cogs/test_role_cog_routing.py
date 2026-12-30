@@ -49,6 +49,11 @@ def _stub_role_exemptions():
         yield
 
 
+@pytest.fixture(autouse=True)
+def _timer_store(monkeypatch):
+    monkeypatch.setattr("utils.db.role_grants.timed_roles", AsyncMock(return_value=frozenset()))
+
+
 @pytest.mark.asyncio
 async def test_assign_roles_delegates_to_role_automation():
     """_assign_roles must call compute_assignments + apply, not Discord directly."""
@@ -448,3 +453,12 @@ def _extract_method(src: str, name: str) -> str | None:
     next_match = next_def.search(src, pos=match.end())
     end = next_match.start() if next_match else len(src)
     return src[start:end]
+
+
+async def test_daily_roles_isolates_guild_failure_and_retries_next_tick():
+    bot = SimpleNamespace(guilds=[SimpleNamespace(id=1), SimpleNamespace(id=2)])
+    cog = RoleCog(bot)
+    cog._assign_roles = AsyncMock(side_effect=[ValueError, 1, 1, 1])
+    await cog.role_check()
+    await cog.role_check()
+    assert [c.args[0].id for c in cog._assign_roles.await_args_list] == [1, 2, 1, 2]

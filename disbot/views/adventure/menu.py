@@ -23,6 +23,7 @@ from services.adventure.config import (
 from services.adventure.levels import LEVELS, NORMAL, Level
 from services.adventure.story import Story, stories
 from services.adventure_service import AdventureError, Game
+from services.setup_capabilities import embed_post_problem
 from utils.discord_retry import DISCORD_ERRORS
 from views.adventure.render import (
     ADVENTURE_COLOR,
@@ -57,16 +58,9 @@ async def post_lobby(
     refusal = await command_reach.public_refusal("adventure", channel, host)
     if refusal:
         raise AdventureError(refusal)
-    mine = channel.permissions_for(guild.me)
-    can_send = (
-        mine.send_messages_in_threads
-        if isinstance(channel, discord.Thread)
-        else mine.send_messages
-    )
-    if not (mine.view_channel and can_send and mine.embed_links):
-        raise AdventureError(
-            "I need View Channel, Send Messages and Embed Links in this channel.",
-        )
+    problem = embed_post_problem(guild, channel)
+    if problem:
+        raise AdventureError(problem)
     game = await service.open_lobby(
         guild_id=guild.id,
         channel_id=channel.id,
@@ -181,6 +175,7 @@ async def show_adventures(interaction: discord.Interaction) -> None:
             await service.mine(guild, interaction.user.id),
             await service.endings_found(guild, interaction.user.id),
             await library.of_server(guild),
+            viewer=interaction.user.id,
         ),
         view=view,
     )
@@ -494,13 +489,25 @@ def _link(game: Game) -> str:
     return f"[{label}](https://discord.com/channels/{game.guild_id}/{place}/{message})"
 
 
-def in_progress(game: Game) -> str:
+def in_progress(game: Game, *, viewer: int | None = None) -> str:
     """One adventure in a line: where it is, and the way back to it."""
     title = game.story.title if game.story else "A story that is gone"
     state = {service.LOBBY: "gathering players", service.PAUSED: "paused"}.get(
         game.status,
         f"turn {game.state.turn}" if game.state else "",
     )
+    if viewer is not None:
+        if game.shown < game.revision:
+            state += " · Updating the game message"
+        elif game.status == service.PAUSED:
+            state += " · Press **Go on** to resume"
+        elif game.status == service.ACTIVE and game.state and game.can_go_on:
+            if viewer in game.state.choices:
+                state += " · Choice saved. You can still change it"
+            elif any(hero.user_id == viewer for hero in game.state.waiting_for):
+                state += " · Your move"
+            else:
+                state += " · Waiting for the party"
     return f"{game.level.emoji} {title} · {state} · {_link(game)}"
 
 
@@ -508,9 +515,11 @@ def mine_embed(
     games: list[Game],
     found: dict[str, dict[str, int]],
     invented: Sequence[Story] = (),
+    *,
+    viewer: int | None = None,
 ) -> discord.Embed:
     lines = ["**In progress**"]
-    lines += [in_progress(game) for game in games]
+    lines += [in_progress(game, viewer=viewer) for game in games]
     if not games:
         lines.append("No active games here. Choose Adventures below to start one.")
     # Of the AI's stories only the ones this member finished, or it is a long list.

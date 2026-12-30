@@ -22,6 +22,26 @@
 > remaining gaps are **best-in-class breadth** (no no-XP channels, no per-channel/role XP multipliers, no
 > voice XP, hardcoded curve) — feature scope, not defects.
 
+## 30 December · Held candidate [#2882](https://github.com/menno420/superbot/pull/2882)
+
+[Cloud evidence](../../../../.sessions/2026-12-30-qa30-recovery.md) for #2875. Live assessment remains open.
+
+A standalone game award now uses the same transaction discipline as its callers. Offline faults cover cancellation and level transitions. Check a delayed announcement after an XP correction and a recently expired role. A decrease below the first threshold still needs an owner policy.
+
+## 29 December · Held [#2879](https://github.com/menno420/superbot/pull/2879) in review for #2875
+
+Source, automated fixtures and independent peer review on the [combined code](https://github.com/menno420/superbot/commit/20d343de8af288a56e94d1106129b69275113e69). See [handoff](../../../../.sessions/2026-12-29-qa29-deep.md) for evidence boundaries. No new live verdict.
+
+A failed message tally could leave XP and a level committed and announced. Standalone awards and resets now share the XP transaction with lifetime and daily tallies. The first reset locks an absent member via a zero row. Chat entries share one UTC day even at a week boundary. Injected exceptions, cancellation and competing writes are in the disposable database suite. Other game scores and post-commit notification retries are separate.
+
+- [ ] Compare one threshold chat award, XP, leaderboard movement, role, cooldown and announcement. Verify a later Work action, reset only disposable progress. Decide what should happen to earned roles after administrative XP corrections.
+
+## 29 December 2026 · Branch evidence and pending live checks
+
+[Candidate #2875](https://github.com/menno420/superbot/pull/2875) tests a rank subject hiding while a public card renders and while another edit is pending. Recheck with a consenting second account and restore the original visibility. Check the image disappears and the second account cannot reopen hidden details. Verify the actual XP delta on an eligible Work claim. No progress reset.
+
+Assessment remains open. See the [supervised handoff](../../../../.sessions/2026-12-29-qa29-cloud.md) and [live checklist](https://github.com/menno420/superbot/issues/2838).
+
 ## Rubric (server function)
 
 ### A. Functional completeness — "does its job, in every case"
@@ -134,3 +154,9 @@ level-up role rewards with a stacking toggle, admin give/reset, and a persistent
 `role_automation` seam. It is **not yet `✔ certified`**: the remaining gaps are **best-in-class breadth**
 (no-XP channels, XP multipliers, voice XP, tunable curve — #2) plus the owner walkthrough/sign-off
 (#3/#4). No remaining safety/audit/dead-end issues.
+
+## 29 December · [Cloud audit #2878](https://github.com/menno420/superbot/pull/2878)
+
+9ecbfba4. Fault injection reproduced an XP increment left behind by a failed level write. Overlapping messages passed the same cooldown. Standalone awards now transact the increment and level together. Existing callers retain their transaction. The member turn covers chat eligibility through award. Standalone score tallies remain best effort after commit. Confirm two messages inside a positive cooldown yield one grant, and one threshold crossing gives one announcement and the intended role. Check rank sharing from both accounts.
+
+Source and fixture evidence only. See the [session](../../../../.sessions/2026-12-29-qa29-cloud-audit.md) for review and the held candidate for exact CI. Live verification and owner assessment remain open.

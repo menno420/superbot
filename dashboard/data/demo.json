@@ -2489,11 +2489,15 @@
   ],
   "menus": [
    {
+    "category": "",
     "channel": "welcome",
+    "channel_id": "102",
     "draft": {
      "card_template": "",
      "card_text": "",
      "description": "Here often? Pick this role and we call you for **game night**.",
+     "hide_banner_title": false,
+     "hide_title": false,
      "roles": [
       {
        "color": "#99aab5",
@@ -2504,8 +2508,6 @@
       }
      ],
      "rule": "any",
-     "hide_banner_title": false,
-     "hide_title": false,
      "show_counts": true,
      "style": "button",
      "theme": "pastel",
@@ -2523,6 +2525,8 @@
      "card_template": "",
      "card_text": "",
      "description": "Pick the games you play to get pinged for squads and find teammates.\n\nUse the menu below to add or remove your game roles.",
+     "hide_banner_title": false,
+     "hide_title": false,
      "roles": [
       {
        "color": "#fa4454",
@@ -2561,8 +2565,6 @@
       }
      ],
      "rule": "any",
-     "hide_banner_title": false,
-     "hide_title": false,
      "show_counts": false,
      "style": "dropdown",
      "theme": "game",
@@ -2577,6 +2579,8 @@
      "card_template": "",
      "card_text": "",
      "description": "Choose which announcements you want to be pinged for.\n\nOnly opt into what you care about — you can change this anytime.",
+     "hide_banner_title": false,
+     "hide_title": false,
      "roles": [
       {
        "color": "#e67e22",
@@ -2608,8 +2612,6 @@
       }
      ],
      "rule": "any",
-     "hide_banner_title": false,
-     "hide_title": false,
      "show_counts": false,
      "style": "dropdown",
      "theme": "announcement",
@@ -2624,6 +2626,8 @@
      "card_template": "",
      "card_text": "",
      "description": "Give your name some colour! Pick **one** colour role below.\n\nSelecting a new colour replaces your current one.",
+     "hide_banner_title": false,
+     "hide_title": false,
      "roles": [
       {
        "color": "#e74c3c",
@@ -2669,8 +2673,6 @@
       }
      ],
      "rule": "one",
-     "hide_banner_title": false,
-     "hide_title": false,
      "show_counts": false,
      "style": "dropdown",
      "theme": "pastel",
@@ -2685,6 +2687,8 @@
      "card_template": "",
      "card_text": "",
      "description": "Choose how people may refer to you.",
+     "hide_banner_title": false,
+     "hide_title": false,
      "roles": [
       {
        "color": "#3498db",
@@ -2723,8 +2727,6 @@
       }
      ],
      "rule": "any",
-     "hide_banner_title": false,
-     "hide_title": false,
      "show_counts": false,
      "style": "dropdown",
      "theme": "default",
@@ -2739,6 +2741,8 @@
      "card_template": "",
      "card_text": "",
      "description": "Welcome! Tap below to verify you're human and unlock the rest of the server.\n\nThis only ever **adds** your member role.",
+     "hide_banner_title": false,
+     "hide_title": false,
      "roles": [
       {
        "color": "#1abc9c",
@@ -2749,8 +2753,6 @@
       }
      ],
      "rule": "keep",
-     "hide_banner_title": false,
-     "hide_title": false,
      "show_counts": false,
      "style": "button",
      "theme": "minimal",
@@ -2765,6 +2767,8 @@
      "card_template": "",
      "card_text": "",
      "description": "**Are you in?** Tap an option below — pick **one**, and you can change your mind anytime.\n\nThe live count beside each option updates as people respond, so everyone can see who's coming at a glance.",
+     "hide_banner_title": false,
+     "hide_title": false,
      "roles": [
       {
        "color": "#2ecc71",
@@ -2789,8 +2793,6 @@
       }
      ],
      "rule": "one",
-     "hide_banner_title": false,
-     "hide_title": false,
      "show_counts": true,
      "style": "button",
      "theme": "announcement",
@@ -3729,7 +3731,7 @@
     "allowed_values": [],
     "capability_required": "economy.settings.configure",
     "default": "",
-    "hint": "Where I note coins earned, spent and given away. Without a channel nothing is noted.",
+    "hint": "Choose a private staff channel for earnings, purchases and transfers. Logging pauses if other members can see it.",
     "input_hint": "channel",
     "name": "log_channel",
     "provenance": "default",

@@ -133,6 +133,37 @@ async def test_double_click_and_insufficient_funds():
     assert await db.get_coins(USER, GUILD) == 40
 
 
+async def test_disbursement_locks_wallet_before_funds(monkeypatch):
+    import asyncpg
+
+    assert (await treasury_service.contribute(GUILD, USER, 40)).success
+    debit = db.try_debit_treasury
+
+    async def probe(*args, **kwargs):
+        # A competing contribution cannot take the wallet at this point.
+        with pytest.raises(asyncpg.LockNotAvailableError):
+            async with db.transaction() as other:
+                await other.execute("SET LOCAL lock_timeout = '100ms'")
+                await db.try_debit_coins(USER, GUILD, 1, conn=other)
+        return await debit(*args, **kwargs)
+
+    monkeypatch.setattr(db, "try_debit_treasury", probe)
+    result = await treasury_service.disburse(GUILD, 123, USER, 30)
+    assert result.success and result.user_balance == 90
+    assert await treasury_service.get_balance(GUILD) == 10
+
+
+async def test_underfunded_disbursement_does_not_create_wallet():
+    target = USER + 27
+    key = (GUILD, target)
+    await pool.execute("DELETE FROM xp WHERE guild_id=$1 AND user_id=$2", key)
+    result = await treasury_service.disburse(GUILD, 123, target, 1)
+    assert not result.success and result.treasury_balance == 0
+    assert await pool.fetchone(
+        "SELECT coins FROM xp WHERE guild_id=$1 AND user_id=$2", key
+    ) is None
+
+
 async def test_treasury_cannot_distribute_the_same_contribution_twice():
     other = USER + 1
     await db.set_coins(other, GUILD, 0)
@@ -324,3 +355,94 @@ async def test_second_duelist_interruption_rolls_back_first_xp(monkeypatch):
         await dm._award_duel_xp(GUILD, first, second, winner=first)
     assert await db.get_game_xp_row(USER, GUILD, xp.GAME_DUEL) == before
     xp.emit_award_events.assert_not_awaited()
+
+
+@pytest.mark.parametrize("start", [94, 98])
+async def test_two_games_share_one_level_boundary(start, monkeypatch):
+    import asyncpg
+
+    from services import game_xp_service as xp, score_service
+
+    player = USER + 10
+    for table in ("game_xp", "score_totals", "score_days"):
+        await pool.execute(
+            f"DELETE FROM {table} WHERE guild_id=$1 AND user_id=$2", (GUILD, player)
+        )
+    day = score_service.score_day()
+    await db.add_game_xp(player, GUILD, xp.GAME_FARM, start, day=day)
+    emit = AsyncMock()
+    monkeypatch.setattr(xp.bus, "emit", emit)
+
+    async def fish(conn):
+        return await xp.award(
+            GUILD, player, game=xp.GAME_FISHING, action="fish", trains={}, conn=conn
+        )
+
+    async with db.transaction() as first:
+        mined = await xp.award(
+            GUILD, player, game=xp.GAME_MINING, action="mine", trains={}, conn=first
+        )
+        # The second game has no row to contend with. Only the shared lock
+        # can keep it from reading the pre-mining level before commit.
+        with pytest.raises(asyncpg.LockNotAvailableError):
+            async with db.transaction() as second:
+                await second.execute("SET LOCAL lock_timeout = '100ms'")
+                await fish(second)
+    await xp.emit_award_events(mined)
+    async with db.transaction() as retry:
+        caught = await fish(retry)
+    await xp.emit_award_events(caught)
+
+    assert [mined.shared_total, caught.shared_total] == [start + 3, start + 8]
+    assert await db.get_total_xp(player, GUILD) == start + 8
+    assert (await score_service.amounts(GUILD, score_service.GAME_XP, [player], day)) == {player: 8}
+    assert [call.args[0] for call in emit.await_args_list].count(xp.EVT_GAME_LEVEL_UP) == 1
+
+
+@pytest.mark.parametrize("failure", [asyncio.CancelledError, RuntimeError])
+async def test_standalone_game_xp_training_interruption_rolls_back(failure, monkeypatch):
+    from services import game_xp_service as xp, score_service
+
+    player = USER + 11
+    day = score_service.score_day()
+
+    async def balances():
+        return (
+            await db.get_game_xp_row(player, GUILD, xp.GAME_FISHING),
+            await score_service.amounts(GUILD, score_service.GAME_XP, [player], day),
+        )
+
+    before = await balances()
+    monkeypatch.setattr(xp.character_service, "train", AsyncMock(side_effect=failure()))
+    with pytest.raises(failure):
+        await xp.award(GUILD, player, game=xp.GAME_FISHING, action="fish")
+    assert await balances() == before
+
+
+async def test_reversed_wager_does_not_hold_high_wallet_before_low(monkeypatch):
+    high = USER + 1
+    await db.set_coins(high, GUILD, 100)
+    original = wager.economy_service.debit_in_txn
+
+    async def debit(conn, guild_id, user_id, amount, **kwargs):
+        if user_id == USER:
+            # At the first low-ID debit a competing transfer can still
+            # acquire both wallets. The old order already held the high one.
+            async with db.transaction() as other:
+                await other.execute("SET LOCAL lock_timeout = '100ms'")
+                for player in (USER, high):
+                    await db.credit_coins(player, GUILD, 0, conn=other)
+        return await original(conn, guild_id, user_id, amount, **kwargs)
+
+    monkeypatch.setattr(wager.economy_service, "debit_in_txn", debit)
+    await wager.open_pvp_wager(
+        guild_id=GUILD,
+        channel_id=CHANNEL,
+        subsystem="test_recovery",
+        version=1,
+        p1_id=high,
+        p2_id=USER,
+        stake=40,
+        reason="test",
+    )
+    assert await db.get_coins(USER, GUILD) == await db.get_coins(high, GUILD) == 60

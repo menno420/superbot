@@ -20,7 +20,7 @@ from discord import app_commands
 from discord.ext import commands
 
 from core.runtime import guild_resources, panel_manager, resources
-from core.runtime.interaction_helpers import safe_defer, safe_followup
+from core.runtime.interaction_helpers import is_private, safe_defer, safe_followup
 from core.runtime.permission_checks import admin_or_owner
 from services import earning_service, economy_service
 from services.economy_helpers import (
@@ -29,9 +29,9 @@ from services.economy_helpers import (
     _daily_weights,
     _shop_embed,
 )
+from services.server_logging import post_log_embed
 from utils import db
 from utils.cooldowns import format_remaining
-from utils.helpers import post_log_embed
 from utils.ui_constants import ECONOMY_COLOR
 
 # Views — importing this module triggers the @register decorator on
@@ -70,10 +70,16 @@ class EconomyCog(commands.Cog):
     async def build_help_menu_view(
         self,
         interaction: discord.Interaction,
+        *,
+        private: bool = False,
     ) -> tuple[discord.Embed, discord.ui.View]:
         """Help-menu direct-navigation hook (returns the economy hub panel)."""
         view = EconomyPanelView()
-        embed = await _build_economy_embed(interaction.user, interaction.guild_id)
+        embed = await _build_economy_embed(
+            interaction.user,
+            interaction.guild_id,
+            private=private or is_private(getattr(interaction, "message", None)),
+        )
         return embed, view
 
     @app_commands.command(
@@ -90,7 +96,7 @@ class EconomyCog(commands.Cog):
         """
         if not await safe_defer(interaction, ephemeral=True):
             return
-        embed, view = await self.build_help_menu_view(interaction)
+        embed, view = await self.build_help_menu_view(interaction, private=True)
         await safe_followup(interaction, embed=embed, view=view, ephemeral=True)
 
     # ------------------------------------------------------------------ events
@@ -99,7 +105,10 @@ class EconomyCog(commands.Cog):
     async def on_ready(self):
         """Pick up an existing #economy-log in servers that never chose one."""
         for guild in self.bot.guilds:
-            await self._adopt_log_channel(guild)
+            try:
+                await self._adopt_log_channel(guild)
+            except Exception:
+                logger.warning("Skipped economy log setup in guild %d", guild.id)
 
     @commands.Cog.listener()
     async def on_guild_join(self, guild: discord.Guild):
@@ -138,6 +147,7 @@ class EconomyCog(commands.Cog):
             int(channel_id),
             actor,
             actor_type=actor_type,
+            only_if_absent=actor_type == "system",
         )
 
     async def _adopt_log_channel(self, guild: discord.Guild) -> None:
@@ -149,26 +159,54 @@ class EconomyCog(commands.Cog):
         they happen in; owners add a log with ``!setlogchannel`` or Settings.
         """
         from core.runtime.config_arbitration import get_economy_log_channel
+        from services import server_logging
+        from services.binding_mutation import BindingAlreadyChosenError
+        from services.setup_capabilities import Action, assess
 
-        # Binding-first read (the economy_log_channel scalar was retired
-        # in P0-3): a guild that already has the channel bound — or a
-        # pre-migration legacy value — is left alone; only an
-        # unconfigured guild is looked at further.
         configured = await get_economy_log_channel(guild.id)
-        if (
-            configured.value is not None
-            and guild.get_channel(configured.value) is not None
-        ):
+        if configured.value is not None:
+            channel = guild.get_channel(configured.value)
+            if (
+                not isinstance(channel, discord.TextChannel)
+                or not assess(
+                    Action.PRIVATE_LOG,
+                    guild,
+                    channel=channel,
+                    staff_roles=await server_logging.log_staff_roles(guild),
+                ).available
+            ):
+                logger.warning(
+                    "Economy log unavailable in guild %d. Choose a private staff "
+                    "channel with !setlogchannel.",
+                    guild.id,
+                )
             return
 
         existing = resources.resolve_channel(guild, name="economy-log")
-        if existing:
-            await self._record_log_channel(
-                guild,
-                str(existing.id),
-                actor=None,
-                actor_type="system",
+        if not isinstance(existing, discord.TextChannel):
+            return
+        staff = await server_logging.log_staff_roles(guild)
+        if not await server_logging.economy_log_unbound(guild):
+            return
+        if (
+            guild.get_channel(existing.id) is not existing
+            or sum(ch.name == "economy-log" for ch in guild.text_channels) != 1
+            or not assess(
+                Action.PRIVATE_LOG, guild, channel=existing, staff_roles=staff
+            ).available
+        ):
+            logger.warning(
+                "Skipped automatic economy log in guild %d. Choose one private "
+                "staff channel with !setlogchannel.",
+                guild.id,
             )
+            return
+        try:
+            await self._record_log_channel(
+                guild, str(existing.id), actor=None, actor_type="system"
+            )
+        except BindingAlreadyChosenError:
+            # A concurrent admin choice or another listener won the insert.
             return
 
     # ------------------------------------------------------------------ !daily
@@ -216,7 +254,7 @@ class EconomyCog(commands.Cog):
             title="🎁 Daily Claimed",
             description=(
                 f"{ctx.author.mention} claimed **{claim.emoji} {claim.tier}** "
-                f"— **+{claim.amount}** 🪙  (streak: {claim.streak})"
+                f"— **+{claim.amount}** 🪙"
             ),
             color=ECONOMY_COLOR,
         )
@@ -355,12 +393,18 @@ class EconomyCog(commands.Cog):
     @admin_or_owner()
     async def setlogchannel(self, ctx: commands.Context, channel: discord.TextChannel):
         """Set the economy log channel. Usage: !setlogchannel #channel"""
-        await self._record_log_channel(
-            ctx.guild,
-            str(channel.id),
-            actor=ctx.author,
+        from services import channel_slots
+
+        try:
+            await channel_slots.choose(
+                ctx.guild, "economy", "log_channel", channel.id, ctx.author
+            )
+        except channel_slots.ChannelSlotError as exc:
+            await ctx.send(f"Economy log unchanged. {exc.words}")
+            return
+        await ctx.send(
+            f"✅ Staff in {channel.mention} can see earnings, purchases and transfers."
         )
-        await ctx.send(f"✅ Economy log channel set to {channel.mention}.")
 
     # ------------------------------------------------------------------ !joblist
 

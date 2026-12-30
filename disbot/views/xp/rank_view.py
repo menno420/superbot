@@ -7,8 +7,11 @@ via the ``_RankSelect`` dropdown.  Timeout removes the dropdown.
 
 from __future__ import annotations
 
+import asyncio
+
 import discord
 
+from core.runtime.interaction_helpers import safe_defer
 from services.xp_helpers import build_rank_response
 
 
@@ -72,34 +75,53 @@ class _RankSelect(discord.ui.Select):
             max_values=1,
         )
         self._rank_view = rank_view
+        self._edit_lock = asyncio.Lock()
 
-    async def callback(self, interaction: discord.Interaction) -> None:
+    async def _redact_if_hidden(self, interaction: discord.Interaction) -> bool:
         from services import score_service
 
-        if self._rank_view.member.id in await score_service.hidden_members(
+        if self._rank_view.member.id not in await score_service.hidden_members(
             self._rank_view.guild.id, "xp"
         ):
-            self._rank_view.stop()  # or its timer puts the menu back
-            await interaction.response.edit_message(
-                embed=discord.Embed(description="This rank is private."),
-                view=None,
-                attachments=[],
-            )
-            return
+            return False
+        self._rank_view.stop()  # or its timer puts the menu back
+        await interaction.edit_original_response(
+            embed=discord.Embed(description="This rank is private."),
+            view=None,
+            attachments=[],
+        )
+        return True
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        # Discord reuses the select. Capture this press before another arrives.
         stat = self.values[0]
-        for opt in self.options:
-            opt.default = opt.value == stat
-        embed, card = await build_rank_response(
-            self._rank_view.member,
-            self._rank_view.guild,
-            stat,
-            viewer=interaction.user,
-        )
-        # Re-render on toggle (the "image is the screen, controls re-render it"
-        # grammar): pass attachments explicitly so the new card replaces the
-        # old one, or clears it ([]) on a Pillow-less embed-only fallback.
-        await interaction.response.edit_message(
-            embed=embed,
-            view=self.view,
-            attachments=[card] if card is not None else [],
-        )
+        if not await safe_defer(interaction):
+            return
+        # A slow visible edit must finish before a subsequent redaction.
+        async with self._edit_lock:
+            if self._rank_view.is_finished() or await self._redact_if_hidden(
+                interaction
+            ):
+                return
+            embed, card = await build_rank_response(
+                self._rank_view.member,
+                self._rank_view.guild,
+                stat,
+                viewer=interaction.user,
+            )
+            # Anyone can use this selector. Recheck the subject, not the viewer,
+            # after rendering and before replacing the shared attachment.
+            if await self._redact_if_hidden(interaction):
+                return
+            if self._rank_view.is_finished():
+                return
+            for opt in self.options:
+                opt.default = opt.value == stat
+            # Re-render on toggle (the "image is the screen, controls re-render it"
+            # grammar): pass attachments explicitly so the new card replaces the
+            # old one, or clears it ([]) on a Pillow-less embed-only fallback.
+            await interaction.edit_original_response(
+                embed=embed,
+                view=self.view,
+                attachments=[card] if card is not None else [],
+            )

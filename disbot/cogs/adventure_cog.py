@@ -85,7 +85,7 @@ class AdventureCog(commands.Cog):
     async def look_around(self) -> None:
         """End what is over time, and repaint what is behind."""
         for adventure_id, guild_id, is_due in await adventure_service.needs_attention():
-            if self.bot.get_guild(guild_id) is None:
+            if not self.painter.guild_available(guild_id):
                 continue  # Discord is away; nobody could have pressed
             try:
                 if is_due:

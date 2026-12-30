@@ -88,10 +88,11 @@ async def test_a_failure_never_breaks_the_action_but_does_break_a_transaction():
         ("admin:givexp", []),
     ],
 )
-async def test_only_chat_counts_as_a_message(scorebook, source, stats):
+async def test_only_chat_counts_as_a_message(scorebook, source, stats, xp_transaction):
     with patch("services.xp_service.db.add_xp", AsyncMock(return_value=(9, 0, False))):
         await xp_service.award(GUILD, ANN, 9, source=source)
     assert [row[2] for row in scorebook.added] == stats
+    assert all(row[-1] is xp_transaction for row in scorebook.added)
 
 
 @pytest.mark.asyncio
@@ -161,7 +162,7 @@ async def test_a_hidden_member_with_many_rows_does_not_empty_a_board(scorebook):
 
 
 @pytest.mark.asyncio
-async def test_staff_resets_also_clear_the_boards(scorebook):
+async def test_staff_resets_also_clear_the_boards(scorebook, xp_transaction):
     with patch("services.xp_service.db.clear_xp", AsyncMock()), patch(
         "services.xp_service.bus.emit",
         AsyncMock(),

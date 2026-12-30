@@ -26,7 +26,7 @@ from services.help_projection import HelpProjection, is_command_displayable
 from utils.command_texts import command_text
 from utils.subsystem_registry import SUBSYSTEMS
 from utils.ui_constants import UTILITY_COLOR
-from views.private_panel import launch_private, private_destination
+from views.private_panel import launch_private, private_menu_destination
 
 logger = logging.getLogger("bot")
 
@@ -413,7 +413,9 @@ class HelpCog(commands.Cog):
                 )
                 return
 
-            if route.kind in {"hub", "subsystem"} and private_destination(route.target):
+            if route.kind in {"hub", "subsystem"} and private_menu_destination(
+                route.target
+            ):
 
                 async def build(
                     interaction: discord.Interaction,

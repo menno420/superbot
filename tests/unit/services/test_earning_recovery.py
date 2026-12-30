@@ -246,3 +246,97 @@ async def test_job_requirements_checked_again_without_consuming_the_turn(wallet)
     assert result.pay == result.balance == earn.JOBS[job]["pay"]
     assert result.times == 1
     assert (await collect("work")).wait > 0
+
+
+async def test_standalone_level_failure_rolls_back_xp_and_cooldown(wallet, monkeypatch):
+    from services import xp_service
+
+    await db.add_xp(USER, GUILD, 99, 1)
+    before = await db.get_xp(USER, GUILD)
+    emit = AsyncMock()
+    monkeypatch.setattr(bus, "emit", emit)
+    with monkeypatch.context() as m:
+        m.setattr(pool, "execute", AsyncMock(side_effect=ConnectionError("level")))
+        with pytest.raises(ConnectionError, match="level"):
+            await xp_service.award(GUILD, USER, 1, source="chat", now=100)
+
+    assert await db.get_xp(USER, GUILD) == before
+    assert (await snapshot())[-1] == {}
+    emit.assert_not_awaited()
+
+    # Two independent grants, one actual crossing, no replay of the failed XP.
+    awards = await asyncio.gather(
+        *(xp_service.award(GUILD, USER, 1, source="chat", now=101) for _ in range(2))
+    )
+    assert sorted(a.new_xp for a in awards) == [100, 101]
+    assert sum(a.leveled_up for a in awards) == 1
+    assert (await db.get_xp(USER, GUILD))["level"] == 1
+    assert (await snapshot())[-1] == {score_service.XP: 2, score_service.MESSAGES: 2}
+    assert [c.args[0] for c in emit.await_args_list].count(xp_service.EVT_LEVEL_UP) == 1
+
+
+@pytest.mark.parametrize("failure", [asyncio.CancelledError, ConnectionError])
+@pytest.mark.parametrize("action", ["chat", "reset"])
+async def test_score_failure_rolls_back_xp_and_message_days(
+    wallet, monkeypatch, action, failure
+):
+    from services import xp_service
+    from utils.db import scores
+
+    emit = AsyncMock()
+    monkeypatch.setattr(bus, "emit", emit)
+    await xp_service.award(GUILD, USER, 99, source="chat", now=1)
+    emit.reset_mock()
+    before = await db.get_xp(USER, GUILD)
+
+    # Break after both score writes, before any acknowledgement.
+    name = "add" if action == "chat" else "delete_for_member"
+    write = getattr(scores, name)
+
+    async def interrupt(*args, **kwargs):
+        await write(*args, **kwargs)
+        if action == "reset" or args[2] == score_service.MESSAGES:
+            raise failure()
+
+    with monkeypatch.context() as m:
+        m.setattr(scores, name, interrupt)
+        with pytest.raises(failure):
+            if action == "chat":
+                await xp_service.award(GUILD, USER, 1, source="chat", now=2)
+            else:
+                await xp_service.reset(GUILD, USER, source="admin:resetxp")
+
+    assert await db.get_xp(USER, GUILD) == before
+    for period in (score_service.ALL_TIME, score_service.WEEK):
+        for stat, amount in ((score_service.XP, 99), (score_service.MESSAGES, 1)):
+            assert await score_service.ranking(GUILD, stat, period=period) == [
+                (USER, amount)
+            ]
+    emit.assert_not_awaited()
+
+
+async def test_first_award_cannot_overtake_a_reset(wallet, monkeypatch):
+    """No row existed to lock before the reset started."""
+    import asyncpg
+
+    from services import xp_service
+
+    clear_scores = score_service.reset_member
+    monkeypatch.setattr(bus, "emit", AsyncMock())
+    monkeypatch.setattr(xp_service, "emit_audit_action", AsyncMock())
+
+    async def probe_lock(*args, **kwargs):
+        # The reset cannot commit while this probe is running. A separate
+        # writer must wait even if this would be the member's first award.
+        with pytest.raises(asyncpg.LockNotAvailableError):
+            async with db.transaction() as other:
+                await other.execute("SET LOCAL lock_timeout = '100ms'")
+                await xp_service.award(GUILD, USER, 1, source="chat", conn=other)
+        await clear_scores(*args, **kwargs)
+
+    monkeypatch.setattr(score_service, "reset_member", probe_lock)
+    await xp_service.reset(GUILD, USER, source="admin:resetxp")
+    assert await xp_service.get_user_record(GUILD, USER) is None
+    await xp_service.award(GUILD, USER, 1, source="chat")
+    assert (await db.get_xp(USER, GUILD))["xp"] == 1
+    assert (await snapshot())[-1] == {score_service.XP: 1, score_service.MESSAGES: 1}

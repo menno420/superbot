@@ -631,6 +631,9 @@ async def build_demo() -> dict[str, Any]:
         # Demo channels explicitly grant the synthetic bot permission to post.
         me=SimpleNamespace(id=900, guild_permissions=allowed),
     )
+    for _, channels in by_category:
+        for channel in channels:
+            channel.guild = guild
     from core.runtime import guild_config
     from services import ai_natural_language_policy, server_logging
     from utils import db as db_package

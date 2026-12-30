@@ -1551,6 +1551,8 @@ async def post_role_menus(request: Request, guild_id: str):
         if not form.get("do"):
             payload["draft"] = json.loads(form.get("draft") or "")
             payload["allow"] = json.loads(form.get("allow") or "[]")
+            if not form.get("menu") and form.get("seen_menus"):
+                payload["seen_menus"] = json.loads(form["seen_menus"])
             if form.get("menu"):
                 payload["original"] = json.loads(form.get("original") or "null")
     except ValueError:
@@ -1578,6 +1580,7 @@ async def post_role_menus(request: Request, guild_id: str):
             "menu": body.get("menu") or "",
             "reached": body.get("reached", True),
             "staff": body.get("staff") or [],
+            "assigned": body.get("assigned") or {},
             "state": state,
         },
     )

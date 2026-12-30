@@ -338,6 +338,15 @@ async def set_daily_claim(
 # ---------------------------------------------------------------------------
 
 
+async def job_progress(user_id: int, guild_id: int) -> dict[str, int]:
+    """One snapshot for the job directory or work dropdown."""
+    rows = await pool.fetchall(
+        "SELECT job_name, times_worked FROM job_progress WHERE user_id=$1 AND guild_id=$2",
+        (user_id, guild_id),
+    )
+    return {row["job_name"]: row["times_worked"] for row in rows}
+
+
 async def get_job_times(user_id: int, guild_id: int, job_name: str) -> int:
     row = await pool.fetchone(
         "SELECT times_worked FROM job_progress "

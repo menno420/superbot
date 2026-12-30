@@ -352,7 +352,9 @@ async def resolve_log_route(
     return None, binding.last_updated_at is None
 
 
-async def _can_deliver(guild: discord.Guild, channel: discord.TextChannel) -> bool:
+async def _can_deliver(
+    guild: discord.Guild, channel: discord.TextChannel, *, economy: bool = False
+) -> bool:
     """Fail closed before each staff send, including reuse of a channel by name."""
     from services.setup_capabilities import Action, Status, assess
 
@@ -360,6 +362,10 @@ async def _can_deliver(guild: discord.Guild, channel: discord.TextChannel) -> bo
     if check.status is Status.RESTRICTED:
         # Only a role grant can make this second check necessary.
         roles = await log_staff_roles(guild)
+        if roles and economy:
+            # A moderator lookup may have yielded to a clear or a different choice.
+            if await _economy_destination(guild) != channel.id:
+                return False
         if roles and guild.get_channel(channel.id) is channel:
             check = assess(
                 Action.PRIVATE_LOG, guild, channel=channel, staff_roles=roles
@@ -369,18 +375,66 @@ async def _can_deliver(guild: discord.Guild, channel: discord.TextChannel) -> bo
     return check.available
 
 
+async def economy_log_unbound(guild: discord.Guild) -> bool:
+    """Never adopt by name or fall back to legacy over a cleared or stale choice."""
+    from core.runtime.bindings import get_binding
+
+    slot = await get_binding(guild.id, "economy", "log_channel")
+    return slot.last_updated_at is None and slot.target_id is None
+
+
+async def _economy_destination(guild: discord.Guild) -> int | None:
+    from core.runtime.config_arbitration import get_economy_log_channel
+
+    choice = await get_economy_log_channel(guild.id)
+    if choice.value is None:
+        return None
+    if choice.source != "binding" and not await economy_log_unbound(guild):
+        return None
+    return choice.value
+
+
+async def post_log_embed(
+    bot: discord.Client, guild_id: int, embed: discord.Embed
+) -> None:
+    """Send an economy receipt only to a currently private staff destination.
+
+    The transaction already committed. A failed log must not invite a retry,
+    reveal the receipt elsewhere or disclose its contents to diagnostics.
+    """
+    try:
+        guild = bot.get_guild(guild_id)
+        if guild is None:
+            _bump("skipped_no_guild")
+            return
+        target_id = await _economy_destination(guild)
+        if target_id is None:
+            return
+        channel = guild.get_channel(target_id)
+        if not isinstance(channel, discord.TextChannel):
+            _bump("missing_channel")
+            return
+        if await _can_deliver(guild, channel, economy=True):
+            await channel.send(embed=embed)
+            _bump("sent_total")
+    except discord.Forbidden:
+        _bump("permission_error")
+    except Exception:  # noqa: BLE001 — logging is best effort
+        _bump("send_error")
+
+
 async def log_staff_roles(guild: discord.Guild) -> list[discord.Role]:
     """The roles that should be able to read a bot-created log channel.
 
-    Today: the configured moderator role (``moderation.moderator_role``), when
+    Today: the configured moderator role (``governance.moderator_role``), when
     it still resolves.  Administrators need no grant — they see every channel.
     Fail-safe: a settings read error yields ``[]`` (the channel is then
     admin-only, which is the safe direction).
     """
-    from utils.settings_keys import MODERATOR_TIER_ROLE_ID
+    from core.runtime.config_arbitration import get_moderator_tier_role
 
     try:
-        raw = await db.get_setting(guild.id, MODERATOR_TIER_ROLE_ID, "")
+        raw = (await get_moderator_tier_role(guild.id)).value
     except Exception:  # noqa: BLE001 — privacy default must not depend on a read
         logger.debug("server_logging: moderator role read failed", exc_info=True)
         return []
@@ -2122,6 +2176,7 @@ __all__ = [
     "EVT_MOD_ACTION",
     "auto_create_enabled",
     "counters_snapshot",
+    "economy_log_unbound",
     "ensure_log_channel",
     "format_audit_embed",
     "format_audit_log_embed",
@@ -2146,6 +2201,7 @@ __all__ = [
     "log_uncached_message_delete",
     "log_voice_state",
     "maybe_log_public",
+    "post_log_embed",
     "resolve_event_channel",
     "resolve_log_channel",
     "resolve_log_route",

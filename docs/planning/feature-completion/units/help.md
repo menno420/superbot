@@ -21,6 +21,20 @@
 > test suite (~2,200 lines, zero registry-drift pinned). The honest gaps are convenience deepening
 > (full-text search across subsystems; subcommand-level help) and the live walkthrough.
 
+## 30 December · Held candidate [#2882](https://github.com/menno420/superbot/pull/2882)
+
+[Cloud evidence](../../../../.sessions/2026-12-30-qa30-recovery.md) for #2875. Live assessment remains open.
+
+The Fishing and Creature panels were already playable. The two expected failures hid missing construction fixtures. Tests now exercise Cast and Catch through the real Help builders. Try both as an ordinary player in a restricted channel, then test Back, private delivery and the existing bilingual role searches.
+
+## 29 December · Held [#2879](https://github.com/menno420/superbot/pull/2879) in review for #2875
+
+Source, automated fixtures and independent peer review on the [combined code](https://github.com/menno420/superbot/commit/20d343de8af288a56e94d1106129b69275113e69). See [handoff](../../../../.sessions/2026-12-29-qa29-deep.md) for evidence boundaries. No new live verdict.
+
+English and Dutch requests for inventory, coins, jobs, games and personal roles returned no result in the real search index. Finder now recognizes bounded personal intents without bypassing its permission filter. Regression checks retain the staff setup meaning of bare “zelf rollen kiezen” and distinguish “Welke rollen mag ik zelf kiezen?”. Mixed requests may still need splitting.
+
+- [ ] Compare the ordinary and delegated clients through Help and compact Finder. Try the two role phrases, “Hoeveel munten heb ik?” and “Mijn gegevens verwijderen”. Confirm the latter opens preferences without deleting data. Check Back, denial and the second viewer.
+
 ## Rubric (server function)
 
 ### A. Functional completeness
@@ -108,3 +122,9 @@ re-checked + cache + audit, presentation-only), an editor UI + Home customizatio
 pinned, and ~2,200 lines of tests. It is **not yet `✔ certified`** only because of convenience deepening
 (**search** #1, **subcommand help** #2) and the **live walkthrough/sign-off** (#3/#4). No safety/audit/
 dead-end issues found.
+
+## 29 December · [Cloud audit #2878](https://github.com/menno420/superbot/pull/2878)
+
+9ecbfba4 and a50ace3b. Curated lookup missed “Laat leden zelf hun rollen kiezen” and “Hoe maak ik een rollenmenu?”. Check both and “Let members choose games” with delegated Manage Roles, then without it. Compound quiz requests must remain distinct. Shared Treasury and Inventory use the private menu policy, including Finder and Back. Try an expired button and both clients. Recheck private slash Help under channel denial.
+
+Source and fixture evidence only. See the [session](../../../../.sessions/2026-12-29-qa29-cloud-audit.md) for review and the held candidate for exact CI. Live verification and owner assessment remain open.

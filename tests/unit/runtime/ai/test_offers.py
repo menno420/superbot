@@ -496,3 +496,15 @@ async def test_live_role_edit_requires_existing_menu_tool_only_for_its_actor(ask
         assert not offer_requests.role_revision(msg)
     finally:
         offer_requests.role_drafts.pop((12, 51, 42), None)
+
+
+def test_role_draft_cannot_invent_substrings_as_role_names():
+    from views.ai.role_menu_offer import prepare
+
+    message = SimpleNamespace(
+        content="Make a role menu for Minecraft and Terraria",
+        guild=SimpleNamespace(roles=[]),
+        author=SimpleNamespace(id=42),
+    )
+    with pytest.raises(ValueError):
+        prepare(message, ["Mine"], None)

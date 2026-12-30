@@ -186,7 +186,6 @@ class _RoleButton(discord.ui.Button):
             interaction,
             self._menu_id,
             self._role_id,
-            show_counts=_view_shows_counts(self.view),
         )
 
 
@@ -218,7 +217,6 @@ class _RoleSelect(discord.ui.Select):
             interaction,
             self._menu_id,
             selected,
-            show_counts=_view_shows_counts(self.view),
         )
 
 
@@ -340,18 +338,10 @@ class RoleMenuView(PersistentView):
 # ---------------------------------------------------------------------------
 
 
-def _view_shows_counts(view: discord.ui.View | None) -> bool:
-    """Whether the menu behind a component has the live counter on (cheap read)."""
-    menu = getattr(view, "menu", None)
-    return bool(menu and menu.get("show_counts"))
-
-
 async def _handle_toggle(
     interaction: discord.Interaction,
     menu_id: int,
     role_id: int,
-    *,
-    show_counts: bool = False,
 ) -> None:
     from services import reaction_role_service
 
@@ -371,21 +361,20 @@ async def _handle_toggle(
         message_id=interaction.message.id,
         clicked_role_id=role_id,
     )
+    role_menu_counter.schedule_count_refresh(
+        interaction.message, (*outcome.added, *outcome.removed)
+    )
     message = await safe_followup(
         interaction, _format_outcome(guild, outcome), ephemeral=True
     )
     if message is not None:
         await message.delete(delay=15)
-    if show_counts and outcome.changed:
-        role_menu_counter.schedule_count_refresh(interaction.message, menu_id)
 
 
 async def _handle_selection(
     interaction: discord.Interaction,
     menu_id: int,
     selected_ids: list[int],
-    *,
-    show_counts: bool = False,
 ) -> None:
     from services import reaction_role_service
 
@@ -405,13 +394,14 @@ async def _handle_selection(
         message_id=interaction.message.id,
         selected_ids=selected_ids,
     )
+    role_menu_counter.schedule_count_refresh(
+        interaction.message, (*outcome.added, *outcome.removed)
+    )
     message = await safe_followup(
         interaction, _format_outcome(guild, outcome), ephemeral=True
     )
     if message is not None:
         await message.delete(delay=15)
-    if show_counts and outcome.changed:
-        role_menu_counter.schedule_count_refresh(interaction.message, menu_id)
 
 
 async def _handle_roster(
@@ -420,29 +410,36 @@ async def _handle_roster(
 ) -> None:
     """Only show the current, opted-in roster on its active post."""
     from services import reaction_role_service
+    from views.roles.role_menu_publish import option_dicts, reserve_post
 
     if interaction.guild is None:
         return
     if not await safe_defer(interaction, ephemeral=True, thinking=True):
         return
     source = getattr(view, "menu", None)
-    menu = await reaction_role_service.get_menu(source["menu_id"]) if source else None
-    if (
-        not menu
-        or not menu.get("show_counts")
-        or menu["guild_id"] != interaction.guild.id
-        or interaction.channel_id is None
-        or menu["channel_id"] != interaction.channel_id
-        or interaction.message is None
-        or menu.get("message_id") != interaction.message.id
-    ):
+    menu_id = source["menu_id"] if source else None
+    embed = None
+    # The opt-in flag and role list must come from the same edit. Never use
+    # a previous menu's approval to show holders of replacement roles.
+    async with reserve_post(interaction.guild.id, menu_id) as reserved:
+        if reserved and menu_id is not None:
+            menu = await reaction_role_service.get_menu(menu_id)
+            if (
+                menu
+                and menu.get("show_counts")
+                and menu["guild_id"] == interaction.guild.id
+                and interaction.channel_id is not None
+                and menu["channel_id"] == interaction.channel_id
+                and interaction.message is not None
+                and menu.get("message_id") == interaction.message.id
+            ):
+                options = await reaction_role_service.get_menu_options(menu_id)
+                embed = role_menu_counter.build_roster_embed(
+                    menu, option_dicts(options), interaction.guild
+                )
+    if embed is None:
         await safe_followup(interaction, "This roster is unavailable.", ephemeral=True)
         return
-    options = [
-        {"role_id": o.role_id, "emoji": o.emoji, "label": o.label}
-        for o in await reaction_role_service.get_menu_options(menu["menu_id"])
-    ]
-    embed = role_menu_counter.build_roster_embed(menu, options, interaction.guild)
     message = await safe_followup(interaction, embed=embed, ephemeral=True)
     if message is not None:
         await message.delete(delay=45)

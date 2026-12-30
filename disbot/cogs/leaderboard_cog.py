@@ -224,6 +224,7 @@ async def _build_provider_response(
     viewer: discord.abc.User | None = None,
     viewer_hidden: bool = False,
     style: str = pictures.BARS,
+    standings: list[Standing] | None = None,
 ) -> tuple[discord.Embed, discord.File | None]:
     """Fetch once and return the embed plus an optional image card.
 
@@ -231,7 +232,8 @@ async def _build_provider_response(
     stays the source of truth and the fallback, so a card-less category or a
     Pillow-less host renders exactly as before.
     """
-    standings = await provider.standings(guild, period=period, detail=detail)
+    if standings is None:
+        standings = await provider.standings(guild, period=period, detail=detail)
     rows = entries(guild, standings)
     embed = _embed_from_entries(provider, rows, period=period, detail=detail)
     if viewer is not None and (rows or viewer_hidden):
@@ -388,6 +390,7 @@ async def build_screen(
         if pictures.may_attach(channel, guild)
         else pictures.NONE
     )
+    standings = await provider.standings(guild, period=period, detail=detail)
     embed, card = await _build_provider_response(
         provider,
         guild,
@@ -396,7 +399,33 @@ async def build_screen(
         viewer=author if private or not hidden else None,
         viewer_hidden=hidden,
         style=style,
+        standings=standings,
     )
+    details = await provider.details(guild)
+    may_style = private and await pictures.may_choose(author, guild)
+    # A member can hide while the podium or filters are loading. Check the
+    # actual rows and the opener's footer, even on another member's private board.
+    try:
+        current = await provider.hidden(guild)
+    except Exception:
+        logger.warning("Could not verify leaderboard visibility", exc_info=True)
+        current = None
+    if (
+        current is None
+        or (author.id in current) != hidden
+        or any(row.user_id in current for row in standings)
+    ):
+        if card is not None:
+            card.close()
+        return (
+            discord.Embed(
+                title="📊 Leaderboards",
+                description="Choose a category again to load the latest standings.",
+                color=UTILITY_COLOR,
+            ),
+            LeaderboardView(guild, channel, author),
+            None,
+        )
     view = LeaderboardView(
         guild,
         channel,
@@ -404,10 +433,10 @@ async def build_screen(
         provider=provider,
         period=period,
         detail=detail,
-        details=await provider.details(guild),
+        details=details,
         hidden=hidden,
         private=private,
-        may_style=private and await pictures.may_choose(author, guild),
+        may_style=may_style,
     )
     return embed, view, card
 

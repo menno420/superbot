@@ -175,6 +175,10 @@ RUNS_ANYWAY: dict[str, str] = {
     "cogs/role_cog.py::RoleCog.on_raw_message_delete": "detach missing menu posts even while role assignment is off",
     "cogs/role_cog.py::RoleCog.on_raw_bulk_message_delete": "detach missing menu posts even while role assignment is off",
     "cogs/role_cog.py::RoleCog.role_check": "time roles, not reaction roles",
+    "cogs/role_cog.py::RoleCog.on_member_update": "role menu counts are independent of reaction roles",
+    "cogs/role_cog.py::RoleCog.on_member_remove": "role menu counts are independent of reaction roles",
+    "cogs/role_cog.py::RoleCog.on_guild_role_delete": "role menu counts are independent of reaction roles",
+    "cogs/role_cog.py::RoleCog.on_guild_available": "role menu counts are independent of reaction roles",
     "cogs/role_cog.py::RoleCog.on_member_join": "time roles, not reaction roles",
     "cogs/uwulock_cog.py::UwulockCog.on_ready": (
         "after a restart: ends every lock where uwulock is off"

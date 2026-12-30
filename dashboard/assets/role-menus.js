@@ -16,6 +16,8 @@ const preview = (data, draft) => {
     const real = inServer(role);
     return { emoji: role.emoji, name: real ? real.name : role.name, color: real ? real.color : role.color, count: real ? real.members : 0 };
   });
+  // A new rule cannot tell us whether current holders overlap.
+  const held = lines.filter((line) => line.count);
   const most = Number(draft.rule) || 0;
   let foot = "";
   if (draft.rule === "one") foot = "Pick one — choosing another swaps it.";
@@ -32,6 +34,7 @@ const preview = (data, draft) => {
     lines,
     foot,
     counts: draft.show_counts,
+    total: held.length > 1 ? null : held[0]?.count ?? 0,
     buttons: draft.style === "button",
     closed: draft.rule === "one" ? "Pick one…" : "Select all roles you want to keep…",
   };
@@ -41,7 +44,61 @@ const preview = (data, draft) => {
 const hasChanges = (draft, baseline, channel, pending) =>
   Boolean(channel || pending || JSON.stringify(draft) !== JSON.stringify(baseline));
 
-if (typeof module !== "undefined") module.exports = { preview, same, hasChanges };
+// Identify the text chat attached to a voice channel without implying a call.
+const destination = (name, kind) => {
+  if (kind === "thread") return { label: `Thread · ${name}`, hint: "" };
+  if (kind === "voice") return { label: `Voice chat · ${name}`, hint: "In Discord, use Show Chat to open the messages without joining the call." };
+  if (kind === "stage") return { label: `Stage chat · ${name}`, hint: "" };
+  return { label: `#${name}`, hint: "" };
+};
+
+// Include category in the confirmation as well as the picker. Even category
+// names can repeat, so keep the channel ID for otherwise identical labels.
+const placeFor = (channel, channels) => {
+  if (!channel.name) return { label: "Channel unavailable", hint: "" };
+  const place = destination(channel.name, channel.chat_kind);
+  const category = channel.category || "";
+  const ambiguous = channels.some(c => c.id !== channel.id &&
+    (c.category || "") === category && c.chat_kind === channel.chat_kind &&
+    c.name.toLowerCase() === channel.name.toLowerCase());
+  if (category) place.label += ` · ${category}`;
+  if (ambiguous || channel.chat_kind === "thread") place.label += ` · ${channel.id}`;
+  return place;
+};
+
+// Use the full server list even when the other role is already selected.
+const roleLabels = (roles) => {
+  const seen = new Set(), repeated = new Set();
+  for (const role of roles) {
+    const key = role.name.toLowerCase();
+    if (seen.has(key)) repeated.add(key);
+    seen.add(key);
+  }
+  return role => role.id && repeated.has(role.name.toLowerCase())
+    ? `${role.name} · ID ${role.id}` : role.name;
+};
+
+// A group shortcut only names a role. Never remove two distinct selections.
+const groupChoice = (roles, choice) => {
+  const matches = roles.filter(role => role.name.toLowerCase() === choice.name.toLowerCase());
+  return { selected: matches.length > 0, removable: matches.length === 1 ? matches[0] : null };
+};
+
+// Keep object identity: template suggestions are tracked by reference.
+const recoverRoles = (roles, assigned = {}) => {
+  for (const role of roles) {
+    if (role.id) continue;
+    if (Object.hasOwn(assigned, role.name)) role.id = assigned[role.name];
+  }
+};
+
+// Retain the list the editor opened, even if a failed POST returns fresh state.
+const createFields = (menus, channel) => ({
+  channel_id: channel,
+  seen_menus: JSON.stringify(menus.filter(m => m.channel_id === channel).map(m => m.id)),
+});
+
+if (typeof module !== "undefined") module.exports = { createFields, preview, same, hasChanges, destination, placeFor, recoverRoles, roleLabels, groupChoice };
 
 if (typeof document !== "undefined") (() => {
   const root = document.getElementById("role-menus");
@@ -53,8 +110,10 @@ if (typeof document !== "undefined") (() => {
   let draft = empty();
   let ready = null; // the ready-made menu that was chosen, "" for an empty one
   let original = null;
+  let originalRevision = "";
   let menu = ""; // the menu that is being changed; empty for a new one
   let channel = "";
+  let openedMenus = data.menus;
   let allowed = []; // staff roles somebody said yes to
   let asking = []; // staff roles that wait for that yes
   let group = "";
@@ -129,9 +188,7 @@ if (typeof document !== "undefined") (() => {
   };
   const drawPreview = () => {
     const see = preview(data, draft);
-    const held = see.lines.filter((l) => l.count);
-    // Somebody with two of these roles counts once, and only the bot can tell who.
-    const total = held.length < 2 || draft.rule === "one" ? held.reduce((n, l) => n + l.count, 0) : null;
+    const total = see.total;
     const lines = see.lines.map((l) => h("div", { class: "line" }, emojiOf(l.emoji), " ", h("span", { class: "role", color: l.color }, `@${l.name}`), see.counts ? ` · 👥 ${l.count}` : ""));
     const box = h("div", { class: "embed" },
       see.title && h("div", { class: "title" }, marked(see.title)),
@@ -156,8 +213,8 @@ if (typeof document !== "undefined") (() => {
   };
 
   /** The question about a staff role, next to the roles where it came from. */
-  const staffQuestion = () => asking.length && h("div", { class: "mb-3 rounded-xl border border-amber-900/60 bg-amber-950/30 px-4 py-3 text-sm text-amber-200", role: "alert" },
-    asking.map((r) => h("p", {}, `⚠️ ${r.name} ${(inServer(r) || {}).power || "has extra permissions"}.`)),
+  const staffQuestion = (label) => asking.length && h("div", { class: "mb-3 rounded-xl border border-amber-900/60 bg-amber-950/30 px-4 py-3 text-sm text-amber-200", role: "alert" },
+    asking.map((r) => h("p", {}, `⚠️ ${label(inServer(r) || r)} ${(inServer(r) || {}).power || "has extra permissions"}.`)),
     h("p", { class: "mb-3" }, "Every member could give this to themselves. Add it anyway?"),
     row(
       button("staff-no", "Leave it out", () => { draft.roles = draft.roles.filter((r) => !asking.some((a) => same(a, r))); asking = []; draw(); }, { class: green }),
@@ -177,13 +234,15 @@ if (typeof document !== "undefined") (() => {
     const fresh = draft.roles.filter((r) => !r.id && !data.roles.some((x) => x.name === r.name)).length;
     const places = Map.groupBy ? [...Map.groupBy(data.channels, (c) => c.category)] : [["", data.channels]];
     const here = data.channels.find((c) => c.id === channel);
-    const missing = asking.length ? `Answer the question about ${asking[0].name} first.` : !draft.roles.length ? "Add at least one role first." : !menu && !here ? "Choose a channel first." : "";
-    const does = [fresh ? `makes ${many(fresh, "new role")}` : "", menu ? "changes the menu where it is" : here ? `posts this menu in #${here.name}` : ""].filter(Boolean);
+    const place = here && placeFor(here, data.channels);
+    const missing = asking.length ? `Answer the question about ${asking[0].name} first.` : !draft.roles.length ? "Add at least one role first." : !menu && !here ? "Choose a channel first." : !menu && !here.posts ? "Choose a channel the bot can post in." : "";
+    const does = [fresh ? `makes ${many(fresh, "new role")}` : "", menu ? "changes the menu where it is" : place && here.posts ? `posts this menu in ${place.label}` : ""].filter(Boolean);
     $("finish").replaceChildren(...[
         !menu && h("label", { class: "mb-3 block text-sm" }, h("span", { class: "mb-1 block font-medium" }, "Post in"),
           h("select", { class: `${field} w-full py-2.5`, "data-key": "channel", onchange: (e) => { channel = e.target.value; said = null; draw(); } },
             h("option", { value: "" }, "Choose a channel…"),
-            places.map(([name, list]) => { const all = list.map((c) => h("option", { value: c.id, selected: c.id === channel, disabled: !c.posts }, c.posts ? `#${c.name}` : `#${c.name} (the bot can't post here)`)); return name ? h("optgroup", { label: name }, all) : all; }))),
+            places.map(([name, list]) => { const all = list.map((c) => h("option", { value: c.id, selected: c.id === channel, disabled: !c.posts }, placeFor(c, data.channels).label + (c.posts ? "" : " (the bot can't post here)"))); return name ? h("optgroup", { label: name }, all) : all; }))),
+      !menu && place?.hint && note(place.hint),
       does.length ? h("div", { class: "mb-3 text-sm text-slate-300" }, menu ? "When you save, SuperBot:" : "When you post, SuperBot:", h("ul", { class: "list-disc pl-5" }, does.map((d) => h("li", {}, d)))) : null,
       row(button("post", busy ? "Working…" : menu ? "💾 Save changes" : "🚀 Post menu", post, { class: green, disabled: busy || !!missing }), menu || dirty() ? button("new", menu ? (dirty() ? "Cancel editing" : "Finish editing") : "Discard draft", () => start(empty(), null)) : null),
       missing ? note(missing) : null,
@@ -195,9 +254,10 @@ if (typeof document !== "undefined") (() => {
   const drawMine = () => {
     $("mine").hidden = !data.menus.length;
     $("mine").replaceChildren(row(h("h2", { class: "text-xl font-semibold" }, "Your menus"), button("jump-new", "＋ New menu", () => { if (menu) start(empty(), ""); else { $("doing").focus(); $("doing").scrollIntoView(); } }, { class: green })), h("ul", { class: "space-y-2" }, data.menus.map((m) => {
-      const where = m.url || demo ? `in #${m.channel}` : "not posted";
+      const place = placeFor({ name: m.channel, id: m.channel_id, category: m.category, chat_kind: m.chat_kind }, data.channels);
+      const where = !m.channel ? place.label : m.url || demo ? `in ${place.label}` : "not posted";
       const rule = { one: "pick one", any: "pick any", keep: "keep for good" }[m.draft.rule] || `up to ${m.draft.rule}`;
-      const about = h("span", { class: "min-w-0 flex-1 basis-56" }, h("span", { class: "block font-semibold" }, m.draft.title), h("span", { class: "block text-sm text-slate-300" }, `${many(m.draft.roles.length, "role")} · ${rule} · ${where}`, m.url ? [" · ", h("a", { href: m.url, target: "_blank", rel: "noopener", class: "text-sky-300 underline" }, "Go to it")] : null));
+      const about = h("span", { class: "min-w-0 flex-1 basis-56" }, h("span", { class: "block font-semibold" }, m.draft.title), h("span", { class: "block text-sm text-slate-300" }, `${many(m.draft.roles.length, "role")} · ${rule} · ${where}`, m.url ? [" · ", h("a", { href: m.url, target: "_blank", rel: "noopener", class: "text-sky-300 underline" }, "Go to it")] : null), m.url && place.hint ? h("span", { class: "block text-sm text-slate-400" }, place.hint) : null);
       const box = `flex flex-wrap items-center gap-3 ${card} px-4 py-3`;
       if (removing === m.id) return h("li", { class: box },
         h("span", { class: "min-w-0 flex-1 basis-56 text-sm" }, h("strong", {}, `Delete “${m.draft.title}”?`), " Its message goes too, and this can't be undone. The roles stay, and members keep them."),
@@ -241,7 +301,9 @@ if (typeof document !== "undefined") (() => {
     draft.roles = draft.roles.map((r) => ({ ...r }));
     ready = key;
     menu = id;
+    openedMenus = data.menus;
     original = id ? structuredClone(from) : null;
+    originalRevision = id ? data.menus.find(m => m.id === id)?.revision || "" : "";
     asking = [];
     removing = "";
     group = "";
@@ -255,7 +317,6 @@ if (typeof document !== "undefined") (() => {
       add(wanted);
       suggestions = new Set(draft.roles);
       asking = [];
-      said = null;
     }
     draw();
     if (key === "" || id) { $("doing").focus({ preventScroll: true }); $("doing").scrollIntoView({ block: "start", behavior: "smooth" }); }
@@ -263,30 +324,42 @@ if (typeof document !== "undefined") (() => {
   const move = (i, by) => { const [r] = draft.roles.splice(i, 1); draft.roles.splice(i + by, 0, r); draw(); };
 
   const drawRoles = () => {
+    const label = roleLabels(data.roles);
     const list = h("ul", { class: "mb-3 divide-y divide-slate-800" }, draft.roles.map((role, i) => {
       const real = inServer(role);
+      const title = label(real || role);
       const state = !role.id ? "new" : real ? "already in your server" : "deleted in Discord";
       const plain = `${small} !px-2.5`;
       return h("li", { class: "flex flex-wrap items-center gap-2 py-2" },
-        h("input", { value: role.emoji, maxlength: 64, "aria-label": `Emoji of ${role.name}`, placeholder: "☺", class: `${field} w-12 text-center`, "data-key": `emoji-${i}`, oninput: (e) => { role.emoji = e.target.value.trim(); drawSide(); } }),
-        h("span", { class: "min-w-0 flex-1 font-medium", color: real ? real.color : role.color }, role.name),
+        h("input", { value: role.emoji, maxlength: 64, "aria-label": `Emoji of ${title}`, placeholder: "☺", class: `${field} w-12 text-center`, "data-key": `emoji-${i}`, oninput: (e) => { role.emoji = e.target.value.trim(); drawSide(); } }),
+        h("span", { class: "min-w-0 flex-1 font-medium", color: real ? real.color : role.color }, title),
         h("span", { class: "text-xs text-slate-400" }, state),
         h("span", { class: "flex gap-1" },
-          button(`up-${i}`, "↑", () => move(i, -1), { class: plain, "aria-label": `Move ${role.name} up`, disabled: i === 0 }),
-          button(`down-${i}`, "↓", () => move(i, 1), { class: plain, "aria-label": `Move ${role.name} down`, disabled: i === draft.roles.length - 1 }),
-          button(`drop-${i}`, "✕", () => { draft.roles.splice(i, 1); draw(); }, { class: plain, "aria-label": `Take ${role.name} off the menu` })));
+          button(`up-${i}`, "↑", () => move(i, -1), { class: plain, "aria-label": `Move ${title} up`, disabled: i === 0 }),
+          button(`down-${i}`, "↓", () => move(i, 1), { class: plain, "aria-label": `Move ${title} down`, disabled: i === draft.roles.length - 1 }),
+          button(`drop-${i}`, "✕", () => { draft.roles.splice(i, 1); draw(); }, { class: plain, "aria-label": `Take ${title} off the menu` })));
     }));
     const rest = data.roles.filter((r) => !draft.roles.some((m) => m.id === r.id));
     const mine = h("select", { class: `${field} min-w-0 flex-1 basis-52 py-2.5`, "aria-label": "Add a role you have", "data-key": "have", onchange: (e) => { const r = rest.find((x) => x.id === e.target.value); if (r) add([{ id: r.id, name: r.name, emoji: "", color: r.color, secondary: "" }]); } },
       h("option", { value: "" }, "➕ Add a role you have…"),
-      rest.map((r) => h("option", { value: r.id, disabled: !!r.refused }, r.refused ? `${r.name} (the bot or you can't give this one)` : r.power ? `${r.name} ⚠️ staff` : r.name)));
+      rest.map((r) => h("option", { value: r.id, disabled: !!r.refused }, r.refused ? `${label(r)} (the bot or you can't give this one)` : r.power ? `${label(r)} ⚠️ staff` : label(r))));
     const groups = h("select", { class: `${field} min-w-0 flex-1 basis-52 py-2.5`, "aria-label": "Add from a ready-made group", "data-key": "group", onchange: (e) => { group = e.target.value; draw(); } },
       h("option", { value: "" }, "📦 Add from a ready-made group…"),
       data.groups.map((g) => h("option", { value: g.label, selected: g.label === group }, g.label)));
     const chosen = data.groups.find((g) => g.label === group);
     const chips = chosen && h("div", { class: "mt-3 flex flex-wrap gap-2" }, chosen.roles.map((r, i) => {
-      const on = draft.roles.some((m) => m.name.toLowerCase() === r.name.toLowerCase());
-      return pick(`chip-${i}`, h("span", { color: r.color }, `${r.emoji} ${r.name}`.trim()), on, () => { if (on) { draft.roles = draft.roles.filter((m) => m.name.toLowerCase() !== r.name.toLowerCase()); draw(); } else add([r]); }, { class: `pick ${small}` });
+      const {selected, removable} = groupChoice(draft.roles, r);
+      const toggle = () => {
+        if (!selected) return add([r]);
+        if (!removable) {
+          said = { ok: false, text: `Several roles match ${r.name}. Remove one by ID in the list above.` };
+        } else {
+          draft.roles = draft.roles.filter(m => m !== removable);
+          said = null;
+        }
+        draw();
+      };
+      return pick(`chip-${i}`, h("span", { color: r.color }, `${r.emoji} ${r.name}`.trim()), selected, toggle, { class: `pick ${small}` });
     }));
     const name = h("input", { maxlength: 100, placeholder: "Name of a new role", "aria-label": "Name of a new role", class: `${field} min-w-0 flex-1 basis-40 py-2.5`, "data-key": "new-name" });
     const color = h("input", { type: "color", value: "#3498db", "aria-label": "Colour of the new role", class: "h-11 w-14 rounded-lg border border-slate-700 bg-slate-950 p-1" });
@@ -295,7 +368,7 @@ if (typeof document !== "undefined") (() => {
       draft.roles = draft.roles.filter((r) => !suggestions.has(r));
       draw();
     }, { class: small });
-    return [staffQuestion(), clear, draft.roles.length ? list : h("p", { class: "mb-3 text-sm text-slate-300" }, "No roles yet."), row(mine, groups), chips, make, note("A new role is only made when you post.")];
+    return [staffQuestion(label), clear, draft.roles.length ? list : h("p", { class: "mb-3 text-sm text-slate-300" }, "No roles yet."), row(mine, groups), chips, make, note("A new role is only made when you post.")];
   };
 
   const drawLook = () => {
@@ -381,11 +454,12 @@ if (typeof document !== "undefined") (() => {
   };
   async function post() {
     const answer = await save(
-      { draft: JSON.stringify(draft), allow: JSON.stringify(allowed), ...(menu ? { menu, original: JSON.stringify(original) } : { channel_id: channel }) },
+      { draft: JSON.stringify(draft), allow: JSON.stringify(allowed), ...(menu ? { menu, original: JSON.stringify(original), revision: originalRevision } : createFields(openedMenus, channel)) },
       () => {
         const id = menu || `demo-${Date.now()}`;
         const old = data.menus.find((m) => m.id === menu);
-        const now = { id, channel: old ? old.channel : data.channels.find((c) => c.id === channel).name, url: "", draft: structuredClone(draft) };
+        const target = old || data.channels.find(c => c.id === channel);
+        const now = { id, channel: old ? old.channel : target.name, channel_id: old ? old.channel_id : target.id, chat_kind: target.chat_kind, category: target.category, url: "", draft: structuredClone(draft) };
         data.menus = old ? data.menus.map((m) => (m === old ? now : m)) : [now, ...data.menus];
         return { menu: id };
       },
@@ -395,13 +469,13 @@ if (typeof document !== "undefined") (() => {
       menu = answer.menu;
       const saved = data.menus.find((m) => m.id === menu);
       // The new roles exist now; a second save must not ask for them again.
-      if (saved) { draft = structuredClone(saved.draft); original = structuredClone(saved.draft); }
+      if (saved && (demo || answer.state)) { originalRevision = saved.revision || ""; draft = structuredClone(saved.draft); original = structuredClone(saved.draft); }
       allowed = [];
     }
     const staff = answer.staff || [];
     if (staff.length) asking = data.roles.filter((r) => staff.includes(r.id)).map((r) => ({ ...r, emoji: "" }));
     // After a failed post some roles may exist already: use those.
-    if (!answer.ok) draft.roles = draft.roles.map((r) => { const matches = data.roles.filter((x) => x.name === r.name); const real = !r.id && matches.length === 1 && matches[0]; return real ? { ...r, id: real.id } : r; });
+    if (!answer.ok) recoverRoles(draft.roles, answer.assigned);
     said = staff.length ? null : { ok: answer.ok, text: answer.ok && answer.reached === false ? `${answer.message} Use “Post it again” above.` : answer.message, url: answer.url };
     draw();
     (staff.length ? $("steps").querySelector("[role=alert]") : $("finish")).scrollIntoView({ block: "nearest", behavior: "smooth" });

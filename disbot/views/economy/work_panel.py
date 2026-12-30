@@ -17,14 +17,20 @@ from __future__ import annotations
 
 import discord
 
-from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
+from core.runtime.interaction_helpers import (
+    is_private,
+    safe_defer,
+    safe_edit,
+    safe_followup,
+)
 from services import earning_service
 from services.economy_helpers import (
     JOBS,
     _build_economy_embed,
+    _job_pay,
 )
+from services.server_logging import post_log_embed
 from utils.cooldowns import format_remaining
-from utils.helpers import post_log_embed
 from utils.ui_constants import SUCCESS_COLOR
 from views.base import BaseView
 from views.navigation import BackTarget, attach_back_button, chain_back
@@ -38,11 +44,13 @@ class _WorkView(BaseView):
         author: discord.Member | discord.User,
         guild_id: int,
         available: list[str],
+        *,
+        progress: dict[str, int] | None = None,
     ):
         super().__init__(author, timeout=60)
         self.user_id = author.id
         self.guild_id = guild_id
-        self.add_item(_JobSelect(author.id, guild_id, available, self))
+        self.add_item(_JobSelect(author.id, guild_id, available, self, progress or {}))
 
 
 class _JobSelect(discord.ui.Select):
@@ -52,6 +60,7 @@ class _JobSelect(discord.ui.Select):
         guild_id: int,
         available: list[str],
         view: _WorkView,
+        progress: dict[str, int],
     ):
         self._user_id = user_id
         self._guild_id = guild_id
@@ -63,7 +72,7 @@ class _JobSelect(discord.ui.Select):
                 discord.SelectOption(
                     label=f"{j['emoji']} {name.replace('_', ' ').title()}",
                     value=name,
-                    description=f"Base pay: {j['pay']} 🪙  |  +{j['xp']} XP  |  Tier {j['tier']}",
+                    description=f"{_job_pay(name, progress.get(name, 0))} 🪙  |  +{j['xp']} XP  |  Tier {j['tier']}",
                 ),
             )
         super().__init__(
@@ -113,7 +122,7 @@ class _JobSelect(discord.ui.Select):
         embed.add_field(name="XP gained", value=f"**+{done.xp}** XP", inline=True)
         embed.add_field(
             name="Job mastery",
-            value=f"{done.times}× worked (+{bonus_pct}% pay)",
+            value=f"Shifts worked · {done.times} (+{bonus_pct}% this time)\nNext shift pays {_job_pay(job_name, done.times)} 🪙",
             inline=True,
         )
         embed.add_field(
@@ -156,8 +165,10 @@ class _WorkSubView(_WorkView):
         guild_id: int,
         available: list[str],
         back_target: BackTarget | None = None,
+        *,
+        progress: dict[str, int] | None = None,
     ):
-        super().__init__(author, guild_id, available)
+        super().__init__(author, guild_id, available, progress=progress)
         # AB2: propagate the hub's back chain (e.g. back-to-Help when opened via
         # !economymenu) so "↩ Back" rebuilds Economy with the chain re-attached.
         self._back_target = back_target
@@ -168,7 +179,11 @@ class _WorkSubView(_WorkView):
             # Late import — main_panel imports from this module.
             from views.economy.main_panel import EconomyPanelView
 
-            embed = await _build_economy_embed(interaction.user, interaction.guild_id)
+            embed = await _build_economy_embed(
+                interaction.user,
+                interaction.guild_id,
+                private=is_private(interaction.message),
+            )
             return embed, EconomyPanelView()
 
         attach_back_button(
@@ -203,7 +218,11 @@ class _WorkResultView(BaseView):
             # Late import — main_panel imports from this module.
             from views.economy.main_panel import EconomyPanelView
 
-            embed = await _build_economy_embed(interaction.user, interaction.guild_id)
+            embed = await _build_economy_embed(
+                interaction.user,
+                interaction.guild_id,
+                private=is_private(interaction.message),
+            )
             return embed, EconomyPanelView()
 
         attach_back_button(

@@ -130,6 +130,7 @@ async def choose(
     """
     from services import server_logging
     from services.binding_mutation import BindingMutationPipeline
+    from services.resource_health import is_staff_log
     from services.setup_capabilities import Action, assess
     from utils import db
 
@@ -149,7 +150,7 @@ async def choose(
     channel = guild.get_channel(channel_id)
     if not isinstance(channel, discord.TextChannel):
         raise ChannelSlotError("choose a text channel that is still there")
-    private = feature == "logging"
+    private = is_staff_log(feature, slot)
     check = assess(
         Action.PRIVATE_LOG if private else Action.EMBED,
         guild,

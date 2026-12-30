@@ -84,3 +84,15 @@ async def delete_for_guild(guild_id: int) -> int:
         (guild_id,),
     )
     return len(rows)
+
+
+async def timed_roles(
+    guild_id: int, member_id: int | None = None
+) -> frozenset[tuple[int, int]]:
+    """Pending timers, including overdue ones the sweep can still remove."""
+    rows = await pool.fetchall(
+        "SELECT member_id, role_id FROM role_grants "
+        "WHERE guild_id=$1 AND ($2::bigint IS NULL OR member_id=$2)",
+        (guild_id, member_id),
+    )
+    return frozenset((row["member_id"], row["role_id"]) for row in rows)

@@ -24,6 +24,12 @@
 > challenge/rematch). That, plus a registry `entry_points` discoverability gap and an optional
 > settle-once on battle resolution, is the path to certification.
 
+## 29 December · Shared game progress
+
+[Code 730b8549](https://github.com/menno420/superbot/commit/730b85494685fb01d9399aec5152bbed65ba48ed) in [#2881](https://github.com/menno420/superbot/pull/2881). Source, automated fixtures and independent peer review only. See the [held release handoff](../../../../.sessions/2026-12-29-qa29-deep.md).
+
+Opposite battle results previously wrote winner first and could lock the same records in reverse order. Database call tests now verify ascending player ID order on one connection with each win and loss intact. No live deadlock was observed. Verify both players' records and winner XP when challenges overlap another game.
+
 ## Rubric (game)
 
 ### A. Game-loop completeness — "all the functions"

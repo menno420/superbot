@@ -35,6 +35,7 @@ import discord
 from aiohttp import ClientError
 
 from utils import db, role_feasibility
+from utils.db import pool
 from utils.db import role_menus as menus_db
 from utils.member_turns import one_at_a_time
 
@@ -397,22 +398,24 @@ async def create_menu(
     mode = _validate_mode(mode)
     max_roles = max(0, int(max_roles))
 
-    menu_id = await menus_db.create_menu(
-        guild_id,
-        channel_id,
-        title=title,
-        description=description,
-        style=style,
-        mode=mode,
-        max_roles=max_roles,
-        theme=theme or "default",
-        card_template=card_template or None,
-        card_text=card_text or None,
-        show_counts=bool(show_counts),
-        hide_title=hide_title,
-        hide_banner_title=hide_banner_title,
-    )
-    await menus_db.replace_options(menu_id, _options_to_rows(options))
+    async with pool.transaction() as conn:
+        menu_id = await menus_db.create_menu(
+            guild_id,
+            channel_id,
+            title=title,
+            description=description,
+            style=style,
+            mode=mode,
+            max_roles=max_roles,
+            theme=theme or "default",
+            card_template=card_template or None,
+            card_text=card_text or None,
+            show_counts=bool(show_counts),
+            hide_title=hide_title,
+            hide_banner_title=hide_banner_title,
+            conn=conn,
+        )
+        await menus_db.replace_options(menu_id, _options_to_rows(options), conn=conn)
     await _emit_menu_audit(
         mutation_type="create_role_menu",
         menu_id=menu_id,
@@ -450,21 +453,23 @@ async def update_menu(
     prev = await menus_db.get_menu(menu_id)
     prev_opts = await menus_db.get_options(menu_id)
 
-    await menus_db.update_menu(
-        menu_id,
-        title=title,
-        description=description,
-        style=style,
-        mode=mode,
-        max_roles=max_roles,
-        theme=theme or "default",
-        card_template=card_template or None,
-        card_text=card_text or None,
-        show_counts=bool(show_counts),
-        hide_title=hide_title,
-        hide_banner_title=hide_banner_title,
-    )
-    await menus_db.replace_options(menu_id, _options_to_rows(options))
+    async with pool.transaction() as conn:
+        await menus_db.update_menu(
+            menu_id,
+            title=title,
+            description=description,
+            style=style,
+            mode=mode,
+            max_roles=max_roles,
+            theme=theme or "default",
+            card_template=card_template or None,
+            card_text=card_text or None,
+            show_counts=bool(show_counts),
+            hide_title=hide_title,
+            hide_banner_title=hide_banner_title,
+            conn=conn,
+        )
+        await menus_db.replace_options(menu_id, _options_to_rows(options), conn=conn)
     await _emit_menu_audit(
         mutation_type="update_role_menu",
         menu_id=menu_id,
@@ -577,7 +582,7 @@ async def ensure_role(
     async def _create(
         sec: discord.Color | None,
         ter: discord.Color | None,
-    ) -> tuple[int | None, str]:
+    ) -> tuple[int | None, str, int | None]:
         result = await svc.apply(
             guild,
             RoleLifecycleRequest(
@@ -595,15 +600,19 @@ async def ensure_role(
         )
         applied = result.applied
         if applied and applied[0].target_id:
-            return int(applied[0].target_id), ""
-        return None, result.first_error
+            return int(applied[0].target_id), "", None
+        status = result.failed[0].http_status if result.failed else None
+        return None, result.first_error, status
 
-    role_id, note = await _create(secondary, tertiary)
-    if role_id is None and secondary is not None:
-        # The gradient may have been rejected — retry as a plain solid colour.
-        role_id, note = await _create(None, None)
+    role_id, note, status = await _create(secondary, tertiary)
+    if role_id is None and secondary is not None and status == 400:
+        # A bad request rejects this creation. It does not identify which
+        # field failed or establish that the server lacks gradient support.
+        role_id, note, status = await _create(None, None)
         if role_id is not None:
-            note = "Gradient unavailable here — created a solid colour role."
+            note = "Discord rejected the first request. Created a solid colour role."
+    if status is not None and (status == 408 or status >= 500):
+        note = "Creation not confirmed. Check the server roles before retrying."
     return role_id, role_id is not None, note
 
 
@@ -665,6 +674,11 @@ async def get_menu(menu_id: int) -> dict | None:
 async def get_menu_options(menu_id: int) -> list[RoleOption]:
     rows = await menus_db.get_options(menu_id)
     return [RoleOption(int(r["role_id"]), r.get("emoji"), r.get("label")) for r in rows]
+
+
+async def list_counted_posts(guild_id: int, role_ids: list[int] | None) -> list[dict]:
+    """Posted menus whose live counts depend on the changed roles."""
+    return await menus_db.list_counted_posts(guild_id, role_ids)
 
 
 async def list_menus(guild_id: int) -> list[dict]:
@@ -735,7 +749,7 @@ async def _select(
         member = await guild.fetch_member(user_id)
     except (discord.HTTPException, OSError, ClientError):
         return RoleMenuOutcome(note="I couldn't check your current roles. Try again.")
-    menu = await menus_db.get_menu(menu_id)
+    menu = await menus_db.get_selection(menu_id)
     if menu is None or menu["guild_id"] != guild_id:
         return RoleMenuOutcome(note="This menu no longer exists.")
     if (channel_id is not None or message_id is not None) and (
@@ -746,7 +760,7 @@ async def _select(
         return RoleMenuOutcome(
             note="This post is out of date. Open Roles to find the current menu."
         )
-    option_ids = await _option_ids(menu_id)
+    option_ids = set(menu["role_ids"])
     mode = menu["mode"]
     limit = 1 if mode == "unique" else int(menu["max_roles"])
     held = _held_menu_roles(member, option_ids)
@@ -781,11 +795,6 @@ async def _select(
 
 
 # --- Internal helpers ------------------------------------------------------
-
-
-async def _option_ids(menu_id: int) -> set[int]:
-    rows = await menus_db.get_options(menu_id)
-    return {int(r["role_id"]) for r in rows}
 
 
 def _held_menu_roles(member: discord.Member, option_ids: set[int]) -> set[int]:
@@ -1057,6 +1066,7 @@ __all__ = [
     "handle_reaction_add",
     "handle_reaction_remove",
     "list_bindings",
+    "list_counted_posts",
     "list_menus",
     "list_message_modes",
     "list_posted_menus",

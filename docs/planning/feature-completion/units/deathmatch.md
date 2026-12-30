@@ -15,6 +15,12 @@
 > dead-ends (no return navigation after a duel finishes), even though the **bot-duel** path does it
 > correctly. That, plus a missing PvP rematch + PvP loop tests, is the path to certification.
 
+## 29 December · Shared game progress
+
+[Code 730b8549](https://github.com/menno420/superbot/commit/730b85494685fb01d9399aec5152bbed65ba48ed) in [#2881](https://github.com/menno420/superbot/pull/2881). Source, automated fixtures and independent peer review only. See the [held release handoff](../../../../.sessions/2026-12-29-qa29-deep.md).
+
+A shared game level crossing could be missed or announced twice. Duel awards now acquire locks in ascending player ID order, as quizzes and adventures already do. The result still presents players in challenge order. Check opposite challenge orders, a bot participant and a level crossing while a second game finishes. Verify one level notice and one award per eligible participant.
+
 ## Rubric (game)
 
 ### A. Game-loop completeness — "all the functions"

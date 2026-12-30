@@ -466,6 +466,38 @@ async def test_a_full_party_and_the_limit_per_member(store):
 
 
 @pytest.mark.asyncio
+async def test_two_invitations_compete_for_one_remaining_seat(store, monkeypatch):
+    world = World()
+    for _ in range(MAX_PER_MEMBER - 1):
+        await _invite(world, EVE)
+    first = await _invite(world, ANN)
+    second = await _invite(world, BOB)
+
+    # Memory serializes all transactions. Also check the shared lock so
+    # passing here cannot depend on the order in which the queries finish.
+    admission = AsyncMock(wraps=db.lock_guild)
+    monkeypatch.setattr(db, "lock_guild", admission)
+    results = await asyncio.gather(
+        service.join(first, EVE, "mage"),
+        service.join(second, EVE, "warrior"),
+        return_exceptions=True,
+    )
+    assert admission.await_count == 2
+    assert all(call.args == (GUILD,) for call in admission.await_args_list)
+    (refused,) = [item for item in results if isinstance(item, AdventureError)]
+    assert "already" in str(refused)
+    (joined,) = [item for item in results if isinstance(item, service.Game)]
+    assert len(await service.mine(GUILD, EVE)) == MAX_PER_MEMBER
+
+    # A hero change consumes no additional seat, and leaving releases one.
+    other = first if joined.id == second else second
+    await service.join(joined.id, EVE, "scout")
+    await service.leave(joined.id, EVE)
+    await service.join(other, EVE, "mage")
+    assert len(await service.mine(GUILD, EVE)) == MAX_PER_MEMBER
+
+
+@pytest.mark.asyncio
 async def test_time_goes_on_without_who_is_away_and_pauses_when_nobody_is_there(store):
     world = World()
     adventure_id = await _begin(world, ANN, BOB)
@@ -1073,7 +1105,7 @@ async def shelf(store, monkeypatch):
             kept[len(kept) + 1] = {"id": len(kept) + 1, "guild_id": guild_id, "body": body}
             return len(kept)
 
-        async def get(story_id):
+        async def get(story_id, *, conn=None):
             return kept.get(story_id)
 
         async def of_guild(guild_id):
@@ -1219,3 +1251,169 @@ async def test_last_vote_and_overdue_clock_share_one_journal_entry(store):
     await world.cog.look_around()
     assert (await service.get(game_id)).state == after.state
     assert await db.turns(game_id) == [turn]
+
+
+@pytest.mark.asyncio
+async def test_mountain_party_can_revise_before_last_vote_and_resume(store):
+    world = World()
+    await menu.post_lobby(
+        world.guild, world.channel.mock, _user(ANN),
+        story="mountain", level=2, pace="live",
+    )
+    adventure_id = (await service.mine(GUILD, ANN))[-1].id
+    await world.click(ANN, "Warrior", world.channel)
+    await world.click(BOB, "Mage", world.channel)
+    await world.click(ANN, "Begin", world.channel)
+    opening = world.thread.newest
+    assert "Waiting for <@1> and <@2>" in opening.embed.description
+    await world.click(ANN, "Climb the bell tower")
+    assert "change your choice" in opening.embed.description
+    world.restart()
+    await world.click(ANN, "Help the smith load her cart")
+    assert "Waiting for <@2>" in opening.embed.description
+    await world.click(BOB, "Climb the bell tower")
+    (turn,) = await db.turns(adventure_id)
+    assert turn["choices"] == {"1": "forge", "2": "tower"}
+    assert "Waiting for" not in opening.embed.description
+    assert "change your choice" not in opening.embed.description
+    assert "A tie" in world.thread.newest.embed.description
+
+
+@pytest.mark.asyncio
+async def test_cold_start_uses_one_connection_for_story_and_party(shelf, monkeypatch):
+    """Waiters for the lobby row can already hold every other pool connection."""
+    from utils.db import adventure_stories
+
+    story = await shelf.keep(GUILD, _invented())
+    game = await service.open_lobby(
+        guild_id=GUILD, channel_id=CHANNEL, host_id=ANN, story=story.key, level=2, pace="live",
+    )
+    for user, hero in ((BOB, "warrior"), (ANN, "mage")):
+        await service.join(game.id, user, hero)
+    shelf._read.clear()
+    transaction = pool.transaction
+    used = []
+
+    @asynccontextmanager
+    async def tracked():
+        async with transaction() as conn:
+            used.append(conn if conn is not None else object())
+            yield used[-1]
+
+    monkeypatch.setattr(pool, "transaction", tracked)
+    reads = []
+    for module, name in (
+        (adventure_stories, "get"),
+        (character_service, "sheet"),
+        (character_service, "perks_of"),
+        (character_service, "moves_of"),
+    ):
+        read = AsyncMock(wraps=getattr(module, name))
+        monkeypatch.setattr(module, name, read)
+        reads.append(read)
+
+    started = await service.begin(game.id, ANN)
+    assert started.status == service.ACTIVE
+    assert len(used) == 1
+    assert [read.await_count for read in reads] == [1, 2, 2, 2]
+    for read in reads:
+        for call in read.await_args_list:
+            assert call.kwargs.get("conn") is used[0]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("size", [3, 4])
+async def test_mountain_reconnect_waits_for_available_guild(store, size):
+    world = World()
+    await menu.post_lobby(
+        world.guild, world.channel.mock, _user(ANN),
+        story="mountain", level=2, pace="live",
+    )
+    game_id = (await service.mine(GUILD, ANN))[-1].id
+    party = [(ANN, "Mage"), (BOB, "Warrior"), (EVE, "Scout"), (4, "Healer")][:size]
+    for player, hero in party:
+        assert await world.click(player, hero, world.channel) == []
+    await world.click(ANN, "Begin", world.channel)
+    button = _id(world.thread.newest, "Climb the bell tower")
+    for player, _ in party[:-1]:
+        await world.press(player, button, world.thread)
+    await store.change(game_id, deadline=_now() - timedelta(seconds=1))
+    world.restart()
+    world.guild.unavailable = True
+    await world.cog.look_around()
+    assert (await service.get(game_id)).state.turn == 1
+    assert not await db.turns(game_id)
+    world.guild.unavailable = False
+    await asyncio.gather(world.cog.look_around(), world.press(party[-1][0], button, world.thread))
+    world.restart()
+    await world.cog.look_around()
+    (turn,) = await db.turns(game_id)
+    assert len(turn["choices"]) in (size - 1, size)
+    assert (await service.get(game_id)).state.turn == 2
+
+
+@pytest.mark.asyncio
+async def test_unavailable_guild_keeps_pending_repaint_until_reconnect(store):
+    world = World()
+    game_id = await _begin(world, ANN, BOB)
+    await service.choose(game_id, 1, ANN, "track")
+    world.guild.unavailable = True
+    await world.cog.painter.paint(game_id)
+    game = await service.get(game_id)
+    assert game.shown < game.revision
+    world.restart()
+    world.guild.unavailable = False
+    await store.change(game_id, updated_at=_now() - timedelta(minutes=1))
+    await world.cog.look_around()
+    game = await service.get(game_id)
+    assert game.shown == game.revision
+    assert "Waiting for <@2>" in world.thread.newest.embed.description
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("error", [discord.NotFound, discord.Forbidden])
+async def test_outage_during_thread_fetch_preserves_pending_turn(store, error):
+    world = World()
+    game_id = await _begin(world, ANN, BOB)
+    await service.choose(game_id, 1, ANN, "track")
+    world.guild.unavailable = False
+    thread = world.places.pop(world.thread.id)  # archived and missing from cache
+
+    async def lose_guild(channel_id):
+        assert channel_id == thread.id
+        world.guild.unavailable = True
+        raise error(MagicMock(status=404 if error is discord.NotFound else 403), "away")
+
+    world.bot.fetch_channel.side_effect = lose_guild
+    await world.cog.painter.paint(game_id)
+    game = await service.get(game_id)
+    assert game.is_open and game.shown < game.revision
+    world.restart()
+    world.guild.unavailable = False
+    world.bot.fetch_channel = AsyncMock(return_value=thread.mock)
+    await store.change(game_id, updated_at=_now() - timedelta(minutes=1))
+    await world.cog.look_around()
+    game = await service.get(game_id)
+    assert game.is_open and game.shown == game.revision
+    assert "Waiting for <@2>" in thread.newest.embed.description
+
+
+@pytest.mark.asyncio
+async def test_returning_party_sees_own_next_action_after_restart(store):
+    world = World()
+    game_id = await _begin(world, ANN, BOB)
+    await world.click(ANN, "Follow the tracks")
+    world.restart()
+
+    async def page(user):
+        return menu.mine_embed(await service.mine(GUILD, user), {}, viewer=user).description
+
+    assert "Choice saved" in await page(ANN)
+    assert "Your move" in await page(BOB)
+    assert "Choice saved" not in await page(BOB)
+    for _ in range(2):
+        await store.change(game_id, deadline=_now() - timedelta(seconds=1))
+        await world.cog.look_around()
+    world.restart()
+    assert "Go on" in await page(BOB)
+    assert "Your move" not in await page(ANN)

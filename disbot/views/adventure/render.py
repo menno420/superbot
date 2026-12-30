@@ -441,10 +441,13 @@ def _status_lines(game: Game, state: Adventure) -> list[str]:
         return ["", f"🛑 **This adventure stopped.** {game.note}"]
     waiting = state.waiting_for
     lines = [""]
-    if state.choices and waiting:
-        lines.append(f"Waiting for {_all([hero.user_id for hero in waiting])}.")
+    if waiting and len(state.party) > 1:
+        hint = (
+            " You can change your choice until the turn ends." if state.choices else ""
+        )
+        lines.append(f"Waiting for {_all([hero.user_id for hero in waiting])}.{hint}")
     if game.deadline is not None:
-        choice = "you choose" if len(state.party) == 1 else "all chose"
+        choice = "you choose" if len(state.party) == 1 else "everyone has chosen"
         lines.append(f"{_TURN_ENDS} {relative(game.deadline)}, or when {choice}.")
     return lines
 

@@ -10,6 +10,7 @@ verify / max_roles) for both the button (``toggle_role``) and dropdown
 from __future__ import annotations
 
 import asyncio
+from contextlib import nullcontext
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
@@ -71,10 +72,8 @@ def _menu(mode: str = "normal", max_roles: int = 0) -> dict:
 
 
 def _patch_menu(menu: dict, option_ids: list[int]):
-    opts = [{"role_id": rid} for rid in option_ids]
-    return (
-        patch.object(svc.menus_db, "get_menu", new=AsyncMock(return_value=menu)),
-        patch.object(svc.menus_db, "get_options", new=AsyncMock(return_value=opts)),
+    return patch.object(
+        svc.menus_db, "get_selection", new=AsyncMock(return_value={**menu, "role_ids": option_ids})
     )
 
 
@@ -88,8 +87,8 @@ async def test_toggle_adds_role_when_absent():
     guild = FakeGuild([FakeRole(10), FakeRole(20)])
     member = FakeMember(roles=[])
     guild.fetch_member = AsyncMock(return_value=member)
-    p1, p2 = _patch_menu(_menu("normal"), [10, 20])
-    with p1, p2:
+    stored_menu = _patch_menu(_menu("normal"), [10, 20])
+    with stored_menu:
         out = await svc.toggle_role(
             menu_id=1,
             member=member,
@@ -107,8 +106,8 @@ async def test_toggle_removes_role_when_held():
     guild = FakeGuild([held, FakeRole(20)])
     member = FakeMember(roles=[held])
     guild.fetch_member = AsyncMock(return_value=member)
-    p1, p2 = _patch_menu(_menu("normal"), [10, 20])
-    with p1, p2:
+    stored_menu = _patch_menu(_menu("normal"), [10, 20])
+    with stored_menu:
         out = await svc.toggle_role(
             menu_id=1,
             member=member,
@@ -126,8 +125,8 @@ async def test_toggle_unique_clears_sibling():
     guild = FakeGuild([a, b])
     member = FakeMember(roles=[a])  # already holds the sibling
     guild.fetch_member = AsyncMock(return_value=member)
-    p1, p2 = _patch_menu(_menu("unique"), [10, 20])
-    with p1, p2:
+    stored_menu = _patch_menu(_menu("unique"), [10, 20])
+    with stored_menu:
         out = await svc.toggle_role(
             menu_id=1,
             member=member,
@@ -144,8 +143,8 @@ async def test_toggle_verify_never_removes():
     guild = FakeGuild([held])
     member = FakeMember(roles=[held])
     guild.fetch_member = AsyncMock(return_value=member)
-    p1, p2 = _patch_menu(_menu("verify"), [10])
-    with p1, p2:
+    stored_menu = _patch_menu(_menu("verify"), [10])
+    with stored_menu:
         out = await svc.toggle_role(
             menu_id=1,
             member=member,
@@ -164,8 +163,8 @@ async def test_toggle_max_roles_blocks_extra_pick():
     guild = FakeGuild([a, b])
     member = FakeMember(roles=[a])  # already at the cap of 1
     guild.fetch_member = AsyncMock(return_value=member)
-    p1, p2 = _patch_menu(_menu("normal", max_roles=1), [10, 20])
-    with p1, p2:
+    stored_menu = _patch_menu(_menu("normal", max_roles=1), [10, 20])
+    with stored_menu:
         out = await svc.toggle_role(
             menu_id=1,
             member=member,
@@ -182,8 +181,8 @@ async def test_toggle_unknown_role_is_rejected():
     guild = FakeGuild([FakeRole(10)])
     member = FakeMember(roles=[])
     guild.fetch_member = AsyncMock(return_value=member)
-    p1, p2 = _patch_menu(_menu("normal"), [10])
-    with p1, p2:
+    stored_menu = _patch_menu(_menu("normal"), [10])
+    with stored_menu:
         out = await svc.toggle_role(
             menu_id=1,
             member=member,
@@ -205,8 +204,8 @@ async def test_apply_selection_reconciles_add_and_remove():
     guild = FakeGuild([a, b, c])
     member = FakeMember(roles=[a])  # holds A
     guild.fetch_member = AsyncMock(return_value=member)
-    p1, p2 = _patch_menu(_menu("normal"), [10, 20, 30])
-    with p1, p2:
+    stored_menu = _patch_menu(_menu("normal"), [10, 20, 30])
+    with stored_menu:
         out = await svc.apply_selection(
             menu_id=1,
             member=member,
@@ -223,8 +222,8 @@ async def test_apply_selection_verify_only_adds():
     guild = FakeGuild([a, b])
     member = FakeMember(roles=[a])
     guild.fetch_member = AsyncMock(return_value=member)
-    p1, p2 = _patch_menu(_menu("verify"), [10, 20])
-    with p1, p2:
+    stored_menu = _patch_menu(_menu("verify"), [10, 20])
+    with stored_menu:
         out = await svc.apply_selection(
             menu_id=1,
             member=member,
@@ -241,8 +240,8 @@ async def test_apply_selection_unique_keeps_one():
     guild = FakeGuild([a, b])
     member = FakeMember(roles=[])
     guild.fetch_member = AsyncMock(return_value=member)
-    p1, p2 = _patch_menu(_menu("unique"), [10, 20])
-    with p1, p2:
+    stored_menu = _patch_menu(_menu("unique"), [10, 20])
+    with stored_menu:
         out = await svc.apply_selection(
             menu_id=1,
             member=member,
@@ -261,6 +260,7 @@ async def test_apply_selection_unique_keeps_one():
 @pytest.mark.asyncio
 async def test_create_menu_emits_audit_and_validates():
     with (
+        patch.object(svc.pool, "transaction", return_value=nullcontext(object())),
         patch.object(
             svc.menus_db,
             "create_menu",
@@ -285,6 +285,7 @@ async def test_create_menu_emits_audit_and_validates():
         )
     assert menu_id == 7
     setopts.assert_awaited_once()
+    assert create.await_args.kwargs["conn"] is setopts.await_args.kwargs["conn"]
     # invalid style/mode coerced; negative limit clamped.
     assert create.await_args.kwargs["style"] == "dropdown"
     assert create.await_args.kwargs["mode"] == "normal"
@@ -302,6 +303,7 @@ async def test_create_menu_emits_audit_and_validates():
 async def test_create_menu_threads_card_fields_to_db():
     """Banner-card fields (PR 6, §4.6d) pass through create → db, blanks → None."""
     with (
+        patch.object(svc.pool, "transaction", return_value=nullcontext(object())),
         patch.object(
             svc.menus_db,
             "create_menu",
@@ -348,6 +350,7 @@ async def test_create_menu_threads_card_fields_to_db():
 @pytest.mark.asyncio
 async def test_update_menu_threads_card_fields_to_db():
     with (
+        patch.object(svc.pool, "transaction", return_value=nullcontext(object())),
         patch.object(
             svc.menus_db,
             "get_menu",
@@ -389,6 +392,7 @@ async def test_update_menu_threads_card_fields_to_db():
 async def test_create_menu_threads_show_counts_to_db():
     """The sign-up-counter flag passes through create → db (default False)."""
     with (
+        patch.object(svc.pool, "transaction", return_value=nullcontext(object())),
         patch.object(
             svc.menus_db,
             "create_menu",
@@ -433,6 +437,7 @@ async def test_create_menu_threads_show_counts_to_db():
 @pytest.mark.asyncio
 async def test_update_menu_threads_show_counts_to_db():
     with (
+        patch.object(svc.pool, "transaction", return_value=nullcontext(object())),
         patch.object(
             svc.menus_db,
             "get_menu",
@@ -496,8 +501,8 @@ async def test_toggle_does_not_emit_audit():
     guild = FakeGuild([FakeRole(10)])
     member = FakeMember(roles=[])
     guild.fetch_member = AsyncMock(return_value=member)
-    p1, p2 = _patch_menu(_menu("normal"), [10])
-    with p1, p2, patch("services.audit_events.emit_audit_action") as audit:
+    stored_menu = _patch_menu(_menu("normal"), [10])
+    with stored_menu, patch("services.audit_events.emit_audit_action") as audit:
         await svc.toggle_role(menu_id=1, member=member, guild=guild, clicked_role_id=10)
     audit.assert_not_called()
 
@@ -544,8 +549,10 @@ def _applied(target_id: int) -> SimpleNamespace:
     )
 
 
-def _failed(reason: str = "400") -> SimpleNamespace:
-    return SimpleNamespace(applied=[], first_error=reason)
+def _failed(status: int) -> SimpleNamespace:
+    return SimpleNamespace(
+        applied=[], failed=[SimpleNamespace(http_status=status)], first_error="rejected"
+    )
 
 
 @pytest.mark.asyncio
@@ -636,7 +643,7 @@ async def test_ensure_color_role_applies_gradient_with_perk():
 async def test_ensure_color_role_falls_back_to_solid_on_gradient_failure():
     guild = SimpleNamespace(id=1, features=["ENHANCED_ROLE_COLORS"])
     # First (gradient) create fails; the solid retry succeeds.
-    apply_mock = AsyncMock(side_effect=[_failed("400"), _applied(888)])
+    apply_mock = AsyncMock(side_effect=[_failed(400), _applied(888)])
     with (
         patch("core.runtime.resources.resolve_role", return_value=None),
         patch(
@@ -747,8 +754,8 @@ async def test_two_clicks_read_live_roles_after_waiting(monkeypatch):
             menu_id=1, member=stale, guild=guild, clicked_role_id=rid
         )
 
-    p1, p2 = _patch_menu(_menu("normal", 2), [10, 20, 30])
-    with p1, p2:
+    stored_menu = _patch_menu(_menu("normal", 2), [10, 20, 30])
+    with stored_menu:
         first = asyncio.create_task(select(20))
         await asyncio.wait_for(started.wait(), 3)
         second = asyncio.create_task(select(30))
@@ -774,8 +781,8 @@ async def test_failed_swap_preserves_previous_choice(failure):
         member.remove_roles.side_effect = [denied, None]
     else:
         after.position = 101
-    p1, p2 = _patch_menu(_menu("unique"), [10, 20])
-    with p1, p2, patch.object(svc, "_record_pickups", new=AsyncMock()) as record:
+    stored_menu = _patch_menu(_menu("unique"), [10, 20])
+    with stored_menu, patch.object(svc, "_record_pickups", new=AsyncMock()) as record:
         out = await svc.apply_selection(
             menu_id=1, member=member, guild=guild, selected_ids=[20]
         )
@@ -793,8 +800,8 @@ async def test_verify_cap_and_stale_dropdown_do_not_mutate(mode, selection):
     guild = FakeGuild([FakeRole(10), FakeRole(20)])
     member = FakeMember([FakeRole(10)])
     guild.fetch_member = AsyncMock(return_value=member)
-    p1, p2 = _patch_menu(_menu(mode, 1), [10, 20])
-    with p1, p2:
+    stored_menu = _patch_menu(_menu(mode, 1), [10, 20])
+    with stored_menu:
         out = await svc.apply_selection(
             menu_id=1, member=member, guild=guild, selected_ids=selection
         )
@@ -808,8 +815,8 @@ async def test_old_post_cannot_change_roles():
     guild = FakeGuild([FakeRole(20)])
     member = FakeMember([])
     guild.fetch_member = AsyncMock(return_value=member)
-    p1, p2 = _patch_menu(dict(_menu("normal"), channel_id=2, message_id=4), [20])
-    with p1, p2:
+    stored_menu = _patch_menu(dict(_menu("normal"), channel_id=2, message_id=4), [20])
+    with stored_menu:
         out = await svc.toggle_role(
             menu_id=1,
             member=member,
@@ -829,11 +836,56 @@ async def test_interrupted_swap_reconciles_lost_response():
     member = FakeMember([before])
     guild.fetch_member = AsyncMock(side_effect=[member, FakeMember([after])])
     member.remove_roles.side_effect = [OSError(), None]
-    p1, p2 = _patch_menu(_menu("unique"), [10, 20])
-    with p1, p2:
+    stored_menu = _patch_menu(_menu("unique"), [10, 20])
+    with stored_menu:
         out = await svc.apply_selection(
             menu_id=1, member=member, guild=guild, selected_ids=[20]
         )
     assert out.blocked and not out.changed
     assert [c.args[0].id for c in member.remove_roles.await_args_list] == [10, 20]
     assert [c.args[0].id for c in member.add_roles.await_args_list] == [20, 10]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("status", [400, 403, 408, 429, 503])
+async def test_gradient_retry_requires_a_definite_bad_request(monkeypatch, status):
+    from services import role_lifecycle_service as lifecycle
+
+    made = []
+
+    async def create(**kwargs):
+        if "secondary_color" in kwargs:
+            if status in {408, 503}:
+                made.append(kwargs["name"])  # Created but no acknowledgement.
+            raise discord.HTTPException(
+                SimpleNamespace(status=status, reason="test"),
+                "400 is not a reliable signal in the error text",
+            )
+        made.append(kwargs["name"])
+        return SimpleNamespace(id=42, name=kwargs["name"])
+
+    guild = SimpleNamespace(
+        id=1,
+        me=SimpleNamespace(guild_permissions=SimpleNamespace(manage_roles=True)),
+        features=["ENHANCED_ROLE_COLORS"],
+        create_role=AsyncMock(side_effect=create),
+    )
+    monkeypatch.setattr("core.runtime.resources.resolve_role", lambda *a, **k: None)
+    monkeypatch.setattr(lifecycle.lc, "emit_lifecycle_audit", AsyncMock())
+    monkeypatch.setattr(lifecycle.RoleLifecycleService, "_emit_event", AsyncMock())
+    role_id, created, note = await svc.ensure_color_role(
+        guild,
+        name="Grad",
+        color=_PRIMARY,
+        secondary=_SECONDARY,
+        actor=SimpleNamespace(id=9),
+    )
+    assert len(made) <= 1
+    if status == 400:
+        assert (role_id, created) == (42, True)
+        assert "solid" in note and "unavailable" not in note.lower()
+    else:
+        guild.create_role.assert_awaited_once()
+        assert role_id is None and not created
+        if status in {408, 503}:
+            assert "check" in note.lower()

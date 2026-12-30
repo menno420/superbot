@@ -64,10 +64,14 @@ def _make_message(*, guild_id: int = 99, channel_id: int = 1, user_id: int = 42)
     msg.channel = MagicMock()
     msg.channel.id = channel_id
     msg.channel.category_id = None
+    msg.channel.permissions_for.return_value = SimpleNamespace(
+        view_channel=True, read_message_history=True
+    )
     msg.channel.send = AsyncMock()
     msg.add_reaction = AsyncMock()
     msg.author = MagicMock()
     msg.author.id = user_id
+    msg.guild.get_member.return_value = msg.author
     msg.author.bot = False
     msg.author.roles = []
     # A real discord Message always exposes ``mentions`` as a list and
@@ -2184,3 +2188,123 @@ async def test_wrong_equation_is_asked_again_before_posting(monkeypatch, stub_se
     assert _sent_text(msg) == "17 × 23 = 391, easy."
     assert msg.channel.send.await_count == 1
     assert stub_services[-1]["decision"] == "replied"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "access",
+    [
+        "allowed",
+        "asker",
+        "bot",
+        "unknown",
+        "revoked",
+        "unavailable",
+        "uncached",
+        "left",
+        "stale",
+    ],
+)
+async def test_history_requires_access_at_prompt_time(
+    monkeypatch, stub_services, access
+):
+    from services import ai_gateway, ai_memory_service
+
+    _use_real_assemble(monkeypatch)
+    _use_real_conversation_buffer(monkeypatch)
+    _real_conversation_append(
+        99,
+        1,
+        user_id=11,
+        role="user",
+        text="prior synthetic chatter",
+        message_ids=(501,),
+    )
+    msg = _make_message_with_mention(f"<@{_BOT_ID}> current question")
+    msg.reference = SimpleNamespace(
+        message_id=502,
+        resolved=SimpleNamespace(
+            id=502,
+            content="another quoted message",
+            guild=msg.guild,
+            channel=msg.channel,
+            author=SimpleNamespace(id=12, display_name="Ann"),
+        ),
+    )
+    revoked = False
+    if access == "unavailable":
+        msg.guild.unavailable = True
+    if access == "uncached":
+        msg.guild.me = None
+    if access == "left":
+        msg.guild.get_member.return_value = None
+    if access == "stale":
+        msg.guild.get_member.return_value = SimpleNamespace(id=msg.author.id)
+    if access == "revoked":
+        from core.runtime.ai.contracts import AIImage
+        from services import ai_pictures, ai_visual_context
+
+        pixels = ai_pictures.Pictures((AIImage(b"test", "earlier picture"),))
+        monkeypatch.setattr(
+            ai_visual_context,
+            "prepare",
+            AsyncMock(return_value=ai_visual_context.VisualTurn(pictures=pixels)),
+        )
+
+    def permissions(member):
+        if access == "unknown":
+            raise LookupError
+        denied = {
+            "asker": msg.author,
+            "bot": msg.guild.me,
+            "stale": msg.guild.get_member.return_value,
+        }.get(access)
+        return SimpleNamespace(
+            view_channel=True, read_message_history=not revoked and member is not denied
+        )
+
+    async def settings(guild_id):
+        nonlocal revoked
+        revoked = access == "revoked"
+        return 30, False
+
+    msg.channel.permissions_for = permissions
+    reader = AsyncMock(side_effect=settings)
+    monkeypatch.setattr(ai_memory_service, "read_memory_settings", reader)
+    gateway = AsyncMock(return_value=_make_response(text="ok"))
+    monkeypatch.setattr(ai_gateway, "execute", gateway)
+    await AINaturalLanguageStage().process(_make_ctx_with_bot_id(msg))
+    payload = gateway.await_args.args[0].payload["text"]
+    assert "current question" in payload
+    assert ("prior synthetic chatter" in payload) == (access == "allowed")
+    assert ("another quoted message" in payload) == (access == "allowed")
+    assert reader.await_count == int(access in {"allowed", "revoked"})
+    assert not gateway.await_args.args[0].images
+
+
+@pytest.mark.asyncio
+async def test_history_revoked_during_assembly_never_reaches_gateway(
+    monkeypatch, stub_services
+):
+    from services import ai_gateway, ai_instruction_service
+
+    _use_real_assemble(monkeypatch)
+    _gather_recent_turns_returns(
+        monkeypatch,
+        [SimpleNamespace(user_id=99, role="user", text="prior synthetic chatter")],
+    )
+    msg = _make_message_with_mention(f"<@{_BOT_ID}> what did we discuss?")
+
+    async def delayed(**kwargs):
+        stack = await _real_assemble(**kwargs)
+        assert "prior synthetic chatter" in stack.render_payload_text()
+        msg.channel.permissions_for.return_value.read_message_history = False
+        return stack
+
+    monkeypatch.setattr(ai_instruction_service, "assemble", delayed)
+    gateway = AsyncMock(return_value=_make_response(text="sent"))
+    monkeypatch.setattr(ai_gateway, "execute", gateway)
+    await AINaturalLanguageStage().process(_make_ctx_with_bot_id(msg))
+    gateway.assert_not_awaited()
+    assert "history" in _sent_text(msg)
+    assert "prior synthetic chatter" not in _sent_text(msg)

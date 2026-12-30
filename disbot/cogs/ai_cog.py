@@ -35,7 +35,7 @@ from views.ai.diagnostic_embeds import (
 )
 from views.ai.panel import _format_audit_row as _format_audit_row
 from views.ai.panel import _relative_time as _relative_time
-from views.ai.panel import ai_home, build_denials_embed
+from views.ai.panel import ai_home, build_denials_embed, send_admin_snapshot
 from views.private_panel import launch_private
 
 logger = logging.getLogger("bot")
@@ -577,7 +577,7 @@ class AICog(commands.Cog):
         embed = build_status_embed()
         if interaction.guild is not None:
             await _attach_readiness_summary(embed, interaction.guild, self.bot)
-        await interaction.response.send_message(embed=embed, ephemeral=True)
+        await send_admin_snapshot(interaction, embed)
 
     @ai_app_group.command(
         name="readiness",
@@ -606,10 +606,7 @@ class AICog(commands.Cog):
             bot=self.bot,
             channel=target_channel,
         )
-        await interaction.response.send_message(
-            embed=build_readiness_embed(report),
-            ephemeral=True,
-        )
+        await send_admin_snapshot(interaction, build_readiness_embed(report))
 
     @ai_app_group.command(
         name="diagnostics",
@@ -701,7 +698,7 @@ class AICog(commands.Cog):
             guild_id=interaction.guild.id,
             bot_user_id=bot_user_id,
         )
-        await interaction.response.send_message(embed=embed, ephemeral=True)
+        await send_admin_snapshot(interaction, embed)
 
     @ai_app_group.command(
         name="policy",
@@ -741,7 +738,7 @@ class AICog(commands.Cog):
             snapshot=snapshot,
             title="AI Effective Policy",
         )
-        await interaction.response.send_message(embed=embed, ephemeral=True)
+        await send_admin_snapshot(interaction, embed)
 
     @ai_app_group.command(
         name="settings",
@@ -753,11 +750,7 @@ class AICog(commands.Cog):
             interaction.user,
             interaction.guild_id,
         )
-        await interaction.response.send_message(
-            embed=embed,
-            view=view,
-            ephemeral=True,
-        )
+        await send_admin_snapshot(interaction, embed, view)
 
     @app_commands.command(
         name="aimenu",

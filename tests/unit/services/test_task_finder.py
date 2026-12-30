@@ -221,3 +221,103 @@ def test_role_actions_do_not_fall_back_to_channel_or_self_roles(query, title):
 def test_role_setup_destinations(query, action):
     first = tf.find(query)[0]
     assert (first.action or first.destination) == action
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "I want members to subscribe to announcements",
+        "Let members opt in to announcements",
+        "I want members to choose which games they play",
+        "Let members pick their games",
+        "Laat leden zelf hun rollen kiezen",
+        "Ik wil dat leden zelf hun games kunnen kiezen",
+        "Hoe laat ik leden zelf een kleur kiezen?",
+        "Leden laten kiezen voor meldingen",
+        "Hoe maak ik een rollenmenu?",
+    ],
+)
+def test_member_opt_ins_only_offer_the_authorized_role_editor(query):
+    results = tf.find(query)
+    assert [entry.action for entry in results] == ["role_menu"]
+    assert results[0].panel_permission == "manage_roles"
+    assert not tf.find(query, allowed=lambda entry: not entry.panel_permission)
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "Ik wil zelf een rol kiezen",
+        "Leden kiezen een spel en spelen een quiz",
+        "I want to play a game",
+        "Which games do members play?",
+        "I want members to play games",
+        "Post an announcement",
+        "Subscribe to announcements",
+        "Let members choose games and play a quiz",
+        "Give a temporary role and post an announcement",
+    ],
+)
+def test_other_requests_are_not_rewritten_as_role_setup(query):
+    assert tf.search_terms(query) == tf.tokens(query)
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "Let users select their gaming interests",
+        "Let members choose their name colours",
+        "Members should pick their notification preferences",
+        "Let members choose pronouns",
+        "Members can opt in to event notifications",
+        "Let members pick events to participate in",
+        "Create a verification role menu",
+        "Find existing role menus",
+    ],
+)
+def test_role_menu_intent_uses_the_same_permission_gate(query):
+    results = tf.find(query)
+    assert [entry.action for entry in results] == ["role_menu"]
+    assert not tf.find(query, allowed=lambda entry: not entry.panel_permission)
+
+
+@pytest.mark.parametrize(
+    ("query", "title"),
+    [
+        ("assign a temporary role to a member", "Give a temporary role"),
+        ("give someone a role for two hours", "Give a temporary role"),
+        ("assign a role to a member", "Assign a role to a member"),
+        ("create a new role", "Create a role"),
+        ("reaction roles", "React to a message for roles"),
+    ],
+)
+def test_staff_role_actions_are_not_self_service(query, title):
+    entry = tf.find(query)[0]
+    assert entry.title == title
+    assert entry.panel_permission == "manage_roles"
+
+
+@pytest.mark.parametrize(
+    ("query", "destination"),
+    [
+        ("Welke rollen kan ik zelf kiezen?", "member:roles"),
+        ("Welke rollen mag ik zelf kiezen?", "member:roles"),
+        ("Hoe zet ik een rollenmenu klaar?", "panel:role"),
+        ("Hoeveel munten heb ik?", "panel:economy"),
+        ("Waar kan ik mijn baan veranderen?", "panel:economy"),
+        ("Change my job", "panel:economy"),
+        ("Ik wil mijn spullen zien", "panel:inventory"),
+        ("Show my stuff", "panel:inventory"),
+        ("Ik wil een avontuur met vrienden beginnen", "panel:adventure"),
+        ("Ik wil met een vriend spelen. Hoe nodig ik die uit?", "panel:games"),
+        ("Hoe verberg ik mezelf op het scorebord?", "member:preferences"),
+        ("Mijn gegevens verwijderen", "member:preferences"),
+    ],
+)
+def test_everyday_member_tasks(query, destination):
+    assert _first(query) == destination
+
+
+def test_personal_words_do_not_hide_a_second_request_or_grant_staff_access():
+    assert "saldo" in tf.search_terms("mijn saldo en mijn spullen zien")
+    assert tf.find("Hoe zet ik een rollenmenu klaar?", allowed=lambda e: not e.panel_permission) == []

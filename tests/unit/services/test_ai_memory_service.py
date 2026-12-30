@@ -435,3 +435,21 @@ async def test_two_channels_forgotten_at_once_both_stay_forgotten(monkeypatch):
         memory.forget_channel(1, 20, at=now),
     )
     assert set(json.loads(stored["value"])) == {"10", "20"}
+
+
+def test_private_thread_requires_bot_access_but_not_full_member_list():
+    from unittest.mock import MagicMock
+
+    import discord
+
+    channel = MagicMock(spec=discord.Thread)
+    channel.is_private.return_value = True
+    channel.permissions_for.return_value = SimpleNamespace(view_channel=True, read_message_history=True)
+    author = SimpleNamespace(id=1)
+    guild = SimpleNamespace(me=SimpleNamespace(id=9), get_member={1: author}.get)
+    message = SimpleNamespace(author=author, guild=guild, channel=channel)
+    channel.me = None
+    assert not ai_memory_service.can_read_history(message)
+    channel.me = SimpleNamespace(id=9)
+    channel.members = [channel.me]
+    assert ai_memory_service.can_read_history(message)
