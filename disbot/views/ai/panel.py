@@ -104,6 +104,28 @@ def build_denials_embed(rows: list[dict]) -> discord.Embed:
     return embed
 
 
+async def send_admin_snapshot(
+    interaction: discord.Interaction,
+    embed: discord.Embed,
+    view: discord.ui.View | None = None,
+) -> None:
+    """The command check predates any policy, readiness or audit queries."""
+    from core.runtime.guild_resources import resolve_member
+    from core.runtime.permission_checks import member_has_admin_or_owner
+
+    guild = interaction.guild
+    member = resolve_member(guild, interaction.user.id) if guild else None
+    if member is None or not member_has_admin_or_owner(member):
+        await interaction.response.send_message(
+            "Could not verify access. Run the command again.", ephemeral=True
+        )
+        return
+    if view is None:
+        await interaction.response.send_message(embed=embed, ephemeral=True)
+    else:
+        await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
+
+
 def build_ai_panel_embed(snapshot: Any = None) -> discord.Embed:
     """Summarise the server policy separately from bot-wide availability."""
     from services.ai_behavior_profile_service import style_name
