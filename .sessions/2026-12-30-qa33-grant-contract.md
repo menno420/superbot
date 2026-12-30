@@ -1,0 +1,32 @@
+# 2026-12-30 — Grant policy and receipt checks
+
+> **Status:** `complete`
+> **📊 Model:** gpt-6
+
+## Context delta
+
+- **Needed but not pointed to:** Inspect both action vocabularies and the receipt key.
+- **Pointed to but didn't need:** Production database access.
+- **Discovered by hand:** Two ordinary earned releases were reserved in the original fixture.
+- **Decisions made alone:** Record the proposed Discord change and exclusive intent per target in disposable storage.
+- **Flagged for maintainer:** No production bridge, deadline handling or automatic recovery.
+- **🛠 Friction → guard:** Exercise both grant orders and two targets sharing a request.
+
+## 📤 Run report
+
+- **Did:** Reproduced XP and tenure failures in job 163518602731. **Outcome:** partial
+- **Shipped:** Test-only contract. Peer review led to exact-target lookup. Codex clear at e1599df983. Job 163520386706 passed 84 role tests including 29 receipt cases. No rollout.
+- **Run type:** manual
+- **⚑ Owner decisions needed:** None for disposable tests
+- **⚑ Owner manual steps:** None
+- **↪ Next:** Follow the [cutover gates](../docs/planning/role-grants-2026-12-30.md) before proposing a migration.
+
+## 📊 Telemetry
+
+| Metric | Value |
+|---|---|
+| PRs merged this session | 0 |
+| CI-red rounds | 1 |
+| Repo-rule trips | 1 |
+| New ideas contributed | 0 |
+| Ideas groomed | 0 |
