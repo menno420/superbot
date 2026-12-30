@@ -1,1 +1,0 @@
-- `codex/night-draft-reservation` · **Disposable pre-creation reservation** — append only after #2941 fixture · `tests/unit/db/test_role_menus_integration.py` · 2026-12-30 · active
