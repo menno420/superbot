@@ -9,14 +9,14 @@ The held cloud candidate had advanced. Rechecked the latest revision, recovered 
 
 ## Findings and gates
 
-See the [role certificate](../docs/planning/feature-completion/units/role.md) for guided and second-account observations. Three live defects. The delegated picker showed identical namesakes. Added existing role IDs across pages and individual staff confirmations. Extracted Python callbacks with simulated roles passed both allow/refuse orders. Follow-up review identified permission drift between clicks. Discord approvals now bind to name, ID, permissions and warning. Extracted callbacks with discord.py 2.7.1 and fake roles rejected a rename at confirmation and permission escalation at publication for both consent orders. Dashboard approval still uses IDs. Changes after publication require separate assessment. Integrated tests await CI. Live AI draft only partially matched instructions. Restored AI reply mode and discarded the draft. Integrated #2891 at 0dbbea97 after negation, limit and count review. Extended restart guidance after a live expired picker had disabled controls but no recovery copy. 24 extracted rendering checks passed. Live XP import preview returned nothing, so no migration or manual XP mutation. No XP promotion verdict. Private runtime report showed commands admitted, one runtime warning on legacy moderator config and one informational warning. Baseline memberships restored. Integrated #2888 at 21b4026f and #2889 at a88b22dd after independent review and revisions. Retained both telemetry entries and merged separate command and gateway changes in the role cog. No #2884 runtime. GitHub checks on #2890 are authoritative for integration. No release of these fixes yet. No schema changes. Revert this patch if needed without crossing a save boundary.
+See the [role certificate](../docs/planning/feature-completion/units/role.md) for guided and second-account observations. The live checks found role identity, expiry guidance and draft interpretation defects. The delegated picker showed identical namesakes. Added existing role IDs across pages and individual staff confirmations. Extracted Python callbacks with simulated roles passed both allow/refuse orders. Follow-up review identified permission drift between clicks. Discord approvals now bind to name, ID, permissions and warning. Extracted callbacks with discord.py 2.7.1 and fake roles rejected a rename at confirmation and permission escalation at publication for both consent orders. Dashboard approval on the deployed version still uses IDs. #2892 extends the same validation to the website and prunes removed staff choices. Changes after publication require separate assessment. Integrated tests await CI. Live AI draft only partially matched instructions. Restored AI reply mode and discarded the draft. Integrated #2891 at ca42210c after negation, limit, role label and title review. Extended restart guidance after a live expired picker had disabled controls but no recovery copy. 24 extracted rendering checks passed. Live XP import preview returned nothing, so no migration or manual XP mutation. No XP promotion verdict. Private runtime report showed commands admitted, one runtime warning on legacy moderator config and one informational warning. Baseline memberships restored. Integrated #2888 at 21b4026f and #2889 at 566668ab after independent review and revisions. Retained both telemetry entries and merged separate command and gateway changes in the role cog. No #2884 runtime. GitHub checks on #2892 are authoritative for integration. No release of these fixes yet. No schema changes. Revert this patch if needed without crossing a save boundary.
 
 ## Context delta
 
 - **Needed but not pointed to:** Voice text chats appear separately in Finder.
 - **Pointed to but didn't need:** No provider setup required.
 - **Discovered by hand:** Public controls kept the old name even when counts changed. A prefix converter picked a namesake before service checks.
-- **Decisions made alone:** Combine the two role corrections for one eventual restart. Keep live evidence private. Remote claims cannot reveal unpushed work.
+- **Decisions made alone:** Combine the role corrections for one eventual restart. Keep live evidence private. Remote claims cannot reveal unpushed work.
 - **Flagged for maintainer:** Decide how temporary, voluntary and earned roles should interact.
 - **🛠 Friction → guard:** Compare control text and IDs after a rename, including before a post is linked.
 - **Grooming and new idea:** Extend existing role checks to include written grants where two names normalize identically.
@@ -24,7 +24,7 @@ See the [role certificate](../docs/planning/feature-completion/units/role.md) fo
 ## 📤 Run report
 
 - **Did:** Released the approved candidate and exercised role journeys · **Outcome:** partial
-- **Shipped:** #2875 only. #2890 held for checks and clearance.
+- **Shipped:** #2875 only. #2892 held for checks and clearance.
 - **Run type:** manual
 - **⚑ Owner decisions needed:** Additional release and eventual acceptance.
 - **⚑ Owner manual steps:** none

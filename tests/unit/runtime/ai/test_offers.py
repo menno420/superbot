@@ -629,6 +629,8 @@ def test_unquoted_role_title_boundary_and_conflicting_selection_rules():
     msg = SimpleNamespace(content="Set the title to Harbor and choose one")
     draft = prepare(msg, [], original)
     assert draft.title == "Harbor" and draft.rule == "one"
+    msg.content = "Change the title to Ready, Set, Go"
+    assert prepare(msg, [], original).title == "Ready, Set, Go"
     msg.content = "Set the title to Dr. Frog, Jr."
     assert prepare(msg, [], original).title == "Dr. Frog, Jr."
     for instruction in ("Pick up to 2 and at most 3", "Do not pick one", "Don't use a dropdown"):
@@ -681,7 +683,18 @@ def test_multiple_roles_allow_an_explicit_cap(text):
     assert prepare(SimpleNamespace(content=text), [], None).rule == "2"
 
 
-@pytest.mark.parametrize("name", ["Count", "Counts", "Aantallen", "Tellers"])
+@pytest.mark.parametrize(
+    "name",
+    [
+        "Count",
+        "Counts",
+        "Aantallen",
+        "Tellers",
+        "Show Counts",
+        "Exclusive",
+        "Exclusief",
+    ],
+)
 def test_role_names_do_not_switch_on_counts(monkeypatch, name):
     from views.ai import role_menu_offer as offer
 
@@ -695,3 +708,8 @@ def test_role_names_do_not_switch_on_counts(monkeypatch, name):
     monkeypatch.setattr(offer.publishing, "power", lambda *_: None)
     draft = offer.prepare(msg, [name], None)
     assert not draft.show_counts and draft.roles[0].role_id == 77
+    assert draft.rule == "any" and draft.style == "button"
+    msg.content += ", up to 2"
+    assert offer.prepare(msg, [name], None).rule == "2"
+    msg.content += ", and show counts"
+    assert offer.prepare(msg, [name], None).show_counts
