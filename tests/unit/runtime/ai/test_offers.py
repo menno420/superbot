@@ -691,6 +691,9 @@ def test_multiple_roles_allow_an_explicit_cap(text):
         "Aantallen",
         "Tellers",
         "Show Counts",
+        "Do Not Ping",
+        "No Doubt",
+        "Geen berichten",
         "Exclusive",
         "Exclusief",
     ],
@@ -713,3 +716,34 @@ def test_role_names_do_not_switch_on_counts(monkeypatch, name):
     assert offer.prepare(msg, [name], None).rule == "2"
     msg.content += ", and show counts"
     assert offer.prepare(msg, [name], None).show_counts
+
+
+@pytest.mark.parametrize("names", [[], ["Blue", "Show Counts"]])
+@pytest.mark.parametrize(
+    "words",
+    [
+        "Use buttons for the existing roles Blue and Show Counts",
+        "Gebruik knoppen voor de bestaande rollen Blue en Show Counts",
+        "Use buttons for roles: Blue, Show Counts",
+    ],
+)
+def test_draft_role_list_is_data_on_revision(names, words):
+    from utils.role_menu_draft import DraftRole, RoleMenuDraft
+    from views.ai.role_menu_offer import prepare
+
+    original = RoleMenuDraft(
+        roles=[DraftRole("Blue", 41), DraftRole("Show Counts", 42)]
+    )
+    draft = prepare(SimpleNamespace(content=words), names, original)
+    assert draft.style == "button" and not draft.show_counts
+    explicit = SimpleNamespace(content=words + ", and show counts")
+    assert prepare(explicit, names, original).show_counts
+    assert not original.show_counts
+
+
+def test_model_cannot_hide_a_negated_option_as_a_role():
+    from views.ai.role_menu_offer import DraftOptionError, prepare
+
+    msg = SimpleNamespace(content="Use buttons for roles Blue and not show counts")
+    with pytest.raises(DraftOptionError):
+        prepare(msg, ["Blue", "not"], None)

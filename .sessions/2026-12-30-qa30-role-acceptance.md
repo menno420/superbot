@@ -21,6 +21,8 @@ See the [role certificate](../docs/planning/feature-completion/units/role.md) fo
 - **🛠 Friction → guard:** Compare control text and IDs after a rename, including before a post is linked.
 - **Grooming and new idea:** Extend existing role checks to include written grants where two names normalize identically.
 
+Additional review covered English and Dutch role lists on revisions, including labels containing negation or roster options. 170 isolated parser cases passed with stubbed role services. Live verification remains open.
+
 ## 📤 Run report
 
 - **Did:** Released the approved candidate and exercised role journeys · **Outcome:** partial

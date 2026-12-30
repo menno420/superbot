@@ -147,6 +147,35 @@ def _prepare(
                 raise ValueError("Shorten the text.")
             draft.description = label[2]
             return draft
+    # Keep role labels out of the option grammar. A role called Show Counts
+    # must not turn on the roster. Validate names against the original words.
+    request = text
+    existing = {role.name.casefold() for role in draft.roles}
+    labels = {n.casefold() for n in names if isinstance(n, str) and n}
+    negation = r"\b(?:not|never|niet|geen|nooit|don't|don’t|no|zonder|without)\b"
+    ordered = sorted(existing | labels, key=lambda n: (-len(n), n))
+    if ordered:
+        pattern = r"(?<!\w)(?:" + "|".join(map(re.escape, ordered)) + r")(?!\w)"
+        last = None
+        masked = set()
+        for match in re.finditer(pattern, request):
+            name = match[0]
+            direct = re.search(
+                r"\b(?:roles?|rol(?:len)?|for|voor|add|voeg):?\s+$",
+                request[: match.start()],
+            )
+            continued = last is not None and re.fullmatch(
+                r"\s*(?:,|and|en|&|,\s*(?:and|en))\s*",
+                request[last : match.start()],
+            )
+            if re.search(negation, name) and not (
+                (direct or continued) and " " in name
+            ):
+                continue
+            if direct or (name not in masked and (continued or name not in existing)):
+                last = match.end()
+                masked.add(name)
+                text = text[: match.start()] + " " * len(name) + text[last:]
     # A standalone "do not publish" is already guaranteed by this editor.
     # Other negation can precede or follow its option, especially in Dutch.
     instructions = re.sub(
@@ -155,25 +184,8 @@ def _prepare(
         "",
         text,
     )
-    if re.search(
-        r"\b(?:not|never|niet|geen|nooit|don't|don’t|no|zonder|without)\b",
-        instructions,
-    ):
+    if re.search(negation, instructions):
         raise DraftOptionError("State the options you want, or use the editor.")
-    # Keep role labels out of the option grammar. A role called Show Counts
-    # must not turn on the roster. Validate names against the original words.
-    request = text
-    existing = {role.name.casefold() for role in draft.roles}
-    labels = {n.casefold() for n in names if isinstance(n, str) and n}
-    for name in sorted(labels, key=lambda n: (-len(n), n)):
-        pattern = rf"(?<!\w){re.escape(name)}(?!\w)"
-        named = re.search(
-            rf"\b(?:roles?|rol(?:len)?|for|voor|add|voeg)\s+({pattern})", text
-        )
-        if named:
-            text = text[: named.start(1)] + " " + text[named.end(1) :]
-        elif name not in existing:
-            text = re.sub(pattern, " ", text, count=1)
     buttons = re.search(r"\b(buttons?|knoppen)\b", text)
     dropdown = re.search(r"\bdropdown\b", text)
     if buttons and dropdown:
