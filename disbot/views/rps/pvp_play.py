@@ -25,6 +25,7 @@ from views.rps._helpers import (
     RPS_PVP_ESCROW_SUBSYSTEM,
     RPS_PVP_PENDING_SUBSYSTEM,
     RPS_PVP_PENDING_VERSION,
+    PendingMatch,
     rps_pvp_canonical_user_id,
 )
 
@@ -103,6 +104,7 @@ class _RpsPvpPlayView(SettleOnceMixin, discord.ui.View):
         self.mode = mode
         self.match_id: str | None = None
         # One view owns the write order for this match, including timeout cleanup.
+        self.pending: PendingMatch | None = None
         self._pending_writes = asyncio.Lock()
         self.choices: dict[int, str] = {}
         self.message: discord.Message | None = None
@@ -178,6 +180,8 @@ class _RpsPvpPlayView(SettleOnceMixin, discord.ui.View):
                 return
             try:
                 await self._clear_pending()
+                if self.pending is not None:
+                    self.pending.release()
             except asyncio.CancelledError:
                 self.rearm_settlement()
                 raise
