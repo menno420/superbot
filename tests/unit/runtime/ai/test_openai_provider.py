@@ -139,3 +139,26 @@ async def test_provider_raises_on_empty_choices():
 
     with pytest.raises(RuntimeError, match="empty response"):
         await provider.execute(_make_request(), model="gpt-4o-mini")
+
+
+@pytest.mark.asyncio
+async def test_guarded_visual_submission_has_no_unchecked_sdk_retry():
+    from dataclasses import replace
+    from core.runtime.ai.contracts import AIImage, VisualSourceChangedError
+
+    client = MagicMock()
+    client.with_options.return_value = client
+    client.chat.completions.create = AsyncMock(return_value=_response("seen"))
+    provider = OpenAIProvider(client=client)
+    request = _make_request(mode=AIResponseMode.TEXT)
+    guarded = replace(
+        request,
+        context=replace(request.context, task=AITask.GENERAL_NL_ANSWER, scope=AIScope.USER),
+        images=(AIImage(b"fixture", "photo"),),
+        source_current=lambda: True,
+    )
+    assert await provider.execute(guarded, model="gpt-4o-mini") == "seen"
+    client.with_options.assert_called_once_with(max_retries=0)
+    with pytest.raises(VisualSourceChangedError):
+        await provider.execute(replace(guarded, source_current=lambda: False), model="gpt-4o-mini")
+    client.chat.completions.create.assert_awaited_once()

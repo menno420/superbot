@@ -154,6 +154,8 @@ def test_only_harmless_settings_are_offered():
 def _interaction():
     interaction = MagicMock()
     interaction.guild.id = 1
+    interaction.guild.unavailable = False
+    interaction.guild.get_member.return_value = interaction.user
     return interaction
 
 
@@ -225,8 +227,10 @@ async def test_setting_preview_is_private_and_access_is_checked_before_read(monk
     message = MagicMock()
     message.guild.id = 1
     message.author.id = 2
+    message.guild.unavailable = False
+    message.guild.get_member.return_value = message.author
     reply = SimpleNamespace(edit=AsyncMock())
-    check = AsyncMock(side_effect=[SimpleNamespace(allowed=False), SimpleNamespace(allowed=True)])
+    check = AsyncMock(side_effect=[SimpleNamespace(allowed=False), SimpleNamespace(allowed=True), SimpleNamespace(allowed=True)])
     resolve = AsyncMock(return_value=SimpleNamespace(value=20))
     monkeypatch.setattr("governance.capability.actor_holds_capability", check)
     monkeypatch.setattr("services.settings_resolution.resolve_setting", resolve)
@@ -301,6 +305,8 @@ async def test_two_visible_names_need_a_mention_and_hidden_names_do_not_count(ma
 async def test_hidden_destination_cannot_be_applied_or_restored(monkeypatch, undo):
     interaction = _interaction()
     interaction.guild = _guild(_channel(777, "hidden", False))
+    interaction.guild.unavailable = False
+    interaction.guild.get_member = lambda _: interaction.user
     saved, told = AsyncMock(), AsyncMock()
     monkeypatch.setattr("services.settings_mutation.SettingsMutationPipeline.set_value", saved)
     monkeypatch.setattr(offers, "safe_defer", AsyncMock(return_value=True))
@@ -313,7 +319,7 @@ async def test_hidden_destination_cannot_be_applied_or_restored(monkeypatch, und
 
 async def test_preview_explains_disabled_master_and_rejects_stale_change(monkeypatch):
     interaction = _interaction()
-    message = SimpleNamespace(guild=interaction.guild, author=interaction.user)
+    monkeypatch.setattr("governance.capability.actor_holds_capability", AsyncMock(return_value=SimpleNamespace(allowed=True)))
     current = {"enabled": False, "join_enabled": False, "channel": "777"}
     async def resolve(guild_id, subsystem, name):
         assert guild_id == 1 and subsystem == "welcome"
@@ -323,7 +329,7 @@ async def test_preview_explains_disabled_master_and_rejects_stale_change(monkeyp
     monkeypatch.setattr("services.settings_mutation.SettingsMutationPipeline.set_value", saved)
     monkeypatch.setattr(offers, "safe_defer", AsyncMock(return_value=True))
     monkeypatch.setattr(offers, "safe_followup", told)
-    preview, view = await offers._setting(message, {"key": "welcome_on", "value": True})
+    preview, view = await offers._setting(interaction, {"key": "welcome_on", "value": True})
     assert "Welcome is off" in preview.footer.text
     current["join_enabled"] = True
     await view.change.callback(interaction)
@@ -749,3 +755,92 @@ def test_model_cannot_hide_a_negated_option_as_a_role(label):
     msg = SimpleNamespace(content=f"Use buttons for roles Blue and {label} show counts")
     with pytest.raises(DraftOptionError):
         prepare(msg, ["Blue", label], None)
+
+
+@pytest.mark.parametrize("event", ["left", "policy", "channel", "previous", "during_policy"])
+async def test_proposal_rechecks_current_access_after_render(monkeypatch, event):
+    from tests.unit.views.test_private_panel import click
+
+    it = click()
+    it.user.roles = []
+    viewer = SimpleNamespace(
+        id=it.user.id, roles=[], guild_permissions=discord.Permissions(administrator=True)
+    )
+    members = {viewer.id: viewer}
+    it.guild.get_member = members.get
+    old, new = "111111111111111111", "222222222222222222"
+    first, second = _channel(int(old), "old"), _channel(int(new), "new")
+    it.guild.text_channels = [first, second]
+    message = SimpleNamespace(author=it.user, guild=it.guild)
+    reply = SimpleNamespace(edit=AsyncMock())
+    fetched = False
+
+    async def resolve(*_):
+        nonlocal fetched
+        fetched = True
+        if event == "left":
+            members.clear()
+        if event in ("channel", "previous"):
+            target = first if event == "previous" else second
+            target.permissions_for = lambda member: SimpleNamespace(view_channel=member is it.user)
+        return SimpleNamespace(value=old)
+
+    async def check(*_):
+        if fetched and event == "during_policy":
+            viewer.guild_permissions.administrator = False
+        return SimpleNamespace(allowed=not (fetched and event == "policy"))
+
+    monkeypatch.setattr("services.settings_resolution.resolve_setting", resolve)
+    monkeypatch.setattr("governance.capability.actor_holds_capability", check)
+    await offers.on_offer_requested(
+        message=message, reply=reply, kind="setting",
+        wanted={"key": "welcome_channel", "value": new},
+    )
+    launcher = reply.edit.await_args.kwargs["view"]
+    await launcher.open_panel.callback(it)
+    assert fetched
+    it.response.defer.assert_awaited_once_with(ephemeral=True, thinking=True)
+    sent = it.edit_original_response.await_args.kwargs
+    assert old not in str(sent["embed"].to_dict())
+    if event == "previous":
+        assert sent["embed"].fields[0].value == "Unavailable"
+        assert isinstance(sent["view"], offers.SettingProposalView)
+    else:
+        assert not sent["embed"].fields
+        assert sent["view"] is None
+
+
+@pytest.mark.parametrize("when", ["before", "after"])
+async def test_proposal_uses_live_member_for_write_and_receipt(monkeypatch, when):
+    interaction = _interaction()
+    actor = interaction.user
+    guild = interaction.guild
+    old = "111111111111111111"
+    new = "222222222222222222"
+    guild.text_channels = [_channel(int(new), "destination")]
+
+    def hide():
+        guild.get_member.return_value = SimpleNamespace(id=actor.id)
+        guild.text_channels[0].permissions_for = lambda member: SimpleNamespace(view_channel=member is actor)
+
+    async def write(*_):
+        if when == "after":
+            hide()
+        return SimpleNamespace(old_value=old, new_value=new)
+
+    if when == "before":
+        hide()
+    saved, shown, told = AsyncMock(side_effect=write), AsyncMock(), AsyncMock()
+    monkeypatch.setattr("services.settings_mutation.SettingsMutationPipeline.set_value", saved)
+    monkeypatch.setattr(offers, "safe_defer", AsyncMock(return_value=True))
+    monkeypatch.setattr(offers, "safe_edit", shown)
+    monkeypatch.setattr(offers, "safe_followup", told)
+    view = offers.SettingProposalView(actor, "welcome_channel", new)
+    await view.change.callback(interaction)
+    if when == "before":
+        saved.assert_not_awaited()
+        assert told.await_args.kwargs["ephemeral"]
+    else:
+        saved.assert_awaited_once()
+        assert new not in shown.await_args.kwargs["embed"].description
+        assert not shown.await_args.kwargs["view"].children

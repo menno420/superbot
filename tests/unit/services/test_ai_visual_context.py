@@ -520,3 +520,54 @@ async def test_cancelled_turn_releases_watchers():
     with pytest.raises(asyncio.CancelledError):
         await task
     assert not memory._SCANS
+
+
+@pytest.mark.parametrize("removed", [1, 4, 9])
+async def test_private_thread_removal_after_preparation_blocks_dispatch(removed):
+    from unittest.mock import MagicMock
+
+    import discord
+
+    consent, _ = await _grant()
+    msg = _message()
+    msg.mentions = [msg.guild.get_member(4)]
+    thread = MagicMock(spec=discord.Thread, id=msg.channel.id)
+    thread.is_private.return_value = True
+    thread.me = SimpleNamespace(id=9)
+    thread.members = [SimpleNamespace(id=1), SimpleNamespace(id=4)]
+    # Parent permissions stay unchanged when a member is removed from a thread.
+    thread.permissions_for.return_value = discord.Permissions(
+        view_channel=True, read_message_history=True
+    )
+    thread.fetch_message = AsyncMock(return_value=consent)
+    msg.channel = thread
+    with ExitStack() as watches:
+        result = await _ask(msg, "Compare my avatar and <@4>'s avatar", watches=watches)
+        check = result.pictures.source_current
+        assert check()
+        if removed == 9:
+            thread.me = None
+        else:
+            thread.members = [item for item in thread.members if item.id != removed]
+        assert not check()
+
+
+async def test_private_thread_upload_requires_membership_or_manage_threads():
+    from unittest.mock import MagicMock
+
+    import discord
+
+    msg = _message(upload=True)
+    thread = MagicMock(spec=discord.Thread, id=msg.channel.id)
+    thread.is_private.return_value = True
+    thread.me = SimpleNamespace(id=9)
+    thread.members = []
+    permissions = discord.Permissions(view_channel=True, manage_threads=True)
+    thread.permissions_for.return_value = permissions
+    msg.channel = thread
+    with ExitStack() as watches:
+        result = await _ask(msg, "Describe this", watches=watches)
+        check = result.pictures.source_current
+        assert check()
+        permissions.manage_threads = False
+        assert not check()

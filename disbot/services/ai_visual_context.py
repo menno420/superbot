@@ -9,6 +9,8 @@ from contextlib import ExitStack
 from dataclasses import dataclass, replace
 from typing import Any
 
+import discord
+
 from core.runtime import guild_resources
 from services import ai_conversation_service as memory
 from services import ai_memory_service, ai_pictures
@@ -76,11 +78,28 @@ def _recent(message: Any) -> list[memory.ConversationTurn]:
     )
 
 
+def _thread_access(message: Any, member: Any) -> bool:
+    """Parent permissions alone cannot prove private thread access at dispatch."""
+    thread = message.channel
+    if not isinstance(thread, discord.Thread) or not thread.is_private():
+        return True
+    if member is None:
+        return False
+    # Thread.members can be incomplete. Missing proof must not release pixels.
+    return any(item.id == member.id for item in thread.members) or (
+        thread.permissions_for(member).manage_threads is True
+    )
+
+
 def _can_read(message: Any, member: Any) -> bool:
     if member is None:
         return False
     permissions = message.channel.permissions_for(member)
-    return permissions.view_channel is True and permissions.read_message_history is True
+    return (
+        permissions.view_channel is True
+        and permissions.read_message_history is True
+        and _thread_access(message, member)
+    )
 
 
 async def _fresh(message: Any, source_id: int, owner: int) -> Any | None:
@@ -481,6 +500,10 @@ async def prepare(
                 or bot.get_guild(message.guild.id) is not message.guild
                 or bot.get_channel(message.channel.id) is not message.channel
                 or not ai_memory_service.can_read_channel(message, history=history)
+                or not _thread_access(
+                    message,
+                    guild_resources.resolve_member(message.guild, message.author.id),
+                )
                 or any(
                     not _can_read(
                         message, guild_resources.resolve_member(message.guild, owner)

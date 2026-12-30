@@ -105,7 +105,8 @@ class OpenAIProvider:
             raise ModelPolicyError("openai: retired model")
         model = usable
         client = self._ensure_client()
-        if request.context.task in (
+        # An internal SDK retry would bypass the source check on visual requests.
+        if request.source_current is not None or request.context.task in (
             AITask.SETUP_SUGGEST,
             AITask.IMAGE_FIGHT_CHECK,
             AITask.PORTRAIT_CHECK,
