@@ -1,0 +1,1 @@
+- `codex/qa33-rps-launch` · **Free RPS launch** — clear failed launch checkpoint before release · `disbot/views/rps/pvp_challenge.py` `tests/unit/views/test_game_challenges_and_results.py` · 2026-12-30 · in progress
