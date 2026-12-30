@@ -1,0 +1,1 @@
+- `codex/qa31-grant-receipts` · **Q-0293 disposable PostgreSQL** — no migration reserved, no production DDL · `tests/unit/db/test_grant_receipts_database.py` `tests/unit/db/fixtures/grant_receipts.sql` `.github/workflows/code-quality.yml` · 2026-12-30 · in-progress
