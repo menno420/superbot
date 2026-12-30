@@ -1,0 +1,1 @@
+- `codex/qa31-unlink` · **QA31 exact reaction unlink** — preserve replacement bindings · `disbot/views/roles/reaction_panel.py` `disbot/services/reaction_role_service.py` `disbot/utils/db/roles.py` `tests/unit/services/test_reaction_role_service.py` `tests/unit/views/test_reaction_roles_refinement.py` · 2026-12-30 · in progress
