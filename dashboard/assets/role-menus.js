@@ -125,7 +125,11 @@ const createFields = (menus, channel) => ({
   seen_menus: JSON.stringify(menus.filter(m => m.channel_id === channel).map(m => m.id)),
 });
 
-if (typeof module !== "undefined") module.exports = { staffWarnings, pendingReviews, staffApproval, currentApprovals, createFields, preview, same, hasChanges, destination, placeFor, recoverRoles, roleLabels, groupChoice };
+const savedMessage = (answer) => answer.ok && answer.reached === false
+  ? `${answer.message} Check the channel first. If the post is still there, restore my access and save again. Use “Post it again” only if the original is gone.`
+  : answer.message;
+
+if (typeof module !== "undefined") module.exports = { savedMessage, staffWarnings, pendingReviews, staffApproval, currentApprovals, createFields, preview, same, hasChanges, destination, placeFor, recoverRoles, roleLabels, groupChoice };
 
 if (typeof document !== "undefined") (() => {
   const root = document.getElementById("role-menus");
@@ -551,7 +555,7 @@ if (typeof document !== "undefined") (() => {
       allowed = allowed.filter(a => !staff.includes(a.id));
       asking = current.map(r => ({ ...r, emoji: "", reviewSelected: true }));
     }
-    said = staff.length ? null : { ok: answer.ok, text: answer.ok && answer.reached === false ? `${answer.message} Use “Post it again” above.` : answer.message, url: answer.url };
+    said = staff.length ? null : { ok: answer.ok, text: savedMessage(answer), url: answer.url };
     draw();
     (staff.length ? $("steps").querySelector("[role=alert]") : $("finish")).scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
