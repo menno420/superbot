@@ -26,7 +26,7 @@ def _role(rid: int, name: str) -> SimpleNamespace:
 
 
 def _message(member_roles: list) -> tuple[MagicMock, MagicMock]:
-    member = MagicMock()
+    member = MagicMock(id=51)
     member.roles = list(member_roles)
     member.add_roles = AsyncMock()
     member.remove_roles = AsyncMock()
@@ -34,11 +34,13 @@ def _message(member_roles: list) -> tuple[MagicMock, MagicMock]:
     msg = MagicMock()
     msg.author = member
     msg.guild = MagicMock(id=1)
+    msg.guild.fetch_member = AsyncMock(return_value=member)
     return msg, member
 
 
 @pytest.fixture(autouse=True)
 def _timer_store(monkeypatch):
+    monkeypatch.setattr(listener.db, "get_xp", AsyncMock(return_value={"level": 10}))
     monkeypatch.setattr("utils.db.role_grants.timed_roles", AsyncMock(return_value=frozenset()))
 
 
@@ -154,3 +156,51 @@ async def test_xp_roles_single_mode_keeps_highest_removes_lower():
     assert assignments[0].add_role_id == 10
     assert assignments[0].remove_role_ids == (5,)
     assert apply_mock.await_args.kwargs["actor_type"] == "system"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("outcome", ["expired", "reset", "exempt", "unavailable"])
+async def test_live_level_roles_recheck_after_waiting_for_expiry(monkeypatch, outcome):
+    import asyncio
+
+    from utils.member_turns import one_at_a_time
+
+    tier = _role(5, "Lvl5")
+    msg, member = _message([tier] if outcome == "expired" else [])
+    member.id = 51
+    current = SimpleNamespace(id=51, roles=[_role(99, "Admin")] if outcome == "exempt" else [])
+    msg.guild.roles = [tier]
+    msg.guild.fetch_member = AsyncMock(return_value=current)
+    if outcome == "unavailable":
+        msg.guild.fetch_member.side_effect = TimeoutError
+    level = {"level": 5}
+    monkeypatch.setattr(listener.db, "get_xp", AsyncMock(return_value=level))
+    monkeypatch.setattr(listener, "get_xp_threshold_roles", AsyncMock(return_value=_XP_ROWS[:1]))
+    monkeypatch.setattr(
+        "services.role_exemption_service.get_exempt_role_ids",
+        AsyncMock(return_value=ExemptRoleIds(xp=frozenset({99}), time=frozenset())),
+    )
+    monkeypatch.setattr("services.role_exemption_service.xp_roles_stack", AsyncMock(return_value=True))
+    monkeypatch.setattr("services.xp_role_sync.resources.resolve_role", lambda *_a, **_kw: tier)
+    apply = AsyncMock(return_value=_apply_result())
+    monkeypatch.setattr("services.role_automation.apply", apply)
+
+    @one_at_a_time
+    async def expire(guild_id, user_id):
+        # The gateway still shows the pre-expiry role. Another task owns
+        # the member turn until Discord removal and timer cleanup finish.
+        task = asyncio.create_task(listener._apply_xp_threshold_roles(msg, 5))
+        await asyncio.sleep(0)
+        msg.guild.fetch_member.assert_not_awaited()
+        if outcome == "reset":
+            level["level"] = 0
+        return task
+
+    task = await expire(1, 51)
+    await asyncio.wait_for(task, timeout=3)
+    msg.guild.fetch_member.assert_awaited_once_with(51)
+    if outcome == "expired":
+        apply.assert_awaited_once()
+        assert [p.add_role_id for p in apply.await_args.args[1]] == [5]
+    else:
+        apply.assert_not_awaited()

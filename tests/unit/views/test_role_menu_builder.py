@@ -353,8 +353,9 @@ async def test_a_role_that_fails_posts_nothing_and_a_retry_makes_no_double(
 
 
 @pytest.mark.asyncio
-async def test_a_refused_message_leaves_no_menu_behind(world) -> None:
-    world.channel.send.side_effect = discord.HTTPException(MagicMock(status=500), "no")
+@pytest.mark.parametrize("status", [400, 403, 404, 429])
+async def test_a_refused_message_leaves_no_menu_behind(world, status) -> None:
+    world.channel.send.side_effect = discord.HTTPException(MagicMock(status=status), "no")
     view = _builder(world, RoleMenuDraft(roles=[DraftRole("Regular", 1)]))
     await view._commit(_press())
     world.service.delete_menu.assert_awaited_once()
@@ -813,7 +814,7 @@ async def test_failed_template_post_can_clear_suggestions_with_new_ids(world, fa
         world.service.ensure_color_role.side_effect = fail_second
     else:
         world.channel.send.side_effect = discord.HTTPException(
-            MagicMock(status=500), "no"
+            MagicMock(status=403), "no"
         )
     await view._commit(_press())
     assert view.screen == "main" and view.menu_id is None
@@ -913,3 +914,48 @@ async def test_access_revoked_during_revision_read(world, action):
     world.service.update_menu.assert_not_awaited()
     world.service.delete_menu.assert_not_awaited()
     world.channel.send.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("fault", [408, 500, 503, "timeout", "link", "link_ack"])
+async def test_uncertain_create_retains_menu_against_both_retries(world, fault):
+    delivered = []
+    world.guild.get_channel = lambda _: world.channel
+    world.service.get_menu.side_effect = lambda mid: dict(world.saved[mid])
+
+    async def send(**kwargs):
+        delivered.append(777)
+        if fault == "timeout":
+            raise TimeoutError
+        if isinstance(fault, int):
+            raise discord.HTTPException(MagicMock(status=fault), "lost reply")
+        return SimpleNamespace(id=777)
+
+    async def link(menu_id, message_id):
+        if fault == "link_ack":
+            world.saved[menu_id]["message_id"] = message_id
+        raise RuntimeError("link interrupted")
+
+    world.channel.send.side_effect = send
+    world.service.set_menu_message.side_effect = link
+    world.service.delete_menu.side_effect = lambda **kw: world.saved.pop(kw["menu_id"])
+    view = _builder(world, RoleMenuDraft(roles=[DraftRole("Regular", 1)]))
+    await view._commit(_press())
+    assert view.menu_id == 50 and "check" in world.shown[-1]["content"].lower()
+    world.service.delete_menu.assert_not_awaited()
+    assert world.saved[50]["message_id"] == (777 if fault == "link_ack" else None)
+
+    # The in-memory channel reservation is gone, as after a restart.
+    stale = await rmb.publishing.publish(
+        MagicMock(),
+        world.guild,
+        _press().user,
+        view.draft,
+        channel=world.channel,
+        require_admin=True,
+        seen_menus=[],
+    )
+    assert stale.kind == "refused" and "Reload" in stale.words
+    await view._commit(_press())
+    world.service.create_menu.assert_awaited_once()
+    assert delivered == [777]

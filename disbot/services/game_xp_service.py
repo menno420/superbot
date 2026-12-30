@@ -55,6 +55,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Mapping
+from contextlib import nullcontext
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -178,45 +179,46 @@ async def award(
     (``utils.characters.TRAINS``), or *trains* when only the caller knows.
 
     Pass the owning workflow's *conn* so the grant commits atomically with
-    the action that earned it.  **No events are emitted here** — call
+    the action that earned it. A standalone grant owns its transaction,
+    including the score and training. **No events are emitted here** — call
     :func:`emit_award_events` after the transaction commits.
     """
     amount = xp_for_action(action, depth=depth)
     if amount <= 0:
         return None
-    if conn is not None:
-        await db.lock_game_xp(user_id, guild_id, conn=conn)
-    today = score_service.score_day()
-    row = await db.get_game_xp_row(user_id, guild_id, game, conn=conn)
-    day_xp_today = row["day_xp"] if row["day"] == today else 0
-    if day_xp_today >= DAILY_SOFT_CAP:
-        amount = max(1, int(amount * CAPPED_RATE))
-    shared_before = await db.get_total_xp(user_id, guild_id, conn=conn)
-    game_total = await db.add_game_xp(
-        user_id,
-        guild_id,
-        game,
-        amount,
-        day=today,
-        conn=conn,
-    )
-    await score_service.add(
-        guild_id,
-        user_id,
-        score_service.GAME_XP,
-        amount,
-        detail=game,
-        day=today,
-        conn=conn,
-    )
-    await character_service.train(
-        guild_id,
-        user_id,
-        action,
-        amount,
-        trains=trains,
-        conn=conn,
-    )
+    async with db.transaction() if conn is None else nullcontext(conn) as tx:
+        await db.lock_game_xp(user_id, guild_id, conn=tx)
+        today = score_service.score_day()
+        row = await db.get_game_xp_row(user_id, guild_id, game, conn=tx)
+        day_xp_today = row["day_xp"] if row["day"] == today else 0
+        if day_xp_today >= DAILY_SOFT_CAP:
+            amount = max(1, int(amount * CAPPED_RATE))
+        shared_before = await db.get_total_xp(user_id, guild_id, conn=tx)
+        game_total = await db.add_game_xp(
+            user_id,
+            guild_id,
+            game,
+            amount,
+            day=today,
+            conn=tx,
+        )
+        await score_service.add(
+            guild_id,
+            user_id,
+            score_service.GAME_XP,
+            amount,
+            detail=game,
+            day=today,
+            conn=tx,
+        )
+        await character_service.train(
+            guild_id,
+            user_id,
+            action,
+            amount,
+            trains=trains,
+            conn=tx,
+        )
     shared_after = shared_before + amount
     level_before, _, _ = db.level_progress(shared_before)
     level_after, _, _ = db.level_progress(shared_after)

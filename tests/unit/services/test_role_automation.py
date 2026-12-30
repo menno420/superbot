@@ -726,3 +726,29 @@ async def test_tier_cleanup_does_not_remove_needed_access(monkeypatch, failure):
     member.add_roles.assert_awaited_once()
     member.remove_roles.assert_not_awaited()
     audit.assert_awaited_once()
+
+
+@pytest.mark.parametrize("committed", [True, False])
+async def test_timer_retirement_retries_only_the_delete(monkeypatch, committed):
+    role = _role(42, "Veteran")
+    member = _member(mid=5, display="A", roles=[role], joined_days_ago=7)
+    guild = _guild(roles=[role], members=[member])
+    timers = {(5, 42)}
+    plans = compute_assignments(guild, [RoleThreshold("Veteran", 7)], timed=frozenset(timers))
+    attempts = []
+
+    async def remove(gid, uid, rid):
+        attempts.append((gid, uid, rid))
+        if committed or len(attempts) > 1:
+            timers.discard((uid, rid))
+        if len(attempts) == 1:
+            raise ConnectionError
+
+    audit = AsyncMock()
+    monkeypatch.setattr("utils.db.role_grants.remove", remove)
+    monkeypatch.setattr("services.role_automation.emit_audit_action", audit)
+    result = await apply(guild, plans)
+    assert result.succeeded == 1 and not timers
+    assert attempts == [(1, 5, 42)] * 2
+    member.add_roles.assert_awaited_once()
+    audit.assert_awaited_once()

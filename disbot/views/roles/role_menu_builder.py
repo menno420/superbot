@@ -1285,7 +1285,7 @@ class RoleMenuBuilder(_OneMessageView):
         if result.kind == "staff":
             self._asking, self._after_asking = list(result.asks), "main"
             await self._show(interaction, "staff")
-        elif result.kind in ("posted", "saved"):
+        elif result.kind in ("posted", "saved", "uncertain"):
             self.menu_id, self._posted_url = result.menu_id, result.url
             self._saved = frozenset(r.role_id for r in self.draft.roles if r.role_id)
             self.draft.template = None
@@ -1293,7 +1293,8 @@ class RoleMenuBuilder(_OneMessageView):
             self._allowed.clear()
             self._expected = publishing.snapshot(self.draft)
             self._revision = result.revision
-            await self._show(interaction, "posted", result.words)
+            screen = "main" if result.kind == "uncertain" else "posted"
+            await self._show(interaction, screen, result.words)
         elif result.kind == "unreached":
             await self._show(
                 interaction,

@@ -102,7 +102,11 @@ async def test_the_staff_view_asks_again_at_the_press(monkeypatch):
     read.assert_not_awaited()
     assert "only for staff" in told.await_args.args[1]
     monkeypatch.setattr(cards, "may_see_more", AsyncMock(return_value=True))
-    await view.staff_view.callback(MagicMock())
+    viewer = _member(6)
+    guild = viewer.guild
+    guild.unavailable = False
+    guild.get_member.return_value = viewer
+    await view.staff_view.callback(SimpleNamespace(guild=guild, user=viewer))
     assert told.await_args.kwargs["ephemeral"] is True
     assert told.await_args.kwargs["embed"].fields[0].value == "3"
 
@@ -156,3 +160,38 @@ async def test_a_background_is_kept_only_after_use_this(monkeypatch):
 
 async def test_an_unknown_background_is_not_saved():
     assert await cards.choose_background(_member(), "../../etc") is False
+
+
+@pytest.mark.parametrize("change", ["revoked", "left", "role", "unavailable"])
+async def test_staff_access_lost_while_loading_a_portrait(monkeypatch, change):
+    subject, viewer = _member(), _member(6)
+    guild = subject.guild
+    guild.unavailable = False
+    guild.get_member.return_value = viewer
+    send = AsyncMock()
+    monkeypatch.setattr(ui, "safe_defer", AsyncMock(return_value=True))
+    monkeypatch.setattr(ui, "safe_followup", send)
+    monkeypatch.setattr(cards, "staff_facts", AsyncMock(return_value=[("Warnings", "3")]))
+    checks = []
+
+    async def allowed(*args):
+        checks.append(args)
+        if len(checks) == 2:
+            if change == "left":
+                guild.get_member.return_value = None
+            if change == "role":
+                viewer.roles = [SimpleNamespace(id=12)]
+            if change == "unavailable":
+                guild.unavailable = True
+            return change != "revoked"
+        return True
+
+    monkeypatch.setattr(cards, "may_see_more", allowed)
+    monkeypatch.setattr(
+        ui.portrait_service, "of",
+        AsyncMock(return_value=SimpleNamespace(image=b"private", reported=True)),
+    )
+    view = ui.MemberCardView(viewer, subject, staff=True)
+    await view.staff_view.callback(SimpleNamespace(guild=guild, user=viewer))
+    send.assert_awaited_once()
+    assert send.await_args.kwargs == {"ephemeral": True}

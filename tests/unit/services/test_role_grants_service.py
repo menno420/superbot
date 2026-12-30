@@ -487,3 +487,33 @@ async def test_earned_tier_retires_only_its_own_pending_timer(monkeypatch):
         member.remove_roles.assert_not_awaited()
     finally:
         await svc.grants_db.delete_for_guild(guild.id)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("stage", ["fetch", "remove"])
+async def test_transport_loss_keeps_one_timer_and_sweeps_the_next(monkeypatch, stage):
+    import asyncio
+
+    from aiohttp import ClientPayloadError
+
+    role = SimpleNamespace(id=42)
+    first = SimpleNamespace(id=5, roles=[role], remove_roles=AsyncMock(side_effect=asyncio.TimeoutError))
+    second = SimpleNamespace(id=6, roles=[role], remove_roles=AsyncMock())
+    guild = _guild(first, role)
+    guild.get_member = {5: None if stage == "fetch" else first, 6: second}.get
+    guild.fetch_member.side_effect = ClientPayloadError
+    rows = [
+        {"grant_id": 7, "member_id": 5, "role_id": 42},
+        {"grant_id": 8, "member_id": 6, "role_id": 42},
+    ]
+    drop = AsyncMock()
+    audit = AsyncMock()
+    monkeypatch.setattr(svc.grants_db, "list_expired", AsyncMock(return_value=rows))
+    monkeypatch.setattr(svc.grants_db, "still_expired", AsyncMock(return_value=True))
+    monkeypatch.setattr(svc.grants_db, "delete_grant", drop)
+    monkeypatch.setattr(svc, "_emit", audit)
+    assert await svc.sweep_expired(guild) == 1
+    drop.assert_awaited_once_with(8)
+    second.remove_roles.assert_awaited_once()
+    audit.assert_awaited_once()
+    assert audit.await_args.kwargs["member_id"] == 6

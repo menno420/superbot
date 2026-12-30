@@ -9,6 +9,12 @@
 > `disbot/services/adventure_service.py` · `disbot/utils/db/adventure.py` (migration 122) ·
 > folio `docs/subsystems/adventure.md`
 
+## 30 December · Held candidate [#2882](https://github.com/menno420/superbot/pull/2882)
+
+[Cloud evidence](../../../../.sessions/2026-12-30-qa30-recovery.md) for #2875. Live assessment remains open.
+
+Three- and four-player fixtures cover the deadline racing a final choice after an unavailable guild recovers. Check My adventures as both a waiting player and one who voted, then after a pause. Preserve the unresolved original Mountain party. Use a separate party for combat, recovery and reward checks.
+
 ## 29 December · Held [#2879](https://github.com/menno420/superbot/pull/2879) in review for #2875
 
 Source, automated fixtures and independent peer review on the [combined code](https://github.com/menno420/superbot/commit/20d343de8af288a56e94d1106129b69275113e69). See [handoff](../../../../.sessions/2026-12-29-qa29-deep.md) for evidence boundaries. No new live verdict.

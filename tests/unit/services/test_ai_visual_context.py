@@ -382,3 +382,64 @@ async def test_grant_scope_and_revocation_checked_before_using_avatar(issue, rea
     assert not result.pictures.images
     assert not grant.used
     reader.assert_not_awaited()
+
+
+@pytest.mark.parametrize("removed", [True, False])
+async def test_avatar_owner_loses_access_during_consent_fetch(reader, removed):
+    consent, grant = await _grant()
+    msg = _message()
+    owner = msg.guild.get_member(4)
+    msg.mentions = [owner]
+
+    async def revoke(_):
+        if removed:
+            lookup = msg.guild.get_member
+            msg.guild.get_member = lambda uid: None if uid == 4 else lookup(uid)
+        else:
+            owner.allowed = False
+        return consent
+
+    msg.channel.fetch_message = revoke
+    result = await _ask(msg, "Describe <@4>'s avatar")
+    assert not result.pictures.images
+    assert not grant.used
+    reader.assert_not_awaited()
+
+
+@pytest.mark.parametrize("change", ["delete", "forget", "revoke", "unrelated"])
+async def test_visual_source_changes_while_loading(reader, change):
+    _remember()
+    msg = _message(reply=_message(20, actor=9))
+    msg.channel.fetch_message = AsyncMock(return_value=_message(10, upload=True))
+
+    async def delayed(*args, **kwargs):
+        if change == "forget":
+            memory.forget_channel(2, 3)
+        elif change == "revoke":
+            msg.author.allowed = False
+        else:
+            memory.invalidate(2, 3, {10 if change == "delete" else 99})
+        return _SEEN
+
+    reader.side_effect = delayed
+    result = await _ask(msg, _FOLLOW)
+    reader.assert_awaited_once()
+    assert bool(result.pictures.images) == (change == "unrelated")
+    assert bool(result.reference) == (change == "unrelated")
+
+
+async def test_avatar_pixels_discarded_when_owner_loses_access_during_download(reader):
+    consent, grant = await _grant()
+    msg = _message()
+    owner = msg.guild.get_member(4)
+    msg.mentions = [owner]
+    msg.channel.fetch_message = AsyncMock(return_value=consent)
+
+    async def delayed(*args, **kwargs):
+        owner.allowed = False
+        return _SEEN
+
+    reader.side_effect = delayed
+    result = await _ask(msg, "Describe <@4>'s avatar")
+    assert grant.used  # The one-use permission cannot be replayed after download.
+    assert not result.pictures.images

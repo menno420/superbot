@@ -147,6 +147,7 @@ class EconomyCog(commands.Cog):
             int(channel_id),
             actor,
             actor_type=actor_type,
+            only_if_absent=actor_type == "system",
         )
 
     async def _adopt_log_channel(self, guild: discord.Guild) -> None:
@@ -159,6 +160,7 @@ class EconomyCog(commands.Cog):
         """
         from core.runtime.config_arbitration import get_economy_log_channel
         from services import server_logging
+        from services.binding_mutation import BindingAlreadyChosenError
         from services.setup_capabilities import Action, assess
 
         configured = await get_economy_log_channel(guild.id)
@@ -199,9 +201,13 @@ class EconomyCog(commands.Cog):
                 guild.id,
             )
             return
-        await self._record_log_channel(
-            guild, str(existing.id), actor=None, actor_type="system"
-        )
+        try:
+            await self._record_log_channel(
+                guild, str(existing.id), actor=None, actor_type="system"
+            )
+        except BindingAlreadyChosenError:
+            # A concurrent admin choice or another listener won the insert.
+            return
 
     # ------------------------------------------------------------------ !daily
 

@@ -120,22 +120,17 @@ async def open_pvp_wager(
     if stake <= 0:
         return EscrowResult(escrowed=False, stake=0)
     async with db.transaction() as conn:
-        bal1 = await economy_service.debit_in_txn(
-            conn,
-            guild_id,
-            p1_id,
-            stake,
-            reason=reason,
-            actor_id=p1_id,
-        )
-        bal2 = await economy_service.debit_in_txn(
-            conn,
-            guild_id,
-            p2_id,
-            stake,
-            reason=reason,
-            actor_id=p2_id,
-        )
+        # Match transfer's wallet order even when the higher ID challenged.
+        balances = {}
+        for uid in sorted((p1_id, p2_id)):
+            balances[uid] = await economy_service.debit_in_txn(
+                conn,
+                guild_id,
+                uid,
+                stake,
+                reason=reason,
+                actor_id=uid,
+            )
         # After the debits: those lock both wallets, so of two bets accepted at
         # the same time the second one sees the rows of the first.
         if await game_state_service.fetch_rows_for_update(
@@ -165,8 +160,8 @@ async def open_pvp_wager(
             conn=conn,
         )
     usage.committed(guild_id, "economy.wager.open")
-    await _emit_balance(guild_id, p1_id, -stake, bal1, reason)
-    await _emit_balance(guild_id, p2_id, -stake, bal2, reason)
+    await _emit_balance(guild_id, p1_id, -stake, balances[p1_id], reason)
+    await _emit_balance(guild_id, p2_id, -stake, balances[p2_id], reason)
     return EscrowResult(escrowed=True, stake=stake)
 
 
@@ -251,7 +246,7 @@ async def refund_pvp(
         if not _matching_pair(rows, p1_id, p2_id):
             return SettleResult(paid=False, amount=0)
         total = 0
-        for row in rows:
+        for row in sorted(rows, key=lambda item: item["user_id"]):
             stake = _row_stake(row)
             if stake <= 0:
                 continue

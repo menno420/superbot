@@ -21,6 +21,12 @@
 > gaps are **best-in-class breadth** (no tempban/softban, no case-ID system, no appeal flow, no
 > bulk/multi-target warn, no warn decay, no role-mute) — feature scope, not defects.
 
+## 30 December · Held candidate [#2882](https://github.com/menno420/superbot/pull/2882)
+
+[Cloud evidence](../../../../.sessions/2026-12-30-qa30-recovery.md) for #2875. Live assessment remains open.
+
+Test a private history lookup with delegated access and revoke it during loading. Repeat from the modal and staff member card. Confirm neither historical details nor portraits reach the former moderator.
+
 ## Rubric (server function)
 
 ### A. Functional completeness — "does its job, in every case"

@@ -7,7 +7,9 @@ from typing import Any
 
 import discord
 
+from core.runtime.guild_resources import resolve_member
 from core.runtime.interaction_helpers import safe_defer, safe_followup
+from core.runtime.ui_permissions import member_access_snapshot
 from services import member_card_service as cards
 from services import portrait_service
 from services.score_picture_service import may_attach
@@ -145,6 +147,19 @@ class MemberCardView(BaseView):
         embed.set_footer(text="Only you see this.")
         more: dict[str, Any] = {}
         portrait = await portrait_service.of(self.member.guild.id, self.member.id)
+        guild = interaction.guild
+        viewer = resolve_member(guild, interaction.user.id) if guild else None
+        snapshot = member_access_snapshot(viewer) if viewer is not None else None
+        if (
+            guild is None
+            or viewer is None
+            or not await cards.may_see_more(viewer, guild)
+            or guild.unavailable
+            or (current := resolve_member(guild, interaction.user.id)) is None
+            or member_access_snapshot(current) != snapshot
+        ):
+            await safe_followup(interaction, "This is only for staff.", ephemeral=True)
+            return
         if portrait is not None:
             from views.members.portrait import FILE_NAME as PORTRAIT
             from views.members.portrait import StaffPortraitView

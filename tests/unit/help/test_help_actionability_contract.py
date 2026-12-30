@@ -31,14 +31,7 @@ Paper Scissors"), ``deathmatch``, ``mining``, ``counting``, ``chain`` —
 plus ``fishing`` and ``creature``, homed under the Games hub by the
 help-menu regrouping (PR #1290).
 
-xfail markers identify panels that are not yet actionable:
-
-* ``fishing`` / ``creature`` → instruction-only overview today; an
-  actionable in-panel surface (a Fish/Catch button) is a later game slice.
-
-The strict=True xfails turn into hard failures (xpass) once the
-underlying panels become actionable, prompting the implementer to
-remove the marker and let the test pass cleanly.
+Fishing and Creature also exercise the primary game callback directly.
 
 Owner/admin dangerous operations that must remain prefix-only should
 be added to ``COMMAND_REFERENCE_ALLOWLIST`` with a one-line
@@ -285,6 +278,22 @@ def _panel_construction_patches(subsystem: str):
     constructed without a live pool.
     """
     patches: list = []
+    if subsystem == "fishing":
+        from utils.fishing import venue
+
+        patches.extend(
+            [
+                patch("cogs.fishing_cog.fishing_workflow.get_energy", return_value=10),
+                patch(
+                    "cogs.fishing_cog.fishing_workflow.get_venue",
+                    return_value=venue.profile_for("shore"),
+                ),
+            ]
+        )
+    if subsystem == "creature":
+        patches.append(
+            patch("cogs.creature_cog.load_progress", return_value=(0, 1, {}))
+        )
     if subsystem == "chain":
         patches.append(
             patch(
@@ -444,34 +453,13 @@ async def _build_panel_for(
         pytest.param("mining"),
         pytest.param("counting"),
         pytest.param("chain"),
-        # The idle chicken farm ships with an actionable panel from day one
-        # (FarmMenuView: Collect · Buy hen · Upgrade coop · Refresh), so it is a
-        # real target, not an instruction-only xfail like fishing/creature below.
         pytest.param("farm"),
         # Quiz menu: Quick play · Choose · Challenge · With everybody.
         pytest.param("quiz"),
         # Adventure menu: New adventure · My adventures.
         pytest.param("adventure"),
-        # Homed under the Games hub by the help-menu regrouping (PR #1290).
-        # Both still return an instruction-only overview (empty View) — an
-        # actionable in-panel surface is a later game slice — so they are
-        # expected-fail here. When their panels gain a Fish/Catch action the
-        # strict marker flips to xpass and prompts removal (same mechanism the
-        # PR 4-6 game panels used).
-        pytest.param(
-            "fishing",
-            marks=pytest.mark.xfail(
-                strict=True,
-                reason="fishing panel is instruction-only; actionable slice pending",
-            ),
-        ),
-        pytest.param(
-            "creature",
-            marks=pytest.mark.xfail(
-                strict=True,
-                reason="creature panel is instruction-only; actionable slice pending",
-            ),
-        ),
+        pytest.param("fishing"),
+        pytest.param("creature"),
     ],
 )
 async def test_games_subsystem_panel_is_actionable(subsystem: str) -> None:
@@ -482,8 +470,54 @@ async def test_games_subsystem_panel_is_actionable(subsystem: str) -> None:
         f"children — Help → Games → {subsystem} cannot reach any "
         "action."
     )
-    cls = await classify_panel(view)
+    if subsystem == "fishing":
+        with patch(
+            "views.fishing.menu.prepare_cast",
+            return_value=(discord.Embed(), MagicMock()),
+        ):
+            cls = await classify_panel(view)
+    else:
+        cls = await classify_panel(view)
     assert _panel_has_action(cls), _punchlist(subsystem, embed, view, cls)
+
+
+@pytest.mark.asyncio
+async def test_help_cast_starts_the_minigame_in_place() -> None:
+    _, panel = await _build_panel_for("fishing")
+    interaction = _stub_interaction()
+    cast = next(button for button in panel.children if button.label == "Cast")
+    assert not cast.disabled
+    embed, game = discord.Embed(), MagicMock()
+    with patch(
+        "views.fishing.menu.prepare_cast", return_value=(embed, game)
+    ) as prepare:
+        await cast.callback(interaction)
+    prepare.assert_awaited_once_with(interaction.user.id, interaction.guild.id)
+    interaction.response.edit_message.assert_awaited_once_with(embed=embed, view=game)
+    game.start.assert_called_once_with(interaction)
+    assert panel.is_finished()
+
+
+@pytest.mark.asyncio
+async def test_help_catch_shows_result_and_keeps_menu() -> None:
+    from services.creature_workflow import CatchResult
+    from utils.creatures import CREATURES
+
+    _, panel = await _build_panel_for("creature")
+    interaction = _stub_interaction()
+    catch = next(button for button in panel.children if button.label == "Catch")
+    assert not catch.disabled
+    result = CatchResult(CREATURES[0], caught=True)
+    with patch(
+        "views.creature.menu.creature_workflow.catch", return_value=result
+    ) as attempt:
+        await catch.callback(interaction)
+    attempt.assert_awaited_once_with(interaction.user.id, interaction.guild.id)
+    interaction.response.edit_message.assert_awaited_once()
+    shown = interaction.response.edit_message.await_args.kwargs
+    assert shown["view"] is panel
+    assert CREATURES[0].name in shown["embed"].description
+    assert not panel.is_finished()
 
 
 # ---------------------------------------------------------------------------
@@ -671,7 +705,7 @@ def test_actionability_targets_match_registry_games_children() -> None:
         "quiz",
         "adventure",
         # Homed under Games by the help-menu regrouping (PR #1290); carried as
-        # xfail targets above until their panels become actionable.
+        # Both have primary gameplay callbacks.
         "fishing",
         "creature",
     }

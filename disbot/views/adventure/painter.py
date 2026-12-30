@@ -55,6 +55,8 @@ class Painter:
             try:
                 await self._paint(game)
             except (PlaceGoneError, discord.Forbidden) as exc:
+                if not self.guild_available(game.guild_id):
+                    return
                 logger.info("adventure: #%s has no place: %s", game.id, exc)
                 if game.is_open:
                     await service.give_up(game.id, "I can't use its channel any more.")
@@ -70,8 +72,13 @@ class Painter:
         self._asked.pop(adventure_id, None)
         self._directed.pop(adventure_id, None)
 
+    def guild_available(self, guild_id: int) -> bool:
+        """Discord retains the guild object during a temporary outage."""
+        guild = self.bot.get_guild(guild_id)
+        return guild is not None and guild.unavailable is not True
+
     async def _paint(self, game: Game) -> None:
-        if self.bot.get_guild(game.guild_id) is None:
+        if not self.guild_available(game.guild_id):
             return  # Discord is away; the clock comes back to it
         if game.state is None:
             await self._paint_lobby(game)

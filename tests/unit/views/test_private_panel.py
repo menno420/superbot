@@ -16,7 +16,7 @@ def click(actor=23, guild=42, allowed=True):
     it.user = SimpleNamespace(
         id=actor, guild_permissions=discord.Permissions(manage_guild=allowed)
     )
-    it.guild = SimpleNamespace(id=guild, get_member={actor: it.user}.get)
+    it.guild = SimpleNamespace(id=guild, unavailable=False, get_member={actor: it.user}.get)
     it.response.is_done.return_value = False
     it.response.defer = AsyncMock()
     it.response.send_message = AsyncMock()
@@ -289,8 +289,11 @@ async def test_modlogs_requires_current_capability_before_read(monkeypatch):
             )
         ]
     )
-    monkeypatch.setattr(mod.db, "get_mod_logs", logs)
-    monkeypatch.setattr(mod, "can_execute", AsyncMock(side_effect=[False, True]))
+    monkeypatch.setattr("utils.db.get_mod_logs", logs)
+    monkeypatch.setattr(
+        "core.runtime.ui_permissions.can_reopen_moderation",
+        AsyncMock(side_effect=[False, True, True]),
+    )
     await mod.ModerationCog.modlogs.callback(
         None, ctx, SimpleNamespace(id=17, display_name="example")
     )
@@ -421,3 +424,50 @@ async def test_inventory_back_checks_mining_as_a_subsystem(monkeypatch):
     projection.is_subsystem_advertised.assert_called_with("mining")
     projection.is_hub_advertised.assert_not_called()
     builder.assert_awaited_once_with(it)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("surface", ["prefix", "modal"])
+@pytest.mark.parametrize("change", ["native", "delegated", "left", "unchanged"])
+async def test_history_rechecks_current_roles_after_loading(monkeypatch, surface, change):
+    from cogs import moderation_cog as mod
+    from services import governance_service
+    from views.moderation import modals
+
+    it = click()
+    actor = it.user
+    actor.roles = [SimpleNamespace(id=12)]
+    actor.guild_permissions.manage_roles = change == "native"
+    subject = SimpleNamespace(id=17, display_name="Test member")
+
+    async def resolve(context, capability):
+        assert capability == "moderation.log.view"
+        allowed = change != "native" and 12 in context.role_ids
+        return SimpleNamespace(allowed=allowed, reason="test")
+
+    async def lookup(*args, **kwargs):
+        if change != "unchanged":
+            replacement = SimpleNamespace(
+                id=actor.id, guild_permissions=discord.Permissions.none(), roles=[]
+            )
+            it.guild.get_member = lambda _: None if change == "left" else replacement
+        return [dict(action="warn", timestamp="today", moderator_id=7, reason="private")]
+
+    monkeypatch.setattr(governance_service, "resolve_execution", resolve)
+    read = AsyncMock(side_effect=lookup)
+    monkeypatch.setattr("utils.db.get_mod_logs", read)
+    if surface == "prefix":
+        ctx = SimpleNamespace(guild=it.guild, author=it.user, send=AsyncMock())
+        await mod.ModerationCog.modlogs.callback(None, ctx, subject)
+        await ctx.send.await_args.kwargs["view"].open_panel.callback(it)
+        sent = it.edit_original_response
+    else:
+        sent = AsyncMock()
+        monkeypatch.setattr(modals, "safe_followup", sent)
+        monkeypatch.setattr(modals, "_parse_member", lambda *_: subject)
+        await modals._ModLogsModal().on_submit(it)
+        assert sent.await_args.kwargs["ephemeral"]
+    read.assert_awaited_once()
+    sent.assert_awaited_once()
+    embed = sent.await_args.kwargs.get("embed")
+    assert bool(embed and embed.fields) == (change == "unchanged")

@@ -41,6 +41,12 @@ async def test_zero_xp_action_returns_none_without_writes():
     add.assert_not_called()
 
 
+@pytest.fixture
+def award_pool(xp_transaction, monkeypatch):
+    monkeypatch.setattr(db, "lock_game_xp", AsyncMock())
+    return xp_transaction
+
+
 def _db_patches(*, day_xp=0, day_matches=True, total_before=0, game_total=10):
     import datetime
 
@@ -70,17 +76,19 @@ def _db_patches(*, day_xp=0, day_matches=True, total_before=0, game_total=10):
 
 
 @pytest.mark.asyncio
-async def test_award_full_rate_under_the_daily_cap():
+async def test_award_full_rate_under_the_daily_cap(award_pool):
     p_row, p_total, p_add = _db_patches(day_xp=0)
     with p_row, p_total, p_add as add:
         result = await gx.award(99, 1, game="mining", action="mine", depth=2)
     assert result is not None
     assert result.amount == 5  # 3 + depth 2, full rate
+    db.lock_game_xp.assert_awaited_once_with(1, 99, conn=award_pool)
+    assert add.await_args.kwargs["conn"] is award_pool
     assert add.await_args.args[3] == 5
 
 
 @pytest.mark.asyncio
-async def test_award_capped_rate_past_the_daily_cap_floors_at_one():
+async def test_award_capped_rate_past_the_daily_cap_floors_at_one(award_pool):
     p_row, p_total, p_add = _db_patches(day_xp=gx.DAILY_SOFT_CAP)
     with p_row, p_total, p_add:
         big = await gx.award(99, 1, game="mining", action="depth_record")
@@ -90,7 +98,7 @@ async def test_award_capped_rate_past_the_daily_cap_floors_at_one():
 
 
 @pytest.mark.asyncio
-async def test_day_rollover_resets_the_cap():
+async def test_day_rollover_resets_the_cap(award_pool):
     p_row, p_total, p_add = _db_patches(
         day_xp=gx.DAILY_SOFT_CAP * 2,
         day_matches=False,  # yesterday's counter
@@ -102,7 +110,7 @@ async def test_day_rollover_resets_the_cap():
 
 
 @pytest.mark.asyncio
-async def test_shared_level_derivation_matches_level_progress():
+async def test_shared_level_derivation_matches_level_progress(award_pool):
     # Level 0 needs 100 XP; start at 98, award 3 → crosses into level 1.
     p_row, p_total, p_add = _db_patches(total_before=98)
     with p_row, p_total, p_add:
@@ -225,9 +233,11 @@ async def test_emit_award_events_skips_level_up_when_not_crossed():
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("start", [94, 98])
-async def test_two_games_cross_one_shared_level(monkeypatch, start):
+@pytest.mark.parametrize("standalone", [False, True])
+async def test_two_games_cross_one_shared_level(monkeypatch, start, standalone):
     """Both read the old total without a transaction lock: zero or two notices."""
     import asyncio
+    from contextlib import asynccontextmanager
     from types import SimpleNamespace
 
     total = start
@@ -243,7 +253,8 @@ async def test_two_games_cross_one_shared_level(monkeypatch, start):
         total += amount
         return amount
 
-    async def play(game, action):
+    @asynccontextmanager
+    async def transaction():
         conn = SimpleNamespace(locked=False)
 
         async def execute(query, key):
@@ -254,11 +265,18 @@ async def test_two_games_cross_one_shared_level(monkeypatch, start):
 
         conn.execute = execute
         try:
-            return await gx.award(1, 2, game=game, action=action, conn=conn)
+            yield conn
         finally:
             if conn.locked:
                 lock.release()
 
+    async def play(game, action):
+        if standalone:
+            return await gx.award(1, 2, game=game, action=action)
+        async with transaction() as conn:
+            return await gx.award(1, 2, game=game, action=action, conn=conn)
+
+    monkeypatch.setattr(db, "transaction", transaction)
     monkeypatch.setattr(db, "get_total_xp", read)
     monkeypatch.setattr(db, "add_game_xp", add)
     monkeypatch.setattr(db, "get_game_xp_row", AsyncMock(return_value={"day": None}))
@@ -269,7 +287,7 @@ async def test_two_games_cross_one_shared_level(monkeypatch, start):
 
 
 @pytest.mark.asyncio
-async def test_daily_counter_and_score_use_same_utc_day():
+async def test_daily_counter_and_score_use_same_utc_day(award_pool):
     from datetime import date
 
     sunday = date(2026, 12, 27)

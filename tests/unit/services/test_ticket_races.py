@@ -176,3 +176,22 @@ async def test_a_long_ticket_keeps_its_end():
     cut = await ts.build_transcript(_channel(None, texts), max_messages=500)
     assert "msg 699." in cut.text and "msg 199." not in cut.text
     assert "newest 500 messages" in cut.text and cut.complete
+
+
+@pytest.mark.parametrize("change", ["clear", "move", "new_staff", "unavailable"])
+async def test_transcript_rechecks_audience_after_close(monkeypatch, quiet, change):
+    initial = _cfg(log_channel_id=12)
+    guild, opener = _closing(monkeypatch, cfg=initial, dm_open=False)
+    channel = _channel(guild, texts=("private history",))
+    next_config = {
+        "clear": None,
+        "move": _cfg(log_channel_id=13),
+        "new_staff": _cfg(log_channel_id=12, staff_role_id=100),
+        "unavailable": TimeoutError(),
+    }[change]
+    monkeypatch.setattr(ts, "get_config", AsyncMock(side_effect=[initial, next_config]))
+    result = await tm.close_ticket(channel, TICKET, MagicMock(id=3))
+    assert result.success
+    guild.get_channel.return_value.send.assert_not_awaited()
+    opener.send.assert_awaited_once()
+    channel.delete.assert_not_awaited()

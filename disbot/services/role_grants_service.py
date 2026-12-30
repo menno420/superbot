@@ -23,6 +23,7 @@ from core.runtime import resources
 from core.runtime.permission_checks import member_has_perms_or_owner
 from utils import role_feasibility
 from utils.db import role_grants as grants_db
+from utils.discord_retry import DISCORD_ERRORS
 from utils.member_turns import one_at_a_time
 
 logger = logging.getLogger("bot.services.role_grants")
@@ -93,7 +94,7 @@ async def _grant(
     # Check Discord inside the member turn before attaching any timer.
     try:
         current = await guild.fetch_member(user_id)
-    except (discord.HTTPException, OSError) as exc:
+    except (*DISCORD_ERRORS, OSError) as exc:
         raise GrantUnavailableError(
             "I could not verify the member’s roles. Try again."
         ) from exc
@@ -132,7 +133,7 @@ async def _grant(
             if isinstance(exc, discord.NotFound):
                 raise GrantUnavailableError("Check the role and member.") from exc
             raise
-        except (discord.HTTPException, OSError) as exc:
+        except (*DISCORD_ERRORS, OSError) as exc:
             raise GrantUnavailableError(
                 "I could not confirm the role. Check the member before retrying."
             ) from exc
@@ -151,7 +152,19 @@ async def _grant(
 @one_at_a_time
 async def retire_timer(guild_id: int, user_id: int, role_id: int) -> None:
     """A permanent assignment must not report success if its timer survives."""
-    await grants_db.remove(guild_id, user_id, role_id)
+    try:
+        await grants_db.remove(guild_id, user_id, role_id)
+    except Exception:
+        # A lost acknowledgement and a failed DELETE are indistinguishable.
+        # Retry only this idempotent write, before a renewal can take the turn.
+        logger.warning(
+            "role_grants: retrying timer retirement guild=%s member=%s role=%s",
+            guild_id,
+            user_id,
+            role_id,
+            exc_info=True,
+        )
+        await grants_db.remove(guild_id, user_id, role_id)
 
 
 async def supersede_grants(
@@ -268,7 +281,7 @@ async def _expire(
             member = await guild.fetch_member(user_id)
         except discord.NotFound:
             member = None
-        except (discord.HTTPException, OSError):
+        except (*DISCORD_ERRORS, OSError):
             return False
     if member is None or role is None or role not in member.roles:
         await grants_db.delete_grant(grant_id)
@@ -282,7 +295,7 @@ async def _expire(
             guild_id,
         )
         return False
-    except discord.HTTPException:
+    except (*DISCORD_ERRORS, OSError):
         return False
 
     await grants_db.delete_grant(grant_id)

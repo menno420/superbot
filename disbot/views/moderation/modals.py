@@ -21,8 +21,7 @@ Each action modal performs:
      mutation or ``mod_logs`` write happens here (pinned by
      ``tests/unit/invariants/test_no_direct_moderation_writes.py``).
 
-``_ModLogsModal`` is a read-only lookup and keeps its direct
-``db.get_mod_logs`` read.
+``_ModLogsModal`` uses the same guarded read as the prefix launcher.
 """
 
 from __future__ import annotations
@@ -37,13 +36,12 @@ from services import moderation_service
 from services.moderation_helpers import (
     _can_act_on_interaction,
     _sweepable_channel,
-    build_mod_logs_embed,
+    load_mod_logs_embed,
     render_cleanup_outcome_line,
     render_timeout_line,
     render_warn_outcome_lines,
 )
 from services.moderation_service import ReasonRequiredError
-from utils import db
 from utils.helpers import _parse_member
 from utils.moderation_feasibility import evaluate_moderation_readiness
 
@@ -394,12 +392,8 @@ class _ModLogsModal(_ModerationModal, title="View Mod Logs"):  # type: ignore[ca
             return
         if not await safe_defer(interaction, ephemeral=True):
             return
-        logs = await db.get_mod_logs(member.id, interaction.guild_id, limit=10)
-        await safe_followup(
-            interaction,
-            embed=build_mod_logs_embed(member, logs),
-            ephemeral=True,
-        )
+        embed = await load_mod_logs_embed(interaction, member)
+        await safe_followup(interaction, embed=embed, ephemeral=True)
 
 
 class _ClearWarningsModal(_ModerationModal, title="Clear Warnings"):  # type: ignore[call-arg]

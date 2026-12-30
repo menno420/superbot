@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from typing import Any
 
 import discord
+from aiohttp import ClientError
 
 from core.runtime import resources
 from core.runtime.permission_checks import (
@@ -46,7 +47,7 @@ class Published:
 
     ``kind`` is ``posted``, ``saved``, ``unreached`` (saved, but the message is not
     there), ``staff`` (say yes to ``asks`` first), ``channel`` (choose another one),
-    ``deleted``, ``gone`` (somebody deleted the menu) or ``refused``.
+    ``uncertain`` (saved, post not confirmed), ``deleted``, ``gone`` or ``refused``.
     """
 
     kind: str
@@ -414,7 +415,7 @@ async def _publish(
     made, failed = await _make_roles(guild, actor, draft, require_admin)
     if failed:
         did = f" I did make: {', '.join(made)}." if made else ""
-        words = f"I could not make {failed} Nothing is posted.{did}"
+        words = f"Stopped at {failed} Nothing is posted.{did}"
         return Published("refused", words[:900])
     count = f"{len(made)} new role{'' if len(made) == 1 else 's'}"
     note = f"I made {count}." if made else ""
@@ -513,16 +514,42 @@ async def _post(
         rows = option_dicts(options)
         view = RoleMenuView(menu, rows)
         embed, files = build_menu_message(menu or {}, rows, guild)
+
+        # The post may exist. Its saved row guards stale dashboard retries
+        # across restarts, and its ID keeps the Discord editor on this menu.
+        def uncertain() -> Published:
+            return Published(
+                "uncertain",
+                "Menu saved. I couldn't confirm the post. Check the channel and "
+                "reopen the saved menu before trying again.",
+                menu_id=menu_id,
+                revision=menu_revision(menu, options),
+            )
+
         try:
             message = await channel.send(embed=embed, view=view, files=files)
-        except discord.HTTPException:
-            logger.warning("role menu could not be posted", exc_info=True)
-            # Without its message the menu would stay behind as a second one.
+        except (
+            discord.HTTPException,
+            asyncio.TimeoutError,
+            OSError,
+            ClientError,
+        ) as exc:
+            logger.warning("role menu send failed", exc_info=True)
+            if (
+                not isinstance(exc, discord.HTTPException)
+                or exc.status == 408
+                or not 400 <= exc.status < 500
+            ):
+                return uncertain()
             await service.delete_menu(
                 menu_id=menu_id, guild_id=guild.id, actor_id=actor.id
             )
             return Published("refused", f"Discord refused the message. {note}".strip())
-        await service.set_menu_message(menu_id, message.id)
+        try:
+            await service.set_menu_message(menu_id, message.id)
+        except Exception:
+            logger.exception("role menu link not confirmed for %s", menu_id)
+            return uncertain()
         bot.add_view(view, message_id=message.id)
         return Published(
             "posted",

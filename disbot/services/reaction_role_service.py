@@ -582,7 +582,7 @@ async def ensure_role(
     async def _create(
         sec: discord.Color | None,
         ter: discord.Color | None,
-    ) -> tuple[int | None, str]:
+    ) -> tuple[int | None, str, int | None]:
         result = await svc.apply(
             guild,
             RoleLifecycleRequest(
@@ -600,15 +600,19 @@ async def ensure_role(
         )
         applied = result.applied
         if applied and applied[0].target_id:
-            return int(applied[0].target_id), ""
-        return None, result.first_error
+            return int(applied[0].target_id), "", None
+        status = result.failed[0].http_status if result.failed else None
+        return None, result.first_error, status
 
-    role_id, note = await _create(secondary, tertiary)
-    if role_id is None and secondary is not None:
-        # The gradient may have been rejected — retry as a plain solid colour.
-        role_id, note = await _create(None, None)
+    role_id, note, status = await _create(secondary, tertiary)
+    if role_id is None and secondary is not None and status == 400:
+        # A bad request rejects this creation. It does not identify which
+        # field failed or establish that the server lacks gradient support.
+        role_id, note, status = await _create(None, None)
         if role_id is not None:
-            note = "Gradient unavailable here — created a solid colour role."
+            note = "Discord rejected the first request. Created a solid colour role."
+    if status is not None and (status == 408 or status >= 500):
+        note = "Creation not confirmed. Check the server roles before retrying."
     return role_id, role_id is not None, note
 
 

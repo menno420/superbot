@@ -1319,3 +1319,101 @@ async def test_cold_start_uses_one_connection_for_story_and_party(shelf, monkeyp
     for read in reads:
         for call in read.await_args_list:
             assert call.kwargs.get("conn") is used[0]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("size", [3, 4])
+async def test_mountain_reconnect_waits_for_available_guild(store, size):
+    world = World()
+    await menu.post_lobby(
+        world.guild, world.channel.mock, _user(ANN),
+        story="mountain", level=2, pace="live",
+    )
+    game_id = (await service.mine(GUILD, ANN))[-1].id
+    party = [(ANN, "Mage"), (BOB, "Warrior"), (EVE, "Scout"), (4, "Healer")][:size]
+    for player, hero in party:
+        assert await world.click(player, hero, world.channel) == []
+    await world.click(ANN, "Begin", world.channel)
+    button = _id(world.thread.newest, "Climb the bell tower")
+    for player, _ in party[:-1]:
+        await world.press(player, button, world.thread)
+    await store.change(game_id, deadline=_now() - timedelta(seconds=1))
+    world.restart()
+    world.guild.unavailable = True
+    await world.cog.look_around()
+    assert (await service.get(game_id)).state.turn == 1
+    assert not await db.turns(game_id)
+    world.guild.unavailable = False
+    await asyncio.gather(world.cog.look_around(), world.press(party[-1][0], button, world.thread))
+    world.restart()
+    await world.cog.look_around()
+    (turn,) = await db.turns(game_id)
+    assert len(turn["choices"]) in (size - 1, size)
+    assert (await service.get(game_id)).state.turn == 2
+
+
+@pytest.mark.asyncio
+async def test_unavailable_guild_keeps_pending_repaint_until_reconnect(store):
+    world = World()
+    game_id = await _begin(world, ANN, BOB)
+    await service.choose(game_id, 1, ANN, "track")
+    world.guild.unavailable = True
+    await world.cog.painter.paint(game_id)
+    game = await service.get(game_id)
+    assert game.shown < game.revision
+    world.restart()
+    world.guild.unavailable = False
+    await store.change(game_id, updated_at=_now() - timedelta(minutes=1))
+    await world.cog.look_around()
+    game = await service.get(game_id)
+    assert game.shown == game.revision
+    assert "Waiting for <@2>" in world.thread.newest.embed.description
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("error", [discord.NotFound, discord.Forbidden])
+async def test_outage_during_thread_fetch_preserves_pending_turn(store, error):
+    world = World()
+    game_id = await _begin(world, ANN, BOB)
+    await service.choose(game_id, 1, ANN, "track")
+    world.guild.unavailable = False
+    thread = world.places.pop(world.thread.id)  # archived and missing from cache
+
+    async def lose_guild(channel_id):
+        assert channel_id == thread.id
+        world.guild.unavailable = True
+        raise error(MagicMock(status=404 if error is discord.NotFound else 403), "away")
+
+    world.bot.fetch_channel.side_effect = lose_guild
+    await world.cog.painter.paint(game_id)
+    game = await service.get(game_id)
+    assert game.is_open and game.shown < game.revision
+    world.restart()
+    world.guild.unavailable = False
+    world.bot.fetch_channel = AsyncMock(return_value=thread.mock)
+    await store.change(game_id, updated_at=_now() - timedelta(minutes=1))
+    await world.cog.look_around()
+    game = await service.get(game_id)
+    assert game.is_open and game.shown == game.revision
+    assert "Waiting for <@2>" in thread.newest.embed.description
+
+
+@pytest.mark.asyncio
+async def test_returning_party_sees_own_next_action_after_restart(store):
+    world = World()
+    game_id = await _begin(world, ANN, BOB)
+    await world.click(ANN, "Follow the tracks")
+    world.restart()
+
+    async def page(user):
+        return menu.mine_embed(await service.mine(GUILD, user), {}, viewer=user).description
+
+    assert "Choice saved" in await page(ANN)
+    assert "Your move" in await page(BOB)
+    assert "Choice saved" not in await page(BOB)
+    for _ in range(2):
+        await store.change(game_id, deadline=_now() - timedelta(seconds=1))
+        await world.cog.look_around()
+    world.restart()
+    assert "Go on" in await page(BOB)
+    assert "Your move" not in await page(ANN)

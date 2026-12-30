@@ -9,19 +9,22 @@ from discord.ext import commands
 
 from core.runtime import panel_manager
 from core.runtime.permission_checks import member_has_perms_or_owner
-from core.runtime.ui_permissions import can_execute, has_moderation_access
+from core.runtime.ui_permissions import (
+    can_execute,
+    can_reopen_moderation,
+    has_moderation_access,
+)
 from services import moderation_config, moderation_service
 from services.moderation_helpers import (
     _build_mod_panel_embed,
     _sweepable_channel,
-    build_mod_logs_embed,
+    load_mod_logs_embed,
     rank_refusal,
     render_cleanup_outcome_line,
     render_timeout_line,
     render_warn_outcome_lines,
 )
 from services.moderation_service import ReasonRequiredError
-from utils import db
 
 # Pattern B re-export: importing this triggers @register on ModPanelView
 # so the persistent-view registry is populated before on_ready runs
@@ -85,9 +88,7 @@ async def _receipt(
     """Checking a moderation receipt must never perform the action again."""
 
     async def build(interaction: discord.Interaction) -> tuple[discord.Embed, None]:
-        if not member_has_perms_or_owner(
-            interaction.user, **{permission: True}
-        ) and not await can_execute(interaction, capability):
+        if not await can_reopen_moderation(interaction, capability, permission):
             return discord.Embed(
                 description="Your moderation access has changed."
             ), None
@@ -377,14 +378,7 @@ class ModerationCog(commands.Cog):
         """Show moderation log history for a member."""
 
         async def build(interaction: discord.Interaction) -> tuple[discord.Embed, None]:
-            if not member_has_perms_or_owner(
-                interaction.user, manage_roles=True
-            ) and not await can_execute(interaction, "moderation.log.view"):
-                return discord.Embed(
-                    description="You no longer have permission to read moderation history."
-                ), None
-            logs = await db.get_mod_logs(member.id, ctx.guild.id, limit=10)
-            return build_mod_logs_embed(member, logs), None
+            return await load_mod_logs_embed(interaction, member), None
 
         await launch_private(ctx, build, permission=None)
 
