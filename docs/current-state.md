@@ -1,11 +1,11 @@
 # SuperBot — Current State
 
 > **Status:** `living-ledger` — what is true now, on one page. **Not binding: source code and merged PRs win.**
-> **Last updated:** 2026-12-29. Everything older: [`current-state-archive.md`](current-state-archive.md).
+> **Last updated:** 2026-12-30. Everything older: [`current-state-archive.md`](current-state-archive.md).
 >
 > **▶ Next action:** the one ranked list in [`NEXT-TASKS.md`](NEXT-TASKS.md). No other page sets the order.
 >
-> **Last reconciliation pass:** PR #2854 (2026-12-29, band-#2850 — [record](../.sessions/2026-12-29-reconcile-2855.md)). Next boundary at PR 2880.
+> **Last reconciliation pass:** PR #2883 (2026-12-30, band-#2880 — [record](../.sessions/2026-12-30-reconcile-2885.md)). Next boundary at PR 2910.
 
 - **The bot is live and actively improved.** Work resumed on 2026-12-16 after a stop since July. See [service watch paths](operations/production-deployment.md). Nothing in this repo is frozen.
 - **It is free for everyone** (Q-0190). A new feature is on by default when it stays silent until staff start it,
@@ -37,7 +37,28 @@ An empty directory does not prove a task is free.
 
 ## Recently shipped
 
-Band reconciled to PR #2854 on 2026-12-29. Older notes: [`current-state-archive.md`](current-state-archive.md).
+Band reconciled to PR #2883 on 2026-12-30. Older notes: [`current-state-archive.md`](current-state-archive.md).
+
+- **Since the #2854 reconciliation** (#2858 + the #2875 supervised release candidate; no schema change):
+  - **AI model tiers** (#2858): models are chosen by three tiers — Quick (`gpt-6-luna` /
+    `claude-haiku-5-5`), Smart (`gpt-6.2-sol` / `claude-sonnet-5-6`), Safety (`gpt-6-luna`, the two
+    picture checks). New `AI_ROUTING_QUICK` / `AI_ROUTING_SMART` move a tier; existing
+    `AI_ROUTING_<TASK>` vars still work (production chat and BTD6 stay on Claude). A variable or
+    stored choice naming a retired model is answered by the tier's model without rewriting the
+    stored value; `SETUP_ADVISOR_OPENAI_MODEL` removed (nothing used it). Live checks of each tier
+    pending; no real call to the four models verified.
+  - **QA29/QA30 supervised release candidate** (#2875, folding #2867–#2874, #2876–#2883):
+    Help recognises audience/choice/role topics with template-retry and permission-loss previews;
+    Discord and dashboard Save re-check the opened post revision; counted posts refresh across
+    channels and gateway changes and share one reservation; public Help sends Balance/Work refusals
+    privately and rank cards re-check visibility; role identity and promotions are protected and
+    standalone XP is serialized; private Economy panels stay off shared posts; demo channels get
+    their guild for the role-menu permission check (#2880); one game level crossing is counted when
+    two games finish together (#2881); earned roles, economy logs and interrupted game turns are
+    preserved across timeouts and reconnects (#2882); combined AI size, payout and binding checks
+    restored (#2883). **Merged despite the candidate's release-hold language — the worker, panel
+    and site are unchanged (ef504f50 / e82b7192); no live acceptance is claimed.** Append the
+    per-PR live-test checklists to #2838 before any release clearance.
 
 - **Since the #2830 integration** (#2839–#2854, no schema change beyond the quiz-maker migration):
   - **Model retirement** (#2844): text answers moved off the OpenAI models retiring 14 January
