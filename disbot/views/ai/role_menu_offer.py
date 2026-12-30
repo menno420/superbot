@@ -34,9 +34,14 @@ _TITLE = re.compile(
 )
 _TITLE_END = re.compile(
     r"(?:[,;.!?\n]\s*(?:(?:and|en)\s+)?|\s+(?:and|en)\s+)"
-    r"(?=(?:use|show|hide|display|pick|choose|select|make|keep|do|don't|don’t|"
-    r"gebruik|toon|verberg|kies|maak|laat|iedereen|nog|niet|set|change|zet|wijzig|"
-    r"buttons?|knoppen|dropdown|exclusive|exclusief|maximaal|up to|at most)\b)",
+    r"(?=(?:(?:use|gebruik|keep) (?:the |de )?(?:buttons?|knoppen|dropdown|"
+    r"pick one|existing roles?|bestaande rol(?:len)?)|"
+    r"(?:show|display|hide|toon|verberg) (?:the |de )?(?:live )?(?:counts?|aantallen|tellers)|"
+    r"laat (?:de )?(?:live )?(?:aantallen|tellers) zien|"
+    r"(?:pick|choose|select|kies) (?:only )?(?:one|één|1|any|multiple|several|meerdere)|"
+    r"(?:iedereen mag er |laat leden )?(?:één|een|1) (?:rol )?kiezen|"
+    r"(?:maximaal|up to|at most) \d+|buttons?|knoppen|dropdown|exclusive|exclusief|"
+    r"do not|don't|don’t|without|zonder|niet|nog niet)\b)",
     re.I,
 )
 
@@ -142,8 +147,6 @@ def _prepare(
                 raise ValueError("Shorten the text.")
             draft.description = label[2]
             return draft
-    buttons = re.search(r"\b(buttons?|knoppen)\b", text)
-    dropdown = re.search(r"\bdropdown\b", text)
     # A standalone "do not publish" is already guaranteed by this editor.
     # Other negation can precede or follow its option, especially in Dutch.
     instructions = re.sub(
@@ -157,6 +160,22 @@ def _prepare(
         instructions,
     ):
         raise DraftOptionError("State the options you want, or use the editor.")
+    # Keep role labels out of the option grammar. A role called Show Counts
+    # must not turn on the roster. Validate names against the original words.
+    request = text
+    existing = {role.name.casefold() for role in draft.roles}
+    labels = {n.casefold() for n in names if isinstance(n, str) and n}
+    for name in sorted(labels, key=lambda n: (-len(n), n)):
+        pattern = rf"(?<!\w){re.escape(name)}(?!\w)"
+        named = re.search(
+            rf"\b(?:roles?|rol(?:len)?|for|voor|add|voeg)\s+({pattern})", text
+        )
+        if named:
+            text = text[: named.start(1)] + " " + text[named.end(1) :]
+        elif name not in existing:
+            text = re.sub(pattern, " ", text, count=1)
+    buttons = re.search(r"\b(buttons?|knoppen)\b", text)
+    dropdown = re.search(r"\bdropdown\b", text)
     if buttons and dropdown:
         raise DraftOptionError("Choose either buttons or a dropdown.")
     if buttons:
@@ -198,10 +217,9 @@ def _prepare(
         raise DraftOptionError("Say “show counts” or “hide counts”.")
     if enable or disable:
         draft.show_counts = bool(enable)
-    existing_only = re.search(r"\b(?:existing roles?|bestaande rol(?:len)?)\b", text)
+    existing_only = re.search(r"\b(?:existing roles?|bestaande rol(?:len)?)\b", request)
     if existing_only and (draft.new_roles or (not names and not draft.roles)):
         raise DraftOptionError("Choose exact, unique names for existing roles.")
-    existing = {role.name.casefold() for role in draft.roles}
     for name in names:
         # A model may repeat the whole list on a style-only follow-up. Keep the
         # original identities and colours. Never adopt a new role from memory.
@@ -210,7 +228,7 @@ def _prepare(
         if (
             not isinstance(name, str)
             or not re.fullmatch(r"[\w][\w +.'-]{0,99}", name)
-            or not re.search(rf"(?<!\w){re.escape(name.casefold())}(?!\w)", text)
+            or not re.search(rf"(?<!\w){re.escape(name.casefold())}(?!\w)", request)
         ):
             raise ValueError("Check the role names and list each one in your request.")
         mine = publishing.adopt(message.guild, DraftRole(name))
