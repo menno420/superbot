@@ -1079,6 +1079,8 @@ async def test_repost_distinguishes_rejection_from_uncertainty(world, monkeypatc
     result = await repost()
     if fault in ("link_ack", "cleanup"):
         assert result.kind == "posted"
+        assert result.url.endswith("/9/777")
+        assert ("old message 70" in result.words) == (fault == "cleanup")
         old.delete.assert_awaited_once()
         assert (await repost()).kind == "refused"  # stale dashboard submission
     else:
@@ -1213,6 +1215,42 @@ async def test_repost_reviews_unlinked_or_relocated_choices(world, monkeypatch, 
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("fault", ["fetch", "delete", "forbidden", "unknown", "missing", "ok"])
+async def test_repost_reports_old_message_cleanup(world, monkeypatch, fault):
+    monkeypatch.setattr(rmb.resources, "resolve_channel", lambda *_a, **_k: world.channel)
+    world.saved[6] = _saved_menu(options=[RoleOption(1, None, "Regular")])
+    old = AsyncMock()
+    world.channel.fetch_message = AsyncMock(return_value=old)
+    if fault == "fetch":
+        world.channel.fetch_message.side_effect = TimeoutError
+    elif fault == "delete":
+        old.delete.side_effect = OSError
+    elif fault == "forbidden":
+        old.delete.side_effect = discord.Forbidden(MagicMock(status=403), "denied")
+    elif fault in ("missing", "unknown"):
+        old.delete.side_effect = discord.NotFound(
+            MagicMock(status=404), {"code": 10008 if fault == "missing" else 0}
+        )
+
+    async def link(menu_id, channel_id, message_id):
+        world.saved[menu_id] = dict(world.saved[menu_id], channel_id=channel_id, message_id=message_id)
+
+    world.service.set_menu_location.side_effect = link
+    view = rmb.RoleMenuListView(_press().user, world.guild, world.channel)
+    await view._open(_press(), ["6"])
+    await view._repost(_press())
+    assert world.saved[6]["message_id"] == 777
+    world.channel.send.assert_awaited_once()
+    world.channel.fetch_message.assert_awaited_once_with(70)
+    note = world.shown[-1]["content"]
+    assert "Posted again" in note
+    if fault in ("ok", "missing"):
+        assert "old message" not in note
+    else:
+        assert "old message 70" in note and "do not repost" in note.lower()
+
+
+@pytest.mark.asyncio
 async def test_repost_stops_when_reconnect_replaces_guild(world):
     options = [RoleOption(1, None, "Regular")]
     menu = world.saved[6] = _saved_menu(options=options, message_id=None)
@@ -1270,3 +1308,55 @@ async def test_unreached_edit_points_to_fresh_menu_before_retry(world):
     assert "!rolemenu" in words and "Change" in words
     assert "confirm the post is missing" in words
     world.channel.send.assert_not_awaited()
+
+
+@pytest.mark.parametrize("failure", ["cancel", "lost", "timeout"])
+async def test_repost_uncertainty_requires_new_panel(world, monkeypatch, failure):
+    world.saved[6] = _saved_menu(options=[RoleOption(1, None, "Regular")])
+    monkeypatch.setattr(rmb.resources, "resolve_channel", lambda *_a, **_k: world.channel)
+    view = rmb.RoleMenuListView(SimpleNamespace(id=42), world.guild, world.channel)
+    await view._open(_press(), ["6"])
+    if failure == "timeout":
+        world.channel.send.side_effect = TimeoutError
+    else:
+        world.service.set_menu_location.side_effect = (
+            asyncio.CancelledError if failure == "cancel" else OSError
+        )
+    if failure == "cancel":
+        with pytest.raises(asyncio.CancelledError):
+            await view._repost(_press())
+    else:
+        await view._repost(_press())
+    world.service.set_menu_location.side_effect = None
+    world.channel.send.side_effect = None
+    await view._repost(_press())
+    world.channel.send.assert_awaited_once()
+    assert "Check the channel" in world.shown[-1]["content"]
+    assert "!rolemenu" in world.shown[-1]["content"]
+    assert not any(getattr(item, "label", "") == "📤 Post it again" for item in view.children)
+    await view._open(_press(), ["6"])
+    await view._repost(_press())
+    world.channel.send.assert_awaited_once()
+    world.saved[7] = _saved_menu(
+        menu_id=7, message_id=71, options=[RoleOption(1, None, "Regular")]
+    )
+    await view._open(_press(), ["7"])
+    assert any(getattr(item, "label", "") == "📤 Post it again" for item in view.children)
+    await view._repost(_press())
+    assert world.channel.send.await_count == 2
+    await view._open(_press(), ["6"])
+    await view._repost(_press())
+    assert world.channel.send.await_count == 2
+
+
+async def test_repost_rejection_can_retry_after_permissions_return(world, monkeypatch):
+    world.saved[6] = _saved_menu(options=[RoleOption(1, None, "Regular")])
+    monkeypatch.setattr(rmb.resources, "resolve_channel", lambda *_a, **_k: world.channel)
+    view = rmb.RoleMenuListView(SimpleNamespace(id=42), world.guild, world.channel)
+    await view._open(_press(), ["6"])
+    world.channel.send.side_effect = discord.Forbidden(MagicMock(status=403), "denied")
+    await view._repost(_press())
+    world.channel.send.side_effect = None
+    await view._repost(_press())
+    assert world.channel.send.await_count == 2
+    world.service.set_menu_location.assert_awaited_once()

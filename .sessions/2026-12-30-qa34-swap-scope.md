@@ -15,3 +15,5 @@
 ## 📤 Run report
 
 Both simulated staff changes failed before the patch. Limit lost-response compensation to calls already attempted. 90 isolated checks and Ruff passed on a dependency snapshot. An external change to the same attempted role remains ambiguous. No production ownership conversion.
+
+Also protect renewals when a held role's deadline predates or equals the join or membership timing is unknown. Three red cases, 51 passed on the updated service. Timers spanning a rejoin remain ambiguous. A repost now retains the successful link and warns when the old post could not be removed. Four red cleanup cases, 191 builder tests passed. No durable cross-panel reservation. No deliberate outage, forced rejoin or automatic resend.

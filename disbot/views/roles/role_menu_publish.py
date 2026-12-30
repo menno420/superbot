@@ -804,10 +804,16 @@ async def post_again(
     bot.add_view(view, message_id=message.id)
     _check_linked_labels(guild, rows)
     # The old message only goes when the new one is there.
-    await _delete_message(guild, menu)
+    words = f"Posted again in {target.mention}."
+    if not await _delete_message(guild, menu):
+        words += (
+            f" ⚠️ I couldn't confirm removal of the old message {menu['message_id']}. "
+            "Check the original channel and remove only that message if it remains. "
+            "Do not repost."
+        )
     return Published(
         "posted",
-        f"Posted again in {target.mention}.",
+        words,
         url=message_url(guild.id, target.id, message.id),
         menu_id=menu_id,
     )
@@ -823,17 +829,21 @@ async def delete_menu(guild: Any, actor: Any, menu: dict[str, Any]) -> None:
     await _delete_message(guild, menu)
 
 
-async def _delete_message(guild: Any, menu: dict[str, Any]) -> None:
-    """Best-effort: remove a menu's posted message."""
+async def _delete_message(guild: Any, menu: dict[str, Any]) -> bool:
+    """True when no post was linked or Discord confirmed its removal."""
     if not (menu.get("message_id") and menu.get("channel_id")):
-        return
+        return True
     channel = post_channel(guild, int(menu["channel_id"]))
     if isinstance(channel, discord.abc.Messageable):
         try:
             message = await channel.fetch_message(int(menu["message_id"]))
             await message.delete()
+            return True
+        except discord.NotFound as exc:
+            return exc.code == 10008  # Unknown Message, not an ambiguous 404.
         except (discord.HTTPException, asyncio.TimeoutError, OSError, ClientError):
             logger.debug("old role menu message not deleted", exc_info=True)
+    return False
 
 
 __all__ = [
