@@ -1210,3 +1210,25 @@ async def test_repost_reviews_unlinked_or_relocated_choices(world, monkeypatch, 
         world.service.set_menu_location.assert_not_awaited()
         world.service.delete_menu.assert_not_awaited()
         world.service.update_menu.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_repost_stops_when_reconnect_replaces_guild(world):
+    options = [RoleOption(1, None, "Regular")]
+    menu = world.saved[6] = _saved_menu(options=options, message_id=None)
+    bot = MagicMock(spec=discord.Client)
+    bot.get_guild.return_value = world.guild
+
+    async def reconnect(mid):
+        bot.get_guild.return_value = SimpleNamespace(id=world.guild.id)
+        return world.saved[mid]["options"]
+
+    world.service.get_menu_options.side_effect = reconnect
+    result = await rmb.publishing.act_on_preview(
+        bot, world.guild, _press().user, 6, rmb.publishing.menu_revision(menu, options),
+        delete=False, elsewhere=world.channel,
+    )
+    assert result.kind == "refused"
+    assert "Reopen" in result.words
+    world.channel.send.assert_not_awaited()
+    world.service.set_menu_location.assert_not_awaited()

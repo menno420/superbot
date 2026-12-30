@@ -10,6 +10,7 @@ verify / max_roles) for both the button (``toggle_role``) and dropdown
 from __future__ import annotations
 
 import asyncio
+from datetime import datetime, timedelta, timezone
 from contextlib import nullcontext
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
@@ -80,6 +81,30 @@ def _patch_menu(menu: dict, option_ids: list[int]):
 # ---------------------------------------------------------------------------
 # toggle_role — the button surface
 # ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("button", [True, False])
+async def test_pick_from_previous_membership_is_ignored(button):
+    role = FakeRole(10)
+    guild = FakeGuild([role])
+    previous = FakeMember([])
+    previous.joined_at = datetime.now(timezone.utc) - timedelta(days=1)
+    current = FakeMember([role])
+    current.joined_at = datetime.now(timezone.utc)
+    guild.fetch_member = AsyncMock(return_value=current)
+    with _patch_menu(_menu(), [role.id]):
+        if button:
+            outcome = await svc.toggle_role(
+                menu_id=1, member=previous, guild=guild, clicked_role_id=role.id
+            )
+        else:
+            outcome = await svc.apply_selection(
+                menu_id=1, member=previous, guild=guild, selected_ids=[]
+            )
+    assert not outcome.changed and "Membership changed" in outcome.note
+    current.add_roles.assert_not_awaited()
+    current.remove_roles.assert_not_awaited()
 
 
 @pytest.mark.asyncio

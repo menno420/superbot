@@ -571,3 +571,23 @@ async def test_private_thread_upload_requires_membership_or_manage_threads():
         assert check()
         permissions.manage_threads = False
         assert not check()
+
+
+@pytest.mark.parametrize("avatar", [False, True])
+async def test_request_withdrawn_during_source_fetch_stops_before_reading_pixels(reader, avatar):
+    source, grant = await _grant() if avatar else (_message(10, actor=4, upload=True), None)
+    msg = _message(reply=None if avatar else source)
+    msg.mentions = [msg.guild.get_member(4)] if avatar else []
+
+    async def fetch(mid):
+        assert mid == source.id
+        memory.invalidate(2, 3, {msg.id})
+        return source
+
+    msg.channel.fetch_message = AsyncMock(side_effect=fetch)
+    result = await _ask(msg, "Describe <@4>'s avatar" if avatar else "Describe this")
+    msg.channel.fetch_message.assert_awaited_once_with(source.id)
+    reader.assert_not_awaited()
+    assert not result.pictures.images
+    assert grant is None or not grant.used
+    assert not memory._SCANS

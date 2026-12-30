@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import re
 import time
+from collections.abc import Callable
 from contextlib import ExitStack
 from dataclasses import dataclass, replace
 from typing import Any
@@ -128,7 +129,11 @@ async def _fresh(message: Any, source_id: int, owner: int) -> Any | None:
 
 
 async def _avatars(
-    message: Any, text: str, bot_id: int | None, grants: list[memory.AvatarGrant]
+    message: Any,
+    text: str,
+    bot_id: int | None,
+    grants: list[memory.AvatarGrant],
+    request_current: Callable[[], bool],
 ) -> tuple[tuple[int, str], ...]:
     """Never resolve by guessed name, implicit reply mention, or a model tool."""
     owners = [int(i) for i in _MENTION.findall(text) if int(i) != bot_id]
@@ -183,6 +188,9 @@ async def _avatars(
             else member.display_avatar
         )
         avatars.append((owner, str(asset.with_size(512).url)))
+    # A withdrawn request must not consume another member's grant.
+    if not request_current():
+        return ()
     # No await between validating and consuming a one-use permission.
     current = _recent(message)
     for owner in owners:
@@ -306,8 +314,17 @@ async def prepare(
     correlation_id: str,
     watches: ExitStack,
     bot: Any,
+    request_current: Callable[[], bool] | None = None,
 ) -> VisualTurn:
     """Resolve sources without trusting a prompt, history text or a remote URL."""
+    # The stage starts this watch before policy resolution. Direct callers
+    # also need it before any fetch of an earlier upload or consent.
+    if request_current is None:
+        request_current = watches.enter_context(
+            memory.watch_history(
+                message.guild.id, message.channel.id, source_id=message.id
+            )
+        )
     nl = bool(_NL.search(text))
     direct = ai_pictures.direct_in(message)
     avatar = bool(_AVATAR.search(text))
@@ -371,7 +388,7 @@ async def prepare(
             return VisualTurn(
                 answer="Ask me directly to describe your own avatar or mention a consenting member."
             )
-        avatars = await _avatars(message, text, bot_id, grants)
+        avatars = await _avatars(message, text, bot_id, grants, request_current)
         if not avatars:
             return VisualTurn(
                 answer=_OPT_IN
@@ -430,17 +447,17 @@ async def prepare(
 
     # Keep the original and the request under observation through typing,
     # lookup, retries and tool continuations. ExitStack releases on cancellation.
-    ids = {
-        message.id,
-        getattr(source, "id", message.id),
-        *(g.message_id for g in grants),
-    }
+    if not request_current():
+        return VisualTurn(answer=_RESTORE)
+    ids = {getattr(source, "id", message.id), *(g.message_id for g in grants)}
+    ids.discard(message.id)
     valid = [
         watches.enter_context(
             memory.watch_history(message.guild.id, message.channel.id, source_id=mid)
         )
         for mid in ids
     ]
+    valid.append(request_current)
     pictures = await ai_pictures.look(
         source,
         allowed=allowed,

@@ -239,6 +239,14 @@ def menu_revision(menu: dict[str, Any], options: list[Any]) -> str:
     return hashlib.sha256(state.encode()).hexdigest()
 
 
+def _stale_server(bot: Any, guild: Any, channel: Any = None) -> bool:
+    """A reconnect can replace the guild while a preview is being checked."""
+    if isinstance(bot, discord.Client) and bot.get_guild(guild.id) is not guild:
+        return True
+    destination = getattr(channel, "guild", None)
+    return isinstance(destination, discord.Guild) and destination is not guild
+
+
 def _current_editor(
     guild: Any, actor: Any, require_admin: bool
 ) -> discord.Member | None:
@@ -288,6 +296,8 @@ async def act_on_preview(
                 "This menu changed. Nothing was done. Check the latest preview "
                 "before trying again. Reload if your view is out of date.",
             )
+        if _stale_server(bot, guild):
+            return Published("refused", "Server state changed. Reopen Role Menus.")
         actor = _current_editor(guild, actor, require_admin)
         if actor is None:
             return _lost_access(require_admin)
@@ -397,9 +407,8 @@ async def _publish(
             return Published(
                 "refused", "The choices changed. Reopen this menu before editing."
             )
-    elif channel is not None and getattr(channel, "guild", None) is not None:
-        if isinstance(channel.guild, discord.Guild) and channel.guild.id != guild.id:
-            return Published("refused", "Choose a channel in this server.")
+    if _stale_server(bot, guild, channel):
+        return Published("refused", "Server state changed. Reopen Role Menus.")
 
     actor = _current_editor(guild, actor, require_admin)
     if actor is None:
@@ -457,6 +466,10 @@ async def _publish(
 
     def recheck() -> Published | None:
         # Discord creation and storage reads can both yield to another editor.
+        if _stale_server(bot, guild, channel):
+            return Published(
+                "refused", f"Server state changed. Reopen Role Menus. {receipt}".strip()
+            )
         editor = _current_editor(guild, actor, require_admin)
         if editor is None:
             return Published(
@@ -732,6 +745,8 @@ async def post_again(
     ) or as_messageable(elsewhere)
     if target is None:
         return Published("refused", "I can't find a channel to post it in.")
+    if _stale_server(bot, guild, target):
+        return Published("refused", "Server state changed. Reopen Role Menus.")
     problem = cannot_post(target, guild.me, picture=bool(menu.get("card_template")))
     if problem:
         return Published("refused", problem)

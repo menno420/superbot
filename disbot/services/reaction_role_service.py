@@ -760,7 +760,15 @@ async def toggle_role(
     privileged mutation.
     """
     return await _select(
-        guild.id, member.id, guild, menu_id, clicked_role_id, [], channel_id, message_id
+        guild.id,
+        member.id,
+        guild,
+        menu_id,
+        clicked_role_id,
+        [],
+        channel_id,
+        message_id,
+        joined_at=getattr(member, "joined_at", None),
     )
 
 
@@ -781,7 +789,15 @@ async def apply_selection(
     only ever adds; ``max_roles`` caps the count.
     """
     return await _select(
-        guild.id, member.id, guild, menu_id, None, selected_ids, channel_id, message_id
+        guild.id,
+        member.id,
+        guild,
+        menu_id,
+        None,
+        selected_ids,
+        channel_id,
+        message_id,
+        joined_at=getattr(member, "joined_at", None),
     )
 
 
@@ -795,12 +811,16 @@ async def _select(
     selected: list[int],
     channel_id: int | None = None,
     message_id: int | None = None,
+    *,
+    joined_at: datetime | None,
 ) -> RoleMenuOutcome:
     """Read membership after waiting. Gateway events can lag the previous write."""
     try:
         member = await guild.fetch_member(user_id)
     except (discord.HTTPException, OSError, ClientError):
         return RoleMenuOutcome(note="I couldn't check your current roles. Try again.")
+    if getattr(member, "joined_at", None) != joined_at:
+        return RoleMenuOutcome(note="Membership changed. Choose your roles again.")
     menu = await menus_db.get_selection(menu_id)
     if menu is None or menu["guild_id"] != guild_id:
         return RoleMenuOutcome(note="This menu no longer exists.")

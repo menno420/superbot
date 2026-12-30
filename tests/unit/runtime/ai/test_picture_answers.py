@@ -282,3 +282,47 @@ async def test_revocation_after_gateway_admission_prevents_client_submission(mak
     with pytest.raises(VisualSourceChangedError):
         await provider.execute(request, model="m")
     create.assert_not_awaited()
+
+
+@pytest.mark.parametrize("when", ["ownership", "policy", "ticket", "cancel"])
+async def test_request_is_watched_before_visual_resolution(monkeypatch, stub_services, when):
+    import asyncio
+
+    from services import ai_conversation_service as memory
+
+    msg = _with_picture()
+    ctx = _make_ctx(msg)
+    ctx.bot.user.id = 7
+    key = msg.guild.id, msg.channel.id
+    policy = replace(_make_allowed_decision(), sees_images=True)
+    resolve = AsyncMock(return_value=policy)
+    monkeypatch.setattr(stage.ai_natural_language_policy, "resolve", resolve)
+    look, execute = AsyncMock(), AsyncMock()
+    monkeypatch.setattr(ai_pictures, "look", look)
+    monkeypatch.setattr(ai_gateway, "execute", execute)
+
+    async def interrupt(*args):
+        assert msg.id in memory._SCANS[key].values()
+        if when == "cancel":
+            raise asyncio.CancelledError
+        memory.invalidate(*key, {msg.id})
+        return policy if when == "policy" else False
+
+    fault = AsyncMock(side_effect=interrupt)
+    if when == "ownership":
+        monkeypatch.setattr(stage, "_owned_by_another_feature", fault)
+    elif when == "ticket":
+        monkeypatch.setattr(stage, "_is_ticket_channel", fault)
+    else:
+        monkeypatch.setattr(stage.ai_natural_language_policy, "resolve", fault)
+
+    if when == "cancel":
+        with pytest.raises(asyncio.CancelledError):
+            await stage.AINaturalLanguageStage().process(ctx)
+    else:
+        await stage.AINaturalLanguageStage().process(ctx)
+    fault.assert_awaited_once()
+    look.assert_not_awaited()
+    execute.assert_not_awaited()
+    msg.channel.send.assert_not_awaited()
+    assert key not in memory._SCANS

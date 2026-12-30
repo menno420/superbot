@@ -272,6 +272,21 @@ async def test_legacy_threshold_requires_name_only_identity(threshold_guild):
 
 
 @pytest.mark.asyncio
+async def test_rename_cannot_bypass_exact_name_legacy_xp_rule(threshold_guild):
+    guild = threshold_guild
+    await roles.set_role_threshold(guild, "Blue", 4, role_id=11)
+    await roles.set_role_xp_threshold(guild, "Sky", 2, True)
+    with pytest.raises(roles.ThresholdConflictError, match="name-only XP"):
+        await roles.set_role_xp_threshold(guild, "Sky", 8, True, role_id=11)
+    (legacy,) = await roles.get_xp_threshold_roles(guild)
+    assert legacy["role_id"] is None and legacy["level_required"] == 2
+    await roles.clear_role_xp_threshold(guild, "Sky", role_id=None)
+    await roles.set_role_xp_threshold(guild, "Sky", 8, True, role_id=11)
+    (saved,) = await roles.get_role_thresholds(guild)
+    assert (saved["role_id"], saved["days_required"], saved["level_required"]) == (11, 4, 8)
+
+
+@pytest.mark.asyncio
 async def test_two_namesakes_racing_leave_only_one_rule(threshold_guild):
     guild = threshold_guild
     results = await asyncio.gather(

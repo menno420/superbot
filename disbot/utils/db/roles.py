@@ -61,6 +61,13 @@ async def _save_tier(
                     "Nothing saved. A name-only time rule matches this role. "
                     "Review it under Time Roles."
                 )
+            elif row["role_name"] == role_name:
+                # A renamed ID below reuses its old key, bypassing ON CONFLICT
+                # with a legacy XP rule that still resolves by this exact name.
+                raise ThresholdConflictError(
+                    "Nothing saved. A name-only XP rule matches this role. "
+                    "Review it under XP Roles."
+                )
         if len(rows) > 1:
             raise ThresholdConflictError(
                 "Nothing saved. Several rules refer to this role. "
