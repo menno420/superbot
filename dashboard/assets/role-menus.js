@@ -84,6 +84,21 @@ const groupChoice = (roles, choice) => {
   return { selected: matches.length > 0, removable: matches.length === 1 ? matches[0] : null };
 };
 
+// Permission bitsets and snowflakes must survive a JSON round trip exactly.
+const staffApproval = role => {
+  if (!role?.power || role.refused || typeof role.id !== "string" ||
+      typeof role.permissions !== "string" || !/^\d+$/.test(role.permissions)) return null;
+  const {id, name, permissions, power} = role;
+  return {id, name, permissions, power};
+};
+
+const currentApprovals = (allowed, chosen, roles) => allowed.filter(approval => {
+  if (!chosen.some(role => role.id === approval.id)) return false;
+  const live = staffApproval(roles.find(role => role.id === approval.id));
+  return live && live.name === approval.name && live.permissions === approval.permissions &&
+    live.power === approval.power;
+});
+
 // Keep object identity: template suggestions are tracked by reference.
 const recoverRoles = (roles, assigned = {}) => {
   for (const role of roles) {
@@ -98,13 +113,14 @@ const createFields = (menus, channel) => ({
   seen_menus: JSON.stringify(menus.filter(m => m.channel_id === channel).map(m => m.id)),
 });
 
-if (typeof module !== "undefined") module.exports = { createFields, preview, same, hasChanges, destination, placeFor, recoverRoles, roleLabels, groupChoice };
+if (typeof module !== "undefined") module.exports = { staffApproval, currentApprovals, createFields, preview, same, hasChanges, destination, placeFor, recoverRoles, roleLabels, groupChoice };
 
 if (typeof document !== "undefined") (() => {
   const root = document.getElementById("role-menus");
   const $ = (id) => document.getElementById(id);
   const demo = "demo" in root.dataset;
   let data = JSON.parse($("role-menus-data").textContent);
+  if (demo) for (const role of data.roles) role.permissions = "0";
 
   const empty = () => ({ title: "Pick your roles", description: "", style: "dropdown", rule: "any", theme: data.themes[0].key, card_template: "", card_text: "", hide_title: false, hide_banner_title: false, show_counts: false, roles: [] });
   let draft = empty();
@@ -218,7 +234,18 @@ if (typeof document !== "undefined") (() => {
     h("p", { class: "mb-3" }, "Every member could give this to themselves. Add it anyway?"),
     row(
       button("staff-no", "Leave it out", () => { draft.roles = draft.roles.filter((r) => !asking.some((a) => same(a, r))); asking = []; draw(); }, { class: green }),
-      button("staff-yes", "Add it anyway", () => { allowed.push(...asking.map((r) => r.id)); const wanted = asking; asking = []; add(wanted); }),
+      button("staff-yes", "Add it anyway", () => {
+        const wanted = asking;
+        asking = [];
+        const approvals = wanted.map(role => staffApproval(inServer(role)));
+        if (approvals.some(a => !a)) {
+          said = { ok: false, text: "Reload the page and review the current staff roles." };
+          draw();
+          return;
+        }
+        allowed.push(...approvals);
+        add(wanted);
+      }),
     ));
 
   /* ── what posting does, and the button for it ────────────── */
@@ -286,7 +313,7 @@ if (typeof document !== "undefined") (() => {
       const mine = real ? { ...role, id: real.id, name: real.name, color: real.color } : { secondary: "", emoji: "", id: "", ...role };
       if ([...draft.roles, ...asking].some((r) => same(r, mine))) continue;
       if (real && real.refused) said = { ok: false, text: real.refused };
-      else if (real && real.power && !allowed.includes(real.id)) asking.push(mine);
+      else if (real && real.power && !allowed.some(a => a.id === real.id)) asking.push(mine);
       else if (draft.roles.length >= MOST) said = { ok: false, text: `A menu holds ${MOST} roles at most.` };
       else draft.roles.push(mine);
     }
@@ -412,6 +439,7 @@ if (typeof document !== "undefined") (() => {
 
   const drawSide = () => { drawPreview(); drawFinish(); };
   const draw = () => {
+    allowed = currentApprovals(allowed, draft.roles, data.roles);
     const at = document.activeElement?.dataset?.key;
     $("doing").textContent = menu ? `Change “${data.menus.find((m) => m.id === menu)?.draft.title || draft.title}”` : "New menu";
     drawMine();
@@ -472,10 +500,24 @@ if (typeof document !== "undefined") (() => {
       if (saved && (demo || answer.state)) { originalRevision = saved.revision || ""; draft = structuredClone(saved.draft); original = structuredClone(saved.draft); }
       allowed = [];
     }
-    const staff = answer.staff || [];
-    if (staff.length) asking = data.roles.filter((r) => staff.includes(r.id)).map((r) => ({ ...r, emoji: "" }));
-    // After a failed post some roles may exist already: use those.
+    // Even a refused staff review can follow partial role creation.
     if (!answer.ok) recoverRoles(draft.roles, answer.assigned);
+    const staff = answer.staff || [];
+    if (!answer.ok && !answer.state) allowed = [];
+    if (staff.length) {
+      // A stale local warning is not evidence of what the worker just saw.
+      const current = answer.state?.roles.filter(r => staff.includes(r.id)) || [];
+      if (current.length !== staff.length || current.some(r => !staffApproval(r))) {
+        allowed = [];
+        asking = [];
+        said = { ok: false, text: "Reload the page and review the current staff roles." };
+        draw();
+        $("finish").scrollIntoView({ block: "nearest", behavior: "smooth" });
+        return;
+      }
+      allowed = allowed.filter(a => !staff.includes(a.id));
+      asking = current.map(r => ({ ...r, emoji: "" }));
+    }
     said = staff.length ? null : { ok: answer.ok, text: answer.ok && answer.reached === false ? `${answer.message} Use “Post it again” above.` : answer.message, url: answer.url };
     draw();
     (staff.length ? $("steps").querySelector("[role=alert]") : $("finish")).scrollIntoView({ block: "nearest", behavior: "smooth" });

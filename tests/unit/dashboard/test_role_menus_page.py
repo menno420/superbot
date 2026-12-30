@@ -433,3 +433,48 @@ def test_duplicate_role_names_keep_distinct_ids_and_safe_group_actions():
         ],
         check=True,
     )
+
+
+def test_dashboard_passes_exact_review_and_reload_guidance(client, bot):  # noqa: F811
+    review = {
+        "id": "9007199254740993", "name": "Mod", "power": "can manage roles",
+        "permissions": "18014398509481985",
+    }
+    bot.answer = (400, {"error": "Reload the page and review staff roles again."})
+    response = _post(client, {"draft": "{}", "allow": json.dumps([review])}).json()
+    assert bot.sent[0][1]["allow"] == [review]
+    assert not response["ok"] and not response["staff"]
+    assert "Reload" in response["message"]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node")
+def test_staff_consent_is_pruned_when_selection_or_role_changes():
+    subprocess.run(  # noqa: S603 - exercise the editor's own helpers
+        [
+            shutil.which("node"),
+            "-e",
+            """
+            const assert = require('node:assert/strict');
+            const {staffApproval, currentApprovals} = require(process.argv[1]);
+            const role = {id:'9007199254740993', name:'Mod', power:'can manage roles',
+                permissions:'18014398509481985', color:'#123456', members:4};
+            const consent = staffApproval(role);
+            assert.deepEqual(JSON.parse(JSON.stringify(consent)),
+                {id:role.id, name:role.name, power:role.power, permissions:role.permissions});
+            const keep = (roles, chosen=[role]) => currentApprovals([consent], chosen, roles);
+            assert.deepEqual(keep([{...role, members:7}]), [consent]);
+            assert.deepEqual(keep([role], []), []);
+            assert.deepEqual(keep([]), []);
+            assert.equal(staffApproval({...role, permissions:undefined}), null);
+            for (const change of [{name:'Renamed'}, {id:'9007199254740992'},
+                {power:'new warning'}, {permissions:'18014398509481984'}, {refused:'lost'}]) {
+                assert.deepEqual(keep([{...role, ...change}]), []);
+            }
+            role.name = 'Changed in place';
+            assert.equal(consent.name, 'Mod');
+            assert.deepEqual(keep([role]), []);
+            """,
+            str(SCRIPT),
+        ],
+        check=True,
+    )

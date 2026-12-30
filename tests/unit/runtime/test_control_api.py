@@ -1743,13 +1743,13 @@ async def test_a_role_menu_is_posted_with_the_checks_of_discord(
     monkeypatch, role_menus
 ):
     status, said = await _role_menu_post(
-        monkeypatch, draft=_MENU_DRAFT, allow=["12", "x"], channel_id="3",
+        monkeypatch, draft=_MENU_DRAFT, allow=[], channel_id="3",
         seen_menus=["7"],
     )
     assert status == 200 and said["words"] == "Done" and said["menu"] == "9"
     (_bot_, _guild_, _actor, draft), options = role_menus.publish.call_args
     assert [r.name for r in draft.roles] == ["Red"] and draft.mode == "unique"
-    assert options["allowed"] == {12} and options["saved"] == set()
+    assert options["allowed"] == set() and options["saved"] == set()
     assert options["menu_id"] is None
     assert options["seen_menus"] == ["7"]
 
@@ -1909,3 +1909,69 @@ async def test_uncertain_role_menu_uses_dashboard_recovery_notice(monkeypatch, r
         monkeypatch, draft=_MENU_DRAFT, channel_id="3", seen_menus=["7"]
     )
     assert status == 502 and said["error"] == "Check menus."
+
+
+@pytest.mark.parametrize("old", [["12"], [12], [{"id": "12"}], [{"id": []}]])
+async def test_old_staff_approvals_require_reload_without_prompt_loop(
+    monkeypatch, role_menus, old
+):
+    draft = dict(_MENU_DRAFT, roles=[{"name": "Mod", "id": "12"}])
+    status, said = await _role_menu_post(monkeypatch, draft=draft, allow=old)
+    assert status == 400 and "reload" in said["error"].lower()
+    assert not said.get("staff")
+    role_menus.publish.assert_not_called()
+
+
+@pytest.mark.parametrize("editing", [True, False])
+async def test_only_the_reviewed_staff_role_snapshot_reaches_the_publisher(
+    monkeypatch, role_menus, editing
+):
+    from services import reaction_role_service as service
+    from views.roles import role_menu_publish as publishing
+
+    monkeypatch.setenv("CONTROL_API_TOKEN", TOKEN)
+    member = _member(42, administrator=True)
+    guild = _guild(1, 999, members={42: member})
+    guild.get_channel = guild.get_channel_or_thread = lambda _cid: None
+    bits = (1 << 54) | (1 << 28)
+    role = SimpleNamespace(
+        id=9007199254740993, name="Team", members=[], managed=False,
+        is_default=lambda: False,
+        permissions=SimpleNamespace(value=bits, manage_roles=True),
+    )
+    guild.roles = [role]
+    guild.features = []
+    guild.get_role = lambda rid: role if rid == role.id else None
+    monkeypatch.setattr(publishing, "refused", lambda *_: None)
+    monkeypatch.setattr(service, "list_menus", AsyncMock(return_value=[]))
+    state = await control_api._role_menus_state(guild, member)
+    (shown,) = state["roles"]
+    approval = {k: shown[k] for k in ("id", "name", "permissions", "power")}
+    assert approval == {
+        "id": str(role.id), "name": "Team", "permissions": str(bits), "power": "can manage roles",
+    }
+    draft = dict(_MENU_DRAFT, roles=[{"id": str(role.id), "name": role.name}])
+    fields = {"menu": "7", "original": draft} if editing else {"channel_id": "3"}
+    body = dict(guild_id=1, user_id=42, draft=draft, allow=[approval], **fields)
+
+    async def send():
+        control_api._reset_rate_limiter_for_tests()
+        return await control_api._role_menus_save_handler(_write_request(guild, body))
+
+    assert (await send()).status == 200
+    assert role_menus.publish.call_args.kwargs["allowed"] == {
+        publishing.StaffApproval(role.id, "Team", bits, "can manage roles")
+    }
+    role_menus.publish.reset_mock()
+    role.name = "Renamed"
+    assert (await send()).status == 400
+    role.name = "Team"
+    role.permissions.value = bits + 1  # Same strongest warning, different permissions.
+    assert (await send()).status == 400
+    role.permissions.value = bits
+    body["allow"] = [approval, approval]
+    assert (await send()).status == 400
+    body["allow"] = [approval]
+    role.id += 1  # A replacement with the same name is a different role.
+    assert (await send()).status == 400
+    role_menus.publish.assert_not_called()
