@@ -12,6 +12,12 @@ import pytest
 from services import role_grants_service as svc
 
 
+@pytest.fixture(autouse=True)
+def _isolate_expiry_markers(monkeypatch):
+    # Test event loops close before the five-minute cleanup callback.
+    monkeypatch.setattr(svc, "_recent_expiry", {})
+
+
 def _guild(member, role, guild_id=1):
     permissions = SimpleNamespace(manage_roles=True)
     actor = SimpleNamespace(id=2, guild_permissions=permissions, top_role=SimpleNamespace(position=5))
@@ -528,7 +534,6 @@ async def test_batch_reads_expired_member_until_gateway_catches_up(monkeypatch):
     guild.members = [cached, other]
     fresh = SimpleNamespace(id=5, roles=[])
     guild.fetch_member.return_value = fresh
-    monkeypatch.setattr(svc, "_recent_expiry", {})
     monkeypatch.setattr(svc.grants_db, "still_expired", AsyncMock(return_value=True))
     monkeypatch.setattr(svc.grants_db, "delete_grant", AsyncMock())
     monkeypatch.setattr(svc, "_emit", AsyncMock())
@@ -540,7 +545,6 @@ async def test_batch_reads_expired_member_until_gateway_catches_up(monkeypatch):
     assert cached.roles == [role]
     guild.fetch_member.side_effect = OSError()
     assert await svc.batch_members(guild) == ({6: other}, 1)
-
 
 
 @pytest.mark.asyncio
@@ -558,3 +562,18 @@ async def test_batch_keeps_refresh_set_during_slow_lookups(monkeypatch):
     members, failed = await svc.batch_members(guild)
     assert failed == 0
     assert members[6].roles == []
+
+
+@pytest.mark.asyncio
+async def test_older_cleanup_cannot_clear_a_newer_expiry():
+    import asyncio
+
+    with patch.object(asyncio.get_running_loop(), "call_later") as schedule:
+        svc._invalidate_member(1, 2)
+        first = schedule.call_args.args[1]
+        svc._invalidate_member(1, 2)
+        last = schedule.call_args.args[1]
+        first()
+        assert (1, 2) in svc._recent_expiry
+        last()
+        assert (1, 2) not in svc._recent_expiry

@@ -1,6 +1,6 @@
 # Batch rewards after temporary expiry
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **📊 Model:** gpt-6
 
 ## Context delta
@@ -15,9 +15,9 @@
 ## Handoff
 
 - **Did:** Follow-up #2884 to held #2875. No merge or deployment. Windows PowerShell isolated pure planner probe with synthetic data. Delegated follow-up verified extracted daily, stacked and single XP planners against one stale cached role and one failed REST read. Confirmed all-failed import reporting and marker expiry during the first lookup. The first harness omitted the time planner's return line. Corrected the extraction and reran all five probes successfully. No live evidence.
-- **Run type:** manual, isolated Python 3.13 fixtures. GitHub Codex review found no major issues at b78f7b05. Check the latest head separately.
+- **Run type:** manual, isolated Python 3.13 fixtures. GitHub Codex review found no major issues at b78f7b05. Independent review and Codex receipt 8217566813 found no major issues on 069d827d. A test-only follow-up isolates markers across event loops and checks overlapping invalidations. Both extracted batch tests and the callback ordering probe passed with discord.py 2.7.1 and fake storage and resolution. Full quality CI targets main and has not run on this follow-up. The conflict guard alone is insufficient for release.
 - **⚑ Owner decisions needed:** Release clearance after supervised recovery.
-- **⚑ Owner manual steps:** Supervise original game and menu inspection.
+- **⚑ Owner manual steps:** Decide release of the original reviewed candidate separately.
 - **⚑ Self-initiated:** none
 - **↪ Next:** Claim released. Review and CI on the follow-up, then check disposable temporary expiry followed by a daily role check and opt-in XP import. Confirm both roles and timer rows. Keep #2838 unchanged until release.
 
@@ -26,7 +26,7 @@
 | Metric | Value |
 |---|---|
 | PRs merged this session | 0 |
-| CI-red rounds | Pending |
+| CI-red rounds | 0 observed, full suite pending |
 | Repo-rule trips | 0 |
 | New ideas contributed | 0 |
 | Ideas groomed | 0 |
