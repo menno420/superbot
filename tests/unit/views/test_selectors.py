@@ -103,6 +103,50 @@ def test_role_select_windows_long_list_without_dropping():
     assert len(_select(view).options) == 25
 
 
+@pytest.mark.asyncio
+async def test_role_select_distinguishes_namesakes_across_pages_and_dispatches_id():
+    first, second = 123456789012345678, 223456789012345678
+    name = "N" * 100
+    roles = [_role(first, name)]
+    roles.extend(_role(i, f"r{i}") for i in range(24))
+    roles.append(_role(second, name))
+    cb = AsyncMock()
+    view = _host()
+    window = attach_role_select(view, iter(roles), on_select=cb)
+    options = _select(view).options
+    assert options[0].label == name
+    assert options[0].description == f"Role ID: {first}"
+    assert options[1].description is None
+
+    window.page = 1
+    window.render()
+    select = _select(view)
+    assert select.options[0].label == name
+    assert select.options[0].description == f"Role ID: {second}"
+    select._values = [select.options[0].value]
+    interaction = MagicMock()
+    await select.callback(interaction)
+    cb.assert_awaited_once_with(interaction, second)
+
+
+def test_role_select_counts_only_visible_names_after_filtering():
+    roles = [
+        _role(1, "Staff"),
+        _role(2, "staff"),
+        _role(3, "Member"),
+        _role(4, "Member"),
+    ]
+    view = _host()
+    attach_role_select(
+        view, roles, on_select=AsyncMock(), role_filter=lambda r: r.id != 4
+    )
+    assert [o.description for o in _select(view).options] == [
+        "Role ID: 1",
+        "Role ID: 2",
+        None,
+    ]
+
+
 def test_role_select_custom_filter():
     roles = [_role(1, "Admin"), _role(2, "Moderator"), _role(3, "User")]
     view = _host()

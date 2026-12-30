@@ -9,6 +9,7 @@ restrict further (e.g. "assignable to bots", "below caller's top role").
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Awaitable, Callable, Iterable
 
 import discord
@@ -53,6 +54,12 @@ def attach_role_select(
         for r in roles
         if flt(r)
     ]
+
+    # Count the displayed choices across all pages, after applying the filter.
+    counts = Counter(option.label.strip().casefold() for option in options)
+    for option in options:
+        if counts[option.label.strip().casefold()] > 1:
+            option.description = f"Role ID: {option.value}"
 
     async def _dispatch(interaction: discord.Interaction, values: list[str]) -> None:
         try:
