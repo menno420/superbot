@@ -547,3 +547,136 @@ async def test_changed_menu_blocks_dispatch_and_settlement(publication, change, 
         assert not await publication(refreshed, "reserve")
     assert await publication(intent, "receipt") is None
     assert await menus.get_menu(menu) == before
+
+
+class _Draft(NamedTuple):
+    guild: int
+    draft: UUID
+    revision: int
+    actor: int
+    destination: int
+    choices: tuple[UUID, ...]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("blocked", [False, True])
+async def test_reserve_draft_before_creating_any_roles(postgres_pool, blocked):
+    """No menu row exists yet. The two editors must share a saved draft identity."""
+    table = "qa_draft_" + uuid4().hex
+    # The editor owns the revision. Every change, even an undo, advances it.
+    # The choice tokens identify the ordered subset that needs role creation.
+    preview = _Draft(_TEST_GUILD, uuid4(), 1, 42, 123, (uuid4(), uuid4()))
+    await pool.execute(
+        f"""CREATE TABLE {table} (
+            guild_id bigint NOT NULL, draft uuid NOT NULL, revision bigint NOT NULL,
+            actor bigint NOT NULL, destination bigint NOT NULL, choices uuid[] NOT NULL,
+            request uuid UNIQUE, pending uuid, created bigint[] NOT NULL DEFAULT '{{}}',
+            blocked boolean NOT NULL DEFAULT false, PRIMARY KEY (guild_id,draft))"""
+    )
+    scope = """guild_id=$1 AND draft=$2 AND revision=$3 AND actor=$4
+               AND destination=$5 AND choices=$6 AND NOT blocked"""
+
+    async def claim(editor, request):
+        if request is None or not editor.choices or None in editor.choices:
+            return False
+        if len(set(editor.choices)) != len(editor.choices):
+            return False
+        async with pool.transaction() as conn:
+            won = await conn.fetchval(
+                f"""UPDATE {table} SET request=$7
+                    WHERE {scope} AND request IS NULL RETURNING true""",
+                *editor, request,
+            )
+        return bool(won)
+
+    async def advance(editor, request, choice, *, verified_id=None, interrupt=False):
+        # A caller must check fresh permissions before consuming each permit.
+        # Only an exact Discord receipt or verified operator decision can settle it.
+        async with pool.transaction() as conn:
+            if verified_id is None:
+                won = await conn.fetchval(
+                    f"""UPDATE {table} SET pending=$8
+                        WHERE {scope} AND request=$7 AND pending IS NULL
+                          AND choices[cardinality(created)+1]=$8 RETURNING true""",
+                    *editor, request, choice,
+                )
+            else:
+                won = await conn.fetchval(
+                    f"""UPDATE {table} SET pending=NULL, created=array_append(created,$9::bigint)
+                        WHERE {scope} AND request=$7 AND pending=$8
+                          AND $9::bigint > 0 AND $9 <> ALL(created) RETURNING true""",
+                    *editor, request, choice, verified_id,
+                )
+            if interrupt:
+                raise asyncio.CancelledError
+        return bool(won)
+
+    async def receipt():
+        row = await pool.fetchone(
+            f"SELECT request,pending,created FROM {table} WHERE guild_id=$1 AND draft=$2",
+            (preview.guild, preview.draft),
+        )
+        return row["request"], row["pending"], row["created"]
+
+    try:
+        await pool.execute(
+            f"INSERT INTO {table} VALUES ($1,$2,$3,$4,$5,$6)", tuple(preview)
+        )
+        first, second = preview.choices
+        role = 9000000000000000051
+        assert not await claim(preview, None)
+        duplicate = preview._replace(draft=uuid4(), choices=(first, first))
+        await pool.execute(
+            f"INSERT INTO {table} VALUES ($1,$2,$3,$4,$5,$6)", tuple(duplicate)
+        )
+        assert not await claim(duplicate, uuid4())
+        changed = [
+            preview._replace(guild=1), preview._replace(draft=uuid4()),
+            preview._replace(revision=2), preview._replace(actor=43),
+            preview._replace(destination=124), preview._replace(choices=(second, first)),
+        ]
+        for editor in changed:
+            assert not await claim(editor, uuid4())
+        requests = [uuid4(), uuid4()]
+        wins = await asyncio.gather(*(claim(preview, r) for r in requests))
+        assert sorted(wins) == [False, True]
+        request = requests[wins.index(True)]
+        # Every editor must freeze this generation until reconciliation.
+        assert not await pool.fetchone(
+            f"""UPDATE {table} SET revision=revision+1 WHERE guild_id=$1 AND draft=$2
+                AND request IS NULL RETURNING true""", (preview.guild, preview.draft)
+        )
+        assert not await advance(preview, requests[wins.index(False)], first)
+        assert not await advance(preview, request, second)
+        for editor in changed:
+            assert not await advance(editor, request, first)
+        permits = await asyncio.gather(*(advance(preview, request, first) for _ in range(2)))
+        assert sorted(permits) == [False, True]
+        # Role creation succeeded, then the worker lost the response. A fresh
+        # connection can inspect the pending choice but cannot create or skip it.
+        assert await receipt() == (request, first, [])
+        assert not await claim(preview, request)
+        assert not await claim(preview, uuid4())
+        assert not await advance(preview, request, first)
+        assert not await advance(preview, request, second)
+        assert not await advance(preview, request, second, verified_id=role)
+        with pytest.raises(asyncio.CancelledError):
+            await advance(preview, request, first, verified_id=role, interrupt=True)
+        assert await receipt() == (request, first, [])
+        assert await advance(preview, request, first, verified_id=role)
+        assert not await advance(preview, request, first, verified_id=role + 1)
+        assert not await advance(preview, request, first)
+        assert await advance(preview, request, second)
+        assert not await advance(preview, request, second, verified_id=role)
+        if blocked:
+            # Staff intervention freezes the record for manual review.
+            await pool.execute(f"UPDATE {table} SET blocked=true WHERE request=$1", (request,))
+            assert not await advance(preview, request, second, verified_id=role + 1)
+            assert await receipt() == (request, second, [role])
+        else:
+            assert await advance(preview, request, second, verified_id=role + 1)
+            assert await receipt() == (request, None, [role, role + 1])
+            assert not await advance(preview, request, second)
+            assert not await claim(preview, uuid4())
+    finally:
+        await pool.execute(f"DROP TABLE {table}")
