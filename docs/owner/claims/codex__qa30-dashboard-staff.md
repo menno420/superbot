@@ -1,0 +1,1 @@
+- `codex/qa30-dashboard-staff` · **Staff approvals** — Codex dashboard approval snapshots, no migrations or live resources · `disbot/control_api.py` `dashboard/assets/role-menus.js` `tests/unit/dashboard/test_role_menus_page.py` `tests/unit/runtime/test_control_api.py` · 2026-12-30 · active
