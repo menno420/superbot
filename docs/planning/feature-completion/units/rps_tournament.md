@@ -128,3 +128,14 @@ cleared: the `!rpshelp` drift (#1), the PvP-play back affordance (#2), the rules
 the edge tests (#4) are **fixed across this PR + the prior one**. It is **not yet `✔ certified`**: what
 remains is owner-paced / live-bot — an owner PvP-rematch call (#5), a bot-batch match test (tail of #4),
 and the recorded walkthrough + sign-off (#6/#7). Code-side, this unit is now close to ✔-ready.
+
+## 30 December · QA33 supervised results
+
+On c490e6b6 the challenger could neither accept nor decline the invitation.
+Both refusals were private. Both clients disabled the timed-out controls.
+On 94c359f5 (#2923) a free challenge launched from Games. Two clients
+submitted Paper and Rock concurrently. Both showed the same winner, the
+picker disabled, the pending table cleared and Back to RPS worked. The
+challenger's coin balance stayed unchanged. This does not prove simultaneous server processing.
+Interrupted launch recovery was tested only with injected failures.
+Cross-channel matches and disconnects still need live evidence.

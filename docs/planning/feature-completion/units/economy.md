@@ -171,3 +171,11 @@ Source and fixture evidence only. See the [session](../../../../.sessions/2026-1
 ## 30 December · Cloud regression checks
 
 [Candidate evidence](../../../../.sessions/2026-12-30-qa30-probes.md) · No live acceptance or status change. Blackjack and RPS callbacks carry a per-match ID in existing escrow rows. Verify reversed rematches, ties and sufficient balances. Test locked entry versus recovery only on disposable data.
+
+## 30 December · QA33 supervised results
+
+#2925 added eight previously skipped concurrent-action cases to the
+disposable PostgreSQL recovery job. All eight passed. The supervised
+free match left the challenger's coins unchanged. Neither check proves
+exactly-once delivery across ambiguous commits or failed notifications.
+Some guilds still lack economy logs. No channel settings were changed.

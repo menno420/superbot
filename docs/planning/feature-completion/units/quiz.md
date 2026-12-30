@@ -31,3 +31,16 @@ A simulated locked or archived thread could pass posting checks. Trivia and Grou
 - [x] **Behavior tests** — `tests/unit/cogs/test_quiz.py`, `tests/unit/services/test_quiz_*.py`.
 - [x] **Live walkthrough recorded** — 2026-12-23, two accounts, see the folio.
 - [ ] **Owner ✔** — pending.
+
+## 30 December · QA33 supervised results
+
+On c490e6b6 the ordinary account reached Quiz through Games, opened My
+scores with no prior result, and returned via Quiz menu to Games.
+On b45144f1 two accounts played five General knowledge questions at Normal.
+A repeated Join and a repeated answer each received a private explanation.
+Only the first answer counted. One player timed out once and answered the
+next question. Both clients agreed on the 5–4 result. The leaderboard
+showed 10–8, consistent with two leaderboard points per correct answer.
+The finished count increased by one with no match left open. The setup
+screen could make the leaderboard distinction clearer. A deliberate client
+disconnect and reward retries remain unverified.
