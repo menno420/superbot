@@ -306,29 +306,40 @@ async def _expire(
 ) -> bool:
     # The scan predates this turn. A renewal has the same grant_id, and
     # a deliberate self-pick can have removed the grant altogether.
-    if not await grants_db.still_expired(guild_id, grant_id, cutoff):
+    deadline = await grants_db.still_expired(guild_id, grant_id, cutoff)
+    if not deadline:
         return False
     if guild.unavailable:
         return False
-    member = resources.resolve_member(guild, user_id)
+    member = None
     role = resources.resolve_role(guild, role_id=role_id)
     if role is None:
         # Even a fetched Member resolves roles via the guild cache.
         if not await (snapshot or _ExpiryRoles()).confirms_absence(guild, role_id):
             return False
-    elif member is None or role not in member.roles:
-        # A cache miss alone cannot retire the only removal receipt.
+    else:
+        # A positive cache hit may still describe a previous membership.
         try:
             member = await guild.fetch_member(user_id)
-        except discord.NotFound:
+        except discord.NotFound as exc:
+            if exc.code != 10007:  # Only Unknown Member confirms departure.
+                return False
             member = None
         except (*DISCORD_ERRORS, OSError):
             return False
         if guild.unavailable or resources.resolve_role(guild, role_id=role_id) is None:
             return False
     if member is None or role is None or role not in member.roles:
-        await grants_db.delete_grant(grant_id)
-        return True
+        return await grants_db.delete_grant(grant_id, deadline)
+    joined = member.joined_at
+    if joined is None:
+        return False
+    # A timer already over at join cannot own this membership's role.
+    # A deadline after join cannot establish historical ownership.
+    if deadline <= joined:
+        return await grants_db.delete_grant(grant_id, deadline)
+    if await grants_db.still_expired(guild_id, grant_id, cutoff) != deadline:
+        return False
     try:
         await member.remove_roles(role, reason="Temporary role expired")
     except discord.Forbidden:
@@ -341,7 +352,13 @@ async def _expire(
     except (*DISCORD_ERRORS, OSError):
         return False
 
-    await grants_db.delete_grant(grant_id)
+    retired = await grants_db.delete_grant(grant_id, deadline)
+    if not retired:
+        logger.warning(
+            "Temporary role timer changed during Discord removal in guild %s. "
+            "Review the member's current roles and timer.",
+            guild_id,
+        )
     await _emit(
         guild_id,
         member_id=user_id,
@@ -351,7 +368,7 @@ async def _expire(
         actor_id=None,
         actor_type="system",
     )
-    return True
+    return retired
 
 
 async def _emit(
