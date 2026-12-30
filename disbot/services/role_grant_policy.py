@@ -7,7 +7,7 @@ source and join, and reserve every affected target before applying any plan.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 from enum import Enum
 
 
@@ -45,6 +45,7 @@ class Target:
             raise ValueError("Invalid grant target.")
         if self.joined_at.utcoffset() is None:
             raise ValueError("An exact membership instant is required.")
+        object.__setattr__(self, "joined_at", self.joined_at.astimezone(timezone.utc))
 
 
 @dataclass(frozen=True)
