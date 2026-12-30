@@ -36,6 +36,7 @@ from typing import Any
 
 import discord
 
+from core.runtime import resources
 from services.audit_events import emit_audit_action
 from utils.member_turns import one_at_a_time
 from utils.role_feasibility import (
@@ -144,6 +145,7 @@ class Assignment:
     remove_role_names: tuple[str, ...]
     reason: str  # human-readable explanation
     days_in_guild: int
+    joined_at: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -168,6 +170,7 @@ class PreflightResult:
 # utils.role_feasibility so the pre-mutation guard, check_preflight, and the
 # selector surfaces all classify "can't manage this role" identically; the rest
 # are apply-specific outcomes.
+MEMBERSHIP_CHANGED = "membership_changed"
 MEMBER_NOT_CACHED = "member_not_cached"
 FORBIDDEN = "forbidden"
 NOT_FOUND = "not_found"
@@ -179,6 +182,7 @@ _FAILURE_LABELS: dict[str, str] = {
     ABOVE_BOT: "role above my top role",
     MANAGED: "integration-managed role",
     EVERYONE: "the @everyone role",
+    MEMBERSHIP_CHANGED: "membership changed, check roles again",
     MEMBER_NOT_CACHED: "member not in cache",
     FORBIDDEN: "permission denied",
     NOT_FOUND: "member or role not found",
@@ -401,6 +405,7 @@ def compute_assignments(
                 remove_role_names=tuple(r.name for r in to_remove),
                 reason=reason,
                 days_in_guild=days,
+                joined_at=joined_at,
             ),
         )
 
@@ -633,25 +638,11 @@ async def apply(
     preflight_blocked = 0
     failures: list[ApplyError] = []
 
-    members_by_id = {m.id: m for m in (getattr(guild, "members", ()) or ())}
-
     for plan in assignments:
         attempted += 1
-        member = members_by_id.get(plan.member_id)
-        if member is None:
-            failures.append(
-                ApplyError(
-                    member_id=plan.member_id,
-                    phase="lookup",
-                    code=MEMBER_NOT_CACHED,
-                    detail="member not in guild cache",
-                ),
-            )
-            continue
-
         try:
             blocked = await _apply_single(
-                guild.id, member.id, guild, member, plan, actor_id, actor_type
+                guild.id, plan.member_id, guild, plan, actor_id, actor_type
             )
             if blocked is not None:
                 preflight_blocked += 1
@@ -687,7 +678,7 @@ async def apply(
     if preflight_blocked:
         logger.warning(
             "role_automation.apply: skipped %d assignment(s) in guild=%s — "
-            "unmanageable roles (%s).",
+            "member or role checks failed (%s).",
             preflight_blocked,
             guild_id,
             summarize_failures(ApplyResult(failures=tuple(failures))),
@@ -712,6 +703,7 @@ def plan_role(member: Any, role: Any, reason: str) -> Assignment:
         remove_role_names=(),
         reason=reason,
         days_in_guild=0,
+        joined_at=getattr(member, "joined_at", None),
     )
 
 
@@ -725,20 +717,42 @@ async def give_role(member: Any, role: Any, reason: str) -> ApplyResult:
     )
 
 
+def _current_member(guild: Any, plan: Assignment) -> discord.Member | ApplyError:
+    """A user ID can outlive a membership. Re-read inside the member turn."""
+    member = resources.resolve_member(guild, plan.member_id)
+    if member is None:
+        return ApplyError(
+            member_id=plan.member_id,
+            phase="lookup",
+            code=MEMBER_NOT_CACHED,
+            detail="member not in guild cache",
+        )
+    if getattr(member, "joined_at", None) != plan.joined_at:
+        return ApplyError(
+            member_id=plan.member_id,
+            phase="lookup",
+            code=MEMBERSHIP_CHANGED,
+            detail="membership changed since planning",
+        )
+    blocked = _blocking_verdict(guild, getattr(guild, "me", None), plan)
+    if blocked is not None:
+        return blocked
+    return member
+
+
 @one_at_a_time
 async def _apply_single(
     guild_id: int,
     user_id: int,
     guild: Any,
-    member: Any,
     plan: Assignment,
     actor_id: int | None,
     actor_type: str,
 ) -> ApplyError | None:
     """Share the member's turn with menus, reactions and temporary grants."""
-    blocked = _blocking_verdict(guild, getattr(guild, "me", None), plan)
-    if blocked is not None:
-        return blocked
+    member = _current_member(guild, plan)
+    if isinstance(member, ApplyError):
+        return member
     occurred_at = datetime.now(tz=timezone.utc)
 
     # Keep the previous tier if Discord rejects the promotion. An interrupted
@@ -779,6 +793,9 @@ async def _apply_single(
         from utils.db import role_grants
 
         timed = await role_grants.timed_roles(guild_id, user_id)
+        member = _current_member(guild, plan)
+        if isinstance(member, ApplyError):
+            return member
         roles_to_remove = [
             r
             for r in getattr(guild, "roles", ()) or ()

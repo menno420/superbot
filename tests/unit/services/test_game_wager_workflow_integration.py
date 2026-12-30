@@ -237,7 +237,7 @@ async def test_settle_pvp_pays_pot_to_winner_and_is_idempotent(wager_db):
     g, p1, p2 = _next_guild(), 1, 2
     await _set_balance(g, p1, 100)
     await _set_balance(g, p2, 100)
-    await game_wager_workflow.open_pvp_wager(
+    opened = await game_wager_workflow.open_pvp_wager(
         guild_id=g,
         channel_id=5,
         subsystem=_SUB,
@@ -248,6 +248,7 @@ async def test_settle_pvp_pays_pot_to_winner_and_is_idempotent(wager_db):
         reason="t:escrow",
     )
     res = await game_wager_workflow.settle_pvp(
+        match_id=opened.match_id,
         guild_id=g,
         channel_id=5,
         subsystem=_SUB,
@@ -263,6 +264,7 @@ async def test_settle_pvp_pays_pot_to_winner_and_is_idempotent(wager_db):
 
     # Idempotent replay: no rows left → no-op, no double pay.
     again = await game_wager_workflow.settle_pvp(
+        match_id=opened.match_id,
         guild_id=g,
         channel_id=5,
         subsystem=_SUB,
@@ -280,7 +282,7 @@ async def test_refund_pvp_returns_each_own_stake_and_is_idempotent(wager_db):
     g, p1, p2 = _next_guild(), 1, 2
     await _set_balance(g, p1, 100)
     await _set_balance(g, p2, 100)
-    await game_wager_workflow.open_pvp_wager(
+    opened = await game_wager_workflow.open_pvp_wager(
         guild_id=g,
         channel_id=5,
         subsystem=_SUB,
@@ -291,6 +293,7 @@ async def test_refund_pvp_returns_each_own_stake_and_is_idempotent(wager_db):
         reason="t:escrow",
     )
     res = await game_wager_workflow.refund_pvp(
+        match_id=opened.match_id,
         guild_id=g,
         channel_id=5,
         subsystem=_SUB,
@@ -304,6 +307,7 @@ async def test_refund_pvp_returns_each_own_stake_and_is_idempotent(wager_db):
     assert await _escrow_rows(g, _SUB) == []
 
     again = await game_wager_workflow.refund_pvp(
+        match_id=opened.match_id,
         guild_id=g,
         channel_id=5,
         subsystem=_SUB,
@@ -323,7 +327,7 @@ async def test_settle_pvp_fault_does_not_mint_or_strand(wager_db, monkeypatch):
     g, p1, p2 = _next_guild(), 1, 2
     await _set_balance(g, p1, 100)
     await _set_balance(g, p2, 100)
-    await game_wager_workflow.open_pvp_wager(
+    opened = await game_wager_workflow.open_pvp_wager(
         guild_id=g,
         channel_id=5,
         subsystem=_SUB,
@@ -340,6 +344,7 @@ async def test_settle_pvp_fault_does_not_mint_or_strand(wager_db, monkeypatch):
     monkeypatch.setattr(game_wager_workflow.game_state_service, "clear", boom)
     with pytest.raises(RuntimeError, match="injected fault"):
         await game_wager_workflow.settle_pvp(
+            match_id=opened.match_id,
             guild_id=g,
             channel_id=5,
             subsystem=_SUB,

@@ -208,7 +208,8 @@ async def test_old_opponent_cannot_consume_a_different_match():
         p2_id=other,
         reason="match",
     )
-    await wager.open_pvp_wager(**match, stake=40, version=1)
+    escrow = await wager.open_pvp_wager(**match, stake=40, version=1)
+    match["match_id"] = escrow.match_id
     old = dict(match, p2_id=USER + 2)
     assert not (await wager.settle_pvp(**old, winner_id=USER)).paid
     assert not (await wager.refund_pvp(**old)).paid
@@ -446,3 +447,52 @@ async def test_reversed_wager_does_not_hold_high_wallet_before_low(monkeypatch):
         reason="test",
     )
     assert await db.get_coins(USER, GUILD) == await db.get_coins(high, GUILD) == 60
+
+
+@pytest.mark.parametrize("stake", [25, 40])
+@pytest.mark.parametrize("reverse", [True, False])
+async def test_old_result_cannot_consume_rematch(stake, reverse):
+    other = USER + 1
+    await db.set_coins(other, GUILD, 100)
+    match = dict(
+        guild_id=GUILD,
+        channel_id=CHANNEL,
+        subsystem="test_recovery",
+        p1_id=USER,
+        p2_id=other,
+        reason="match",
+    )
+    first = await wager.open_pvp_wager(**match, stake=40, version=1)
+    old = dict(match, match_id=first.match_id)
+    assert (await wager.refund_pvp(**old)).amount == 80
+    rematch = dict(match, p1_id=other, p2_id=USER) if reverse else match
+    second = await wager.open_pvp_wager(**rematch, stake=stake, version=1)
+    assert first.match_id and second.match_id and first.match_id != second.match_id
+    assert not (await wager.settle_pvp(**old, winner_id=USER)).paid
+    assert not (await wager.refund_pvp(**old)).paid
+    assert not (await wager.refund_pvp(**match)).paid
+    assert [await db.get_coins(uid, GUILD) for uid in (USER, other)] == [
+        100 - stake
+    ] * 2
+    assert (
+        await wager.settle_pvp(**rematch, match_id=second.match_id, winner_id=other)
+    ).amount == 2 * stake
+    assert [await db.get_coins(uid, GUILD) for uid in (USER, other)] == [
+        100 - stake,
+        100 + stake,
+    ]
+
+
+async def test_reentry_does_not_wait_on_settlement_with_wallet_locked():
+    await deal()
+    # A payout holds the checkpoint and needs this wallet next. A new deal
+    # already holds that wallet. Waiting for the checkpoint would deadlock.
+    async with db.transaction() as conn:
+        assert await game_state_service.fetch_rows_for_update(
+            GUILD, "test_recovery", conn=conn, channel_id=CHANNEL, user_ids=[USER]
+        )
+        with pytest.raises(wager.WagerAlreadyOpenError):
+            await asyncio.wait_for(deal(), timeout=2)
+    assert await db.get_coins(USER, GUILD) == 60
+    assert await restart() == 1
+    assert await db.get_coins(USER, GUILD) == 100

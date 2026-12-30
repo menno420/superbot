@@ -40,6 +40,9 @@ ROWS = [OCEAN, PAUSED, REGULAR, SUNSET, MEMBER]
 def ctx():
     guild = MagicMock(spec=discord.Guild)
     guild.id = 7
+    # discord.utils.get dispatches to an async iterator for an unconstrained mock.
+    guild.roles = [SimpleNamespace(name=row["role_name"]) for row in ROWS]
+    guild.me = None
     with (
         patch("utils.db.get_role_thresholds", new=AsyncMock(return_value=ROWS)) as rows,
         patch("views.roles.time_roles_panel._row_is_stale", return_value=False),

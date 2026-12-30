@@ -108,8 +108,8 @@ async def test_a_second_bet_in_the_same_channel_is_refused(monkeypatch):
     monkeypatch.setattr(wagers.game_state_service, "save", save)
     monkeypatch.setattr(
         wagers.game_state_service,
-        "fetch_rows_for_update",
-        AsyncMock(return_value=[{"user_id": 1, "state": {"bet": 100}}]),
+        "has_checkpoint",
+        AsyncMock(return_value=True),
     )
     with pytest.raises(wagers.WagerAlreadyOpenError):
         await wagers.open_pvp_wager(

@@ -102,3 +102,7 @@ strong lifecycle handling, good test coverage. **PR #1565 cleared the two offlin
 items — #2 (PvP-panel bet selector) and #3 (edge tests).** It is **not yet `✔ certified`**: the
 remaining items all need the owner / a live bot — the split/insurance/surrender product call (#1), the
 recorded walkthrough (#4), and the owner sign-off (#5).
+
+## 30 December · Cloud regression checks
+
+[Candidate evidence](../../../../.sessions/2026-12-30-qa30-probes.md) · No live acceptance or status change. Verify a paid join overlapping launch, duplicate entry, failed cancellation delivery, stale timer and reversed rematch. Check both balance and registration state.

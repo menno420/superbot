@@ -5,8 +5,11 @@ from __future__ import annotations
 import asyncio
 import re
 import time
+from contextlib import ExitStack
 from dataclasses import dataclass, replace
 from typing import Any
+
+import discord
 
 from core.runtime import guild_resources
 from services import ai_conversation_service as memory
@@ -75,11 +78,28 @@ def _recent(message: Any) -> list[memory.ConversationTurn]:
     )
 
 
+def _thread_access(message: Any, member: Any) -> bool:
+    """Parent permissions alone cannot prove private thread access at dispatch."""
+    thread = message.channel
+    if not isinstance(thread, discord.Thread) or not thread.is_private():
+        return True
+    if member is None:
+        return False
+    # Thread.members can be incomplete. Missing proof must not release pixels.
+    return any(item.id == member.id for item in thread.members) or (
+        thread.permissions_for(member).manage_threads is True
+    )
+
+
 def _can_read(message: Any, member: Any) -> bool:
     if member is None:
         return False
     permissions = message.channel.permissions_for(member)
-    return permissions.view_channel is True and permissions.read_message_history is True
+    return (
+        permissions.view_channel is True
+        and permissions.read_message_history is True
+        and _thread_access(message, member)
+    )
 
 
 async def _fresh(message: Any, source_id: int, owner: int) -> Any | None:
@@ -108,7 +128,7 @@ async def _fresh(message: Any, source_id: int, owner: int) -> Any | None:
 
 
 async def _avatars(
-    message: Any, text: str, bot_id: int | None
+    message: Any, text: str, bot_id: int | None, grants: list[memory.AvatarGrant]
 ) -> tuple[tuple[int, str], ...]:
     """Never resolve by guessed name, implicit reply mention, or a model tool."""
     owners = [int(i) for i in _MENTION.findall(text) if int(i) != bot_id]
@@ -119,7 +139,6 @@ async def _avatars(
     if not 1 <= len(owners) <= ai_pictures.MAX_PICTURES:
         return ()
     avatars: list[tuple[int, str]] = []
-    grants: list[memory.AvatarGrant] = []
     for owner in owners:
         member = (
             message.author
@@ -285,6 +304,8 @@ async def prepare(
     bot_id: int | None,
     addressed: bool,
     correlation_id: str,
+    watches: ExitStack,
+    bot: Any,
 ) -> VisualTurn:
     """Resolve sources without trusting a prompt, history text or a remote URL."""
     nl = bool(_NL.search(text))
@@ -325,6 +346,7 @@ async def prepare(
         )
 
     avatars: tuple[tuple[int, str], ...] = ()
+    grants: list[memory.AvatarGrant] = []
     source, ref = message, None
     if direct:
         if message.edited_at is None:
@@ -349,7 +371,7 @@ async def prepare(
             return VisualTurn(
                 answer="Ask me directly to describe your own avatar or mention a consenting member."
             )
-        avatars = await _avatars(message, text, bot_id)
+        avatars = await _avatars(message, text, bot_id, grants)
         if not avatars:
             return VisualTurn(
                 answer=_OPT_IN
@@ -406,42 +428,48 @@ async def prepare(
     ):
         return VisualTurn(answer=_RESTORE if allowed else disabled)
 
-    # Do not keep pixels or a reusable link if the source was changed or
-    # removed while Discord's CDN and the decoder were working.
-    with memory.watch_history(
-        message.guild.id,
-        message.channel.id,
-        source_id=getattr(source or message, "id", None),
-    ) as current:
-        pictures = await ai_pictures.look(
-            source,
-            allowed=allowed,
-            guild_id=message.guild.id,
-            user_id=message.author.id,
-            include_reply=False,
-            avatar_urls=tuple(url for _, url in avatars),
-            correlation_id=correlation_id,
+    # Keep the original and the request under observation through typing,
+    # lookup, retries and tool continuations. ExitStack releases on cancellation.
+    ids = {
+        message.id,
+        getattr(source, "id", message.id),
+        *(g.message_id for g in grants),
+    }
+    valid = [
+        watches.enter_context(
+            memory.watch_history(message.guild.id, message.channel.id, source_id=mid)
         )
-        if pictures.images and any(
-            owner != message.author.id
-            and (
-                not ai_memory_service.can_read_history(message)
-                or not _can_read(
-                    message, guild_resources.resolve_member(message.guild, owner)
-                )
+        for mid in ids
+    ]
+    pictures = await ai_pictures.look(
+        source,
+        allowed=allowed,
+        guild_id=message.guild.id,
+        user_id=message.author.id,
+        include_reply=False,
+        avatar_urls=tuple(url for _, url in avatars),
+        correlation_id=correlation_id,
+    )
+    if pictures.images and any(
+        owner != message.author.id
+        and (
+            not ai_memory_service.can_read_history(message)
+            or not _can_read(
+                message, guild_resources.resolve_member(message.guild, owner)
             )
-            for owner, _ in avatars
-        ):
-            return VisualTurn(answer=_OPT_IN)
-        if pictures.images and (
-            not current()
-            or (
-                source is not None
-                and source is not message
-                and not ai_memory_service.can_read_history(message)
-            )
-        ):
-            return VisualTurn(answer=_RESTORE)
+        )
+        for owner, _ in avatars
+    ):
+        return VisualTurn(answer=_OPT_IN)
+    if pictures.images and (
+        not all(check() for check in valid)
+        or (
+            source is not None
+            and source is not message
+            and not ai_memory_service.can_read_history(message)
+        )
+    ):
+        return VisualTurn(answer=_RESTORE)
     if (
         pictures.failures
         and not pictures.images
@@ -456,6 +484,43 @@ async def prepare(
             note="These are explicitly requested Discord avatars, self first if included, then mentions in order. "
             + pictures.note,
         )
+    if pictures.images:
+        others = [owner for owner, _ in avatars if owner != message.author.id]
+        # An own upload does not need history unless the original request could
+        # include channel history. Never drop that requirement on a later hop.
+        history = (
+            bool(others)
+            or (source is not None and source is not message)
+            or ai_memory_service.can_read_history(message)
+        )
+
+        def current_source() -> bool:
+            if (
+                not all(check() for check in valid)
+                or bot.get_guild(message.guild.id) is not message.guild
+                or bot.get_channel(message.channel.id) is not message.channel
+                or not ai_memory_service.can_read_channel(message, history=history)
+                or not _thread_access(
+                    message,
+                    guild_resources.resolve_member(message.guild, message.author.id),
+                )
+                or any(
+                    not _can_read(
+                        message, guild_resources.resolve_member(message.guild, owner)
+                    )
+                    for owner in others
+                )
+            ):
+                return False
+            return all(
+                any(
+                    turn.avatar_grant is grant and time.time() - turn.ts <= _LIFETIME
+                    for turn in _recent(message)
+                )
+                for grant in grants
+            )
+
+        pictures = replace(pictures, source_current=current_source)
     return VisualTurn(pictures=pictures, reference=ref if pictures.images else None)
 
 
@@ -482,6 +547,12 @@ def drawing_notice(text: str) -> str:
 def provider_notice(text: str, reason: str | None) -> str:
     """An unavailable model is different from an unreadable upload."""
     nl = bool(_NL.search(text))
+    if reason == "vision:source_changed":
+        return (
+            "De afbeelding of toegang is gewijzigd. Vraag het opnieuw met de juiste toestemming."
+            if nl
+            else "The picture or access changed. Please ask again with current permission."
+        )
     if reason == "vision:disabled":
         return _failure("disabled", nl)
     if reason == "vision:policy_unavailable":

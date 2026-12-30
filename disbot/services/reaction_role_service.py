@@ -26,8 +26,10 @@ imports are function-local; top-level imports are limited to stdlib + ``utils``.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
@@ -551,6 +553,7 @@ async def ensure_role(
     tertiary: discord.Color | None = None,
     actor: object | None,
     reason: str = "Bulk role creation",
+    retry_allowed: Callable[[], bool] | None = None,
 ) -> tuple[int | None, bool, str]:
     """Reuse a same-named role, or create one via the audited lifecycle seam.
 
@@ -579,25 +582,33 @@ async def ensure_role(
 
     svc = RoleLifecycleService()
 
+    uncertain = "Creation not confirmed. Check the server roles before retrying."
+
     async def _create(
         sec: discord.Color | None,
         ter: discord.Color | None,
     ) -> tuple[int | None, str, int | None]:
-        result = await svc.apply(
-            guild,
-            RoleLifecycleRequest(
-                operation="create",
-                name=name,
-                color=color,
-                hoist=hoist,
-                mentionable=mentionable,
-                secondary_color=sec,
-                tertiary_color=ter,
-                reason=reason,
-            ),
-            actor,
-            actor_type="admin",
-        )
+        try:
+            result = await svc.apply(
+                guild,
+                RoleLifecycleRequest(
+                    operation="create",
+                    name=name,
+                    color=color,
+                    hoist=hoist,
+                    mentionable=mentionable,
+                    secondary_color=sec,
+                    tertiary_color=ter,
+                    reason=reason,
+                ),
+                actor,
+                actor_type="admin",
+            )
+        except (asyncio.TimeoutError, OSError, ClientError):
+            logger.warning(
+                "role creation not confirmed in guild %s", guild.id, exc_info=True
+            )
+            return None, uncertain, None
         applied = result.applied
         if applied and applied[0].target_id:
             return int(applied[0].target_id), "", None
@@ -608,11 +619,13 @@ async def ensure_role(
     if role_id is None and secondary is not None and status == 400:
         # A bad request rejects this creation. It does not identify which
         # field failed or establish that the server lacks gradient support.
+        if retry_allowed is not None and not retry_allowed():
+            return None, False, "Access or roles changed. Review the draft again."
         role_id, note, status = await _create(None, None)
         if role_id is not None:
             note = "Discord rejected the first request. Created a solid colour role."
     if status is not None and (status == 408 or status >= 500):
-        note = "Creation not confirmed. Check the server roles before retrying."
+        note = uncertain
     return role_id, role_id is not None, note
 
 
@@ -624,6 +637,7 @@ async def ensure_color_role(
     secondary: discord.Color | None = None,
     tertiary: discord.Color | None = None,
     actor: object | None,
+    retry_allowed: Callable[[], bool] | None = None,
 ) -> tuple[int | None, bool, str]:
     """Reuse a same-named role, or create a colour role via the audited seam.
 
@@ -642,6 +656,7 @@ async def ensure_color_role(
         tertiary=tertiary if want_gradient else None,
         actor=actor,
         reason="Colour role (reaction-role menu)",
+        retry_allowed=retry_allowed,
     )
 
 
@@ -692,7 +707,9 @@ async def published_role_ids(
     return ids.union(int(row["role_id"]) for row in bindings)
 
 
-async def warn_staff_gain(before: discord.Role, after: discord.Role) -> None:
+async def warn_staff_gain(
+    bot: discord.Client, before: discord.Role, after: discord.Role
+) -> None:
     """One advisory per gateway change. Never alter a member or a menu."""
     from utils.role_menu_draft import staff_permissions
 
@@ -704,7 +721,7 @@ async def warn_staff_gain(before: discord.Role, after: discord.Role) -> None:
 
     try:
         if after.id in await published_role_ids(after.guild.id):
-            await server_logging.warn_published_role(after.guild, after.id, gained)
+            await server_logging.warn_published_role(bot, after.guild, after.id, gained)
     except Exception:  # noqa: BLE001 - role changes already happened in Discord
         logger.warning("Published role warning unavailable", exc_info=True)
 

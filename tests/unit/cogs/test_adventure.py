@@ -1417,3 +1417,122 @@ async def test_returning_party_sees_own_next_action_after_restart(store):
     world.restart()
     assert "Go on" in await page(BOB)
     assert "Your move" not in await page(ANN)
+
+
+async def _start_fight(world, *players):
+    adventure_id = await _begin(world, *players)
+    game = await service.get(adventure_id)
+    state = game.state
+    state.scene = next(k for k, s in game.story.scenes.items() if s.fight)
+    rules._enter(game.story, state)
+    await _store_state(adventure_id, state)
+    return adventure_id, state
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("fault", ["cancel", "rollback", "delivery"])
+async def test_interrupted_combat_rewards_and_replayed_final_vote(store, monkeypatch, fault):
+    from utils.db.games import game_xp, player_characters
+
+    world = World()
+    members = (ANN, BOB, EVE)
+    adventure_id, state = await _start_fight(world, *members)
+    for uid in (BOB, ANN):
+        await service.choose(adventure_id, state.turn, uid, rules.ATTACK)
+
+    async def totals():
+        if store.change is not _put_back:  # memory fixture has no reward tables
+            return []
+        return [
+            (
+                await game_xp.get_total_xp(uid, GUILD),
+                await player_characters.get_stat_points(uid, GUILD),
+            )
+            for uid in members
+        ]
+
+    before = await totals()
+    old = service.game_xp_service.award
+
+    async def inject(guild_id, user_id, **kwargs):
+        value = await old(guild_id, user_id, **kwargs)
+        if user_id == BOB:
+            if fault == "cancel":
+                raise asyncio.CancelledError
+            if fault == "rollback":
+                raise RuntimeError("interrupted training")
+        # Give the in-memory simulation an event to emit after commit too.
+        return value if value is not None else object()
+
+    async def deliver(award):
+        if fault == "delivery":
+            raise RuntimeError("delivery failed")
+
+    async def final():
+        return await service.choose(adventure_id, state.turn, EVE, rules.ATTACK)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(service.game_xp_service, "award", inject)
+        patch.setattr(service.game_xp_service, "emit_award_events", deliver)
+        with pytest.raises(asyncio.CancelledError if fault == "cancel" else RuntimeError):
+            await final()
+    world.restart()
+    if fault != "delivery":
+        assert await totals() == before
+        assert await service.journal(adventure_id) == []
+        assert (await service.get(adventure_id)).state.turn == state.turn
+    first, second, clock = await asyncio.gather(
+        final(), final(), service.time_is_up(adventure_id), return_exceptions=True
+    )
+    assert clock is None
+    assert sum(isinstance(result, AdventureError) for result in (first, second)) == (
+        2 if fault == "delivery" else 1
+    )
+    after = await totals()
+    if store.change is _put_back:
+        assert [a[0] - b[0] for a, b in zip(after, before)] == [2, 2, 2]
+        assert all(a[1] != b[1] for a, b in zip(after, before))
+    assert len(await service.journal(adventure_id)) == 1
+    assert (await service.get(adventure_id)).state.turn == state.turn + 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("paused", [True, False])
+async def test_last_standing_departure_records_defeat_once_and_renews_turn(store, monkeypatch, paused):
+    world = World()
+    adventure_id, state = await _start_fight(world, ANN, BOB)
+    state.hero(BOB).health = 0
+    await _store_state(adventure_id, state)
+    await store.change(adventure_id, deadline=_now() - timedelta(seconds=1))
+    if paused:
+        await service.time_is_up(adventure_id)
+        pause_deadline = (await service.get(adventure_id)).deadline
+    with monkeypatch.context() as patch:
+        patch.setattr(db, "add_turn", AsyncMock(side_effect=RuntimeError("journal failed")))
+        with pytest.raises(RuntimeError, match="journal failed"):
+            await service.leave(adventure_id, ANN)
+        unchanged = await service.get(adventure_id)
+        assert unchanged.player(ANN) and unchanged.state.turn == state.turn
+    with monkeypatch.context() as patch:
+        award = AsyncMock()
+        patch.setattr(service.game_xp_service, "award", award)
+        await service.leave(adventure_id, ANN)
+        award.assert_not_awaited()
+
+    world.restart()
+    game = await service.get(adventure_id)
+    assert game.state.turn == state.turn + 1
+    assert game.state.hero(BOB).is_standing
+    (turn,) = await service.journal(adventure_id)
+    assert (turn["turn"], turn["scene"], turn["choices"]) == (state.turn, state.scene, {})
+    assert turn["events"][0]["kind"] == "defeated"
+    await service.time_is_up(adventure_id)
+    after = await service.get(adventure_id)
+    if paused:
+        assert after.status == service.PAUSED and after.deadline == pause_deadline
+        await service.resume(adventure_id, BOB)
+    else:
+        assert after.status == service.ACTIVE and after.deadline > _now()
+    with pytest.raises(AdventureError):
+        await service.leave(adventure_id, ANN)
+    assert await service.journal(adventure_id) == [turn]

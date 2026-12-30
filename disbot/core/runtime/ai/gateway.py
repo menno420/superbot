@@ -35,7 +35,13 @@ from typing import Any
 
 from core.runtime import usage
 from core.runtime.ai import image_fights, image_people, redaction
-from core.runtime.ai.contracts import AIRequest, AIResponse, AIResponseMode, AITask
+from core.runtime.ai.contracts import (
+    AIRequest,
+    AIResponse,
+    AIResponseMode,
+    AITask,
+    VisualSourceChangedError,
+)
 from core.runtime.ai.diagnostics import DiagnosticsCollector, get_default_collector
 from core.runtime.ai.feature_flags import ai_tools_enabled, task_enabled
 from core.runtime.ai.image_contracts import (
@@ -126,7 +132,12 @@ def _model_matches_provider(provider: str, model: str) -> bool:
 
 # Why a request was refused because this server has AI switched off.
 GUILD_AI_OFF = "guild_ai_off"
-_VISION_DENIALS = {GUILD_AI_OFF, "vision:disabled", "vision:policy_unavailable"}
+_VISION_DENIALS = {
+    GUILD_AI_OFF,
+    "vision:disabled",
+    "vision:policy_unavailable",
+    "vision:source_changed",
+}
 _VISION_REJECTIONS = {"vision:provider_rejected", "vision:provider_incompatible"}
 
 
@@ -597,6 +608,12 @@ class AIGateway:
             return _degraded_response(
                 request, provider_name=provider.name, reason=denial
             )
+        try:
+            request.verify_visual_source()
+        except VisualSourceChangedError:
+            return _degraded_response(
+                request, provider_name=provider.name, reason="vision:source_changed"
+            )
         # The one place every route passes: defaults, variables, a server's stored
         # choice, a forced model and the second provider.
         usable = usable_model(provider.name, model, request.context.task)
@@ -636,6 +653,10 @@ class AIGateway:
                     dispatch=dispatch,
                 )
             raw_text = await asyncio.wait_for(provider_call, timeout=timeout)
+        except VisualSourceChangedError:
+            return _degraded_response(
+                request, provider_name=provider.name, reason="vision:source_changed"
+            )
         except asyncio.TimeoutError:
             latency_ms = (time.perf_counter() - started) * 1000.0
             outcome = "timeout"

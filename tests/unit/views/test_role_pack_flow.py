@@ -409,3 +409,49 @@ async def test_pack_stops_when_cached_delegation_changes_mid_batch():
         ensure.assert_awaited_once()
     assert "Manage Roles" in interaction.followup.send.await_args.args[0]
     flow.on_created.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_partial_pack_keeps_confirmed_ids_after_lost_create_response():
+    flow = _view(AsyncMock())
+    flow.guild.roles = []
+    interaction = _interaction()
+    bulk = _role_pack_flow._BulkColourView(flow, ["Writer", "Artist"])
+    await bulk.no_colour_btn.callback(interaction)
+    review = interaction.response.edit_message.await_args.kwargs["view"]
+    applied = SimpleNamespace(applied=[SimpleNamespace(target_id=93)])
+
+    async def create(guild, request, *args, **kwargs):
+        guild.roles.append(SimpleNamespace(name=request.name, id=92 + len(guild.roles) + 1))
+        if request.name == "Artist":
+            raise TimeoutError
+        return applied
+
+    with patch("services.role_lifecycle_service.RoleLifecycleService.apply", side_effect=create) as make:
+        await review.confirm_btn.callback(interaction)
+        assert make.await_count == 2
+    flow.on_created.assert_awaited_once_with(interaction, [93])
+    receipt = interaction.edit_original_response.await_args.kwargs["content"]
+    assert "Created Writer" in receipt and "Artist: Creation not confirmed" in receipt
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("during", [True, False])
+async def test_pack_never_picks_first_namesake(during):
+    flow = _view(AsyncMock())
+    flow.guild.roles = [SimpleNamespace(name="Writer", id=1)]
+    other = SimpleNamespace(name="Writer", id=2)
+    if not during:
+        flow.guild.roles.append(other)
+    interaction = _interaction()
+    bulk = _role_pack_flow._BulkColourView(flow, ["Writer"])
+    await bulk.no_colour_btn.callback(interaction)
+    review = interaction.response.edit_message.await_args.kwargs["view"]
+    if during:
+        flow.guild.roles.append(other)
+    await review.confirm_btn.callback(interaction)
+    flow.on_created.assert_not_awaited()
+    if during:
+        assert "changed" in interaction.response.edit_message.await_args.kwargs["content"]
+    else:
+        assert "Several" in interaction.edit_original_response.await_args.kwargs["content"]

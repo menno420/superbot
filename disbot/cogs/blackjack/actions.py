@@ -231,10 +231,8 @@ async def open_blackjack_tournament(
     rounds: int = 5,
     duration_mins: int = 5,
 ) -> TournamentStartResult:
-    """Spawn a Blackjack tournament registration window — same engine
-    state as ``!bjtournament`` (cogs/blackjack_cog.py:490-538). The
-    caller is responsible for adding the ✅ reaction and capturing the
-    sent message on ``tourn.reg_message``.
+    """Open registration for both the panel and the command.
+    Callers capture the sign-up message and add the optional reaction.
     """
     from cogs.blackjack_cog import _launch_tournament  # local — avoid cycle
 
@@ -271,12 +269,21 @@ async def open_blackjack_tournament(
         rounds,
         duration_mins,
     )
-    _tournaments[guild.id] = tourn
-    await tournament_state_service.set_active(guild.id, "blackjack")
+    # The flag read can overlap another command or panel in this worker.
+    if _tournaments.setdefault(guild.id, tourn) is not tourn:
+        return TournamentStartResult(
+            None, None, None, ephemeral_message="A tournament is already running."
+        )
+    try:
+        await tournament_state_service.set_active(guild.id, "blackjack")
+    except (Exception, asyncio.CancelledError):
+        if _tournaments.get(guild.id) is tourn:
+            del _tournaments[guild.id]
+        raise
 
     async def _auto_start():
         await asyncio.sleep(duration_mins * 60)
-        if not tourn.started and tourn.guild_id in _tournaments:
+        if not tourn.started and _tournaments.get(tourn.guild_id) is tourn:
             await _launch_tournament(tourn, guild, bot)
 
     tourn.timer_task = tasks.spawn(

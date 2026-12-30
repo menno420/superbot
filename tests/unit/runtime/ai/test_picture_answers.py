@@ -52,6 +52,11 @@ def _openai():
     client = SimpleNamespace(
         chat=SimpleNamespace(completions=SimpleNamespace(create=create))
     )
+    def with_options(*, max_retries):
+        assert max_retries == 0
+        return client
+
+    client.with_options = with_options
     return OpenAIProvider(client=client), create
 
 
@@ -266,3 +271,14 @@ async def test_no_retry_after_permission_or_provider_failure(chat, reason):
 async def test_no_retry_after_haiku_terminal_stop(chat):
     denied = _make_response(text=None, degraded=True, fallback_reason="model_policy")
     assert len(await chat(_with_picture(), denied)) == 1
+
+
+@pytest.mark.parametrize("make", [_openai, _anthropic])
+async def test_revocation_after_gateway_admission_prevents_client_submission(make):
+    from core.runtime.ai.contracts import VisualSourceChangedError
+
+    provider, create = make()
+    request = replace(_request(STILL), source_current=lambda: False)
+    with pytest.raises(VisualSourceChangedError):
+        await provider.execute(request, model="m")
+    create.assert_not_awaited()

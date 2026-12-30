@@ -50,7 +50,7 @@ async def test_one_notice_per_change_even_if_strongest_power_unchanged(published
         service.list_bindings.return_value = []
     if source == "reactions":
         service.menus_db.posted_role_ids.return_value = set()
-    await RoleCog.on_guild_role_update(None, before, after)
+    await RoleCog.on_guild_role_update(NS(bot=NS(get_guild=lambda _: after.guild)), before, after)
     logs.resolve_log_channel.assert_awaited_once_with(after.guild, "audit")
     channel.send.assert_awaited_once()
     kwargs = channel.send.await_args.kwargs
@@ -62,11 +62,11 @@ async def test_one_notice_per_change_even_if_strongest_power_unchanged(published
 
 async def test_losses_names_and_ordinary_permissions_do_not_read_posts(published):
     before, after, channel = published
-    await service.warn_staff_gain(after, before)
+    await service.warn_staff_gain(NS(get_guild=lambda _: after.guild), after, before)
     before.permissions = discord.Permissions.none()
     after.permissions = discord.Permissions(send_messages=True)
     after.name = "Admin"
-    await service.warn_staff_gain(before, after)
+    await service.warn_staff_gain(NS(get_guild=lambda _: after.guild), before, after)
     service.menus_db.posted_role_ids.assert_not_awaited()
     channel.send.assert_not_awaited()
 
@@ -99,7 +99,7 @@ async def test_no_delivery_when_unproven(published, reason):
         guild.get_role = lambda _: before
     elif reason == "db":
         service.menus_db.posted_role_ids.side_effect = RuntimeError("offline")
-    await service.warn_staff_gain(before, after)
+    await service.warn_staff_gain(NS(get_guild=lambda _: after.guild), before, after)
     channel.send.assert_not_awaited()
 
 
@@ -143,3 +143,52 @@ async def test_old_hub_diagnostics_use_private_navigation(monkeypatch):
     await main_panel.RoleHubView.diagnostics_btn(NS(ctx=ctx), interaction, None)
     main_panel.private_response.assert_awaited_once_with(interaction, panel.build_embed.return_value, panel)
     interaction.response.edit_message.assert_not_awaited()
+
+
+@pytest.mark.parametrize("flag", [
+    "view_audit_log", "manage_events", "manage_expressions",
+    "view_guild_insights", "view_creator_monetization_analytics", "pin_messages",
+])
+async def test_sensitive_role_needs_consent_and_a_private_warning(published, flag):
+    from utils.role_menu_draft import DraftRole
+    from views.roles.role_menu_publish import staff_approval
+
+    before, after, channel = published
+    before.permissions = discord.Permissions.none()
+    after.permissions = discord.Permissions(**{flag: True})
+    after.name = "Blue"
+    approval = staff_approval(after.guild, DraftRole(after.name, after.id))
+    assert approval and approval.permissions == after.permissions.value
+    await service.warn_staff_gain(NS(get_guild=lambda _: after.guild), before, after)
+    assert approval.warning in channel.send.await_args.kwargs["embed"].description
+
+
+async def test_reconnect_during_destination_lookup_discards_stale_channel(published):
+    from cogs.role_cog import RoleCog
+
+    before, after, channel = published
+    bot = NS(get_guild=MagicMock(return_value=after.guild))
+
+    async def reconnect(guild, kind):
+        # Both guild.get_channel and channel.guild still reference the old cache.
+        bot.get_guild.return_value = NS(id=guild.id)
+        return channel
+
+    logs.resolve_log_channel.side_effect = reconnect
+    await RoleCog.on_guild_role_update(NS(bot=bot), before, after)
+    logs.resolve_log_channel.assert_awaited_once()
+    channel.send.assert_not_awaited()
+
+
+async def test_gateway_replay_and_later_regain(published):
+    before, after, channel = published
+    bot = NS(get_guild=lambda _: after.guild)
+    await service.warn_staff_gain(bot, before, after)
+    # discord.py copies the cached role before applying each update.
+    await service.warn_staff_gain(bot, after, after)
+    channel.send.assert_awaited_once()
+    after.guild.get_role = lambda _: before
+    await service.warn_staff_gain(bot, after, before)
+    after.guild.get_role = lambda _: after
+    await service.warn_staff_gain(bot, before, after)
+    assert channel.send.await_count == 2

@@ -191,12 +191,12 @@ class _PackReview(BaseView):
         self.names = names
         self.existing = self._matches()
 
-    def _matches(self) -> dict[str, int]:
-        # Match ensure_role's exact-name, first-match reuse policy.
-        found: dict[str, int] = {}
+    def _matches(self) -> dict[str, set[int]]:
+        # Include every match so a new duplicate also invalidates the review.
+        found: dict[str, set[int]] = {}
         for role in getattr(self.flow.guild, "roles", ()):
             if role.name in self.names:
-                found.setdefault(role.name, role.id)
+                found.setdefault(role.name, set()).add(role.id)
         return found
 
     @discord.ui.button(label="Create or reuse", style=discord.ButtonStyle.green)
@@ -449,7 +449,9 @@ async def _review_colours(
     palette = {value: label for label, value in _COLOR_OPTIONS}
     lines = []
     for name, colour, _ in specs:
-        if name in review.existing:
+        if len(review.existing.get(name, ())) > 1:
+            lines.append(f"Skip · {name} · Several roles match")
+        elif name in review.existing:
             lines.append(f"Reuse unchanged · {name}")
         else:
             label = palette.get(str(colour), "") if colour.value else "Default"
@@ -641,6 +643,9 @@ async def _create_roles(
         # awaiting the previous creation. Never silently change reuse targets.
         if review and review.existing.get(name) != review._matches().get(name):
             notes.append(f"{name}: matching role changed. Review it again.")
+            continue
+        if review and len(review.existing.get(name, ())) > 1:
+            notes.append(f"{name}: Several roles match. Choose a unique name.")
             continue
         role_id, was_created, note = await reaction_role_service.ensure_role(
             flow.guild,

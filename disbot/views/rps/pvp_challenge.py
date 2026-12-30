@@ -82,7 +82,7 @@ class _RpsPvpChallengeView(SettleOnceMixin, discord.ui.View):
         # afford the stake, abort before any move is picked.
         if self.bet > 0:
             try:
-                await game_wager_workflow.open_pvp_wager(
+                escrow = await game_wager_workflow.open_pvp_wager(
                     guild_id=self.guild_id,
                     channel_id=interaction.channel_id,
                     subsystem=RPS_PVP_ESCROW_SUBSYSTEM,
@@ -158,6 +158,8 @@ class _RpsPvpChallengeView(SettleOnceMixin, discord.ui.View):
             ch,  # type: ignore[arg-type]
             self.mode,
         )
+        if self.bet > 0:
+            play_view.match_id = escrow.match_id
         play_view.message = await ch.send(  # type: ignore[union-attr]
             f"{self.challenger.mention} {self.opponent.mention} — click below to "
             "pick your move (only you can see your choice):",

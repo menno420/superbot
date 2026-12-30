@@ -114,6 +114,24 @@ async def delete_checkpoint_by_id(row_id: int) -> None:
     await pool.execute(_CLEAR_BY_ID_SQL, (row_id,))
 
 
+async def has_checkpoint(
+    guild_id: int, subsystem: str, *, conn: Any, channel_id: int, user_ids: list[int]
+) -> bool:
+    """Check for overlapping entries while the caller holds the wallets.
+
+    A settlement can own the checkpoint and be waiting for those wallets.
+    Read its committed stake without waiting. The entry must be refused
+    until settlement commits. Concurrent entries serialize on the wallets.
+    """
+    row = await pool.fetchone(
+        """SELECT 1 FROM game_state WHERE guild_id=$1 AND subsystem=$2
+           AND channel_id=$3 AND user_id=ANY($4::bigint[]) LIMIT 1""",
+        (guild_id, subsystem, channel_id, user_ids),
+        conn=conn,
+    )
+    return row is not None
+
+
 async def lock_rows_for_settlement(
     guild_id: int,
     subsystem: str,

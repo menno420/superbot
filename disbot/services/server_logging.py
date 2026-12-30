@@ -807,7 +807,7 @@ def format_audit_embed(
 
 
 async def warn_published_role(
-    guild: discord.Guild, role_id: int, gained: tuple[str, ...]
+    bot: discord.Client, guild: discord.Guild, role_id: int, gained: tuple[str, ...]
 ) -> bool:
     """Use only the existing audit route, without a moderator exception or DMs."""
     from core.runtime.guild_resources import resolve_role
@@ -818,7 +818,12 @@ async def warn_published_role(
         _bump("skipped_disabled")
         return False
     channel = await resolve_log_channel(guild, "audit")
-    if channel is None or guild.get_channel(channel.id) is not channel:
+    # Reconnect can replace the entire guild cache during either lookup.
+    if (
+        bot.get_guild(guild.id) is not guild
+        or channel is None
+        or guild.get_channel(channel.id) is not channel
+    ):
         _bump("missing_channel")
         return False
     # Unlike other audit events, this notice must remain administrator-only.

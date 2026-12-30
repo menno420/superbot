@@ -90,6 +90,7 @@ def plan_level_role_assignments(
                     remove_role_names=(),
                     reason=reason,
                     days_in_guild=0,
+                    joined_at=getattr(member, "joined_at", None),
                 ),
             )
     else:
@@ -109,6 +110,7 @@ def plan_level_role_assignments(
                     remove_role_names=tuple(r.name for r in to_remove),
                     reason=reason,
                     days_in_guild=0,
+                    joined_at=getattr(member, "joined_at", None),
                 ),
             )
 

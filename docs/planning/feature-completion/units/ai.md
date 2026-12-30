@@ -127,3 +127,7 @@ and it carries the one **open owner-routed behavior bug** of the batch — **BUG
 barging into others' conversations, #1) — plus the M2 deepening (#2) and the **env-gated live model-loop
 walkthrough/sign-off** (#3/#4). No money/data-safety issues; the cert gate is the owner decision + the
 live walk.
+
+## 30 December · Cloud regression checks
+
+[Candidate evidence](../../../../.sessions/2026-12-30-qa30-probes.md) · No live acceptance or status change. Use synthetic uploads and delayed adapters to test edits, deletion, consent withdrawal, private thread removal and tool continuations. Test revoked welcome offers and hidden channel receipts with separate accounts. Missing thread membership proof may decline an image.

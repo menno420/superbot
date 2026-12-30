@@ -1958,7 +1958,7 @@ async def _role_menus_save_handler(request: web.Request) -> web.Response:
             selected = {
                 str(r.role_id): r for r in (draft.roles if draft else []) if r.role_id
             }
-            allowed: set[int | None | publishing.StaffApproval] = set()
+            allowed: set[publishing.StaffApproval] = set()
             for item in allow:
                 key = item.get("id") if isinstance(item, dict) else None
                 if not isinstance(key, str) or key not in selected:

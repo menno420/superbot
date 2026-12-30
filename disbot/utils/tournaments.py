@@ -44,6 +44,11 @@ class TournamentRegistration:
             return False, "You're already registered!"
         if self.entry_fee > 0:
             bal = await db.get_coins(user_id, self.guild_id)
+            # A button, reaction or launch can win while the balance loads.
+            if self.started:
+                return False, "The tournament has already started."
+            if user_id in self.players:
+                return False, "You're already registered!"
             if bal < self.entry_fee:
                 return False, (
                     f"❌ Need **{self.entry_fee}** 🪙 to enter (you have {bal})."

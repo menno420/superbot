@@ -100,6 +100,7 @@ class _RpsPvpPlayView(SettleOnceMixin, discord.ui.View):
         self.bet = bet
         self.channel = channel
         self.mode = mode
+        self.match_id: str | None = None
         self.choices: dict[int, str] = {}
         self.message: discord.Message | None = None
 
@@ -224,6 +225,7 @@ class _RpsPvpPlayView(SettleOnceMixin, discord.ui.View):
                 "subsystem": RPS_PVP_ESCROW_SUBSYSTEM,
                 "p1_id": self.p1.id,
                 "p2_id": self.p2.id,
+                "match_id": self.match_id,
             }
             if winner_id:
                 settlement = await game_wager_workflow.settle_pvp(
