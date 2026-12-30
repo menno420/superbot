@@ -68,10 +68,11 @@ async def test_two_presses_on_accept_take_one_rps_bet(monkeypatch):
     monkeypatch.setattr(pvp_challenge.game_wager_workflow, "open_pvp_wager", bet)
     monkeypatch.setattr(pvp_challenge.game_state_service, "save", AsyncMock())
     view = pvp_challenge._RpsPvpChallengeView(_member(1), _member(2), 1, 100)
-    try:
-        await asyncio.gather(*(view.accept.callback(_press()) for _ in range(2)))
-    finally:
-        pvp_challenge._rps_pvp_pending.pop(frozenset({1, 2}), None)
+    presses = [_press(), _press()]
+    await asyncio.gather(*(view.accept.callback(press) for press in presses))
+    sent = [press.channel.send.await_args for press in presses if press.channel.send.await_count]
+    assert len(sent) == 1
+    sent[0].kwargs["view"].pending.release()
     assert bet.await_count == 1
 
 
@@ -296,3 +297,56 @@ async def test_opening_double_only_charges_once(monkeypatch):
     assert charge.await_args.kwargs["extra"] == game.bet
     assert game.doubled and len(game.player) == 3
     view._stand.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_same_channel_rps_blocks_overlap_until_pending_clear(monkeypatch):
+    save, clear, wager = AsyncMock(), AsyncMock(), AsyncMock()
+    monkeypatch.setattr(pvp_challenge, "safe_edit", _slow_edit)
+    monkeypatch.setattr(pvp_challenge.game_state_service, "save", save)
+    monkeypatch.setattr(pvp_challenge.game_state_service, "clear", clear)
+    monkeypatch.setattr(pvp_challenge.game_wager_workflow, "open_pvp_wager", wager)
+
+    async def accept(other, stake=0):
+        press = _press()
+        press.channel.id = press.channel_id
+        view = pvp_challenge._RpsPvpChallengeView(_member(11), _member(other), 1, stake)
+        await view.accept.callback(press)
+        if press.channel.send.await_count:
+            return press.channel.send.await_args.kwargs["view"]
+        return None
+
+    hits = await asyncio.gather(accept(12), accept(13))
+    play, = [v for v in hits if v]
+    save.assert_awaited_once()
+    assert await accept(14, 100) is None
+    wager.assert_not_awaited()
+    play.message.edit = AsyncMock()
+    play.channel.send = AsyncMock()
+    await play.on_timeout()
+    clear.assert_awaited_once()
+    rematch = await accept(12)
+    assert rematch is not None
+    play.pending.release()
+    assert await accept(13) is None
+    rematch.pending.release()
+
+
+@pytest.mark.asyncio
+async def test_cancelled_challenge_frees_both_players(monkeypatch):
+    from views.rps._helpers import PendingMatch
+
+    monkeypatch.setattr(pvp_challenge, "safe_edit", AsyncMock(side_effect=asyncio.CancelledError))
+    view = pvp_challenge._RpsPvpChallengeView(_member(21), _member(22), 1, 0)
+    with pytest.raises(asyncio.CancelledError):
+        await view.accept.callback(_press())
+    match = PendingMatch(1, 5, 22, 21)
+    assert match.acquire()
+    try:
+        assert not PendingMatch(1, 5, 24, 21).acquire()
+        for guild, channel in ((1, 6), (2, 5)):
+            independent = PendingMatch(guild, channel, 21, 22)
+            assert independent.acquire()
+            independent.release()
+    finally:
+        match.release()
