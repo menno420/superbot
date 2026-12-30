@@ -1,1 +1,0 @@
-- `codex/qa30-role-acceptance` · **Roles** — distinguish identical names in draft picker after supervised test · `disbot/views/roles/role_menu_builder.py` `tests/unit/views/test_role_menu_builder.py` `docs/planning/feature-completion/units/role.md` · 2026-12-30 · #2890

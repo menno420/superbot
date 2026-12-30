@@ -722,10 +722,13 @@ class RoleMenuBuilder(_OneMessageView):
 
     def _staff_question(self) -> str:
         lines = []
-        for mine in self._asking:
+        for mine in self._asking[:1]:
             role = resources.resolve_role(self.guild, role_id=mine.role_id)
             power = staff_power(role) or "has extra permissions"
-            lines.append(f"⚠️ **{mine.name}** {power}.")
+            identity = f" · ID {mine.role_id}" if mine.role_id else ""
+            lines.append(f"⚠️ **{mine.name}**{identity} {power}.")
+        if len(self._asking) > 1:
+            lines.append(f"{len(self._asking) - 1} more to review separately.")
         return "\n".join(
             [*lines, "Every member could give this to themselves. Add it anyway?"]
         )
@@ -987,12 +990,17 @@ class RoleMenuBuilder(_OneMessageView):
             role = resources.resolve_role(self.guild, role_id=mine.role_id)
             power = staff_power(role)
             about = "New: made when you post" if mine.is_new else "In your server"
+            if power:
+                about = f"⚠️ Staff role: {power}"
+            if mine.role_id is not None:
+                suffix = f" · ID {mine.role_id}"
+                about = about[: 100 - len(suffix)] + suffix
             options.append(
                 discord.SelectOption(
                     label=mine.name[:100],
                     value=str(index),
                     emoji=mine.emoji or None,
-                    description=f"⚠️ Staff role: {power}" if power else about,
+                    description=about,
                     default=self.draft.has(mine),
                 ),
             )
@@ -1148,19 +1156,27 @@ class RoleMenuBuilder(_OneMessageView):
             self._after_asking = self.screen
             await self._show(interaction, "staff", text)
             return
-        await self._show(interaction, note=text)
+        if self._asking:
+            await self._show(interaction, "staff", text)
+        else:
+            await self._show(interaction, note=text)
 
     async def _refuse_staff(self, interaction: discord.Interaction) -> None:
-        for mine in self._asking:
-            self.draft.drop(mine)
-        self._asking = []
-        await self._show(interaction, self._after_asking)
+        if self._asking:
+            self.draft.drop(self._asking.pop(0))
+        if self._asking:
+            await self._show(interaction, "staff")
+        else:
+            await self._show(interaction, self._after_asking)
 
     async def _allow_staff(self, interaction: discord.Interaction) -> None:
-        self._allowed |= {mine.role_id for mine in self._asking if mine.role_id}
-        wanted, self._asking = self._asking, []
-        self.screen = self._after_asking
-        await self._add(interaction, wanted)
+        # Approve only the ID shown, even when several staff roles were ticked.
+        if self._asking:
+            mine = self._asking.pop(0)
+            if mine.role_id:
+                self._allowed.add(mine.role_id)
+            self.screen = self._after_asking
+            await self._add(interaction, [mine])
 
     def _gradients_work(self) -> bool:
         from services.reaction_role_service import supports_role_gradients

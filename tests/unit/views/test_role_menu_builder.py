@@ -255,6 +255,46 @@ async def test_ticking_an_own_role_keeps_the_roles_already_chosen(world) -> None
 
 
 @pytest.mark.asyncio
+async def test_existing_namesakes_keep_ids_across_picker_pages(world) -> None:
+    world.roles.extend(_Role(1000 + n, f"Extra {n}") for n in range(25))
+    world.roles.append(_Role(9, "Regular"))
+    view = _builder(world, RoleMenuDraft())
+    press = _press()
+    await view._open_roles(press)
+    for page, rid in enumerate((9, 1)):
+        if page:
+            await view._turn(1)(press)
+        select = _menu(view, "Tick")
+        pick = next(o for o in select.options if o.label == "Regular")
+        assert pick.description == f"In your server · ID {rid}"
+        await select._pick(press, [pick.value])
+    assert [r.role_id for r in view.draft.roles] == [9, 1]
+
+
+@pytest.mark.asyncio
+async def test_namesake_staff_choices_require_individual_consent(world) -> None:
+    world.roles.append(_Role(8, "Regular", ban_members=True))
+    world.roles.append(_Role(9, "Regular", moderate_members=True))
+    view = _builder(world, RoleMenuDraft())
+    press = _press()
+    await view._open_roles(press)
+    select = _menu(view, "Tick")
+    labels = [o.description for o in select.options if o.label == "Regular"]
+    assert "can time out members" in labels[0]
+    assert labels[0].endswith("ID 9")
+    await select._pick(press, _tick(view, "Regular"))
+    assert [r.role_id for r in view.draft.roles] == [1]
+    assert "ID 9" in world.shown[-1]["content"]
+    await view._allow_staff(press)
+    assert view.screen == "staff"
+    assert "ID 8" in world.shown[-1]["content"]
+    await view._refuse_staff(press)
+    assert view.screen == "roles"
+    assert view._allowed == {9}
+    assert [r.role_id for r in view.draft.roles] == [1, 9]
+
+
+@pytest.mark.asyncio
 async def test_ticks_on_another_page_stay(world) -> None:
     world.roles.extend(_Role(1000 + n, f"More {n:02}") for n in range(40))
     view = _builder(world, RoleMenuDraft(roles=[DraftRole("Crimson")]))
