@@ -26,10 +26,14 @@ CREATE TABLE grant_operation (
     target_id bigint NOT NULL REFERENCES grant_target ON DELETE CASCADE,
     request_id uuid NOT NULL,
     expected_revision bigint NOT NULL CHECK (expected_revision >= 0),
-    action text NOT NULL CHECK (action IN ('add','release','revoke','restore')),
+    action text NOT NULL CHECK (action IN ('add','release','recalculate','revoke','restore')),
     kind text NOT NULL CHECK (kind IN
         ('menu','reaction','timer','xp','tenure','staff','welcome','adventure','rule')),
     source_key text NOT NULL CHECK (source_key ~ '[^[:space:]]' AND length(source_key) <= 160),
+    exclusive_exit boolean NOT NULL,
+    discord_delta text NOT NULL CHECK (discord_delta IN ('keep','add','remove')),
+    CHECK (action <> 'release' OR kind NOT IN ('xp','tenure')),
+    CHECK (action <> 'recalculate' OR kind IN ('xp','tenure')),
     status text NOT NULL DEFAULT 'pending'
         CHECK (status IN ('pending','confirmed','aborted')),
     CHECK (action NOT IN ('revoke','restore') OR kind = 'staff'),
