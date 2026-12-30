@@ -148,3 +148,10 @@ temporary grants and announcements through a locked launcher. The member
 was privately refused. Posts explained the disabled clock. Back led to
 the results and the role hub exposed Temp Roles. Verify an administrator
 who is not the platform owner separately.
+
+## 30 December · QA31 compound search
+
+On 6fd874f5 an ordinary member asked Help for “Ik wil mijn saldo zien en mijn
+inventaris bekijken”. The owner saw the public Nothing found reply. Verify
+#2910 gives two relevant choices, then check private navigation, Search again,
+guide discovery and restricted destinations after deployment.

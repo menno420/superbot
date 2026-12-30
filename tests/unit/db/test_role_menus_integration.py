@@ -319,3 +319,25 @@ async def test_concurrent_xp_clear_cannot_erase_a_saved_zero_day_rule(threshold_
         assert saved is None
         (row,) = rows
         assert row["days_required"] == 0 and row["level_required"] is None
+
+
+@pytest.mark.asyncio
+async def test_reaction_unlink_requires_the_original_binding(postgres_pool):
+    key = (_TEST_GUILD, 555, "<a:wave:123456789012345678>")
+    try:
+        await roles.add_reaction_role(*key, 42)
+        await roles.add_reaction_role(*key, 43)
+        assert not await roles.remove_reaction_role(*key, 42)
+        assert not await roles.remove_reaction_role(_TEST_GUILD + 1, 555, key[2], 43)
+        assert await roles.get_reaction_role(*key) == 43
+        results = await asyncio.gather(
+            roles.remove_reaction_role(*key, 43),
+            roles.remove_reaction_role(*key, 43),
+        )
+        assert sorted(results) == [False, True]
+        assert await roles.get_reaction_role(*key) is None
+    finally:
+        await pool.execute(
+            "DELETE FROM reaction_roles WHERE guild_id=$1 AND message_id=$2 AND emoji=$3",
+            key,
+        )

@@ -327,7 +327,7 @@ jobs:
         run: pytest tests/unit/services/test_scheduled_posts_integration.py tests/unit/db/test_setup_draft_database.py tests/unit/db/test_whats_new_database.py tests/unit/db/test_member_portraits_database.py tests/unit/db/test_adventurer_start_db.py tests/unit/db/test_filter_choices_database.py tests/unit/db/test_change_history_database.py tests/unit/db/test_word_lists_database.py tests/unit/db/test_community_quizzes_database.py -v --tb=short
 
       - name: Check role menu publication recovery and temporary grants
-        run: pytest tests/unit/db/test_role_menus_integration.py tests/unit/services/test_role_grants_service.py -v --tb=short
+        run: pytest tests/unit/db/test_role_menus_integration.py tests/unit/db/test_grant_receipts_database.py tests/unit/services/test_role_grants_service.py -v --tb=short
 
   rpg-postgres:
     runs-on: ubuntu-latest

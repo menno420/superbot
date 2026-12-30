@@ -75,24 +75,34 @@ async def unbind_emoji(
     *,
     actor_id: int | None,
     actor_type: str = "admin",
-) -> None:
+    expected_role_id: int | None = None,
+) -> bool:
     """Remove an emoji → role binding from a message (audited).
 
     ``actor_type`` defaults to ``"admin"`` (an operator removal); the listener
     self-heal passes ``"system"`` so an automatic dead-binding cleanup is
     distinguishable in the audit stream.
     """
-    prev_role = await db.get_reaction_role(guild_id, message_id, emoji)
-    await db.remove_reaction_role(guild_id, message_id, emoji)
+    # Only the typed command has no earlier snapshot. An unknown binding
+    # retains its attempt audit but can never delete a later addition.
+    prev_role = expected_role_id
+    if prev_role is None:
+        prev_role = await db.get_reaction_role(guild_id, message_id, emoji)
+    if prev_role is not None and not await db.remove_reaction_role(
+        guild_id, message_id, emoji, prev_role
+    ):
+        return False
+    event = "reaction_role_not_found" if prev_role is None else "remove_reaction_role"
     await _emit(
         guild_id,
-        mutation_type="remove_reaction_role",
+        mutation_type=event,
         role_id=prev_role,
         prev_value=f"message={message_id},emoji={emoji}",
         new_value=None,
         actor_id=actor_id,
         actor_type=actor_type,
     )
+    return prev_role is not None
 
 
 async def get_binding(guild_id: int, message_id: int, emoji: str) -> int | None:
@@ -135,13 +145,14 @@ async def prune_dead_bindings(
     removed: list[dict] = []
     for r in await list_bindings(guild.id):
         if resources.resolve_role(guild, role_id=int(r["role_id"])) is None:
-            await unbind_emoji(
+            if await unbind_emoji(
                 guild.id,
                 int(r["message_id"]),
                 r["emoji"],
                 actor_id=actor_id,
-            )
-            removed.append(r)
+                expected_role_id=int(r["role_id"]),
+            ):
+                removed.append(r)
     return removed
 
 
@@ -284,7 +295,15 @@ async def _self_heal_dead_binding(
 
     if resources.resolve_role(guild, role_id=role_id) is not None:
         return False
-    await unbind_emoji(guild.id, message_id, emoji, actor_id=None, actor_type="system")
+    # Even on a compare miss, stop processing this obsolete reaction.
+    await unbind_emoji(
+        guild.id,
+        message_id,
+        emoji,
+        actor_id=None,
+        actor_type="system",
+        expected_role_id=role_id,
+    )
     return True
 
 

@@ -14,6 +14,7 @@ from utils.offer_requests import (
     asks_to_change,
     asks_to_open,
     role_drafts,
+    role_style_edit,
     role_words,
 )
 from utils.role_menu_draft import DraftRole, RoleMenuDraft
@@ -40,7 +41,7 @@ _TITLE_END = re.compile(
     r"laat (?:de )?(?:live )?(?:aantallen|tellers) zien|"
     r"(?:pick|choose|select|kies) (?:only )?(?:one|één|1|any|multiple|several|meerdere)|"
     r"(?:iedereen mag er |laat leden )?(?:één|een|1) (?:rol )?kiezen|"
-    r"(?:maximaal|up to|at most) \d+|buttons?|knoppen|dropdown|exclusive|exclusief|"
+    r"(?:maximaal|up to|at most) \w+|buttons?|knoppen|dropdown|exclusive|exclusief|"
     r"do not|don't|don’t|without|zonder|niet|nog niet)\b)",
     re.I,
 )
@@ -112,6 +113,42 @@ def prepare(
     return _prepare(message, names, previous, *_options(message.content))
 
 
+_LIMIT_WORDS = {
+    word: n
+    for words in (
+        "one two three four five six seven eight nine ten",
+        "een twee drie vier vijf zes zeven acht negen tien",
+    )
+    for n, word in enumerate(words.split(), 1)
+}
+
+
+def _limits(text: str) -> set[int]:
+    """Parse complete limits after hiding labels. Refuse ranges and fractions."""
+    limits: set[int] = set()
+    for marker in re.finditer(r"\b(?:up to|at most|maximaal)\b", text):
+        tail = text[marker.end() :]
+        match = re.match(
+            r"\s+(\w+)\b(?:\s+(?:roles?|games?|choices?|items?|rol(?:len)?|"
+            r"spellen|spelletjes|spel|keuzes?))?(?:\s+(?:kunnen )?kiezen)?"
+            r"(?:\s+(?:in )?(?:<#\d+>|#[\w-]+|here|hier))?"
+            r"(?=\s*(?:$|[.!?](?!\d)|[,;](?!\s*(?:\d|of\b|or\b))|"
+            r"(?:and|en)\s+(?:show|display|hide|toon|verberg|laat|use|gebruik|"
+            r"at most|up to|maximaal|pick|choose|kies)\b))",
+            tail,
+        )
+        if not match:
+            raise DraftOptionError("Give one whole-number limit from 1 to 25.")
+        token = match[1].replace("é", "e")
+        value = _LIMIT_WORDS.get(token)
+        if re.fullmatch(r"[0-9]{1,2}", token):
+            value = int(token)
+        if not value or value > 25:
+            raise DraftOptionError("Give one whole-number limit from 1 to 25.")
+        limits.add(value)
+    return limits
+
+
 def _prepare(
     message: discord.Message,
     names: list[str],
@@ -119,10 +156,21 @@ def _prepare(
     words: str,
     title: str | None,
 ) -> RoleMenuDraft:
-    draft = deepcopy(previous) if previous else RoleMenuDraft()
+    if previous:
+        # Keep draft-local provenance without sharing mutable choice objects.
+        memo = {id(r.choice_token): r.choice_token for r in previous.roles}
+        draft = deepcopy(previous, memo)
+    else:
+        draft = RoleMenuDraft()
     text = words.casefold()
     if title is not None:
         draft.title = title
+    style = role_style_edit(words) if title is None else None
+    if style:
+        if not previous:
+            raise DraftOptionError("Open your role menu draft first.")
+        draft.style = style
+        return draft
     if previous:
         remove = re.fullmatch(
             r"(?:please )?(?:remove|drop|verwijder|haal) (.+?)"
@@ -210,19 +258,19 @@ def _prepare(
         draft.set_rule("one")
     elif many:
         draft.set_rule("any")
-    limits = set(re.findall(r"\b(?:up to|at most|maximaal) (\d+)\b", text))
+    limits = _limits(text)
     if limits:
         if len(limits) != 1 or re.search(r"\bpick any\b", text):
             raise DraftOptionError("Choose one selection rule.")
-        limit = int(limits.pop())
+        limit = limits.pop()
         if (one and limit != 1) or (many and limit == 1):
             raise DraftOptionError("Choose one selection rule.")
-        if not 1 <= limit <= 25:
-            raise DraftOptionError("Choose a limit from 1 to 25.")
         draft.set_rule("one" if limit == 1 else str(limit))
     enable = re.search(
         r"\b(?:(?:show|display|toon) (?:the |de )?(?:live )?(?:counts?|aantallen|tellers)"
-        r"|laat (?:de )?(?:live )?(?:aantallen|tellers) zien)\b",
+        r"|laat (?:de )?(?:live )?(?:aantallen|tellers) zien"
+        r"|laat zien hoeveel (?:mensen|leden) (?:ieder|elk) spel spelen"
+        r"|show how many (?:people|members) play each game)\b",
         text,
     )
     disable = re.search(
@@ -290,10 +338,14 @@ async def show(
         return
     key = (guild.id, message.channel.id, message.author.id)
     data = wanted["value"]
-    revising = data.get("revise") or re.search(
-        r"\b(?:change|edit|update|switch|verander|wijzig)\b.*\b(?:draft|concept)\b",
-        words,
-        re.I,
+    revising = (
+        data.get("revise")
+        or role_style_edit(words)
+        or re.search(
+            r"\b(?:change|edit|update|switch|verander|wijzig)\b.*\b(?:draft|concept)\b",
+            words,
+            re.I,
+        )
     )
     old = role_drafts.get(key) if revising else None
     if revising and (
@@ -350,6 +402,11 @@ async def show(
             return
     parent = RoleMenuListView(message.author, guild, message.channel)
     view = RoleMenuBuilder(message.author, guild, channel, parent=parent, draft=draft)
+    if old and old._suggestions:
+        view._suggestions = old._suggestions.intersection(
+            role.choice_token for role in draft.roles
+        )
+        view._draw()
     target = old.message if old else reply
     if target is None:
         return

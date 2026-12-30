@@ -325,6 +325,13 @@ def test_personal_words_do_not_hide_a_second_request_or_grant_staff_access():
 
 @pytest.mark.parametrize("query, destinations", [
     ("Ik wil zelf een rol kiezen", ["member:roles"]),
+    ("What can you do?", ["member:guide"]),
+    ("How do I use SuperBot?", ["member:guide"]),
+    ("Hoe werkt SuperBot?", ["member:guide"]),
+    ("Wat kun je allemaal?", ["member:guide"]),
+    ("Show my inventory and check my balance", ["panel:inventory", "panel:economy"]),
+    ("Ik wil mijn saldo zien en mijn inventaris bekijken", ["panel:economy", "panel:inventory"]),
+    ("Give a temporary role and show my items", ["panel:role", "panel:inventory"]),
     ("Ik wil rollen kiezen en mijn saldo zien en vissen", ["member:roles", "panel:economy", "panel:fishing"]),
     ("Ik wil rollen kiezen en mijn saldo zien", ["member:roles", "panel:economy"]),
     ("Hoe kan ik rollen geven en een kanaal maken?", ["panel:role", "panel:channel"]),

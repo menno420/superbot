@@ -538,3 +538,22 @@ independent grants or delegated permission changes from these checks.
 
 No new live evidence from this batch. The previous guided cleanup removed the disposable
 menus and roles. Do not infer the next restoration count from pre-cleanup startup logs.
+
+## 30 December · Guided QA31 baseline before release
+
+On worker 6fd874f5 the ordinary account matched one holder per role and both
+private rosters across buttons and an exclusive dropdown in voice chat.
+On panel 9b842ae9 the authenticated owner opened Colour roles, added one manual
+choice, removed all six suggestions and kept the manual choice. An existing
+choice in that preview did not increase the new-role count. Discard left the
+editor empty and both originals intact. No publication or permission change.
+
+Seven disposable PostgreSQL scenarios in #2908 exercise the proposed storage
+contract only. Include reactions on one message, explicit restoration after a
+revocation, aborted restore, stale revisions, cancellation, erasure and rejoin.
+Before activation, record qualifying XP and tenure even when the member already
+holds the role. Check both planners before their no-op filters.
+
+After release verify simultaneous unlink and replacement in #2911, permission
+loss, draft revisions and suggestion removal in #2912. No live model calls
+or role ownership cutover included. Status stays partial.

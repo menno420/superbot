@@ -189,6 +189,7 @@ async def test_everybody_sees_a_blackjack_sign_up(monkeypatch, private):
         blackjack_panel.command_reach, "public_refusal", AsyncMock(return_value=None)
     )
     press = _press(private=private)
+    press.user.guild_permissions = discord.Permissions(administrator=True)
     await blackjack_panel._BlackjackTournamentOpenButton().callback(press)
     if private:
         assert "ephemeral" not in press.response.send_message.await_args.kwargs
@@ -206,6 +207,7 @@ async def test_a_sign_up_is_not_opened_where_blackjack_is_off(monkeypatch):
         blackjack_panel.command_reach, "public_refusal", AsyncMock(return_value="No.")
     )
     press = _press(private=True)
+    press.user.guild_permissions = discord.Permissions(administrator=True)
     await blackjack_panel._BlackjackTournamentOpenButton().callback(press)
     opened.assert_not_awaited()
     assert press.response.send_message.await_args.kwargs == {"ephemeral": True}
@@ -220,3 +222,77 @@ async def test_blackjack_respects_a_member_who_wants_no_challenges(monkeypatch):
     await blackjack_panel._spawn_pvp(press, _member(2), 0)
     assert "isn't available" in press.response.send_message.await_args.args[0]
     press.response.edit_message.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("private", [False, True])
+async def test_blackjack_registration_rechecks_admin_after_open(monkeypatch, private):
+    opened = AsyncMock()
+    monkeypatch.setattr(blackjack_panel, "open_blackjack_tournament", opened)
+    monkeypatch.setattr("views.base.is_platform_owner", lambda _uid: False)
+    press = _press(private=private)
+    panel = blackjack_panel._BlackjackTournamentSubView(
+        press.user, is_admin=True, has_active=False
+    )
+    button = next(
+        item
+        for item in panel.children
+        if isinstance(item, blackjack_panel._BlackjackTournamentOpenButton)
+    )
+    press.user.guild_permissions = discord.Permissions.none()
+    assert await panel.interaction_check(press)
+    await button.callback(press)
+    opened.assert_not_awaited()
+    press.response.edit_message.assert_not_awaited()
+    press.response.send_message.assert_awaited_once()
+    assert press.response.send_message.await_args.kwargs["ephemeral"]
+    assert "administrator" in press.response.send_message.await_args.args[0]
+
+
+@pytest.mark.asyncio
+async def test_queued_double_cannot_charge_after_hit(monkeypatch):
+    saving, release = asyncio.Event(), asyncio.Event()
+
+    async def hold_save(_game):
+        saving.set()
+        await release.wait()
+
+    charge, notice = AsyncMock(), AsyncMock()
+    monkeypatch.setattr(solo_view, "safe_defer", AsyncMock(return_value=True))
+    monkeypatch.setattr(solo_view, "safe_followup", notice)
+    monkeypatch.setattr(solo_view, "safe_edit", AsyncMock())
+    monkeypatch.setattr(solo_view, "_save_game_state", hold_save)
+    monkeypatch.setattr(wagers, "raise_stake", charge)
+    game = solo_view._Game(1, 1, 10, channel_id=5)
+    game.player, game.deck = ["4 H", "5 S"], ["3 C", "2 D"]
+    view = solo_view.BlackjackView(game)
+    assert not view.double_btn.disabled
+    hitting = asyncio.create_task(view.hit_btn.callback(_press()))
+    try:
+        await asyncio.wait_for(saving.wait(), 2)
+        await asyncio.wait_for(view.double_btn.callback(_press()), 2)
+        charge.assert_not_awaited()
+        assert view.double_btn.disabled
+        assert notice.await_args.kwargs["ephemeral"]
+        assert game.player == ["4 H", "5 S", "2 D"]
+        assert not game.doubled and not view._over
+    finally:
+        release.set()
+        await hitting
+
+
+@pytest.mark.asyncio
+async def test_opening_double_only_charges_once(monkeypatch):
+    charge = AsyncMock()
+    monkeypatch.setattr(wagers, "raise_stake", charge)
+    monkeypatch.setattr(solo_view, "safe_defer", AsyncMock(return_value=True))
+    monkeypatch.setattr(solo_view, "_save_game_state", AsyncMock())
+    game = solo_view._Game(1, 1, 10, channel_id=5)
+    game.player, game.deck = ["4 H", "5 S"], ["2 D"]
+    view = solo_view.BlackjackView(game)
+    monkeypatch.setattr(view, "_stand", AsyncMock())
+    await asyncio.gather(*(view.double_btn.callback(_press()) for _ in range(2)))
+    charge.assert_awaited_once()
+    assert charge.await_args.kwargs["extra"] == game.bet
+    assert game.doubled and len(game.player) == 3
+    view._stand.assert_awaited_once()

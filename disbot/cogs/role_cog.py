@@ -569,7 +569,7 @@ class RoleCog(commands.Cog):
         emoji: str,
     ) -> None:
         """Remove a reaction role binding. Usage: !removereactrole <message_id> <emoji>"""
-        await reaction_role_service.unbind_emoji(
+        removed = await reaction_role_service.unbind_emoji(
             ctx.guild.id,
             message_id,
             emoji,
@@ -577,7 +577,11 @@ class RoleCog(commands.Cog):
         )
         await private_report(
             ctx,
-            f"✅ Reaction role for {emoji} on that message removed.",
+            (
+                f"✅ Reaction role for {emoji} on that message removed."
+                if removed
+                else "No link removed. Check the latest bindings with !listreactroles."
+            ),
             permission="manage_roles",
         )
 

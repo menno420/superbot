@@ -38,7 +38,7 @@ from cogs.blackjack.actions import (
 from core.runtime.interaction_helpers import is_private
 from services import command_reach, member_menu
 from utils.ui_constants import GAME_COLOR
-from views.base import HubView
+from views.base import HubView, interaction_is_admin
 from views.blackjack.embeds import _tourn_embed
 from views.games.common import BackToPanelButton
 from views.navigation import BackTarget, attach_back_target
@@ -552,6 +552,12 @@ class _BlackjackTournamentOpenButton(discord.ui.Button):
         if interaction.guild is None or interaction.channel is None:
             await interaction.response.send_message(
                 "Tournament can only be started in a server channel.",
+                ephemeral=True,
+            )
+            return
+        if not interaction_is_admin(interaction):
+            await interaction.response.send_message(
+                "Only an administrator can open tournament registration.",
                 ephemeral=True,
             )
             return

@@ -192,15 +192,26 @@ class ReactionRolesPanel(BaseView):
                 ephemeral=True,
             )
             return
+        # Short opaque values keep the exact original emoji (including
+        # custom emoji colons) and both IDs on the server across pages.
+        bindings = {
+            str(i): (int(r["message_id"]), r["emoji"], int(r["role_id"]))
+            for i, r in enumerate(rows)
+        }
+
+        async def unlink(pick: discord.Interaction, values: list[str]) -> None:
+            binding = bindings.get(values[0]) if len(values) == 1 else None
+            await self._do_remove(pick, binding)
+
         options = []
-        for r in rows:
-            role = resources.resolve_role(self.ctx.guild, role_id=r["role_id"])
-            rname = role.name if role else f"role {r['role_id']}"
+        for key, (message_id, emoji, role_id) in bindings.items():
+            role = resources.resolve_role(self.ctx.guild, role_id=role_id)
+            rname = role.name if role else f"role {role_id}"
             options.append(
                 discord.SelectOption(
-                    label=f"{r['emoji']} → {rname}"[:100],
-                    value=f"{r['message_id']}:{r['emoji']}",
-                    description=f"message {r['message_id']}"[:100],
+                    label=f"{emoji} → {rname}"[:100],
+                    value=key,
+                    description=f"Message ID: {message_id} · Role ID: {role_id}",
                 ),
             )
         await interaction.response.send_message(
@@ -208,7 +219,7 @@ class ReactionRolesPanel(BaseView):
             view=PaginatedSelectView(
                 interaction.user,
                 options,
-                self._do_remove,
+                unlink,
                 placeholder="Choose a binding…",
             ),
             ephemeral=True,
@@ -217,22 +228,31 @@ class ReactionRolesPanel(BaseView):
     async def _do_remove(
         self,
         interaction: discord.Interaction,
-        values: list[str],
+        binding: tuple[int, str, int] | None,
     ) -> None:
-        if not _can_manage(interaction):
+        if not _can_manage(interaction) or interaction.guild_id != self.ctx.guild.id:
             await _deny(interaction)
             return
         from services import reaction_role_service
 
-        message_id_str, emoji = values[0].split(":", 1)
-        await reaction_role_service.unbind_emoji(
-            self.ctx.guild.id,
-            int(message_id_str),
-            emoji,
-            actor_id=interaction.user.id,
-        )
+        removed = False
+        if binding is not None:
+            message_id, emoji, role_id = binding
+            removed = await reaction_role_service.unbind_emoji(
+                self.ctx.guild.id,
+                message_id,
+                emoji,
+                actor_id=interaction.user.id,
+                expected_role_id=role_id,
+            )
         await interaction.response.edit_message(
-            content="Unlinked this emoji. Existing roles and reactions stay. Use Mode to reset the message’s rules.",
+            content=(
+                "Unlinked this emoji. Existing roles and reactions stay. "
+                "Use Mode to reset the message’s rules."
+                if removed
+                else "This link changed or disappeared. Nothing was removed. "
+                "Open Remove again to see the latest links."
+            ),
             view=None,
         )
         await self._rerender()
@@ -428,7 +448,7 @@ class ReactionRolesPanel(BaseView):
             )
             content = f"🧹 Removed {len(removed)} dead binding(s):\n{lines}"[:1900]
         else:
-            content = "✅ No dead bindings — every binding points to a live role."
+            content = "No links were removed. Refresh to check the latest bindings."
         await interaction.response.send_message(content, ephemeral=True)
         await self._rerender()
 
