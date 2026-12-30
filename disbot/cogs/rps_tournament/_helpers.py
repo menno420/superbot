@@ -7,7 +7,6 @@ Module-level helpers extracted from ``cogs/rps_tournament_cog.py``:
   create_match_channel    — PvP tournament private channel
   create_bot_match_channel — bot-vs-player private channel
   clear_stale_tournament_flag — on-startup ACTIVE_TOURNAMENT sweep
-  cleanup_orphaned_channels — on-startup match-channel cleanup
 
 None reference cog instance state — they take what they need as
 arguments.  Failure-handling logs and swallows so the cog's
@@ -21,10 +20,10 @@ import logging
 import discord
 from discord.ext import commands
 
-from core.runtime import resources, tasks
+from core.runtime import tasks
 from services import score_service, tournament_state_service
 from utils import db as global_db
-from utils.channels import create_private_channel, delete_later
+from utils.channels import create_private_channel
 
 logger = logging.getLogger("bot")
 
@@ -130,26 +129,3 @@ async def clear_stale_tournament_flag(bot: commands.Bot) -> None:
         flag = await tournament_state_service.get_active(guild.id)
         if flag == "rps":
             await tournament_state_service.clear_active(guild.id)
-
-
-async def cleanup_orphaned_channels(bot: commands.Bot) -> None:
-    """At startup, drop the match channels a restart left behind.
-
-    Each channel is told first and goes after five minutes. Only the channels that
-    were there at the start: a tournament that begins meanwhile keeps its own.
-    """
-    await bot.wait_until_ready()
-    for guild in bot.guilds:
-        for cat_name in (TOURNAMENT_CATEGORY, BOT_MATCH_CATEGORY):
-            cat = resources.resolve_channel(guild, name=cat_name, kind="category")
-            for ch in list(cat.channels) if cat else []:
-                if not isinstance(ch, discord.TextChannel):
-                    continue
-                try:
-                    await ch.send(
-                        "⚠️ The bot restarted and this match was interrupted. "
-                        "This channel will be deleted in 5 minutes.",
-                    )
-                except discord.HTTPException:
-                    pass
-                tasks.spawn(f"rps:delete:{ch.id}", delete_later(ch))

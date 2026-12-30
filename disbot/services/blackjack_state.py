@@ -133,7 +133,7 @@ class _BjTournament(TournamentRegistration, SettleOnceMixin):
         self.rounds = rounds
         self.results: dict[int, int] = {}  # user_id → final chips
         self.undelivered: set[int] = set()
-        self.category: discord.CategoryChannel | None = None
+        self.match_channels: dict[int, discord.TextChannel] = {}
 
 
 class _TournPlayerState:

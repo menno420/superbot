@@ -18,10 +18,7 @@ from cogs.rps_tournament._bot_matches import (
     run_rps_bot_command,
 )
 from cogs.rps_tournament._bot_matches import reset_state as _reset_bot_match_state
-from cogs.rps_tournament._helpers import (
-    cleanup_orphaned_channels,
-    clear_stale_tournament_flag,
-)
+from cogs.rps_tournament._helpers import clear_stale_tournament_flag
 from cogs.rps_tournament._persistence import (  # noqa: F401 — re-exported
     RPS_TOURNAMENT_SUBSYSTEM,
     RPS_TOURNAMENT_VERSION,
@@ -91,7 +88,7 @@ class RockPaperScissorsCog(
 
         register_schemas()  # PR 8 — registers RPS_CONFIG_SCHEMA.
         tasks.spawn("rps:clear_stale_flag", clear_stale_tournament_flag(self.bot))
-        tasks.spawn("rps:cleanup_orphaned", cleanup_orphaned_channels(self.bot))
+        # Channel names cannot establish ownership after a restart.
         # PR G1 — drop any rps_pvp_pending game_state rows left over
         # from a previous process.
         tasks.spawn("rps:recover_pvp_pending", self._recover_rps_pvp_pending())

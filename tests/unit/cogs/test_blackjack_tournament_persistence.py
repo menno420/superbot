@@ -214,7 +214,7 @@ async def test_no_deal_never_pays_a_winner(monkeypatch, fee, stage):
     bot.get_channel.return_value.send = AsyncMock(
         side_effect=error if stage == "announcement" else None
     )
-    channel = MagicMock(id=42, category=None)
+    channel = MagicMock(id=42, category=None, delete=AsyncMock())
     channel.send = AsyncMock(
         side_effect=[None, error, None, error] if stage == "deal" else error
     )
@@ -250,7 +250,7 @@ async def test_missing_seat_cannot_beat_zero_chips(monkeypatch, fee):
     bot = MagicMock()
     bot.get_guild.return_value = None
     bot.get_channel.return_value.send = AsyncMock()
-    channel = MagicMock(id=42, category=None, send=AsyncMock())
+    channel = MagicMock(id=42, category=None, delete=AsyncMock(), send=AsyncMock())
     monkeypatch.setattr(cog, "create_private_channel", AsyncMock(return_value=channel))
     monkeypatch.setattr(cog.resources, "resolve_member", lambda guild, uid: MagicMock() if uid == 2 else None)
     monkeypatch.setattr(cog, "_start_tourn_round", AsyncMock())
