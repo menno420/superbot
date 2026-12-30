@@ -112,7 +112,13 @@ async def resolve_command_policy(
     subsystem_name, subsystem_meta = found
     visible = await get_visible_subsystems(ctx)
 
-    if subsystem_name in visible:
+    # The role hub already permits this single action for Manage Roles.
+    # Keep the tier audience unchanged and recheck overrides on every use.
+    if subsystem_name in visible or (
+        subsystem_name == "role"
+        and command_name == "rolemenu"
+        and await action_in_scope(ctx, "role", "manage_roles")
+    ):
         return CommandPolicy(
             allowed=True,
             cleanup=CleanupPolicy(
