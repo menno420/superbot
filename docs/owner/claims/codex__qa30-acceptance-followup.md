@@ -1,0 +1,1 @@
+- `codex/qa30-acceptance-followup` · **QA30 supervised follow-up** — coordinated role review, acceptance and Help · `docs/planning/feature-completion/units/role.md` `docs/planning/feature-completion/units/help.md` `disbot/services/help_projection.py` · 2026-12-30 · active
