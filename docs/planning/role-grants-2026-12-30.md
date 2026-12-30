@@ -128,11 +128,13 @@ cannot undo the external removal. Keep one worker and avoid overlapping
 legacy sweeps until every writer uses the same protocol. Do not copy
 these test tables into startup migrations.
 
-1. Before proposing a numbered migration, add member-wide request identity,
-   immutable target lists and per-timer generations for conversion. Reject
-   reuse with a changed set of targets. Test crash recovery with both orders
-   of partial delivery. Re-read state after a lost commit reply. Unknown
-   delivery must remain pending or under review, never a new dispatch.
+1. Preserve the tested member lock, request identity, immutable target lists
+   and mixed-result quarantine. Add per-timer generations for conversion.
+   Retain target tombstones. Cascading a deleted role's operations can hide
+   mixed results from the fixture's guard. Verify manifest completeness
+   before accepting new work. Test process death with both delivery orders
+   and reread after lost commit replies. Unknown delivery must remain pending
+   or under review, never a new dispatch.
 2. On disposable databases, test fresh installation and upgrade from the
    latest schema with legacy timers. Compare every old timer and deadline
    before and after. Exercise export and erasure, concurrent renewal during
