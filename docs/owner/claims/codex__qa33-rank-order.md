@@ -1,0 +1,1 @@
+- `codex/qa33-rank-order` · **Self rank ordering** — wait for passive chat XP decision · `disbot/core/runtime/message_pipeline.py` `disbot/cogs/xp_cog.py` `tests/unit/runtime/test_rank_message_order.py` · 2026-12-30 · in progress
