@@ -39,3 +39,12 @@ passed 87 role tests with the proposed deadline and pending lock. Independent
 review led to a new request ID after expiry and a late sweep. Codex clear at
 46882295b6. The test service assumes trusted timestamps and current authority.
 No new migration, activation, conversion or observed incident in a live guild.
+
+## Economy concurrency follow-up · #2925
+
+The normal test run skipped the eight double-press cases with no database.
+Neither PostgreSQL job invoked them. The recovery job now runs them as a
+separate pytest process against its existing disposable service. All eight
+passed in job 163532796606. Peer review confirmed isolation. Codex clear
+at 39a9a96481. Synthetic accounts only. No live economy action or schema
+change. The suite does not prove delivery after every ambiguous commit.
