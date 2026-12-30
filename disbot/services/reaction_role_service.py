@@ -676,9 +676,11 @@ async def get_menu_options(menu_id: int) -> list[RoleOption]:
     return [RoleOption(int(r["role_id"]), r.get("emoji"), r.get("label")) for r in rows]
 
 
-async def list_counted_posts(guild_id: int, role_ids: list[int] | None) -> list[dict]:
-    """Posted menus whose live counts depend on the changed roles."""
-    return await menus_db.list_counted_posts(guild_id, role_ids)
+async def list_counted_posts(
+    guild_id: int, role_ids: list[int] | None, *, labels: list[int] | None = None
+) -> list[dict]:
+    """Find affected counters and controls, including menus without counters."""
+    return await menus_db.list_counted_posts(guild_id, role_ids, labels or [])
 
 
 async def list_menus(guild_id: int) -> list[dict]:

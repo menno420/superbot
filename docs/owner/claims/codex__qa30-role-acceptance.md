@@ -1,1 +1,0 @@
-- `codex/qa30-role-acceptance` · **Roles integration** — #2888 and #2889 combined with supervised acceptance record, no release · `disbot/cogs/role_cog.py` `docs/planning/feature-completion/units/role.md` `.sessions/2026-12-30-qa30-role-acceptance.md` `telemetry/model-usage.jsonl` · 2026-12-30 · in progress

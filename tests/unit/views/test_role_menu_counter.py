@@ -240,7 +240,7 @@ async def test_shared_counts_coalesce_changed_roles_and_refresh_each_post_once()
         await counter._pending[1]
     query.assert_awaited_once()
     sql, args = query.await_args.args
-    assert args == (1, [10, 20])
+    assert args == (1, [10, 20], [])
     assert (
         "m.guild_id=$1" in sql
         and "m.show_counts" in sql
@@ -261,7 +261,8 @@ async def test_click_during_refresh_starts_another_window_and_skips_missing_chan
     message = SimpleNamespace(id=555, guild=SimpleNamespace(id=1))
     seen = []
 
-    async def lookup(gid, roles):
+    async def lookup(gid, roles, *, labels):
+        assert labels == []
         seen.append((gid, roles))
         if len(seen) == 1:
             counter.schedule_count_refresh(message, [20])
@@ -279,7 +280,7 @@ async def test_click_during_refresh_starts_another_window_and_skips_missing_chan
         await counter._pending[1]
     assert seen == [(1, [10]), (1, [20])]
     assert run.await_count == 2
-    run.assert_awaited_with(message, 7)
+    run.assert_awaited_with(message, 7, labels=False)
 
 
 @pytest.mark.asyncio
@@ -552,7 +553,7 @@ async def test_reconnect_repairs_even_deleted_roles_in_one_pass(monkeypatch):
         await counter._pending[100]
     lookup.assert_awaited_once()
     sql, args = lookup.await_args.args
-    assert args == (100, None)
+    assert args == (100, None, [])
     assert "IS NULL" in sql and "m.guild_id=$1" in sql
 
 
@@ -572,7 +573,7 @@ async def test_bad_channel_cannot_prevent_refresh_in_another_thread(monkeypatch)
         counter.roles_changed(guild, [10])
         await counter._pending[1]
     thread.get_partial_message.assert_called_once_with(556)
-    run.assert_awaited_once_with(thread.get_partial_message.return_value, 8)
+    run.assert_awaited_once_with(thread.get_partial_message.return_value, 8, labels=False)
 
 
 @pytest.mark.asyncio
@@ -609,4 +610,105 @@ async def test_reconnect_replaces_pending_message_with_fresh_guild_cache(monkeyp
         counter.schedule_count_refresh(old_message, [10])
         counter.roles_changed(guild, None)
         await counter._pending[1]
-    run.assert_awaited_once_with(guild.get_channel(2).get_partial_message(555), 7)
+    run.assert_awaited_once_with(guild.get_channel(2).get_partial_message(555), 7, labels=True)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("style", "counts"), [("button", True), ("dropdown", False)])
+async def test_rename_rebuilds_public_controls_and_private_roster_by_id(style, counts):
+    from cogs.role_cog import RoleCog
+
+    cog = object.__new__(RoleCog)
+    guild = _RosterGuild([FakeRole(10, "New"), FakeRole(20, "Old")])
+    guild.id = 1
+    guild.members = [FakeMember(10)]
+    guild.get_role(10).mention = "<@&10>"
+    guild.get_role(10).guild = guild
+    guild.get_role(10).members = [_RosterMember(21, "Member")]
+    menu = dict(_counted_menu(555), show_counts=counts, style=style)
+    message = SimpleNamespace(
+        id=555, guild=guild, channel=SimpleNamespace(id=2), edit=AsyncMock()
+    )
+    before = FakeRole(10, "Old")
+    after = guild.get_role(10)
+    option = SimpleNamespace(role_id=10, label="Old", emoji=None)
+    with (
+        patch.object(counter, "_DEBOUNCE_SECONDS", 0),
+        patch("utils.db.role_menus.pool.fetchall", return_value=[menu]) as query,
+        patch("services.reaction_role_service.get_menu", return_value=menu),
+        patch("services.reaction_role_service.get_menu_options", return_value=[option]),
+    ):
+        await cog.on_guild_role_update(after, after)
+        assert 1 not in counter._pending
+        await cog.on_guild_role_update(before, after)
+        counter.schedule_count_refresh(message, [20])
+        await counter._pending[1]
+    query.assert_awaited_once()
+    sql, args = query.await_args.args
+    assert args == (1, [10, 20], [10])
+    assert "OR o.role_id=ANY($3::bigint[])" in sql
+    message.edit.assert_awaited_once()
+    kwargs = message.edit.await_args.kwargs
+    assert "<@&10>" in kwargs["embed"].fields[0].value
+    child = kwargs["view"].children[0]
+    if style == "button":
+        assert child.label == "New"
+        assert child.custom_id == "role_menu:7:role:10"
+        assert "👥 1" in kwargs["embed"].fields[0].value
+    else:
+        assert [(o.label, o.value) for o in child.options] == [("New", "10")]
+        assert len(kwargs["view"].children) == 1
+    assert option.label == "Old"
+    roster = counter.build_roster_embed(menu, [vars(option)], guild)
+    assert roster.fields[0].name == "New · 1"
+
+
+def test_live_labels_do_not_retarget_deleted_roles_or_mutate_saved_options():
+    name = "A" * 80
+    guild = _RosterGuild([FakeRole(12, name + "1"), FakeRole(13, name + "2")])
+    saved = [{"role_id": i, "label": name + "1"} for i in (11, 12, 13)]
+    rows = counter.live_options(guild, saved)
+    assert rows[0] == {"role_id": 11, "label": "Unavailable · 11"}
+    for row in rows[1:]:
+        assert len(row["label"]) == 80
+        assert row["label"].endswith(f" · {row['role_id']}")
+    assert all(row["label"] == name + "1" for row in saved)
+
+
+def test_name_matching_another_controls_suffix_stays_distinct():
+    guild = _RosterGuild([FakeRole(10, "A"), FakeRole(11, "A"), FakeRole(12, "A · 10")])
+    labels = counter.live_options(guild, [{"role_id": i} for i in (10, 11, 12)])
+    assert len({row["label"] for row in labels}) == 3
+
+
+@pytest.mark.asyncio
+async def test_rename_during_first_send_repairs_after_linkage():
+    from views.roles import role_menu_publish as publish
+
+    role = FakeRole(10, "Before")
+    guild = _RosterGuild([role])
+    guild.id = 1
+    bot = MagicMock()
+    menu = dict(_counted_menu(None), style="button")
+    option = SimpleNamespace(role_id=10, label="Before", emoji=None)
+
+    async def send(**kwargs):
+        assert kwargs["view"].children[0].label == "Before"
+        role.name = "After"
+        return SimpleNamespace(id=555)
+
+    channel = SimpleNamespace(id=2, send=send)
+    with (
+        patch.object(publish, "_fields", return_value={}),
+        patch.object(publish, "build_menu_message", return_value=(None, [])),
+        patch("services.reaction_role_service.create_menu", return_value=7),
+        patch("services.reaction_role_service.get_menu", return_value=menu),
+        patch("services.reaction_role_service.get_menu_options", return_value=[option]),
+        patch("services.reaction_role_service.set_menu_message") as link,
+        patch.object(publish, "roles_changed") as refresh,
+    ):
+        result = await publish._post(bot, guild, None, None, channel, "")
+    assert result.kind == "posted"
+    link.assert_awaited_once_with(7, 555)
+    refresh.assert_called_once_with(guild, [10], labels=True)
+    assert option.label == "Before"

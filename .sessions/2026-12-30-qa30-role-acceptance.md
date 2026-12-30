@@ -1,0 +1,42 @@
+# 2026-12-30 — Supervised role acceptance and integration
+
+> **Status:** `complete`
+> **📊 Model:** gpt-6
+
+## Previous-session review
+
+The held cloud candidate had advanced. Rechecked the latest revision, recovered the interrupted invitation as expired before play and left unrelated saves alone. Owner approved #2875 at fa5f7126. Merged as 0ada5dc2. Worker and dashboard succeeded, with a later automated dashboard and site export in #2887. Worker restored panels but reported degraded consistency. No provider changes. Posted the cumulative checklist on #2838 after deployment.
+
+## Findings and gates
+
+See the [role certificate](../docs/planning/feature-completion/units/role.md) for guided and second-account observations. Two live defects. Integrated #2888 at 21b4026f and #2889 at a88b22dd after independent review and revisions. Retained both telemetry entries and merged separate command and gateway changes in the role cog. No #2884 runtime. GitHub checks on #2890 are authoritative for integration. No release of these fixes yet. No schema changes. Revert this patch if needed without crossing a save boundary.
+
+## Context delta
+
+- **Needed but not pointed to:** Voice text chats appear separately in Finder.
+- **Pointed to but didn't need:** No provider setup required.
+- **Discovered by hand:** Public controls kept the old name even when counts changed. A prefix converter picked a namesake before service checks.
+- **Decisions made alone:** Combine the two role corrections for one eventual restart. Keep live evidence private. Remote claims cannot reveal unpushed work.
+- **Flagged for maintainer:** Decide how temporary, voluntary and earned roles should interact.
+- **🛠 Friction → guard:** Compare control text and IDs after a rename, including before a post is linked.
+- **Grooming and new idea:** Extend existing role checks to include written grants where two names normalize identically.
+
+## 📤 Run report
+
+- **Did:** Released the approved candidate and exercised role journeys · **Outcome:** partial
+- **Shipped:** #2875 only. #2890 held for checks and clearance.
+- **Run type:** manual
+- **⚑ Owner decisions needed:** Additional release and eventual acceptance.
+- **⚑ Owner manual steps:** none
+- **⚑ Self-initiated:** none
+- **↪ Next:** Coordinator to check candidate CI and review, active saves, exact release permission, supervised retest and remaining role matrix.
+
+## 📊 Telemetry
+
+| Metric | Value |
+|---|---|
+| PRs merged this session | 1 |
+| CI-red rounds | Pending |
+| Repo-rule trips | 0 |
+| New ideas contributed | 0 |
+| Ideas groomed | 0 |

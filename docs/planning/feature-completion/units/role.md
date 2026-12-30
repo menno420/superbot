@@ -3,6 +3,16 @@
 > **Status:** `living-ledger` — per-unit completion certificate; updated as the unit is assessed /
 > certified. Source + merged PRs win. System: [`../README.md`](../README.md).
 
+## 30 December · Supervised acceptance after [#2875](https://github.com/menno420/superbot/pull/2875)
+
+**In progress.** [Session](../../../../.sessions/2026-12-30-qa30-role-acceptance.md) · [Deployed checklist](https://github.com/menno420/superbot/issues/2838#issuecomment-8217929047).
+
+- **Live, guided, worker 0ada5dc2.** Both reserved messages survived. Boot corrected a stale count. External additions and removals refreshed both posts. Dutch setup discovery, English rename, Discord template and two-role pack publication, authenticated dashboard creation, editing and stale saves across two tabs and Discord exercised. Stale saves did not overwrite the winning edit.
+- **Second account.** Exclusive dropdown swapped and repeated without changing the selection. Concurrent actions on different accounts settled on matching counts. Public draft controls refused the other member. Private rosters and receipts stayed separate. A second exclusive button press cleared that selection. Member directory included the voice chat.
+- **Live automation.** Time qualification retired the temporary timer. Membership persisted through the expiry sweep, a separate temporary grant expired, and granting a timer over permanent membership was refused. Time exemption changed assignments from zero to one when one member dropped the exemption role. Removed the test rules and restored exemptions. A previously earned role could be removed from a menu after its threshold was cleared. Ownership policy remains open.
+- **Blocking observations.** A written temporary grant silently chose between namesakes. The dashboard displayed both IDs. A renamed role retained an old button label even after counts refreshed. [#2890](https://github.com/menno420/superbot/pull/2890) needs live retesting after approval. Keep #2884 separate.
+- **Outstanding.** Same-member contention, expiry during selection, XP promotion, failed promotion and permission loss, delegation, recreation, AI revisions, interrupted delivery, broader journey matrix and owner assessment. No READY decision.
+
 ## 30 December · Held candidate [#2882](https://github.com/menno420/superbot/pull/2882)
 
 [Cloud evidence](../../../../.sessions/2026-12-30-qa30-recovery.md) for #2875. Live assessment remains open.
