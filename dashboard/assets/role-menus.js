@@ -124,7 +124,6 @@ if (typeof document !== "undefined") (() => {
   const $ = (id) => document.getElementById(id);
   const demo = "demo" in root.dataset;
   let data = JSON.parse($("role-menus-data").textContent);
-  if (demo) for (const role of data.roles) role.permissions = "0";
 
   const empty = () => ({ title: "Pick your roles", description: "", style: "dropdown", rule: "any", theme: data.themes[0].key, card_template: "", card_text: "", hide_title: false, hide_banner_title: false, show_counts: false, roles: [] });
   let draft = empty();

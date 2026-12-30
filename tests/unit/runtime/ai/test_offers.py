@@ -741,9 +741,10 @@ def test_draft_role_list_is_data_on_revision(names, words):
     assert not original.show_counts
 
 
-def test_model_cannot_hide_a_negated_option_as_a_role():
+@pytest.mark.parametrize("label", ["not", "do not", "please do not"])
+def test_model_cannot_hide_a_negated_option_as_a_role(label):
     from views.ai.role_menu_offer import DraftOptionError, prepare
 
-    msg = SimpleNamespace(content="Use buttons for roles Blue and not show counts")
+    msg = SimpleNamespace(content=f"Use buttons for roles Blue and {label} show counts")
     with pytest.raises(DraftOptionError):
-        prepare(msg, ["Blue", "not"], None)
+        prepare(msg, ["Blue", label], None)

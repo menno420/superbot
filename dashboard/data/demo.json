@@ -2808,6 +2808,7 @@
     "id": "203",
     "members": 2,
     "name": "Admin",
+    "permissions": "0",
     "power": "can do everything",
     "refused": ""
    },
@@ -2816,6 +2817,7 @@
     "id": "202",
     "members": 3,
     "name": "Moderator",
+    "permissions": "0",
     "power": "can ban members",
     "refused": ""
    },
@@ -2824,6 +2826,7 @@
     "id": "201",
     "members": 41,
     "name": "Regular",
+    "permissions": "",
     "power": "",
     "refused": ""
    },
@@ -2832,6 +2835,7 @@
     "id": "200",
     "members": 128,
     "name": "Member",
+    "permissions": "",
     "power": "",
     "refused": ""
    }

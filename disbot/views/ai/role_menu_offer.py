@@ -169,7 +169,7 @@ def _prepare(
                 request[last : match.start()],
             )
             if re.search(negation, name) and not (
-                (direct or continued) and " " in name
+                (direct or continued) and not re.search(negation + "$", name)
             ):
                 continue
             if direct or (name not in masked and (continued or name not in existing)):
