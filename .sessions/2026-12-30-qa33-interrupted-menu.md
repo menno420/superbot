@@ -41,3 +41,11 @@ persist across panels, restarts or web sessions. See #2838 for review,
 release and live evidence.
 Peer review added a round trip through another menu. Only the affected
 menu stays blocked. All 185 passed after that check.
+
+## Supervised QA34 continuation
+
+Worker 7c03e970 restored 42 anchors and 17 menus. All 116 commands were
+in sync. Both private checks before Help reported 32 healthy providers.
+After private Help the next check reported 33 healthy providers. The count
+alone does not identify which provider loaded. Both web services stayed on
+8364643a. The timer expired automatically. See issue #2838 for live checks.
