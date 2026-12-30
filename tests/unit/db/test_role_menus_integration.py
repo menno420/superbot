@@ -123,7 +123,13 @@ async def test_count_refresh_finds_only_affected_posts_once(postgres_pool):
         await menus.set_menu_message(mid, 800 + channel)
     assert [p["menu_id"] for p in await menus.list_counted_posts(_TEST_GUILD, [1, 2])] == ids[:2]
     restored = await menus.list_counted_posts(_TEST_GUILD, None)
-    assert [p["menu_id"] for p in restored] == [ids[0], ids[1], ids[3]]
+    assert [p["menu_id"] for p in restored] == ids
+    renamed = await menus.list_counted_posts(_TEST_GUILD, [2], labels=[2])
+    assert [p["menu_id"] for p in renamed] == ids[:3]
+    mixed = await menus.list_counted_posts(_TEST_GUILD, [2, 3], labels=[3])
+    assert [p["menu_id"] for p in mixed] == [ids[0], ids[1], ids[3]]
+    assert not await menus.list_counted_posts(_TEST_GUILD + 1, [2], labels=[2])
+    assert not await menus.list_counted_posts(_TEST_GUILD + 1, None)
     assert not await menus.list_counted_posts(_TEST_GUILD + 1, [1, 2])
 
 

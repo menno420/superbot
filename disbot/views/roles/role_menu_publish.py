@@ -30,6 +30,7 @@ from core.runtime.permission_checks import (
 from utils import role_feasibility
 from utils.role_menu_draft import DraftRole, RoleMenuDraft, staff_power, with_id
 from views.roles._helpers import _parse_color
+from views.roles.role_menu_counter import live_options, roles_changed
 from views.roles.role_menu_view import RoleMenuView, build_menu_message
 
 logger = logging.getLogger("bot.views.role_menu_publish")
@@ -487,6 +488,18 @@ def _fields(guild: Any, actor: Any, draft: RoleMenuDraft) -> dict[str, Any]:
     }
 
 
+def _check_linked_labels(guild: discord.Guild, rows: list[dict]) -> None:
+    """A gateway refresh during send may have found no linked message yet."""
+    current = live_options(guild, rows)
+    changed = [
+        int(row["role_id"])
+        for row, now in zip(rows, current, strict=True)
+        if row["label"] != now["label"]
+    ]
+    if changed:
+        roles_changed(guild, changed, labels=True)
+
+
 async def _post(
     bot: Any,
     guild: Any,
@@ -511,7 +524,7 @@ async def _post(
                 "refused", "This menu changed. Reopen Role Menus before continuing."
             )
         options = await service.get_menu_options(menu_id)
-        rows = option_dicts(options)
+        rows = live_options(guild, option_dicts(options))
         view = RoleMenuView(menu, rows)
         embed, files = build_menu_message(menu or {}, rows, guild)
 
@@ -550,6 +563,7 @@ async def _post(
         except Exception:
             logger.exception("role menu link not confirmed for %s", menu_id)
             return uncertain()
+        _check_linked_labels(guild, rows)
         bot.add_view(view, message_id=message.id)
         return Published(
             "posted",
@@ -577,7 +591,7 @@ async def _save(
     await service.update_menu(menu_id=menu_id, **_fields(guild, actor, draft))
     menu = await service.get_menu(menu_id) or {}
     options = await service.get_menu_options(menu_id)
-    rows = option_dicts(options)
+    rows = live_options(guild, option_dicts(options))
     view = RoleMenuView(menu, rows)
     channel = post_channel(guild, int(menu.get("channel_id") or 0))
     if menu.get("message_id") and isinstance(channel, discord.abc.Messageable):
@@ -633,7 +647,7 @@ async def post_again(
     if problem:
         return Published("refused", problem)
     menu_id = int(menu["menu_id"])
-    rows = option_dicts(options)
+    rows = live_options(guild, option_dicts(options))
     view = RoleMenuView(menu, rows)
     embed, files = build_menu_message(menu, rows, guild)
     try:
@@ -643,6 +657,7 @@ async def post_again(
         return Published("refused", "Discord refused the message.")
     await reaction_role_service.set_menu_location(menu_id, target.id, message.id)
     bot.add_view(view, message_id=message.id)
+    _check_linked_labels(guild, rows)
     # The old message only goes when the new one is there.
     await _delete_message(guild, menu)
     return Published(
