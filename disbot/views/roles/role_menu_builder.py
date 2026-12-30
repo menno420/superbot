@@ -330,6 +330,7 @@ class RoleMenuListView(_OneMessageView):
         back_label: str = "↩ Back to Roles",
     ) -> None:
         super().__init__(author, guild, parent)
+        self._unconfirmed_reposts: set[int] = set()
         self.back_label = back_label
         self.channel = channel
         self.menu: dict[str, Any] | None = None
@@ -480,7 +481,13 @@ class RoleMenuListView(_OneMessageView):
             )
             self._preview_menu(menu, rows, rows=2)
             self._button("✏️ Change", self._change, 2, discord.ButtonStyle.primary)
-            self._button("📤 Post it again", self._repost, 2)
+            if int(menu["menu_id"]) in self._unconfirmed_reposts:
+                content = (
+                    "⚠️ I couldn't confirm the repost. Check the channel for a new "
+                    "message and reopen `!rolemenu` before posting again."
+                )
+            else:
+                self._button("📤 Post it again", self._repost, 2)
             self._button("📋 Copy", self._copy, 2)
             self._button("🗑️ Delete", self._ask_delete, 2, discord.ButtonStyle.danger)
             if posted:
@@ -536,6 +543,13 @@ class RoleMenuListView(_OneMessageView):
         if menu is None or not await safe_defer(interaction):
             return
         menu_id = int(menu["menu_id"])
+        if not delete:
+            if menu_id in self._unconfirmed_reposts:
+                await self._show(interaction)
+                return
+            # Cancellation can leave a Discord message without a saved link.
+            # Remember the menu even when navigating away and back in this panel.
+            self._unconfirmed_reposts.add(menu_id)
         result = await publishing.act_on_preview(
             interaction.client,
             self.guild,
@@ -545,6 +559,8 @@ class RoleMenuListView(_OneMessageView):
             delete=delete,
             elsewhere=self.channel,
         )
+        if not delete and result.kind != "uncertain":
+            self._unconfirmed_reposts.discard(menu_id)
         if result.kind == "deleted":
             await self.show_list(interaction, f"🗑️ **{menu['title']}** is deleted.")
         elif await self._load(interaction, menu_id):
