@@ -263,7 +263,7 @@ async def test_renewal_started_first_is_visible_before_expiry_can_remove():
 
     entered, finish = asyncio.Event(), asyncio.Event()
     role = SimpleNamespace(id=42)
-    member = SimpleNamespace(id=5, roles=[role], add_roles=AsyncMock(), remove_roles=AsyncMock())
+    member = SimpleNamespace(id=5, joined_at=_JOIN, roles=[role], add_roles=AsyncMock(), remove_roles=AsyncMock())
     guild = _guild(member, role)
     renewed = False
 
@@ -277,7 +277,7 @@ async def test_renewal_started_first_is_visible_before_expiry_can_remove():
         return not renewed
 
     with (
-        patch.object(svc.grants_db, "list_for_member", AsyncMock(return_value=[{"role_id": 42}])),
+        patch.object(svc.grants_db, "list_for_member", AsyncMock(return_value=[{"role_id": 42, "expires_at": _DUE}])),
         patch.object(svc.grants_db, "grant", write),
         patch.object(svc.grants_db, "still_expired", current),
         patch.object(svc.grants_db, "list_expired", AsyncMock(
@@ -696,3 +696,22 @@ async def test_removal_racing_a_renewal_reports_divergence(monkeypatch, caplog):
     svc._emit.assert_awaited_once()
     svc.grants_db.delete_grant.assert_awaited_once_with(7, _DUE)
     assert "timer changed during Discord removal" in caplog.text
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("joined", [None, _DUE, datetime(2026, 3, 1, tzinfo=timezone.utc)])
+async def test_cannot_retime_a_held_role_without_a_matching_membership(joined):
+    role = SimpleNamespace(id=42, name="VIP")
+    member = SimpleNamespace(id=5, roles=[role], joined_at=joined, add_roles=AsyncMock())
+    guild = _guild(member, role)
+    rows = [{"role_id": 42, "expires_at": _DUE}]
+    with (
+        patch.object(svc.grants_db, "list_for_member", AsyncMock(return_value=rows)),
+        patch.object(svc.grants_db, "grant", AsyncMock()) as write,
+        patch.object(svc, "_emit", AsyncMock()) as audit,
+        pytest.raises(svc.GrantUnavailableError, match="membership"),
+    ):
+        await svc.grant_temp_role(guild, member, role, seconds=90, actor_id=2)
+    write.assert_not_awaited()
+    audit.assert_not_awaited()
+    member.add_roles.assert_not_awaited()

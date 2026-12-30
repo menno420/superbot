@@ -855,12 +855,54 @@ async def test_old_post_cannot_change_roles():
 
 
 @pytest.mark.asyncio
-async def test_interrupted_swap_reconciles_lost_response():
+@pytest.mark.parametrize("staff_added", [False, True])
+async def test_interrupted_pick_never_undoes_an_unattempted_role(staff_added):
+    first, other = FakeRole(10), FakeRole(20)
+    guild = FakeGuild([first, other])
+    member = FakeMember([] if staff_added else [other])
+    # While the first addition times out, staff independently change the
+    # second role. Neither its add nor its removal was ever sent by this pick.
+    observed = FakeMember([other] if staff_added else [])
+    guild.fetch_member = AsyncMock(side_effect=[member, observed])
+    member.add_roles.side_effect = [OSError(), None]
+    with _patch_menu(_menu(), [10, 20]):
+        out = await svc.apply_selection(
+            menu_id=1,
+            member=member,
+            guild=guild,
+            selected_ids=[10, 20] if staff_added else [10],
+        )
+    assert out.blocked and not out.changed
+    assert [c.args[0].id for c in member.add_roles.await_args_list] == [10]
+    member.remove_roles.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_interrupted_removal_only_restores_the_attempted_role():
+    first, other = FakeRole(10), FakeRole(20)
+    guild = FakeGuild([first, other])
+    member = FakeMember([first, other])
+    # Discord applied the first removal but its reply was lost. Staff
+    # independently removed the second role before the reconciliation read.
+    guild.fetch_member = AsyncMock(side_effect=[member, FakeMember([])])
+    member.remove_roles.side_effect = OSError()
+    with _patch_menu(_menu(), [10, 20]):
+        out = await svc.apply_selection(
+            menu_id=1, member=member, guild=guild, selected_ids=[]
+        )
+    assert out.blocked and not out.changed
+    assert [c.args[0].id for c in member.remove_roles.await_args_list] == [10]
+    assert [c.args[0].id for c in member.add_roles.await_args_list] == [10]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("failure", [OSError, asyncio.TimeoutError])
+async def test_interrupted_swap_reconciles_lost_response(failure):
     before, after = FakeRole(10), FakeRole(20)
     guild = FakeGuild([before, after])
     member = FakeMember([before])
     guild.fetch_member = AsyncMock(side_effect=[member, FakeMember([after])])
-    member.remove_roles.side_effect = [OSError(), None]
+    member.remove_roles.side_effect = [failure(), None]
     stored_menu = _patch_menu(_menu("unique"), [10, 20])
     with stored_menu:
         out = await svc.apply_selection(

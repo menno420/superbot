@@ -954,18 +954,21 @@ async def _apply_in_turn(
     held_before = {role.id for role in member.roles}
     done_add: list[discord.Role] = []
     done_remove: list[discord.Role] = []
+    attempted_add = attempted_remove = 0
     try:
         for role in add_roles:
             if membership_changed():
                 return changed
+            attempted_add += 1
             await member.add_roles(role, reason="Role menu")
             done_add.append(role)
         for role in remove_roles:
             if membership_changed():
                 return changed
+            attempted_remove += 1
             await member.remove_roles(role, reason="Role menu")
             done_remove.append(role)
-    except (discord.HTTPException, OSError, ClientError) as exc:
+    except (discord.HTTPException, asyncio.TimeoutError, OSError, ClientError) as exc:
         blocked = to_add + to_remove
         if isinstance(exc, discord.NotFound) and exc.code == 10007:
             return changed  # Unknown Member. No rollback against a later join.
@@ -982,13 +985,23 @@ async def _apply_in_turn(
                 current = {r.id for r in observed.roles}
             except discord.NotFound:
                 return changed
-            except (discord.HTTPException, OSError, ClientError):
+            except (discord.HTTPException, asyncio.TimeoutError, OSError, ClientError):
                 logger.warning(
                     "Cannot reconcile interrupted role choice in guild %s", guild_id
                 )
             else:
-                done_add = [r for r in add_roles if r.id in current - held_before]
-                done_remove = [r for r in remove_roles if r.id in held_before - current]
+                # Include the call whose reply was lost, never later steps.
+                # A change to an unsent role belongs to another actor.
+                done_add = [
+                    r
+                    for r in add_roles[:attempted_add]
+                    if r.id in current - held_before
+                ]
+                done_remove = [
+                    r
+                    for r in remove_roles[:attempted_remove]
+                    if r.id in held_before - current
+                ]
         for role in reversed(done_add.copy()):
             if role.id in held_before:
                 done_add.remove(role)
@@ -998,7 +1011,7 @@ async def _apply_in_turn(
                     return changed
                 await member.remove_roles(role, reason="Undo failed role menu change")
                 done_add.remove(role)
-            except (discord.HTTPException, OSError, ClientError):
+            except (discord.HTTPException, asyncio.TimeoutError, OSError, ClientError):
                 logger.warning(
                     "Role menu could not undo addition in guild %s", guild_id
                 )
@@ -1011,7 +1024,7 @@ async def _apply_in_turn(
                     return changed
                 await member.add_roles(role, reason="Undo failed role menu change")
                 done_remove.remove(role)
-            except (discord.HTTPException, OSError, ClientError):
+            except (discord.HTTPException, asyncio.TimeoutError, OSError, ClientError):
                 logger.warning(
                     "Role menu could not restore removal in guild %s", guild_id
                 )

@@ -1079,6 +1079,8 @@ async def test_repost_distinguishes_rejection_from_uncertainty(world, monkeypatc
     result = await repost()
     if fault in ("link_ack", "cleanup"):
         assert result.kind == "posted"
+        assert result.url.endswith("/9/777")
+        assert ("old message 70" in result.words) == (fault == "cleanup")
         old.delete.assert_awaited_once()
         assert (await repost()).kind == "refused"  # stale dashboard submission
     else:
@@ -1210,6 +1212,42 @@ async def test_repost_reviews_unlinked_or_relocated_choices(world, monkeypatch, 
         world.service.set_menu_location.assert_not_awaited()
         world.service.delete_menu.assert_not_awaited()
         world.service.update_menu.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("fault", ["fetch", "delete", "forbidden", "unknown", "missing", "ok"])
+async def test_repost_reports_old_message_cleanup(world, monkeypatch, fault):
+    monkeypatch.setattr(rmb.resources, "resolve_channel", lambda *_a, **_k: world.channel)
+    world.saved[6] = _saved_menu(options=[RoleOption(1, None, "Regular")])
+    old = AsyncMock()
+    world.channel.fetch_message = AsyncMock(return_value=old)
+    if fault == "fetch":
+        world.channel.fetch_message.side_effect = TimeoutError
+    elif fault == "delete":
+        old.delete.side_effect = OSError
+    elif fault == "forbidden":
+        old.delete.side_effect = discord.Forbidden(MagicMock(status=403), "denied")
+    elif fault in ("missing", "unknown"):
+        old.delete.side_effect = discord.NotFound(
+            MagicMock(status=404), {"code": 10008 if fault == "missing" else 0}
+        )
+
+    async def link(menu_id, channel_id, message_id):
+        world.saved[menu_id] = dict(world.saved[menu_id], channel_id=channel_id, message_id=message_id)
+
+    world.service.set_menu_location.side_effect = link
+    view = rmb.RoleMenuListView(_press().user, world.guild, world.channel)
+    await view._open(_press(), ["6"])
+    await view._repost(_press())
+    assert world.saved[6]["message_id"] == 777
+    world.channel.send.assert_awaited_once()
+    world.channel.fetch_message.assert_awaited_once_with(70)
+    note = world.shown[-1]["content"]
+    assert "Posted again" in note
+    if fault in ("ok", "missing"):
+        assert "old message" not in note
+    else:
+        assert "old message 70" in note and "do not repost" in note.lower()
 
 
 @pytest.mark.asyncio

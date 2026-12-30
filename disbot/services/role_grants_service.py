@@ -111,9 +111,19 @@ async def _grant(
     if any(getattr(m, "joined_at", None) != joined_at for m in (member, current)):
         raise GrantUnavailableError("Membership changed. Choose the member again.")
     held = role in current.roles
-    if held and not any(row["role_id"] == role_id for row in rows):
+    timer = next((row for row in rows if row["role_id"] == role_id), None)
+    if held and timer is None:
         raise GrantUnavailableError(
             "This member already has that role without a timer. I left it unchanged."
+        )
+    if (
+        held
+        and timer is not None
+        and (joined_at is None or timer["expires_at"] <= joined_at)
+    ):
+        raise GrantUnavailableError(
+            "I couldn't match the timer to this membership. "
+            "Check the member's roles and temporary roles before retrying."
         )
     expires_at = _utcnow() + timedelta(seconds=seconds)
     try:
