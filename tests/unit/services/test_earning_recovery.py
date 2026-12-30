@@ -115,8 +115,9 @@ async def test_two_independent_callers_share_the_database_cooldown(wallet, kind)
     # Bypass the process-local decorator to exercise the row lock itself.
     async def claim():
         if kind == "daily":
-            return await earn.claim_daily.__wrapped__(USER, GUILD)
-        return await earn.work.__wrapped__(USER, GUILD, "janitor")
+            return await earn._commit_daily.__wrapped__(USER, GUILD)
+        result, _ = await earn._commit_work.__wrapped__(USER, GUILD, "janitor")
+        return result
 
     claims = await asyncio.gather(claim(), claim())
     assert sorted(bool(c.wait) for c in claims) == [False, True]
@@ -340,3 +341,40 @@ async def test_first_award_cannot_overtake_a_reset(wallet, monkeypatch):
     await xp_service.award(GUILD, USER, 1, source="chat")
     assert (await db.get_xp(USER, GUILD))["xp"] == 1
     assert (await snapshot())[-1] == {score_service.XP: 1, score_service.MESSAGES: 1}
+
+
+@pytest.mark.parametrize("kind", ["daily", "work"])
+async def test_subscriber_can_await_another_task_for_the_same_member(
+    wallet, kind, monkeypatch
+):
+    from core import events
+    from services import economy_service, xp_service
+    from utils.member_turns import one_at_a_time
+
+    expected = [economy_service.EVT_BALANCE_CHANGED]
+    if kind == "work":
+        await db.add_xp(USER, GUILD, 99, 1)
+        expected.extend([xp_service.EVT_XP_AWARDED, xp_service.EVT_LEVEL_UP])
+
+    isolated = events.EventBus()
+    monkeypatch.setattr(bus, "emit", isolated.emit)
+    monkeypatch.setattr(events, "_HANDLER_TIMEOUT", 1.0)
+    observed = []
+
+    @one_at_a_time
+    async def refresh(guild_id, user_id):
+        observed.append((guild_id, user_id))
+
+    async def subscriber(**payload):
+        # A direct call may re-enter the turn. Child tasks cannot.
+        await asyncio.gather(refresh(payload["guild_id"], payload["user_id"]))
+
+    for event in expected:
+        isolated.on(event, subscriber)
+
+    assert not (await collect(kind)).wait
+    assert (await collect(kind)).wait > 0
+    assert observed == [(GUILD, USER)] * len(expected)
+    assert isolated.delivery_stats() == {
+        event: {"ok": 1, "error": 0, "timeout": 0} for event in expected
+    }
