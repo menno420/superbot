@@ -338,10 +338,14 @@ async def show(
         return
     key = (guild.id, message.channel.id, message.author.id)
     data = wanted["value"]
-    revising = data.get("revise") or role_style_edit(words) or re.search(
-        r"\b(?:change|edit|update|switch|verander|wijzig)\b.*\b(?:draft|concept)\b",
-        words,
-        re.I,
+    revising = (
+        data.get("revise")
+        or role_style_edit(words)
+        or re.search(
+            r"\b(?:change|edit|update|switch|verander|wijzig)\b.*\b(?:draft|concept)\b",
+            words,
+            re.I,
+        )
     )
     old = role_drafts.get(key) if revising else None
     if revising and (
