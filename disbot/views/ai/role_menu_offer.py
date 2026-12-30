@@ -33,11 +33,16 @@ _TITLE = re.compile(
     r"\b\s*[:=]?\s*",
     re.I,
 )
+_PLAYER_COUNTS = (
+    r"laat zien hoeveel (?:mensen|leden) (?:ieder|elk) spel spelen"
+    r"|show how many (?:people|members) play each game"
+)
 _TITLE_END = re.compile(
     r"(?:[,;.!?\n]\s*(?:(?:and|en)\s+)?|\s+(?:and|en)\s+)"
     r"(?=(?:(?:use|gebruik|keep) (?:the |de )?(?:buttons?|knoppen|dropdown|"
     r"pick one|existing roles?|bestaande rol(?:len)?)|"
     r"(?:show|display|hide|toon|verberg) (?:the |de )?(?:live )?(?:counts?|aantallen|tellers)|"
+    rf"(?:{_PLAYER_COUNTS})|"
     r"laat (?:de )?(?:live )?(?:aantallen|tellers) zien|"
     r"(?:pick|choose|select|kies) (?:only )?(?:one|één|1|any|multiple|several|meerdere)|"
     r"(?:iedereen mag er |laat leden )?(?:één|een|1) (?:rol )?kiezen|"
@@ -251,7 +256,7 @@ def _prepare(
         r"(?:één|een|1) (?:rol )?kiezen|exclusive|exclusief)\b",
         text,
     )
-    many = re.search(r"\b(several|multiple|many|meerdere|pick any)\b", text)
+    many = re.search(r"\b(several|multiple|(?<!how )many|meerdere|pick any)\b", text)
     if one and many:
         raise DraftOptionError("Choose one selection rule.")
     if one:
@@ -269,8 +274,7 @@ def _prepare(
     enable = re.search(
         r"\b(?:(?:show|display|toon) (?:the |de )?(?:live )?(?:counts?|aantallen|tellers)"
         r"|laat (?:de )?(?:live )?(?:aantallen|tellers) zien"
-        r"|laat zien hoeveel (?:mensen|leden) (?:ieder|elk) spel spelen"
-        r"|show how many (?:people|members) play each game)\b",
+        rf"|{_PLAYER_COUNTS})\b",
         text,
     )
     disable = re.search(

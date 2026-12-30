@@ -944,3 +944,24 @@ def test_role_limit_before_a_visible_destination(text):
     assert _destination(msg) is channel
     channel.permissions_for.return_value.view_channel = False
     assert _destination(msg) is None
+
+
+@pytest.mark.parametrize("before, text, after, title", [
+    ("one", "Show how many people play each game", "one", None),
+    ("3", "Show how many members play each game", "3", None),
+    ("any", "Pick one and show how many people play each game", "one", None),
+    ("one", "Pick many and show how many people play each game", "any", None),
+    ("3", "With title Games and show how many people play each game", "3", "Games"),
+    ("3", "Met titel Spelen en laat zien hoeveel mensen ieder spel spelen", "3", "Spelen"),
+])
+def test_player_count_request_is_separate_from_title_and_limit(before, text, after, title):
+    from utils.role_menu_draft import RoleMenuDraft
+    from views.ai.role_menu_offer import prepare
+
+    old = RoleMenuDraft()
+    old.set_rule(before)
+    draft = prepare(SimpleNamespace(content=text), [], old)
+    assert draft.show_counts
+    assert draft.rule == after
+    assert draft.title == (title or old.title)
+    assert old.rule == before and not old.show_counts
