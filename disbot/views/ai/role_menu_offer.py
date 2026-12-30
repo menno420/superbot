@@ -29,13 +29,24 @@ class DraftOptionError(ValueError):
 _TITLE = re.compile(
     r"\b(?:(?:change|set|wijzig|verander|zet) (?:the |de )?"
     r"(?:title|titel) (?:to|naar|op|in)|(?:with (?:the )?title|met (?:de )?titel))"
-    r"\b\s*[:=]?\s*(?P<value>\0|[^,;.!?\n]+?)"
-    r"(?=$|[,;.!?\n]|\s+(?:and|en)\s+(?:use|show|hide|gebruik|toon|verberg)\b)",
+    r"\b\s*[:=]?\s*",
+    re.I,
+)
+_TITLE_END = re.compile(
+    r"(?:[,;.!?\n]\s*(?:(?:and|en)\s+)?|\s+(?:and|en)\s+)"
+    r"(?=(?:use|show|hide|display|pick|choose|select|make|keep|do|don't|don’t|"
+    r"gebruik|toon|verberg|kies|maak|laat|iedereen|nog|niet|set|change|zet|wijzig|"
+    r"buttons?|knoppen|dropdown|exclusive|exclusief|maximaal|up to|at most)\b)",
     re.I,
 )
 
 
 def _options(raw: str) -> tuple[str, str | None]:
+    own = _words(raw)
+    label = ROLE_TEXT_EDIT.fullmatch(own)
+    if label and label[1].casefold() in {"description", "beschrijving"}:
+        # A description is free text. Never execute instructions inside it.
+        return own, None
     words, quoted = role_words(raw)
     matches = list(_TITLE.finditer(words))
     if not matches and not quoted:
@@ -47,14 +58,19 @@ def _options(raw: str) -> tuple[str, str | None]:
     match = matches[0]
     if re.search(r"\b(?:not|never|niet|don't|don’t)\s*$", words[: match.start()], re.I):
         raise DraftOptionError("Give one title in double quotes.")
-    value = match["value"].strip()
+    tail = words[match.end() :]
     if quoted:
-        if value != "\0":
+        if not tail.startswith("\0"):
             raise DraftOptionError("Give one title in double quotes.")
-        value = quoted[0]
+        value, rest = quoted[0], tail[1:]
+    else:
+        boundary = _TITLE_END.search(tail)
+        value = tail[: boundary.start()] if boundary else tail
+        rest = tail[boundary.end() :] if boundary else ""
+        value = value.strip()
     if not value or len(value) > 100 or "\n" in value or '"' in value:
         raise DraftOptionError("Use a single-line title of 1–100 characters.")
-    return words[: match.start()] + " " + words[match.end() :], value
+    return words[: match.start()] + " " + rest, value
 
 
 def _destination(
@@ -129,8 +145,11 @@ def _prepare(
     buttons = re.search(r"\b(buttons?|knoppen)\b", text)
     dropdown = re.search(r"\bdropdown\b", text)
     if re.search(
-        r"\b(?:not|never|niet|geen|don't|don’t) (?:use |gebruik )?"
-        r"(?:buttons?|knoppen|dropdown|exclusive|exclusief|show|display|toon|hide|verberg)\b",
+        r"\b(?:not|never|niet|geen|don't|don’t|no|zonder|without) "
+        r"(?:(?:use|gebruik|a|the|een|live|let members) )*"
+        r"(?:buttons?|knoppen|dropdown|exclusive|exclusief|show|display|toon|hide|"
+        r"verberg|pick|choose|select|kies|counts?|aantallen|tellers|multiple|several|"
+        r"one|één|meerdere|up to|at most|maximaal)\b",
         text,
     ):
         raise DraftOptionError("State the options you want, or use the editor.")
@@ -152,13 +171,16 @@ def _prepare(
         draft.set_rule("one")
     elif many:
         draft.set_rule("any")
-    limit = re.search(r"\b(?:up to|at most|maximaal) (\d+)\b", text)
-    if limit:
-        if one and int(limit[1]) != 1:
+    limits = set(re.findall(r"\b(?:up to|at most|maximaal) (\d+)\b", text))
+    if limits:
+        if len(limits) != 1 or many:
             raise DraftOptionError("Choose one selection rule.")
-        if not 1 <= int(limit[1]) <= 25:
-            raise ValueError("Choose a limit from 1 to 25.")
-        draft.set_rule("one" if int(limit[1]) == 1 else str(int(limit[1])))
+        limit = int(limits.pop())
+        if one and limit != 1:
+            raise DraftOptionError("Choose one selection rule.")
+        if not 1 <= limit <= 25:
+            raise DraftOptionError("Choose a limit from 1 to 25.")
+        draft.set_rule("one" if limit == 1 else str(limit))
     if re.search(r"\b(counts?|aantallen|tellers)\b", text):
         enable = re.search(
             r"\b(?:(?:show|display|toon) (?:the |de )?(?:live )?(?:counts?|aantallen|tellers)"
@@ -173,7 +195,7 @@ def _prepare(
             raise DraftOptionError("Say “show counts” or “hide counts”.")
         draft.show_counts = bool(enable)
     existing_only = re.search(r"\b(?:existing roles?|bestaande rol(?:len)?)\b", text)
-    if existing_only and not names and not draft.roles:
+    if existing_only and (draft.new_roles or (not names and not draft.roles)):
         raise DraftOptionError("Choose exact, unique names for existing roles.")
     existing = {role.name.casefold() for role in draft.roles}
     for name in names:

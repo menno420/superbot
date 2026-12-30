@@ -18,7 +18,7 @@ The coordinator observed a Dutch request yielding a generic title, unrestricted 
 
 ## 📤 Run report
 
-- **Did:** Isolated Python simulation passed Dutch creation, English compound revision, option conflicts, quoted title isolation, count visibility and missing existing roles with synthetic inputs. Local Discord components were simulated. Full integration evidence belongs to CI and supervised acceptance.
+- **Did:** Isolated Python simulation passed Dutch creation, English compound revision, option conflicts, quoted title isolation, count visibility and missing existing roles with synthetic inputs. Local Discord components were simulated. Independent review led to additional passing probes for pending new roles, negated and conflicting selection rules, multi-part unquoted titles and descriptions that mention a title. Full integration evidence belongs to CI and supervised acceptance.
 - **Shipped:** Branch only. No release, AI calls, settings, provider or spending changes.
 - **Run type:** manual
 - **⚑ Owner decisions needed:** Coordinator handles release clearance.

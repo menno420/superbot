@@ -606,3 +606,46 @@ def test_existing_role_request_cannot_plan_new_roles(names):
     )
     with pytest.raises(ValueError, match="existing roles"):
         prepare(message, names, None)
+
+
+
+@pytest.mark.parametrize("names", [[], ["Future"]])
+def test_existing_only_cannot_keep_a_planned_role(names):
+    from utils.role_menu_draft import DraftRole, RoleMenuDraft
+    from views.ai.role_menu_offer import prepare
+
+    original = RoleMenuDraft(roles=[DraftRole("Future")])
+    message = SimpleNamespace(content="Use buttons with existing roles only")
+    with pytest.raises(ValueError, match="existing roles"):
+        prepare(message, names, original)
+    assert original.style == "dropdown" and original.new_roles
+
+
+def test_unquoted_role_title_boundary_and_conflicting_selection_rules():
+    from utils.role_menu_draft import RoleMenuDraft
+    from views.ai.role_menu_offer import prepare
+
+    original = RoleMenuDraft()
+    msg = SimpleNamespace(content="Set the title to Harbor and choose one")
+    draft = prepare(msg, [], original)
+    assert draft.title == "Harbor" and draft.rule == "one"
+    msg.content = "Set the title to Dr. Frog, Jr."
+    assert prepare(msg, [], original).title == "Dr. Frog, Jr."
+    for instruction in ("Pick up to 2 and at most 3", "Do not pick one", "Don't use a dropdown"):
+        msg.content = instruction
+        with pytest.raises(ValueError):
+            prepare(msg, [], original)
+    assert original == RoleMenuDraft()
+
+
+
+def test_description_text_cannot_change_other_draft_fields():
+    from utils.role_menu_draft import RoleMenuDraft
+    from views.ai.role_menu_offer import prepare
+
+    original = RoleMenuDraft(title="First")
+    msg = SimpleNamespace(content="Change the description to Sailing with title Harbor")
+    draft = prepare(msg, [], original)
+    assert draft.description == "Sailing with title Harbor" and draft.title == "First"
+    msg.content = "Wijzig de beschrijving naar Laat de aantallen zien."
+    assert not prepare(msg, [], original).show_counts
