@@ -1,0 +1,1 @@
+- `codex/qa33-renewal-reservation` · **Disposable timer renewal** — extend same grant experiment after #2921 · `tests/unit/db/test_grant_receipts_database.py` `tests/unit/db/fixtures/grant_receipts.sql` · 2026-12-30 · in progress
