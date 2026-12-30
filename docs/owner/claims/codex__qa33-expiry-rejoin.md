@@ -1,0 +1,1 @@
+- `codex/qa33-expiry-rejoin` · **QA33 expiry safety** — guard overdue timer vs next membership, no batch planner refresh or #2884 integration · `disbot/services/role_grants_service.py` `disbot/utils/db/role_grants.py` `tests/unit/services/test_role_grants_service.py` `.sessions/2026-12-30-qa33-grant-contract.md` · 2026-12-30 · in progress
