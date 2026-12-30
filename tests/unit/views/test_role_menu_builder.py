@@ -1270,3 +1270,45 @@ async def test_unreached_edit_points_to_fresh_menu_before_retry(world):
     assert "!rolemenu" in words and "Change" in words
     assert "confirm the post is missing" in words
     world.channel.send.assert_not_awaited()
+
+
+@pytest.mark.parametrize("failure", ["cancel", "lost", "timeout"])
+async def test_repost_uncertainty_requires_new_panel(world, monkeypatch, failure):
+    world.saved[6] = _saved_menu(options=[RoleOption(1, None, "Regular")])
+    monkeypatch.setattr(rmb.resources, "resolve_channel", lambda *_a, **_k: world.channel)
+    view = rmb.RoleMenuListView(SimpleNamespace(id=42), world.guild, world.channel)
+    await view._open(_press(), ["6"])
+    if failure == "timeout":
+        world.channel.send.side_effect = TimeoutError
+    else:
+        world.service.set_menu_location.side_effect = (
+            asyncio.CancelledError if failure == "cancel" else OSError
+        )
+    if failure == "cancel":
+        with pytest.raises(asyncio.CancelledError):
+            await view._repost(_press())
+    else:
+        await view._repost(_press())
+    world.service.set_menu_location.side_effect = None
+    world.channel.send.side_effect = None
+    await view._repost(_press())
+    world.channel.send.assert_awaited_once()
+    assert "Check the channel" in world.shown[-1]["content"]
+    assert "!rolemenu" in world.shown[-1]["content"]
+    assert not any(getattr(item, "label", "") == "📤 Post it again" for item in view.children)
+    await view._open(_press(), ["6"])
+    await view._repost(_press())
+    world.channel.send.assert_awaited_once()
+
+
+async def test_repost_rejection_can_retry_after_permissions_return(world, monkeypatch):
+    world.saved[6] = _saved_menu(options=[RoleOption(1, None, "Regular")])
+    monkeypatch.setattr(rmb.resources, "resolve_channel", lambda *_a, **_k: world.channel)
+    view = rmb.RoleMenuListView(SimpleNamespace(id=42), world.guild, world.channel)
+    await view._open(_press(), ["6"])
+    world.channel.send.side_effect = discord.Forbidden(MagicMock(status=403), "denied")
+    await view._repost(_press())
+    world.channel.send.side_effect = None
+    await view._repost(_press())
+    assert world.channel.send.await_count == 2
+    world.service.set_menu_location.assert_awaited_once()

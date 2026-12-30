@@ -30,3 +30,12 @@
 | Repo-rule trips | 1 |
 | New ideas contributed | 0 |
 | Ideas groomed | 0 |
+
+## Explicit Discord repost follow-up
+
+Cancellation during link, an unconfirmed database write and a send timeout
+each allowed two sends from one preview. The panel now remembers uncertainty
+per menu and offers channel inspection and a fresh list. A definite 403
+remains retryable. All 185 isolated builder tests passed. This does not
+persist across panels, restarts or web sessions. See #2838 for review,
+release and live evidence.
