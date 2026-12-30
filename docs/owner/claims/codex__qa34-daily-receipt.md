@@ -1,0 +1,1 @@
+- `codex/qa34-daily-receipt` · **Handle paid Daily receipt delivery** — QA34 · `disbot/views/economy/main_panel.py` `disbot/views/economy/work_panel.py` `tests/unit/views/test_economy_work_result.py` `disbot/views/economy/receipts.py` · 2026-12-30 · in progress
