@@ -1,0 +1,1 @@
+- `codex/role-rename-sync-30` · **rename labels review** — Codex, no migrations or live resources · `tests/unit/db/test_role_menus_integration.py` · 2026-12-30 · #2889
