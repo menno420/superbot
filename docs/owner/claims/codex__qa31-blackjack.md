@@ -1,0 +1,1 @@
+- `codex/qa31-blackjack` · **Blackjack** — click-time checks · `disbot/views/games/blackjack_panel.py` `disbot/views/blackjack/solo_view.py` `tests/unit/views/test_game_challenges_and_results.py` · 2026-12-30 · in progress
