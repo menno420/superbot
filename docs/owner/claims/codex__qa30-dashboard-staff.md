@@ -1,1 +1,0 @@
-- `codex/qa30-dashboard-staff` · **Roles** — #2892 P2 explicit style · `disbot/views/ai/role_menu_offer.py` `tests/unit/runtime/ai/test_offers.py` · 2026-12-30

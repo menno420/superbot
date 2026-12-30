@@ -160,9 +160,13 @@ def _prepare(
         masked = set()
         for match in re.finditer(pattern, request):
             name = match[0]
+            before = request[: match.start()]
             direct = re.search(
-                r"\b(?:roles?|rol(?:len)?|for|voor|add|voeg):?\s+$",
-                request[: match.start()],
+                r"\b(?:roles?|rol(?:len)?|for|voor|add|voeg):?\s+$", before
+            )
+            after = request[match.end() :]
+            implicit = re.search(r"menu (?:with|met)\s+$", before) and not re.search(
+                rf"(?<!\w){re.escape(name)}(?!\w)", after
             )
             continued = last is not None and re.fullmatch(
                 r"\s*(?:,|and|en|&|,\s*(?:and|en))\s*",
@@ -172,7 +176,7 @@ def _prepare(
                 (direct or continued) and not re.search(negation + "$", name)
             ):
                 continue
-            if direct or (name not in masked and (continued or name not in existing)):
+            if direct or implicit or (continued and name not in masked):
                 last = match.end()
                 masked.add(name)
                 text = text[: match.start()] + " " * len(name) + text[last:]

@@ -691,6 +691,7 @@ def test_multiple_roles_allow_an_explicit_cap(text):
         "Aantallen",
         "Tellers",
         "Show Counts",
+        "Buttons",
         "Do Not Ping",
         "No Doubt",
         "Geen berichten",
