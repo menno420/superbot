@@ -19,11 +19,12 @@ import pytest_asyncio
 JOIN = datetime(2026, 12, 30, tzinfo=timezone.utc)
 ONE = (11, 12, JOIN, 13)
 OTHER = (21, 12, JOIN, 13)
-MENU = ("add", "menu", 1)
-XP = ("add", "xp", 1)
-TIMER = ("add", "timer", 1)
-END = ("release", "timer", 1)
-REVOKE = ("revoke", "staff", 1)
+MENU = ("add", "menu", "1")
+XP = ("add", "xp", "1")
+TIMER = ("add", "timer", "1")
+END = ("release", "timer", "1")
+REVOKE = ("revoke", "staff", "1")
+RESTORE = ("restore", "staff", "1")
 DDL = Path(__file__).with_name("fixtures") / "grant_receipts.sql"
 
 
@@ -65,18 +66,22 @@ async def _reserve(conn, target, request, revision, change):
         return "missing"
     key = row["target_id"]
     receipt = await conn.fetchrow(
-        """SELECT status, expected_revision, action, kind, source_id
+        """SELECT status, expected_revision, action, kind, source_key
            FROM grant_operation WHERE target_id=$1 AND request_id=$2""", key, request
     )
     if receipt is not None:
         if tuple(receipt)[1:] != (revision, *change):
             return "mismatch"
         return receipt["status"]
-    if row["revision"] != revision or row["revoked"]:
+    if row["revision"] != revision:
+        return "blocked"
+    if change[0] in ("revoke", "restore") and change[1] != "staff":
+        return "blocked"
+    if row["revoked"] and change[0] not in ("restore", "revoke"):
         return "blocked"
     inserted = await conn.fetchval(
         """INSERT INTO grant_operation
-           (target_id, request_id, expected_revision, action, kind, source_id)
+           (target_id, request_id, expected_revision, action, kind, source_key)
            VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING RETURNING true""",
         key, request, revision, *change
     )
@@ -98,28 +103,28 @@ async def finish(conn, target, request, confirmed):
     operation = await conn.fetchrow(
         """UPDATE grant_operation SET status=$4
            WHERE target_id=$1 AND request_id=$2 AND expected_revision=$3
-           AND status='pending' RETURNING action, kind, source_id""",
+           AND status='pending' RETURNING action, kind, source_key""",
         key, request, row["revision"], status
     )
     if operation is None:
         return "unchanged"
     action, kind, source = operation
     if confirmed:
-        if action == "add":
+        if action in ("add", "restore"):
             await conn.execute(
                 "INSERT INTO grant_source VALUES ($1,$2,$3) ON CONFLICT DO NOTHING",
                 key, kind, source
             )
         elif action == "release":
             await conn.execute(
-                "DELETE FROM grant_source WHERE target_id=$1 AND kind=$2 AND source_id=$3",
+                "DELETE FROM grant_source WHERE target_id=$1 AND kind=$2 AND source_key=$3",
                 key, kind, source
             )
         else:
             await conn.execute("DELETE FROM grant_source WHERE target_id=$1", key)
     await conn.execute(
         """UPDATE grant_target SET revision=revision+1, revoked=$2
-           WHERE target_id=$1""", key, confirmed and action == "revoke"
+           WHERE target_id=$1""", key, action == "revoke" if confirmed else row["revoked"]
     )
     return status
 
@@ -131,7 +136,7 @@ async def complete(db, request, confirmed=True, target=ONE):
 
 async def sources(db, target=ONE):
     rows = await db.fetch(
-        """SELECT kind, source_id FROM grant_source JOIN grant_target USING(target_id)
+        """SELECT kind, source_key FROM grant_source JOIN grant_target USING(target_id)
            WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3 AND role_id=$4""", *target
     )
     return {tuple(row) for row in rows}
@@ -157,7 +162,7 @@ async def test_two_workers_and_ambiguous_acknowledgement(database):
     assert await complete(db, winner, False) == "unchanged"
     assert await reserve(db, ONE, winner, 0, MENU) == "confirmed"
     assert await reserve(db, ONE, loser, 0, XP) == "blocked"
-    assert await sources(db) == {("menu", 1)}
+    assert await sources(db) == {("menu", "1")}
     assert not await sources(db, OTHER)
 
 
@@ -185,7 +190,7 @@ async def test_timer_expiry_keeps_earned_access_and_revocation_fences_replay(dat
         assert await reserve(db, ONE, request, revision, change) == "reserved"
         assert await complete(db, request) == "confirmed"
         if change == END:
-            assert await sources(db) == {("xp", 1)}
+            assert await sources(db) == {("xp", "1")}
     assert not await sources(db)
     assert await reserve(db, ONE, uuid4(), 4, XP) == "blocked"
 
@@ -210,7 +215,7 @@ async def test_erasure_cascades_and_late_work_cannot_touch_rejoined_member(datab
     assert await complete(db, pending) == "missing"
     assert await complete(db, pending, target=new) == "unchanged"
     assert not await sources(db, new)
-    assert await sources(db, OTHER) == {("xp", 1)}
+    assert await sources(db, OTHER) == {("xp", "1")}
 
 
 async def test_batch_refusal_rolls_back_first_reservation(database):
@@ -229,3 +234,38 @@ async def test_batch_refusal_rolls_back_first_reservation(database):
             if result != "reserved":
                 raise RuntimeError(result)
     assert await reserve(db, ONE, batch, 0, MENU) == "reserved"
+
+
+async def test_two_reactions_on_one_message_are_independent(database):
+    db = database
+    one = "777:⚓"
+    two = "777:🛟"
+    for revision, change in enumerate([
+        ("add", "reaction", one),
+        ("add", "reaction", two),
+        ("release", "reaction", one),
+    ]):
+        request = uuid4()
+        assert await reserve(db, ONE, request, revision, change) == "reserved"
+        assert await complete(db, request) == "confirmed"
+        if revision == 1:
+            assert await sources(db) == {("reaction", one), ("reaction", two)}
+    assert await sources(db) == {("reaction", two)}
+
+
+async def test_failed_staff_restore_preserves_the_revocation_fence(database):
+    db = database
+    revoked, failed, restored = uuid4(), uuid4(), uuid4()
+    assert await reserve(db, ONE, revoked, 0, REVOKE) == "reserved"
+    assert await complete(db, revoked) == "confirmed"
+    assert await reserve(db, ONE, uuid4(), 1, ("restore", "menu", "1")) == "blocked"
+    assert await reserve(db, ONE, failed, 1, RESTORE) == "reserved"
+    assert await complete(db, failed, False) == "aborted"
+    assert not await sources(db)
+    assert await reserve(db, ONE, uuid4(), 2, XP) == "blocked"
+    assert await complete(db, failed) == "unchanged"
+    assert await reserve(db, ONE, restored, 2, RESTORE) == "reserved"
+    assert await complete(db, restored) == "confirmed"
+    assert await sources(db) == {("staff", "1")}
+    assert await complete(db, revoked) == "unchanged"
+    assert await reserve(db, ONE, uuid4(), 3, XP) == "reserved"
