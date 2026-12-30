@@ -58,3 +58,21 @@ separate pytest process against its existing disposable service. All eight
 passed in job 163532796606. Peer review confirmed isolation. Codex clear
 at 39a9a96481. Synthetic accounts only. No live economy action or schema
 change. The suite does not prove delivery after every ambiguous commit.
+
+## Expiry after rejoin
+
+A simulated member rejoined after the deadline with a fresh assignment.
+Both a cache miss and a cached holder led to an unsafe removal. Fetch the
+member, compare the actual expiry to the join, and retire only that exact
+deadline. Keep missing join evidence pending. Recheck renewal before removal.
+A changed deadline during Discord removal retains the timer and warns.
+
+44 isolated tests passed, with two cases for PostgreSQL CI. There is no
+new schema. A still-running timer at rejoin and a worker race during HTTP
+remain unresolved. Keep one worker. This change does not integrate #2884.
+
+Peer review identified ambiguous 404s. Retain the timer unless Discord
+specifically reports Unknown Member. Both generic and unknown-guild 404
+failed before the change. 48 isolated cases passed after it, including
+a changed overdue deadline and a lost cleanup race. Combined with #2929
+for a single proposed worker restart. Do not release #2930 separately.

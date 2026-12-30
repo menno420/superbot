@@ -1,1 +1,0 @@
-- `codex/qa34-receipt-retention` · **retain mixed grant outcomes** — QA34 · `tests/unit/db/test_grant_receipts_database.py` `tests/unit/db/fixtures/grant_receipts.sql` · 2026-12-30 · in progress

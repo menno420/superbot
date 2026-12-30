@@ -1,6 +1,6 @@
 # 2026-12-30 — Keep mixed grant evidence
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **📊 Model:** gpt-6
 
 ## Context delta
@@ -15,3 +15,5 @@
 ## 📤 Run report
 
 Three regressions failed in PostgreSQL job 163576868092. Removing a target allowed new dispatch after a mixed result. Preserve target history and check the whole manifest. Synthetic fixture only. Production role ownership remains partial.
+
+Independent peer and Codex reviews clear at 031844ceba. Run final CI with the two-server restore workflow from #2931. Erasure is scoped to the exact membership. A missing manifest and all of its receipts together cannot be recovered from this fixture.
