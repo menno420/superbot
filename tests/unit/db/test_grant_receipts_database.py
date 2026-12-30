@@ -676,3 +676,27 @@ async def test_completing_a_step_waits_for_the_member_guard(database):
                     await finish(right, ONE, batch, False)
     assert await reserve(db, ONE, batch, 0, MENU, held=False) == "pending"
     assert await complete(db, batch, False) == "aborted"
+
+@pytest.mark.parametrize("lost", ["confirmed", "aborted", "both"])
+async def test_lost_target_cannot_hide_a_mixed_request(database, lost):
+    db = database
+    second, fresh = (11, 12, JOIN, 14), (11, 12, JOIN, 15)
+    await db.executemany(
+        """INSERT INTO grant_target (guild_id, member_id, joined_at, role_id)
+           VALUES ($1,$2,$3,$4)""", [second, fresh]
+    )
+    batch = uuid4()
+    steps = [(ONE, 0, MENU, False, False), (second, 0, XP, False, False)]
+    async with db.acquire() as conn:
+        assert await _batch(conn, batch, steps) == "reserved"
+    assert await complete(db, batch) == "confirmed"
+    assert await complete(db, batch, False, second) == "aborted"
+
+    # Fault injection: a destructive cleanup cascades away one or both receipts.
+    ids = {"confirmed": [13], "aborted": [14], "both": [13, 14]}[lost]
+    await db.execute(
+        "DELETE FROM grant_target WHERE guild_id=11 AND role_id=ANY($1::bigint[])", ids
+    )
+    assert await reserve(db, fresh, uuid4(), 0, MENU, held=False) == "review"
+    assert await db.fetchval("SELECT count(*) FROM grant_request") == 1
+    assert await reserve(db, OTHER, batch, 0, XP, held=False) == "reserved"
