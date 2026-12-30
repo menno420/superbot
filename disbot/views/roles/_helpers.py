@@ -120,11 +120,15 @@ async def role_write_target(
 
     value = argument.strip()
     # The final keyword-only argument includes quotes around multiword names.
-    if (
-        len(value) >= 2
-        and value[0] == value[-1] == '"'
-        and not any(item.name == value for item in guild.roles)
-    ):
+    if len(value) >= 2 and value[0] == value[-1] == '"':
+        if any(item.name == value for item in guild.roles):
+            await ctx.send(
+                "A role name includes those quotes. Mention the exact role "
+                "or paste its role ID. Nothing changed.",
+                delete_after=20,
+                allowed_mentions=discord.AllowedMentions.none(),
+            )
+            return None
         value = value[1:-1]
     mention = re.fullmatch(r"<@&([0-9]+)>", value)
     if mention or re.fullmatch(r"[0-9]{15,20}", value):

@@ -82,6 +82,10 @@ async def test_reactroles_with_full_args_still_binds(monkeypatch):
     role.name = "Events"
     ctx.fetch_message.return_value.add_reaction = AsyncMock()
     ctx.guild.roles = [role]
+    ctx.author.id = 5
+    ctx.guild.get_member.return_value = ctx.author
+    ctx.author.guild_permissions.manage_roles = True
+    ctx.guild.get_role.return_value = role
     await cog.setup_reaction_roles.callback(cog, ctx, 123, "⭐", role=role.name)
     opened.assert_not_awaited()
     bind.assert_awaited_once()
@@ -253,3 +257,34 @@ async def test_reaction_navigation_rechecks_before_showing_data(monkeypatch, but
     await getattr(panel, button).callback(i)
     assert i.response.send_message.await_args.kwargs["ephemeral"]
     i.response.edit_message.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("lost", ["actor", "role", "permission"])
+async def test_reaction_binding_rechecks_target_after_message_read(monkeypatch, lost):
+    ctx = _ctx()
+    ctx.author.id = 5
+    ctx.author.guild_permissions.manage_roles = True
+    role = MagicMock(spec=discord.Role, id=77)
+    role.name = "Events"
+    ctx.guild.roles = [role]
+    ctx.guild.get_role.return_value = role
+    ctx.guild.get_member.return_value = ctx.author
+
+    async def fetch(_message_id):
+        if lost == "actor":
+            ctx.guild.get_member.return_value = None
+        elif lost == "role":
+            ctx.guild.get_role.return_value = None
+        else:
+            ctx.author.guild_permissions.manage_roles = False
+        return MagicMock()
+
+    ctx.fetch_message.side_effect = fetch
+    bind = AsyncMock()
+    monkeypatch.setattr(role_cog_mod.reaction_role_service, "bind_emoji", bind)
+    monkeypatch.setattr(reaction_panel, "can_bind", lambda *_: True)
+    await RoleCog.setup_reaction_roles.callback(None, ctx, 123, "⭐", role="Events")
+    ctx.fetch_message.assert_awaited_once()
+    bind.assert_not_awaited()
+    ctx.send.assert_awaited_once()

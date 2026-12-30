@@ -8,6 +8,7 @@ from discord.ext import commands, tasks
 from core.runtime import panel_manager, resources, usage
 from core.runtime.permission_checks import (
     admin_or_owner,
+    member_has_perms_or_owner,
     perms_or_owner,
 )
 from services import reaction_role_service, role_automation
@@ -303,6 +304,13 @@ class RoleCog(commands.Cog):
         if days < 0:
             await ctx.send("Days must be 0 or greater.", delete_after=5)
             return
+        key = normalize_name(role_name)
+        if sum(normalize_name(r.name) == key for r in ctx.guild.roles) > 1:
+            await ctx.send(
+                "Several roles match that name. Choose one in `!roles` → Time Roles.",
+                delete_after=20,
+            )
+            return
         discord_role = _find_role_normalized(ctx.guild, role_name)
         store_name = discord_role.name if discord_role else role_name
         # Audited seam (P0C): route through role_automation so the change is
@@ -331,14 +339,16 @@ class RoleCog(commands.Cog):
         """Remove a role from time-based assignment."""
         thresholds = await db.get_role_thresholds(ctx.guild.id)
         key = normalize_name(role_name)
-        match = next(
-            (
-                r["role_name"]
-                for r in thresholds
-                if normalize_name(r["role_name"]) == key
-            ),
-            role_name,
-        )
+        matches = [
+            r["role_name"] for r in thresholds if normalize_name(r["role_name"]) == key
+        ]
+        if len(matches) > 1:
+            await ctx.send(
+                "Several time rules match. Choose one in `!roles` → Time Roles.",
+                delete_after=20,
+            )
+            return
+        match = matches[0] if matches else role_name
         # Audited seam: the field-specific clear (preserves any XP config on the
         # row; drops it only when no automation remains) + audit emit live in
         # role_automation. The cache invalidate also runs there; this local call
@@ -490,7 +500,12 @@ class RoleCog(commands.Cog):
 
         from views.roles.reaction_panel import can_bind
 
-        if not can_bind(ctx.guild, ctx.author, target):
+        actor = resources.resolve_member(ctx.guild, ctx.author.id)
+        if actor is None or not member_has_perms_or_owner(actor, manage_roles=True):
+            await ctx.send("You need Manage Roles to bind reactions.", delete_after=12)
+            return
+        current = resources.resolve_role(ctx.guild, role_id=target.id)
+        if current is None or not can_bind(ctx.guild, actor, current):
             await ctx.send(
                 "Choose a non-staff role below both your highest role and mine.",
                 delete_after=12,
@@ -500,8 +515,8 @@ class RoleCog(commands.Cog):
             ctx.guild.id,
             message_id,
             emoji,
-            target.id,
-            actor_id=ctx.author.id,
+            current.id,
+            actor_id=actor.id,
         )
         try:
             await message.add_reaction(emoji)
@@ -515,7 +530,7 @@ class RoleCog(commands.Cog):
         await private_report(
             ctx,
             f"✅ Reaction role set: reacting with {emoji} assigns "
-            f"**{target.name}** (ID {target.id}).",
+            f"**{current.name}** (ID {current.id}).",
             permission="manage_roles",
         )
 

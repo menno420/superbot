@@ -1,6 +1,6 @@
 # 30 December 2026 — Disambiguate written role commands
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **📊 Model:** gpt-6
 
 ## Previous-session review
@@ -13,12 +13,12 @@ The temporary grant service checks permissions and role identity after waiting. 
 - **Pointed to but didn't need:** Database, service or permission changes.
 - **Discovered by hand:** Written deletion previews and reaction bindings used the same first-match conversion.
 - **Decisions made alone:** Preserve unique exact names, role IDs and mentions. Read the entire final role argument. Refuse ambiguous names before lookup of the reaction message or any write. Include the role ID in successful grant and binding receipts.
-- **Flagged for maintainer:** Time threshold commands use a separate legacy name-based lookup. This change covers the three direct write commands using Discord role conversion.
+- **Flagged for maintainer:** Time threshold commands use a separate legacy name-based lookup. Guard their normalized collisions too. Preserve legacy unknown-name behavior.
 - **Improvement:** Exercise duplicate names in both prefix and picker paths.
 
 ## 📤 Run report
 
-- **Did:** Seven isolated Python probes passed with extracted callbacks, the shared resolver and fake Discord dependencies. Covered duplicate names on all three commands, a stale ID with a numeric namesake, valid explicit ID, mention and unique name. Local Python lacked discord.py. The added unit tests and full integration checks run in GitHub CI.
+- **Did:** Thirteen isolated Python probes passed with extracted callbacks, the shared resolver and fake Discord dependencies. Covered duplicate names on all three commands, a stale ID with a numeric namesake, valid explicit ID, mention and unique name. Independent review led to additional probes for literal quoted role names, normalized time rule collisions and actor, permission or target loss during the reaction lookup. A missing guild ID in the test harness was corrected before the successful rerun. Local Python lacked discord.py. The added unit tests and full integration checks run in GitHub CI.
 - **Shipped:** Branch only. No merge, worker restart or live changes by this writer.
 - **Run type:** manual
 - **⚑ Owner decisions needed:** Coordinator handles release clearance.
@@ -32,7 +32,7 @@ The temporary grant service checks permissions and role identity after waiting. 
 | Metric | Value |
 |---|---|
 | PRs merged this session | 0 |
-| CI-red rounds | Pending |
+| CI-red rounds | 1 expected session gate before completion |
 | Repo-rule trips | 0 |
 | New ideas contributed | 0 |
 | Ideas groomed | 0 |

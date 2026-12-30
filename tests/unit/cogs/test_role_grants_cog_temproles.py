@@ -199,3 +199,32 @@ async def test_temprole_stale_id_does_not_match_a_numeric_name():
         await RoleGrantsCog.temprole.callback(None, ctx, MagicMock(), "1h", role=named.name)
     grant.assert_not_awaited()
     assert "couldn't find" in ctx.send.await_args.args[0]
+
+
+@pytest.mark.asyncio
+async def test_quoted_name_cannot_disambiguate_different_targets():
+    roles = [SimpleNamespace(id=1, name='"Game Night"'), SimpleNamespace(id=2, name="Game Night")]
+    ctx = _ctx(_author(5), SimpleNamespace(id=1, roles=roles))
+    with patch("services.role_grants_service.grant_temp_role", new_callable=AsyncMock) as grant:
+        await RoleGrantsCog.temprole.callback(None, ctx, MagicMock(), "1h", role='"Game Night"')
+    grant.assert_not_awaited()
+    assert "role ID" in ctx.send.await_args.args[0]
+
+
+@pytest.mark.asyncio
+async def test_time_commands_refuse_normalized_collisions():
+    from cogs.role_cog import RoleCog
+
+    roles = [SimpleNamespace(id=1, name="Games"), SimpleNamespace(id=2, name="games")]
+    ctx = _ctx(_author(5), SimpleNamespace(id=1, roles=roles))
+    rows = [{"role_name": role.name} for role in roles]
+    with (
+        patch("cogs.role_cog.db.get_role_thresholds", AsyncMock(return_value=rows)),
+        patch("services.role_automation.set_time_threshold", new_callable=AsyncMock) as set_rule,
+        patch("services.role_automation.clear_time_threshold", new_callable=AsyncMock) as clear_rule,
+    ):
+        await RoleCog.setrole.callback(None, ctx, 1, role_name="Games")
+        await RoleCog.unsetrole.callback(None, ctx, role_name="Games")
+    set_rule.assert_not_awaited()
+    clear_rule.assert_not_awaited()
+    assert ctx.send.await_count == 2
