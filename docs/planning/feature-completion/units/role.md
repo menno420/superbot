@@ -3,6 +3,10 @@
 > **Status:** `living-ledger` — per-unit completion certificate; updated as the unit is assessed /
 > certified. Source + merged PRs win. System: [`../README.md`](../README.md).
 
+## 30 December · Guided baseline before #2875
+
+Worker and panel ef504f50. The owner and ordinary member independently checked the original invitation and private history. The lobby expired before play, with no turn to resume. Two existing menus remained available. Authenticated owner dashboard links, role IDs and pick modes matched the posts. The member opened both rosters privately. Each matched the two profiles and the owner's role lookups. The exclusive dropdown showed one holder per role. The shared buttons still showed zero and two. No assignment or post changed. Repeat after release, including a real selection on each post, then compare both profiles and the independent observer. Recovery alias QA30-A. No live verdict on either candidate or owner assessment.
+
 ## 30 December · Held candidate [#2882](https://github.com/menno420/superbot/pull/2882)
 
 [Cloud evidence](../../../../.sessions/2026-12-30-qa30-recovery.md) for #2875. Live assessment remains open.
