@@ -81,7 +81,7 @@ from services import (
     tournament_state_service,
 )
 from utils import db
-from utils.channels import create_private_channel, delete_later
+from utils.channels import create_private_channel
 from utils.ui_constants import SUCCESS_COLOR
 from views.blackjack import (  # noqa: F401 — re-exported
     BlackjackView,
@@ -131,7 +131,7 @@ class BlackjackCog(commands.Cog):
         from cogs.blackjack.schemas import register_schemas
 
         register_schemas()  # PR 8 — registers BLACKJACK_CONFIG_SCHEMA.
-        tasks.spawn("blackjack:cleanup_orphaned", self._cleanup_orphaned_tournaments())
+        tasks.spawn("blackjack:clear_stale_flag", self._clear_stale_flag())
         # PR G2/G3 — drop blackjack solo + PvP game_state rows left
         # over from a previous process.  Live views cannot be
         # re-attached.  No coins are refunded — both modes settle at
@@ -298,36 +298,13 @@ class BlackjackCog(commands.Cog):
             guild_id=guild.id,
         )
 
-    async def _cleanup_orphaned_tournaments(self):
-        """On startup, find leftover BJ Tournament categories and notify players."""
+    async def _clear_stale_flag(self):
+        """Recover the flag only. Category names cannot identify owned channels."""
         await self.bot.wait_until_ready()
         for guild in self.bot.guilds:
             flag = await tournament_state_service.get_active(guild.id)
-            if flag == "blackjack":
+            if flag == "blackjack" and guild.id not in _tournaments:
                 await tournament_state_service.clear_active(guild.id)
-            cat = resources.resolve_channel(
-                guild,
-                name="BJ Tournament",
-                kind="category",
-            )
-            if not cat or not cat.channels:
-                continue
-            for ch in list(cat.channels):
-                # Match channels are TextChannel; other types in the
-                # category union can't receive a "tournament interrupted"
-                # notice.
-                if not isinstance(ch, discord.TextChannel):
-                    continue
-                try:
-                    await ch.send(
-                        "⚠️ The bot restarted and this tournament was interrupted. "
-                        "This channel will be deleted in 5 minutes. "
-                        "Use `!bjtournament` to start a new one.",
-                    )
-                except Exception:
-                    pass
-                # Only these: a tournament that starts meanwhile keeps its own.
-                tasks.spawn(f"blackjack:delete:{ch.id}", delete_later(ch))
 
     # ---- reaction-based tournament registration ----
     @commands.Cog.listener()
@@ -570,8 +547,7 @@ async def _launch_tournament(
                 [member],
                 "BJ Tournament",
             )
-            if tourn.category is None:
-                tourn.category = ch.category
+            tourn.match_channels[ch.id] = ch
             ps = _TournPlayerState(
                 uid,
                 tourn.guild_id,

@@ -68,37 +68,16 @@ async def create_private_channel(
     return await guild.create_text_channel(name, overwrites=overwrites, category=cat)
 
 
-async def cleanup_category(
-    category: discord.CategoryChannel,
-    delay: float = 0.0,
-) -> None:
-    """Delete every channel in *category*, then delete the category itself."""
-    if delay:
-        await asyncio.sleep(delay)
-    for ch in list(category.channels):
-        try:
-            await ch.delete()
-        except Exception:
-            pass
-    try:
-        await category.delete()
-    except Exception:
-        pass
-
-
 async def delete_later(channel, delay: float = DELETE_AFTER_SECONDS) -> None:
-    """Delete one private channel, and its category once that is empty.
+    """Delete one match channel. Its category may belong to the server.
 
     Run it with ``tasks.spawn``: whoever awaits it stands still for five minutes.
     """
     if delay:
         await asyncio.sleep(delay)
-    category = channel.category
     try:
         await channel.delete()
-        if category is not None and all(c.id == channel.id for c in category.channels):
-            await category.delete()
     except discord.NotFound:
         pass
-    except discord.HTTPException as exc:
+    except (discord.HTTPException, OSError) as exc:
         logger.warning("Channel %s not deleted: %s", channel.id, exc)

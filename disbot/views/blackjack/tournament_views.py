@@ -31,7 +31,7 @@ from services.blackjack_state import (
     _tournaments,
     _TournPlayerState,
 )
-from utils.channels import cleanup_category
+from utils.channels import delete_later
 from utils.ui_constants import ECONOMY_COLOR, ERROR_COLOR, GAME_COLOR, SUCCESS_COLOR
 from views.base import handle_view_error as _on_view_error
 from views.blackjack.embeds import _game_embed, _update_tourn_embed
@@ -261,12 +261,7 @@ async def _cancel_tournament(
             reason="tournament:cancelled",
             guild_id=tourn.guild_id,
         )
-    try:
-        if tourn.category is not None:
-            await cleanup_category(tourn.category)
-    finally:
-        _tournaments.pop(tourn.guild_id, None)
-        await tournament_state_service.clear_active(tourn.guild_id)
+    await _release_tournament(tourn)
     if announce:
         fees = ""
         if tourn.entry_fee:
@@ -359,9 +354,15 @@ async def _check_tourn_done(tourn: _BjTournament, bot: commands.Bot):
         if announce:
             await announce.send(embed=embed)  # type: ignore[union-attr]
     finally:
-        try:
-            if tourn.category:
-                await cleanup_category(tourn.category)
-        finally:
-            _tournaments.pop(tourn.guild_id, None)
+        await _release_tournament(tourn)
+
+
+async def _release_tournament(tourn: _BjTournament) -> None:
+    """A shared category can include channels that predate this tournament."""
+    try:
+        for channel in tourn.match_channels.values():
+            await delete_later(channel, 0)
+    finally:
+        if _tournaments.get(tourn.guild_id) is tourn:
+            del _tournaments[tourn.guild_id]
             await tournament_state_service.clear_active(tourn.guild_id)
