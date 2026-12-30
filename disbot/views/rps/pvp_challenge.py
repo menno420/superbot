@@ -9,10 +9,11 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from contextlib import suppress
 
 import discord
 
-from core.runtime.interaction_helpers import safe_defer, safe_edit
+from core.runtime.interaction_helpers import SourcePanel, safe_defer, safe_edit
 from services import economy_service, game_state_service, game_wager_workflow
 from utils.rps_rules import DEFAULT_VARIATION
 from utils.terminal_guard import SettleOnceMixin
@@ -61,7 +62,7 @@ class _RpsPvpChallengeView(SettleOnceMixin, discord.ui.View):
             return
         for item in self.children:
             item.disabled = True  # type: ignore[attr-defined]
-        if interaction.channel_id is None:
+        if interaction.channel_id is None or interaction.channel is None:
             await safe_edit(
                 interaction, content="Challenge again in a channel.", view=self
             )
@@ -168,11 +169,11 @@ class _RpsPvpChallengeView(SettleOnceMixin, discord.ui.View):
                 play_view.stop()
                 self.stop()
                 await play_view._clear_pending()
-                await safe_edit(
-                    interaction,
-                    content="Challenge cancelled. I couldn't start the match. Challenge again.",
-                    view=None,
-                )
+                with suppress(discord.HTTPException, OSError, asyncio.TimeoutError):
+                    await SourcePanel(interaction).edit(
+                        content="Challenge cancelled. I couldn't start the match. Challenge again.",
+                        view=None,
+                    )
             raise
         self.stop()
         return True

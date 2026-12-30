@@ -370,6 +370,7 @@ async def test_free_rps_failed_picker_clears_before_readmission(monkeypatch, err
     monkeypatch.setattr(pvp_challenge.game_state_service, "clear", clear)
     press = _press()
     press.channel.id = press.channel_id
+    press.message.edit = AsyncMock()
     press.channel.send.side_effect = error
     view = pvp_challenge._RpsPvpChallengeView(_member(32), _member(31), 1, 0)
     with pytest.raises(error):
@@ -380,7 +381,8 @@ async def test_free_rps_failed_picker_clears_before_readmission(monkeypatch, err
         "subsystem": pvp_challenge.RPS_PVP_PENDING_SUBSYSTEM,
     }]
     assert press.channel.send.await_args.kwargs["view"].is_finished()
-    assert "cancelled" in edits.await_args.kwargs["content"].lower()
+    assert "cancelled" in press.message.edit.await_args.kwargs["content"].lower()
+    assert press.message.edit.await_args.kwargs["view"] is None
     match = PendingMatch(1, 5, 31, 32)
     assert match.acquire()
     match.release()
@@ -395,6 +397,7 @@ async def test_cancelled_free_checkpoint_never_posts_a_picker(monkeypatch):
     monkeypatch.setattr(pvp_challenge.game_state_service, "save", AsyncMock(side_effect=asyncio.CancelledError))
     monkeypatch.setattr(pvp_challenge.game_state_service, "clear", clear)
     press = _press()
+    press.message.edit = AsyncMock(side_effect=OSError)
     press.channel.id = press.channel_id
     view = pvp_challenge._RpsPvpChallengeView(_member(41), _member(42), 1, 0)
     with pytest.raises(asyncio.CancelledError):
@@ -404,3 +407,15 @@ async def test_cancelled_free_checkpoint_never_posts_a_picker(monkeypatch):
     match = PendingMatch(1, 5, 41, 42)
     assert match.acquire()
     match.release()
+
+
+@pytest.mark.asyncio
+async def test_missing_rps_channel_cannot_start_a_checkpoint(monkeypatch):
+    save = AsyncMock()
+    monkeypatch.setattr(pvp_challenge, "safe_edit", AsyncMock(return_value=True))
+    monkeypatch.setattr(pvp_challenge.game_state_service, "save", save)
+    press = _press()
+    press.channel = None
+    view = pvp_challenge._RpsPvpChallengeView(_member(41), _member(42), 1, 0)
+    await view.accept.callback(press)
+    save.assert_not_awaited()
