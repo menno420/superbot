@@ -159,3 +159,34 @@ these test tables into startup migrations.
    outcomes by revision. Escalate ambiguous or intervening staff edits.
    Roll forward with a compatible reader and repeat the pilot before resuming.
    Never restore an old snapshot over newer Discord changes.
+
+## Recovery rehearsal and remaining boundaries (30 December)
+
+[Upgrade and restore](../../tests/unit/db/test_grant_upgrade.py) uses
+two disposable PostgreSQL servers. The fresh path and migration 080
+upgrade both passed. The upgraded path includes an overdue timer, a
+deadline spanning a join, an orphan and a renewal in another guild.
+After a forced transactional failure the legacy rows and sequence were
+unchanged. A custom-format dump restored on the second server preserved
+the rows, sequence, constraints and indexes. Reopening with the legacy
+reader and inserting a new timer succeeded. No historical ownership
+was inferred. This covers recovery **before** activating new writers.
+
+In the disposable [receipt suite](https://github.com/menno420/superbot/pull/2933), deleting either or both targets from
+a partially successful request allowed a new reservation. The membership
+check now compares requests and recorded role IDs in both directions
+before accepting work. Retire a deleted role by exact ID and preserve
+the outcome. Pending retirement needs review. Erasing one membership
+removes its dependent rows without erasing a matching request elsewhere.
+These checks cannot detect a lost request together with all of its
+receipts. Before production use, bound the history scan, add an authorized
+review path, exercise exports, and verify recovery with live sources
+in a disposable database.
+
+Four writers need a coordinated switch. Menu and reaction paths must
+preserve source identity. Timer expiry needs a membership generation.
+Role automation must carry the originating XP, tenure, welcome or
+adventure grant. The automation executor must join the same member
+turn. An observed Discord change alone cannot distinguish a staff
+decision from a delayed event. Do not retry an uncertain grant or
+reverse an unattempted change.
