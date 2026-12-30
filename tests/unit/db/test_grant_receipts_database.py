@@ -444,9 +444,12 @@ async def test_timer_renewal_and_expiry_serialize_across_workers(database, renew
         assert await db.fetchval("SELECT expires_at FROM grant_source") == later
     else:
         assert not await sources(db)
-        assert await reserve(db, ONE, b, 2, renew, held=False) == "reserved"
-        assert await delta(db, b) == "add"
-        assert await complete(db, b) == "confirmed"
+        # New staff intent after observing the completed removal. Never
+        # replay the blocked renewal against a new revision.
+        fresh = uuid4()
+        assert await reserve(db, ONE, fresh, 2, renew, held=False) == "reserved"
+        assert await delta(db, fresh) == "add"
+        assert await complete(db, fresh) == "confirmed"
         assert await complete(db, a) == "unchanged"
         assert await db.fetchval("SELECT expires_at FROM grant_source") == later
 
@@ -463,7 +466,8 @@ async def test_aborted_renewal_keeps_deadline_and_expiry_preserves_menu(database
     assert await complete(db, request, False) == "aborted"
     assert await db.fetchval("SELECT expires_at FROM grant_source WHERE kind='timer'") == DUE
     sweep = uuid4()
-    assert await reserve(db, ONE, sweep, 3, ("expire", "timer", "1", DUE), held=True) == "reserved"
+    late = ("expire", "timer", "1", DUE + timedelta(seconds=1))
+    assert await reserve(db, ONE, sweep, 3, late, held=True) == "reserved"
     assert await delta(db, sweep) == "keep"
     assert await complete(db, sweep) == "confirmed"
     assert await sources(db) == {("menu", "1")}
