@@ -1,0 +1,1 @@
+- `codex/qa33-interrupted-menu` · **Interrupted new role menu** — guard same editor after cancellation · `disbot/views/roles/role_menu_builder.py` `tests/unit/views/test_role_menu_builder.py` · 2026-12-30 · in progress
