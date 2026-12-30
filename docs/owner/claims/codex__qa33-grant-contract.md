@@ -1,1 +1,0 @@
-- `codex/qa33-grant-contract` · **Disposable grant contract** — validate protected sources and dispatch decisions · `tests/unit/db/test_grant_receipts_database.py` `tests/unit/db/fixtures/grant_receipts.sql` `docs/planning/role-grants-2026-12-30.md` · 2026-12-30 · in progress
