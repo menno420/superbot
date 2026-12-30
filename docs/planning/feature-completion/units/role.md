@@ -15,6 +15,10 @@ a private refusal. No selections or settings changed. The live Discord
 button still used the old label after a rename. Retest on the candidate.
 
 **Owner decision [Q-0293](../../../owner/maintainer-question-router.md#q-0293--preserve-independent-role-grants-2026-12-30).**
+[Source policy and storage gates](../../role-grants-2026-12-30.md) cover 19 isolated
+cases on 1ca234a3, including a rejoin during a repeated clock hour. No production
+caller or PostgreSQL verification in this stage.
+
 Independent grants must survive expiry and self-service changes. Pending
 implementation and live proof. Existing assignments lack enough evidence
 to tell a manual grant from a menu selection. Keep the current member turn
