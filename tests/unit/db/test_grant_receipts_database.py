@@ -269,3 +269,13 @@ async def test_failed_staff_restore_preserves_the_revocation_fence(database):
     assert await sources(db) == {("staff", "1")}
     assert await complete(db, revoked) == "unchanged"
     assert await reserve(db, ONE, uuid4(), 3, XP) == "reserved"
+
+
+@pytest.mark.parametrize("kind", ["xp", "tenure"])
+async def test_earned_release_needs_explicit_recalculation(database, kind):
+    db = database
+    grant = uuid4()
+    assert await reserve(db, ONE, grant, 0, ("add", kind, "1")) == "reserved"
+    assert await complete(db, grant) == "confirmed"
+    assert await reserve(db, ONE, uuid4(), 1, ("release", kind, "1")) == "blocked"
+    assert await sources(db) == {(kind, "1")}
