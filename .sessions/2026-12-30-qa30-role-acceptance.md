@@ -9,7 +9,7 @@ The held cloud candidate had advanced. Rechecked the latest revision, recovered 
 
 ## Findings and gates
 
-See the [role certificate](../docs/planning/feature-completion/units/role.md) for guided and second-account observations. Three live defects. The delegated picker showed identical namesakes. Added existing role IDs across pages and individual staff confirmations. Extracted Python callbacks with simulated roles passed both allow/refuse orders. Follow-up review identified permission drift between clicks. Discord approvals now bind to name, ID, permissions and warning. Extracted callbacks with discord.py 2.7.1 and fake roles rejected a rename at confirmation and permission escalation at publication for both consent orders. Dashboard approval still uses IDs. Changes after publication require separate assessment. Integrated tests await CI. Integrated #2888 at 21b4026f and #2889 at a88b22dd after independent review and revisions. Retained both telemetry entries and merged separate command and gateway changes in the role cog. No #2884 runtime. GitHub checks on #2890 are authoritative for integration. No release of these fixes yet. No schema changes. Revert this patch if needed without crossing a save boundary.
+See the [role certificate](../docs/planning/feature-completion/units/role.md) for guided and second-account observations. Three live defects. The delegated picker showed identical namesakes. Added existing role IDs across pages and individual staff confirmations. Extracted Python callbacks with simulated roles passed both allow/refuse orders. Follow-up review identified permission drift between clicks. Discord approvals now bind to name, ID, permissions and warning. Extracted callbacks with discord.py 2.7.1 and fake roles rejected a rename at confirmation and permission escalation at publication for both consent orders. Dashboard approval still uses IDs. Changes after publication require separate assessment. Integrated tests await CI. Live AI draft only partially matched instructions. Restored AI reply mode and discarded the draft. Integrated #2888 at 21b4026f and #2889 at a88b22dd after independent review and revisions. Retained both telemetry entries and merged separate command and gateway changes in the role cog. No #2884 runtime. GitHub checks on #2890 are authoritative for integration. No release of these fixes yet. No schema changes. Revert this patch if needed without crossing a save boundary.
 
 ## Context delta
 
@@ -36,7 +36,7 @@ See the [role certificate](../docs/planning/feature-completion/units/role.md) fo
 | Metric | Value |
 |---|---|
 | PRs merged this session | 1 |
-| CI-red rounds | Pending |
+| CI-red rounds | 1 (format) |
 | Repo-rule trips | 0 |
 | New ideas contributed | 0 |
 | Ideas groomed | 0 |

@@ -299,11 +299,17 @@ async def test_staff_consent_expires_on_rename_or_permission_change(world) -> No
     view = _builder(world, RoleMenuDraft(roles=[DraftRole("Staff", 2)]))
     press = _press()
     staff = world.roles[1]
+    staff.permissions = discord.Permissions(moderate_members=True)
     await view._commit(press)
     staff.name = "Review team"
     await view._allow_staff(press)
     assert view.screen == "staff" and not view._allowed
     assert "Review team" in world.shown[-1]["content"]
+    await view._allow_staff(press)
+    staff.permissions.send_messages = True
+    await view._commit(press)
+    assert view.screen == "staff"
+    assert "can time out members" in world.shown[-1]["content"]
     await view._allow_staff(press)
     staff.permissions.administrator = True
     await view._commit(press)

@@ -977,7 +977,9 @@ class RoleMenuBuilder(_OneMessageView):
         self._question = publishing.staff_approval(self.guild, self._asking[0])
         self._button("Leave it out", self._refuse_staff, 1, discord.ButtonStyle.success)
         if self._question is not None:
-            self._button("Add it anyway", self._allow_staff, 1, discord.ButtonStyle.danger)
+            self._button(
+                "Add it anyway", self._allow_staff, 1, discord.ButtonStyle.danger
+            )
 
     def _draw_ticks(self, choices: list[DraftRole], *, row: int) -> None:
         """A list where the roles of the menu are ticked, one page at a time."""
