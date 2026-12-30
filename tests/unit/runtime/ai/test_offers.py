@@ -512,12 +512,14 @@ def test_role_draft_cannot_invent_substrings_as_role_names():
         prepare(message, ["Mine"], None)
 
 
-
 @pytest.mark.asyncio
 async def test_compound_role_preview_and_revision_preserve_identity(monkeypatch):
     from views.ai import role_menu_offer as offer
 
-    roles = [SimpleNamespace(id=11, name="Blauw", mention="<@&11>"), SimpleNamespace(id=12, name="Groen", mention="<@&12>")]
+    roles = [
+        SimpleNamespace(id=11, name="Blauw", mention="<@&11>"),
+        SimpleNamespace(id=12, name="Groen", mention="<@&12>"),
+    ]
     channel = MagicMock(spec=discord.TextChannel)
     channel.id = 55
     member = MagicMock(spec=discord.Member)
@@ -525,10 +527,14 @@ async def test_compound_role_preview_and_revision_preserve_identity(monkeypatch)
     guild = SimpleNamespace(id=14, roles=roles, text_channels=[channel], features=[])
     guild.get_role = {r.id: r for r in roles}.get
     msg = SimpleNamespace(guild=guild, channel=channel, author=member)
-    reply = SimpleNamespace(edit=AsyncMock(), jump_url="https://discord.com/channels/14/55/56")
+    reply = SimpleNamespace(
+        edit=AsyncMock(), jump_url="https://discord.com/channels/14/55/56"
+    )
     reply.edit.return_value = reply
     result = SimpleNamespace(edit=AsyncMock())
-    monkeypatch.setattr(offer, "find_for", AsyncMock(return_value=[SimpleNamespace(action="role_menu")]))
+    monkeypatch.setattr(
+        offer, "find_for", AsyncMock(return_value=[SimpleNamespace(action="role_menu")])
+    )
     monkeypatch.setattr(offer.publishing, "refused", lambda *_: None)
     monkeypatch.setattr(offer.publishing, "power", lambda *_: None)
     monkeypatch.setattr(offer, "role_drafts", {})
@@ -541,7 +547,9 @@ async def test_compound_role_preview_and_revision_preserve_identity(monkeypatch)
     view = reply.edit.await_args.kwargs["view"]
     assert view.draft.title == "Zeiltocht"
     assert view.draft.style == "button" and view.draft.rule == "one"
-    assert view.draft.show_counts and "roster" in reply.edit.await_args.kwargs["content"]
+    assert (
+        view.draft.show_counts and "roster" in reply.edit.await_args.kwargs["content"]
+    )
     assert [r.role_id for r in view.draft.roles] == [11, 12]
 
     # Recreate an older draft with the two settings initially missing.
@@ -550,7 +558,7 @@ async def test_compound_role_preview_and_revision_preserve_identity(monkeypatch)
     view.channel = channel
     msg.content = (
         'Set the title to "Example", use Pick one (exclusive), and show live counts. '
-        'Keep both existing roles and the buttons. Do not post.'
+        "Keep both existing roles and the buttons. Do not post."
     )
     revise = {"value": {"roles": [], "revise": True}}
     await offer.show(msg, result, revise)
@@ -560,7 +568,9 @@ async def test_compound_role_preview_and_revision_preserve_identity(monkeypatch)
     assert updated.draft.style == "button" and updated.draft.rule == "one"
     assert updated.draft.show_counts and updated.draft.roles == view.draft.roles
     receipt = result.edit.await_args.kwargs["content"]
-    assert "title, Pick one, counts on" in receipt and "Nothing was published" in receipt
+    assert (
+        "title, Pick one, counts on" in receipt and "Nothing was published" in receipt
+    )
     msg.content = 'Set the title to "Next", show counts and hide counts.'
     await offer.show(msg, result, revise)
     assert "Nothing changed" in result.edit.await_args.kwargs["content"]
@@ -573,26 +583,29 @@ def test_quoted_title_is_data_and_ambiguous_edits_fail_closed():
     from views.ai.role_menu_offer import prepare
 
     original = RoleMenuDraft(roles=[DraftRole("Blue", 41)])
-    message = SimpleNamespace(content='Set the title to "Show counts, pick one #hidden".')
+    message = SimpleNamespace(
+        content='Set the title to "Show counts, pick one #hidden".'
+    )
     draft = prepare(message, [], original)
     assert draft.title == "Show counts, pick one #hidden"
     assert draft.rule == "any" and not draft.show_counts
-    message.content = 'Zet de titel op “Avond”, gebruik knoppen en toon de aantallen.'
+    message.content = "Zet de titel op “Avond”, gebruik knoppen en toon de aantallen."
     revised = prepare(message, [], original)
-    assert revised.title == "Avond" and revised.show_counts and revised.style == "button"
+    assert (
+        revised.title == "Avond" and revised.show_counts and revised.style == "button"
+    )
     for text in (
         'Set the title to "", use buttons.',
         'Set the title to "' + "x" * 101 + '", pick one.',
         'Set the title to "A", set the title to "B".',
-        'Use buttons and dropdown.',
-        'Use buttons, do not show counts.',
-        'Choose one and pick any.',
+        "Use buttons and dropdown.",
+        "Use buttons, do not show counts.",
+        "Choose one and pick any.",
     ):
         message.content = text
         with pytest.raises(ValueError):
             prepare(message, [], original)
     assert original == RoleMenuDraft(roles=[DraftRole("Blue", 41)])
-
 
 
 @pytest.mark.parametrize("names", [[], ["Blauw"]])
@@ -606,7 +619,6 @@ def test_existing_role_request_cannot_plan_new_roles(names):
     )
     with pytest.raises(ValueError, match="existing roles"):
         prepare(message, names, None)
-
 
 
 @pytest.mark.parametrize("names", [[], ["Future"]])
@@ -633,12 +645,15 @@ def test_unquoted_role_title_boundary_and_conflicting_selection_rules():
     assert prepare(msg, [], original).title == "Ready, Set, Go"
     msg.content = "Set the title to Dr. Frog, Jr."
     assert prepare(msg, [], original).title == "Dr. Frog, Jr."
-    for instruction in ("Pick up to 2 and at most 3", "Do not pick one", "Don't use a dropdown"):
+    for instruction in (
+        "Pick up to 2 and at most 3",
+        "Do not pick one",
+        "Don't use a dropdown",
+    ):
         msg.content = instruction
         with pytest.raises(ValueError):
             prepare(msg, [], original)
     assert original == RoleMenuDraft()
-
 
 
 def test_description_text_cannot_change_other_draft_fields():
@@ -653,16 +668,18 @@ def test_description_text_cannot_change_other_draft_fields():
     assert not prepare(msg, [], original).show_counts
 
 
-
-@pytest.mark.parametrize("text", [
-    "Use buttons, but do not make it exclusive.",
-    "Use buttons without making it exclusive.",
-    "Gebruik knoppen zonder het exclusief te maken.",
-    "Gebruik knoppen maar maak het niet exclusief.",
-    "Gebruik knoppen en toon de aantallen niet.",
-    "Gebruik knoppen en laat de aantallen niet zien.",
-    "Pick any, up to 2.",
-])
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Use buttons, but do not make it exclusive.",
+        "Use buttons without making it exclusive.",
+        "Gebruik knoppen zonder het exclusief te maken.",
+        "Gebruik knoppen maar maak het niet exclusief.",
+        "Gebruik knoppen en toon de aantallen niet.",
+        "Gebruik knoppen en laat de aantallen niet zien.",
+        "Pick any, up to 2.",
+    ],
+)
 def test_negated_or_contradictory_options_never_reverse_the_request(text):
     from utils.role_menu_draft import RoleMenuDraft
     from views.ai.role_menu_offer import prepare
@@ -673,17 +690,31 @@ def test_negated_or_contradictory_options_never_reverse_the_request(text):
     assert original == RoleMenuDraft()
 
 
-@pytest.mark.parametrize("text", [
-    "Let members pick multiple roles, up to 2",
-    "Laat leden meerdere rollen kiezen, maximaal 2",
-])
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Let members pick multiple roles, up to 2",
+        "Laat leden meerdere rollen kiezen, maximaal 2",
+    ],
+)
 def test_multiple_roles_allow_an_explicit_cap(text):
     from views.ai.role_menu_offer import prepare
 
     assert prepare(SimpleNamespace(content=text), [], None).rule == "2"
 
 
-@pytest.mark.parametrize("name", ["Count", "Counts", "Aantallen", "Tellers", "Show Counts", "Exclusive", "Exclusief"])
+@pytest.mark.parametrize(
+    "name",
+    [
+        "Count",
+        "Counts",
+        "Aantallen",
+        "Tellers",
+        "Show Counts",
+        "Exclusive",
+        "Exclusief",
+    ],
+)
 def test_role_names_do_not_switch_on_counts(monkeypatch, name):
     from views.ai import role_menu_offer as offer
 
