@@ -1,6 +1,6 @@
 # Independent grants for one Discord role
 
-> **Status:** `proposal` · [Q-0293](../owner/maintainer-question-router.md#q-0293--preserve-independent-role-grants-2026-12-30) · [role acceptance](feature-completion/units/role.md)
+> **Status:** `reference` · [Q-0293](../owner/maintainer-question-router.md#q-0293--preserve-independent-role-grants-2026-12-30) · [role acceptance](feature-completion/units/role.md)
 >
 > Stage 1 is an executable decision contract. No production caller, migration,
 > automatic reassignment, data collection or change to role behavior yet.
