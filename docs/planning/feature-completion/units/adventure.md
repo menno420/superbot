@@ -50,3 +50,7 @@ Assessment remains open. See the [supervised handoff](../../../../.sessions/2026
 1cb2cbb4 and 7e2937ca. A simulated simultaneous join of two lobbies filled four slots against a limit of three. Both joins now take the existing invitation lock before counting. A hero change does not consume another slot. The RPG database job now includes the button journeys. Check My adventures after leaving, changing heroes and competing for the last seat in disposable games only. Do not disturb the original party.
 
 Source and fixture evidence only. See the [session](../../../../.sessions/2026-12-29-qa29-cloud-audit.md) for review and the held candidate for exact CI. Live verification and owner assessment remain open.
+
+## 30 December · Cloud regression checks
+
+[Candidate evidence](../../../../.sessions/2026-12-30-qa30-probes.md) · No live acceptance or status change. Synthetic three-player combat exercises interrupted training, duplicate final votes, rollback, restart and delivery failure. Check journal and active versus paused clocks when the last standing hero departs. Use a separate party for live acceptance.

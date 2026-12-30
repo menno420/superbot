@@ -449,3 +449,7 @@ do not establish that an unfamiliar administrator can finish unaided.
 With disposable fixtures race a button and dropdown for the same member, then a time or XP grant. Compare IDs, profiles, both posts and private roster. Revoke Manage Roles while waiting. Check a failed promotion keeps the old tier and a recreated role stays untouched. Also check the existing pack, hierarchy, expiry, AI and dashboard matrix below.
 
 Source and fixture evidence only. See the [session](../../../../.sessions/2026-12-29-qa29-cloud-audit.md) for review and the held candidate for exact CI. Live verification and owner assessment remain open.
+
+## 30 December · Cloud regression checks
+
+[Candidate evidence](../../../../.sessions/2026-12-30-qa30-probes.md) · No live acceptance or status change. Reopen the original menus with two accounts. Try namesakes, a rejoin before a queued grant, a changed staff choice while creating another role, interrupted reposts and partial packs. Verify existing choices stay active and sensitive alerts reach only administrators. Grant ownership is undecided.

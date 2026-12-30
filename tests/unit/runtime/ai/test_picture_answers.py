@@ -52,6 +52,11 @@ def _openai():
     client = SimpleNamespace(
         chat=SimpleNamespace(completions=SimpleNamespace(create=create))
     )
+    def with_options(*, max_retries):
+        assert max_retries == 0
+        return client
+
+    client.with_options = with_options
     return OpenAIProvider(client=client), create
 
 

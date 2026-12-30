@@ -160,3 +160,7 @@ level-up role rewards with a stacking toggle, admin give/reset, and a persistent
 9ecbfba4. Fault injection reproduced an XP increment left behind by a failed level write. Overlapping messages passed the same cooldown. Standalone awards now transact the increment and level together. Existing callers retain their transaction. The member turn covers chat eligibility through award. Standalone score tallies remain best effort after commit. Confirm two messages inside a positive cooldown yield one grant, and one threshold crossing gives one announcement and the intended role. Check rank sharing from both accounts.
 
 Source and fixture evidence only. See the [session](../../../../.sessions/2026-12-29-qa29-cloud-audit.md) for review and the held candidate for exact CI. Live verification and owner assessment remain open.
+
+## 30 December · Cloud regression checks
+
+[Candidate evidence](../../../../.sessions/2026-12-30-qa30-probes.md) · No live acceptance or status change. Recheck queued rewards after departure, a fresh join and an unchanged membership with refreshed cache. Confirm active timers and the lower tier on failure. No demotion policy change.

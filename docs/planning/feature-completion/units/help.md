@@ -128,3 +128,7 @@ dead-end issues found.
 9ecbfba4 and a50ace3b. Curated lookup missed “Laat leden zelf hun rollen kiezen” and “Hoe maak ik een rollenmenu?”. Check both and “Let members choose games” with delegated Manage Roles, then without it. Compound quiz requests must remain distinct. Shared Treasury and Inventory use the private menu policy, including Finder and Back. Try an expired button and both clients. Recheck private slash Help under channel denial.
 
 Source and fixture evidence only. See the [session](../../../../.sessions/2026-12-29-qa29-cloud-audit.md) for review and the held candidate for exact CI. Live verification and owner assessment remain open.
+
+## 30 December · Cloud regression checks
+
+[Candidate evidence](../../../../.sessions/2026-12-30-qa30-probes.md) · No live acceptance or status change. Try Dutch personal role selection plus balance, balance plus fishing, and manual grants plus channel creation. Compare delegated and restricted accounts. Each action needs its own gate. Check Back and expired results.
