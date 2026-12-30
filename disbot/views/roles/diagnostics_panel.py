@@ -3,11 +3,12 @@ from __future__ import annotations
 import discord
 from discord.ext import commands
 
-from core.runtime import resources
+from core.runtime import guild_resources, resources
 from core.runtime.interaction_helpers import safe_defer
-from services import role_automation
+from services import reaction_role_service, role_automation
 from utils import db
 from utils.db import role_menus
+from utils.role_menu_draft import staff_permissions
 from utils.ui_constants import WARNING_COLOR
 from views.base import BaseView
 from views.navigation import attach_back_button, back_to
@@ -54,6 +55,35 @@ def _format_preflight(pf: role_automation.PreflightResult) -> str:
     if not problems:
         return "🟢 I can manage all configured progression roles."
     return "⚠️ " + "; ".join(problems)
+
+
+async def _published_warning(
+    guild: discord.Guild, actor_id: int, bindings: list[dict]
+) -> str:
+    """Current exposure, including approved staff roles and changes while offline."""
+    try:
+        ids = await reaction_role_service.published_role_ids(guild.id, bindings)
+    except Exception:  # noqa: BLE001 - keep the other diagnostics available
+        ids = None
+    member = guild_resources.resolve_member(guild, actor_id)
+    if member is None or member.guild_permissions.administrator is not True:
+        return ""
+    if ids is None:
+        return "Couldn't check posted roles. Please try again."
+    lines = []
+    for rid in sorted(ids):
+        role = resources.resolve_role(guild, role_id=rid)
+        if powers := staff_permissions(role):
+            lines.append(f"<@&{rid}> (ID {rid}) {powers[0]}")
+    if not lines:
+        return ""
+    visible = lines[:8]
+    if len(lines) > 8:
+        visible.append(f"…and {len(lines) - 8} more.")
+    visible.append(
+        "These choices remain active. Review role menus, reactions and holders."
+    )
+    return "\n".join(visible)
 
 
 class DiagnosticsPanel(RoleAutomationPanel):
@@ -139,6 +169,16 @@ class DiagnosticsPanel(RoleAutomationPanel):
         embed.add_field(
             name="📊 Role Pickups", value=_format_pickups(guild, stats), inline=False
         )
+        actor = getattr(self.ctx, "author", None)
+        perms = getattr(actor, "guild_permissions", None)
+        if getattr(perms, "administrator", None) is True:
+            warning = await _published_warning(guild, actor.id, reaction_rows)
+            if warning:
+                embed.add_field(
+                    name="⚠️ Review self-assignable roles",
+                    value=warning,
+                    inline=False,
+                )
         return embed
 
     async def _rerender(self) -> None:

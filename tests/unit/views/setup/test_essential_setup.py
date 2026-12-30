@@ -1613,3 +1613,30 @@ async def test_create_staff_role_reuses_an_existing_staff_role():
         await button.callback(_interaction())
     apply_mock.assert_not_awaited()
     assert step.staff_role_id == 55
+
+
+@pytest.mark.asyncio
+async def test_reward_conflict_keeps_created_role_and_reports_prior_work(
+    pipeline, role_automation, role_service
+):
+    from utils.db.roles import ThresholdConflictError
+
+    flow = es.EssentialFlow(_member(), _guild())
+    flow.index = 5
+    step = es.RewardActivityStep(flow)
+    step.phase = "roles"
+    step.rewards = {"level", "time"}
+    step.xp_rate = "active"
+    role_service.apply.return_value = SimpleNamespace(
+        applied=(SimpleNamespace(target_id=555),), first_error=""
+    )
+    role_automation.set_time_threshold.side_effect = ThresholdConflictError()
+    interaction = _interaction()
+    await step.apply(interaction)
+    assert flow.index == 5
+    assert step.role_source == "existing" and step.existing_role_id == 555
+    message = interaction.followup.send.await_args.args[0]
+    assert "created" in message and "XP rate" in message and "level reward" in message
+    assert "Time Roles" in message and "XP Roles" in message
+    await step.apply(_interaction())
+    role_service.apply.assert_awaited_once()

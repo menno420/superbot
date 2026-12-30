@@ -3,6 +3,37 @@
 > **Status:** `living-ledger` — per-unit completion certificate; updated as the unit is assessed /
 > certified. Source + merged PRs win. System: [`../README.md`](../README.md).
 
+## 30 December · Held follow-up for published role permissions
+
+**Owner direction, pending live verification.** Keep self-service choices active.
+On a new staff permission, warn once per observed role change across linked
+menus and reaction posts. Only use an enabled audit destination that passes
+the administrator-only check. Never create a channel or DM anyone. Private
+Role Diagnostics shows administrators current staff powers, including those
+approved at publication. This covers missed changes without claiming a history.
+A disabled, missing or shared log leaves only that on-demand check.
+
+Verify on disposable controls with a safe permission and no real holders.
+Check a private alert, silence in shared logs and for delegated viewers,
+unchanged selections and removal of the diagnostic after permission loss.
+[Candidate record](../../../../.sessions/2026-12-30-published-role-warning.md).
+
+## 30 December · Supervised acceptance after [#2875](https://github.com/menno420/superbot/pull/2875)
+
+**In progress.** [Session](../../../../.sessions/2026-12-30-qa30-role-acceptance.md) · [Deployed checklist](https://github.com/menno420/superbot/issues/2838#issuecomment-8217929047).
+
+- **Live, guided, worker 0ada5dc2.** Both reserved messages survived. Boot corrected a stale count. External additions and removals refreshed both posts. Dutch setup discovery, English rename, Discord template and two-role pack publication, authenticated dashboard creation, editing and stale saves across two tabs and Discord exercised. Stale saves did not overwrite the winning edit.
+- **Second account.** Exclusive dropdown swapped and repeated without changing the selection. Concurrent actions on different accounts settled on matching counts. Public draft controls refused the other member. Private rosters and receipts stayed separate. A second exclusive button press cleared that selection. Member directory included the voice chat.
+- **Live automation.** Time qualification retired the temporary timer. Membership persisted through the expiry sweep, a separate temporary grant expired, and granting a timer over permanent membership was refused. Time exemption changed assignments from zero to one when one member dropped the exemption role. Removed the test rules and restored exemptions. A previously earned role could be removed from a menu after its threshold was cleared. Ownership policy remains open.
+- **Delegation.** The same English request produced no creator for an ordinary member and opened a new draft with Manage Roles. Removing permission before Done prevented further edits with a private explanation. Temporary permission restored to off. Duplicate role options in the draft were visually identical.
+- **Database reproduction, separate from live QA.** A time rule for a namesake could transfer an XP rule to a different role ID. A stale removal could then clear it. [#2893](https://github.com/menno420/superbot/pull/2893) adds guarded writes, rename handling and identity checks through removal. The existing storage model cannot represent two exact names or a zero-day tier combined with XP on a single row. Refuse these combinations explicitly. Recheck both directions with disposable roles, including a stale picker after deletion and recreation. No automatic repair or change to ownership policy.
+- **Blocking observations.** A written temporary grant silently chose between namesakes. The dashboard displayed both IDs. A renamed role retained an old button label even after counts refreshed. [#2892](https://github.com/menno420/superbot/pull/2892) includes #2890, AI follow-ups and dashboard staff revalidation. It needs live retesting after approval. Keep #2884 separate.
+- **AI and timing.** Dutch draft identified both roles and buttons but missed title, counts and exclusivity. English revision fixed only exclusivity. Verified on the other account, discarded without publication, restored server reply mode. A menu swap cleared a pending timer before its deadline. Reselection near expiry held through the next observed minutes, without proof of a simultaneous sweep.
+- **Recovery.** Temporarily removing bot Manage Roles refused an exclusive swap privately and preserved the old role. Restoring the permission allowed the retry. Two rapid choices by one member converged to one role on the post and native profile. The expired picker disabled controls without explaining how to reopen. The follow-up adds guidance to all unsaved steps and integrates #2891 for AI revisions.
+- **Additional checks.** A temporary role kept its identity after a rename to a duplicate. The tester saw an overdue notice, then an empty timer list after the sweep. The dashboard draft retained both namesakes after a group shortcut. Explicit removal left the intended ID. Discard left the four posts intact. Restored original membership on both accounts.
+- **Live time promotion recovery, separate check.** Two eligible members held the lower tier. With Manage Roles removed from the bot, SuperBot reported zero assignments and two failures. Both members kept the lower tier and neither gained the higher tier. After permission was restored, the retry reported two assignments. Discord membership and the counts agreed on zero lower and two higher. Restored test memberships and cleared the rules. Hierarchy restrictions still need a separate check.
+- **Outstanding.** Cross-post simultaneous choices by the same member, expiry during selection, XP promotion, recreation, AI revisions, interrupted delivery, broader journey matrix and owner assessment. No READY decision.
+
 ## 30 December · Held candidate [#2882](https://github.com/menno420/superbot/pull/2882)
 
 [Cloud evidence](../../../../.sessions/2026-12-30-qa30-recovery.md) for #2875. Live assessment remains open.

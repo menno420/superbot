@@ -8,6 +8,7 @@ from discord.ext import commands, tasks
 from core.runtime import panel_manager, resources, usage
 from core.runtime.permission_checks import (
     admin_or_owner,
+    member_has_perms_or_owner,
     perms_or_owner,
 )
 from services import reaction_role_service, role_automation
@@ -15,12 +16,13 @@ from services.lifecycle import SUCCESS
 from services.role_lifecycle_service import RoleLifecycleRequest, RoleLifecycleService
 from utils import db
 from utils.db import role_grants
+from utils.db.roles import ThresholdConflictError
 from utils.guild_config_accessors import invalidate_xp_threshold_roles
 from utils.helpers import normalize_name
 from utils.ui_constants import ROLE_COLOR
 from views.private_panel import launch_private, private_report
 from views.roles import role_menu_counter
-from views.roles._helpers import _find_role_normalized, _parse_color
+from views.roles._helpers import _find_role_normalized, _parse_color, role_write_target
 from views.roles.hub_panel import (  # noqa: F401 — re-exported for callers/tests
     RoleHubPanelView,
     _build_role_hub_embed,
@@ -270,14 +272,19 @@ class RoleCog(commands.Cog):
         extras={"classification": "panel_action"},
     )
     @perms_or_owner(manage_roles=True)
-    async def deleterole(self, ctx: commands.Context, *, role: discord.Role) -> None:
+    async def deleterole(self, ctx: commands.Context, *, role: str) -> None:
         """Delete a role by name or mention."""
         from views.roles.management_panel import ManagementPanel
+
+        target = await role_write_target(ctx, role)
+        if target is None:
+            return
+        role_id = target.id
 
         async def build(
             interaction: discord.Interaction,
         ) -> tuple[discord.Embed, discord.ui.View | None]:
-            return ManagementPanel(ctx).review_delete(interaction, role.id)
+            return ManagementPanel(ctx).review_delete(interaction, role_id)
 
         await launch_private(ctx, build, permission="manage_roles")
 
@@ -298,18 +305,29 @@ class RoleCog(commands.Cog):
         if days < 0:
             await ctx.send("Days must be 0 or greater.", delete_after=5)
             return
+        key = normalize_name(role_name)
+        if sum(normalize_name(r.name) == key for r in ctx.guild.roles) > 1:
+            await ctx.send(
+                "Several roles match that name. Choose one in `!roles` → Time Roles.",
+                delete_after=20,
+            )
+            return
         discord_role = _find_role_normalized(ctx.guild, role_name)
         store_name = discord_role.name if discord_role else role_name
         # Audited seam (P0C): route through role_automation so the change is
         # audited. role_id is captured when the named role resolves (rename-safe);
         # the legacy free-text path keeps a name-only write (role_id=None).
-        await role_automation.set_time_threshold(
-            guild_id=ctx.guild.id,
-            role_id=discord_role.id if discord_role else None,
-            role_name=store_name,
-            days=days,
-            actor_id=ctx.author.id,
-        )
+        try:
+            await role_automation.set_time_threshold(
+                guild_id=ctx.guild.id,
+                role_id=discord_role.id if discord_role else None,
+                role_name=store_name,
+                days=days,
+                actor_id=ctx.author.id,
+            )
+        except ThresholdConflictError as exc:
+            await private_report(ctx, str(exc), permission="administrator")
+            return
         await private_report(
             ctx,
             f"✅ Role **{store_name}** will be assigned after **{days}** day(s).",
@@ -326,23 +344,46 @@ class RoleCog(commands.Cog):
         """Remove a role from time-based assignment."""
         thresholds = await db.get_role_thresholds(ctx.guild.id)
         key = normalize_name(role_name)
-        match = next(
-            (
-                r["role_name"]
-                for r in thresholds
-                if normalize_name(r["role_name"]) == key
-            ),
-            role_name,
-        )
+        matches = [
+            r
+            for r in thresholds
+            if normalize_name(r["role_name"]) == key and role_automation.is_time_tier(r)
+        ]
+        live = [r for r in ctx.guild.roles if normalize_name(r.name) == key]
+        if len(matches) > 1:
+            await ctx.send(
+                "Several time rules match. Choose one in `!roles` → Time Roles.",
+                delete_after=20,
+            )
+            return
+        if not matches or len(live) > 1:
+            await ctx.send(
+                "Choose a single time rule in `!roles` → Time Roles.",
+                delete_after=20,
+            )
+            return
+        match = matches[0]["role_name"]
+        role_id = matches[0].get("role_id")
+        if role_id is not None and (not live or live[0].id != role_id):
+            await ctx.send(
+                "The role changed. Check its ID in `!roles` → Time Roles.",
+                delete_after=20,
+            )
+            return
         # Audited seam: the field-specific clear (preserves any XP config on the
         # row; drops it only when no automation remains) + audit emit live in
         # role_automation. The cache invalidate also runs there; this local call
         # keeps the cog's invalidator wiring pinned by test_xp_cog_caching.
-        await role_automation.clear_time_threshold(
-            guild_id=ctx.guild.id,
-            role_name=match,
-            actor_id=ctx.author.id,
-        )
+        try:
+            await role_automation.clear_time_threshold(
+                guild_id=ctx.guild.id,
+                role_name=match,
+                role_id=role_id,
+                actor_id=ctx.author.id,
+            )
+        except ThresholdConflictError as exc:
+            await private_report(ctx, str(exc), permission="administrator")
+            return
         invalidate_xp_threshold_roles(ctx.guild.id)
         await private_report(
             ctx,
@@ -459,7 +500,8 @@ class RoleCog(commands.Cog):
         ctx: commands.Context,
         message_id: int | None = None,
         emoji: str | None = None,
-        role: discord.Role | None = None,
+        *,
+        role: str | None = None,
     ) -> None:
         """Attach a reaction role. Usage: !reactroles <message_id> <emoji> <@role> (alone: menus)"""
         if message_id is None or emoji is None or role is None:
@@ -469,6 +511,9 @@ class RoleCog(commands.Cog):
                 )
             else:
                 await open_reaction_roles_panel(ctx, partial=False)
+            return
+        target = await role_write_target(ctx, role)
+        if target is None:
             return
         try:
             message = await ctx.fetch_message(message_id)
@@ -481,7 +526,12 @@ class RoleCog(commands.Cog):
 
         from views.roles.reaction_panel import can_bind
 
-        if not can_bind(ctx.guild, ctx.author, role):
+        actor = resources.resolve_member(ctx.guild, ctx.author.id)
+        if actor is None or not member_has_perms_or_owner(actor, manage_roles=True):
+            await ctx.send("You need Manage Roles to bind reactions.", delete_after=12)
+            return
+        current = resources.resolve_role(ctx.guild, role_id=target.id)
+        if current is None or not can_bind(ctx.guild, actor, current):
             await ctx.send(
                 "Choose a non-staff role below both your highest role and mine.",
                 delete_after=12,
@@ -491,8 +541,8 @@ class RoleCog(commands.Cog):
             ctx.guild.id,
             message_id,
             emoji,
-            role.id,
-            actor_id=ctx.author.id,
+            current.id,
+            actor_id=actor.id,
         )
         try:
             await message.add_reaction(emoji)
@@ -505,7 +555,8 @@ class RoleCog(commands.Cog):
             return
         await private_report(
             ctx,
-            f"✅ Reaction role set: reacting with {emoji} assigns **{role.name}**.",
+            f"✅ Reaction role set: reacting with {emoji} assigns "
+            f"**{current.name}** (ID {current.id}).",
             permission="manage_roles",
         )
 
@@ -568,8 +619,21 @@ class RoleCog(commands.Cog):
         )
 
     @commands.Cog.listener()
+    async def on_guild_role_create(self, role: discord.Role) -> None:
+        # A new menu can reach Discord before its new roles reach our cache.
+        role_menu_counter.roles_changed(role.guild, [role.id], labels=True)
+
+    @commands.Cog.listener()
+    async def on_guild_role_update(
+        self, before: discord.Role, after: discord.Role
+    ) -> None:
+        if before.name != after.name:
+            role_menu_counter.roles_changed(after.guild, [after.id], labels=True)
+        await reaction_role_service.warn_staff_gain(before, after)
+
+    @commands.Cog.listener()
     async def on_guild_role_delete(self, role: discord.Role) -> None:
-        role_menu_counter.roles_changed(role.guild, [role.id])
+        role_menu_counter.roles_changed(role.guild, [role.id], labels=True)
 
     @commands.Cog.listener()
     async def on_guild_available(self, guild: discord.Guild) -> None:

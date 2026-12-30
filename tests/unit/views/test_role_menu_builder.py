@@ -255,6 +255,86 @@ async def test_ticking_an_own_role_keeps_the_roles_already_chosen(world) -> None
 
 
 @pytest.mark.asyncio
+async def test_existing_namesakes_keep_ids_across_picker_pages(world) -> None:
+    world.roles.extend(_Role(1000 + n, f"Extra {n}") for n in range(25))
+    world.roles.append(_Role(9, "Regular"))
+    view = _builder(world, RoleMenuDraft())
+    press = _press()
+    await view._open_roles(press)
+    for page, rid in enumerate((9, 1)):
+        if page:
+            await view._turn(1)(press)
+        select = _menu(view, "Tick")
+        pick = next(o for o in select.options if o.label == "Regular")
+        assert pick.description == f"In your server · ID {rid}"
+        await select._pick(press, [pick.value])
+    assert [r.role_id for r in view.draft.roles] == [9, 1]
+
+
+@pytest.mark.asyncio
+async def test_namesake_staff_choices_require_individual_consent(world) -> None:
+    world.roles.append(_Role(8, "Regular", ban_members=True))
+    world.roles.append(_Role(9, "Regular", moderate_members=True))
+    view = _builder(world, RoleMenuDraft())
+    press = _press()
+    await view._open_roles(press)
+    select = _menu(view, "Tick")
+    labels = [o.description for o in select.options if o.label == "Regular"]
+    assert "can time out members" in labels[0]
+    assert labels[0].endswith("ID 9")
+    await select._pick(press, _tick(view, "Regular"))
+    assert [r.role_id for r in view.draft.roles] == [1]
+    assert "ID 9" in world.shown[-1]["content"]
+    await view._allow_staff(press)
+    assert view.screen == "staff"
+    assert "ID 8" in world.shown[-1]["content"]
+    await view._refuse_staff(press)
+    assert view.screen == "roles"
+    assert {item.role_id for item in view._allowed} == {9}
+    assert [r.role_id for r in view.draft.roles] == [1, 9]
+
+
+@pytest.mark.asyncio
+async def test_staff_consent_expires_on_rename_or_permission_change(world) -> None:
+    view = _builder(world, RoleMenuDraft(roles=[DraftRole("Staff", 2)]))
+    press = _press()
+    staff = world.roles[1]
+    staff.permissions = discord.Permissions(moderate_members=True)
+    await view._commit(press)
+    staff.name = "Review team"
+    await view._allow_staff(press)
+    assert view.screen == "staff" and not view._allowed
+    assert "Review team" in world.shown[-1]["content"]
+    await view._allow_staff(press)
+    staff.permissions.send_messages = True
+    await view._commit(press)
+    assert view.screen == "staff"
+    assert "can time out members" in world.shown[-1]["content"]
+    await view._allow_staff(press)
+    staff.permissions.administrator = True
+    await view._commit(press)
+    assert view.screen == "staff"
+    assert "can do everything" in world.shown[-1]["content"]
+    world.channel.send.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_declining_first_staff_role_does_not_approve_second(world) -> None:
+    world.roles.append(_Role(9, "Second", ban_members=True))
+    draft = RoleMenuDraft(roles=[DraftRole("Staff", 2), DraftRole("Second", 9)])
+    view = _builder(world, draft)
+    press = _press()
+    await view._commit(press)
+    await view._refuse_staff(press)
+    assert view.screen == "staff" and not view._allowed
+    assert "ID 9" in world.shown[-1]["content"]
+    await view._allow_staff(press)
+    assert [r.role_id for r in draft.roles] == [9]
+    assert {item.role_id for item in view._allowed} == {9}
+    world.channel.send.assert_not_awaited()
+
+
+@pytest.mark.asyncio
 async def test_ticks_on_another_page_stay(world) -> None:
     world.roles.extend(_Role(1000 + n, f"More {n:02}") for n in range(40))
     view = _builder(world, RoleMenuDraft(roles=[DraftRole("Crimson")]))
@@ -617,7 +697,10 @@ async def test_interrupted_save_releases_the_editor(world) -> None:
     assert result.kind == "gone"
 
 
-@pytest.mark.parametrize("screen", ["main", "guide"])
+@pytest.mark.parametrize(
+    "screen",
+    "main guide templates review roles ready rule channel look staff cancel".split(),
+)
 def test_unsaved_editor_explains_recovery(world, screen):
     view = _builder(world)
     view.screen = screen

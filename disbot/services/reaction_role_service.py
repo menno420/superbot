@@ -676,9 +676,38 @@ async def get_menu_options(menu_id: int) -> list[RoleOption]:
     return [RoleOption(int(r["role_id"]), r.get("emoji"), r.get("label")) for r in rows]
 
 
-async def list_counted_posts(guild_id: int, role_ids: list[int] | None) -> list[dict]:
-    """Posted menus whose live counts depend on the changed roles."""
-    return await menus_db.list_counted_posts(guild_id, role_ids)
+async def published_role_ids(
+    guild_id: int, bindings: list[dict] | None = None
+) -> set[int]:
+    """Each self-service role once, regardless of posts or controls."""
+    ids = await menus_db.posted_role_ids(guild_id)
+    if bindings is None:
+        bindings = await list_bindings(guild_id)
+    return ids.union(int(row["role_id"]) for row in bindings)
+
+
+async def warn_staff_gain(before: discord.Role, after: discord.Role) -> None:
+    """One advisory per gateway change. Never alter a member or a menu."""
+    from utils.role_menu_draft import staff_permissions
+
+    previous = staff_permissions(before)
+    gained = tuple(power for power in staff_permissions(after) if power not in previous)
+    if not gained:
+        return
+    from services import server_logging
+
+    try:
+        if after.id in await published_role_ids(after.guild.id):
+            await server_logging.warn_published_role(after.guild, after.id, gained)
+    except Exception:  # noqa: BLE001 - role changes already happened in Discord
+        logger.warning("Published role warning unavailable", exc_info=True)
+
+
+async def list_counted_posts(
+    guild_id: int, role_ids: list[int] | None, *, labels: list[int] | None = None
+) -> list[dict]:
+    """Find affected counters and controls, including menus without counters."""
+    return await menus_db.list_counted_posts(guild_id, role_ids, labels or [])
 
 
 async def list_menus(guild_id: int) -> list[dict]:
@@ -1072,6 +1101,7 @@ __all__ = [
     "list_posted_menus",
     "menu_posts_deleted",
     "prune_dead_bindings",
+    "published_role_ids",
     "reaction_roles_enabled",
     "set_menu_location",
     "set_menu_message",
@@ -1079,5 +1109,6 @@ __all__ = [
     "supports_role_gradients",
     "toggle_role",
     "unbind_emoji",
+    "warn_staff_gain",
     "update_menu",
 ]

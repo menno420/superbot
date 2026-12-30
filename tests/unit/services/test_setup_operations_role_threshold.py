@@ -30,11 +30,14 @@ from services.setup_operations import (
 )
 
 
-def _guild(guild_id: int = 1, *, role=None):
+def _guild(guild_id: int = 1, *, role=...):
+    roles = {1: "A", 2: "B", 555: "Veteran", 777: "Pro"}
     return SimpleNamespace(
         id=guild_id,
         owner_id=99,
-        get_role=lambda rid: role,
+        get_role=lambda rid: (
+            SimpleNamespace(id=rid, name=roles[rid]) if role is ... else role
+        ),
     )
 
 
@@ -236,15 +239,15 @@ async def test_rejects_non_positive_value():
 
 
 @pytest.mark.asyncio
-async def test_rejects_unresolvable_role_name():
-    """No live role and no target_name snapshot → fail (never write a
-    nameless row)."""
+@pytest.mark.parametrize("snapshot", [None, "Old role"])
+async def test_rejects_unresolvable_role_name(snapshot):
+    """A snapshot cannot substitute for a deleted role."""
     op = SetupOperation(
         kind="set_role_threshold",
         subsystem="roles",
         setting_name="time",
         target_id=555,
-        target_name=None,
+        target_name=snapshot,
         value=7,
     )
     batch = await apply_operations([op], guild=_guild(role=None), actor=_actor())

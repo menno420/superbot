@@ -2311,6 +2311,9 @@ class RewardActivityStep(_StepView):
         role_name: str | None,
         created: bool,
     ) -> None:
+        from utils.db.roles import ThresholdConflictError
+
+        saved: list[str] = []
         try:
             if self.xp_rate != "keep":
                 _label, xp_min, xp_max, cooldown = _XP_RATES[self.xp_rate]
@@ -2318,7 +2321,26 @@ class RewardActivityStep(_StepView):
                 await self._set("xp", "xp_max", xp_max)
                 await self._set("xp", "xp_cooldown", cooldown)
             if self.rewards and role_id is not None and role_name is not None:
-                await self._set_rewards(role_id, role_name)
+                await self._set_rewards(role_id, role_name, saved)
+        except ThresholdConflictError:
+            notes = ["I couldn't save all the role rewards."]
+            if created:
+                self.role_source = "existing"
+                self.existing_role_id = role_id
+                self.existing_role_name = role_name
+                notes.append(f"I created <@&{role_id}> and kept it selected.")
+                self.refresh_items()
+                await safe_edit(interaction, embed=self.render(), view=self)
+            if self.xp_rate != "keep":
+                notes.append("The XP rate was submitted separately. Check its value.")
+            if saved:
+                notes.append("Already saved: " + ", ".join(saved) + ".")
+            notes.append(
+                "Check Time Roles and XP Roles for a name conflict or zero-day "
+                "rule, or pick another existing role."
+            )
+            await safe_followup(interaction, " ".join(notes), ephemeral=True)
+            return
         except Exception:
             logger.exception("essential setup: reward step apply failed")
             await safe_followup(
@@ -2345,19 +2367,16 @@ class RewardActivityStep(_StepView):
             from core.runtime.guild_resources import resolve_role
 
             guild = self.flow.guild
-            check = assess(
-                Action.MANAGE_ROLE,
-                guild,
-                role=resolve_role(guild, role_id=self.existing_role_id),
-            )
-            if not check.available:
+            role = resolve_role(guild, role_id=self.existing_role_id)
+            check = assess(Action.MANAGE_ROLE, guild, role=role)
+            if role is None or not check.available:
                 await safe_followup(
                     interaction,
                     "Cannot assign that reward. " + check.reason,
                     ephemeral=True,
                 )
                 return None, None, False
-            return self.existing_role_id, self.existing_role_name, False
+            return self.existing_role_id, role.name, False
         if not self.flow.can_create(Action.CREATE_ROLE):
             await safe_followup(
                 interaction,
@@ -2406,7 +2425,9 @@ class RewardActivityStep(_StepView):
             return None
         return result.applied[0].target_id
 
-    async def _set_rewards(self, role_id: int, role_name: str) -> None:
+    async def _set_rewards(
+        self, role_id: int, role_name: str, saved: list[str]
+    ) -> None:
         """Set the level / time role rewards through ``role_automation`` (the
         existing direct-apply audited path).  Lazy-imported per the setup-view
         convention.
@@ -2421,6 +2442,7 @@ class RewardActivityStep(_StepView):
                 level=_DEFAULT_LEVEL,
                 actor_id=self.flow.author.id,
             )
+            saved.append("level reward")
         if "time" in self.rewards:
             await role_automation.set_time_threshold(
                 guild_id=self.flow.guild.id,
@@ -2429,6 +2451,7 @@ class RewardActivityStep(_StepView):
                 days=_DEFAULT_DAYS,
                 actor_id=self.flow.author.id,
             )
+            saved.append("time reward")
 
     def _summary(self, role_id: int | None, created: bool) -> str:
         parts: list[str] = []
