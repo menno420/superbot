@@ -10,6 +10,7 @@ challenge-accept time, so settle is atomic + idempotent).
 
 from __future__ import annotations
 
+import asyncio
 import logging
 
 import discord
@@ -101,6 +102,8 @@ class _RpsPvpPlayView(SettleOnceMixin, discord.ui.View):
         self.channel = channel
         self.mode = mode
         self.match_id: str | None = None
+        # One view owns the write order for this match, including timeout cleanup.
+        self._pending_writes = asyncio.Lock()
         self.choices: dict[int, str] = {}
         self.message: discord.Message | None = None
 
@@ -139,9 +142,13 @@ class _RpsPvpPlayView(SettleOnceMixin, discord.ui.View):
         if user_id in self.choices:  # a second private screen of the same player
             return "You already picked!"
         self.choices[user_id] = move
-        # PR G1 — persist the partial-choice state so cog_load can find
-        # stranded matches after a crash.  Best-effort: failures here
-        # never block gameplay (in-memory dict above is authoritative).
+        async with self._pending_writes:
+            await self._save_choices()
+        if len(self.choices) == 2:
+            await self._resolve()
+        return None
+
+    async def _save_choices(self) -> None:
         try:
             await game_state_service.save(
                 guild_id=self.guild_id,
@@ -161,19 +168,19 @@ class _RpsPvpPlayView(SettleOnceMixin, discord.ui.View):
             )
         except Exception as exc:
             logger.warning("rps_pvp_pending save (record_choice) failed: %s", exc)
-        if len(self.choices) == 2:
-            await self._resolve()
-        return None
 
     async def _resolve(self):
-        # Settle-once: ``_resolve`` is reachable twice — both players' picks
-        # landing near-simultaneously (the second ``record_choice`` re-sees
-        # ``len == 2`` while the first is still awaiting), or ``on_timeout``
-        # racing a final pick. A second settlement would post a duplicate result
-        # embed and re-call the (idempotent) wager settle. Claim synchronously
-        # before any await so the loser short-circuits.
-        if not self.claim_settlement():
-            return
+        # Queue behind both picks before claiming. A cancelled waiter leaves
+        # the next resolver free to claim. Pending telemetry is independent
+        # of escrow and must drain before a result invites another game.
+        async with self._pending_writes:
+            if not self.claim_settlement():
+                return
+            try:
+                await self._clear_pending()
+            except asyncio.CancelledError:
+                self.rearm_settlement()
+                raise
         for item in self.children:
             item.disabled = True  # type: ignore[attr-defined]
         try:
@@ -262,7 +269,7 @@ class _RpsPvpPlayView(SettleOnceMixin, discord.ui.View):
         result_view = _RpsPvpResultView(self.p1, self.p2, self.mode)
         result_view.message = await self.channel.send(embed=embed, view=result_view)
 
-        # PR G1 — match resolved naturally; drop the persisted state.
+    async def _clear_pending(self) -> None:
         try:
             await game_state_service.clear(
                 guild_id=self.guild_id,
