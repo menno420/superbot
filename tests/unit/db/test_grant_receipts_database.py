@@ -819,3 +819,23 @@ async def test_pending_retirement_requires_review_until_erasure(database):
         assert await db.fetchval(f"SELECT count(*) FROM {table}") == 1
     assert await complete(db, request) == "missing"
     assert await sources(db, OTHER) == {("xp", "1")}
+
+
+
+async def test_unprotected_completion_cannot_commit_a_partial_receipt(database):
+    db = database
+    request = uuid4()
+    assert await reserve(db, ONE, request, 0, MENU, held=False) == "reserved"
+    async with db.acquire() as conn:
+        assert await finish(conn, ONE, request, True) == "blocked"
+        assert not await sources(db)
+        with pytest.raises(asyncpg.CheckViolationError):
+            async with conn.transaction():
+                await conn.execute(
+                    "ALTER TABLE grant_source ADD CHECK (kind <> 'menu')"
+                )
+                await finish(conn, ONE, request, True)
+    assert not await sources(db)
+    assert await reserve(db, ONE, request, 0, MENU, held=False) == "pending"
+    assert await complete(db, request) == "confirmed"
+    assert await sources(db) == {("menu", "1")}
