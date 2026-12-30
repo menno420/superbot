@@ -1,0 +1,1 @@
+- `claude/reconcile-1230` · Q-0107 docs-only reconciliation (band-#2880, issue #2885) · docs/current-state.md, docs/NEXT-TASKS.md, docs/operations/autonomous-routines.md, docs/ideas/, .sessions/, dashboard/ · 2026-12-30
