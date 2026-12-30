@@ -13,6 +13,7 @@ the expiry as a ``system`` one), per the mutation contract
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -235,6 +236,48 @@ async def list_active_grants(
     return active
 
 
+# A successful REST removal can precede its gateway event. Remember only
+# which members need a fresh read, never a copy of their roles or entitlement.
+_recent_expiry: dict[tuple[int, int], object] = {}
+
+
+def _invalidate_member(guild_id: int, user_id: int) -> None:
+    key = (guild_id, user_id)
+    marker = _recent_expiry[key] = object()
+
+    def forget() -> None:
+        if _recent_expiry.get(key) is marker:
+            del _recent_expiry[key]
+
+    asyncio.get_running_loop().call_later(SWEEP_MINUTES * 60, forget)
+
+
+async def batch_members(
+    guild: discord.Guild, *, only: set[int] | None = None
+) -> dict[int, discord.Member]:
+    """Read after the timer snapshot so overlapping removals are covered."""
+    members = {
+        m.id: m
+        for m in (getattr(guild, "members", ()) or ())
+        if only is None or m.id in only
+    }
+    for uid in tuple(members):
+        if (guild.id, uid) not in _recent_expiry:
+            continue
+        try:
+            members[uid] = await guild.fetch_member(uid)
+        except (*DISCORD_ERRORS, OSError):
+            # Neither promote nor strip tiers using uncertain membership.
+            del members[uid]
+            logger.warning(
+                "role_grants: skipped batch member after expiry guild=%s member=%s",
+                guild.id,
+                uid,
+                exc_info=True,
+            )
+    return members
+
+
 async def sweep_expired(guild: discord.Guild) -> int:
     """Remove every lapsed temp role in ``guild`` and drop its row.
 
@@ -298,6 +341,7 @@ async def _expire(
     except (*DISCORD_ERRORS, OSError):
         return False
 
+    _invalidate_member(guild_id, user_id)
     await grants_db.delete_grant(grant_id)
     await _emit(
         guild_id,
@@ -344,5 +388,6 @@ __all__ = [
     "GrantUnavailableError",
     "grant_temp_role",
     "list_active_grants",
+    "batch_members",
     "sweep_expired",
 ]

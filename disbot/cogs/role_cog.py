@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from types import SimpleNamespace
 
 import discord
 from discord.ext import commands, tasks
@@ -109,7 +110,7 @@ class RoleCog(commands.Cog):
                 )
             return 0
 
-        from services import role_exemption_service
+        from services import role_exemption_service, role_grants_service
 
         exempt = await role_exemption_service.get_exempt_role_ids(guild.id)
         keep_previous = await role_exemption_service.time_roles_stack(guild.id)
@@ -118,10 +119,12 @@ class RoleCog(commands.Cog):
         # stripped on time grounds (see role_automation.time_thresholds_from_rows).
         threshold_objs = role_automation.time_thresholds_from_rows(thresholds)
 
+        timed = await role_grants.timed_roles(guild.id)
+        members = await role_grants_service.batch_members(guild)
         assignments = role_automation.compute_assignments(
-            guild,
+            SimpleNamespace(roles=guild.roles, members=members.values()),
             threshold_objs,
-            timed=await role_grants.timed_roles(guild.id),
+            timed=timed,
             exempt_role_ids=exempt.time,
             keep_previous_tier=keep_previous,
         )

@@ -517,3 +517,26 @@ async def test_transport_loss_keeps_one_timer_and_sweeps_the_next(monkeypatch, s
     second.remove_roles.assert_awaited_once()
     audit.assert_awaited_once()
     assert audit.await_args.kwargs["member_id"] == 6
+
+
+@pytest.mark.asyncio
+async def test_batch_reads_expired_member_until_gateway_catches_up(monkeypatch):
+    role = SimpleNamespace(id=42, name="Tier")
+    cached = SimpleNamespace(id=5, roles=[role], remove_roles=AsyncMock())
+    other = SimpleNamespace(id=6, roles=[])
+    guild = _guild(cached, role, guild_id=932)
+    guild.members = [cached, other]
+    fresh = SimpleNamespace(id=5, roles=[])
+    guild.fetch_member.return_value = fresh
+    monkeypatch.setattr(svc, "_recent_expiry", {})
+    monkeypatch.setattr(svc.grants_db, "still_expired", AsyncMock(return_value=True))
+    monkeypatch.setattr(svc.grants_db, "delete_grant", AsyncMock())
+    monkeypatch.setattr(svc, "_emit", AsyncMock())
+    assert await svc._expire(guild.id, 5, guild, 42, 7, svc._utcnow())
+    assert await svc.batch_members(guild, only={6}) == {6: other}
+    guild.fetch_member.assert_not_awaited()
+    assert await svc.batch_members(guild) == {5: fresh, 6: other}
+    assert await svc.batch_members(guild, only={5}) == {5: fresh}
+    assert cached.roles == [role]
+    guild.fetch_member.side_effect = OSError()
+    assert await svc.batch_members(guild) == {6: other}

@@ -32,6 +32,7 @@ from core.runtime import resources
 from services import (
     role_automation,
     role_exemption_service,
+    role_grants_service,
     xp_role_sync,
     xp_service,
 )
@@ -232,8 +233,10 @@ async def _sync_level_roles(
     exempt = await role_exemption_service.get_exempt_role_ids(guild.id)
     stack = await role_exemption_service.xp_roles_stack(guild.id)
 
-    members_by_id = {m.id: m for m in (getattr(guild, "members", ()) or ())}
     timed = await role_grants.timed_roles(guild.id)
+    members_by_id = await role_grants_service.batch_members(
+        guild, only={int(uid) for uid, _ in records}
+    )
     assignments: list = []
     for user_id, level in records:
         member = members_by_id.get(int(user_id))
