@@ -1,0 +1,1 @@
+- `codex/qa30-bj-cleanup` · **Tournament channel safety** — stop name-based cleanup · `disbot/cogs/blackjack_cog.py` `disbot/cogs/rps_tournament/_helpers.py` `disbot/utils/channels.py` `disbot/views/blackjack/tournament_views.py` `disbot/services/blackjack_state.py` `tests/unit/cogs/test_tournament_channel_safety.py` · 2026-12-30 · preparing for #2892
