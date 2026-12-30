@@ -1,7 +1,6 @@
 """PR G1 — RPS PvP pending matches persist to game_state across restarts.
 
-Bets are NOT pre-debited for PvP matches, so this is the lowest-stakes
-tier-A cog.  Adoption here establishes the pattern that G2-G6 follow:
+Pending choice telemetry is separate from the wager escrow.
 
   * Save on every state-changing event (challenge accept, each move
     pick).
@@ -12,13 +11,14 @@ tier-A cog.  Adoption here establishes the pattern that G2-G6 follow:
   * On ``on_guild_remove``, wipe rows for the departing guild.
 
 What this PR does NOT verify (deferred to later cogs):
-  * Refund-on-restart — RPS PvP doesn't pre-debit.
+  * Refund-on-restart belongs to the separate escrow recovery tests.
   * Two-player concurrent state writes from different processes —
     out of scope until a multi-process deploy lands.
 """
 
 from __future__ import annotations
 
+import asyncio
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -259,7 +259,7 @@ async def test_timeout_after_resolve_does_not_double_settle():
 @pytest.mark.asyncio
 async def test_cog_load_clears_orphan_rows():
     """On cog_load, _recover_rps_pvp_pending lists every active row and
-    clears each by id.  No refund — RPS PvP doesn't pre-debit.
+    clears each by id.  Wager recovery uses separate escrow rows.
     """
     from cogs.rps_tournament_cog import RPSTournamentCog
 
@@ -380,3 +380,60 @@ async def test_on_guild_remove_wipes_pending_rows_for_guild():
         await cog.on_guild_remove(guild)
     cleared_ids = {c.args[0] for c in mock_clear.await_args_list}
     assert {1, 2} <= cleared_ids
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("timeout", [False, True])
+async def test_delayed_pick_cannot_restore_a_finished_match(timeout):
+    from views.rps import pvp_play as play
+
+    channel = MagicMock(id=999, send=AsyncMock())
+    view = play._RpsPvpPlayView(MagicMock(id=100), MagicMock(id=200), 111, 0, channel)
+    view.message = MagicMock(edit=AsyncMock())
+    started, release = asyncio.Event(), asyncio.Event()
+    writes = []
+    channel.send.side_effect = lambda **kwargs: writes.append("result")
+
+    async def save(**kwargs):
+        count = len(kwargs["state"]["choices"])
+        if count == 1:
+            started.set()
+            await release.wait()
+        writes.append(count)
+
+    async def clear(**kwargs):
+        writes.append("clear")
+
+    with (
+        patch.object(play.game_state_service, "save", save),
+        patch.object(play.game_state_service, "clear", clear),
+        patch.object(play.usage, "committed"),
+    ):
+        first = asyncio.create_task(view.record_choice(100, "rock"))
+        await asyncio.wait_for(started.wait(), 3)
+        final = asyncio.create_task(view.on_timeout() if timeout else view.record_choice(200, "paper"))
+        await asyncio.sleep(0)
+        release.set()
+        await asyncio.wait_for(asyncio.gather(first, final), 3)
+    assert writes == ([1, "clear", "result"] if timeout else [1, 2, "clear", "result"])
+    channel.send.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_cancelled_pending_cleanup_can_retry_before_result_failure():
+    from views.rps import pvp_play as play
+
+    channel = MagicMock(id=999, send=AsyncMock(side_effect=RuntimeError("delivery")))
+    view = play._RpsPvpPlayView(MagicMock(id=100), MagicMock(id=200), 111, 0, channel)
+    view.message = MagicMock(edit=AsyncMock())
+    with patch.object(
+        play.game_state_service, "clear", AsyncMock(side_effect=[asyncio.CancelledError, None])
+    ) as clear:
+        with pytest.raises(asyncio.CancelledError):
+            await view.on_timeout()
+        channel.send.assert_not_awaited()
+        with pytest.raises(RuntimeError, match="delivery"):
+            await view.on_timeout()
+        await view.on_timeout()
+    assert clear.await_count == 2
+    channel.send.assert_awaited_once()
