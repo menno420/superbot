@@ -1,0 +1,1 @@
+- `codex/night-xp-cooldown` · **Chat XP concurrency** — recheck cooldown under the database lock · `disbot/services/xp_service.py` `disbot/cogs/xp/listener.py` `tests/unit/services/test_earning_recovery.py` · 2026-12-30 · active
