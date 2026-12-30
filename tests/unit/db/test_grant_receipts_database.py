@@ -93,6 +93,8 @@ async def _batch(conn, request, steps):
         return "blocked"
     try:
         async with conn.transaction():
+            if await conn.fetchval("SHOW transaction_isolation") != "read committed":
+                return "blocked"
             if not await conn.fetchval(
                 """SELECT true FROM grant_member
                    WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3 FOR UPDATE""", *member
@@ -106,6 +108,13 @@ async def _batch(conn, request, steps):
             if manifest is not None and manifest != roles:
                 return "mismatch"
             if manifest is None:
+                if await conn.fetchval(
+                    """SELECT true FROM grant_operation JOIN grant_target USING(target_id)
+                       WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3
+                       GROUP BY request_id HAVING bool_or(status='confirmed') AND bool_or(status='aborted')""",
+                    *member
+                ):
+                    return "review"
                 if await conn.fetchval(
                     """SELECT true FROM grant_operation JOIN grant_target USING(target_id)
                        WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3 AND status='pending'""",
@@ -599,3 +608,48 @@ async def test_mixed_noop_cannot_report_success_or_keep_partial_work(database):
         assert await _batch(conn, uuid4(), steps) == "blocked"
     assert await db.fetchval("SELECT count(*) FROM grant_operation") == 1
     assert await db.fetchval("SELECT count(*) FROM grant_request") == 1
+
+
+@pytest.mark.parametrize("incoming_first", [False, True])
+async def test_mixed_delivery_stops_fresh_writes(database, incoming_first):
+    db = database
+    second = (11, 12, JOIN, 14)
+    await db.execute(
+        """INSERT INTO grant_target (guild_id, member_id, joined_at, role_id)
+           VALUES ($1,$2,$3,$4)""", *second
+    )
+    seed, batch = uuid4(), uuid4()
+    assert await reserve(db, ONE, seed, 0, MENU, held=False) == "reserved"
+    assert await complete(db, seed) == "confirmed"
+    steps = [(ONE, 1, ("release", "menu", "1"), True, True), (second, 0, MENU, False, False)]
+    first, last = (second, ONE) if incoming_first else (ONE, second)
+    async with db.acquire() as conn:
+        assert await _batch(conn, batch, steps) == "reserved"
+        assert await complete(db, batch, target=first) == "confirmed"
+        assert await _batch(conn, batch, steps[::-1]) == "pending"
+        assert await complete(db, batch, False, last) == "aborted"
+        for order in (steps, steps[::-1]):
+            assert await _batch(conn, batch, order) == "review"
+    expected = {("menu", "1")} if incoming_first else set()
+    assert await sources(db) == expected
+    assert await sources(db, second) == expected
+    assert await reserve(db, second, uuid4(), 1, XP, held=incoming_first) == "review"
+    assert await db.fetchval("SELECT count(*) FROM grant_operation") == 3
+
+
+async def test_member_lock_is_local_and_rejects_stale_snapshot(database):
+    db = database
+    other = (11, 15, JOIN, 13)
+    await db.execute("INSERT INTO grant_member VALUES ($1,$2,$3)", *other[:3])
+    await db.execute(
+        """INSERT INTO grant_target (guild_id, member_id, joined_at, role_id)
+           VALUES ($1,$2,$3,$4)""", *other
+    )
+    request = uuid4()
+    async with db.acquire() as left, db.acquire() as right:
+        async with left.transaction(isolation="repeatable_read"):
+            assert await _reserve(left, ONE, request, 0, MENU, held=False) == "blocked"
+        async with left.transaction(), right.transaction():
+            await right.execute("SET LOCAL lock_timeout='2s'")
+            assert await _reserve(left, ONE, request, 0, MENU, held=False) == "reserved"
+            assert await _reserve(right, other, request, 0, XP, held=False) == "reserved"

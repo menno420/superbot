@@ -1,6 +1,6 @@
 # 2026-12-30 — Grant policy and receipt checks
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **📊 Model:** gpt-6
 
 ## Context delta
@@ -31,9 +31,12 @@
 | New ideas contributed | 0 |
 | Ideas groomed | 0 |
 
-## Member request follow-up
+## Member request follow-up · #2927
 
-Testing changed target sets and interrupted swaps in isolation.
+A changed-target replay reserved an unintended role in disposable job
+163538980055. Bind each request to membership, role IDs and intent. Peer
+review recommended both interruption orders, cross-member concurrency
+and an isolation guard. See #2927 for final validation. No live conversion.
 
 ## Timer follow-up · #2924
 

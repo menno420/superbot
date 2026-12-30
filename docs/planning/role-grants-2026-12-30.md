@@ -46,6 +46,18 @@
 | services/role_lifecycle_service.py | Deleting a role invalidates its ID. Never retarget a replacement. A menu edit or deletion needs a separate reviewed cleanup plan for stranded grants. |
 | services/giveaway_service.py | The role requirement checks entry eligibility. No award writer identified here. Future prizes must supply an award ID. |
 
+## Disposable membership checks
+
+The PostgreSQL fixture locks an enrolled membership under READ COMMITTED
+before reserving a sorted set of role IDs. Other isolation modes fail closed.
+Retries must match the full set and each original intent. Mixed no-op batches
+roll back. A pending action blocks new work even on another role. A confirmed
+step plus an aborted step requires review in either completion order. This
+prototype has no staff resolution UI. Retain the targets and receipts until
+resolution. Member erasure cascades through requests, targets and sources.
+Production still needs an authorized reconciliation path and durable evidence
+when a target disappears. Never use a new request ID to bypass a refusal.
+
 ## Storage and cutover gates
 
 Migration 080 stores a renewable expiry per server, member and role. It has
