@@ -39,12 +39,18 @@ async def test_bind_emotes_view_binds_each_emote_to_its_own_role() -> None:
     panel = _panel([_FakeRole(10, "A"), _FakeRole(20, "B")])
     with patch.object(reaction_panel, "can_bind", return_value=True):
         view = reaction_panel._BindEmotesView(panel, 555, ["💀", "❤️"])
+    guild = panel.ctx.guild
+    guild.unavailable = False
+    guild.me = SimpleNamespace(id=9)
+    panel.ctx.author.guild_permissions = discord.Permissions(manage_roles=True)
+    guild.get_member = lambda uid: panel.ctx.author if uid == 42 else None
     # The first prompt names the first emote + its position in the run.
     assert "💀" in view.prompt()
     assert "1/2" in view.prompt()
 
     interaction = SimpleNamespace(
         user=SimpleNamespace(id=42),
+        client=SimpleNamespace(get_guild=lambda gid: guild),
         response=SimpleNamespace(edit_message=AsyncMock()),
         edit_original_response=AsyncMock(),
         guild_id=1,
@@ -193,3 +199,80 @@ async def test_unique_receipt_explains_how_to_switch_back() -> None:
     assert "stay highlighted" in reply["content"]
     assert "remove the old reaction and add it again" in reply["content"]
     assert reply["view"] is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "change",
+    ["actor_left", "rejoin", "permission", "staff", "hierarchy", "replaced", "reconnect", "expired", "same"],
+)
+async def test_picker_rechecks_live_actor_and_role_after_fetch(monkeypatch, change):
+    panel = _panel([])
+    guild = panel.ctx.guild
+    guild.unavailable = False
+    guild.owner_id = 99
+    guild.me = SimpleNamespace(
+        top_role=SimpleNamespace(position=8),
+        guild_permissions=discord.Permissions(manage_roles=True),
+    )
+
+    def member():
+        actor = MagicMock(spec=discord.Member, id=42)
+        actor.guild = guild
+        actor.joined_at = 1
+        actor.guild_permissions = discord.Permissions(manage_roles=True)
+        actor.top_role = SimpleNamespace(position=5)
+        return actor
+
+    def choice(rid=10):
+        role = _FakeRole(rid, "Games")
+        role.guild = guild
+        role.position = 2
+        role.permissions = discord.Permissions.none()
+        return role
+
+    old, live = member(), member()
+    panel.ctx.author = old
+    guild.roles = [choice()]
+    guild.get_role = lambda rid: next((r for r in guild.roles if r.id == rid), None)
+    guild.get_member = lambda uid: old
+    client = SimpleNamespace(get_guild=lambda gid: guild)
+    channel = MagicMock(spec=discord.TextChannel)
+    response = SimpleNamespace(edit_message=AsyncMock(), send_message=AsyncMock())
+    interaction = SimpleNamespace(
+        user=old, guild_id=1, channel=channel, response=response, client=client,
+    )
+    monkeypatch.setattr(reaction_panel, "attach_role_select", lambda *a, **k: None)
+    view = reaction_panel._BindEmotesView(panel, 555, ["⭐", "🎮"])
+
+    async def fetch(mid):
+        guild.get_member = lambda uid: None if change == "actor_left" else live
+        guild.roles = [choice(11 if change == "replaced" else 10)]
+        if change == "rejoin":
+            live.joined_at = 2
+        elif change == "permission":
+            live.guild_permissions.manage_roles = False
+        elif change == "staff":
+            guild.roles[0].permissions.manage_messages = True
+        elif change == "hierarchy":
+            live.top_role.position = 1
+        elif change == "reconnect":
+            client.get_guild = lambda gid: SimpleNamespace(id=guild.id)
+        elif change == "expired":
+            view.stop()
+
+    channel.fetch_message = AsyncMock(side_effect=fetch)
+    with patch("services.reaction_role_service.bind_emoji", new=AsyncMock()) as bind:
+        await view._on_pick(interaction, 10)
+    channel.fetch_message.assert_awaited_once_with(555)
+    assert not view._binding
+    if change == "same":
+        bind.assert_awaited_once_with(1, 555, "⭐", 10, actor_id=42)
+        assert view.index == 1 and view.bound == [("⭐", "Games")]
+        response.edit_message.assert_awaited_once()
+        response.send_message.assert_not_awaited()
+    else:
+        bind.assert_not_awaited()
+        assert view.index == 0 and not view.bound
+        assert response.send_message.await_args.kwargs["ephemeral"] is True
+        response.edit_message.assert_not_awaited()

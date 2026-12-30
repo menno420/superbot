@@ -25,7 +25,9 @@ def _press(item=None):
 
 @pytest.mark.asyncio
 async def test_one_binding_per_prompt_even_during_fetch_and_after_redraw(monkeypatch):
-    guild = SimpleNamespace(id=1, roles=[])
+    actor = SimpleNamespace(id=42, guild_permissions=discord.Permissions(manage_roles=True))
+    guild = SimpleNamespace(id=1, roles=[], unavailable=False, me=object(), get_member=lambda uid: actor)
+    client = SimpleNamespace(get_guild=lambda gid: guild)
     panel = SimpleNamespace(
         ctx=SimpleNamespace(author=_press().user, guild=guild),
         _rerender=AsyncMock(),
@@ -46,6 +48,7 @@ async def test_one_binding_per_prompt_even_during_fetch_and_after_redraw(monkeyp
     view = reactions._BindEmotesView(panel, 555, ["💀", "❤️"])
     monkeypatch.setattr(view, "_add_reactions", AsyncMock(return_value=""))
     first = _press()
+    first.client = client
     entered, release = asyncio.Event(), asyncio.Event()
 
     async def fetch(message_id):
@@ -68,7 +71,9 @@ async def test_one_binding_per_prompt_even_during_fetch_and_after_redraw(monkeyp
     await picks[0](late, 20)
     assert late.response.send_message.await_args.kwargs["ephemeral"]
     assert view.index == 1
-    await picks[1](_press(), 30)
+    second = _press()
+    second.client = client
+    await picks[1](second, 30)
     await picks[1](_press(), 40)
     assert [call.args for call in bind.await_args_list] == [
         (1, 555, "💀", 10), (1, 555, "❤️", 30)
