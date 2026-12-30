@@ -182,7 +182,7 @@ if (typeof document !== "undefined") (() => {
     return h("span", { class: "block mt-2 text-sm text-amber-200" },
       h("strong", {}, "⚠️ Staff permissions at last refresh"),
       warnings.map(text => h("span", { class: "block" }, text)),
-      "Existing choices stay active. Review permissions and members in Discord or remove the choice and save.");
+      "Published choices stay active. Check role permissions and who has each role in Discord.");
   };
 
   /* ── the preview ─────────────────────────────────────────── */
