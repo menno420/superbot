@@ -1,1 +1,0 @@
-- `codex/qa30-repost` · **Role menu recovery** — check unlinked role choices before repost · `disbot/views/roles/role_menu_publish.py` `tests/unit/views/test_role_menu_builder.py` · 2026-12-30 · stacked on #2892, held
