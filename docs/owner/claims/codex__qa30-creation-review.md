@@ -1,0 +1,1 @@
+- `codex/qa30-creation-review` · **Post-creation XP choices** — share parsing and check role identity · `disbot/views/roles/creation_panel.py` `disbot/views/roles/_helpers.py` `disbot/views/roles/xp_roles_panel.py` `tests/unit/views/test_role_threshold_selectors.py` · 2026-12-30 · preparing for reviewed follow-up
