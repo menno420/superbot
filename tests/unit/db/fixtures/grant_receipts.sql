@@ -17,6 +17,8 @@ CREATE TABLE grant_source (
     kind text NOT NULL CHECK (kind IN
         ('menu','reaction','timer','xp','tenure','staff','welcome','adventure','rule')),
     source_key text NOT NULL CHECK (source_key ~ '[^[:space:]]' AND length(source_key) <= 160),
+    expires_at timestamptz CHECK (isfinite(expires_at)),
+    CHECK ((kind = 'timer') = (expires_at IS NOT NULL)),
     PRIMARY KEY (target_id, kind, source_key)
 );
 
@@ -26,10 +28,13 @@ CREATE TABLE grant_operation (
     target_id bigint NOT NULL REFERENCES grant_target ON DELETE CASCADE,
     request_id uuid NOT NULL,
     expected_revision bigint NOT NULL CHECK (expected_revision >= 0),
-    action text NOT NULL CHECK (action IN ('add','release','recalculate','revoke','restore')),
+    action text NOT NULL CHECK (action IN ('add','expire','release','recalculate','revoke','restore')),
     kind text NOT NULL CHECK (kind IN
         ('menu','reaction','timer','xp','tenure','staff','welcome','adventure','rule')),
     source_key text NOT NULL CHECK (source_key ~ '[^[:space:]]' AND length(source_key) <= 160),
+    deadline timestamptz CHECK (isfinite(deadline)),
+    CHECK (action <> 'expire' OR kind = 'timer'),
+    CHECK ((kind = 'timer' AND action IN ('add','expire')) = (deadline IS NOT NULL)),
     exclusive_exit boolean NOT NULL,
     discord_delta text NOT NULL CHECK (discord_delta IN ('keep','add','remove')),
     CHECK (action <> 'release' OR kind NOT IN ('xp','tenure')),

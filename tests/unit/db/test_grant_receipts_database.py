@@ -32,7 +32,8 @@ ONE = (11, 12, JOIN, 13)
 OTHER = (21, 12, JOIN, 13)
 MENU = ("add", "menu", "1")
 XP = ("add", "xp", "1")
-TIMER = ("add", "timer", "1")
+DUE = JOIN + timedelta(hours=1)
+TIMER = ("add", "timer", "1", DUE)
 END = ("release", "timer", "1")
 REVOKE = ("revoke", "staff", "1")
 RESTORE = ("restore", "staff", "1")
@@ -76,12 +77,18 @@ async def _reserve(conn, target, request, revision, change, *, held, exclusive=F
     if row is None:
         return "missing"
     key = row["target_id"]
+    action, kind, source_key, *times = change
+    if len(times) > 1:
+        return "blocked"
+    deadline = times[0] if times else None
+    if (kind == "timer" and action in ("add", "expire")) != (deadline is not None):
+        return "blocked"
     receipt = await conn.fetchrow(
-        """SELECT status, expected_revision, action, kind, source_key, exclusive_exit
+        """SELECT status, expected_revision, action, kind, source_key, exclusive_exit, deadline
            FROM grant_operation WHERE target_id=$1 AND request_id=$2""", key, request
     )
     if receipt is not None:
-        if tuple(receipt)[1:] != (revision, *change, exclusive):
+        if tuple(receipt)[1:] != (revision, action, kind, source_key, exclusive, deadline):
             return "mismatch"
         return receipt["status"]
     if await conn.fetchval(
@@ -89,30 +96,43 @@ async def _reserve(conn, target, request, revision, change, *, held, exclusive=F
         key,
     ):
         return "busy"
-    action, kind, source_key = change
-    if action not in {"add", "release", "recalculate", "revoke", "restore"}:
+    if action not in {"add", "expire", "release", "recalculate", "revoke", "restore"}:
         return "blocked"
     if action == "revoke" and kind != "staff":
         return "blocked"
+    renewing = False
+    if action == "expire" or deadline is not None:
+        if kind != "timer" or deadline is None:
+            return "blocked"
+        active = await conn.fetchval(
+            """SELECT expires_at FROM grant_source
+               WHERE target_id=$1 AND kind='timer' AND source_key=$2""", key, source_key
+        )
+        if action == "expire" and (active is None or active > deadline):
+            return "blocked"
+        if action == "add" and active is not None:
+            if active > deadline:
+                return "blocked"
+            renewing = active < deadline
     current = await conn.fetch("SELECT kind, source_key FROM grant_source WHERE target_id=$1", key)
     before = frozenset(Source(Kind(k), v) for k, v in current)
     identity = Target(*target)
     decision = plan(
         Snapshot(identity, row["revision"], before, row["revoked"]),
         target=identity, expected_revision=revision, held=held,
-        action=Action.GRANT if action == "add" else Action(action),
+        action=Action({"add": "grant", "expire": "release"}.get(action, action)),
         source=Source(Kind(kind), source_key), exclusive_exit=exclusive,
     )
     if isinstance(decision, Refusal):
         return "blocked"
-    if (decision.sources == before and decision.revoked == row["revoked"]
+    if (not renewing and decision.sources == before and decision.revoked == row["revoked"]
             and decision.discord is Delta.KEEP):
         return "unchanged"
     inserted = await conn.fetchval(
         """INSERT INTO grant_operation
-           (target_id, request_id, expected_revision, action, kind, source_key, exclusive_exit, discord_delta)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT DO NOTHING RETURNING true""",
-        key, request, revision, *change, exclusive, decision.discord.value
+           (target_id, request_id, expected_revision, action, kind, source_key, exclusive_exit, discord_delta, deadline)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT DO NOTHING RETURNING true""",
+        key, request, revision, action, kind, source_key, exclusive, decision.discord.value, deadline
     )
     return "reserved" if inserted else "busy"
 
@@ -132,19 +152,21 @@ async def finish(conn, target, request, confirmed):
     operation = await conn.fetchrow(
         """UPDATE grant_operation SET status=$4
            WHERE target_id=$1 AND request_id=$2 AND expected_revision=$3
-           AND status='pending' RETURNING action, kind, source_key""",
+           AND status='pending' RETURNING action, kind, source_key, deadline""",
         key, request, row["revision"], status
     )
     if operation is None:
         return "unchanged"
-    action, kind, source = operation
+    action, kind, source, deadline = operation
     if confirmed:
         if action in ("add", "restore"):
             await conn.execute(
-                "INSERT INTO grant_source VALUES ($1,$2,$3) ON CONFLICT DO NOTHING",
-                key, kind, source
+                """INSERT INTO grant_source VALUES ($1,$2,$3,$4)
+                   ON CONFLICT (target_id, kind, source_key)
+                   DO UPDATE SET expires_at=EXCLUDED.expires_at""",
+                key, kind, source, deadline
             )
-        elif action in ("release", "recalculate"):
+        elif action in ("release", "recalculate", "expire"):
             await conn.execute(
                 "DELETE FROM grant_source WHERE target_id=$1 AND kind=$2 AND source_key=$3",
                 key, kind, source
@@ -347,7 +369,7 @@ async def test_exclusive_exit_and_shared_menu_release(database, other, menu_firs
     assert await delta(db, request) == "keep"
     assert await reserve(db, ONE, request, 2, exit_menu, held=True, exclusive=True) == "mismatch"
     assert await complete(db, request) == "confirmed"
-    assert await sources(db) == {other[1:]}
+    assert await sources(db) == {other[1:3]}
 
 
 async def test_unknown_origin_and_missing_access_require_review(database):
@@ -390,3 +412,58 @@ async def test_one_request_can_have_different_deltas_per_role(database):
     assert await complete(db, batch) == "confirmed"
     assert not await sources(db)
     assert await sources(db, second) == {("menu", "1")}
+
+
+@pytest.mark.parametrize("renew_first", [False, True])
+async def test_timer_renewal_and_expiry_serialize_across_workers(database, renew_first):
+    db = database
+    initial = uuid4()
+    assert await reserve(db, ONE, initial, 0, TIMER, held=False) == "reserved"
+    assert await complete(db, initial) == "confirmed"
+    later = DUE + timedelta(hours=1)
+    renew = (*TIMER[:3], later)
+    expire = ("expire", "timer", "1", DUE)
+    first, second = (renew, expire) if renew_first else (expire, renew)
+    a, b = uuid4(), uuid4()
+    async with db.acquire() as left, db.acquire() as right:
+        assert left.get_server_pid() != right.get_server_pid()
+        async with left.transaction():
+            assert await _reserve(left, ONE, a, 1, first, held=True) == "reserved"
+        # Discord is in flight, with no transaction held.
+        async with right.transaction():
+            assert await _reserve(right, ONE, b, 1, second, held=True) == "busy"
+    assert await delta(db, a) == ("keep" if renew_first else "remove")
+    assert await reserve(db, ONE, a, 1, first, held=True) == "pending"
+    assert await reserve(db, ONE, a, 1, (*first[:3], JOIN), held=True) == "mismatch"
+    assert await complete(db, a) == "confirmed"
+    assert await reserve(db, ONE, b, 1, second, held=renew_first) == "blocked"
+    if renew_first:
+        assert await reserve(db, ONE, b, 2, expire, held=True) == "blocked"
+        assert await reserve(db, ONE, b, 2, TIMER, held=True) == "blocked"
+        assert await reserve(db, ONE, b, 2, renew, held=True) == "unchanged"
+        assert await db.fetchval("SELECT expires_at FROM grant_source") == later
+    else:
+        assert not await sources(db)
+        assert await reserve(db, ONE, b, 2, renew, held=False) == "reserved"
+        assert await delta(db, b) == "add"
+        assert await complete(db, b) == "confirmed"
+        assert await complete(db, a) == "unchanged"
+        assert await db.fetchval("SELECT expires_at FROM grant_source") == later
+
+
+async def test_aborted_renewal_keeps_deadline_and_expiry_preserves_menu(database):
+    db = database
+    for revision, change in enumerate([TIMER, MENU]):
+        request = uuid4()
+        assert await reserve(db, ONE, request, revision, change, held=revision > 0) == "reserved"
+        assert await complete(db, request) == "confirmed"
+    renew = (*TIMER[:3], DUE + timedelta(minutes=5))
+    request = uuid4()
+    assert await reserve(db, ONE, request, 2, renew, held=True) == "reserved"
+    assert await complete(db, request, False) == "aborted"
+    assert await db.fetchval("SELECT expires_at FROM grant_source WHERE kind='timer'") == DUE
+    sweep = uuid4()
+    assert await reserve(db, ONE, sweep, 3, ("expire", "timer", "1", DUE), held=True) == "reserved"
+    assert await delta(db, sweep) == "keep"
+    assert await complete(db, sweep) == "confirmed"
+    assert await sources(db) == {("menu", "1")}
