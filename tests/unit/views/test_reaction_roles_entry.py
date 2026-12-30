@@ -52,7 +52,7 @@ def test_reactionroles_is_an_alias():
         ((), False),
         ((123,), True),
         ((123, "⭐"), True),
-        ((None, "⭐", None), False),
+        ((None, "⭐"), False),
     ],
 )
 async def test_reactroles_without_full_args_opens_panel(monkeypatch, args, partial):
@@ -81,7 +81,8 @@ async def test_reactroles_with_full_args_still_binds(monkeypatch):
     role.id = 77
     role.name = "Events"
     ctx.fetch_message.return_value.add_reaction = AsyncMock()
-    await cog.setup_reaction_roles.callback(cog, ctx, 123, "⭐", role)
+    ctx.guild.roles = [role]
+    await cog.setup_reaction_roles.callback(cog, ctx, 123, "⭐", role=role.name)
     opened.assert_not_awaited()
     bind.assert_awaited_once()
     assert bind.await_args.args[:4] == (1, 123, "⭐", 77)

@@ -19,6 +19,7 @@ from core.runtime.permission_checks import member_has_perms_or_owner, perms_or_o
 from services import role_grants_service
 from utils import role_feasibility
 from utils.duration import format_duration, parse_duration
+from views.roles._helpers import role_write_target
 
 logger = logging.getLogger("bot.cogs.role_grants")
 
@@ -70,7 +71,7 @@ class RoleGrantsCog(commands.Cog):
         member: discord.Member,
         duration: str,
         *,
-        role: discord.Role,
+        role: str,
     ) -> None:
         """Give a member a role for a limited time. Usage: !temprole @member 2h @role"""
         seconds = parse_duration(duration)
@@ -80,13 +81,16 @@ class RoleGrantsCog(commands.Cog):
                 delete_after=10,
             )
             return
+        target = await role_write_target(ctx, role)
+        if target is None:
+            return
         verdict = role_feasibility.evaluate_role(
-            role, bot_member=ctx.guild.me, actor=ctx.author
+            target, bot_member=ctx.guild.me, actor=ctx.author
         )
         if not verdict.ok:
             step = role_feasibility.remedy_for(verdict.code)
             await ctx.send(
-                f"❌ I can't give **{role.name}**: {verdict.reason}."
+                f"❌ I can't give **{target.name}**: {verdict.reason}."
                 + (f" {step}" if step else ""),
                 delete_after=20,
                 allowed_mentions=discord.AllowedMentions.none(),
@@ -96,7 +100,7 @@ class RoleGrantsCog(commands.Cog):
             expires = await role_grants_service.grant_temp_role(
                 ctx.guild,
                 member,
-                role,
+                target,
                 seconds=seconds,
                 actor_id=ctx.author.id,
             )
@@ -110,7 +114,8 @@ class RoleGrantsCog(commands.Cog):
             )
             return
         await ctx.send(
-            f"✅ Gave {member.mention} **{role.name}** for {format_duration(seconds)} "
+            f"✅ Gave {member.mention} **{target.name}** (ID {target.id}) "
+            f"for {format_duration(seconds)} "
             f"— expires <t:{int(expires.timestamp())}:R>. "
             f"Removal checks run every {_SWEEP_MINUTES} minutes.",
             allowed_mentions=discord.AllowedMentions.none(),

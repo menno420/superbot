@@ -1,1 +1,0 @@
-- `codex/qa30-unique-role-target` · **Unique prefix role targets** — `disbot/cogs/role_grants_cog.py` `disbot/cogs/role_cog.py` `disbot/views/roles/_helpers.py` and focused tests · 2026-12-30 · active QA follow-up

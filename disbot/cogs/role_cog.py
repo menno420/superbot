@@ -20,7 +20,7 @@ from utils.helpers import normalize_name
 from utils.ui_constants import ROLE_COLOR
 from views.private_panel import launch_private, private_report
 from views.roles import role_menu_counter
-from views.roles._helpers import _find_role_normalized, _parse_color
+from views.roles._helpers import _find_role_normalized, _parse_color, role_write_target
 from views.roles.hub_panel import (  # noqa: F401 — re-exported for callers/tests
     RoleHubPanelView,
     _build_role_hub_embed,
@@ -270,14 +270,19 @@ class RoleCog(commands.Cog):
         extras={"classification": "panel_action"},
     )
     @perms_or_owner(manage_roles=True)
-    async def deleterole(self, ctx: commands.Context, *, role: discord.Role) -> None:
+    async def deleterole(self, ctx: commands.Context, *, role: str) -> None:
         """Delete a role by name or mention."""
         from views.roles.management_panel import ManagementPanel
+
+        target = await role_write_target(ctx, role)
+        if target is None:
+            return
+        role_id = target.id
 
         async def build(
             interaction: discord.Interaction,
         ) -> tuple[discord.Embed, discord.ui.View | None]:
-            return ManagementPanel(ctx).review_delete(interaction, role.id)
+            return ManagementPanel(ctx).review_delete(interaction, role_id)
 
         await launch_private(ctx, build, permission="manage_roles")
 
@@ -459,7 +464,8 @@ class RoleCog(commands.Cog):
         ctx: commands.Context,
         message_id: int | None = None,
         emoji: str | None = None,
-        role: discord.Role | None = None,
+        *,
+        role: str | None = None,
     ) -> None:
         """Attach a reaction role. Usage: !reactroles <message_id> <emoji> <@role> (alone: menus)"""
         if message_id is None or emoji is None or role is None:
@@ -469,6 +475,9 @@ class RoleCog(commands.Cog):
                 )
             else:
                 await open_reaction_roles_panel(ctx, partial=False)
+            return
+        target = await role_write_target(ctx, role)
+        if target is None:
             return
         try:
             message = await ctx.fetch_message(message_id)
@@ -481,7 +490,7 @@ class RoleCog(commands.Cog):
 
         from views.roles.reaction_panel import can_bind
 
-        if not can_bind(ctx.guild, ctx.author, role):
+        if not can_bind(ctx.guild, ctx.author, target):
             await ctx.send(
                 "Choose a non-staff role below both your highest role and mine.",
                 delete_after=12,
@@ -491,7 +500,7 @@ class RoleCog(commands.Cog):
             ctx.guild.id,
             message_id,
             emoji,
-            role.id,
+            target.id,
             actor_id=ctx.author.id,
         )
         try:
@@ -505,7 +514,8 @@ class RoleCog(commands.Cog):
             return
         await private_report(
             ctx,
-            f"✅ Reaction role set: reacting with {emoji} assigns **{role.name}**.",
+            f"✅ Reaction role set: reacting with {emoji} assigns "
+            f"**{target.name}** (ID {target.id}).",
             permission="manage_roles",
         )
 

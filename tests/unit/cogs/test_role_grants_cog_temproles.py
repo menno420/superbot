@@ -137,3 +137,65 @@ async def test_temproles_shows_elapsed_timer_pending_discord_removal():
     assert "1 awaiting removal" in sent and "5 minutes" in sent
     assert "<@&42> — expired" in sent and "no active temp roles" not in sent
     assert not ctx.send.await_args.kwargs["allowed_mentions"].roles
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("route", ["temp", "delete", "reaction"])
+async def test_written_role_commands_refuse_duplicate_names_before_mutation(route):
+    from cogs.role_cog import RoleCog
+
+    roles = [SimpleNamespace(id=i, name="Game Night") for i in (10, 11)]
+    ctx = _ctx(_author(5), SimpleNamespace(id=1, roles=roles))
+    ctx.fetch_message = AsyncMock()
+    with (
+        patch("services.role_grants_service.grant_temp_role", new_callable=AsyncMock) as grant,
+        patch("cogs.role_cog.launch_private", new_callable=AsyncMock) as launch,
+        patch("services.reaction_role_service.bind_emoji", new_callable=AsyncMock) as bind,
+    ):
+        if route == "temp":
+            await RoleGrantsCog.temprole.callback(None, ctx, MagicMock(), "1h", role="Game Night")
+        elif route == "delete":
+            await RoleCog.deleterole.callback(None, ctx, role="Game Night")
+        else:
+            await RoleCog.setup_reaction_roles.callback(None, ctx, 123, "⭐", role='"Game Night"')
+    grant.assert_not_awaited()
+    launch.assert_not_awaited()
+    bind.assert_not_awaited()
+    ctx.fetch_message.assert_not_awaited()
+    assert "role ID" in ctx.send.await_args.args[0]
+    assert not ctx.send.await_args.kwargs["allowed_mentions"].roles
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("argument", ["<@&222222222222222222>", "222222222222222222", "Other"])
+async def test_temprole_resolves_exact_id_mention_or_unique_name(argument):
+    first = SimpleNamespace(id=111111111111111111, name="Game Night")
+    target = SimpleNamespace(id=222222222222222222, name="Game Night")
+    if argument == "Other":
+        target.name = argument
+    guild = SimpleNamespace(
+        id=1, me=MagicMock(), roles=[first, target],
+        get_role={first.id: first, target.id: target}.get,
+    )
+    ctx = _ctx(_author(5), guild)
+    member = MagicMock()
+    with (
+        patch("cogs.role_grants_cog.role_feasibility.evaluate_role", return_value=SimpleNamespace(ok=True)),
+        patch("services.role_grants_service.grant_temp_role", new_callable=AsyncMock) as grant,
+    ):
+        grant.return_value = datetime(2030, 1, 1, tzinfo=timezone.utc)
+        await RoleGrantsCog.temprole.callback(None, ctx, member, "1h", role=argument)
+    grant.assert_awaited_once_with(guild, member, target, seconds=3600, actor_id=5)
+    assert str(target.id) in ctx.send.await_args.args[0]
+    assert not ctx.send.await_args.kwargs["allowed_mentions"].roles
+
+
+@pytest.mark.asyncio
+async def test_temprole_stale_id_does_not_match_a_numeric_name():
+    named = SimpleNamespace(id=99, name="222222222222222222")
+    guild = SimpleNamespace(id=1, roles=[named], get_role=lambda _rid: None)
+    ctx = _ctx(_author(5), guild)
+    with patch("services.role_grants_service.grant_temp_role", new_callable=AsyncMock) as grant:
+        await RoleGrantsCog.temprole.callback(None, ctx, MagicMock(), "1h", role=named.name)
+    grant.assert_not_awaited()
+    assert "couldn't find" in ctx.send.await_args.args[0]
