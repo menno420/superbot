@@ -66,7 +66,7 @@ async def _published_warning(
     except Exception:  # noqa: BLE001 - keep the other diagnostics available
         ids = None
     member = guild_resources.resolve_member(guild, actor_id)
-    if member is None or member.guild_permissions.administrator is not True:
+    if not reaction_role_service.can_receive_staff_warning(member):
         return ""
     if ids is None:
         return "Couldn't check posted roles. Please try again."
@@ -170,8 +170,7 @@ class DiagnosticsPanel(RoleAutomationPanel):
             name="📊 Role Pickups", value=_format_pickups(guild, stats), inline=False
         )
         actor = getattr(self.ctx, "author", None)
-        perms = getattr(actor, "guild_permissions", None)
-        if getattr(perms, "administrator", None) is True:
+        if reaction_role_service.can_receive_staff_warning(actor):
             warning = await _published_warning(guild, actor.id, reaction_rows)
             if warning:
                 embed.add_field(

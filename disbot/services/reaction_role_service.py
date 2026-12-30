@@ -676,6 +676,12 @@ async def get_menu_options(menu_id: int) -> list[RoleOption]:
     return [RoleOption(int(r["role_id"]), r.get("emoji"), r.get("label")) for r in rows]
 
 
+def can_receive_staff_warning(member: object) -> bool:
+    """Restrict sensitive detail to guild admins, independent of panel access."""
+    permissions = getattr(member, "guild_permissions", None)
+    return getattr(permissions, "administrator", None) is True
+
+
 async def published_role_ids(
     guild_id: int, bindings: list[dict] | None = None
 ) -> set[int]:
@@ -1101,6 +1107,7 @@ __all__ = [
     "list_posted_menus",
     "menu_posts_deleted",
     "prune_dead_bindings",
+    "can_receive_staff_warning",
     "published_role_ids",
     "reaction_roles_enabled",
     "set_menu_location",

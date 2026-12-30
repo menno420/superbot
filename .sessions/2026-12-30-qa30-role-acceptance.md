@@ -27,6 +27,8 @@ A second independent pass exercised 197 isolated parser cases after the Buttons 
 
 Menno chose to keep published roles active and warn administrators. Integrated #2894 at 61b99e9e after independent review. An enabled administrator-only audit destination receives observed staff permission gains. Private diagnostics show current staff powers even without logging. No historical inference. Corrected the setup regression to check the actual keyword receipt. The previous combined run passed 20,297 Python checks with one assertion error and 367 skips. No new release. See #2838 for live evidence.
 
+The owner override still governs panel entry. A separate service check limits sensitive staff warnings to guild administrators and rechecks after the asynchronous lookup. Added a regression for losing access during that lookup.
+
 ## 📤 Run report
 
 - **Did:** Released the approved candidate and exercised role journeys · **Outcome:** partial
@@ -42,7 +44,7 @@ Menno chose to keep published roles active and warn administrators. Integrated #
 | Metric | Value |
 |---|---|
 | PRs merged this session | 1 |
-| CI-red rounds | 3 (format, demo parity, receipt assertion) |
+| CI-red rounds | 4 (format, demo parity, receipt assertion, permission guard) |
 | Repo-rule trips | 0 |
 | New ideas contributed | 0 |
 | Ideas groomed | 0 |

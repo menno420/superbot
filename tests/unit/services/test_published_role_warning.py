@@ -114,6 +114,15 @@ async def test_current_private_warning_admin_only_and_deduplicated(published):
     text = await diagnostics._published_warning(guild, 4, bindings)
     assert text.count("ID 7") == 1 and "can manage roles" in text
     service.list_bindings.assert_not_awaited()
+
+    async def lose_admin(_guild_id):
+        actor.guild_permissions.administrator = False
+        return {7}
+
+    service.menus_db.posted_role_ids.side_effect = lose_admin
+    assert not await diagnostics._published_warning(guild, 4, bindings)
+    service.menus_db.posted_role_ids.side_effect = None
+    actor.guild_permissions.administrator = True
     after.permissions = discord.Permissions.none()
     assert not await diagnostics._published_warning(guild, 4, bindings)
     service.menus_db.posted_role_ids.side_effect = RuntimeError("offline")

@@ -1,1 +1,0 @@
-- `codex/qa30-dashboard-staff` · **Roles** — private warning audience check #2892 · `disbot/services/reaction_role_service.py` `disbot/views/roles/diagnostics_panel.py` `tests/unit/services/test_published_role_warning.py` `.sessions/2026-12-30-qa30-role-acceptance.md` · 2026-12-30
