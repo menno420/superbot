@@ -14,6 +14,7 @@ from utils.offer_requests import (
     asks_to_change,
     asks_to_open,
     role_drafts,
+    role_words,
 )
 from utils.role_menu_draft import DraftRole, RoleMenuDraft
 from views.finder import find_for
@@ -21,13 +22,67 @@ from views.roles import role_menu_publish as publishing
 from views.roles.role_menu_builder import RoleMenuBuilder, RoleMenuListView
 
 
-def _destination(message: discord.Message) -> publishing.GuildMessageable | None:
+class DraftOptionError(ValueError):
+    """A requested option could not be applied safely to the preview."""
+
+
+_TITLE = re.compile(
+    r"\b(?:(?:change|set|wijzig|verander|zet) (?:the |de )?"
+    r"(?:title|titel) (?:to|naar|op|in)|(?:with (?:the )?title|met (?:de )?titel))"
+    r"\b\s*[:=]?\s*",
+    re.I,
+)
+_TITLE_END = re.compile(
+    r"(?:[,;.!?\n]\s*(?:(?:and|en)\s+)?|\s+(?:and|en)\s+)"
+    r"(?=(?:use|show|hide|display|pick|choose|select|make|keep|do|don't|don’t|"
+    r"gebruik|toon|verberg|kies|maak|laat|iedereen|nog|niet|set|change|zet|wijzig|"
+    r"buttons?|knoppen|dropdown|exclusive|exclusief|maximaal|up to|at most)\b)",
+    re.I,
+)
+
+
+def _options(raw: str) -> tuple[str, str | None]:
+    own = _words(raw)
+    label = ROLE_TEXT_EDIT.fullmatch(own)
+    if label and label[1].casefold() in {"description", "beschrijving"}:
+        # A description is free text. Never execute instructions inside it.
+        return own, None
+    words, quoted = role_words(raw)
+    matches = list(_TITLE.finditer(words))
+    if not matches and not quoted:
+        if re.search(r"\b(?:with (?:the )?title|met (?:de )?titel)\b", words, re.I):
+            raise DraftOptionError("Give one title in double quotes.")
+        return words, None
+    if len(matches) != 1 or len(quoted) > 1:
+        raise DraftOptionError("Give one title in double quotes.")
+    match = matches[0]
+    if re.search(r"\b(?:not|never|niet|don't|don’t)\s*$", words[: match.start()], re.I):
+        raise DraftOptionError("Give one title in double quotes.")
+    tail = words[match.end() :]
+    if quoted:
+        if not tail.startswith("\0"):
+            raise DraftOptionError("Give one title in double quotes.")
+        value, rest = quoted[0], tail[1:]
+    else:
+        boundary = _TITLE_END.search(tail)
+        value = tail[: boundary.start()] if boundary else tail
+        rest = tail[boundary.end() :] if boundary else ""
+        value = value.strip()
+    if not value or len(value) > 100 or "\n" in value or '"' in value:
+        raise DraftOptionError("Use a single-line title of 1–100 characters.")
+    return words[: match.start()] + " " + rest, value
+
+
+def _destination(
+    message: discord.Message, words: str | None = None
+) -> publishing.GuildMessageable | None:
     guild = message.guild
     if guild is None or not isinstance(message.author, discord.Member):
         return None
-    targets = re.findall(r"<#(\d+)>|#([\w-]+)", message.content)
-    if not targets and re.search(r"\b(here|hier)\b", _words(message.content), re.I):
-        if re.search(r"\b(not|niet|never|nooit)\b", _words(message.content), re.I):
+    words = _words(message.content) if words is None else words
+    targets = re.findall(r"<#(\d+)>|#([\w-]+)", words)
+    if not targets and re.search(r"\b(here|hier)\b", words, re.I):
+        if re.search(r"\b(not|niet|never|nooit)\b", words, re.I):
             return None
         here = publishing.as_messageable(message.channel)
         if here and here.permissions_for(message.author).view_channel:
@@ -49,8 +104,20 @@ def prepare(
     message: discord.Message, names: list[str], previous: RoleMenuDraft | None
 ) -> RoleMenuDraft:
     """Only take choices actually named by the author. Never create or grant."""
+    return _prepare(message, names, previous, *_options(message.content))
+
+
+def _prepare(
+    message: discord.Message,
+    names: list[str],
+    previous: RoleMenuDraft | None,
+    words: str,
+    title: str | None,
+) -> RoleMenuDraft:
     draft = deepcopy(previous) if previous else RoleMenuDraft()
-    text = _words(message.content).casefold()
+    text = words.casefold()
+    if title is not None:
+        draft.title = title
     if previous:
         remove = re.fullmatch(
             r"(?:please )?(?:remove|drop|verwijder|haal) (.+?)"
@@ -67,29 +134,69 @@ def prepare(
             r"\b(remove|drop|verwijder|rename|hernoem|delete|cancel|annuleer)\b", text
         ):
             raise ValueError("Use the editor for this change.")
-        label = ROLE_TEXT_EDIT.fullmatch(_words(message.content))
+        label = ROLE_TEXT_EDIT.fullmatch(words) if title is None else None
         if label:
-            title = label[1].casefold() in {"title", "titel"}
-            if len(label[2]) > (100 if title else 2000):
+            if label[1].casefold() in {"title", "titel"}:
+                raise DraftOptionError("Give one title in double quotes.")
+            if len(label[2]) > 2000:
                 raise ValueError("Shorten the text.")
-            if title:
-                draft.title = label[2]
-            else:
-                draft.description = label[2]
+            draft.description = label[2]
             return draft
-    if re.search(r"\b(buttons?|knoppen)\b", text):
+    buttons = re.search(r"\b(buttons?|knoppen)\b", text)
+    dropdown = re.search(r"\bdropdown\b", text)
+    if re.search(
+        r"\b(?:not|never|niet|geen|don't|don’t|no|zonder|without) "
+        r"(?:(?:use|gebruik|a|the|een|live|let members) )*"
+        r"(?:buttons?|knoppen|dropdown|exclusive|exclusief|show|display|toon|hide|"
+        r"verberg|pick|choose|select|kies|counts?|aantallen|tellers|multiple|several|"
+        r"one|één|meerdere|up to|at most|maximaal)\b",
+        text,
+    ):
+        raise DraftOptionError("State the options you want, or use the editor.")
+    if buttons and dropdown:
+        raise DraftOptionError("Choose either buttons or a dropdown.")
+    if buttons:
         draft.style = "button"
-    elif "dropdown" in text:
+    elif dropdown:
         draft.style = "dropdown"
-    if re.search(r"\b(pick|choose|select|kies) (only )?(one|één)\b", text):
+    one = re.search(
+        r"\b(?:(?:pick|choose|select|kies) (?:only )?(?:one|één|1)|"
+        r"(?:één|een|1) (?:rol )?kiezen|exclusive|exclusief)\b",
+        text,
+    )
+    many = re.search(r"\b(several|multiple|many|meerdere|pick any)\b", text)
+    if one and many:
+        raise DraftOptionError("Choose one selection rule.")
+    if one:
         draft.set_rule("one")
-    elif re.search(r"\b(several|multiple|many|meerdere)\b", text):
+    elif many:
         draft.set_rule("any")
-    limit = re.search(r"\b(?:up to|at most|maximaal) (\d+)\b", text)
-    if limit:
-        if not 1 <= int(limit[1]) <= 25:
-            raise ValueError("Choose a limit from 1 to 25.")
-        draft.set_rule("one" if int(limit[1]) == 1 else str(int(limit[1])))
+    limits = set(re.findall(r"\b(?:up to|at most|maximaal) (\d+)\b", text))
+    if limits:
+        if len(limits) != 1 or many:
+            raise DraftOptionError("Choose one selection rule.")
+        limit = int(limits.pop())
+        if one and limit != 1:
+            raise DraftOptionError("Choose one selection rule.")
+        if not 1 <= limit <= 25:
+            raise DraftOptionError("Choose a limit from 1 to 25.")
+        draft.set_rule("one" if limit == 1 else str(limit))
+    if re.search(r"\b(counts?|aantallen|tellers)\b", text):
+        enable = re.search(
+            r"\b(?:(?:show|display|toon) (?:the |de )?(?:live )?(?:counts?|aantallen|tellers)"
+            r"|laat (?:de )?(?:live )?(?:aantallen|tellers) zien)\b",
+            text,
+        )
+        disable = re.search(
+            r"\b(?:hide|verberg) (?:the |de )?(?:live )?(?:counts?|aantallen|tellers)\b",
+            text,
+        )
+        if bool(enable) == bool(disable):
+            raise DraftOptionError("Say “show counts” or “hide counts”.")
+        draft.show_counts = bool(enable)
+    existing_only = re.search(r"\b(?:existing roles?|bestaande rol(?:len)?)\b", text)
+    if existing_only and (draft.new_roles or (not names and not draft.roles)):
+        raise DraftOptionError("Choose exact, unique names for existing roles.")
     existing = {role.name.casefold() for role in draft.roles}
     for name in names:
         # A model may repeat the whole list on a style-only follow-up. Keep the
@@ -103,6 +210,8 @@ def prepare(
         ):
             raise ValueError("Check the role names and list each one in your request.")
         mine = publishing.adopt(message.guild, DraftRole(name))
+        if mine.is_new and existing_only:
+            raise DraftOptionError("Choose exact, unique names for existing roles.")
         if publishing.refused(message.guild, message.author, mine) or publishing.power(
             message.guild, mine
         ):
@@ -136,7 +245,7 @@ async def show(
             content="Use `!roles` to see which actions are available here."
         )
         return
-    if re.search(r"\b(emoji|react|reactions?|reactie)\b", message.content, re.I):
+    if re.search(r"\b(emoji|react|reactions?|reactie)\b", words, re.I):
         await reply.edit(
             content="For emoji, use **Apps → Add reaction role** on the target message. I can’t bind reactions from chat."
         )
@@ -162,7 +271,13 @@ async def show(
         )
         return
     try:
-        draft = prepare(message, data["roles"], old.draft if old else None)
+        options, title = _options(message.content)
+        draft = _prepare(
+            message, data["roles"], old.draft if old else None, options, title
+        )
+    except DraftOptionError as exc:
+        await reply.edit(content=f"Nothing changed. {exc}")
+        return
     except ValueError:
         if old and re.search(
             r"\b(remove|drop|verwijder|haal|rename|hernoem|delete|cancel|annuleer)\b",
@@ -178,14 +293,12 @@ async def show(
         )
         return
     channel = (
-        _destination(message)
-        if not old
-        or "#" in message.content
-        or re.search(r"\b(here|hier)\b", words, re.I)
+        _destination(message, options)
+        if not old or "#" in options or re.search(r"\b(here|hier)\b", options, re.I)
         else old.channel
     )
     if old:
-        if ROLE_TEXT_EDIT.fullmatch(words):
+        if ROLE_TEXT_EDIT.fullmatch(options):
             channel = old.channel
         if channel is None and old.channel is not None:
             await reply.edit(
@@ -210,6 +323,8 @@ async def show(
     note += (
         f" Mention me to revise it, e.g. “{example}”. ⏳ means wait, then ask again."
     )
+    if draft.show_counts:
+        note += " Members can open the roster unless all 25 buttons are in use."
     if channel is None:
         note += " Choose a destination with Channel."
     if not draft.roles:
@@ -224,6 +339,23 @@ async def show(
     role_drafts[key] = view
     if old:
         old.stop()
+        changed = [
+            label
+            for field, label in (
+                ("title", "title"),
+                ("description", "description"),
+                ("roles", "roles"),
+                ("style", "buttons" if draft.style == "button" else "dropdown"),
+                ("rule", draft.rule_words),
+                ("show_counts", "counts on" if draft.show_counts else "counts off"),
+            )
+            if getattr(old.draft, field) != getattr(draft, field)
+        ]
+        if old.channel != channel:
+            changed.append("channel")
         await reply.edit(
-            content=f"Updated [your draft]({view.message.jump_url}). Nothing was published."
+            content=(
+                f"Changed in [your draft]({view.message.jump_url}): "
+                f"{', '.join(changed)}. Nothing was published."
+            )
         )

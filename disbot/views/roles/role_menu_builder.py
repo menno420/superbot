@@ -670,10 +670,18 @@ class RoleMenuBuilder(_OneMessageView):
 
     def content(self, note: str = "") -> str | None:
         """The lines above the preview: what this is, and what this step asks."""
-        if self.screen in {"start", "templates"}:
-            if self.screen == "templates":
-                return "Choosing a template will replace the entire draft, including your own roles and design. Existing Discord roles stay unchanged."
+        restart = "start again" if self.menu_id is None else "reopen the saved menu"
+        recovery = (
+            "\nUnsaved changes expire after 10 minutes idle or a restart. "
+            f"Use `!rolemenu` to {restart}."
+        )
+        if self.screen == "start":
             return note or None
+        if self.screen == "templates":
+            return (
+                "Choosing a template will replace the entire draft, including your own "
+                "roles and design. Existing Discord roles stay unchanged." + recovery
+            )
         where = self.channel.mention if self.channel is not None else "your channel"
         if self.screen == "posted":
             return f"✅ **Your menu is in {where}.** {note}".strip()
@@ -698,12 +706,7 @@ class RoleMenuBuilder(_OneMessageView):
                 )
             if self.screen == "review":
                 top += f"\nPeople who can see {where} can use this menu. Check the destination before publishing."
-        if self.screen in {"main", "guide"}:
-            restart = "start again" if self.menu_id is None else "reopen the saved menu"
-            top += (
-                "\nUnsaved changes expire after 10 minutes idle or a restart. "
-                f"Use `!rolemenu` to {restart}."
-            )
+        top += recovery
         asks = {
             "cancel": "Discard these changes? The posted menu and existing roles stay as they are.",
             "guide": (

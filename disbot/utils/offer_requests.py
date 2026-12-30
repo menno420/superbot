@@ -73,6 +73,24 @@ def asks_to_change(text: str) -> bool:
     return bool(_CHANGES.search(words)) and not _ASKS_HOW.search(words)
 
 
+def role_words(text: str) -> tuple[str, list[str]]:
+    """Keep double-quoted titles as data only, never as commands or role names."""
+    titles: list[str] = []
+    raw = text.replace("\0", " ")
+
+    def literal(match: re.Match[str]) -> str:
+        if match[0][0] in '"“„' and re.search(
+            r"\b(?:title|titel)(?:\s+(?:to|naar|op|in))?\s*[:=]?\s*$",
+            raw[: match.start()],
+            re.I,
+        ):
+            titles.append(match[0][1:-1].strip())
+            return "\0"
+        return " "
+
+    return _words(_QUOTED.sub(literal, raw)), titles
+
+
 def role_revision(message: Any) -> bool:
     """Force only a narrowly worded edit of the author's current draft."""
     raw = getattr(message, "content", None)
@@ -84,7 +102,7 @@ def role_revision(message: Any) -> bool:
     draft = role_drafts.get((guild.id, message.channel.id, message.author.id))
     if draft is None or draft.is_finished() or draft.menu_id is not None:
         return False
-    own = _words(raw)
+    own, _ = role_words(raw)
     remove = re.fullmatch(
         r"(?:please )?(?:remove|drop|verwijder|haal) (.+?)(?: weg)?[.!]?", own, re.I
     )

@@ -1,1 +1,0 @@
-- `codex/qa30-role-acceptance` · **Roles** — integrate #2891 and restore guidance to stale editor · `disbot/views/roles/role_menu_builder.py` `tests/unit/views/test_role_menu_builder.py` `disbot/views/ai/role_menu_offer.py` `disbot/utils/offer_requests.py` `telemetry/model-usage.jsonl` · 2026-12-30 · #2890

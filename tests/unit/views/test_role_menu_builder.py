@@ -697,7 +697,10 @@ async def test_interrupted_save_releases_the_editor(world) -> None:
     assert result.kind == "gone"
 
 
-@pytest.mark.parametrize("screen", ["main", "guide"])
+@pytest.mark.parametrize(
+    "screen",
+    "main guide templates review roles ready rule channel look staff cancel".split(),
+)
 def test_unsaved_editor_explains_recovery(world, screen):
     view = _builder(world)
     view.screen = screen
