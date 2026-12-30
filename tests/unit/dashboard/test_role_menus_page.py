@@ -516,3 +516,27 @@ def test_staff_warnings_follow_current_ids_without_leaking_to_the_preview():
         ],
         check=True,
     )
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node")
+def test_unreached_save_checks_for_the_original_before_reposting():
+    subprocess.run(
+        [
+            shutil.which("node"),
+            "-e",
+            """
+            const {savedMessage} = require(process.argv[1]);
+            const assert = require('node:assert/strict');
+            const answer = {ok:true, reached:false, message:"Saved, but I can't reach the posted message."};
+            const warning = savedMessage(answer);
+            assert.match(warning, /check the channel/i);
+            assert.match(warning, /only if .*gone/i);
+            assert.match(warning, /access.*save again/i);
+            for (const other of [{ok:false, reached:false}, {ok:true}, {ok:true, reached:true}]) {
+                assert.equal(savedMessage({...other, message:"unchanged"}), "unchanged");
+            }
+            """,
+            str(SCRIPT),
+        ],
+        check=True,
+    )
