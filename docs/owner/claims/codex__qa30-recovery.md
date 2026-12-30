@@ -1,0 +1,1 @@
+- `codex/qa30-recovery` · **QA30 held candidate recovery** — coordinated role grants, log adoption, rewards, panels, recovery and Help · `disbot/` `tests/` `docs/planning/feature-completion/` · 2026-12-30 · candidate only
