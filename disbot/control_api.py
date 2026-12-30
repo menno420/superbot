@@ -1983,7 +1983,9 @@ async def _role_menus_save_handler(request: web.Request) -> web.Response:
                 if draft
                 else {},
             },
-            status=400,
+            # The dashboard maps upstream uncertainty to a check-before-retry
+            # notice. A 400 would tell the editor the menu was not saved.
+            status=502 if result.kind == "uncertain" else 400,
         )
     return _json_response(
         {

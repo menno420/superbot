@@ -23,6 +23,7 @@ from core.runtime import resources
 from core.runtime.permission_checks import member_has_perms_or_owner
 from utils import role_feasibility
 from utils.db import role_grants as grants_db
+from utils.discord_retry import DISCORD_ERRORS
 from utils.member_turns import one_at_a_time
 
 logger = logging.getLogger("bot.services.role_grants")
@@ -93,7 +94,7 @@ async def _grant(
     # Check Discord inside the member turn before attaching any timer.
     try:
         current = await guild.fetch_member(user_id)
-    except (discord.HTTPException, OSError) as exc:
+    except (*DISCORD_ERRORS, OSError) as exc:
         raise GrantUnavailableError(
             "I could not verify the member’s roles. Try again."
         ) from exc
@@ -132,7 +133,7 @@ async def _grant(
             if isinstance(exc, discord.NotFound):
                 raise GrantUnavailableError("Check the role and member.") from exc
             raise
-        except (discord.HTTPException, OSError) as exc:
+        except (*DISCORD_ERRORS, OSError) as exc:
             raise GrantUnavailableError(
                 "I could not confirm the role. Check the member before retrying."
             ) from exc
@@ -280,7 +281,7 @@ async def _expire(
             member = await guild.fetch_member(user_id)
         except discord.NotFound:
             member = None
-        except (discord.HTTPException, OSError):
+        except (*DISCORD_ERRORS, OSError):
             return False
     if member is None or role is None or role not in member.roles:
         await grants_db.delete_grant(grant_id)
@@ -294,7 +295,7 @@ async def _expire(
             guild_id,
         )
         return False
-    except discord.HTTPException:
+    except (*DISCORD_ERRORS, OSError):
         return False
 
     await grants_db.delete_grant(grant_id)

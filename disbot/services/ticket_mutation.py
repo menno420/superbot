@@ -391,10 +391,25 @@ async def close_ticket(
         closed_by=closer.id,
     )
 
+    keeps_log = cfg is not None and cfg.log_channel_id is not None
+    if cfg is not None and keeps_log:
+        # History and close notifications can outlive an admin's choice.
+        # Never redirect an in-flight transcript to a newly selected audience.
+        try:
+            current = await ticket_service.get_config(guild.id)
+        except Exception:
+            logger.warning("ticket close: cannot verify transcript destination")
+            current = None
+        if (
+            current is None
+            or current.guild_id != guild.id
+            or current.log_channel_id != cfg.log_channel_id
+            or current.staff_role_id != cfg.staff_role_id
+        ):
+            cfg = None
     delivered = await _deliver_transcript(
         guild, cfg, ticket, transcript.text, closer, reason
     )
-    keeps_log = cfg is not None and cfg.log_channel_id is not None
     if delete_after and keeps_log and not (delivered and transcript.complete):
         logger.warning(
             "ticket close: transcript not saved; channel %s kept", channel.id

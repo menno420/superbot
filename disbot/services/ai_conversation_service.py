@@ -96,20 +96,22 @@ _BUFFERS: OrderedDict[tuple[int, int], deque[ConversationTurn]] = OrderedDict()
 
 # Only active reads hold tokens, including scans against an empty buffer.
 # Never retain invalidated IDs or message content to track a scan.
-_SCANS: dict[tuple[int, int], set[object]] = {}
+_SCANS: dict[tuple[int, int], dict[object, int | None]] = {}
 
 
 @contextmanager
-def watch_history(guild_id: int, channel_id: int) -> Iterator[Callable[[], bool]]:
-    """Check freshness after the last await, immediately before merging history."""
+def watch_history(
+    guild_id: int, channel_id: int, *, source_id: int | None = None
+) -> Iterator[Callable[[], bool]]:
+    """Watch a channel scan, or just one upload, until the read finishes."""
     key = (guild_id, channel_id)
-    active = _SCANS.setdefault(key, set())
+    active = _SCANS.setdefault(key, {})
     token = object()
-    active.add(token)
+    active[token] = source_id
     try:
         yield lambda: token in active
     finally:
-        active.discard(token)
+        active.pop(token, None)
         if not active and _SCANS.get(key) is active:
             del _SCANS[key]
 
@@ -197,7 +199,9 @@ def invalidate(guild_id: int, channel_id: int, ids: set[int]) -> None:
 
     active = _SCANS.get((guild_id, channel_id))
     if active:
-        active.clear()
+        for token, source_id in tuple(active.items()):
+            if source_id is None or source_id in ids:
+                del active[token]
     buf = _BUFFERS.get((guild_id, channel_id))
     if not buf:
         return

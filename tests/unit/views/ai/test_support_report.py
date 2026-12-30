@@ -145,3 +145,37 @@ def test_no_outbound_call_strings_in_file():
     assert not re.search(r"\bsmtplib\b", src)
     assert not re.search(r"\bsend_email\b", src)
     assert not re.search(r"webhook", src, re.IGNORECASE)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("outcome", ["revoked", "left", "allowed"])
+async def test_slash_report_checks_current_member_after_query(monkeypatch, outcome):
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    from cogs.ai_cog import AICog
+    from views.ai import support_report
+
+    actor = SimpleNamespace(id=55, guild_permissions=SimpleNamespace(administrator=True))
+    guild = SimpleNamespace(id=2, get_member=lambda _: actor)
+    send = AsyncMock()
+    interaction = SimpleNamespace(
+        guild=guild, user=actor, response=SimpleNamespace(send_message=send)
+    )
+    draft = object()
+
+    async def render(**kwargs):
+        if outcome != "allowed":
+            current = SimpleNamespace(
+                id=55, guild_permissions=SimpleNamespace(administrator=False)
+            )
+            guild.get_member = lambda _: None if outcome == "left" else current
+        return draft
+
+    monkeypatch.setattr(support_report, "build_support_report_embed", render)
+    await AICog.ai_support_report_slash.callback(
+        SimpleNamespace(bot=SimpleNamespace(user=None)), interaction
+    )
+    send.assert_awaited_once()
+    assert send.await_args.kwargs["ephemeral"]
+    assert (send.await_args.kwargs.get("embed") is draft) == (outcome == "allowed")

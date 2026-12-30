@@ -18,13 +18,11 @@ Two entry points:
 
 from __future__ import annotations
 
-import asyncio
 import logging
 import random
 import time
 
 import discord
-from aiohttp import ClientError
 from discord.ext import commands
 
 from core.runtime import resources
@@ -33,6 +31,7 @@ from services import xp_service
 from utils import db
 from utils.cooldowns import check_cooldown
 from utils.db import role_grants
+from utils.discord_retry import DISCORD_ERRORS
 from utils.guild_config_accessors import XpConfig, get_xp_config, get_xp_threshold_roles
 from utils.member_turns import one_at_a_time
 from utils.ui_constants import ECONOMY_COLOR
@@ -223,7 +222,7 @@ async def announce_level_up(
     )
     try:
         await target.send(embed=embed)
-    except (discord.HTTPException, OSError, asyncio.TimeoutError, ClientError):
+    except (*DISCORD_ERRORS, OSError):
         logger.debug("xp: level-up announcement send failed", exc_info=True)
 
     await _apply_xp_threshold_roles(message, new_level)

@@ -1899,3 +1899,13 @@ async def test_role_retry_uses_the_publishers_id_not_a_new_name_match(monkeypatc
     status, said = await _role_menu_post(monkeypatch, draft=_MENU_DRAFT, channel_id="3")
     assert status == 400
     assert said["assigned"] == {"Red": "91"}
+
+
+async def test_uncertain_role_menu_uses_dashboard_recovery_notice(monkeypatch, role_menus):
+    from views.roles.role_menu_publish import Published
+
+    role_menus.publish.return_value = Published("uncertain", "Check menus.", menu_id=9)
+    status, said = await _role_menu_post(
+        monkeypatch, draft=_MENU_DRAFT, channel_id="3", seen_menus=["7"]
+    )
+    assert status == 502 and said["error"] == "Check menus."
