@@ -896,12 +896,13 @@ async def test_interrupted_removal_only_restores_the_attempted_role():
 
 
 @pytest.mark.asyncio
-async def test_interrupted_swap_reconciles_lost_response():
+@pytest.mark.parametrize("failure", [OSError, asyncio.TimeoutError])
+async def test_interrupted_swap_reconciles_lost_response(failure):
     before, after = FakeRole(10), FakeRole(20)
     guild = FakeGuild([before, after])
     member = FakeMember([before])
     guild.fetch_member = AsyncMock(side_effect=[member, FakeMember([after])])
-    member.remove_roles.side_effect = [OSError(), None]
+    member.remove_roles.side_effect = [failure(), None]
     stored_menu = _patch_menu(_menu("unique"), [10, 20])
     with stored_menu:
         out = await svc.apply_selection(

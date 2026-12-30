@@ -968,7 +968,7 @@ async def _apply_in_turn(
             attempted_remove += 1
             await member.remove_roles(role, reason="Role menu")
             done_remove.append(role)
-    except (discord.HTTPException, OSError, ClientError) as exc:
+    except (discord.HTTPException, asyncio.TimeoutError, OSError, ClientError) as exc:
         blocked = to_add + to_remove
         if isinstance(exc, discord.NotFound) and exc.code == 10007:
             return changed  # Unknown Member. No rollback against a later join.
@@ -985,7 +985,7 @@ async def _apply_in_turn(
                 current = {r.id for r in observed.roles}
             except discord.NotFound:
                 return changed
-            except (discord.HTTPException, OSError, ClientError):
+            except (discord.HTTPException, asyncio.TimeoutError, OSError, ClientError):
                 logger.warning(
                     "Cannot reconcile interrupted role choice in guild %s", guild_id
                 )
@@ -1011,7 +1011,7 @@ async def _apply_in_turn(
                     return changed
                 await member.remove_roles(role, reason="Undo failed role menu change")
                 done_add.remove(role)
-            except (discord.HTTPException, OSError, ClientError):
+            except (discord.HTTPException, asyncio.TimeoutError, OSError, ClientError):
                 logger.warning(
                     "Role menu could not undo addition in guild %s", guild_id
                 )
@@ -1024,7 +1024,7 @@ async def _apply_in_turn(
                     return changed
                 await member.add_roles(role, reason="Undo failed role menu change")
                 done_remove.remove(role)
-            except (discord.HTTPException, OSError, ClientError):
+            except (discord.HTTPException, asyncio.TimeoutError, OSError, ClientError):
                 logger.warning(
                     "Role menu could not restore removal in guild %s", guild_id
                 )
