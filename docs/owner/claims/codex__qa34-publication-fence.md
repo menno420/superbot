@@ -1,1 +1,0 @@
-- `codex/qa34-publication-fence` · **Rehearse durable publication reservation on disposable PostgreSQL** — QA34 · `tests/unit/db/test_role_menus_integration.py` · 2026-12-30 · in progress

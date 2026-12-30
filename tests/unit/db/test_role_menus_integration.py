@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+from uuid import uuid4
 
 import pytest
 import pytest_asyncio
@@ -341,3 +342,82 @@ async def test_reaction_unlink_requires_the_original_binding(postgres_pool):
             "DELETE FROM reaction_roles WHERE guild_id=$1 AND message_id=$2 AND emoji=$3",
             key,
         )
+
+
+@pytest.mark.asyncio
+async def test_repost_survives_worker_loss_before_link(postgres_pool):
+    """Disposable prototype only. A committed reservation precedes any HTTP send."""
+    menu = await _new_menu()
+    await menus.set_menu_message(menu, 10)
+    table = "qa_publish_" + uuid4().hex
+    # Deliberately visible to other connections, unlike a temporary table.
+    await pool.execute(
+        f"""CREATE TABLE {table} (
+            guild_id bigint NOT NULL, menu_id bigint NOT NULL, request_id uuid NOT NULL UNIQUE,
+            posted_id bigint);
+            CREATE UNIQUE INDEX ON {table} (guild_id, menu_id) WHERE posted_id IS NULL"""
+    )
+
+    async def lock(conn, original):
+        return await conn.fetchval(
+            """SELECT true FROM role_menus
+               WHERE guild_id=$1 AND menu_id=$2 AND channel_id=123
+                 AND message_id IS NOT DISTINCT FROM $3 FOR UPDATE""",
+            _TEST_GUILD, menu, original,
+        )
+
+    async def reserve(request, original=10):
+        async with pool.transaction() as conn:
+            if not await lock(conn, original):
+                return False
+            won = await conn.fetchval(
+                f"""INSERT INTO {table} (guild_id,menu_id,request_id) VALUES ($1,$2,$3)
+                    ON CONFLICT DO NOTHING RETURNING true""",
+                _TEST_GUILD, menu, request,
+            )
+        return bool(won)
+
+    async def link(request, original, posted, *, interrupt=False):
+        async with pool.transaction() as conn:
+            if not await lock(conn, original):
+                return False
+            owned = await conn.fetchval(
+                f"""UPDATE {table} SET posted_id=$4 WHERE guild_id=$1 AND menu_id=$2
+                    AND request_id=$3 AND posted_id IS NULL RETURNING true""",
+                _TEST_GUILD, menu, request, posted,
+            )
+            if not owned:
+                return False
+            await conn.execute(
+                "UPDATE role_menus SET message_id=$2 WHERE menu_id=$1", menu, posted
+            )
+            if interrupt:
+                raise asyncio.CancelledError
+        return True
+
+    try:
+        # Distinct dashboard and Discord requests from the same saved location.
+        requests = [uuid4(), uuid4()]
+        results = await asyncio.gather(*(reserve(r) for r in requests))
+        assert sorted(results) == [False, True]
+        winner = requests[results.index(True)]
+        loser = requests[results.index(False)]
+        # Simulate Discord accepting message 11 followed by loss of the worker.
+        # Neither the original request nor a new editor may authorize another send.
+        assert not await reserve(winner)
+        assert not await reserve(uuid4())
+        assert not await link(loser, 10, 11)
+        assert not await link(winner, 9, 11)
+        with pytest.raises(asyncio.CancelledError):
+            await link(winner, 10, 11, interrupt=True)
+        assert (await menus.get_menu(menu))["message_id"] == 10
+        assert not await reserve(uuid4())
+        # Trusted reconciliation verified the exact accepted post.
+        assert await link(winner, 10, 11)
+        assert not await link(winner, 10, 12)
+        assert not await reserve(uuid4(), 10)
+        assert not await reserve(winner, 11)
+        assert await reserve(uuid4(), 11)
+        assert (await menus.get_menu(menu))["message_id"] == 11
+    finally:
+        await pool.execute(f"DROP TABLE {table}")
