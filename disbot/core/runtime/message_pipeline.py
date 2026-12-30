@@ -128,6 +128,7 @@ Public surface
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import time
 from dataclasses import dataclass, field
@@ -284,7 +285,42 @@ def is_bot_command(bot: Any, content: str | None) -> bool:
 # ---------------------------------------------------------------------------
 
 
+# discord.py schedules the command and passive listeners in one loop turn.
+# Key by object identity so unrelated traffic never delays a rank read.
+_XP_PENDING: dict[int, asyncio.Event] = {}
+
+
+async def wait_for_chat_xp(message: discord.Message) -> bool:
+    """Let the sibling listener start, then wait only for this message's XP."""
+    await asyncio.sleep(0)
+    done = _XP_PENDING.get(id(message))
+    if done is None:
+        return True
+    try:
+        await asyncio.wait_for(done.wait(), timeout=3.0)
+    except asyncio.TimeoutError:
+        return False
+    return True
+
+
 async def dispatch(bot: commands.Bot, message: discord.Message) -> None:
+    """Release rank readers even on a moderation stop, error or cancellation."""
+    if not any(stage.name == "xp" for stage in _STAGES):
+        await _dispatch(bot, message, None)
+        return
+    done = asyncio.Event()
+    _XP_PENDING[id(message)] = done
+    try:
+        await _dispatch(bot, message, done)
+    finally:
+        done.set()
+        if _XP_PENDING.get(id(message)) is done:
+            del _XP_PENDING[id(message)]
+
+
+async def _dispatch(
+    bot: commands.Bot, message: discord.Message, xp_done: asyncio.Event | None
+) -> None:
     """Run every registered stage for one message, in order.
 
     See module docstring for the pre-filter rules, error-isolation
@@ -312,6 +348,8 @@ async def dispatch(bot: commands.Bot, message: discord.Message) -> None:
     sensitive = REDACTED_KEY in (getattr(message, "content", "") or "")
     ctx = MessagePipelineContext(bot=bot, message=message)
     resting = await _stages_turned_off(message)
+    if xp_done is not None and "xp" in resting:
+        xp_done.set()
     for stage in _STAGES:
         if sensitive and stage.name in {"ai_natural_language", "btd6_assistant"}:
             continue
@@ -328,6 +366,8 @@ async def dispatch(bot: commands.Bot, message: discord.Message) -> None:
                 message.id,
             )
         finally:
+            if xp_done is not None and stage.name == "xp":
+                xp_done.set()
             metrics.message_pipeline_stage_seconds.labels(
                 stage=stage.name,
             ).observe(time.perf_counter() - t0)

@@ -162,6 +162,14 @@ class XpCog(commands.Cog):
             embed, card = await _build_rank_provider_response(board, member, ctx.guild)
         else:
             stat = stat or "both"
+            if member.id == ctx.author.id and stat != "coins":
+                from core.runtime.message_pipeline import wait_for_chat_xp
+
+                if not await wait_for_chat_xp(ctx.message):
+                    await ctx.send(
+                        "Your XP is still updating. Try `!rank` again in a moment."
+                    )
+                    return
             embed, card = await build_rank_response(
                 member, ctx.guild, stat, viewer=ctx.author
             )
