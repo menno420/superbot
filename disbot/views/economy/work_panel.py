@@ -15,6 +15,8 @@ dropdown.
 
 from __future__ import annotations
 
+import logging
+
 import discord
 
 from core.runtime.interaction_helpers import (
@@ -31,9 +33,12 @@ from services.economy_helpers import (
 )
 from services.server_logging import post_log_embed
 from utils.cooldowns import format_remaining
+from utils.discord_retry import DISCORD_ERRORS
 from utils.ui_constants import SUCCESS_COLOR
 from views.base import BaseView
 from views.navigation import BackTarget, attach_back_button, chain_back
+
+logger = logging.getLogger(__name__)
 
 
 class _WorkView(BaseView):
@@ -140,9 +145,31 @@ class _JobSelect(discord.ui.Select):
             interaction.user,
             back_target=getattr(self._work_view, "_back_target", None),
         )
-        await safe_edit(interaction, embed=embed, view=result_view)
-        result_view.message = interaction.message
-        self._work_view.stop()
+        # A lost or cancelled edit can leave the result visible. Keep Back
+        # usable on an unchanged picker but never let its timeout edit over it.
+        self._work_view.message = None
+        try:
+            edited = await safe_edit(interaction, embed=embed, view=result_view)
+        except (*DISCORD_ERRORS, OSError):
+            edited = False
+        if edited:
+            result_view.message = interaction.message
+            self._work_view.stop()
+        else:
+            # The payment committed. A lost edit reply may hide a successful
+            # update. Send only a private receipt, never another job picker.
+            try:
+                receipt = await safe_followup(
+                    interaction,
+                    "Your shift was paid. I couldn't confirm the panel update. "
+                    "This receipt is for the same shift.",
+                    embed=embed,
+                    ephemeral=True,
+                )
+            except (*DISCORD_ERRORS, OSError):
+                receipt = None
+            if receipt is None:
+                logger.warning("Work receipt delivery unconfirmed after payment")
 
         log_embed = discord.Embed(
             title="💼 Work Completed",

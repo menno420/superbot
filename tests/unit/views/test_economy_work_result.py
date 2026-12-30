@@ -19,10 +19,12 @@ These tests pin the post-PR-#1 contract:
 
 from __future__ import annotations
 
+import asyncio
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import discord
 import pytest
+from aiohttp import ClientPayloadError
 
 from services.earning_service import WorkDone
 from views.economy.work_panel import _JobSelect, _WorkResultView, _WorkSubView
@@ -480,3 +482,107 @@ async def test_help_overview_reads_personal_status_only_in_private(monkeypatch):
     personal, _ = await cog.build_help_menu_view(press)
     read.assert_awaited_once_with(41, 2)
     assert personal.fields[1].value == "31"
+
+
+@pytest.mark.parametrize(
+    ("edit_fault", "fallback_fault"),
+    [
+        (None, None),  # safe_edit reported failure
+        (asyncio.TimeoutError, None),  # edit may have landed
+        (ClientPayloadError, OSError),  # both acknowledgements lost
+        (OSError, asyncio.TimeoutError),
+    ],
+)
+async def test_paid_shift_has_one_private_receipt_fallback(
+    monkeypatch, edit_fault, fallback_fault, caplog
+):
+    from views.economy import work_panel as panel
+
+    view = _WorkSubView(_author(), guild_id=2, available=["janitor"])
+    select = next(c for c in view.children if isinstance(c, _JobSelect))
+    select._values = ["janitor"]
+    interaction = MagicMock(user=_author())
+    done = WorkDone(pay=50, xp=10, balance=12345, times=1, level=5, leveled_up=True)
+    monkeypatch.setattr(panel.earning_service, "work", AsyncMock(return_value=done))
+    monkeypatch.setattr(panel, "safe_defer", AsyncMock(return_value=True))
+    edit = AsyncMock(return_value=False, side_effect=edit_fault)
+    fallback = AsyncMock(side_effect=fallback_fault)
+    monkeypatch.setattr(panel, "safe_edit", edit)
+    monkeypatch.setattr(panel, "safe_followup", fallback)
+    monkeypatch.setattr(panel, "post_log_embed", AsyncMock())
+
+    await select.callback(interaction)
+
+    panel.earning_service.work.assert_awaited_once_with(1, 2, "janitor")
+    edit.assert_awaited_once()
+    fallback.assert_awaited_once()
+    receipt = fallback.await_args.kwargs
+    assert receipt["ephemeral"] is True
+    assert receipt["embed"] is edit.await_args.kwargs["embed"]
+    assert "Level up!" in receipt["embed"].fields[-1].value
+    assert "12345" not in str(receipt["embed"].to_dict())
+    assert not view.is_finished()
+    assert any(c.custom_id == "economy:work:back" and not c.disabled for c in view.children)
+    interaction.channel.send.assert_not_called()
+    panel.post_log_embed.assert_awaited_once()
+    if fallback_fault:
+        assert "Work receipt" in caplog.text
+        assert "12345" not in caplog.text
+
+
+@pytest.mark.parametrize("stage", ["edit", "fallback"])
+async def test_receipt_cancellation_never_replays_a_shift(monkeypatch, stage):
+    from views.economy import work_panel as panel
+
+    view = _WorkSubView(_author(), guild_id=2, available=["janitor"])
+    select = next(c for c in view.children if isinstance(c, _JobSelect))
+    select._values = ["janitor"]
+    done = WorkDone(pay=50, xp=10, times=1, level=1)
+    monkeypatch.setattr(panel.earning_service, "work", AsyncMock(return_value=done))
+    monkeypatch.setattr(panel, "safe_defer", AsyncMock(return_value=True))
+    edit = AsyncMock(return_value=False, side_effect=asyncio.CancelledError if stage == "edit" else None)
+    fallback = AsyncMock(side_effect=asyncio.CancelledError)
+    monkeypatch.setattr(panel, "safe_edit", edit)
+    monkeypatch.setattr(panel, "safe_followup", fallback)
+    monkeypatch.setattr(panel, "post_log_embed", AsyncMock())
+
+    message = MagicMock(id=7459, components=[], edit=AsyncMock())
+    view.message = message
+    with pytest.raises(asyncio.CancelledError):
+        await select.callback(MagicMock(user=_author(), message=message))
+    await view.on_timeout()
+    message.edit.assert_not_awaited()
+    panel.earning_service.work.assert_awaited_once_with(1, 2, "janitor")
+    edit.assert_awaited_once()
+    assert fallback.await_count == int(stage == "fallback")
+
+
+async def test_paid_picker_timeout_cannot_overwrite_an_unconfirmed_result(monkeypatch, caplog):
+    from views.economy import work_panel as panel
+
+    view = _WorkSubView(_author(), guild_id=2, available=["janitor"])
+    select = next(c for c in view.children if isinstance(c, _JobSelect))
+    select._values = ["janitor"]
+    message = MagicMock(id=7460, components=[], edit=AsyncMock())
+    view.message = message
+
+    async def stalled_edit(*args, **kwargs):
+        # The result may be visible before the edit acknowledgement arrives.
+        await view.on_timeout()
+        return False
+
+    work = AsyncMock(return_value=WorkDone(pay=50, xp=10, times=1, level=1))
+    monkeypatch.setattr(panel.earning_service, "work", work)
+    monkeypatch.setattr(panel, "safe_defer", AsyncMock(return_value=True))
+    monkeypatch.setattr(panel, "safe_edit", stalled_edit)
+    monkeypatch.setattr(panel, "safe_followup", AsyncMock(return_value=None))
+    monkeypatch.setattr(panel, "post_log_embed", AsyncMock())
+
+    await select.callback(MagicMock(user=_author(), message=message))
+
+    message.edit.assert_not_awaited()
+    work.assert_awaited_once_with(1, 2, "janitor")
+    panel.safe_followup.assert_awaited_once()
+    assert panel.safe_followup.await_args.kwargs["ephemeral"]
+    assert "Work receipt delivery unconfirmed after payment" in caplog.text
+    panel.post_log_embed.assert_awaited_once()

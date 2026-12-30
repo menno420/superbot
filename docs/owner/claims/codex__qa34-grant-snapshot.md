@@ -1,1 +1,0 @@
-- `codex/qa34-grant-snapshot` · **Exercise grant export and interrupted completion** — QA34 · `tests/unit/db/test_grant_receipts_database.py` · 2026-12-30 · in progress

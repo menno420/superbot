@@ -7,6 +7,7 @@ authorization, fresh Discord evidence and reconciliation before confirmation.
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -251,6 +252,8 @@ async def reserve(db, target, request, revision, change, *, held, exclusive=Fals
 
 async def finish(conn, target, request, confirmed):
     """Use the same member-before-target lock order as reservation."""
+    if not conn.is_in_transaction():
+        return "blocked"
     if await conn.fetchval("SHOW transaction_isolation") != "read committed":
         return "blocked"
     if not await _lock_member(conn, target[:3]):
@@ -821,7 +824,6 @@ async def test_pending_retirement_requires_review_until_erasure(database):
     assert await sources(db, OTHER) == {("xp", "1")}
 
 
-
 async def test_unprotected_completion_cannot_commit_a_partial_receipt(database):
     db = database
     request = uuid4()
@@ -839,3 +841,56 @@ async def test_unprotected_completion_cannot_commit_a_partial_receipt(database):
     assert await reserve(db, ONE, request, 0, MENU, held=False) == "pending"
     assert await complete(db, request) == "confirmed"
     assert await sources(db) == {("menu", "1")}
+
+
+async def export_membership(db, member):
+    """One statement snapshot. Never join requests by UUID alone."""
+    return await db.fetchval(
+        """SELECT jsonb_build_object(
+               'membership', to_jsonb(m),
+               'requests', ARRAY(SELECT to_jsonb(r) FROM grant_request r
+                   WHERE (r.guild_id,r.member_id,r.joined_at)=(m.guild_id,m.member_id,m.joined_at)
+                   ORDER BY request_id),
+               'roles', ARRAY(SELECT jsonb_build_object(
+                   'role', to_jsonb(t) - 'target_id',
+                   'sources', ARRAY(SELECT to_jsonb(s) - 'target_id' FROM grant_source s
+                       WHERE s.target_id=t.target_id ORDER BY kind,source_key),
+                   'operations', ARRAY(SELECT to_jsonb(o) - 'target_id' FROM grant_operation o
+                       WHERE o.target_id=t.target_id ORDER BY request_id))
+                   FROM grant_target t
+                   WHERE (t.guild_id,t.member_id,t.joined_at)=(m.guild_id,m.member_id,m.joined_at)
+                   ORDER BY role_id))
+           FROM grant_member m WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3""",
+        *member
+    )
+
+
+async def test_snapshot_during_completion_and_after_erasure(database):
+    db = database
+    request = uuid4()
+    for target, change in ((ONE, TIMER), (OTHER, XP)):
+        assert await reserve(db, target, request, 0, change, held=False) == "reserved"
+    assert await complete(db, request, target=OTHER) == "confirmed"
+    other = await export_membership(db, OTHER[:3])
+    async with db.acquire() as conn, conn.transaction():
+        assert await finish(conn, ONE, request, True) == "confirmed"
+        # Another connection sees the pre-commit receipt and no source.
+        pending = json.loads(await export_membership(db, ONE[:3]))
+        assert len(pending["requests"]) == 1
+        assert pending["requests"][0]["guild_id"] == ONE[0]
+        role, = pending["roles"]
+        assert role["operations"][0]["status"] == "pending"
+        assert not role["sources"]
+    result = json.loads(await export_membership(db, ONE[:3]))
+    role, = result["roles"]
+    operation, = role["operations"]
+    source, = role["sources"]
+    assert operation["status"] == "confirmed"
+    assert source["kind"] == "timer"
+    assert source["expires_at"] == operation["deadline"]
+    assert await export_membership(db, (11, 12, JOIN + timedelta(seconds=1))) is None
+    await db.execute(
+        "DELETE FROM grant_member WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3", *ONE[:3]
+    )
+    assert await export_membership(db, ONE[:3]) is None
+    assert await export_membership(db, OTHER[:3]) == other
