@@ -263,7 +263,9 @@ class _ExpiryRoles:
             try:
                 self.ids = {r.id for r in await guild.fetch_roles()}
             except (*DISCORD_ERRORS, OSError):
-                logger.warning("Cannot verify missing roles during expiry, retaining timers")
+                logger.warning(
+                    "Cannot verify missing roles during expiry, retaining timers"
+                )
         return self.ids is not None and role_id not in self.ids
 
 
