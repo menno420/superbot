@@ -1,0 +1,1 @@
+- `codex/qa30-dashboard-staff` · **Roles** — demo parity and review follow-up · `dashboard/data/demo.json` `dashboard/assets/role-menus.js` `disbot/views/ai/role_menu_offer.py` `tests/unit/runtime/ai/test_offers.py` · 2026-12-30 · #2892
