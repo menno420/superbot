@@ -461,6 +461,8 @@ def test_role_draft_text_limits_and_removal_do_not_mutate_source():
 
 @pytest.mark.parametrize("text", [
     "Change the title to Harbor Night",
+    'Set the title to "Example"',
+    'Set the title to "Example", use Pick one (exclusive), and show live counts.',
     "Change my role menu draft to a dropdown.",
     "Verwijder Sea",
     "Laat leden maximaal 2 kiezen",
@@ -508,3 +510,99 @@ def test_role_draft_cannot_invent_substrings_as_role_names():
     )
     with pytest.raises(ValueError):
         prepare(message, ["Mine"], None)
+
+
+
+@pytest.mark.asyncio
+async def test_compound_role_preview_and_revision_preserve_identity(monkeypatch):
+    from views.ai import role_menu_offer as offer
+
+    roles = [SimpleNamespace(id=11, name="Blauw", mention="<@&11>"), SimpleNamespace(id=12, name="Groen", mention="<@&12>")]
+    channel = MagicMock(spec=discord.TextChannel)
+    channel.id = 55
+    member = MagicMock(spec=discord.Member)
+    member.id = 25
+    guild = SimpleNamespace(id=14, roles=roles, text_channels=[channel], features=[])
+    guild.get_role = {r.id: r for r in roles}.get
+    msg = SimpleNamespace(guild=guild, channel=channel, author=member)
+    reply = SimpleNamespace(edit=AsyncMock(), jump_url="https://discord.com/channels/14/55/56")
+    reply.edit.return_value = reply
+    result = SimpleNamespace(edit=AsyncMock())
+    monkeypatch.setattr(offer, "find_for", AsyncMock(return_value=[SimpleNamespace(action="role_menu")]))
+    monkeypatch.setattr(offer.publishing, "refused", lambda *_: None)
+    monkeypatch.setattr(offer.publishing, "power", lambda *_: None)
+    monkeypatch.setattr(offer, "role_drafts", {})
+    msg.content = (
+        "Maak een concept voor een rollenmenu met de titel Zeiltocht. "
+        "Gebruik de bestaande rollen Blauw en Groen als knoppen. "
+        "Iedereen mag er één kiezen. Laat de aantallen zien. Nog niet publiceren."
+    )
+    await offer.show(msg, reply, {"value": {"roles": ["Blauw", "Groen"]}})
+    view = reply.edit.await_args.kwargs["view"]
+    assert view.draft.title == "Zeiltocht"
+    assert view.draft.style == "button" and view.draft.rule == "one"
+    assert view.draft.show_counts and "roster" in reply.edit.await_args.kwargs["content"]
+    assert [r.role_id for r in view.draft.roles] == [11, 12]
+
+    # Recreate an older draft with the two settings initially missing.
+    view.draft.set_rule("any")
+    view.draft.show_counts = False
+    view.channel = channel
+    msg.content = (
+        'Set the title to "Example", use Pick one (exclusive), and show live counts. '
+        'Keep both existing roles and the buttons. Do not post.'
+    )
+    revise = {"value": {"roles": [], "revise": True}}
+    await offer.show(msg, result, revise)
+    updated = reply.edit.await_args.kwargs["view"]
+    assert view.is_finished() and updated.message is reply
+    assert updated.channel is channel and updated.draft.title == "Example"
+    assert updated.draft.style == "button" and updated.draft.rule == "one"
+    assert updated.draft.show_counts and updated.draft.roles == view.draft.roles
+    receipt = result.edit.await_args.kwargs["content"]
+    assert "title, Pick one, counts on" in receipt and "Nothing was published" in receipt
+    msg.content = 'Set the title to "Next", show counts and hide counts.'
+    await offer.show(msg, result, revise)
+    assert "Nothing changed" in result.edit.await_args.kwargs["content"]
+    assert reply.edit.await_count == 2 and not updated.is_finished()
+    channel.send.assert_not_called()
+
+
+def test_quoted_title_is_data_and_ambiguous_edits_fail_closed():
+    from utils.role_menu_draft import DraftRole, RoleMenuDraft
+    from views.ai.role_menu_offer import prepare
+
+    original = RoleMenuDraft(roles=[DraftRole("Blue", 41)])
+    message = SimpleNamespace(content='Set the title to "Show counts, pick one #hidden".')
+    draft = prepare(message, [], original)
+    assert draft.title == "Show counts, pick one #hidden"
+    assert draft.rule == "any" and not draft.show_counts
+    message.content = 'Zet de titel op “Avond”, gebruik knoppen en toon de aantallen.'
+    revised = prepare(message, [], original)
+    assert revised.title == "Avond" and revised.show_counts and revised.style == "button"
+    for text in (
+        'Set the title to "", use buttons.',
+        'Set the title to "' + "x" * 101 + '", pick one.',
+        'Set the title to "A", set the title to "B".',
+        'Use buttons and dropdown.',
+        'Use buttons, do not show counts.',
+        'Choose one and pick any.',
+    ):
+        message.content = text
+        with pytest.raises(ValueError):
+            prepare(message, [], original)
+    assert original == RoleMenuDraft(roles=[DraftRole("Blue", 41)])
+
+
+
+@pytest.mark.parametrize("names", [[], ["Blauw"]])
+def test_existing_role_request_cannot_plan_new_roles(names):
+    from views.ai.role_menu_offer import prepare
+
+    message = SimpleNamespace(
+        content="Gebruik de bestaande rollen Blauw en Groen als knoppen.",
+        guild=SimpleNamespace(roles=[]),
+        author=SimpleNamespace(id=42),
+    )
+    with pytest.raises(ValueError, match="existing roles"):
+        prepare(message, names, None)

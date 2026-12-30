@@ -1,1 +1,0 @@
-- `codex/qa30-role-offer-options` · **Interpret role draft options** — `disbot/views/ai/role_menu_offer.py` `disbot/utils/offer_requests.py` `tests/unit/runtime/ai/test_offers.py` · 2026-12-30 · active QA follow-up
