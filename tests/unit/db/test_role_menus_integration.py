@@ -12,7 +12,8 @@ from __future__ import annotations
 
 import asyncio
 import os
-from uuid import uuid4
+from typing import NamedTuple
+from uuid import UUID, uuid4
 
 import pytest
 import pytest_asyncio
@@ -344,89 +345,205 @@ async def test_reaction_unlink_requires_the_original_binding(postgres_pool):
         )
 
 
-@pytest.mark.asyncio
-async def test_repost_survives_worker_loss_before_link(postgres_pool):
-    """Disposable prototype only. A committed reservation precedes any HTTP send."""
-    menu = await _new_menu()
-    await menus.set_menu_message(menu, 10)
-    table = "qa_publish_" + uuid4().hex
-    # Deliberately visible to other connections, unlike a temporary table.
-    await pool.execute(
-        f"""CREATE TABLE {table} (
-            guild_id bigint NOT NULL, menu_id bigint NOT NULL, request_id uuid NOT NULL UNIQUE,
-            expected_message_id bigint NOT NULL, posted_id bigint);
-            CREATE UNIQUE INDEX ON {table} (guild_id, menu_id) WHERE posted_id IS NULL"""
+class _Intent(NamedTuple):
+    request: UUID
+    guild: int
+    menu: int
+    source: int
+    original: int | None
+    destination: int
+    actor: int
+    revision: str
+
+
+async def _snapshot(conn, guild, menu):
+    # Rehearsal only. Lock the parent first (also fences FK inserts), then
+    # options in stable order. Read both AFTER any wait on another writer.
+    if not await conn.fetchval(
+        "SELECT true FROM role_menus WHERE guild_id=$1 AND menu_id=$2 FOR UPDATE",
+        guild, menu,
+    ):
+        return None
+    await conn.fetch(
+        "SELECT role_id FROM role_menu_options WHERE menu_id=$1 ORDER BY role_id FOR UPDATE",
+        menu,
+    )
+    # xmin detects edit-and-restore in this short experiment. A real rollout
+    # needs a durable generation advanced by ALL writers, never a wrapping xid.
+    return await conn.fetchrow(
+        """SELECT channel_id, message_id,
+                  jsonb_build_array(m.xmin::text, to_jsonb(m),
+                      (SELECT jsonb_agg(jsonb_build_array(o.xmin::text, to_jsonb(o))
+                                        ORDER BY o.position, o.role_id)
+                       FROM role_menu_options o WHERE o.menu_id=m.menu_id))::text AS revision
+             FROM role_menus m WHERE m.guild_id=$1 AND m.menu_id=$2""",
+        guild, menu,
     )
 
-    async def lock(conn, original):
-        return await conn.fetchval(
-            """SELECT true FROM role_menus
-               WHERE guild_id=$1 AND menu_id=$2 AND channel_id=123
-                 AND message_id IS NOT DISTINCT FROM $3 FOR UPDATE""",
-            _TEST_GUILD, menu, original,
+
+async def _preview(menu):
+    async with pool.transaction() as conn:
+        row = await _snapshot(conn, _TEST_GUILD, menu)
+        return _Intent(
+            uuid4(), _TEST_GUILD, menu, row["channel_id"], row["message_id"],
+            124, 42, row["revision"],
         )
 
-    async def reserve(request, original=10):
-        async with pool.transaction() as conn:
-            if not await lock(conn, original):
-                return False
-            won = await conn.fetchval(
-                f"""INSERT INTO {table} (guild_id,menu_id,request_id,expected_message_id)
-                    VALUES ($1,$2,$3,$4)
-                    ON CONFLICT DO NOTHING RETURNING true""",
-                _TEST_GUILD, menu, request, original,
-            )
-        return bool(won)
 
-    async def link(request, original, posted, *, interrupt=False):
+@pytest_asyncio.fixture
+async def publication(postgres_pool):
+    """Test-only reservation shared by independent connections, no HTTP in a transaction."""
+    table = "qa_publish_" + uuid4().hex
+    await pool.execute(
+        f"""CREATE TABLE {table} (
+            request_id uuid PRIMARY KEY, guild_id bigint NOT NULL, menu_id bigint NOT NULL,
+            source bigint NOT NULL, original bigint, destination bigint NOT NULL,
+            actor bigint NOT NULL, revision text NOT NULL,
+            dispatched boolean NOT NULL DEFAULT false, posted_id bigint UNIQUE);
+            CREATE UNIQUE INDEX ON {table} (guild_id, menu_id) WHERE posted_id IS NULL"""
+    )
+    match = """request_id=$1 AND guild_id=$2 AND menu_id=$3 AND source=$4
+               AND original IS NOT DISTINCT FROM $5 AND destination=$6
+               AND actor=$7 AND revision=$8"""
+
+    async def advance(intent, step, *, posted=None, interrupt=False):
         async with pool.transaction() as conn:
-            if not await lock(conn, original):
+            if step == "receipt":
+                return await conn.fetchval(
+                    f"SELECT posted_id FROM {table} WHERE {match}", *intent
+                )
+            row = await _snapshot(conn, intent.guild, intent.menu)
+            if row is None or tuple(row) != (intent.source, intent.original, intent.revision):
                 return False
-            owned = await conn.fetchval(
-                f"""UPDATE {table} SET posted_id=$4 WHERE guild_id=$1 AND menu_id=$2
-                    AND request_id=$3 AND posted_id IS NULL
-                    AND expected_message_id=$5 RETURNING true""",
-                _TEST_GUILD, menu, request, posted, original,
-            )
-            if not owned:
-                return False
-            await conn.execute(
-                "UPDATE role_menus SET message_id=$2 WHERE menu_id=$1", menu, posted
-            )
+            if step == "reserve":
+                won = await conn.fetchval(
+                    f"""INSERT INTO {table}
+                          (request_id,guild_id,menu_id,source,original,destination,actor,revision)
+                        VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+                        ON CONFLICT DO NOTHING RETURNING true""",
+                    *intent,
+                )
+            elif step == "dispatch":
+                # In production the service must recheck fresh Discord access,
+                # hierarchy and role identities before consuming this permit.
+                won = await conn.fetchval(
+                    f"""UPDATE {table} SET dispatched=true WHERE {match}
+                        AND NOT dispatched AND posted_id IS NULL RETURNING true""",
+                    *intent,
+                )
+            else:
+                assert step == "link" and posted and posted != intent.original
+                won = await conn.fetchval(
+                    f"""UPDATE {table} SET posted_id=$9 WHERE {match}
+                        AND dispatched AND posted_id IS NULL RETURNING true""",
+                    *intent, posted,
+                )
+                if won:
+                    linked = await conn.fetchval(
+                        """UPDATE role_menus SET channel_id=$5, message_id=$6
+                           WHERE guild_id=$1 AND menu_id=$2 AND channel_id=$3
+                             AND message_id IS NOT DISTINCT FROM $4 RETURNING true""",
+                        intent.guild, intent.menu, intent.source, intent.original,
+                        intent.destination, posted,
+                    )
+                    assert linked  # roll back both writes on a missing target
             if interrupt:
                 raise asyncio.CancelledError
-        return True
+        return bool(won)
 
     try:
-        # Distinct dashboard and Discord requests from the same saved location.
-        requests = [uuid4(), uuid4()]
-        results = await asyncio.gather(*(reserve(r) for r in requests))
-        assert sorted(results) == [False, True]
-        winner = requests[results.index(True)]
-        loser = requests[results.index(False)]
-        # Simulate Discord accepting message 11 followed by loss of the worker.
-        # Neither the original request nor a new editor may authorize another send.
-        assert not await reserve(winner)
-        assert not await reserve(uuid4())
-        assert not await link(loser, 10, 11)
-        assert not await link(winner, 9, 11)
-        with pytest.raises(asyncio.CancelledError):
-            await link(winner, 10, 11, interrupt=True)
-        assert (await menus.get_menu(menu))["message_id"] == 10
-        assert not await reserve(uuid4())
-        # Trusted reconciliation verified the exact accepted post.
-        assert await link(winner, 10, 11)
-        assert not await link(winner, 10, 12)
-        assert not await reserve(uuid4(), 10)
-        assert not await reserve(winner, 11)
-        fresh = uuid4()
-        assert await reserve(fresh, 11)
-        # An independent writer moved the post. Even a refreshed caller cannot
-        # reinterpret the dispatch permit as permission to overwrite that move.
-        await menus.set_menu_message(menu, 12)
-        assert not await link(fresh, 11, 13)
-        assert not await link(fresh, 12, 13)
-        assert not await reserve(uuid4(), 12)
-        assert (await menus.get_menu(menu))["message_id"] == 12
+        yield advance
     finally:
         await pool.execute(f"DROP TABLE {table}")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("original", [None, 10])
+async def test_repost_survives_worker_loss_before_link(publication, original):
+    menu = await _new_menu()
+    await menus.replace_options(menu, [(51, None, "Blue")])
+    if original:
+        await menus.set_menu_message(menu, original)
+    requests = [await _preview(menu), await _preview(menu)]
+    results = await asyncio.gather(*(publication(r, "reserve") for r in requests))
+    assert sorted(results) == [False, True]
+    winner = requests[results.index(True)]
+    loser = requests[results.index(False)]
+    assert not await publication(winner, "link", posted=11)
+    assert not await publication(loser, "dispatch")
+    for changed in (
+        winner._replace(actor=43), winner._replace(destination=125),
+        winner._replace(guild=_TEST_GUILD + 1), winner._replace(menu=menu + 1),
+        winner._replace(source=125), winner._replace(original=9),
+        winner._replace(revision="different"),
+    ):
+        assert not await publication(changed, "dispatch")
+    with pytest.raises(asyncio.CancelledError):
+        await publication(winner, "dispatch", interrupt=True)
+    permits = await asyncio.gather(*(publication(winner, "dispatch") for _ in range(2)))
+    assert sorted(permits) == [False, True]
+
+    # Discord accepted message 11 and the worker disappeared. No resend.
+    assert not await publication(winner, "reserve")
+    assert not await publication(await _preview(menu), "reserve")
+    assert not await publication(winner, "dispatch")
+    assert not await publication(loser, "link", posted=11)
+    assert not await publication(winner._replace(actor=43), "link", posted=11)
+    with pytest.raises(asyncio.CancelledError):
+        await publication(winner, "link", posted=11, interrupt=True)
+    assert (await menus.get_menu(menu))["message_id"] == original
+    assert await publication(winner, "receipt") is None
+    assert not await publication(await _preview(menu), "reserve")
+
+    # Trusted reconciliation verified the exact accepted post. Lose the
+    # acknowledgement AFTER commit. Recover by reading the immutable receipt.
+    await publication(winner, "link", posted=11)
+    assert await publication(winner, "receipt") == 11
+    assert await publication(winner._replace(actor=43), "receipt") is None
+    current = await menus.get_menu(menu)
+    assert (current["channel_id"], current["message_id"]) == (124, 11)
+    assert not await publication(winner, "link", posted=12)
+    assert not await publication(loser, "reserve")
+    fresh = await _preview(menu)
+    assert not await publication(fresh._replace(request=winner.request), "reserve")
+    assert await publication(fresh, "reserve")
+    assert await publication(fresh, "dispatch")
+    await menus.set_menu_message(menu, 12)
+    refreshed = await _preview(menu)
+    assert not await publication(fresh, "link", posted=13)
+    assert not await publication(refreshed._replace(request=fresh.request), "link", posted=13)
+    assert not await publication(refreshed, "reserve")
+    assert (await menus.get_menu(menu))["message_id"] == 12
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("change", ["header", "options", "restore", "detach", "delete"])
+@pytest.mark.parametrize("sent", [False, True])
+async def test_changed_menu_blocks_dispatch_and_settlement(publication, change, sent):
+    menu = await _new_menu()
+    await menus.replace_options(menu, [(51, None, "Blue")])
+    await menus.set_menu_message(menu, 10)
+    intent = await _preview(menu)
+    assert await publication(intent, "reserve")
+    if sent:
+        assert await publication(intent, "dispatch")
+    if change == "header":
+        await pool.execute("UPDATE role_menus SET title='New' WHERE menu_id=$1", (menu,))
+    elif change == "options":
+        await menus.replace_options(menu, [(52, None, "Blue")])
+    elif change == "restore":
+        await menus.remove_option(menu, 51)
+        await menus.add_option(menu, 51, label="Blue")
+    elif change == "detach":
+        assert await menus.clear_deleted_menu_posts(_TEST_GUILD, 123, [10]) == 1
+    else:
+        await menus.delete_menu(menu)
+    before = await menus.get_menu(menu)
+    step = "link" if sent else "dispatch"
+    assert not await publication(intent, step, posted=11)
+    if before:
+        refreshed = await _preview(menu)
+        assert not await publication(refreshed._replace(request=intent.request), step, posted=11)
+        assert not await publication(refreshed, "reserve")
+    assert await publication(intent, "receipt") is None
+    assert await menus.get_menu(menu) == before

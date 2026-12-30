@@ -140,3 +140,64 @@ def test_repeated_local_clock_hour_cannot_alias_a_different_membership():
     assert first == second
     assert replace(TARGET, joined_at=first) != replace(TARGET, joined_at=second)
     assert replace(TARGET, joined_at=first).joined_at.tzinfo is timezone.utc
+
+
+def test_generated_independent_ownership_sequences():
+    """Compare real transitions with a bit per owner, retaining state across retries."""
+    from random import Random
+
+    rng = Random(293)
+    owners = [Source(kind, key) for kind in Kind for key in ("17", "18")]
+    mask = 0
+    revoked = False
+    state = Snapshot(TARGET, 0, frozenset())
+    for _ in range(12000):
+        index = rng.randrange(len(owners))
+        source = owners[index]
+        bit = 1 << index
+        earned = source.kind in (Kind.XP, Kind.TENURE)
+        action = rng.choice([Action.GRANT, Action.GRANT, Action.RELEASE,
+                             Action.RECALCULATE if earned else Action.RELEASE])
+        fault = rng.randrange(20)
+        if fault == 0:
+            action = Action.REVOKE
+        elif revoked and fault >= 14:
+            action, source, bit = Action.RESTORE, STAFF, 1 << owners.index(STAFF)
+        exclusive = fault == 1
+        target = TARGET
+        if fault == 2:
+            target = replace(TARGET, joined_at=JOIN + timedelta(microseconds=1))
+        elif fault == 3:
+            target = replace(TARGET, role_id=31)
+        held = bool(mask) != (fault == 4)
+        result = plan(
+            replace(state, pending=fault == 5), target=target,
+            expected_revision=state.revision - int(fault == 6),
+            held=held, action=action, source=source, exclusive_exit=exclusive,
+        )
+        if fault in (2, 3, 6):
+            assert result is Refusal.STALE
+        elif fault == 4:
+            assert result is Refusal.REVIEW
+        elif fault == 5:
+            assert result is Refusal.PENDING
+        elif revoked and action not in (Action.REVOKE, Action.RESTORE):
+            assert result is Refusal.REVOKED
+        elif action is Action.RELEASE and earned:
+            assert result is Refusal.PROTECTED
+        else:
+            if action is Action.REVOKE:
+                after = 0
+            elif action in (Action.GRANT, Action.RESTORE):
+                after = mask | bit
+            else:
+                after = mask & ~bit
+            if exclusive and after:
+                assert result is Refusal.EXCLUSIVE
+                continue
+            delta = {(False, True): Delta.ADD, (True, False): Delta.REMOVE}
+            revoked = action is Action.REVOKE
+            sources = frozenset(o for i, o in enumerate(owners) if after & (1 << i))
+            assert result == Plan(sources, revoked, delta.get((held, bool(after)), Delta.KEEP))
+            mask = after
+            state = Snapshot(TARGET, state.revision + 1, sources, revoked)

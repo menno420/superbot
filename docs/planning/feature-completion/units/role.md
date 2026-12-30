@@ -617,3 +617,13 @@ The interrupted swap, stale renewal and old-post cleanup failure paths
 in #2932 were exercised in isolation. No live fault was forced. A new
 panel can still repeat an uncertain publication. Independent grant
 ownership remains unimplemented in production.
+
+## 30 December · Cloud follow-up to QA34 (#2938 and #2941)
+
+**PARTIAL.** Disposable tests cover losing a worker between posting and
+saving the link, repeated callbacks after erasure, missing request history
+and independent source decisions. The live two-menu failure from QA33
+remains open. [Evidence and rollout gates](../../role-grants-2026-12-30.md)
+include operator recovery and the limits of the private export.
+No production writer, migration or supervised result changed here.
+Keep QA29 intact. QA31 through QA34 cleanup is complete.
