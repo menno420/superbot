@@ -395,7 +395,18 @@ async def read_config(
         # would otherwise get a role snowflake) so we surface it
         # explicitly rather than silently returning the wrong shape.
         kind_mismatch = False
-        if binding_kind is not None and bv.kind.value != binding_kind:
+        # A slot with no database row gets a synthetic CHANNEL kind.
+        # Keep the fallback visible without claiming there is a stored mismatch.
+        if (
+            binding_kind is not None
+            and bv.kind.value != binding_kind
+            and not (
+                bv.version == 0
+                and bv.last_updated_at is None
+                and bv.target_id is None
+                and binding_status == "unresolved"
+            )
+        ):
             kind_mismatch = True
             diagnostics.append(
                 f"binding kind drift: expected={binding_kind} actual={bv.kind.value}",

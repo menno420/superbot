@@ -103,8 +103,11 @@ def test_role_select_windows_long_list_without_dropping():
     assert len(_select(view).options) == 25
 
 
+@pytest.mark.parametrize("picker", [attach_role_select, attach_multi_role_select])
 @pytest.mark.asyncio
-async def test_role_select_distinguishes_namesakes_across_pages_and_dispatches_id():
+async def test_role_select_distinguishes_namesakes_across_pages_and_dispatches_id(
+    picker,
+):
     first, second = 123456789012345678, 223456789012345678
     name = "N" * 100
     roles = [_role(first, name)]
@@ -112,7 +115,7 @@ async def test_role_select_distinguishes_namesakes_across_pages_and_dispatches_i
     roles.append(_role(second, name))
     cb = AsyncMock()
     view = _host()
-    window = attach_role_select(view, iter(roles), on_select=cb)
+    window = picker(view, iter(roles), on_select=cb)
     options = _select(view).options
     assert options[0].label == name
     assert options[0].description == f"Role ID: {first}"
@@ -126,10 +129,13 @@ async def test_role_select_distinguishes_namesakes_across_pages_and_dispatches_i
     select._values = [select.options[0].value]
     interaction = MagicMock()
     await select.callback(interaction)
-    cb.assert_awaited_once_with(interaction, second)
+    cb.assert_awaited_once_with(
+        interaction, [second] if picker is attach_multi_role_select else second
+    )
 
 
-def test_role_select_counts_only_visible_names_after_filtering():
+@pytest.mark.parametrize("picker", [attach_role_select, attach_multi_role_select])
+def test_role_select_counts_only_visible_names_after_filtering(picker):
     roles = [
         _role(1, "Staff"),
         _role(2, "staff"),
@@ -137,13 +143,29 @@ def test_role_select_counts_only_visible_names_after_filtering():
         _role(4, "Member"),
     ]
     view = _host()
-    attach_role_select(
-        view, roles, on_select=AsyncMock(), role_filter=lambda r: r.id != 4
-    )
+    picker(view, roles, on_select=AsyncMock(), role_filter=lambda r: r.id != 4)
     assert [o.description for o in _select(view).options] == [
         "Role ID: 1",
         "Role ID: 2",
         None,
+    ]
+
+
+def test_multi_role_select_disambiguates_truncated_labels_and_refreshes_after_rename():
+    roles = [_role(1, "X" * 100 + "a"), _role(2, "X" * 100 + "b")]
+    view = _host()
+    attach_multi_role_select(view, iter(roles), on_select=AsyncMock())
+    assert [o.description for o in _select(view).options] == [
+        "Role ID: 1",
+        "Role ID: 2",
+    ]
+
+    roles[1].name = "New name"
+    refreshed = _host()
+    attach_multi_role_select(refreshed, roles, on_select=AsyncMock())
+    assert [(o.value, o.description) for o in _select(refreshed).options] == [
+        ("1", None),
+        ("2", None),
     ]
 
 
@@ -281,7 +303,9 @@ def test_multi_select_windows_long_list_and_clamps_max_per_page():
 
 def test_multi_select_explicit_max_is_clamped_to_option_count():
     view = _host()
-    attach_multi_select(view, [_opt("a"), _opt("b")], on_select=AsyncMock(), max_values=10)
+    attach_multi_select(
+        view, [_opt("a"), _opt("b")], on_select=AsyncMock(), max_values=10
+    )
     assert _select(view).max_values == 2
 
 

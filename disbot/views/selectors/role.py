@@ -24,6 +24,27 @@ def _default_filter(role: discord.Role) -> bool:
     return not role.is_default()
 
 
+def role_options(
+    roles: Iterable[discord.Role], flt: RoleFilter
+) -> list[discord.SelectOption]:
+    """Build choices with visible IDs for indistinguishable eligible roles."""
+    options = [
+        discord.SelectOption(
+            label=(str(getattr(r, "name", "")) or str(r.id))[:100],
+            value=str(r.id),
+        )
+        for r in roles
+        if flt(r)
+    ]
+
+    # Count the displayed choices across all pages, after applying the filter.
+    counts = Counter(option.label.strip().casefold() for option in options)
+    for option in options:
+        if counts[option.label.strip().casefold()] > 1:
+            option.description = f"Role ID: {option.value}"
+    return options
+
+
 def attach_role_select(
     view: discord.ui.View,
     roles: Iterable[discord.Role],
@@ -49,17 +70,7 @@ def attach_role_select(
         Optional explicit action-rows for the embedding host's row budget.
     """
     flt = role_filter or _default_filter
-    options = [
-        discord.SelectOption(label=r.name[:100], value=str(r.id))
-        for r in roles
-        if flt(r)
-    ]
-
-    # Count the displayed choices across all pages, after applying the filter.
-    counts = Counter(option.label.strip().casefold() for option in options)
-    for option in options:
-        if counts[option.label.strip().casefold()] > 1:
-            option.description = f"Role ID: {option.value}"
+    options = role_options(roles, flt)
 
     async def _dispatch(interaction: discord.Interaction, values: list[str]) -> None:
         try:
