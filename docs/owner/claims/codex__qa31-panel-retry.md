@@ -1,0 +1,1 @@
+- `codex/qa31-panel-retry` · **Panel recovery** — handle transient guild cache miss · `dashboard/templates/_server_state.html` `tests/unit/dashboard/test_app.py` · 2026-12-30 · isolated from #2916 generated export
