@@ -91,3 +91,44 @@ all entry points use the service and keep one active worker. Require owner
 approval for migration and rollout. Before activation the old worker ignores
 the new tables. After activation stop writers, preserve pending records,
 reconcile and roll forward. Old sweepers cannot safely consume new state.
+
+## Disposable evidence and release sequence (30 December, #2921)
+
+The [receipt suite](../../tests/unit/db/test_grant_receipts_database.py)
+now plans under the target lock. Two menus can contribute in either order.
+An ordinary release cannot retract XP or tenure. Only a separate, authorized
+recalculation may do that. One request can require different Discord changes
+for different roles. Read its outcome by exact target and request together.
+The fixture takes an explicit held observation. It neither authorizes callers
+nor performs HTTP. It models timer membership only, **not renewal or expiry
+deadlines**. Do not copy its tables into startup migrations.
+
+1. Before proposing a numbered migration, add member-wide request identity,
+   immutable target lists, deadlines and expected timer versions. Reject
+   reuse with a changed set of targets. Test crash recovery with both orders
+   of partial delivery. Re-read state after a lost commit reply. Unknown
+   delivery must remain pending or under review, never a new dispatch.
+2. On disposable databases, test fresh installation and upgrade from the
+   latest schema with legacy timers. Compare every old timer and deadline
+   before and after. Exercise export and erasure, concurrent renewal during
+   expiry, departure, role deletion and a new role with the same name.
+   Rehearse restore from a snapshot. Fail the release on any unexplained
+   difference, duplicate write or replay across a new join.
+3. Seek separate approval for the additive schema and any ownership conversion.
+   Inventory old writers and unresolved timers. Keep all new writers disabled.
+   Verify constraints, indexes, zero adopted sources and unchanged legacy rows
+   before continuing. If verification fails, stop here and leave additive
+   objects unused. Removal requires a separately reviewed migration.
+4. Before activation, verify a compatible worker, drain old jobs and confirm
+   no active games or pending role operations. Disable old writes and sweeps
+   for the pilot scope together. Confirm no second worker can bypass the
+   reservation. Pilot only on approved disposable targets. Check per-source
+   counts, oldest pending age, ambiguous outcomes and duplicate dispatches
+   without logging member details. Require explicit reconciliation of legacy
+   state before wider rollout.
+5. On divergence, stop new dispatch and sweeps. Preserve operation IDs,
+   source sets, versions and timestamps. Compare fresh membership and exact
+   role IDs with the preimage and intended result. Finalize only proven
+   outcomes by revision. Escalate ambiguous or intervening staff edits.
+   Roll forward with a compatible reader and repeat the pilot before resuming.
+   Never restore an old snapshot over newer Discord changes.
