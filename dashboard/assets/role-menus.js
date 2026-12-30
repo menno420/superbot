@@ -84,6 +84,14 @@ const groupChoice = (roles, choice) => {
   return { selected: matches.length > 0, removable: matches.length === 1 ? matches[0] : null };
 };
 
+// Advisory only. A draft can have old names or unbound suggestions. Never
+// attribute permissions by name, or hide a warning because a role is refused.
+const staffWarnings = (choices, roles) => {
+  const selected = new Set(choices.map(choice => choice.id).filter(Boolean));
+  return roles.filter(role => role.power && selected.has(role.id))
+    .map(role => `${role.name} (ID ${role.id}) ${role.power}.`);
+};
+
 // Permission bitsets and snowflakes must survive a JSON round trip exactly.
 const staffApproval = role => {
   if (!role?.power || role.refused || typeof role.id !== "string" ||
@@ -117,7 +125,7 @@ const createFields = (menus, channel) => ({
   seen_menus: JSON.stringify(menus.filter(m => m.channel_id === channel).map(m => m.id)),
 });
 
-if (typeof module !== "undefined") module.exports = { pendingReviews, staffApproval, currentApprovals, createFields, preview, same, hasChanges, destination, placeFor, recoverRoles, roleLabels, groupChoice };
+if (typeof module !== "undefined") module.exports = { staffWarnings, pendingReviews, staffApproval, currentApprovals, createFields, preview, same, hasChanges, destination, placeFor, recoverRoles, roleLabels, groupChoice };
 
 if (typeof document !== "undefined") (() => {
   const root = document.getElementById("role-menus");
@@ -167,6 +175,15 @@ if (typeof document !== "undefined") (() => {
   const note = (text) => text && h("p", { class: "mt-2 text-sm text-slate-400" }, text);
   const many = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
   const inServer = (role) => data.roles.find((r) => r.id === role.id);
+
+  const showStaff = choices => {
+    const warnings = staffWarnings(choices, data.roles);
+    if (!warnings.length) return null;
+    return h("span", { class: "block mt-2 text-sm text-amber-200" },
+      h("strong", {}, "⚠️ Staff permissions at last refresh"),
+      warnings.map(text => h("span", { class: "block" }, text)),
+      "Existing choices stay active. Review permissions and members in Discord or remove the choice and save.");
+  };
 
   /* ── the preview ─────────────────────────────────────────── */
   /** Discord's own marks for bold, underlined, slanted, struck and code. */
@@ -298,6 +315,8 @@ if (typeof document !== "undefined") (() => {
       const where = !m.channel ? place.label : m.url || demo ? `in ${place.label}` : "not posted";
       const rule = { one: "pick one", any: "pick any", keep: "keep for good" }[m.draft.rule] || `up to ${m.draft.rule}`;
       const about = h("span", { class: "min-w-0 flex-1 basis-56" }, h("span", { class: "block font-semibold" }, m.draft.title), h("span", { class: "block text-sm text-slate-300" }, `${many(m.draft.roles.length, "role")} · ${rule} · ${where}`, m.url ? [" · ", h("a", { href: m.url, target: "_blank", rel: "noopener", class: "text-sky-300 underline" }, "Go to it")] : null), m.url && place.hint ? h("span", { class: "block text-sm text-slate-400" }, place.hint) : null);
+      const warning = showStaff(m.draft.roles);
+      if (warning) about.append(warning);
       const box = `flex flex-wrap items-center gap-3 ${card} px-4 py-3`;
       if (removing === m.id) return h("li", { class: box },
         h("span", { class: "min-w-0 flex-1 basis-56 text-sm" }, h("strong", {}, `Delete “${m.draft.title}”?`), " Its message goes too, and this can't be undone. The roles stay, and members keep them."),
@@ -408,7 +427,7 @@ if (typeof document !== "undefined") (() => {
       draft.roles = draft.roles.filter((r) => !suggestions.has(r));
       draw();
     }, { class: small });
-    return [staffQuestion(label), clear, draft.roles.length ? list : h("p", { class: "mb-3 text-sm text-slate-300" }, "No roles yet."), row(mine, groups), chips, make, note("A new role is only made when you post.")];
+    return [staffQuestion(label), showStaff(draft.roles), clear, draft.roles.length ? list : h("p", { class: "mb-3 text-sm text-slate-300" }, "No roles yet."), row(mine, groups), chips, make, note("A new role is only made when you post.")];
   };
 
   const drawLook = () => {

@@ -486,3 +486,33 @@ def test_staff_consent_is_pruned_when_selection_or_role_changes():
         ],
         check=True,
     )
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node")
+def test_staff_warnings_follow_current_ids_without_leaking_to_the_preview():
+    subprocess.run(  # noqa: S603 - exercise the editor's own helpers
+        [
+            shutil.which("node"),
+            "-e",
+            """
+            const assert = require('node:assert/strict');
+            const {staffWarnings, preview, staffApproval} = require(process.argv[1]);
+            const id = '9007199254740993';
+            const draft = {roles:[{id, name:'Old'}, {name:'Twin'}]};
+            const role = {id, name:'Twin', power:'can pin messages', refused:'above you'};
+            const other = {...role, id:'9007199254740992', power:'can ban members'};
+            const roles = [role, other];
+            const warnings = current => staffWarnings(draft.roles, current);
+            assert.deepEqual(warnings(roles), ['Twin (ID ' + id + ') can pin messages.']);
+            assert.equal(staffApproval(role), null);
+            assert.deepEqual(warnings([other]), []);
+            assert.deepEqual(warnings([{...role, power:''}]), []);
+            assert.deepEqual(staffWarnings(roles, roles),
+                [...warnings(roles), 'Twin (ID ' + other.id + ') can ban members.']);
+            const shown = preview({roles, themes:[{}]}, draft);
+            assert.doesNotMatch(JSON.stringify(shown), /pin messages|ban members|9007199/);
+            """,
+            str(SCRIPT),
+        ],
+        check=True,
+    )

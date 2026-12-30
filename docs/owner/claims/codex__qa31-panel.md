@@ -1,1 +1,0 @@
-- `codex/qa31-panel` · **QA31 dashboard role warnings** — show current published role powers privately · `dashboard/assets/role-menus.js` `tests/unit/dashboard/test_role_menus_page.py` · 2026-12-30 · in progress
