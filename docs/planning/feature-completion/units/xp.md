@@ -175,5 +175,5 @@ and a blocked announcement. The card waits for the award decision only.
 On b45144f1 the first post-restart self rank and the immediate cooldown
 repeat showed identical XP, level, message count and coins on both clients.
 The first card included two more awarded messages than the pre-release card.
-One was the earlier rank command. No threshold was forced. A live level-up
-on the same command still needs a natural crossing.
+The cards alone cannot attribute individual awards. No threshold was forced.
+A live level-up on the same command still needs a natural crossing.
