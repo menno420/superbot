@@ -1,1 +1,0 @@
-- `codex/role-rename-sync-30` · **rename listeners** — Codex, no migrations or live resources · `tests/unit/invariants/test_enabled_switches.py` · 2026-12-30 · #2889
