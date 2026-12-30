@@ -1,6 +1,6 @@
 # 2026-12-30 — Observe visual requests before permission lookups
 
-> **Status:** `review`
+> **Status:** `complete`
 
 ## Change and verification
 

@@ -1,6 +1,6 @@
 # 2026-12-30 — Keep unrelated channels through game cleanup
 
-> **Status:** `review`
+> **Status:** `complete`
 > **📊 Model:** gpt-6
 
 ## Context delta

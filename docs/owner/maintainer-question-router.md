@@ -7449,3 +7449,16 @@ second message. Those are work to do, not a precedent. A private menu opened fro
 
 **What it means here.** The rule is in `.claude/CLAUDE.md`, Session & plan workflow. The testing list is issue #2838. The list of
 which changes count as important, and when a PR may stay open, is the agent's reading of "proper review" and open to correction.
+
+### Q-0293 — Preserve independent role grants (2026-12-30)
+
+**Status:** Given (owner, in chat). Implementation pending.
+
+Menno chose the recommended policy. Timer expiry, opting out of a menu,
+removing a threshold and administrative XP corrections must preserve independent
+permanent or earned grants. A member can end temporary access early. Block an
+exclusive swap if it would remove earned access. Respect explicit moderator
+revocation. A rejoin starts a new membership. Require explicit review of roles
+with unknown origins. Never infer historical ownership from Discord membership.
+
+See the [role certificate](../planning/feature-completion/units/role.md).

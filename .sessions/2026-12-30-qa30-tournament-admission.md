@@ -1,6 +1,6 @@
 # 2026-12-30 — Share one tournament registration slot
 
-> **Status:** `review`
+> **Status:** `complete`
 > **📊 Model:** gpt-6
 
 ## Context delta
