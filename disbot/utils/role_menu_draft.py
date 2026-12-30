@@ -33,7 +33,7 @@ _COLOUR = re.compile(r"#[0-9a-fA-F]{6}")
 _OWN_EMOJI = re.compile(r"<a?:\w{2,32}:\d{15,20}>")
 
 # What makes a role a staff role. A member who could pick it would get this power.
-_STAFF_POWERS: tuple[tuple[str, str], ...] = (
+STAFF_POWERS: tuple[tuple[str, str], ...] = (
     ("administrator", "can do everything"),
     ("manage_guild", "can manage the server"),
     ("manage_roles", "can manage roles"),
@@ -44,6 +44,12 @@ _STAFF_POWERS: tuple[tuple[str, str], ...] = (
     ("moderate_members", "can time out members"),
     ("manage_messages", "can delete messages"),
     ("manage_threads", "can manage threads"),
+    ("view_audit_log", "can read the audit log"),
+    ("manage_events", "can manage server events"),
+    ("manage_expressions", "can manage server expressions"),
+    ("view_guild_insights", "can see server insights"),
+    ("view_creator_monetization_analytics", "can see monetization analytics"),
+    ("pin_messages", "can pin messages"),
     ("manage_nicknames", "can rename members"),
     ("mute_members", "can mute members"),
     ("deafen_members", "can deafen members"),
@@ -58,12 +64,18 @@ _STAFF_NAME = re.compile(
 )
 
 
+def staff_permissions(role: object) -> tuple[str, ...]:
+    """Actual staff powers, strongest first. A name alone grants no permission."""
+    perms = getattr(role, "permissions", None)
+    return tuple(
+        words for name, words in STAFF_POWERS if getattr(perms, name, False) is True
+    )
+
+
 def staff_power(role: object) -> str | None:
     """The strongest thing *role* may do that ordinary members may not, in words."""
-    perms = getattr(role, "permissions", None)
-    for name, words in _STAFF_POWERS:
-        if getattr(perms, name, False) is True:
-            return words
+    if powers := staff_permissions(role):
+        return powers[0]
     if _STAFF_NAME.search(str(getattr(role, "name", ""))):
         return "looks like a staff role, which may open private channels"
     return None
@@ -325,6 +337,7 @@ __all__ = [
     "DraftRole",
     "RoleMenuDraft",
     "draft_of",
+    "staff_permissions",
     "staff_power",
     "with_id",
 ]

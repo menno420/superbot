@@ -41,6 +41,7 @@ def fake_db(monkeypatch):
     monkeypatch.setattr(
         wf.game_state_service, "fetch_rows_for_update", AsyncMock(return_value=[])
     )
+    monkeypatch.setattr(wf.game_state_service, "has_checkpoint", AsyncMock(return_value=False))
     monkeypatch.setattr(wf.bus, "emit", AsyncMock())
     return {
         "conn": conn,

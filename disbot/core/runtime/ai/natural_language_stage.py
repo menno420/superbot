@@ -308,6 +308,12 @@ class AINaturalLanguageStage:
         self,
         ctx: MessagePipelineContext,
     ) -> StageResult:
+        with contextlib.ExitStack() as watches:
+            return await self._process(ctx, watches)
+
+    async def _process(
+        self, ctx: MessagePipelineContext, watches: contextlib.ExitStack
+    ) -> StageResult:
         message: discord.Message = ctx.message
 
         # Cheap pre-filter: only flow through when there is text.
@@ -328,15 +334,25 @@ class AINaturalLanguageStage:
         if message.guild is None:
             return StageResult()
 
+        # Edits and deletions only invalidate checks that are already active.
+        # Watch the request before the first await, including policy lookups.
+        guild_id = message.guild.id
+        channel_id = message.channel.id if message.channel else 0
+        request_current = watches.enter_context(
+            ai_conversation_service.watch_history(
+                guild_id, channel_id, source_id=getattr(message, "id", None)
+            )
+        )
+
         # Messages another feature owns never reach the chat AI (2026-12-20
         # fresh-server test: with replies on server-wide the AI answered
         # `!remind` / `!poll` / `!fish` and counting moves with "that
         # feature doesn't exist" while the real feature ran).
         if await _owned_by_another_feature(ctx, message, raw_text):
             return StageResult()
+        if not request_current():
+            return StageResult()
 
-        guild_id = message.guild.id
-        channel_id = message.channel.id if message.channel else 0
         category_id = (
             getattr(message.channel, "category_id", None) if message.channel else None
         )
@@ -394,6 +410,8 @@ class AINaturalLanguageStage:
             is_server_admin=member_has_admin_or_owner(message.author),
         )
         decision = await ai_natural_language_policy.resolve(msg_ctx)
+        if not request_current():
+            return StageResult()
 
         # Route classification first so the audit row records both
         # the routed task and the resolver decision even when denied.
@@ -471,7 +489,7 @@ class AINaturalLanguageStage:
         # Support tickets are private conversations with staff — the chat AI
         # stays out of them (checked only for messages it would answer, so
         # the lookup costs nothing on the denied path).
-        if await _is_ticket_channel(channel_id):
+        if await _is_ticket_channel(channel_id) or not request_current():
             return StageResult()
 
         # Cooldown — checked after policy resolved so we can record
@@ -573,6 +591,9 @@ class AINaturalLanguageStage:
                 user_text,
                 allowed=decision.sees_images,
                 bot_id=bot_user_id,
+                watches=watches,
+                request_current=request_current,
+                bot=ctx.bot,
                 addressed=is_mention,
                 correlation_id=correlation_id,
             )
@@ -583,6 +604,8 @@ class AINaturalLanguageStage:
             visual = ai_visual_context.VisualTurn(
                 answer="I couldn’t check that picture. Please upload it again."
             )
+        if not request_current():
+            return StageResult()
         pictures = visual.pictures
         if pictures.images:
             refined = ai_task_router.with_picture(routed, user_text)
@@ -811,6 +834,9 @@ class AINaturalLanguageStage:
                     exc_info=True,
                 )
                 recent_turns = []
+
+            if not request_current():
+                return StageResult()
 
             # Record the triggering mention exactly once, AFTER the
             # gather above has captured the prior buffer. The mention
@@ -2378,6 +2404,7 @@ async def _invoke_gateway(
         tool_choice=tool_choice,
         tool_budget=tool_budget,
         images=pictures.images,
+        source_current=pictures.source_current,
     )
     # Profile lookup, typing and tool setup can all yield after assembly.
     # This applies to every attempt, including retries with the old stack.

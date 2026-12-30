@@ -321,3 +321,33 @@ def test_everyday_member_tasks(query, destination):
 def test_personal_words_do_not_hide_a_second_request_or_grant_staff_access():
     assert "saldo" in tf.search_terms("mijn saldo en mijn spullen zien")
     assert tf.find("Hoe zet ik een rollenmenu klaar?", allowed=lambda e: not e.panel_permission) == []
+
+
+@pytest.mark.parametrize("query, destinations", [
+    ("Ik wil zelf een rol kiezen", ["member:roles"]),
+    ("Ik wil rollen kiezen en mijn saldo zien en vissen", ["member:roles", "panel:economy", "panel:fishing"]),
+    ("Ik wil rollen kiezen en mijn saldo zien", ["member:roles", "panel:economy"]),
+    ("Hoe kan ik rollen geven en een kanaal maken?", ["panel:role", "panel:channel"]),
+    ("Ik wil mijn saldo zien en vissen", ["panel:economy", "panel:fishing"]),
+    ("Leden kiezen een spel en spelen een quiz", ["panel:role", "panel:quiz"]),
+    ("Assign a temporary role and post an announcement", ["panel:role", "panel:server_management"]),
+    ("Let members choose games and play a quiz", ["panel:role", "panel:quiz"]),
+    ("Pick my roles and check my balance", ["member:roles", "panel:economy"]),
+])
+def test_distinct_help_actions(query, destinations):
+    results = tf.find(query)
+    assert [entry.destination for entry in results] == destinations
+    assert tf.find(query, limit=1) == results[:1]
+    for denied in destinations:
+        assert tf.find(query, allowed=lambda e: e.destination != denied) == [
+            e for e in results if e.destination != denied
+        ]
+
+
+def test_compound_help_filters_each_task_separately():
+    query = "Assign a temporary role and post an announcement"
+    assert not tf.find(query, allowed=lambda e: not e.panel_permission)
+    assert [e.title for e in tf.find(query, allowed=lambda e: e.panel_permission == "manage_roles")] == ["Give a temporary role"]
+    assert [e.destination for e in tf.find("Leden kiezen een spel en spelen een quiz", allowed=lambda e: not e.panel_permission)] == ["panel:quiz"]
+    assert len(tf.find("Mijn saldo zien en mijn saldo bekijken")) == 1
+    assert not tf.find("Ik wil geen rollen kiezen en mijn saldo zien")

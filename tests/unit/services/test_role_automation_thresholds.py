@@ -20,6 +20,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from services import role_automation
+from utils.db.roles import ThresholdConflictError
 
 
 @pytest.mark.asyncio
@@ -188,11 +189,12 @@ async def test_clear_time_threshold_clears_invalidates_and_audits():
         mid = await role_automation.clear_time_threshold(
             guild_id=1,
             role_name="Veteran",
+            role_id=555,
             actor_id=99,
         )
 
     assert mid
-    clearer.assert_awaited_once_with(1, "Veteran")
+    clearer.assert_awaited_once_with(1, "Veteran", role_id=555)
     # The row may drop entirely (no XP tier left) — the cache must refresh.
     inval.assert_called_once_with(1)
     emit.assert_awaited_once()
@@ -230,11 +232,12 @@ async def test_clear_xp_threshold_clears_invalidates_and_audits():
         mid = await role_automation.clear_xp_threshold(
             guild_id=1,
             role_name="Sage",
+            role_id=None,
             actor_id=99,
         )
 
     assert mid
-    clearer.assert_awaited_once_with(1, "Sage")
+    clearer.assert_awaited_once_with(1, "Sage", role_id=None)
     inval.assert_called_once_with(1)
     ekw = emit.await_args.kwargs
     assert ekw["mutation_type"] == "clear_xp_threshold"
@@ -244,27 +247,52 @@ async def test_clear_xp_threshold_clears_invalidates_and_audits():
 
 
 @pytest.mark.asyncio
-async def test_clear_threshold_tolerates_missing_row():
-    """Clearing a tier whose row vanished (race/legacy) still clears,
-    invalidates, and audits — with prev_value=None and a name-keyed target."""
-    get_mock, inval_mock, emit_mock = _clear_patches(old_rows=[])
+@pytest.mark.parametrize("tier", ["time", "xp"])
+@pytest.mark.parametrize("replacement", [[], [{"role_name": "Ghost", "role_id": 22}]])
+async def test_clear_rejects_vanished_or_replaced_rule(tier, replacement):
+    get_mock, inval_mock, emit_mock = _clear_patches(old_rows=replacement)
     with (
         get_mock,
         patch(
-            "utils.db.roles.clear_role_time_threshold",
+            f"utils.db.roles.clear_role_{tier}_threshold",
             new_callable=AsyncMock,
         ) as clearer,
-        inval_mock,
+        inval_mock as inval,
         emit_mock as emit,
+        pytest.raises(ThresholdConflictError),
     ):
-        mid = await role_automation.clear_time_threshold(
-            guild_id=1,
-            role_name="Ghost",
-            actor_id=99,
-        )
+        clear = getattr(role_automation, f"clear_{tier}_threshold")
+        await clear(guild_id=1, role_name="Ghost", role_id=11, actor_id=99)
 
-    assert mid
-    clearer.assert_awaited_once_with(1, "Ghost")
-    ekw = emit.await_args.kwargs
-    assert ekw["target"] == "role:Ghost"
-    assert ekw["prev_value"] is None
+    clearer.assert_not_awaited()
+    inval.assert_not_called()
+    emit.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_rejected_xp_save_does_not_claim_success():
+    with (
+        patch(
+            "utils.db.roles.set_role_xp_threshold", side_effect=ThresholdConflictError
+        ),
+        patch("utils.guild_config_accessors.invalidate_xp_threshold_roles") as inval,
+        patch("services.role_automation.emit_audit_action") as emit,
+        pytest.raises(ThresholdConflictError),
+    ):
+        await role_automation.set_xp_threshold(
+            guild_id=1, role_name="Ghost", role_id=11, level=8, actor_id=99
+        )
+    inval.assert_not_called()
+    emit.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_edit_prefers_renamed_id_over_a_name_only_rule():
+    rows = [
+        {"role_id": None, "role_name": "New", "days_required": 1},
+        {"role_id": 11, "role_name": "Old", "days_required": 5},
+    ]
+    role = MagicMock(id=11)
+    role.name = "New"
+    with patch("utils.db.roles.get_role_thresholds", AsyncMock(return_value=rows)):
+        assert await role_automation.stored_threshold(1, role) == rows[1]

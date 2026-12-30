@@ -592,7 +592,8 @@ class RoleMenuBuilder(_OneMessageView):
         self.draft = draft or RoleMenuDraft()
         self.screen = "main" if draft is not None else "start"
         # A previous save says nothing about the permissions a role has today.
-        self._allowed: set[int] = set()
+        self._allowed: set[publishing.StaffApproval] = set()
+        self._question: publishing.StaffApproval | None = None
         self._revision: str | None = None
         self._expected = (
             publishing.snapshot(self.draft) if menu_id is not None else None
@@ -669,10 +670,18 @@ class RoleMenuBuilder(_OneMessageView):
 
     def content(self, note: str = "") -> str | None:
         """The lines above the preview: what this is, and what this step asks."""
-        if self.screen in {"start", "templates"}:
-            if self.screen == "templates":
-                return "Choosing a template will replace the entire draft, including your own roles and design. Existing Discord roles stay unchanged."
+        restart = "start again" if self.menu_id is None else "reopen the saved menu"
+        recovery = (
+            "\nUnsaved changes expire after 10 minutes idle or a restart. "
+            f"Use `!rolemenu` to {restart}."
+        )
+        if self.screen == "start":
             return note or None
+        if self.screen == "templates":
+            return (
+                "Choosing a template will replace the entire draft, including your own "
+                "roles and design. Existing Discord roles stay unchanged." + recovery
+            )
         where = self.channel.mention if self.channel is not None else "your channel"
         if self.screen == "posted":
             return f"✅ **Your menu is in {where}.** {note}".strip()
@@ -697,12 +706,7 @@ class RoleMenuBuilder(_OneMessageView):
                 )
             if self.screen == "review":
                 top += f"\nPeople who can see {where} can use this menu. Check the destination before publishing."
-        if self.screen in {"main", "guide"}:
-            restart = "start again" if self.menu_id is None else "reopen the saved menu"
-            top += (
-                "\nUnsaved changes expire after 10 minutes idle or a restart. "
-                f"Use `!rolemenu` to {restart}."
-            )
+        top += recovery
         asks = {
             "cancel": "Discard these changes? The posted menu and existing roles stay as they are.",
             "guide": (
@@ -722,16 +726,23 @@ class RoleMenuBuilder(_OneMessageView):
 
     def _staff_question(self) -> str:
         lines = []
-        for mine in self._asking:
-            role = resources.resolve_role(self.guild, role_id=mine.role_id)
-            power = staff_power(role) or "has extra permissions"
-            lines.append(f"⚠️ **{mine.name}** {power}.")
+        if self._asking:
+            current = self._question
+            if current is None:
+                return "This role has changed. Leave it out and select it again."
+            lines.append(
+                f"⚠️ **{current.name}** · ID {current.role_id} {current.warning}."
+            )
+        if len(self._asking) > 1:
+            lines.append(f"{len(self._asking) - 1} more to review separately.")
         return "\n".join(
             [*lines, "Every member could give this to themselves. Add it anyway?"]
         )
 
     def _draw(self) -> None:
         """Rebuild the controls for the step that is showing."""
+        kept = {role.role_id for role in self.draft.roles}
+        self._allowed = {item for item in self._allowed if item.role_id in kept}
         self.clear_items()
         if self.screen in {"start", "templates"}:
             self._draw_start()
@@ -966,8 +977,12 @@ class RoleMenuBuilder(_OneMessageView):
         await self._show(interaction)
 
     def _draw_staff(self) -> None:
+        self._question = publishing.staff_approval(self.guild, self._asking[0])
         self._button("Leave it out", self._refuse_staff, 1, discord.ButtonStyle.success)
-        self._button("Add it anyway", self._allow_staff, 1, discord.ButtonStyle.danger)
+        if self._question is not None:
+            self._button(
+                "Add it anyway", self._allow_staff, 1, discord.ButtonStyle.danger
+            )
 
     def _draw_ticks(self, choices: list[DraftRole], *, row: int) -> None:
         """A list where the roles of the menu are ticked, one page at a time."""
@@ -987,12 +1002,17 @@ class RoleMenuBuilder(_OneMessageView):
             role = resources.resolve_role(self.guild, role_id=mine.role_id)
             power = staff_power(role)
             about = "New: made when you post" if mine.is_new else "In your server"
+            if power:
+                about = f"⚠️ Staff role: {power}"
+            if mine.role_id is not None:
+                suffix = f" · ID {mine.role_id}"
+                about = about[: 100 - len(suffix)] + suffix
             options.append(
                 discord.SelectOption(
                     label=mine.name[:100],
                     value=str(index),
                     emoji=mine.emoji or None,
-                    description=f"⚠️ Staff role: {power}" if power else about,
+                    description=about,
                     default=self.draft.has(mine),
                 ),
             )
@@ -1135,7 +1155,10 @@ class RoleMenuBuilder(_OneMessageView):
             refused = self._refused(mine)
             if refused:
                 notes.append(f"⚠️ {refused}")
-            elif self._power(mine) and mine.role_id not in self._allowed:
+            elif (
+                self._power(mine)
+                and publishing.staff_approval(self.guild, mine) not in self._allowed
+            ):
                 ask.append(mine)
             elif not self.draft.add(mine):
                 notes.append(f"⚠️ A menu holds {MAX_MENU_ROLES} roles at most.")
@@ -1148,19 +1171,33 @@ class RoleMenuBuilder(_OneMessageView):
             self._after_asking = self.screen
             await self._show(interaction, "staff", text)
             return
-        await self._show(interaction, note=text)
+        if self._asking:
+            await self._show(interaction, "staff", text)
+        else:
+            await self._show(interaction, note=text)
 
     async def _refuse_staff(self, interaction: discord.Interaction) -> None:
-        for mine in self._asking:
-            self.draft.drop(mine)
-        self._asking = []
-        await self._show(interaction, self._after_asking)
+        if self._asking:
+            self.draft.drop(self._asking.pop(0))
+        if self._asking:
+            await self._show(interaction, "staff")
+        else:
+            await self._show(interaction, self._after_asking)
 
     async def _allow_staff(self, interaction: discord.Interaction) -> None:
-        self._allowed |= {mine.role_id for mine in self._asking if mine.role_id}
-        wanted, self._asking = self._asking, []
-        self.screen = self._after_asking
-        await self._add(interaction, wanted)
+        # Approve only the ID shown, even when several staff roles were ticked.
+        if self._asking:
+            mine = self._asking[0]
+            current = publishing.staff_approval(self.guild, mine)
+            if current is None or current != self._question:
+                await self._show(interaction, "staff", "Role changed. Review it again.")
+                return
+            self._asking.pop(0)
+            self.screen = self._after_asking
+            self._allowed.add(current)
+            await self._add(interaction, [mine])
+            if not self.draft.has(mine):
+                self._allowed.discard(current)
 
     def _gradients_work(self) -> bool:
         from services.reaction_role_service import supports_role_gradients

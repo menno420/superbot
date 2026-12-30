@@ -315,7 +315,7 @@ async def test_written_delete_previews_privately_and_cancel_prevents_replay():
         patch("views.roles.management_panel.RoleLifecycleService") as service,
         patch("cogs.role_cog.RoleLifecycleService") as direct,
     ):
-        await RoleCog.deleterole.callback(None, ctx, role=role)
+        await RoleCog.deleterole.callback(None, ctx, role=role.name)
         direct.assert_not_called()
         assert launch.await_args.kwargs["permission"] == "manage_roles"
         build = launch.await_args.args[1]
@@ -474,7 +474,8 @@ async def test_written_temp_grant_respects_actor_hierarchy():
     with patch(
         "services.role_grants_service.grant_temp_role", new_callable=AsyncMock
     ) as grant:
-        await RoleGrantsCog.temprole.callback(None, ctx, MagicMock(), "1h", role=role)
+        i.guild.roles = [role]
+        await RoleGrantsCog.temprole.callback(None, ctx, MagicMock(), "1h", role=role.name)
     grant.assert_not_awaited()
     ctx.send.assert_awaited_once()
 

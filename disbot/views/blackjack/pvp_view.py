@@ -131,7 +131,7 @@ async def _start_pvp(
     # (the old flow dealt both hands then minted/short-paid at resolve).
     if bet > 0:
         try:
-            await game_wager_workflow.open_pvp_wager(
+            escrow = await game_wager_workflow.open_pvp_wager(
                 guild_id=guild_id,
                 channel_id=channel.id,
                 subsystem=BLACKJACK_PVP_ESCROW_SUBSYSTEM,
@@ -153,6 +153,8 @@ async def _start_pvp(
             )
             return
     state = _PvPState(p1.id, p2.id, guild_id, bet, channel.id)
+    if bet > 0:
+        state.match_id = escrow.match_id
     key = frozenset({p1.id, p2.id})
     _pvp[key] = state
 
@@ -256,6 +258,7 @@ async def _resolve_pvp(state: _PvPState, channel: discord.TextChannel):
             "subsystem": BLACKJACK_PVP_ESCROW_SUBSYSTEM,
             "p1_id": state.p1,
             "p2_id": state.p2,
+            "match_id": state.match_id,
         }
         if winner_id:
             settlement = await game_wager_workflow.settle_pvp(

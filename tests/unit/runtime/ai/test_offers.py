@@ -154,6 +154,8 @@ def test_only_harmless_settings_are_offered():
 def _interaction():
     interaction = MagicMock()
     interaction.guild.id = 1
+    interaction.guild.unavailable = False
+    interaction.guild.get_member.return_value = interaction.user
     return interaction
 
 
@@ -225,8 +227,10 @@ async def test_setting_preview_is_private_and_access_is_checked_before_read(monk
     message = MagicMock()
     message.guild.id = 1
     message.author.id = 2
+    message.guild.unavailable = False
+    message.guild.get_member.return_value = message.author
     reply = SimpleNamespace(edit=AsyncMock())
-    check = AsyncMock(side_effect=[SimpleNamespace(allowed=False), SimpleNamespace(allowed=True)])
+    check = AsyncMock(side_effect=[SimpleNamespace(allowed=False), SimpleNamespace(allowed=True), SimpleNamespace(allowed=True)])
     resolve = AsyncMock(return_value=SimpleNamespace(value=20))
     monkeypatch.setattr("governance.capability.actor_holds_capability", check)
     monkeypatch.setattr("services.settings_resolution.resolve_setting", resolve)
@@ -301,6 +305,8 @@ async def test_two_visible_names_need_a_mention_and_hidden_names_do_not_count(ma
 async def test_hidden_destination_cannot_be_applied_or_restored(monkeypatch, undo):
     interaction = _interaction()
     interaction.guild = _guild(_channel(777, "hidden", False))
+    interaction.guild.unavailable = False
+    interaction.guild.get_member = lambda _: interaction.user
     saved, told = AsyncMock(), AsyncMock()
     monkeypatch.setattr("services.settings_mutation.SettingsMutationPipeline.set_value", saved)
     monkeypatch.setattr(offers, "safe_defer", AsyncMock(return_value=True))
@@ -313,7 +319,7 @@ async def test_hidden_destination_cannot_be_applied_or_restored(monkeypatch, und
 
 async def test_preview_explains_disabled_master_and_rejects_stale_change(monkeypatch):
     interaction = _interaction()
-    message = SimpleNamespace(guild=interaction.guild, author=interaction.user)
+    monkeypatch.setattr("governance.capability.actor_holds_capability", AsyncMock(return_value=SimpleNamespace(allowed=True)))
     current = {"enabled": False, "join_enabled": False, "channel": "777"}
     async def resolve(guild_id, subsystem, name):
         assert guild_id == 1 and subsystem == "welcome"
@@ -323,7 +329,7 @@ async def test_preview_explains_disabled_master_and_rejects_stale_change(monkeyp
     monkeypatch.setattr("services.settings_mutation.SettingsMutationPipeline.set_value", saved)
     monkeypatch.setattr(offers, "safe_defer", AsyncMock(return_value=True))
     monkeypatch.setattr(offers, "safe_followup", told)
-    preview, view = await offers._setting(message, {"key": "welcome_on", "value": True})
+    preview, view = await offers._setting(interaction, {"key": "welcome_on", "value": True})
     assert "Welcome is off" in preview.footer.text
     current["join_enabled"] = True
     await view.change.callback(interaction)
@@ -461,6 +467,8 @@ def test_role_draft_text_limits_and_removal_do_not_mutate_source():
 
 @pytest.mark.parametrize("text", [
     "Change the title to Harbor Night",
+    'Set the title to "Example"',
+    'Set the title to "Example", use Pick one (exclusive), and show live counts.',
     "Change my role menu draft to a dropdown.",
     "Verwijder Sea",
     "Laat leden maximaal 2 kiezen",
@@ -508,3 +516,331 @@ def test_role_draft_cannot_invent_substrings_as_role_names():
     )
     with pytest.raises(ValueError):
         prepare(message, ["Mine"], None)
+
+
+
+@pytest.mark.asyncio
+async def test_compound_role_preview_and_revision_preserve_identity(monkeypatch):
+    from views.ai import role_menu_offer as offer
+
+    roles = [SimpleNamespace(id=11, name="Blauw", mention="<@&11>"), SimpleNamespace(id=12, name="Groen", mention="<@&12>")]
+    channel = MagicMock(spec=discord.TextChannel)
+    channel.id = 55
+    member = MagicMock(spec=discord.Member)
+    member.id = 25
+    guild = SimpleNamespace(id=14, roles=roles, text_channels=[channel], features=[])
+    guild.get_role = {r.id: r for r in roles}.get
+    msg = SimpleNamespace(guild=guild, channel=channel, author=member)
+    reply = SimpleNamespace(edit=AsyncMock(), jump_url="https://discord.com/channels/14/55/56")
+    reply.edit.return_value = reply
+    result = SimpleNamespace(edit=AsyncMock())
+    monkeypatch.setattr(offer, "find_for", AsyncMock(return_value=[SimpleNamespace(action="role_menu")]))
+    monkeypatch.setattr(offer.publishing, "refused", lambda *_: None)
+    monkeypatch.setattr(offer.publishing, "power", lambda *_: None)
+    monkeypatch.setattr(offer, "role_drafts", {})
+    msg.content = (
+        "Maak een concept voor een rollenmenu met de titel Zeiltocht. "
+        "Gebruik de bestaande rollen Blauw en Groen als knoppen. "
+        "Iedereen mag er één kiezen. Laat de aantallen zien. Nog niet publiceren."
+    )
+    await offer.show(msg, reply, {"value": {"roles": ["Blauw", "Groen"]}})
+    view = reply.edit.await_args.kwargs["view"]
+    assert view.draft.title == "Zeiltocht"
+    assert view.draft.style == "button" and view.draft.rule == "one"
+    assert view.draft.show_counts and "roster" in reply.edit.await_args.kwargs["content"]
+    assert [r.role_id for r in view.draft.roles] == [11, 12]
+
+    # Recreate an older draft with the two settings initially missing.
+    view.draft.set_rule("any")
+    view.draft.show_counts = False
+    view.channel = channel
+    msg.content = (
+        'Set the title to "Example", use Pick one (exclusive), and show live counts. '
+        'Keep both existing roles and the buttons. Do not post.'
+    )
+    revise = {"value": {"roles": [], "revise": True}}
+    await offer.show(msg, result, revise)
+    updated = reply.edit.await_args.kwargs["view"]
+    assert view.is_finished() and updated.message is reply
+    assert updated.channel is channel and updated.draft.title == "Example"
+    assert updated.draft.style == "button" and updated.draft.rule == "one"
+    assert updated.draft.show_counts and updated.draft.roles == view.draft.roles
+    receipt = result.edit.await_args.kwargs["content"]
+    assert "title, Pick one, counts on" in receipt and "Nothing was published" in receipt
+    msg.content = 'Set the title to "Next", show counts and hide counts.'
+    await offer.show(msg, result, revise)
+    assert "Nothing changed" in result.edit.await_args.kwargs["content"]
+    assert reply.edit.await_count == 2 and not updated.is_finished()
+    channel.send.assert_not_called()
+
+
+def test_quoted_title_is_data_and_ambiguous_edits_fail_closed():
+    from utils.role_menu_draft import DraftRole, RoleMenuDraft
+    from views.ai.role_menu_offer import prepare
+
+    original = RoleMenuDraft(roles=[DraftRole("Blue", 41)])
+    message = SimpleNamespace(content='Set the title to "Show counts, pick one #hidden".')
+    draft = prepare(message, [], original)
+    assert draft.title == "Show counts, pick one #hidden"
+    assert draft.rule == "any" and not draft.show_counts
+    message.content = 'Zet de titel op “Avond”, gebruik knoppen en toon de aantallen.'
+    revised = prepare(message, [], original)
+    assert revised.title == "Avond" and revised.show_counts and revised.style == "button"
+    for text in (
+        'Set the title to "", use buttons.',
+        'Set the title to "' + "x" * 101 + '", pick one.',
+        'Set the title to "A", set the title to "B".',
+        'Use buttons and dropdown.',
+        'Use buttons, do not show counts.',
+        'Choose one and pick any.',
+    ):
+        message.content = text
+        with pytest.raises(ValueError):
+            prepare(message, [], original)
+    assert original == RoleMenuDraft(roles=[DraftRole("Blue", 41)])
+
+
+
+@pytest.mark.parametrize("names", [[], ["Blauw"]])
+def test_existing_role_request_cannot_plan_new_roles(names):
+    from views.ai.role_menu_offer import prepare
+
+    message = SimpleNamespace(
+        content="Gebruik de bestaande rollen Blauw en Groen als knoppen.",
+        guild=SimpleNamespace(roles=[]),
+        author=SimpleNamespace(id=42),
+    )
+    with pytest.raises(ValueError, match="existing roles"):
+        prepare(message, names, None)
+
+
+
+@pytest.mark.parametrize("names", [[], ["Future"]])
+def test_existing_only_cannot_keep_a_planned_role(names):
+    from utils.role_menu_draft import DraftRole, RoleMenuDraft
+    from views.ai.role_menu_offer import prepare
+
+    original = RoleMenuDraft(roles=[DraftRole("Future")])
+    message = SimpleNamespace(content="Use buttons with existing roles only")
+    with pytest.raises(ValueError, match="existing roles"):
+        prepare(message, names, original)
+    assert original.style == "dropdown" and original.new_roles
+
+
+def test_unquoted_role_title_boundary_and_conflicting_selection_rules():
+    from utils.role_menu_draft import RoleMenuDraft
+    from views.ai.role_menu_offer import prepare
+
+    original = RoleMenuDraft()
+    msg = SimpleNamespace(content="Set the title to Harbor and choose one")
+    draft = prepare(msg, [], original)
+    assert draft.title == "Harbor" and draft.rule == "one"
+    msg.content = "Change the title to Ready, Set, Go"
+    assert prepare(msg, [], original).title == "Ready, Set, Go"
+    msg.content = "Set the title to Dr. Frog, Jr."
+    assert prepare(msg, [], original).title == "Dr. Frog, Jr."
+    for instruction in ("Pick up to 2 and at most 3", "Do not pick one", "Don't use a dropdown"):
+        msg.content = instruction
+        with pytest.raises(ValueError):
+            prepare(msg, [], original)
+    assert original == RoleMenuDraft()
+
+
+
+def test_description_text_cannot_change_other_draft_fields():
+    from utils.role_menu_draft import RoleMenuDraft
+    from views.ai.role_menu_offer import prepare
+
+    original = RoleMenuDraft(title="First")
+    msg = SimpleNamespace(content="Change the description to Sailing with title Harbor")
+    draft = prepare(msg, [], original)
+    assert draft.description == "Sailing with title Harbor" and draft.title == "First"
+    msg.content = "Wijzig de beschrijving naar Laat de aantallen zien."
+    assert not prepare(msg, [], original).show_counts
+
+
+
+@pytest.mark.parametrize("text", [
+    "Use buttons, but do not make it exclusive.",
+    "Use buttons without making it exclusive.",
+    "Gebruik knoppen zonder het exclusief te maken.",
+    "Gebruik knoppen maar maak het niet exclusief.",
+    "Gebruik knoppen en toon de aantallen niet.",
+    "Gebruik knoppen en laat de aantallen niet zien.",
+    "Pick any, up to 2.",
+])
+def test_negated_or_contradictory_options_never_reverse_the_request(text):
+    from utils.role_menu_draft import RoleMenuDraft
+    from views.ai.role_menu_offer import prepare
+
+    original = RoleMenuDraft()
+    with pytest.raises(ValueError):
+        prepare(SimpleNamespace(content=text), [], original)
+    assert original == RoleMenuDraft()
+
+
+@pytest.mark.parametrize("text", [
+    "Let members pick multiple roles, up to 2",
+    "Laat leden meerdere rollen kiezen, maximaal 2",
+])
+def test_multiple_roles_allow_an_explicit_cap(text):
+    from views.ai.role_menu_offer import prepare
+
+    assert prepare(SimpleNamespace(content=text), [], None).rule == "2"
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "Count",
+        "Counts",
+        "Aantallen",
+        "Tellers",
+        "Show Counts",
+        "Buttons",
+        "Do Not Ping",
+        "No Doubt",
+        "Geen berichten",
+        "Exclusive",
+        "Exclusief",
+    ],
+)
+def test_role_names_do_not_switch_on_counts(monkeypatch, name):
+    from views.ai import role_menu_offer as offer
+
+    role = SimpleNamespace(id=77, name=name)
+    msg = SimpleNamespace(
+        content=f"Use buttons for the existing role {name}",
+        guild=SimpleNamespace(roles=[role]),
+        author=SimpleNamespace(id=1),
+    )
+    monkeypatch.setattr(offer.publishing, "refused", lambda *_: None)
+    monkeypatch.setattr(offer.publishing, "power", lambda *_: None)
+    draft = offer.prepare(msg, [name], None)
+    assert not draft.show_counts and draft.roles[0].role_id == 77
+    assert draft.rule == "any" and draft.style == "button"
+    msg.content += ", up to 2"
+    assert offer.prepare(msg, [name], None).rule == "2"
+    msg.content += ", and show counts"
+    assert offer.prepare(msg, [name], None).show_counts
+
+
+@pytest.mark.parametrize("names", [[], ["Blue", "Show Counts"]])
+@pytest.mark.parametrize(
+    "words",
+    [
+        "Use buttons for the existing roles Blue and Show Counts",
+        "Gebruik knoppen voor de bestaande rollen Blue en Show Counts",
+        "Use buttons for roles: Blue, Show Counts",
+    ],
+)
+def test_draft_role_list_is_data_on_revision(names, words):
+    from utils.role_menu_draft import DraftRole, RoleMenuDraft
+    from views.ai.role_menu_offer import prepare
+
+    original = RoleMenuDraft(
+        roles=[DraftRole("Blue", 41), DraftRole("Show Counts", 42)]
+    )
+    draft = prepare(SimpleNamespace(content=words), names, original)
+    assert draft.style == "button" and not draft.show_counts
+    explicit = SimpleNamespace(content=words + ", and show counts")
+    assert prepare(explicit, names, original).show_counts
+    assert not original.show_counts
+
+
+@pytest.mark.parametrize("label", ["not", "do not", "please do not"])
+def test_model_cannot_hide_a_negated_option_as_a_role(label):
+    from views.ai.role_menu_offer import DraftOptionError, prepare
+
+    msg = SimpleNamespace(content=f"Use buttons for roles Blue and {label} show counts")
+    with pytest.raises(DraftOptionError):
+        prepare(msg, ["Blue", label], None)
+
+
+@pytest.mark.parametrize("event", ["left", "policy", "channel", "previous", "during_policy"])
+async def test_proposal_rechecks_current_access_after_render(monkeypatch, event):
+    from tests.unit.views.test_private_panel import click
+
+    it = click()
+    it.user.roles = []
+    viewer = SimpleNamespace(
+        id=it.user.id, roles=[], guild_permissions=discord.Permissions(administrator=True)
+    )
+    members = {viewer.id: viewer}
+    it.guild.get_member = members.get
+    old, new = "111111111111111111", "222222222222222222"
+    first, second = _channel(int(old), "old"), _channel(int(new), "new")
+    it.guild.text_channels = [first, second]
+    message = SimpleNamespace(author=it.user, guild=it.guild)
+    reply = SimpleNamespace(edit=AsyncMock())
+    fetched = False
+
+    async def resolve(*_):
+        nonlocal fetched
+        fetched = True
+        if event == "left":
+            members.clear()
+        if event in ("channel", "previous"):
+            target = first if event == "previous" else second
+            target.permissions_for = lambda member: SimpleNamespace(view_channel=member is it.user)
+        return SimpleNamespace(value=old)
+
+    async def check(*_):
+        if fetched and event == "during_policy":
+            viewer.guild_permissions.administrator = False
+        return SimpleNamespace(allowed=not (fetched and event == "policy"))
+
+    monkeypatch.setattr("services.settings_resolution.resolve_setting", resolve)
+    monkeypatch.setattr("governance.capability.actor_holds_capability", check)
+    await offers.on_offer_requested(
+        message=message, reply=reply, kind="setting",
+        wanted={"key": "welcome_channel", "value": new},
+    )
+    launcher = reply.edit.await_args.kwargs["view"]
+    await launcher.open_panel.callback(it)
+    assert fetched
+    it.response.defer.assert_awaited_once_with(ephemeral=True, thinking=True)
+    sent = it.edit_original_response.await_args.kwargs
+    assert old not in str(sent["embed"].to_dict())
+    if event == "previous":
+        assert sent["embed"].fields[0].value == "Unavailable"
+        assert isinstance(sent["view"], offers.SettingProposalView)
+    else:
+        assert not sent["embed"].fields
+        assert sent["view"] is None
+
+
+@pytest.mark.parametrize("when", ["before", "after"])
+async def test_proposal_uses_live_member_for_write_and_receipt(monkeypatch, when):
+    interaction = _interaction()
+    actor = interaction.user
+    guild = interaction.guild
+    old = "111111111111111111"
+    new = "222222222222222222"
+    guild.text_channels = [_channel(int(new), "destination")]
+
+    def hide():
+        guild.get_member.return_value = SimpleNamespace(id=actor.id)
+        guild.text_channels[0].permissions_for = lambda member: SimpleNamespace(view_channel=member is actor)
+
+    async def write(*_):
+        if when == "after":
+            hide()
+        return SimpleNamespace(old_value=old, new_value=new)
+
+    if when == "before":
+        hide()
+    saved, shown, told = AsyncMock(side_effect=write), AsyncMock(), AsyncMock()
+    monkeypatch.setattr("services.settings_mutation.SettingsMutationPipeline.set_value", saved)
+    monkeypatch.setattr(offers, "safe_defer", AsyncMock(return_value=True))
+    monkeypatch.setattr(offers, "safe_edit", shown)
+    monkeypatch.setattr(offers, "safe_followup", told)
+    view = offers.SettingProposalView(actor, "welcome_channel", new)
+    await view.change.callback(interaction)
+    if when == "before":
+        saved.assert_not_awaited()
+        assert told.await_args.kwargs["ephemeral"]
+    else:
+        saved.assert_awaited_once()
+        assert new not in shown.await_args.kwargs["embed"].description
+        assert not shown.await_args.kwargs["view"].children

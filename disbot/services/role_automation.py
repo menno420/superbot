@@ -36,6 +36,7 @@ from typing import Any
 
 import discord
 
+from core.runtime import resources
 from services.audit_events import emit_audit_action
 from utils.member_turns import one_at_a_time
 from utils.role_feasibility import (
@@ -94,12 +95,13 @@ async def stored_threshold(guild_id: int, role: Any) -> dict:
     """The role's saved time/level rule, or ``{}`` — what an edit form opens on."""
     from utils.db import roles as roles_db
 
+    legacy: dict = {}
     for row in await roles_db.get_role_thresholds(guild_id):
-        if row.get("role_id") == role.id or (
-            row.get("role_id") is None and row["role_name"] == role.name
-        ):
+        if row.get("role_id") == role.id:
             return row
-    return {}
+        if row.get("role_id") is None and row["role_name"] == role.name:
+            legacy = row
+    return legacy
 
 
 def time_thresholds_from_rows(
@@ -143,6 +145,7 @@ class Assignment:
     remove_role_names: tuple[str, ...]
     reason: str  # human-readable explanation
     days_in_guild: int
+    joined_at: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -167,6 +170,7 @@ class PreflightResult:
 # utils.role_feasibility so the pre-mutation guard, check_preflight, and the
 # selector surfaces all classify "can't manage this role" identically; the rest
 # are apply-specific outcomes.
+MEMBERSHIP_CHANGED = "membership_changed"
 MEMBER_NOT_CACHED = "member_not_cached"
 FORBIDDEN = "forbidden"
 NOT_FOUND = "not_found"
@@ -178,6 +182,7 @@ _FAILURE_LABELS: dict[str, str] = {
     ABOVE_BOT: "role above my top role",
     MANAGED: "integration-managed role",
     EVERYONE: "the @everyone role",
+    MEMBERSHIP_CHANGED: "membership changed, check roles again",
     MEMBER_NOT_CACHED: "member not in cache",
     FORBIDDEN: "permission denied",
     NOT_FOUND: "member or role not found",
@@ -248,14 +253,19 @@ def _normalize(name: str | None) -> str:
     return (name or "").strip().lower()
 
 
-def _resolve_role(guild: Any, name: str) -> Any | None:
-    """Legacy rows can only identify a role by an unambiguous name."""
+def legacy_role_matches(guild: Any, name: str) -> list[Any]:
+    """Ambiguity prevents assignment, but does not mean the role is missing."""
     norm = _normalize(name)
-    matches = [
+    return [
         role
         for role in getattr(guild, "roles", ()) or ()
         if _normalize(role.name) == norm
     ]
+
+
+def _resolve_role(guild: Any, name: str) -> Any | None:
+    """Legacy rows can only identify a role by an unambiguous name."""
+    matches = legacy_role_matches(guild, name)
     return matches[0] if len(matches) == 1 else None
 
 
@@ -395,6 +405,7 @@ def compute_assignments(
                 remove_role_names=tuple(r.name for r in to_remove),
                 reason=reason,
                 days_in_guild=days,
+                joined_at=joined_at,
             ),
         )
 
@@ -627,25 +638,11 @@ async def apply(
     preflight_blocked = 0
     failures: list[ApplyError] = []
 
-    members_by_id = {m.id: m for m in (getattr(guild, "members", ()) or ())}
-
     for plan in assignments:
         attempted += 1
-        member = members_by_id.get(plan.member_id)
-        if member is None:
-            failures.append(
-                ApplyError(
-                    member_id=plan.member_id,
-                    phase="lookup",
-                    code=MEMBER_NOT_CACHED,
-                    detail="member not in guild cache",
-                ),
-            )
-            continue
-
         try:
             blocked = await _apply_single(
-                guild.id, member.id, guild, member, plan, actor_id, actor_type
+                guild.id, plan.member_id, guild, plan, actor_id, actor_type
             )
             if blocked is not None:
                 preflight_blocked += 1
@@ -681,7 +678,7 @@ async def apply(
     if preflight_blocked:
         logger.warning(
             "role_automation.apply: skipped %d assignment(s) in guild=%s — "
-            "unmanageable roles (%s).",
+            "member or role checks failed (%s).",
             preflight_blocked,
             guild_id,
             summarize_failures(ApplyResult(failures=tuple(failures))),
@@ -706,6 +703,7 @@ def plan_role(member: Any, role: Any, reason: str) -> Assignment:
         remove_role_names=(),
         reason=reason,
         days_in_guild=0,
+        joined_at=getattr(member, "joined_at", None),
     )
 
 
@@ -719,20 +717,42 @@ async def give_role(member: Any, role: Any, reason: str) -> ApplyResult:
     )
 
 
+def _current_member(guild: Any, plan: Assignment) -> discord.Member | ApplyError:
+    """A user ID can outlive a membership. Re-read inside the member turn."""
+    member = resources.resolve_member(guild, plan.member_id)
+    if member is None:
+        return ApplyError(
+            member_id=plan.member_id,
+            phase="lookup",
+            code=MEMBER_NOT_CACHED,
+            detail="member not in guild cache",
+        )
+    if getattr(member, "joined_at", None) != plan.joined_at:
+        return ApplyError(
+            member_id=plan.member_id,
+            phase="lookup",
+            code=MEMBERSHIP_CHANGED,
+            detail="membership changed since planning",
+        )
+    blocked = _blocking_verdict(guild, getattr(guild, "me", None), plan)
+    if blocked is not None:
+        return blocked
+    return member
+
+
 @one_at_a_time
 async def _apply_single(
     guild_id: int,
     user_id: int,
     guild: Any,
-    member: Any,
     plan: Assignment,
     actor_id: int | None,
     actor_type: str,
 ) -> ApplyError | None:
     """Share the member's turn with menus, reactions and temporary grants."""
-    blocked = _blocking_verdict(guild, getattr(guild, "me", None), plan)
-    if blocked is not None:
-        return blocked
+    member = _current_member(guild, plan)
+    if isinstance(member, ApplyError):
+        return member
     occurred_at = datetime.now(tz=timezone.utc)
 
     # Keep the previous tier if Discord rejects the promotion. An interrupted
@@ -773,6 +793,9 @@ async def _apply_single(
         from utils.db import role_grants
 
         timed = await role_grants.timed_roles(guild_id, user_id)
+        member = _current_member(guild, plan)
+        if isinstance(member, ApplyError):
+            return member
         roles_to_remove = [
             r
             for r in getattr(guild, "roles", ()) or ()
@@ -932,6 +955,7 @@ async def clear_time_threshold(
     *,
     guild_id: int,
     role_name: str,
+    role_id: int | None,
     actor_id: int | None,
     actor_type: str = "user",
 ) -> str:
@@ -951,11 +975,14 @@ async def clear_time_threshold(
     from utils.guild_config_accessors import invalidate_xp_threshold_roles
 
     old = await _threshold_row(guild_id, role_name)
+    if old is None or old.get("role_id") != role_id:
+        raise roles_db.ThresholdConflictError(
+            "Rule changed. Reopen the list and try again."
+        )
     mutation_id = str(uuid.uuid4())
-    await roles_db.clear_role_time_threshold(guild_id, role_name)
+    await roles_db.clear_role_time_threshold(guild_id, role_name, role_id=role_id)
     invalidate_xp_threshold_roles(guild_id)
-    role_id = old.get("role_id") if old else None
-    prev_days = old.get("days_required") if old else None
+    prev_days = old.get("days_required")
     await emit_audit_action(
         mutation_id=mutation_id,
         subsystem="role_automation",
@@ -976,6 +1003,7 @@ async def clear_xp_threshold(
     *,
     guild_id: int,
     role_name: str,
+    role_id: int | None,
     actor_id: int | None,
     actor_type: str = "user",
 ) -> str:
@@ -995,11 +1023,14 @@ async def clear_xp_threshold(
     from utils.guild_config_accessors import invalidate_xp_threshold_roles
 
     old = await _threshold_row(guild_id, role_name)
+    if old is None or old.get("role_id") != role_id:
+        raise roles_db.ThresholdConflictError(
+            "Rule changed. Reopen the list and try again."
+        )
     mutation_id = str(uuid.uuid4())
-    await roles_db.clear_role_xp_threshold(guild_id, role_name)
+    await roles_db.clear_role_xp_threshold(guild_id, role_name, role_id=role_id)
     invalidate_xp_threshold_roles(guild_id)
-    role_id = old.get("role_id") if old else None
-    prev_level = old.get("level_required") if old else None
+    prev_level = old.get("level_required")
     await emit_audit_action(
         mutation_id=mutation_id,
         subsystem="role_automation",
@@ -1029,6 +1060,7 @@ __all__ = [
     "compute_assignments",
     "explain_assignment_for",
     "give_role",
+    "legacy_role_matches",
     "plan_role",
     "set_time_threshold",
     "set_xp_threshold",

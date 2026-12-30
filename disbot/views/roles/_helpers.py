@@ -20,6 +20,7 @@ automation, diagnostics, or any other surface.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -39,6 +40,7 @@ __all__ = [
     "RolePreset",
     "RoleAutomationPanel",
     "finish_role_picker",
+    "role_write_target",
     "threshold_access",
     "retry_threshold",
     "require_role_access",
@@ -105,6 +107,50 @@ def _parse_color(value: str) -> discord.Color:
     """Parse '#ff0000' or 'ff0000' into a discord.Color."""
     value = value.strip().lstrip("#")
     return discord.Color(int(value, 16))
+
+
+async def role_write_target(
+    ctx: commands.Context, argument: str
+) -> discord.Role | None:
+    """Resolve a prefix write without guessing between same-name roles."""
+    guild = ctx.guild
+    if guild is None:
+        await ctx.send("Use this command in a server.", delete_after=10)
+        return None
+
+    value = argument.strip()
+    # The final keyword-only argument includes quotes around multiword names.
+    if len(value) >= 2 and value[0] == value[-1] == '"':
+        if any(item.name == value for item in guild.roles):
+            await ctx.send(
+                "A role name includes those quotes. Mention the exact role "
+                "or paste its role ID. Nothing changed.",
+                delete_after=20,
+                allowed_mentions=discord.AllowedMentions.none(),
+            )
+            return None
+        value = value[1:-1]
+    mention = re.fullmatch(r"<@&([0-9]+)>", value)
+    if mention or re.fullmatch(r"[0-9]{15,20}", value):
+        # A stale ID must never fall back to a role named after that ID.
+        role = resources.resolve_role(guild, role_id=mention[1] if mention else value)
+    else:
+        if sum(item.name == value for item in guild.roles) > 1:
+            await ctx.send(
+                "Several roles have that name. Mention the exact role or paste "
+                "its role ID. Nothing changed.",
+                delete_after=20,
+                allowed_mentions=discord.AllowedMentions.none(),
+            )
+            return None
+        role = resources.resolve_role(guild, name=value)
+    if role is None:
+        await ctx.send(
+            "I couldn't find that role. Check its name, mention it or paste its ID.",
+            delete_after=20,
+            allowed_mentions=discord.AllowedMentions.none(),
+        )
+    return role
 
 
 async def require_role_access(

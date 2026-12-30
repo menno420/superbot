@@ -469,10 +469,18 @@ async def leave(adventure_id: int, user_id: int) -> Game:
             await db.remove_player(adventure_id, user_id, conn=conn)
         else:
             story, state = _playing(game)
+            turn, scene = state.turn, state.scene
             rules.leave(story, state, user_id)
             await db.mark_gone(adventure_id, user_id, conn=conn)
             if not state.party:
                 game.status, game.note = CANCELLED, "Everybody left."
+            elif state.turn != turn:
+                # The last standing hero left. The rules ended the fight
+                # without a move, so record the defeat without training.
+                await db.add_turn(game.id, turn, scene, {}, state.events, conn=conn)
+                if game.status == ACTIVE:
+                    game.deadline = _now() + game.pace.turn
+                _finish_if_over(game)
             elif state.choices and not state.waiting_for:
                 await _resolve(game, conn)
             else:

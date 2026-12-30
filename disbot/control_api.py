@@ -1677,7 +1677,6 @@ async def _role_menus_state(guild: Any, member: Any) -> dict[str, Any]:
         DraftRole,
         RoleMenuDraft,
         draft_of,
-        staff_power,
         with_id,
     )
     from views.roles import role_menu_publish as publishing
@@ -1720,12 +1719,14 @@ async def _role_menus_state(guild: Any, member: Any) -> dict[str, Any]:
         if role.is_default() or role.managed:
             continue
         mine = DraftRole(role.name, role.id)
+        approval = publishing.staff_approval(guild, mine)
         roles.append(
             {
                 "id": str(role.id),
                 "name": role.name,
                 "color": _role_colour(role),
-                "power": staff_power(role) or "",
+                "power": approval.warning if approval else "",
+                "permissions": str(approval.permissions) if approval else "",
                 "refused": _plain(publishing.refused(guild, member, mine) or ""),
                 "members": len(role.members),
             }
@@ -1873,8 +1874,8 @@ async def _role_menus_save_handler(request: web.Request) -> web.Response:
     Body: ``{guild_id, user_id}`` with ``draft``, ``channel_id`` and ``seen_menus``
     (the IDs in that channel when the new draft opened) for creation, or
     ``menu`` as its number with a ``draft`` to change it, or with ``do`` as ``delete``
-    or ``again`` (post it again). ``allow`` holds the ids of staff roles somebody said
-    yes to; without that yes the answer has ``staff`` and nothing is made or posted.
+    or ``again`` (post it again). ``allow`` holds the staff roles and exact
+    permissions the editor reviewed. Never authorize by role ID alone.
     """
     from core.runtime.guild_resources import resolve_channel
     from services import reaction_role_service as service
@@ -1896,11 +1897,10 @@ async def _role_menus_save_handler(request: web.Request) -> web.Response:
         if do not in (None, "delete", "again") or (do and menu is None):
             raise _ControlError(400, "that is not possible with a role menu")
         channel_id = str(body.get("channel_id") or "0")
-        allow = body.get("allow") or []
+        allow = body.get("allow", [])
         if not isinstance(allow, list) or not channel_id.isdigit():
             raise _ControlError(400, "reload the page and try again")
         channel = resolve_channel(guild, channel_id=int(channel_id), kind="any")
-        allowed = {int(a) for a in map(str, allow) if a.isascii() and a.isdigit()}
         seen = body.get("seen_menus")
         if seen is not None and (
             not isinstance(seen, list) or not all(isinstance(i, str) for i in seen)
@@ -1953,6 +1953,34 @@ async def _role_menus_save_handler(request: web.Request) -> web.Response:
                         {"error": "Reopen the menu before editing."}, status=400
                     )
             saved = {int(option.role_id) for option in options}
+            # Pass the immutable snapshots through the publisher's second check
+            # after Discord I/O. Old tabs may still send bare snowflakes.
+            selected = {
+                str(r.role_id): r for r in (draft.roles if draft else []) if r.role_id
+            }
+            allowed: set[publishing.StaffApproval] = set()
+            for item in allow:
+                key = item.get("id") if isinstance(item, dict) else None
+                if not isinstance(key, str) or key not in selected:
+                    return _json_response(
+                        {"error": "Reload the page and review staff roles again."},
+                        status=400,
+                    )
+                approval = publishing.staff_approval(guild, selected.pop(key))
+                if approval is None or item != {
+                    "id": str(approval.role_id),
+                    "name": approval.name,
+                    "permissions": str(approval.permissions),
+                    "power": approval.warning,
+                }:
+                    return _json_response(
+                        {
+                            "error": "A staff role changed. Review the current "
+                            "roles before saving again. Reload if needed."
+                        },
+                        status=400,
+                    )
+                allowed.add(approval)
             result = await publishing.publish(
                 bot,
                 guild,

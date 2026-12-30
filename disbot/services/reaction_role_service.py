@@ -26,8 +26,10 @@ imports are function-local; top-level imports are limited to stdlib + ``utils``.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
@@ -551,6 +553,7 @@ async def ensure_role(
     tertiary: discord.Color | None = None,
     actor: object | None,
     reason: str = "Bulk role creation",
+    retry_allowed: Callable[[], bool] | None = None,
 ) -> tuple[int | None, bool, str]:
     """Reuse a same-named role, or create one via the audited lifecycle seam.
 
@@ -579,25 +582,33 @@ async def ensure_role(
 
     svc = RoleLifecycleService()
 
+    uncertain = "Creation not confirmed. Check the server roles before retrying."
+
     async def _create(
         sec: discord.Color | None,
         ter: discord.Color | None,
     ) -> tuple[int | None, str, int | None]:
-        result = await svc.apply(
-            guild,
-            RoleLifecycleRequest(
-                operation="create",
-                name=name,
-                color=color,
-                hoist=hoist,
-                mentionable=mentionable,
-                secondary_color=sec,
-                tertiary_color=ter,
-                reason=reason,
-            ),
-            actor,
-            actor_type="admin",
-        )
+        try:
+            result = await svc.apply(
+                guild,
+                RoleLifecycleRequest(
+                    operation="create",
+                    name=name,
+                    color=color,
+                    hoist=hoist,
+                    mentionable=mentionable,
+                    secondary_color=sec,
+                    tertiary_color=ter,
+                    reason=reason,
+                ),
+                actor,
+                actor_type="admin",
+            )
+        except (asyncio.TimeoutError, OSError, ClientError):
+            logger.warning(
+                "role creation not confirmed in guild %s", guild.id, exc_info=True
+            )
+            return None, uncertain, None
         applied = result.applied
         if applied and applied[0].target_id:
             return int(applied[0].target_id), "", None
@@ -608,11 +619,13 @@ async def ensure_role(
     if role_id is None and secondary is not None and status == 400:
         # A bad request rejects this creation. It does not identify which
         # field failed or establish that the server lacks gradient support.
+        if retry_allowed is not None and not retry_allowed():
+            return None, False, "Access or roles changed. Review the draft again."
         role_id, note, status = await _create(None, None)
         if role_id is not None:
             note = "Discord rejected the first request. Created a solid colour role."
     if status is not None and (status == 408 or status >= 500):
-        note = "Creation not confirmed. Check the server roles before retrying."
+        note = uncertain
     return role_id, role_id is not None, note
 
 
@@ -624,6 +637,7 @@ async def ensure_color_role(
     secondary: discord.Color | None = None,
     tertiary: discord.Color | None = None,
     actor: object | None,
+    retry_allowed: Callable[[], bool] | None = None,
 ) -> tuple[int | None, bool, str]:
     """Reuse a same-named role, or create a colour role via the audited seam.
 
@@ -642,6 +656,7 @@ async def ensure_color_role(
         tertiary=tertiary if want_gradient else None,
         actor=actor,
         reason="Colour role (reaction-role menu)",
+        retry_allowed=retry_allowed,
     )
 
 
@@ -676,9 +691,46 @@ async def get_menu_options(menu_id: int) -> list[RoleOption]:
     return [RoleOption(int(r["role_id"]), r.get("emoji"), r.get("label")) for r in rows]
 
 
-async def list_counted_posts(guild_id: int, role_ids: list[int] | None) -> list[dict]:
-    """Posted menus whose live counts depend on the changed roles."""
-    return await menus_db.list_counted_posts(guild_id, role_ids)
+def can_receive_staff_warning(member: object) -> bool:
+    """Restrict sensitive detail to guild admins, independent of panel access."""
+    permissions = getattr(member, "guild_permissions", None)
+    return getattr(permissions, "administrator", None) is True
+
+
+async def published_role_ids(
+    guild_id: int, bindings: list[dict] | None = None
+) -> set[int]:
+    """Each self-service role once, regardless of posts or controls."""
+    ids = await menus_db.posted_role_ids(guild_id)
+    if bindings is None:
+        bindings = await list_bindings(guild_id)
+    return ids.union(int(row["role_id"]) for row in bindings)
+
+
+async def warn_staff_gain(
+    bot: discord.Client, before: discord.Role, after: discord.Role
+) -> None:
+    """One advisory per gateway change. Never alter a member or a menu."""
+    from utils.role_menu_draft import staff_permissions
+
+    previous = staff_permissions(before)
+    gained = tuple(power for power in staff_permissions(after) if power not in previous)
+    if not gained:
+        return
+    from services import server_logging
+
+    try:
+        if after.id in await published_role_ids(after.guild.id):
+            await server_logging.warn_published_role(bot, after.guild, after.id, gained)
+    except Exception:  # noqa: BLE001 - role changes already happened in Discord
+        logger.warning("Published role warning unavailable", exc_info=True)
+
+
+async def list_counted_posts(
+    guild_id: int, role_ids: list[int] | None, *, labels: list[int] | None = None
+) -> list[dict]:
+    """Find affected counters and controls, including menus without counters."""
+    return await menus_db.list_counted_posts(guild_id, role_ids, labels or [])
 
 
 async def list_menus(guild_id: int) -> list[dict]:
@@ -708,7 +760,15 @@ async def toggle_role(
     privileged mutation.
     """
     return await _select(
-        guild.id, member.id, guild, menu_id, clicked_role_id, [], channel_id, message_id
+        guild.id,
+        member.id,
+        guild,
+        menu_id,
+        clicked_role_id,
+        [],
+        channel_id,
+        message_id,
+        joined_at=getattr(member, "joined_at", None),
     )
 
 
@@ -729,7 +789,15 @@ async def apply_selection(
     only ever adds; ``max_roles`` caps the count.
     """
     return await _select(
-        guild.id, member.id, guild, menu_id, None, selected_ids, channel_id, message_id
+        guild.id,
+        member.id,
+        guild,
+        menu_id,
+        None,
+        selected_ids,
+        channel_id,
+        message_id,
+        joined_at=getattr(member, "joined_at", None),
     )
 
 
@@ -743,13 +811,21 @@ async def _select(
     selected: list[int],
     channel_id: int | None = None,
     message_id: int | None = None,
+    *,
+    joined_at: datetime | None,
 ) -> RoleMenuOutcome:
     """Read membership after waiting. Gateway events can lag the previous write."""
     try:
         member = await guild.fetch_member(user_id)
     except (discord.HTTPException, OSError, ClientError):
         return RoleMenuOutcome(note="I couldn't check your current roles. Try again.")
+    if getattr(member, "joined_at", None) != joined_at:
+        return RoleMenuOutcome(note="Membership changed. Choose your roles again.")
+    # Keep the menu read last. A stale message must not regain access during
+    # a slow member fetch. The write path also checks the gateway cache.
     menu = await menus_db.get_selection(menu_id)
+    if getattr(member, "joined_at", None) != joined_at:
+        return RoleMenuOutcome(note="Membership changed. Choose your roles again.")
     if menu is None or menu["guild_id"] != guild_id:
         return RoleMenuOutcome(note="This menu no longer exists.")
     if (channel_id is not None or message_id is not None) and (
@@ -837,23 +913,56 @@ async def _apply_in_turn(
             note="I can't manage every role in that choice. Nothing changed. Ask a moderator.",
         )
 
+    from core.runtime import resources
+
+    joined_at = getattr(member, "joined_at", None)
+    seen_in_cache = False
+    changed = RoleMenuOutcome(note="Membership changed. Choose your roles again.")
+
+    def membership_changed() -> bool:
+        # A partial cache is normal. Use it to notice a newer membership,
+        # never to replace the roles returned by the REST read.
+        nonlocal seen_in_cache
+        if joined_at is None:
+            return False
+        cached = resources.resolve_member(guild, user_id)
+        if cached is None:
+            return seen_in_cache
+        seen_in_cache = True
+        return cached.joined_at != joined_at
+
     # Keep unrelated Discord roles intact. Only undo changes made in this turn.
     held_before = {role.id for role in member.roles}
     done_add: list[discord.Role] = []
     done_remove: list[discord.Role] = []
     try:
         for role in add_roles:
+            if membership_changed():
+                return changed
             await member.add_roles(role, reason="Role menu")
             done_add.append(role)
         for role in remove_roles:
+            if membership_changed():
+                return changed
             await member.remove_roles(role, reason="Role menu")
             done_remove.append(role)
     except (discord.HTTPException, OSError, ClientError) as exc:
         blocked = to_add + to_remove
-        if not isinstance(exc, discord.HTTPException) or exc.status >= 500:
+        if isinstance(exc, discord.NotFound) and exc.code == 10007:
+            return changed  # Unknown Member. No rollback against a later join.
+        if (
+            not isinstance(exc, discord.HTTPException)
+            or exc.status == 408
+            or exc.status >= 500
+        ):
             # A lost response can mean Discord applied the last operation.
             try:
-                current = {r.id for r in (await guild.fetch_member(user_id)).roles}
+                observed = await guild.fetch_member(user_id)
+                if getattr(observed, "joined_at", None) != joined_at:
+                    return changed
+                current = {r.id for r in observed.roles}
+            except discord.NotFound:
+                return changed
             except (discord.HTTPException, OSError, ClientError):
                 logger.warning(
                     "Cannot reconcile interrupted role choice in guild %s", guild_id
@@ -866,6 +975,8 @@ async def _apply_in_turn(
                 done_add.remove(role)
                 continue
             try:
+                if membership_changed():
+                    return changed
                 await member.remove_roles(role, reason="Undo failed role menu change")
                 done_add.remove(role)
             except (discord.HTTPException, OSError, ClientError):
@@ -877,6 +988,8 @@ async def _apply_in_turn(
                 done_remove.remove(role)
                 continue
             try:
+                if membership_changed():
+                    return changed
                 await member.add_roles(role, reason="Undo failed role menu change")
                 done_remove.remove(role)
             except (discord.HTTPException, OSError, ClientError):
@@ -887,6 +1000,8 @@ async def _apply_in_turn(
     added = tuple(r.id for r in done_add)
     removed = tuple(r.id for r in done_remove)
     if added or removed:
+        if membership_changed():
+            return changed
         from services import role_grants_service
 
         await role_grants_service.supersede_grants(guild_id, user_id, added + removed)
@@ -1072,6 +1187,8 @@ __all__ = [
     "list_posted_menus",
     "menu_posts_deleted",
     "prune_dead_bindings",
+    "can_receive_staff_warning",
+    "published_role_ids",
     "reaction_roles_enabled",
     "set_menu_location",
     "set_menu_message",
@@ -1079,5 +1196,6 @@ __all__ = [
     "supports_role_gradients",
     "toggle_role",
     "unbind_emoji",
+    "warn_staff_gain",
     "update_menu",
 ]

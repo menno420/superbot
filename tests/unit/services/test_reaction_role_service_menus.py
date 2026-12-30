@@ -10,6 +10,7 @@ verify / max_roles) for both the button (``toggle_role``) and dropdown
 from __future__ import annotations
 
 import asyncio
+from datetime import datetime, timedelta, timezone
 from contextlib import nullcontext
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
@@ -80,6 +81,30 @@ def _patch_menu(menu: dict, option_ids: list[int]):
 # ---------------------------------------------------------------------------
 # toggle_role — the button surface
 # ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("button", [True, False])
+async def test_pick_from_previous_membership_is_ignored(button):
+    role = FakeRole(10)
+    guild = FakeGuild([role])
+    previous = FakeMember([])
+    previous.joined_at = datetime.now(timezone.utc) - timedelta(days=1)
+    current = FakeMember([role])
+    current.joined_at = datetime.now(timezone.utc)
+    guild.fetch_member = AsyncMock(return_value=current)
+    with _patch_menu(_menu(), [role.id]):
+        if button:
+            outcome = await svc.toggle_role(
+                menu_id=1, member=previous, guild=guild, clicked_role_id=role.id
+            )
+        else:
+            outcome = await svc.apply_selection(
+                menu_id=1, member=previous, guild=guild, selected_ids=[]
+            )
+    assert not outcome.changed and "Membership changed" in outcome.note
+    current.add_roles.assert_not_awaited()
+    current.remove_roles.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -889,3 +914,90 @@ async def test_gradient_retry_requires_a_definite_bad_request(monkeypatch, statu
         assert role_id is None and not created
         if status in {408, 503}:
             assert "check" in note.lower()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("button", [True, False])
+@pytest.mark.parametrize("state", ["rejoined", "same_join", "uncached"])
+async def test_final_menu_read_can_observe_a_new_membership(monkeypatch, button, state):
+    role = FakeRole(10)
+    guild = FakeGuild([role])
+    member = FakeMember([])
+    member.joined_at = datetime.now(timezone.utc)
+    cached = FakeMember([role])  # Its roles can lag the REST response.
+    cached.joined_at = member.joined_at
+    guild.fetch_member = AsyncMock(return_value=member)
+    guild.get_member = lambda uid: None if state == "uncached" else cached
+
+    async def read(mid):
+        guild.fetch_member.assert_awaited_once_with(member.id)
+        if state == "rejoined":
+            cached.joined_at += timedelta(days=1)
+        return {**_menu(), "role_ids": [role.id]}
+
+    retire, count = AsyncMock(), AsyncMock()
+    monkeypatch.setattr(svc.menus_db, "get_selection", read)
+    monkeypatch.setattr(svc, "_record_pickups", count)
+    monkeypatch.setattr("services.role_grants_service.supersede_grants", retire)
+    if button:
+        out = await svc.toggle_role(
+            menu_id=1, member=member, guild=guild, clicked_role_id=role.id
+        )
+    else:
+        out = await svc.apply_selection(
+            menu_id=1, member=member, guild=guild, selected_ids=[role.id]
+        )
+    if state == "rejoined":
+        assert "Membership changed" in out.note and not out.changed
+        member.add_roles.assert_not_awaited()
+        retire.assert_not_awaited()
+        count.assert_not_awaited()
+    else:
+        assert out.added == (role.id,)
+        member.add_roles.assert_awaited_once()
+        retire.assert_awaited_once()
+        count.assert_awaited_once()
+    member.remove_roles.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("stage", ["first", "left", "readback", "undo", "gone", "last"])
+async def test_rejoin_stops_swap_and_compensation(monkeypatch, stage):
+    before, after = FakeRole(10), FakeRole(20)
+    guild = FakeGuild([before, after])
+    member = FakeMember([before])
+    member.joined_at = datetime.now(timezone.utc)
+    newer = FakeMember([after])
+    newer.joined_at = member.joined_at + timedelta(days=1)
+    observed = FakeMember([after])
+    observed.joined_at = member.joined_at
+    guild.get_member = lambda uid: member
+    if stage == "gone":
+        observed = discord.NotFound(SimpleNamespace(status=404, reason="Gone"), "Gone")
+    guild.fetch_member = AsyncMock(side_effect=[member, newer if stage == "readback" else observed])
+
+    async def add(role, **kwargs):
+        if stage in ("first", "left"):
+            guild.get_member = lambda uid: newer if stage == "first" else None
+
+    async def remove(role, **kwargs):
+        if stage == "last" or role is after:
+            guild.get_member = lambda uid: newer
+        else:
+            raise OSError("lost response")
+
+    member.add_roles.side_effect = add
+    member.remove_roles.side_effect = remove
+    retire, count = AsyncMock(), AsyncMock()
+    monkeypatch.setattr(svc, "_record_pickups", count)
+    monkeypatch.setattr("services.role_grants_service.supersede_grants", retire)
+    with _patch_menu(_menu("unique"), [10, 20]):
+        out = await svc.apply_selection(
+            menu_id=1, member=member, guild=guild, selected_ids=[20]
+        )
+    assert "Membership changed" in out.note and not out.changed
+    assert [c.args[0].id for c in member.add_roles.await_args_list] == [20]
+    expected = {"first": [], "left": [], "undo": [10, 20]}.get(stage, [10])
+    assert [c.args[0].id for c in member.remove_roles.await_args_list] == expected
+    retire.assert_not_awaited()
+    count.assert_not_awaited()

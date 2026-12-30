@@ -11,7 +11,9 @@ from typing import Any
 
 import discord
 
+from core.runtime.guild_resources import resolve_member
 from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
+from core.runtime.ui_permissions import member_access_snapshot
 from services.ai_setting_proposals import (
     OFFERED,
     Offered,
@@ -91,10 +93,18 @@ class SettingProposalView(BaseView):
                     ephemeral=True,
                 )
                 return
+        actor = resolve_member(guild, interaction.user.id)
+        if actor is None or guild.unavailable:
+            await safe_followup(
+                interaction,
+                "I can't verify your access. Reopen settings.",
+                ephemeral=True,
+            )
+            return
         if (
             self.key == "welcome_channel"
             and self.value
-            and not visible_destination(guild, interaction.user, self.value)
+            and not visible_destination(guild, actor, self.value)
         ):
             await safe_followup(
                 interaction,
@@ -108,7 +118,7 @@ class SettingProposalView(BaseView):
                 offered.subsystem,
                 offered.name,
                 self.value,
-                interaction.user,
+                actor,
             )
         except UnauthorizedSettingsMutationError:
             await safe_followup(
@@ -152,6 +162,20 @@ class SettingProposalView(BaseView):
         reason = await welcome_dependency(guild.id, self.key, result.new_value)
         if reason:
             embed.set_footer(text=reason)
+        current_actor = resolve_member(guild, interaction.user.id)
+        if (
+            current_actor is None
+            or guild.unavailable
+            or (
+                self.key == "welcome_channel"
+                and result.new_value
+                and not visible_destination(guild, current_actor, result.new_value)
+            )
+        ):
+            embed = discord.Embed(
+                description="Saved. Reopen settings to review this change."
+            )
+            after = None
         # "None" leaves the old line and buttons where they are.
         await safe_edit(
             interaction,
@@ -173,20 +197,70 @@ class SettingProposalView(BaseView):
         await safe_edit(interaction, content="", embed=embed, view=discord.ui.View())
 
 
+async def _proposal_actor(
+    interaction: discord.Interaction, offered: Offered
+) -> discord.Member | None:
+    """The launcher and the incoming interaction both carry old member snapshots."""
+    from governance.capability import actor_holds_capability
+
+    guild = interaction.guild
+    spec = spec_of(offered)
+    if guild is None or guild.unavailable or spec is None:
+        return None
+    member = resolve_member(guild, interaction.user.id)
+    if member is None:
+        return None
+    snapshot = member_access_snapshot(member)
+    decision = await actor_holds_capability(member, guild, spec.capability_required)
+    current = resolve_member(guild, interaction.user.id)
+    if (
+        not decision.allowed
+        or guild.unavailable
+        or current is None
+        or member_access_snapshot(current) != snapshot
+    ):
+        return None
+    return current
+
+
 async def _setting(
-    message: discord.Message,
+    interaction: discord.Interaction,
     wanted: dict[str, Any],
-) -> tuple[discord.Embed, BaseView]:
+) -> tuple[discord.Embed, SettingProposalView | None]:
     from services.settings_resolution import resolve_setting
 
     offered = OFFERED[wanted["key"]]
-    assert message.guild is not None  # noqa: S101 - the stage answers in servers only
-    now = await resolve_setting(message.guild.id, offered.subsystem, offered.name)
+    guild = interaction.guild
+    denied = discord.Embed(description="You cannot change this setting.")
+    actor = await _proposal_actor(interaction, offered)
+    if guild is None or actor is None:
+        return denied, None
+    target = wanted["key"] == "welcome_channel"
+    if target and not visible_destination(guild, actor, wanted["value"]):
+        return discord.Embed(description="That channel is no longer available."), None
+    now = await resolve_setting(guild.id, offered.subsystem, offered.name)
     embed = discord.Embed(title=f"⚙️ {offered.label}", color=INFO_COLOR)
     previous = now.value if now is not None else None
+    reason = await welcome_dependency(guild.id, wanted["key"], wanted["value"])
+    if reason:
+        embed.set_footer(text=reason)
+    elif offered.subsystem == "welcome" and offered.name != "channel":
+        channel = await resolve_setting(guild.id, "welcome", "channel")
+        if channel is None or not channel.value:
+            embed.set_footer(
+                text="There is no welcome channel yet, so nothing is posted until "
+                "you choose one.",
+            )
+    actor = await _proposal_actor(interaction, offered)
+    if actor is None:
+        return denied, None
     shown = _shown(offered, previous)
-    if wanted["key"] == "welcome_channel" and previous:
-        if not visible_destination(message.guild, message.author, previous):
+    if target:
+        if not visible_destination(guild, actor, wanted["value"]):
+            return discord.Embed(
+                description="That channel is no longer available."
+            ), None
+        if previous and not visible_destination(guild, actor, previous):
             shown = "Unavailable"
     embed.add_field(
         name="Now",
@@ -198,18 +272,8 @@ async def _setting(
         value=_shown(offered, wanted["value"]),
         inline=False,
     )
-    reason = await welcome_dependency(message.guild.id, wanted["key"], wanted["value"])
-    if reason:
-        embed.set_footer(text=reason)
-    elif offered.subsystem == "welcome" and offered.name != "channel":
-        channel = await resolve_setting(message.guild.id, "welcome", "channel")
-        if channel is None or not channel.value:
-            embed.set_footer(
-                text="There is no welcome channel yet, so nothing is posted until "
-                "you choose one.",
-            )
     return embed, SettingProposalView(
-        message.author,
+        actor,
         wanted["key"],
         wanted["value"],
         expected=previous,
@@ -259,30 +323,7 @@ async def on_offer_requested(
             async def build(
                 interaction: discord.Interaction,
             ) -> tuple[discord.Embed, discord.ui.View | None]:
-                from governance.capability import actor_holds_capability
-
-                spec = spec_of(OFFERED[wanted["key"]])
-                if (
-                    spec is None
-                    or interaction.guild is None
-                    or not (
-                        await actor_holds_capability(
-                            interaction.user,
-                            interaction.guild,
-                            spec.capability_required,
-                        )
-                    ).allowed
-                ):
-                    return discord.Embed(
-                        description="You cannot change this setting."
-                    ), None
-                if wanted["key"] == "welcome_channel" and not visible_destination(
-                    interaction.guild, interaction.user, wanted["value"]
-                ):
-                    return discord.Embed(
-                        description="That channel is no longer available."
-                    ), None
-                return await _setting(message, wanted)
+                return await _setting(interaction, wanted)
 
             launcher = PrivateLauncher(message, build, permission=None)
             launcher.message = await reply.edit(view=launcher)

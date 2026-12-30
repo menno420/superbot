@@ -2,6 +2,7 @@
 
 import asyncio
 import time
+from contextlib import ExitStack, nullcontext
 from dataclasses import replace
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
@@ -80,11 +81,14 @@ def reader(monkeypatch):
     memory._reset_for_tests()
 
 
-async def _ask(msg, text, *, allowed=True, addressed=True):
+async def _ask(msg, text, *, allowed=True, addressed=True, watches=None):
     msg.content = f"<@9> {text}" if addressed else text
-    return await ai_visual_context.prepare(
-        msg, text, allowed=allowed, addressed=addressed, bot_id=9, correlation_id="abc"
-    )
+    with (nullcontext(watches) if watches else ExitStack()) as stack:
+        return await ai_visual_context.prepare(
+            msg, text, allowed=allowed, addressed=addressed, bot_id=9, correlation_id="abc",
+            watches=stack,
+            bot=SimpleNamespace(get_guild=lambda _: msg.guild, get_channel=lambda _: msg.channel),
+        )
 
 
 def _remember(source=10, answer=20, *, user=1, lifetime=300):
@@ -443,3 +447,147 @@ async def test_avatar_pixels_discarded_when_owner_loses_access_during_download(r
     result = await _ask(msg, "Describe <@4>'s avatar")
     assert grant.used  # The one-use permission cannot be replayed after download.
     assert not result.pictures.images
+
+
+@pytest.mark.parametrize("reason", ["source", "asker", "request", "bot"])
+async def test_reply_invalidated_between_preparation_and_dispatch(reason):
+    source = _message(10, actor=4, upload=True)
+    msg = _message(reply=source)
+    msg.channel.fetch_message = AsyncMock(return_value=source)
+    with ExitStack() as watches:
+        result = await _ask(msg, "Describe this", watches=watches)
+        check = result.pictures.source_current
+        assert check()
+        memory.invalidate(2, 3, {88})
+        assert check()
+        if reason in ("source", "request"):
+            memory.invalidate(2, 3, {source.id if reason == "source" else msg.id})
+        else:
+            (msg.author if reason == "asker" else msg.guild.me).allowed = False
+        assert not check()
+    assert not memory._SCANS
+
+
+@pytest.mark.parametrize("reason", ["withdraw", "access", "leave"])
+async def test_avatar_permission_rechecked_after_preparation(reason):
+    consent, _ = await _grant()
+    msg = _message()
+    msg.mentions = [msg.guild.get_member(4)]
+    msg.channel.fetch_message = AsyncMock(return_value=consent)
+    with ExitStack() as watches:
+        result = await _ask(msg, "Compare my avatar and <@4>'s avatar", watches=watches)
+        check = result.pictures.source_current
+        assert check()
+        if reason == "withdraw":
+            memory.invalidate(2, 3, {consent.id})
+        elif reason == "leave":
+            get = msg.guild.get_member
+            msg.guild.get_member = lambda uid: None if uid == 4 else get(uid)
+        else:
+            msg.guild.get_member(4).allowed = False
+        assert not check()
+    assert not memory._SCANS
+
+
+async def test_direct_upload_without_history_still_requires_view_channel():
+    msg = _message(upload=True)
+    visible = True
+    msg.channel.permissions_for = lambda _: SimpleNamespace(
+        view_channel=visible, read_message_history=False
+    )
+    with ExitStack() as watches:
+        result = await _ask(msg, "Describe this", watches=watches)
+        check = result.pictures.source_current
+        assert check()
+        visible = False
+        assert not check()
+
+
+async def test_cancelled_turn_releases_watchers():
+    ready = asyncio.Event()
+
+    async def pending():
+        with ExitStack() as watches:
+            result = await _ask(_message(upload=True), "Describe this", watches=watches)
+            ready.set()
+            assert result.pictures.source_current()
+            await asyncio.Event().wait()
+
+    task = asyncio.create_task(pending())
+    await asyncio.wait_for(ready.wait(), 2)
+    assert memory._SCANS
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert not memory._SCANS
+
+
+@pytest.mark.parametrize("removed", [1, 4, 9])
+async def test_private_thread_removal_after_preparation_blocks_dispatch(removed):
+    from unittest.mock import MagicMock
+
+    import discord
+
+    consent, _ = await _grant()
+    msg = _message()
+    msg.mentions = [msg.guild.get_member(4)]
+    thread = MagicMock(spec=discord.Thread, id=msg.channel.id)
+    thread.is_private.return_value = True
+    thread.me = SimpleNamespace(id=9)
+    thread.members = [SimpleNamespace(id=1), SimpleNamespace(id=4)]
+    # Parent permissions stay unchanged when a member is removed from a thread.
+    thread.permissions_for.return_value = discord.Permissions(
+        view_channel=True, read_message_history=True
+    )
+    thread.fetch_message = AsyncMock(return_value=consent)
+    msg.channel = thread
+    with ExitStack() as watches:
+        result = await _ask(msg, "Compare my avatar and <@4>'s avatar", watches=watches)
+        check = result.pictures.source_current
+        assert check()
+        if removed == 9:
+            thread.me = None
+        else:
+            thread.members = [item for item in thread.members if item.id != removed]
+        assert not check()
+
+
+async def test_private_thread_upload_requires_membership_or_manage_threads():
+    from unittest.mock import MagicMock
+
+    import discord
+
+    msg = _message(upload=True)
+    thread = MagicMock(spec=discord.Thread, id=msg.channel.id)
+    thread.is_private.return_value = True
+    thread.me = SimpleNamespace(id=9)
+    thread.members = []
+    permissions = discord.Permissions(view_channel=True, manage_threads=True)
+    thread.permissions_for.return_value = permissions
+    msg.channel = thread
+    with ExitStack() as watches:
+        result = await _ask(msg, "Describe this", watches=watches)
+        check = result.pictures.source_current
+        assert check()
+        permissions.manage_threads = False
+        assert not check()
+
+
+@pytest.mark.parametrize("avatar", [False, True])
+async def test_request_withdrawn_during_source_fetch_stops_before_reading_pixels(reader, avatar):
+    source, grant = await _grant() if avatar else (_message(10, actor=4, upload=True), None)
+    msg = _message(reply=None if avatar else source)
+    msg.mentions = [msg.guild.get_member(4)] if avatar else []
+
+    async def fetch(mid):
+        assert mid == source.id
+        memory.invalidate(2, 3, {msg.id})
+        return source
+
+    msg.channel.fetch_message = AsyncMock(side_effect=fetch)
+    result = await _ask(msg, "Describe <@4>'s avatar" if avatar else "Describe this")
+    msg.channel.fetch_message.assert_awaited_once_with(source.id)
+    reader.assert_not_awaited()
+    assert not result.pictures.images
+    assert grant is None or not grant.used
+    assert not memory._SCANS

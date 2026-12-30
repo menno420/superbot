@@ -1866,13 +1866,13 @@ async def _apply_set_role_threshold(
     from core.runtime import guild_resources as resources
 
     role = resources.resolve_role(guild, role_id=op.target_id)
-    role_name = getattr(role, "name", None) or op.target_name
+    role_name = getattr(role, "name", None)
     if not role_name:
         return SetupOperationResult(
             status="failed",
             operation=op,
             label=label,
-            error="set_role_threshold: could not resolve the role name",
+            error="Cannot resolve the role name. Pick an existing role again.",
         )
 
     actor_id = getattr(actor, "id", None)

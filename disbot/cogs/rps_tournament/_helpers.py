@@ -7,7 +7,6 @@ Module-level helpers extracted from ``cogs/rps_tournament_cog.py``:
   create_match_channel    — PvP tournament private channel
   create_bot_match_channel — bot-vs-player private channel
   clear_stale_tournament_flag — on-startup ACTIVE_TOURNAMENT sweep
-  cleanup_orphaned_channels — on-startup match-channel cleanup
 
 None reference cog instance state — they take what they need as
 arguments.  Failure-handling logs and swallows so the cog's
@@ -17,14 +16,16 @@ high-level flow is not interrupted by transient Discord errors.
 from __future__ import annotations
 
 import logging
+from collections.abc import Container
 
 import discord
+from aiohttp import ClientError
 from discord.ext import commands
 
-from core.runtime import resources, tasks
+from core.runtime import tasks
 from services import score_service, tournament_state_service
 from utils import db as global_db
-from utils.channels import create_private_channel, delete_later
+from utils.channels import create_private_channel
 
 logger = logging.getLogger("bot")
 
@@ -89,7 +90,7 @@ async def _async_update_stat(user_id: int, guild_id: int, result: str) -> None:
 async def _make_channel(guild, name, members, category) -> discord.TextChannel | None:
     try:
         return await create_private_channel(guild, name, members, category)
-    except discord.HTTPException as exc:
+    except (discord.HTTPException, OSError, ClientError) as exc:
         logger.warning("RPS: no match channel in guild %s: %s", guild.id, exc)
         return None
 
@@ -119,7 +120,9 @@ async def create_bot_match_channel(guild, player) -> discord.TextChannel | None:
 # ---------------------------------------------------------------------------
 
 
-async def clear_stale_tournament_flag(bot: commands.Bot) -> None:
+async def clear_stale_tournament_flag(
+    bot: commands.Bot, running: Container[int]
+) -> None:
     """Reset ACTIVE_TOURNAMENT for any guild where it was left as 'rps'.
 
     Called once at cog_load to recover from a crash that left the
@@ -127,29 +130,7 @@ async def clear_stale_tournament_flag(bot: commands.Bot) -> None:
     """
     await bot.wait_until_ready()
     for guild in bot.guilds:
-        flag = await tournament_state_service.get_active(guild.id)
-        if flag == "rps":
-            await tournament_state_service.clear_active(guild.id)
-
-
-async def cleanup_orphaned_channels(bot: commands.Bot) -> None:
-    """At startup, drop the match channels a restart left behind.
-
-    Each channel is told first and goes after five minutes. Only the channels that
-    were there at the start: a tournament that begins meanwhile keeps its own.
-    """
-    await bot.wait_until_ready()
-    for guild in bot.guilds:
-        for cat_name in (TOURNAMENT_CATEGORY, BOT_MATCH_CATEGORY):
-            cat = resources.resolve_channel(guild, name=cat_name, kind="category")
-            for ch in list(cat.channels) if cat else []:
-                if not isinstance(ch, discord.TextChannel):
-                    continue
-                try:
-                    await ch.send(
-                        "⚠️ The bot restarted and this match was interrupted. "
-                        "This channel will be deleted in 5 minutes.",
-                    )
-                except discord.HTTPException:
-                    pass
-                tasks.spawn(f"rps:delete:{ch.id}", delete_later(ch))
+        async with tournament_state_service.activation_lock(guild.id):
+            flag = await tournament_state_service.get_active(guild.id)
+            if flag == "rps" and guild.id not in running:
+                await tournament_state_service.clear_active(guild.id)

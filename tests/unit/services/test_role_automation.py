@@ -85,12 +85,14 @@ def _guild(
     me=None,
     guild_id: int = 1,
 ):
-    return SimpleNamespace(
+    guild = SimpleNamespace(
         id=guild_id,
         roles=list(roles),
         members=list(members),
         me=me,
     )
+    guild.get_member = lambda uid: next((m for m in guild.members if m.id == uid), None)
+    return guild
 
 
 def _me_member(*, manage_roles: bool = True, top_position: int = 10):
@@ -752,3 +754,81 @@ async def test_timer_retirement_retries_only_the_delete(monkeypatch, committed):
     assert attempts == [(1, 5, 42)] * 2
     member.add_roles.assert_awaited_once()
     audit.assert_awaited_once()
+
+
+@pytest.mark.parametrize("stage", ["leave", "rejoin", "cleanup", "refresh"])
+async def test_tenure_plan_is_bound_to_the_same_membership(monkeypatch, stage):
+    lower, upper = _role(1, "Crew"), _role(2, "Veteran", 2)
+    original = _member(mid=5, display="A", roles=[lower], joined_days_ago=90)
+    guild = _guild(roles=[lower, upper], members=[original])
+    plans = compute_assignments(guild, [RoleThreshold("Crew", 1), RoleThreshold("Veteran", 60)])
+    current = _member(mid=5, display="A", roles=[lower], joined_days_ago=0)
+    if stage == "refresh":
+        current.joined_at = original.joined_at
+
+    async def timers(*args):
+        if stage == "cleanup":
+            guild.members[:] = [current]
+        return frozenset()
+
+    retire = AsyncMock()
+    monkeypatch.setattr("utils.db.role_grants.remove", retire)
+    monkeypatch.setattr("utils.db.role_grants.timed_roles", timers)
+    monkeypatch.setattr("services.role_automation.emit_audit_action", AsyncMock())
+    started = asyncio.Event()
+
+    async def automate():
+        started.set()
+        return await apply(guild, plans)
+
+    @one_at_a_time
+    async def hold_turn(guild_id, user_id):
+        pending = asyncio.create_task(automate())
+        await started.wait()
+        if stage != "cleanup":
+            guild.members[:] = [] if stage == "leave" else [current]
+        return pending
+
+    pending = await hold_turn(guild.id, original.id)
+    result = await asyncio.wait_for(pending, timeout=2)
+    if stage == "refresh":
+        assert result.succeeded == 1
+        current.add_roles.assert_awaited_once()
+        current.remove_roles.assert_awaited_once()
+        original.add_roles.assert_not_awaited()
+        return
+    assert result.failed == 1
+    original.remove_roles.assert_not_awaited()
+    current.add_roles.assert_not_awaited()
+    current.remove_roles.assert_not_awaited()
+    if stage == "cleanup":
+        original.add_roles.assert_awaited_once()
+    else:
+        original.add_roles.assert_not_awaited()
+        retire.assert_not_awaited()
+
+
+@pytest.mark.parametrize("planner", ["xp_stack", "xp_single", "grant"])
+async def test_old_membership_plan_refused_before_batch(monkeypatch, planner):
+    from services.role_automation import MEMBERSHIP_CHANGED, plan_role
+    from services.xp_role_sync import plan_level_role_assignments
+
+    role = _role(1, "Crew")
+    member = _member(mid=5, display="A", joined_days_ago=90)
+    guild = _guild(roles=[role], members=[member])
+    guild.get_role = lambda rid: role
+    if planner == "grant":
+        plans = [plan_role(member, role, "Welcome")]
+    else:
+        plans = plan_level_role_assignments(
+            guild, member, 7, stack=planner == "xp_stack", exempt_xp_ids=frozenset(),
+            xp_roles=[dict(role_name="Crew", role_id=1, level_required=7)],
+            reason="Level up", timed=frozenset(),
+        )
+    member.joined_at = datetime.now(tz=timezone.utc)
+    retire = AsyncMock()
+    monkeypatch.setattr("utils.db.role_grants.remove", retire)
+    result = await apply(guild, plans)
+    assert result.failure_counts() == {MEMBERSHIP_CHANGED: 1}
+    member.add_roles.assert_not_awaited()
+    retire.assert_not_awaited()

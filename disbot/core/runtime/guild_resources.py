@@ -13,7 +13,7 @@ This is a **pure-read primitive**. Mutations stay where they belong:
 
 - Channel / category / role *creation* lives in ``utils/channels.py``
   (``safe_channel_name``, ``get_or_create_category``,
-  ``create_private_channel``, ``cleanup_category``).
+  ``create_private_channel``, ``delete_later``).
 - Audited state mutations (coins, XP, moderation) stay in the
   ``services/`` layer per ``docs/ownership.md``.
 

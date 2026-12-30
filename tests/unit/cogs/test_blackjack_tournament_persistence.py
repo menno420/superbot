@@ -20,6 +20,8 @@ exercised below remain the row read/write primitives; P0-1 moved the
 
 from __future__ import annotations
 
+import asyncio
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -212,7 +214,7 @@ async def test_no_deal_never_pays_a_winner(monkeypatch, fee, stage):
     bot.get_channel.return_value.send = AsyncMock(
         side_effect=error if stage == "announcement" else None
     )
-    channel = MagicMock(id=42, category=None)
+    channel = MagicMock(id=42, category=None, delete=AsyncMock())
     channel.send = AsyncMock(
         side_effect=[None, error, None, error] if stage == "deal" else error
     )
@@ -248,7 +250,7 @@ async def test_missing_seat_cannot_beat_zero_chips(monkeypatch, fee):
     bot = MagicMock()
     bot.get_guild.return_value = None
     bot.get_channel.return_value.send = AsyncMock()
-    channel = MagicMock(id=42, category=None, send=AsyncMock())
+    channel = MagicMock(id=42, category=None, delete=AsyncMock(), send=AsyncMock())
     monkeypatch.setattr(cog, "create_private_channel", AsyncMock(return_value=channel))
     monkeypatch.setattr(cog.resources, "resolve_member", lambda guild, uid: MagicMock() if uid == 2 else None)
     monkeypatch.setattr(cog, "_start_tourn_round", AsyncMock())
@@ -325,3 +327,119 @@ async def test_round_delivery_loss_finishes_once(monkeypatch, stage):
         assert game.undelivered == {1}
         refund.assert_awaited_once()
         payout.assert_not_awaited()
+
+
+@pytest.mark.parametrize("event", ["started", "duplicate"])
+async def test_paid_registration_rechecks_the_roster_after_balance(monkeypatch, event):
+    from cogs import blackjack_cog as cog
+    from utils import tournaments
+
+    game = cog._BjTournament(1, 10, 20, 50, 1, 5)
+
+    async def balance(uid, guild_id):
+        if event == "started":
+            game.started = True
+        else:
+            game.players.add(uid)
+        return 50
+
+    monkeypatch.setattr(tournaments.db, "get_coins", balance)
+    joined, _ = await game.try_join(3)
+    assert not joined
+    assert game.players == (set() if event == "started" else {3})
+
+
+@pytest.mark.parametrize("second", ["panel", "command"])
+async def test_racing_registrations_keep_first_tournament(monkeypatch, second):
+    from cogs import blackjack_cog as cog
+    from cogs.blackjack import actions
+
+    first = cog._BjTournament(1, 10, 20, 50, 1, 5)
+    monkeypatch.delitem(cog._tournaments, 10, raising=False)
+
+    async def stale_read(guild_id):
+        # The first registration finishes before this empty flag read returns.
+        cog._tournaments[guild_id] = first
+        return ""
+
+    service = cog.tournament_state_service
+    monkeypatch.setattr(service, "get_active", stale_read)
+    monkeypatch.setattr(service, "set_active", AsyncMock())
+    ctx = MagicMock(send=AsyncMock(return_value=MagicMock(add_reaction=AsyncMock())))
+    ctx.guild.id = 10
+    try:
+        if second == "panel":
+            result = await actions.open_blackjack_tournament(
+                ctx.author, ctx.guild, ctx.channel, ctx.bot
+            )
+            assert result.ephemeral_message and result.tournament is None
+        else:
+            await cog.BlackjackCog.bjtournament.callback(MagicMock(), ctx, entry_fee=0)
+            assert "already" in ctx.send.await_args.args[0]
+        assert cog._tournaments[10] is first
+        service.set_active.assert_not_awaited()
+    finally:
+        if game := cog._tournaments.pop(10, None):
+            if game.timer_task:
+                game.timer_task.cancel()
+
+
+@pytest.mark.parametrize("fee", [0, 50])
+async def test_empty_tournament_release_survives_notice_loss(monkeypatch, fee):
+    from cogs import blackjack_cog as cog
+
+    game = cog._BjTournament(1, 10, 20, fee, 1, 5)
+    if fee:
+        game.players.add(2)
+    bot = MagicMock()
+    bot.get_channel.return_value.send = AsyncMock(side_effect=ConnectionError())
+    monkeypatch.setitem(cog._tournaments, 10, game)
+    enter = AsyncMock(side_effect=cog.economy_service.InsufficientFundsError("no coins"))
+    monkeypatch.setattr(cog.game_wager_workflow, "enter_tournament", enter)
+    clear = AsyncMock()
+    monkeypatch.setattr(cog.tournament_state_service, "clear_active", clear)
+    with pytest.raises(ConnectionError):
+        await cog._launch_tournament(game, MagicMock(), bot)
+    assert enter.await_count == int(bool(fee))
+    clear.assert_awaited_once_with(10)
+    assert 10 not in cog._tournaments
+
+
+@pytest.mark.parametrize("failure", [ConnectionError, asyncio.CancelledError])
+async def test_interrupted_flag_write_drops_only_the_unpublished_registration(monkeypatch, failure):
+    from cogs.blackjack import actions
+
+    service = actions.tournament_state_service
+    monkeypatch.setattr(service, "get_active", AsyncMock(return_value=""))
+    monkeypatch.setattr(service, "set_active", AsyncMock(side_effect=failure))
+    monkeypatch.setattr(service, "clear_active", AsyncMock())
+    monkeypatch.delitem(actions._tournaments, 10, raising=False)
+    with pytest.raises(failure):
+        await actions.open_blackjack_tournament(
+            MagicMock(), MagicMock(id=10), MagicMock(), MagicMock()
+        )
+    assert 10 not in actions._tournaments
+    # Cannot know if a write committed. Never clear another active event.
+    service.clear_active.assert_not_awaited()
+
+
+async def test_stale_registration_timer_cannot_launch_a_replacement(monkeypatch):
+    from cogs import blackjack_cog as cog
+    from cogs.blackjack import actions
+
+    monkeypatch.setattr(cog, "_launch_tournament", AsyncMock())
+    monkeypatch.setattr(actions, "asyncio", SimpleNamespace(sleep=AsyncMock()))
+    monkeypatch.setattr(cog.tournament_state_service, "get_active", AsyncMock(return_value=""))
+    monkeypatch.setattr(cog.tournament_state_service, "set_active", AsyncMock())
+    monkeypatch.delitem(cog._tournaments, 10, raising=False)
+    result = await actions.open_blackjack_tournament(
+        MagicMock(), MagicMock(id=10), MagicMock(), MagicMock()
+    )
+    try:
+        current = cog._BjTournament(1, 10, 20, 50, 1, 5)
+        cog._tournaments[10] = current
+        await asyncio.wait_for(result.tournament.timer_task, timeout=1)
+        cog._launch_tournament.assert_not_awaited()
+        assert cog._tournaments[10] is current
+    finally:
+        cog._tournaments.pop(10, None)

@@ -806,6 +806,54 @@ def format_audit_embed(
     return embed
 
 
+async def warn_published_role(
+    bot: discord.Client, guild: discord.Guild, role_id: int, gained: tuple[str, ...]
+) -> bool:
+    """Use only the existing audit route, without a moderator exception or DMs."""
+    from core.runtime.guild_resources import resolve_role
+    from services.setup_capabilities import Action, assess
+    from utils.role_menu_draft import staff_permissions
+
+    if not await is_enabled(guild.id):
+        _bump("skipped_disabled")
+        return False
+    channel = await resolve_log_channel(guild, "audit")
+    # Reconnect can replace the entire guild cache during either lookup.
+    if (
+        bot.get_guild(guild.id) is not guild
+        or channel is None
+        or guild.get_channel(channel.id) is not channel
+    ):
+        _bump("missing_channel")
+        return False
+    # Unlike other audit events, this notice must remain administrator-only.
+    if not assess(Action.PRIVATE_LOG, guild, channel=channel).available:
+        _bump("permission_error")
+        return False
+    live = staff_permissions(resolve_role(guild, role_id=role_id))
+    current = [power for power in gained if power in live]
+    if not current:
+        return False
+    detail = ", ".join(current)
+    embed = discord.Embed(
+        title="⚠️ A self-assignable role gained staff permissions",
+        description=(
+            f"<@&{role_id}> (ID {role_id}) now {detail}.\n"
+            "The choice remains active. Review it in **Roles → Role Menus** "
+            "or **Reaction Roles**. Check current holders too."
+        ),
+        color=discord.Color.orange(),
+    )
+    try:
+        await channel.send(embed=embed, allowed_mentions=discord.AllowedMentions.none())
+    except discord.HTTPException:
+        _bump("send_error")
+        return False
+    _bump("sent_total")
+    _bump("audit_sent")
+    return True
+
+
 async def tell_staff_of_bot_owner(
     guild: discord.Guild, member: Any, what: str, *, even_if_off: bool = False
 ) -> bool:
@@ -2206,4 +2254,5 @@ __all__ = [
     "resolve_log_channel",
     "resolve_log_route",
     "setup",
+    "warn_published_role",
 ]

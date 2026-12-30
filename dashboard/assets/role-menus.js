@@ -84,6 +84,25 @@ const groupChoice = (roles, choice) => {
   return { selected: matches.length > 0, removable: matches.length === 1 ? matches[0] : null };
 };
 
+// Permission bitsets and snowflakes must survive a JSON round trip exactly.
+const staffApproval = role => {
+  if (!role?.power || role.refused || typeof role.id !== "string" ||
+      typeof role.permissions !== "string" || !/^\d+$/.test(role.permissions)) return null;
+  const {id, name, permissions, power} = role;
+  return {id, name, permissions, power};
+};
+
+const currentApprovals = (allowed, chosen, roles) => allowed.filter(approval => {
+  if (!chosen.some(role => role.id === approval.id)) return false;
+  const live = staffApproval(roles.find(role => role.id === approval.id));
+  return live && live.name === approval.name && live.permissions === approval.permissions &&
+    live.power === approval.power;
+});
+
+// Server questions concern existing selections. Local additions are still pending.
+const pendingReviews = (asking, chosen) => asking.filter(role =>
+  !role.reviewSelected || chosen.some(item => item.id === role.id));
+
 // Keep object identity: template suggestions are tracked by reference.
 const recoverRoles = (roles, assigned = {}) => {
   for (const role of roles) {
@@ -98,7 +117,7 @@ const createFields = (menus, channel) => ({
   seen_menus: JSON.stringify(menus.filter(m => m.channel_id === channel).map(m => m.id)),
 });
 
-if (typeof module !== "undefined") module.exports = { createFields, preview, same, hasChanges, destination, placeFor, recoverRoles, roleLabels, groupChoice };
+if (typeof module !== "undefined") module.exports = { pendingReviews, staffApproval, currentApprovals, createFields, preview, same, hasChanges, destination, placeFor, recoverRoles, roleLabels, groupChoice };
 
 if (typeof document !== "undefined") (() => {
   const root = document.getElementById("role-menus");
@@ -212,14 +231,35 @@ if (typeof document !== "undefined") (() => {
     drawBanner();
   };
 
-  /** The question about a staff role, next to the roles where it came from. */
-  const staffQuestion = (label) => asking.length && h("div", { class: "mb-3 rounded-xl border border-amber-900/60 bg-amber-950/30 px-4 py-3 text-sm text-amber-200", role: "alert" },
-    asking.map((r) => h("p", {}, `⚠️ ${label(inServer(r) || r)} ${(inServer(r) || {}).power || "has extra permissions"}.`)),
-    h("p", { class: "mb-3" }, "Every member could give this to themselves. Add it anyway?"),
-    row(
-      button("staff-no", "Leave it out", () => { draft.roles = draft.roles.filter((r) => !asking.some((a) => same(a, r))); asking = []; draw(); }, { class: green }),
-      button("staff-yes", "Add it anyway", () => { allowed.push(...asking.map((r) => r.id)); const wanted = asking; asking = []; add(wanted); }),
-    ));
+  /** Each warning applies to just the role on this button. */
+  const staffQuestion = (label) => {
+    const role = asking[0];
+    if (!role) return null;
+    const real = inServer(role);
+    const approval = staffApproval(real);
+    const answer = yes => {
+      if (busy || asking[0] !== role) return;
+      asking.shift();
+      if (!yes) {
+        draft.roles = draft.roles.filter(r => !same(r, role));
+        draw();
+      } else if (!approval) {
+        said = { ok: false, text: "Reload the page and review the current staff roles." };
+        draw();
+      } else {
+        allowed.push(approval);
+        add([role]);
+      }
+    };
+    return h("div", { class: "mb-3 rounded-xl border border-amber-900/60 bg-amber-950/30 px-4 py-3 text-sm text-amber-200", role: "alert" },
+      h("p", {}, `⚠️ ${label(real || role)} ${real?.power || "has extra permissions"}.`),
+      h("p", { class: "mb-3" }, "Every member could give this role to themselves.",
+        asking.length > 1 ? ` Review ${asking.length} roles one at a time.` : ""),
+      row(
+        button(`staff-no-${role.id}`, "Leave it out", () => answer(false), { class: green }),
+        button(`staff-yes-${role.id}`, "Add it anyway", () => answer(true)),
+      ));
+  };
 
   /* ── what posting does, and the button for it ────────────── */
   const dirty = () => hasChanges(draft, original || empty(), !menu && channel, asking.length);
@@ -286,7 +326,7 @@ if (typeof document !== "undefined") (() => {
       const mine = real ? { ...role, id: real.id, name: real.name, color: real.color } : { secondary: "", emoji: "", id: "", ...role };
       if ([...draft.roles, ...asking].some((r) => same(r, mine))) continue;
       if (real && real.refused) said = { ok: false, text: real.refused };
-      else if (real && real.power && !allowed.includes(real.id)) asking.push(mine);
+      else if (real && real.power && !allowed.some(a => a.id === real.id)) asking.push(mine);
       else if (draft.roles.length >= MOST) said = { ok: false, text: `A menu holds ${MOST} roles at most.` };
       else draft.roles.push(mine);
     }
@@ -412,6 +452,8 @@ if (typeof document !== "undefined") (() => {
 
   const drawSide = () => { drawPreview(); drawFinish(); };
   const draw = () => {
+    allowed = currentApprovals(allowed, draft.roles, data.roles);
+    asking = pendingReviews(asking, draft.roles);
     const at = document.activeElement?.dataset?.key;
     $("doing").textContent = menu ? `Change “${data.menus.find((m) => m.id === menu)?.draft.title || draft.title}”` : "New menu";
     drawMine();
@@ -472,10 +514,24 @@ if (typeof document !== "undefined") (() => {
       if (saved && (demo || answer.state)) { originalRevision = saved.revision || ""; draft = structuredClone(saved.draft); original = structuredClone(saved.draft); }
       allowed = [];
     }
-    const staff = answer.staff || [];
-    if (staff.length) asking = data.roles.filter((r) => staff.includes(r.id)).map((r) => ({ ...r, emoji: "" }));
-    // After a failed post some roles may exist already: use those.
+    // Even a refused staff review can follow partial role creation.
     if (!answer.ok) recoverRoles(draft.roles, answer.assigned);
+    const staff = answer.staff || [];
+    if (!answer.ok && !answer.state) allowed = [];
+    if (staff.length) {
+      // A stale local warning is not evidence of what the worker just saw.
+      const current = answer.state?.roles.filter(r => staff.includes(r.id)) || [];
+      if (current.length !== staff.length || current.some(r => !staffApproval(r))) {
+        allowed = [];
+        asking = [];
+        said = { ok: false, text: "Reload the page and review the current staff roles." };
+        draw();
+        $("finish").scrollIntoView({ block: "nearest", behavior: "smooth" });
+        return;
+      }
+      allowed = allowed.filter(a => !staff.includes(a.id));
+      asking = current.map(r => ({ ...r, emoji: "", reviewSelected: true }));
+    }
     said = staff.length ? null : { ok: answer.ok, text: answer.ok && answer.reached === false ? `${answer.message} Use “Post it again” above.` : answer.message, url: answer.url };
     draw();
     (staff.length ? $("steps").querySelector("[role=alert]") : $("finish")).scrollIntoView({ block: "nearest", behavior: "smooth" });

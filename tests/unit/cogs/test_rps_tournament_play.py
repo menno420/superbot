@@ -126,7 +126,7 @@ async def _wins(tournament, room, first=True):
 async def test_the_clock_starts_it_by_itself(world, monkeypatch):
     monkeypatch.setattr(module, "REGISTRATION_SECONDS", 0.02)
     tournament = await world.opened(2)
-    await asyncio.sleep(0.1)
+    await asyncio.wait_for(tournament._sign_up_clock, timeout=5)
     assert tournament.stage == PLAYING
     assert len(world.rooms) == 1
     assert "still open" in world.said()
@@ -137,7 +137,7 @@ async def test_the_clock_gives_the_fee_back_with_one_player(world, monkeypatch):
     monkeypatch.setattr(module, "REGISTRATION_SECONDS", 0.02)
     tournament = await world.opened(1, entry_fee=25)
     assert world.held == {1: 25}
-    await asyncio.sleep(0.1)
+    await asyncio.wait_for(tournament._sign_up_clock, timeout=5)
     assert tournament.stage == OVER
     assert world.held == {} and world.refunds == 1
     assert "got their entry fee back" in world.said()
@@ -206,7 +206,7 @@ async def test_who_does_not_move_loses(world, monkeypatch, moved):
     room = world.rooms[0]
     if moved:
         await _move(tournament, room, room.pair[1], "rock")
-    await asyncio.sleep(0.15)
+    await asyncio.wait_for(tournament.matches[room.id].clock, timeout=5)
     assert len(world.paid) == 1
     if moved:
         assert world.paid == [room.pair[1].id]

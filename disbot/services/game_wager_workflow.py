@@ -44,6 +44,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
+from uuid import uuid4
 
 from core.events import bus
 from core.runtime import usage
@@ -71,6 +72,7 @@ class EscrowResult:
     escrowed: bool
     #: The per-player stake that left each wallet (0 when not escrowed).
     stake: int
+    match_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -119,6 +121,7 @@ async def open_pvp_wager(
     """
     if stake <= 0:
         return EscrowResult(escrowed=False, stake=0)
+    match_id = uuid4().hex
     async with db.transaction() as conn:
         # Match transfer's wallet order even when the higher ID challenged.
         balances = {}
@@ -133,7 +136,7 @@ async def open_pvp_wager(
             )
         # After the debits: those lock both wallets, so of two bets accepted at
         # the same time the second one sees the rows of the first.
-        if await game_state_service.fetch_rows_for_update(
+        if await game_state_service.has_checkpoint(
             guild_id,
             subsystem,
             conn=conn,
@@ -146,7 +149,7 @@ async def open_pvp_wager(
             p1_id,
             channel_id,
             subsystem,
-            {STAKE_KEY: stake, "peer": p2_id},
+            {STAKE_KEY: stake, "match_id": match_id, "peer": p2_id},
             version=version,
             conn=conn,
         )
@@ -155,24 +158,28 @@ async def open_pvp_wager(
             p2_id,
             channel_id,
             subsystem,
-            {STAKE_KEY: stake, "peer": p1_id},
+            {STAKE_KEY: stake, "match_id": match_id, "peer": p1_id},
             version=version,
             conn=conn,
         )
     usage.committed(guild_id, "economy.wager.open")
     await _emit_balance(guild_id, p1_id, -stake, balances[p1_id], reason)
     await _emit_balance(guild_id, p2_id, -stake, balances[p2_id], reason)
-    return EscrowResult(escrowed=True, stake=stake)
+    return EscrowResult(escrowed=True, stake=stake, match_id=match_id)
 
 
-def _matching_pair(rows: list[dict], p1_id: int, p2_id: int) -> bool:
-    """A late result must not settle one player's next duel with someone else."""
+def _matching_pair(
+    rows: list[dict], p1_id: int, p2_id: int, match_id: str | None
+) -> bool:
+    """A late result must not settle a rematch. None matches only untagged legacy rows."""
     peers = {p1_id: p2_id, p2_id: p1_id}
     return (
         len(rows) == len(peers) == 2
         and {row["user_id"] for row in rows} == set(peers)
         and all(
-            _row_stake(row) and row["state"].get("peer") == peers[row["user_id"]]
+            _row_stake(row)
+            and row["state"].get("match_id") == match_id
+            and row["state"].get("peer") == peers[row["user_id"]]
             for row in rows
         )
     )
@@ -185,6 +192,7 @@ async def settle_pvp(
     subsystem: str,
     p1_id: int,
     p2_id: int,
+    match_id: str | None = None,
     winner_id: int,
     reason: str,
 ) -> SettleResult:
@@ -203,7 +211,9 @@ async def settle_pvp(
             channel_id=channel_id,
             user_ids=[p1_id, p2_id],
         )
-        if winner_id not in (p1_id, p2_id) or not _matching_pair(rows, p1_id, p2_id):
+        if winner_id not in (p1_id, p2_id) or not _matching_pair(
+            rows, p1_id, p2_id, match_id
+        ):
             return SettleResult(paid=False, amount=0)
         pot = _sum_stakes(rows)
         new_balance = await economy_service.credit_in_txn(
@@ -227,6 +237,7 @@ async def refund_pvp(
     subsystem: str,
     p1_id: int,
     p2_id: int,
+    match_id: str | None = None,
     reason: str,
 ) -> SettleResult:
     """Return each player's own stake and release the escrow rows.
@@ -243,7 +254,7 @@ async def refund_pvp(
             channel_id=channel_id,
             user_ids=[p1_id, p2_id],
         )
-        if not _matching_pair(rows, p1_id, p2_id):
+        if not _matching_pair(rows, p1_id, p2_id, match_id):
             return SettleResult(paid=False, amount=0)
         total = 0
         for row in sorted(rows, key=lambda item: item["user_id"]):
@@ -309,7 +320,7 @@ async def enter_tournament(
         )
         # The debit locks the wallet. A second entry must not replace an
         # unrecovered fee, even after the in-memory registration disappeared.
-        if await game_state_service.fetch_rows_for_update(
+        if await game_state_service.has_checkpoint(
             guild_id,
             subsystem,
             conn=conn,

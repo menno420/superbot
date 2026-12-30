@@ -114,6 +114,7 @@ class _PvPState(SettleOnceMixin):
         self.guild_id = guild_id
         self.bet = bet
         self.channel_id = channel_id
+        self.match_id: str | None = None
         self.results: dict[int, int] = {}  # user_id → final hand value (-1 = bust)
         self.messages: dict[int, discord.Message] = {}
 
@@ -132,7 +133,7 @@ class _BjTournament(TournamentRegistration, SettleOnceMixin):
         self.rounds = rounds
         self.results: dict[int, int] = {}  # user_id → final chips
         self.undelivered: set[int] = set()
-        self.category: discord.CategoryChannel | None = None
+        self.match_channels: dict[int, discord.TextChannel] = {}
 
 
 class _TournPlayerState:

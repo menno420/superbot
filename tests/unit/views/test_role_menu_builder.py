@@ -11,7 +11,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import discord
 import pytest
 
-from services.reaction_role_service import RoleOption
+from services.reaction_role_service import RoleOption, ensure_color_role
 from utils import role_menu_presentation as presentation
 from utils.role_menu_draft import DraftRole, RoleMenuDraft, staff_power
 from views.roles import role_menu_builder as rmb
@@ -252,6 +252,86 @@ async def test_ticking_an_own_role_keeps_the_roles_already_chosen(world) -> None
     assert [r.name for r in view.draft.roles] == ["Crimson", "Gold", "Regular"]
     await _menu(view, "Tick")._pick(press, _tick(view, "Gold", "Regular"))
     assert [r.name for r in view.draft.roles] == ["Gold", "Regular"]
+
+
+@pytest.mark.asyncio
+async def test_existing_namesakes_keep_ids_across_picker_pages(world) -> None:
+    world.roles.extend(_Role(1000 + n, f"Extra {n}") for n in range(25))
+    world.roles.append(_Role(9, "Regular"))
+    view = _builder(world, RoleMenuDraft())
+    press = _press()
+    await view._open_roles(press)
+    for page, rid in enumerate((9, 1)):
+        if page:
+            await view._turn(1)(press)
+        select = _menu(view, "Tick")
+        pick = next(o for o in select.options if o.label == "Regular")
+        assert pick.description == f"In your server · ID {rid}"
+        await select._pick(press, [pick.value])
+    assert [r.role_id for r in view.draft.roles] == [9, 1]
+
+
+@pytest.mark.asyncio
+async def test_namesake_staff_choices_require_individual_consent(world) -> None:
+    world.roles.append(_Role(8, "Regular", ban_members=True))
+    world.roles.append(_Role(9, "Regular", moderate_members=True))
+    view = _builder(world, RoleMenuDraft())
+    press = _press()
+    await view._open_roles(press)
+    select = _menu(view, "Tick")
+    labels = [o.description for o in select.options if o.label == "Regular"]
+    assert "can time out members" in labels[0]
+    assert labels[0].endswith("ID 9")
+    await select._pick(press, _tick(view, "Regular"))
+    assert [r.role_id for r in view.draft.roles] == [1]
+    assert "ID 9" in world.shown[-1]["content"]
+    await view._allow_staff(press)
+    assert view.screen == "staff"
+    assert "ID 8" in world.shown[-1]["content"]
+    await view._refuse_staff(press)
+    assert view.screen == "roles"
+    assert {item.role_id for item in view._allowed} == {9}
+    assert [r.role_id for r in view.draft.roles] == [1, 9]
+
+
+@pytest.mark.asyncio
+async def test_staff_consent_expires_on_rename_or_permission_change(world) -> None:
+    view = _builder(world, RoleMenuDraft(roles=[DraftRole("Staff", 2)]))
+    press = _press()
+    staff = world.roles[1]
+    staff.permissions = discord.Permissions(moderate_members=True)
+    await view._commit(press)
+    staff.name = "Review team"
+    await view._allow_staff(press)
+    assert view.screen == "staff" and not view._allowed
+    assert "Review team" in world.shown[-1]["content"]
+    await view._allow_staff(press)
+    staff.permissions.send_messages = True
+    await view._commit(press)
+    assert view.screen == "staff"
+    assert "can time out members" in world.shown[-1]["content"]
+    await view._allow_staff(press)
+    staff.permissions.administrator = True
+    await view._commit(press)
+    assert view.screen == "staff"
+    assert "can do everything" in world.shown[-1]["content"]
+    world.channel.send.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_declining_first_staff_role_does_not_approve_second(world) -> None:
+    world.roles.append(_Role(9, "Second", ban_members=True))
+    draft = RoleMenuDraft(roles=[DraftRole("Staff", 2), DraftRole("Second", 9)])
+    view = _builder(world, draft)
+    press = _press()
+    await view._commit(press)
+    await view._refuse_staff(press)
+    assert view.screen == "staff" and not view._allowed
+    assert "ID 9" in world.shown[-1]["content"]
+    await view._allow_staff(press)
+    assert [r.role_id for r in draft.roles] == [9]
+    assert {item.role_id for item in view._allowed} == {9}
+    world.channel.send.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -617,7 +697,10 @@ async def test_interrupted_save_releases_the_editor(world) -> None:
     assert result.kind == "gone"
 
 
-@pytest.mark.parametrize("screen", ["main", "guide"])
+@pytest.mark.parametrize(
+    "screen",
+    "main guide templates review roles ready rule channel look staff cancel".split(),
+)
 def test_unsaved_editor_explains_recovery(world, screen):
     view = _builder(world)
     view.screen = screen
@@ -959,3 +1042,193 @@ async def test_uncertain_create_retains_menu_against_both_retries(world, fault):
     await view._commit(_press())
     world.service.create_menu.assert_awaited_once()
     assert delivered == [777]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("fault", [403, 408, 503, "timeout", "link", "read", "link_ack", "cleanup"])
+async def test_repost_distinguishes_rejection_from_uncertainty(world, monkeypatch, fault):
+    monkeypatch.setattr(rmb.resources, "resolve_channel", lambda *_a, **_k: world.channel)
+    options = [RoleOption(1, None, "Regular")]
+    world.saved[6] = _saved_menu(options=options)
+    revision = rmb.publishing.menu_revision(world.saved[6], options)
+    old = AsyncMock()
+    world.channel.fetch_message = AsyncMock(return_value=old)
+    if fault == "cleanup":
+        old.delete.side_effect = TimeoutError
+    if isinstance(fault, int):
+        world.channel.send.side_effect = discord.HTTPException(MagicMock(status=fault), "lost")
+    if fault == "timeout":
+        world.channel.send.side_effect = TimeoutError
+
+    async def link(menu_id, channel_id, message_id):
+        if fault in ("link_ack", "cleanup"):
+            world.saved[menu_id] = dict(world.saved[menu_id], channel_id=channel_id, message_id=message_id)
+        if fault == "read":
+            world.service.get_menu.side_effect = OSError
+        if fault != "cleanup":
+            raise RuntimeError("link interrupted")
+
+    world.service.set_menu_location.side_effect = link
+
+    async def repost():
+        return await rmb.publishing.act_on_preview(
+            MagicMock(), world.guild, _press().user, 6, revision, delete=False,
+            require_admin=True,
+        )
+
+    result = await repost()
+    if fault in ("link_ack", "cleanup"):
+        assert result.kind == "posted"
+        old.delete.assert_awaited_once()
+        assert (await repost()).kind == "refused"  # stale dashboard submission
+    else:
+        old.delete.assert_not_awaited()
+        assert world.saved[6]["message_id"] == 70
+        assert result.kind == ("refused" if fault == 403 else "uncertain")
+        if fault != 403:
+            assert "check" in result.words.lower()
+    world.channel.send.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("change", ["admin", "manage", "name"])
+async def test_gradient_fallback_rechecks_editor_and_name(world, change):
+    world.guild.features = ["ENHANCED_ROLE_COLORS"]
+    actor = world.guild.get_member(42)
+    world.guild.get_member = lambda _: actor
+    world.service.ensure_color_role.side_effect = ensure_color_role
+
+    async def reject(*args, **kwargs):
+        if change == "name":
+            world.roles.append(_Role(32, "Sea"))
+        else:
+            actor.guild_permissions.administrator = False
+            actor.guild_permissions.manage_roles = change == "admin"
+        return SimpleNamespace(
+            applied=[], failed=[SimpleNamespace(http_status=400)], first_error="rejected"
+        )
+
+    with patch("services.role_lifecycle_service.RoleLifecycleService.apply", side_effect=reject) as make:
+        result = await rmb.publishing.publish(
+            MagicMock(), world.guild, actor,
+            RoleMenuDraft(roles=[DraftRole("Sea", secondary="#ffaa00")]),
+            channel=world.channel, require_admin=change == "admin", seen_menus=[],
+        )
+    make.assert_awaited_once()
+    assert result.kind == "refused"
+    world.service.create_menu.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_existing_role_deleted_while_creating_another(world):
+    draft = RoleMenuDraft(roles=[DraftRole("Regular", 1), DraftRole("Blue")])
+    create = world.service.ensure_color_role.side_effect
+
+    async def gone(*args, **kwargs):
+        result = await create(*args, **kwargs)
+        world.roles.pop(0)
+        return result
+
+    world.service.ensure_color_role.side_effect = gone
+    result = await rmb.publishing.publish(
+        _press().client, world.guild, _press().user, draft, channel=world.channel
+    )
+    assert result.kind == "refused" and "Regular" in result.words
+    assert "Blue" in result.words and draft.roles[1].role_id
+    world.service.create_menu.assert_not_awaited()
+    world.channel.send.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_role_id_alone_is_not_staff_consent(world):
+    result = await rmb.publishing.publish(
+        _press().client, world.guild, _press().user,
+        RoleMenuDraft(roles=[DraftRole("Staff", 2)]), channel=world.channel, allowed={2}
+    )
+    assert result.kind == "staff"
+    world.service.create_menu.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_staff_power_gained_during_initial_link_preparation(world):
+    read = world.service.get_menu_options.side_effect
+    async def escalated(mid):
+        world.roles[0].permissions = discord.Permissions(administrator=True)
+        return read(mid)
+
+    world.service.get_menu_options.side_effect = escalated
+    result = await rmb.publishing.publish(
+        _press().client, world.guild, _press().user,
+        RoleMenuDraft(roles=[DraftRole("Regular", 1)]), channel=world.channel
+    )
+    assert result.kind == "staff"
+    world.service.delete_menu.assert_awaited_once()
+    world.channel.send.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("dashboard", [False, True])
+@pytest.mark.parametrize("case", ["staff", "moved", "deleted", "hierarchy", "ordinary", "linked"])
+async def test_repost_reviews_unlinked_or_relocated_choices(world, monkeypatch, dashboard, case):
+    options = [RoleOption(3, None, "Artist"), RoleOption(1, None, "Regular")]
+    linked = case in ("linked", "moved")
+    menu = world.saved[6] = _saved_menu(options=options, message_id=70 if linked else None)
+    revision = rmb.publishing.menu_revision(menu, options)
+    resolve = None if case == "moved" else world.channel
+    monkeypatch.setattr(rmb.resources, "resolve_channel", lambda *_a, **_k: resolve)
+    target = _channel(10) if case == "moved" else world.channel
+    world.channel.fetch_message = AsyncMock(return_value=AsyncMock())
+
+    async def read_options(mid):
+        # The saved revision stays identical while Discord changes during I/O.
+        if case in ("staff", "moved", "linked"):
+            world.roles[0].permissions = discord.Permissions(manage_messages=True)
+        elif case == "deleted":
+            world.roles.pop(0)
+            world.roles.append(_Role(4, "Regular"))
+        elif case == "hierarchy":
+            monkeypatch.setattr(
+                rmb.role_feasibility, "evaluate_role",
+                lambda role, **kw: SimpleNamespace(ok=role.id != 1, code="above"),
+            )
+            monkeypatch.setattr(rmb.role_feasibility, "remedy_for", lambda _: "Check hierarchy")
+        return world.saved[mid]["options"]
+
+    world.service.get_menu_options.side_effect = read_options
+    result = await rmb.publishing.act_on_preview(
+        MagicMock(), world.guild, _press().user, 6, revision,
+        delete=False, require_admin=dashboard, elsewhere=target,
+    )
+    if case in ("ordinary", "linked"):
+        assert result.kind == "posted"
+        target.send.assert_awaited_once()
+        world.service.set_menu_location.assert_awaited_once_with(6, target.id, 777)
+    else:
+        assert result.kind == "refused"
+        assert ("Copy" if case in ("staff", "moved") else "Change") in result.words
+        target.send.assert_not_awaited()
+        world.service.set_menu_location.assert_not_awaited()
+        world.service.delete_menu.assert_not_awaited()
+        world.service.update_menu.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_repost_stops_when_reconnect_replaces_guild(world):
+    options = [RoleOption(1, None, "Regular")]
+    menu = world.saved[6] = _saved_menu(options=options, message_id=None)
+    bot = MagicMock(spec=discord.Client)
+    bot.get_guild.return_value = world.guild
+
+    async def reconnect(mid):
+        bot.get_guild.return_value = SimpleNamespace(id=world.guild.id)
+        return world.saved[mid]["options"]
+
+    world.service.get_menu_options.side_effect = reconnect
+    result = await rmb.publishing.act_on_preview(
+        bot, world.guild, _press().user, 6, rmb.publishing.menu_revision(menu, options),
+        delete=False, elsewhere=world.channel,
+    )
+    assert result.kind == "refused"
+    assert "Reopen" in result.words
+    world.channel.send.assert_not_awaited()
+    world.service.set_menu_location.assert_not_awaited()

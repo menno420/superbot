@@ -62,6 +62,48 @@ async def test_grant_temp_role_adds_persists_and_audits():
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("stage", ["queued", "fetch", "persist", "same_join"])
+async def test_temporary_grant_checks_membership_across_waits(monkeypatch, stage):
+    from datetime import timedelta
+
+    role = SimpleNamespace(id=42, name="VIP")
+    joined = svc._utcnow()
+    original = SimpleNamespace(id=5, roles=[], joined_at=joined)
+    current = SimpleNamespace(id=5, roles=[], joined_at=joined, add_roles=AsyncMock())
+    guild = _guild(current, role)
+    later = joined + timedelta(days=1)
+    if stage == "queued":
+        current.joined_at = later
+    if stage == "fetch":
+        guild.fetch_member.return_value = SimpleNamespace(id=5, roles=[], joined_at=later)
+
+    async def persist(*args, **kwargs):
+        if stage == "persist":
+            current.joined_at = later
+
+    save = AsyncMock(side_effect=persist)
+    remove = AsyncMock()
+    monkeypatch.setattr(svc.grants_db, "list_for_member", AsyncMock(return_value=[]))
+    monkeypatch.setattr(svc.grants_db, "grant", save)
+    monkeypatch.setattr(svc.grants_db, "remove", remove)
+    monkeypatch.setattr(svc, "_emit", AsyncMock())
+    action = svc.grant_temp_role(guild, original, role, seconds=60, actor_id=2)
+    if stage == "same_join":
+        await action
+        current.add_roles.assert_awaited_once()
+        remove.assert_not_awaited()
+        return
+    with pytest.raises(svc.GrantUnavailableError, match="Membership changed"):
+        await action
+    current.add_roles.assert_not_awaited()
+    if stage == "persist":
+        remove.assert_awaited_once_with(guild.id, original.id, role.id)
+    else:
+        save.assert_not_awaited()
+        remove.assert_not_awaited()
+
+
+@pytest.mark.asyncio
 async def test_sweep_removes_expired_role_and_deletes_row():
     role = SimpleNamespace(id=42, name="VIP")
     member = SimpleNamespace(id=5, roles=[role], remove_roles=AsyncMock())

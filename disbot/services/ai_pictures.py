@@ -18,7 +18,7 @@ import re
 import time
 from collections.abc import Awaitable, Callable
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -105,6 +105,9 @@ class Pictures:
     images: tuple[AIImage, ...] = ()
     note: str = ""
     outcomes: tuple[PictureOutcome, ...] = ()
+    source_current: Callable[[], bool] | None = field(
+        default=None, repr=False, compare=False
+    )
 
     @property
     def failures(self) -> tuple[PictureOutcome, ...]:

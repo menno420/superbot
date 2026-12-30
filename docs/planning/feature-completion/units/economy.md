@@ -167,3 +167,7 @@ issues found.
 Use two clients for public Help, restored hub and private slash paths. Check Overview, Jobs, Work, Daily, Shop purchase, expiry and Back. Confirm a refusal never posts publicly and repeated clicks produce one payment. Compare pay, mastery, wallet and XP without resetting progress.
 
 Source and fixture evidence only. See the [session](../../../../.sessions/2026-12-29-qa29-cloud-audit.md) for review and the held candidate for exact CI. Live verification and owner assessment remain open.
+
+## 30 December · Cloud regression checks
+
+[Candidate evidence](../../../../.sessions/2026-12-30-qa30-probes.md) · No live acceptance or status change. Blackjack and RPS callbacks carry a per-match ID in existing escrow rows. Verify reversed rematches, ties and sufficient balances. Test locked entry versus recovery only on disposable data.

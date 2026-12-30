@@ -8,6 +8,7 @@ parallel request/response shapes.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any, Literal
@@ -302,6 +303,10 @@ class AIImage:
     detailed: bool = True  # False: one of several stills, seen coarsely
 
 
+class VisualSourceChangedError(RuntimeError):
+    """The channel, upload or permission changed before submission."""
+
+
 @dataclass(frozen=True)
 class AIRequest:
     """Provider-neutral request passed to a future AI gateway."""
@@ -323,6 +328,20 @@ class AIRequest:
     # Pictures the model looks at along with ``payload``. Text redaction can not
     # reach what is drawn in them; the server switch says so.
     images: tuple[AIImage, ...] = ()
+    # Local capability only. Never include this in a provider payload.
+    source_current: Callable[[], bool] | None = field(
+        default=None, repr=False, compare=False
+    )
+
+    def verify_visual_source(self) -> None:
+        """Check again on tool continuations that resubmit the same images."""
+        if self.images and self.source_current is not None:
+            try:
+                allowed = self.source_current()
+            except Exception:
+                allowed = False
+            if allowed is not True:
+                raise VisualSourceChangedError
 
 
 @dataclass(frozen=True)

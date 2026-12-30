@@ -52,6 +52,11 @@ def _openai():
     client = SimpleNamespace(
         chat=SimpleNamespace(completions=SimpleNamespace(create=create))
     )
+    def with_options(*, max_retries):
+        assert max_retries == 0
+        return client
+
+    client.with_options = with_options
     return OpenAIProvider(client=client), create
 
 
@@ -266,3 +271,58 @@ async def test_no_retry_after_permission_or_provider_failure(chat, reason):
 async def test_no_retry_after_haiku_terminal_stop(chat):
     denied = _make_response(text=None, degraded=True, fallback_reason="model_policy")
     assert len(await chat(_with_picture(), denied)) == 1
+
+
+@pytest.mark.parametrize("make", [_openai, _anthropic])
+async def test_revocation_after_gateway_admission_prevents_client_submission(make):
+    from core.runtime.ai.contracts import VisualSourceChangedError
+
+    provider, create = make()
+    request = replace(_request(STILL), source_current=lambda: False)
+    with pytest.raises(VisualSourceChangedError):
+        await provider.execute(request, model="m")
+    create.assert_not_awaited()
+
+
+@pytest.mark.parametrize("when", ["ownership", "policy", "ticket", "cancel"])
+async def test_request_is_watched_before_visual_resolution(monkeypatch, stub_services, when):
+    import asyncio
+
+    from services import ai_conversation_service as memory
+
+    msg = _with_picture()
+    ctx = _make_ctx(msg)
+    ctx.bot.user.id = 7
+    key = msg.guild.id, msg.channel.id
+    policy = replace(_make_allowed_decision(), sees_images=True)
+    resolve = AsyncMock(return_value=policy)
+    monkeypatch.setattr(stage.ai_natural_language_policy, "resolve", resolve)
+    look, execute = AsyncMock(), AsyncMock()
+    monkeypatch.setattr(ai_pictures, "look", look)
+    monkeypatch.setattr(ai_gateway, "execute", execute)
+
+    async def interrupt(*args):
+        assert msg.id in memory._SCANS[key].values()
+        if when == "cancel":
+            raise asyncio.CancelledError
+        memory.invalidate(*key, {msg.id})
+        return policy if when == "policy" else False
+
+    fault = AsyncMock(side_effect=interrupt)
+    if when == "ownership":
+        monkeypatch.setattr(stage, "_owned_by_another_feature", fault)
+    elif when == "ticket":
+        monkeypatch.setattr(stage, "_is_ticket_channel", fault)
+    else:
+        monkeypatch.setattr(stage.ai_natural_language_policy, "resolve", fault)
+
+    if when == "cancel":
+        with pytest.raises(asyncio.CancelledError):
+            await stage.AINaturalLanguageStage().process(ctx)
+    else:
+        await stage.AINaturalLanguageStage().process(ctx)
+    fault.assert_awaited_once()
+    look.assert_not_awaited()
+    execute.assert_not_awaited()
+    msg.channel.send.assert_not_awaited()
+    assert key not in memory._SCANS
