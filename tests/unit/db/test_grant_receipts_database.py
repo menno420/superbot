@@ -75,10 +75,52 @@ async def _lock_member(conn, member):
 
 async def _lock(conn, target):
     return await conn.fetchrow(
-        """SELECT target_id, revision, revoked FROM grant_target
+        """SELECT target_id, revision, revoked, retired FROM grant_target
            WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3 AND role_id=$4
            FOR UPDATE""", *target
     )
+
+
+async def _needs_review(conn, member):
+    """Under the member lock, compare full identities, including missing requests."""
+    return await conn.fetchval(
+        """WITH expected AS (
+               SELECT request_id, role_ids FROM grant_request
+               WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3
+           ), actual AS (
+               SELECT request_id, array_agg(role_id ORDER BY role_id) AS recorded,
+                      bool_or(status='confirmed') AND bool_or(status='aborted') AS mixed,
+                      bool_or(retired AND status='pending') AS uncertain
+               FROM grant_operation JOIN grant_target USING(target_id)
+               WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3
+               GROUP BY request_id
+           )
+           SELECT EXISTS (
+               SELECT FROM expected FULL JOIN actual USING(request_id)
+               WHERE role_ids IS DISTINCT FROM recorded OR mixed OR uncertain
+           )""",
+        *member
+    )
+
+
+async def retire(conn, target):
+    """Trusted deletion of an exact role ID. Never synthesize a remote outcome."""
+    async with conn.transaction():
+        if await conn.fetchval("SHOW transaction_isolation") != "read committed":
+            return "blocked"
+        if not await _lock_member(conn, target[:3]):
+            return "missing"
+        row = await _lock(conn, target)
+        if row is None:
+            return "missing"
+        if row["retired"]:
+            return "unchanged"
+        await conn.execute(
+            "UPDATE grant_target SET retired=true, revision=revision+1 WHERE target_id=$1",
+            row["target_id"]
+        )
+        await conn.execute("DELETE FROM grant_source WHERE target_id=$1", row["target_id"])
+        return "retired"
 
 
 class _Refused(Exception):
@@ -111,14 +153,9 @@ async def _batch(conn, request, steps):
             )
             if manifest is not None and manifest != roles:
                 return "mismatch"
+            if await _needs_review(conn, member):
+                return "review"
             if manifest is None:
-                if await conn.fetchval(
-                    """SELECT true FROM grant_operation JOIN grant_target USING(target_id)
-                       WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3
-                       GROUP BY request_id HAVING bool_or(status='confirmed') AND bool_or(status='aborted')""",
-                    *member
-                ):
-                    return "review"
                 if await conn.fetchval(
                     """SELECT true FROM grant_operation JOIN grant_target USING(target_id)
                        WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3 AND status='pending'""",
@@ -147,6 +184,8 @@ async def _step(conn, request, target, revision, change, held, exclusive, *, rep
     row = await _lock(conn, target)
     if row is None:
         return "missing"
+    if row["retired"]:
+        return "retired"
     key = row["target_id"]
     action, kind, source_key, *times = change
     if len(times) > 1:
@@ -212,11 +251,17 @@ async def reserve(db, target, request, revision, change, *, held, exclusive=Fals
 
 async def finish(conn, target, request, confirmed):
     """Use the same member-before-target lock order as reservation."""
+    if await conn.fetchval("SHOW transaction_isolation") != "read committed":
+        return "blocked"
     if not await _lock_member(conn, target[:3]):
         return "missing"
+    if await _needs_review(conn, target[:3]):
+        return "review"
     row = await _lock(conn, target)
     if row is None:
         return "missing"
+    if row["retired"]:
+        return "retired"
     key = row["target_id"]
     status = "confirmed" if confirmed else "aborted"
     operation = await conn.fetchrow(
@@ -655,6 +700,8 @@ async def test_member_lock_is_local_and_rejects_stale_snapshot(database):
     async with db.acquire() as left, db.acquire() as right:
         async with left.transaction(isolation="repeatable_read"):
             assert await _reserve(left, ONE, request, 0, MENU, held=False) == "blocked"
+            assert await finish(left, ONE, request, True) == "blocked"
+            assert await retire(left, ONE) == "blocked"
         async with left.transaction(), right.transaction():
             await right.execute("SET LOCAL lock_timeout='2s'")
             assert await _reserve(left, ONE, request, 0, MENU, held=False) == "reserved"
@@ -676,6 +723,7 @@ async def test_completing_a_step_waits_for_the_member_guard(database):
                     await finish(right, ONE, batch, False)
     assert await reserve(db, ONE, batch, 0, MENU, held=False) == "pending"
     assert await complete(db, batch, False) == "aborted"
+
 
 @pytest.mark.parametrize("lost", ["confirmed", "aborted", "both"])
 async def test_lost_target_cannot_hide_a_mixed_request(database, lost):
@@ -700,3 +748,74 @@ async def test_lost_target_cannot_hide_a_mixed_request(database, lost):
     assert await reserve(db, fresh, uuid4(), 0, MENU, held=False) == "review"
     assert await db.fetchval("SELECT count(*) FROM grant_request") == 1
     assert await reserve(db, OTHER, batch, 0, XP, held=False) == "reserved"
+
+
+@pytest.mark.parametrize("damage", ["missing", "substituted"])
+async def test_bad_manifest_fences_completion_and_new_requests(database, damage):
+    db = database
+    request = uuid4()
+    assert await reserve(db, ONE, request, 0, TIMER, held=False) == "reserved"
+    if damage == "missing":
+        await db.execute("DELETE FROM grant_request WHERE request_id=$1", request)
+    else:
+        await db.execute("UPDATE grant_request SET role_ids='{14}' WHERE request_id=$1", request)
+    assert await complete(db, request) == "review"
+    assert await reserve(db, ONE, uuid4(), 0, MENU, held=False) == "review"
+    assert not await sources(db)
+    assert await db.fetchval("SELECT status FROM grant_operation") == "pending"
+
+
+async def test_retirement_keeps_receipts_and_never_adopts_a_replacement(database):
+    db = database
+    request = uuid4()
+    assert await reserve(db, ONE, request, 0, TIMER, held=False) == "reserved"
+    assert await complete(db, request) == "confirmed"
+    async with db.acquire() as conn:
+        with pytest.raises(asyncio.CancelledError):
+            async with conn.transaction():
+                assert await retire(conn, ONE) == "retired"
+                raise asyncio.CancelledError
+        assert await sources(db) == {("timer", "1")}
+        assert await retire(conn, ONE) == "retired"
+        assert await retire(conn, ONE) == "unchanged"
+    assert not await sources(db)
+    assert await db.fetchval("SELECT revision FROM grant_target WHERE retired") == 2
+    assert await db.fetchval("SELECT status FROM grant_operation") == "confirmed"
+    assert await reserve(db, ONE, request, 0, TIMER, held=False) == "retired"
+    assert await reserve(db, ONE, uuid4(), 2, XP, held=False) == "retired"
+
+    replacement = (*ONE[:3], 14)
+    await db.execute(
+        """INSERT INTO grant_target (guild_id, member_id, joined_at, role_id)
+           VALUES ($1,$2,$3,$4)""", *replacement
+    )
+    assert await reserve(db, replacement, request, 0, TIMER, held=False) == "mismatch"
+    assert not await sources(db, replacement)
+    assert await reserve(db, replacement, uuid4(), 0, MENU, held=False) == "reserved"
+
+
+async def test_pending_retirement_requires_review_until_erasure(database):
+    db = database
+    request = uuid4()
+    for target in (ONE, OTHER):
+        assert await reserve(db, target, request, 0, XP, held=False) == "reserved"
+    async with db.acquire() as left, db.acquire() as right:
+        async with left.transaction():
+            assert await _lock_member(left, ONE[:3])
+            with pytest.raises(asyncpg.LockNotAvailableError):
+                async with right.transaction():
+                    await right.execute("SET LOCAL lock_timeout='100ms'")
+                    await retire(right, ONE)
+        assert await retire(right, ONE) == "retired"
+    assert await complete(db, request) == "review"
+    assert await complete(db, request, False) == "review"
+    assert await reserve(db, ONE, request, 0, XP, held=False) == "review"
+    assert await db.fetchval("SELECT count(*) FROM grant_operation WHERE status='pending'") == 2
+    assert await complete(db, request, target=OTHER) == "confirmed"
+    await db.execute(
+        "DELETE FROM grant_member WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3", *ONE[:3]
+    )
+    for table in ("grant_member", "grant_request", "grant_target", "grant_operation", "grant_source"):
+        assert await db.fetchval(f"SELECT count(*) FROM {table}") == 1
+    assert await complete(db, request) == "missing"
+    assert await sources(db, OTHER) == {("xp", "1")}

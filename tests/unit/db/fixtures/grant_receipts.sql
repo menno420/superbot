@@ -27,6 +27,8 @@ CREATE TABLE grant_target (
     role_id bigint NOT NULL CHECK (role_id > 0),
     revision bigint NOT NULL DEFAULT 0 CHECK (revision >= 0),
     revoked boolean NOT NULL DEFAULT false,
+    -- A deleted Discord ID retains its receipts until membership erasure.
+    retired boolean NOT NULL DEFAULT false,
     FOREIGN KEY (guild_id, member_id, joined_at) REFERENCES grant_member ON DELETE CASCADE,
     UNIQUE (guild_id, member_id, role_id)
 );
