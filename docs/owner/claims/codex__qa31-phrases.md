@@ -1,0 +1,1 @@
+- `codex/qa31-phrases` · **Role menu drafts** — language and revision routing · `disbot/utils/offer_requests.py` `disbot/views/ai/role_menu_offer.py` `tests/unit/runtime/ai/test_offers.py` · 2026-12-30 · in progress
