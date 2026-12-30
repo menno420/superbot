@@ -132,6 +132,14 @@ async def test_count_refresh_finds_only_affected_posts_once(postgres_pool):
     assert [p["menu_id"] for p in mixed] == [ids[0], ids[1], ids[3]]
     assert not await menus.list_counted_posts(_TEST_GUILD + 1, [2], labels=[2])
     assert not await menus.list_counted_posts(_TEST_GUILD + 1, None)
+    draft = await menus.create_menu(
+        _TEST_GUILD, 105, title="Not posted", description=None, show_counts=False
+    )
+    await menus.replace_options(draft, [(4, None, None)])
+    assert await menus.posted_role_ids(_TEST_GUILD) == {1, 2, 3}
+    assert not await menus.posted_role_ids(_TEST_GUILD + 1)
+    await menus.set_menu_message(draft, 905)
+    assert await menus.posted_role_ids(_TEST_GUILD) == {1, 2, 3, 4}
     assert not await menus.list_counted_posts(_TEST_GUILD + 1, [1, 2])
 
 

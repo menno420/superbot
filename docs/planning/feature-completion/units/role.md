@@ -3,6 +3,21 @@
 > **Status:** `living-ledger` — per-unit completion certificate; updated as the unit is assessed /
 > certified. Source + merged PRs win. System: [`../README.md`](../README.md).
 
+## 30 December · Held follow-up for published role permissions
+
+**Owner direction, pending live verification.** Keep self-service choices active.
+On a new staff permission, warn once per observed role change across linked
+menus and reaction posts. Only use an enabled audit destination that passes
+the administrator-only check. Never create a channel or DM anyone. Private
+Role Diagnostics shows administrators current staff powers, including those
+approved at publication. This covers missed changes without claiming a history.
+A disabled, missing or shared log leaves only that on-demand check.
+
+Verify on disposable controls with a safe permission and no real holders.
+Check a private alert, silence in shared logs and for delegated viewers,
+unchanged selections and removal of the diagnostic after permission loss.
+[Candidate record](../../../../.sessions/2026-12-30-published-role-warning.md).
+
 ## 30 December · Supervised acceptance after [#2875](https://github.com/menno420/superbot/pull/2875)
 
 **In progress.** [Session](../../../../.sessions/2026-12-30-qa30-role-acceptance.md) · [Deployed checklist](https://github.com/menno420/superbot/issues/2838#issuecomment-8217929047).

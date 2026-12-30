@@ -186,6 +186,17 @@ async def get_menu_by_message(guild_id: int, message_id: int) -> dict | None:
     )
 
 
+async def posted_role_ids(guild_id: int) -> set[int]:
+    """Roles linked to a published menu in this guild, including uncounted menus."""
+    rows = await pool.fetchall(
+        """SELECT DISTINCT o.role_id FROM role_menu_options o
+           JOIN role_menus m ON m.menu_id=o.menu_id
+           WHERE m.guild_id=$1 AND m.message_id IS NOT NULL""",
+        (guild_id,),
+    )
+    return {int(row["role_id"]) for row in rows}
+
+
 async def list_counted_posts(
     guild_id: int, role_ids: Sequence[int] | None, labels: Sequence[int] = ()
 ) -> list[dict]:
