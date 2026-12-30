@@ -1,6 +1,6 @@
-"""Real-Postgres integration for the PR 2 additions to utils.db.role_menus.
+"""Real-Postgres integration for role menus and threshold identity.
 
-PR 1's ``test_role_menus.py`` covers the base CRUD; this file exercises only the
+PR 1's ``test_role_menus.py`` covers the base CRUD; this file exercises the
 two helpers PR 2 adds — ``replace_options`` (transactional full-list replace, the
 builder's create/edit path) and ``list_posted_menus`` (the boot re-attach query).
 
@@ -10,6 +10,7 @@ connection errors must fail the job. Cleanup targets one exact test guild.
 
 from __future__ import annotations
 
+import asyncio
 import os
 
 import pytest
@@ -17,6 +18,7 @@ import pytest_asyncio
 
 from utils.db import pool
 from utils.db import role_menus as menus
+from utils.db import roles
 
 _TEST_GUILD = 9_000_000_000_000_000_078
 
@@ -113,13 +115,13 @@ async def test_external_delete_only_clears_the_current_publication(postgres_pool
 @pytest.mark.asyncio
 async def test_count_refresh_finds_only_affected_posts_once(postgres_pool):
     ids = []
-    for channel, counted, roles in [(101, True, [1, 2]), (102, True, [2]),
+    for channel, counted, role_ids in [(101, True, [1, 2]), (102, True, [2]),
                                     (103, False, [2]), (104, True, [3])]:
         mid = await menus.create_menu(
             _TEST_GUILD, channel, title="Choices", description=None, show_counts=counted
         )
         ids.append(mid)
-        await menus.replace_options(mid, [(r, None, None) for r in roles])
+        await menus.replace_options(mid, [(r, None, None) for r in role_ids])
         await menus.set_menu_message(mid, 800 + channel)
     assert [p["menu_id"] for p in await menus.list_counted_posts(_TEST_GUILD, [1, 2])] == ids[:2]
     restored = await menus.list_counted_posts(_TEST_GUILD, None)
@@ -162,3 +164,129 @@ async def test_selection_reads_post_rule_and_role_ids_together(postgres_pool):
     assert row["message_id"] == 800 and row["mode"] == "normal"
     assert row["max_roles"] == 0 and row["role_ids"] == [51, 42]
     assert await menus.get_selection(-1) is None
+
+
+# Role threshold regressions share this job's disposable PostgreSQL fixture.
+@pytest_asyncio.fixture
+async def threshold_guild(postgres_pool):
+    query = "DELETE FROM role_thresholds WHERE guild_id=$1"
+    await postgres_pool.execute(query, (_TEST_GUILD,))
+    try:
+        yield _TEST_GUILD
+    finally:
+        await postgres_pool.execute(query, (_TEST_GUILD,))
+
+
+@pytest.mark.asyncio
+async def test_namesakes_cannot_rebind_the_other_tier(threshold_guild):
+    guild = threshold_guild
+    await roles.set_role_xp_threshold(guild, "Blue", 8, True, role_id=11)
+    for other in (22, None):
+        with pytest.raises(roles.ThresholdConflictError):
+            await roles.set_role_threshold(guild, "Blue", 4, role_id=other)
+    await roles.set_role_threshold(guild, "Blue", 4, role_id=11)
+    with pytest.raises(roles.ThresholdConflictError):
+        await roles.set_role_xp_threshold(guild, "Blue", 3, True, role_id=22)
+    (row,) = await roles.get_role_thresholds(guild)
+    assert (row["role_id"], row["level_required"], row["days_required"]) == (11, 8, 4)
+
+    await roles.clear_role_xp_threshold(guild, "Blue", role_id=11)
+    await roles.clear_role_time_threshold(guild, "Blue", role_id=11)
+    await roles.set_role_threshold(guild, "Blue", 3, role_id=22)
+    await roles.set_role_xp_threshold(guild, "Blue", 5, True, role_id=22)
+    for clear in (
+        roles.clear_role_time_threshold,
+        roles.clear_role_xp_threshold,
+        roles.remove_role_threshold,
+    ):
+        with pytest.raises(roles.ThresholdConflictError):
+            await clear(guild, "Blue", role_id=11)
+    (row,) = await roles.get_role_thresholds(guild)
+    assert (row["role_id"], row["level_required"], row["days_required"]) == (22, 5, 3)
+
+
+@pytest.mark.asyncio
+async def test_concurrent_rename_keeps_one_row(threshold_guild):
+    guild = threshold_guild
+    await asyncio.gather(
+        roles.set_role_threshold(guild, "Blue", 4, role_id=11),
+        roles.set_role_xp_threshold(guild, "Sea", 8, True, role_id=11),
+    )
+    (row,) = await roles.get_role_thresholds(guild)
+    assert (row["role_id"], row["level_required"], row["days_required"]) == (11, 8, 4)
+    await roles.set_role_threshold(guild, "Sky", 7, role_id=11, display_name="Sky")
+    (updated,) = await roles.get_role_thresholds(guild)
+    assert updated["role_name"] == row["role_name"]
+    assert updated["display_name"] == "Sky"
+    assert updated["days_required"] == 7
+
+
+@pytest.mark.asyncio
+async def test_zero_days_cannot_be_converted_into_xp_or_lost(threshold_guild):
+    guild = threshold_guild
+    await roles.set_role_threshold(guild, "Blue", 0, role_id=11)
+    with pytest.raises(roles.ThresholdConflictError):
+        await roles.set_role_xp_threshold(guild, "Blue", 2, True, role_id=11)
+    with pytest.raises(roles.ThresholdConflictError):
+        await roles.clear_role_xp_threshold(guild, "Blue", role_id=11)
+    (row,) = await roles.get_role_thresholds(guild)
+    assert row["days_required"] == 0 and row["level_required"] is None
+    await roles.clear_role_time_threshold(guild, "Blue", role_id=11)
+    await roles.set_role_xp_threshold(guild, "Blue", 2, True, role_id=11)
+    await roles.set_role_xp_threshold(guild, "Blue", 4, False, role_id=11)
+    with pytest.raises(roles.ThresholdConflictError):
+        await roles.set_role_threshold(guild, "Blue", 0, role_id=11)
+    (row,) = await roles.get_role_thresholds(guild)
+    assert row["level_required"] == 4 and not row["xp_auto_assign"]
+
+
+@pytest.mark.asyncio
+async def test_legacy_threshold_requires_name_only_identity(threshold_guild):
+    guild = threshold_guild
+    await roles.set_role_threshold(guild, "Blue", 30)
+    await roles.set_role_threshold(guild, "Blue", 5)
+    with pytest.raises(roles.ThresholdConflictError):
+        await roles.set_role_threshold(guild, "blue", 4)
+    with pytest.raises(roles.ThresholdConflictError):
+        await roles.set_role_xp_threshold(guild, "Blue", 2, True, role_id=11)
+    with pytest.raises(roles.ThresholdConflictError):
+        await roles.set_role_threshold(guild, " blue ", 3, role_id=11)
+    (legacy,) = await roles.get_role_thresholds(guild)
+    assert legacy["role_id"] is None and legacy["days_required"] == 5
+    await roles.clear_role_time_threshold(guild, "Blue", role_id=None)
+    assert not await roles.get_role_thresholds(guild)
+
+
+@pytest.mark.asyncio
+async def test_two_namesakes_racing_leave_only_one_rule(threshold_guild):
+    guild = threshold_guild
+    results = await asyncio.gather(
+        roles.set_role_threshold(guild, "Blue", 4, role_id=11),
+        roles.set_role_xp_threshold(guild, "Blue", 8, True, role_id=22),
+        return_exceptions=True,
+    )
+    assert sum(isinstance(r, roles.ThresholdConflictError) for r in results) == 1
+    (row,) = await roles.get_role_thresholds(guild)
+    assert (row["role_id"], row["days_required"], row["level_required"]) in {
+        (11, 4, None),
+        (22, 0, 8),
+    }
+
+
+@pytest.mark.asyncio
+async def test_concurrent_xp_clear_cannot_erase_a_saved_zero_day_rule(threshold_guild):
+    guild = threshold_guild
+    await roles.set_role_xp_threshold(guild, "Blue", 8, True, role_id=11)
+    cleared, saved = await asyncio.gather(
+        roles.clear_role_xp_threshold(guild, "Blue", role_id=11),
+        roles.set_role_threshold(guild, "Blue", 0, role_id=11),
+        return_exceptions=True,
+    )
+    assert cleared is None
+    rows = await roles.get_role_thresholds(guild)
+    if isinstance(saved, roles.ThresholdConflictError):
+        assert rows == []
+    else:
+        assert saved is None
+        (row,) = rows
+        assert row["days_required"] == 0 and row["level_required"] is None

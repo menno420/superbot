@@ -9,6 +9,7 @@ from core.runtime import resources
 from core.runtime.interaction_helpers import safe_defer, safe_followup
 from services import role_automation
 from utils import db
+from utils.db.roles import ThresholdConflictError
 from utils.guild_config_accessors import invalidate_xp_threshold_roles
 from utils.ui_constants import ECONOMY_COLOR
 from views.base import BaseView
@@ -24,6 +25,7 @@ from views.roles._helpers import (
 from views.roles.time_roles_panel import (
     _never_given,
     _row_is_stale,
+    _threshold_label,
     send_reward_role_picker,
 )
 from views.selectors import attach_role_select
@@ -64,12 +66,13 @@ class XpRolesPanel(RoleAutomationPanel):
             lines = []
             stale_any = False
             for r in sorted(xp_rows, key=lambda x: x["level_required"]):
-                stale = _row_is_stale(self.ctx.guild, r)
+                name = _threshold_label(self.ctx.guild, r)
+                stale = _row_is_stale(self.ctx.guild, r, xp=True)
                 stale_any = stale_any or stale
                 if stale:
                     lines.append(
-                        f"⚠️ Level **{r['level_required']}** → **{r['role_name']}** "
-                        "— *role missing*",
+                        f"⚠️ Level **{r['level_required']}** → **{name}** "
+                        "— *role missing or ambiguous*",
                     )
                     continue
                 status = "✅" if r.get("xp_auto_assign") else "⏸️"
@@ -78,13 +81,13 @@ class XpRolesPanel(RoleAutomationPanel):
                     status = "⚠️"
                     blocked = f" — *I can't give it: {blocked}*"
                 lines.append(
-                    f"{status} Level **{r['level_required']}** → **{r['role_name']}**"
+                    f"{status} Level **{r['level_required']}** → **{name}**"
                     f"{_or_after_days(r)}{blocked}",
                 )
             embed.description = "\n".join(lines)
             embed.set_footer(
                 text=(
-                    "⚠️ a configured role no longer exists — remove or re-add it"
+                    "⚠️ Check the role under Remove"
                     if stale_any
                     else "✅ auto-assign active  ⏸️ configured but paused"
                 ),
@@ -129,17 +132,32 @@ class XpRolesPanel(RoleAutomationPanel):
                 ephemeral=True,
             )
             return
+        labels = {r["role_name"]: _threshold_label(self.ctx.guild, r) for r in xp_rows}
         options = [
             discord.SelectOption(
-                label=r["role_name"],
+                label=labels[r["role_name"]],
                 value=r["role_name"],
-                description=f"Level {r['level_required']}",
+                description=(
+                    f"Level {r['level_required']}"
+                    + (f" · ID {r['role_id']}" if r.get("role_id") else " · Name only")
+                ),
             )
             for r in xp_rows
         ]
 
+        identities = {r["role_name"]: r.get("role_id") for r in xp_rows}
+
         async def remove(press: discord.Interaction, values: list[str]) -> None:
-            await self._remove_threshold(press, values, picker)
+            if not values or values[0] not in identities:
+                await press.response.send_message("Reopen the list.", ephemeral=True)
+                return
+            await self._remove_threshold(
+                press,
+                values,
+                picker,
+                role_id=identities[values[0]],
+                label=labels[values[0]],
+            )
 
         picker = PaginatedSelectView(
             interaction.user,
@@ -158,6 +176,9 @@ class XpRolesPanel(RoleAutomationPanel):
         interaction: discord.Interaction,
         values: list[str],
         picker: PaginatedSelectView | None = None,
+        *,
+        role_id: int | None = None,
+        label: str | None = None,
     ) -> None:
         if not await require_role_access(interaction, automation=True):
             return
@@ -171,8 +192,12 @@ class XpRolesPanel(RoleAutomationPanel):
             await role_automation.clear_xp_threshold(
                 guild_id=interaction.guild.id,
                 role_name=role_name,
+                role_id=role_id,
                 actor_id=interaction.user.id,
             )
+        except ThresholdConflictError as exc:
+            await safe_followup(interaction, str(exc), ephemeral=True)
+            return
         except Exception:
             logger.exception("Could not clear XP threshold")
             await safe_followup(
@@ -180,7 +205,7 @@ class XpRolesPanel(RoleAutomationPanel):
             )
             return
         invalidate_xp_threshold_roles(interaction.guild.id)
-        name = discord.utils.escape_markdown(role_name)
+        name = discord.utils.escape_markdown(label or role_name)
         await finish_role_picker(
             interaction, picker, f"✅ Removed the XP rule for **{name}**."
         )
@@ -302,6 +327,9 @@ class XpLevelModal(discord.ui.Modal, title="Set XP Threshold"):  # type: ignore[
                 actor_id=interaction.user.id,
                 auto_assign=enabled,
             )
+        except ThresholdConflictError as exc:
+            await safe_followup(interaction, str(exc), ephemeral=True)
+            return
         except Exception:
             logger.exception("Could not save XP threshold")
             await safe_followup(

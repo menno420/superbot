@@ -16,6 +16,10 @@ from utils.db import pool
 # ---------------------------------------------------------------------------
 
 
+class ThresholdConflictError(ValueError):
+    """The stored role identity differs from the requested one."""
+
+
 async def get_role_thresholds(guild_id: int) -> list[dict]:
     return await pool.fetchall(
         "SELECT role_name, days_required, level_required, xp_auto_assign, "
@@ -23,6 +27,55 @@ async def get_role_thresholds(guild_id: int) -> list[dict]:
         "FROM role_thresholds WHERE guild_id=$1 ORDER BY days_required",
         (guild_id,),
     )
+
+
+async def _save_tier(
+    query: str, guild_id: int, role_name: str, role_id: int | None, values: tuple
+) -> None:
+    """Serialize ID lookup + upsert until commit. The primary key is still a name."""
+    async with pool.transaction() as conn:
+        await conn.execute(
+            "SELECT pg_advisory_xact_lock(hashtextextended('role_thresholds', $1))",
+            guild_id,
+        )
+        candidates = await pool.fetchall(
+            "SELECT role_id, role_name, days_required, level_required, xp_auto_assign "
+            "FROM role_thresholds WHERE guild_id=$1 AND (role_id=$2 OR role_id IS NULL) "
+            "FOR UPDATE",
+            (guild_id, role_id),
+            conn=conn,
+        )
+        # The time engine resolves legacy names with strip().lower().
+        # A second key differing only by case could silently undo this save.
+        rows = []
+        for row in candidates:
+            if row["role_id"] is not None:
+                rows.append(row)
+            elif role_id is None and row["role_name"] == role_name:
+                continue  # The same legacy key can still be edited.
+            elif row["role_name"].strip().lower() == role_name.strip().lower() and (
+                row["days_required"] > 0
+                or (row["level_required"] is None and not row["xp_auto_assign"])
+            ):
+                raise ThresholdConflictError(
+                    "Nothing saved. A name-only time rule matches this role. "
+                    "Review it under Time Roles."
+                )
+        if len(rows) > 1:
+            raise ThresholdConflictError(
+                "Nothing saved. Several rules refer to this role. "
+                "Check both Time Roles and XP Roles."
+            )
+        if rows:
+            # A rename changes the display snapshot, not the storage key.
+            role_name = rows[0]["role_name"]
+        saved = await pool.fetchone(query, (guild_id, role_name, *values), conn=conn)
+        if saved is None:
+            raise ThresholdConflictError(
+                "Nothing saved. Check Time Roles and XP Roles. A rule for another "
+                "role or a name-only rule may already use that name. A zero-day "
+                "rule cannot share a role with an XP rule."
+            )
 
 
 async def set_role_threshold(
@@ -35,75 +88,86 @@ async def set_role_threshold(
 ) -> None:
     """Upsert the time tier for a role threshold.
 
-    ``role_id`` / ``display_name`` are the PR6 id-groundwork (migration 056):
-    when supplied (selector-driven writes) they are stored so readers can resolve
-    the role id-first and panels can diagnose stale rows.  On conflict they are
-    ``COALESCE``-preserved, so a later name-only or XP-only update never wipes a
-    previously-captured id.
+    The two tiers share one identity. A name match alone cannot authorize
+    rebinding a sibling tier, including a legacy one without an id.
     """
-    await pool.execute(
+    await _save_tier(
         """INSERT INTO role_thresholds
                (guild_id, role_name, days_required, role_id, display_name)
            VALUES ($1, $2, $3, $4, $5)
            ON CONFLICT (guild_id, role_name) DO UPDATE SET
                days_required = EXCLUDED.days_required,
-               role_id = COALESCE(EXCLUDED.role_id, role_thresholds.role_id),
                display_name = COALESCE(
                    EXCLUDED.display_name, role_thresholds.display_name
-               )""",
-        (guild_id, role_name, days, role_id, display_name),
+               )
+           WHERE role_thresholds.role_id IS NOT DISTINCT FROM EXCLUDED.role_id
+             AND (EXCLUDED.days_required > 0
+                  OR (role_thresholds.level_required IS NULL
+                      AND role_thresholds.xp_auto_assign IS NOT TRUE))
+           RETURNING role_id""",
+        guild_id,
+        role_name,
+        role_id,
+        (days, role_id, display_name),
     )
 
 
-async def remove_role_threshold(guild_id: int, role_name: str) -> None:
-    await pool.execute(
-        "DELETE FROM role_thresholds WHERE guild_id=$1 AND role_name=$2",
-        (guild_id, role_name),
+async def remove_role_threshold(
+    guild_id: int, role_name: str, *, role_id: int | None
+) -> None:
+    """Full removal requires the identity seen when the rule was selected."""
+    deleted = await pool.fetchone(
+        "DELETE FROM role_thresholds WHERE guild_id=$1 AND role_name=$2 "
+        "AND role_id IS NOT DISTINCT FROM $3 RETURNING role_id",
+        (guild_id, role_name, role_id),
+    )
+    if deleted is None:
+        raise ThresholdConflictError("Rule changed. Reopen the list and try again.")
+
+
+async def _clear_tier(
+    query: str, guild_id: int, role_name: str, role_id: int | None
+) -> None:
+    """Lock the matching row through cleanup, including a legacy NULL id."""
+    params = (guild_id, role_name, role_id)
+    async with pool.transaction() as conn:
+        if await pool.fetchone(query, params, conn=conn) is None:
+            raise ThresholdConflictError("Rule changed. Reopen the list and try again.")
+        await pool.execute(
+            "DELETE FROM role_thresholds "
+            "WHERE guild_id=$1 AND role_name=$2 "
+            "AND role_id IS NOT DISTINCT FROM $3 "
+            "AND days_required=0 AND level_required IS NULL AND xp_auto_assign IS NOT TRUE",
+            params,
+            conn=conn,
+        )
+
+
+async def clear_role_time_threshold(
+    guild_id: int, role_name: str, *, role_id: int | None
+) -> None:
+    """Clear only days, preserving the selected role's XP automation."""
+    await _clear_tier(
+        "UPDATE role_thresholds SET days_required=0 WHERE guild_id=$1 AND role_name=$2 "
+        "AND (days_required > 0 OR (level_required IS NULL AND xp_auto_assign IS NOT TRUE)) "
+        "AND role_id IS NOT DISTINCT FROM $3 RETURNING role_id",
+        guild_id,
+        role_name,
+        role_id,
     )
 
 
-async def clear_role_time_threshold(guild_id: int, role_name: str) -> None:
-    """Remove only the *time* requirement for a role threshold.
-
-    Field-specific counterpart to the destructive full-row
-    :func:`remove_role_threshold`: it zeroes ``days_required`` but leaves any
-    XP automation (``level_required`` / ``xp_auto_assign``) on the same row
-    intact.  The row is deleted **only** when no automation field remains
-    (i.e. there is no XP config either), so clearing a role's time tier never
-    silently wipes its XP tier.
-    """
-    await pool.execute(
-        "UPDATE role_thresholds SET days_required=0 WHERE guild_id=$1 AND role_name=$2",
-        (guild_id, role_name),
-    )
-    await pool.execute(
-        "DELETE FROM role_thresholds "
-        "WHERE guild_id=$1 AND role_name=$2 "
-        "AND days_required=0 AND level_required IS NULL",
-        (guild_id, role_name),
-    )
-
-
-async def clear_role_xp_threshold(guild_id: int, role_name: str) -> None:
-    """Remove only the *XP* automation for a role threshold.
-
-    Mirror of :func:`clear_role_time_threshold`: it clears ``level_required``
-    and ``xp_auto_assign`` while preserving any ``days_required`` time tier on
-    the same row, and deletes the row only when no time tier remains
-    (``days_required = 0``).  Improves on the previous
-    ``set_role_xp_threshold(..., None, False)`` removal, which left a stale
-    all-empty row behind when the role had no time config.
-    """
-    await pool.execute(
+async def clear_role_xp_threshold(
+    guild_id: int, role_name: str, *, role_id: int | None
+) -> None:
+    """Clear only XP, preserving the selected role's time automation."""
+    await _clear_tier(
         "UPDATE role_thresholds SET level_required=NULL, xp_auto_assign=FALSE "
-        "WHERE guild_id=$1 AND role_name=$2",
-        (guild_id, role_name),
-    )
-    await pool.execute(
-        "DELETE FROM role_thresholds "
-        "WHERE guild_id=$1 AND role_name=$2 "
-        "AND days_required=0 AND level_required IS NULL",
-        (guild_id, role_name),
+        "WHERE guild_id=$1 AND role_name=$2 AND level_required IS NOT NULL "
+        "AND role_id IS NOT DISTINCT FROM $3 RETURNING role_id",
+        guild_id,
+        role_name,
+        role_id,
     )
 
 
@@ -131,11 +195,10 @@ async def set_role_xp_threshold(
 
     If no row exists for (guild_id, role_name), inserts one with
     days_required=0.  Only updates the XP columns; existing
-    days_required is preserved on conflict.  ``role_id`` / ``display_name`` are
-    the PR6 id-groundwork (migration 056), ``COALESCE``-preserved on conflict so
-    a name-only or time-only update never wipes a previously-captured id.
+    days_required is preserved on conflict. As for time writes, the stored
+    identity must match, including NULL for name-only rules.
     """
-    await pool.execute(
+    await _save_tier(
         """INSERT INTO role_thresholds
                (guild_id, role_name, days_required, level_required, xp_auto_assign,
                 role_id, display_name)
@@ -143,11 +206,18 @@ async def set_role_xp_threshold(
            ON CONFLICT (guild_id, role_name) DO UPDATE SET
                level_required = EXCLUDED.level_required,
                xp_auto_assign = EXCLUDED.xp_auto_assign,
-               role_id = COALESCE(EXCLUDED.role_id, role_thresholds.role_id),
                display_name = COALESCE(
                    EXCLUDED.display_name, role_thresholds.display_name
-               )""",
-        (guild_id, role_name, level_required, auto_assign, role_id, display_name),
+               )
+           WHERE role_thresholds.role_id IS NOT DISTINCT FROM EXCLUDED.role_id
+             AND (role_thresholds.days_required > 0
+                  OR role_thresholds.level_required IS NOT NULL
+                  OR role_thresholds.xp_auto_assign IS TRUE)
+           RETURNING role_id""",
+        guild_id,
+        role_name,
+        role_id,
+        (level_required, auto_assign, role_id, display_name),
     )
 
 
