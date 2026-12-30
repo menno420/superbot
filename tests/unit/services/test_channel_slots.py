@@ -250,6 +250,7 @@ async def test_log_adoption_requires_unique_private_first_choice(
             9,
             None,
             actor_type="system",
+            only_if_absent=True,
         )
     else:
         saved.set_binding.assert_not_awaited()
@@ -297,3 +298,50 @@ async def test_staff_log_uses_current_moderator_role_not_retired_grant(monkeypat
     assert await server_logging._can_deliver(guild, channel)
     selected.side_effect = RuntimeError()
     assert not await server_logging._can_deliver(guild, channel)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("new_target", [None, 42])
+async def test_receipt_abandoned_when_staff_lookup_overlaps_a_change(monkeypatch, new_target):
+    from services import server_logging
+
+    guild = _place()
+    log = guild.get_channel(9)
+    log.send = AsyncMock()
+    moderator = MagicMock(spec=discord.Role)
+    moderator.id = 24
+    moderator.guild = guild
+    moderator.permissions = discord.Permissions.none()
+    log.overwrites[moderator] = discord.PermissionOverwrite(view_channel=True)
+    choice = AsyncMock(return_value=SimpleNamespace(value=9, source="binding"))
+
+    async def delayed_roles(guild):
+        choice.return_value = SimpleNamespace(value=new_target, source="binding")
+        return [moderator]
+
+    monkeypatch.setattr("core.runtime.config_arbitration.get_economy_log_channel", choice)
+    monkeypatch.setattr(server_logging, "log_staff_roles", delayed_roles)
+    await server_logging.post_log_embed(
+        SimpleNamespace(get_guild=lambda _: guild), guild.id, discord.Embed(title="Work")
+    )
+    log.send.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_first_explicit_clear_disables_automatic_adoption(monkeypatch):
+    from core.runtime.bindings import BindingValue
+    from services import binding_mutation as mutation
+
+    guild = _place()
+    slot = BindingValue(guild.id, "economy", "log_channel", BindingKind.CHANNEL)
+    monkeypatch.setattr(mutation, "get_binding", AsyncMock(return_value=slot))
+    clear = AsyncMock()
+    monkeypatch.setattr(mutation.bindings_db, "clear_with_audit", clear)
+    monkeypatch.setattr(mutation, "emit_audit_action", AsyncMock())
+    pipeline = mutation.BindingMutationPipeline()
+    monkeypatch.setattr(pipeline, "_emit_event", AsyncMock())
+    monkeypatch.setattr(pipeline, "_validate_authority", AsyncMock())
+    await pipeline.clear_binding(
+        guild, "economy", "log_channel", BindingKind.CHANNEL, SimpleNamespace(id=2)
+    )
+    clear.assert_awaited_once()

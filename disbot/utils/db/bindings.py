@@ -147,16 +147,18 @@ async def upsert_with_audit(
     mutation_id: str,
     old_target_id: int | None,
     old_status: str | None,
-) -> None:
+    only_if_absent: bool = False,
+) -> bool:
     """Atomic write: upsert the binding row + insert one audit row.
 
     Runs both statements in a single asyncpg transaction.  If either
     fails the entire mutation is rolled back; the caller (the mutation
     pipeline) only invalidates caches and emits events after this
-    returns successfully.
+    returns successfully. A guarded insert that loses the race returns
+    False and creates no audit entry.
     """
     async with change_history.history_transaction(guild_id, "binding") as conn:
-        await conn.execute(
+        tag = await conn.execute(
             """
                 INSERT INTO subsystem_bindings
                     (guild_id, subsystem, binding_name, kind, target_id,
@@ -170,6 +172,7 @@ async def upsert_with_audit(
                     last_validated_at = NOW(),
                     last_updated_at   = NOW(),
                     version           = subsystem_bindings.version + 1
+                WHERE NOT $7::boolean
                 """,
             guild_id,
             subsystem,
@@ -177,7 +180,10 @@ async def upsert_with_audit(
             kind,
             target_id,
             status,
+            only_if_absent,
         )
+        if tag == "INSERT 0 0":
+            return False
         await conn.execute(
             """
                 INSERT INTO binding_audit_log
@@ -199,10 +205,12 @@ async def upsert_with_audit(
             old_status,
             status,
         )
+        return True
 
 
 async def clear_with_audit(
     *,
+    kind: str,
     guild_id: int,
     subsystem: str,
     binding_name: str,
@@ -222,18 +230,21 @@ async def clear_with_audit(
     async with change_history.history_transaction(guild_id, "binding") as conn:
         await conn.execute(
             """
-                UPDATE subsystem_bindings
-                SET target_id        = NULL,
-                    status           = 'unresolved',
-                    last_updated_at  = NOW(),
-                    version          = version + 1
-                WHERE guild_id = $1
-                  AND subsystem = $2
-                  AND binding_name = $3
+                INSERT INTO subsystem_bindings
+                    (guild_id, subsystem, binding_name, kind, target_id,
+                     status, last_updated_at, version)
+                VALUES ($1, $2, $3, $4, NULL, 'unresolved', NOW(), 1)
+                ON CONFLICT (guild_id, subsystem, binding_name)
+                DO UPDATE SET
+                    target_id       = NULL,
+                    status          = 'unresolved',
+                    last_updated_at = NOW(),
+                    version         = subsystem_bindings.version + 1
                 """,
             guild_id,
             subsystem,
             binding_name,
+            kind,
         )
         await conn.execute(
             """

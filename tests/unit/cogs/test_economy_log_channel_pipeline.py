@@ -102,6 +102,7 @@ async def test_record_log_channel_binds_for_admin_writes():
         1234567890,
         actor,
         actor_type="user",
+        only_if_absent=False,
     )
 
 
@@ -140,6 +141,7 @@ async def test_record_log_channel_uses_system_actor_type_for_listeners():
         555,
         None,
         actor_type="system",
+        only_if_absent=True,
     )
 
 

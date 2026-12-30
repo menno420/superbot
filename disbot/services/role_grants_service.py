@@ -151,7 +151,19 @@ async def _grant(
 @one_at_a_time
 async def retire_timer(guild_id: int, user_id: int, role_id: int) -> None:
     """A permanent assignment must not report success if its timer survives."""
-    await grants_db.remove(guild_id, user_id, role_id)
+    try:
+        await grants_db.remove(guild_id, user_id, role_id)
+    except Exception:
+        # A lost acknowledgement and a failed DELETE are indistinguishable.
+        # Retry only this idempotent write, before a renewal can take the turn.
+        logger.warning(
+            "role_grants: retrying timer retirement guild=%s member=%s role=%s",
+            guild_id,
+            user_id,
+            role_id,
+            exc_info=True,
+        )
+        await grants_db.remove(guild_id, user_id, role_id)
 
 
 async def supersede_grants(

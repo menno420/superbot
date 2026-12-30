@@ -108,6 +108,10 @@ class BindingMutationError(Exception):
     """Base class for failures from :class:`BindingMutationPipeline`."""
 
 
+class BindingAlreadyChosenError(BindingMutationError):
+    """An automatic first choice lost to a saved decision, including a clear."""
+
+
 class InvalidBindingActorTypeError(BindingMutationError):
     """Raised when ``actor_type`` is not in :data:`_ALLOWED_ACTOR_TYPES`."""
 
@@ -183,6 +187,7 @@ class BindingMutationPipeline:
         actor: discord.Member | discord.User | None,
         *,
         actor_type: str = "user",
+        only_if_absent: bool = False,
     ) -> BindingMutationResult:
         """Bind ``target_id`` to ``(subsystem, binding_name)``.
 
@@ -193,6 +198,7 @@ class BindingMutationPipeline:
         economy-log auto-provision on guild join.
 
         Raises:
+            BindingAlreadyChosenError: only_if_absent and a row already exists.
             UnknownSubsystemError: ``subsystem`` not in SUBSYSTEMS.
             UndeclaredBindingError: schema does not declare ``binding_name``.
             BindingKindMismatchError: declared kind disagrees with ``kind``.
@@ -215,7 +221,7 @@ class BindingMutationPipeline:
             old=old,
             actor=actor,
             actor_type=actor_type,
-            action_label="set",
+            only_if_absent=only_if_absent,
         )
 
     async def clear_binding(
@@ -241,7 +247,12 @@ class BindingMutationPipeline:
 
         actor_id = self._resolve_actor_id(actor, guild)
         old = await get_binding(guild.id, subsystem, binding_name)
-        if old.target_id is None and old.last_updated_at is None:
+        # Clearing before the first automatic pickup must also survive a restart.
+        if (
+            old.target_id is None
+            and old.last_updated_at is None
+            and (subsystem, binding_name) != ("economy", "log_channel")
+        ):
             # Nothing to clear; treat as a no-op success rather than
             # raise — clearing an already-unbound slot is idempotent.
             return BindingMutationResult(
@@ -260,6 +271,7 @@ class BindingMutationPipeline:
         mutation_id = str(uuid.uuid4())
         try:
             await bindings_db.clear_with_audit(
+                kind=kind.value,
                 guild_id=guild.id,
                 subsystem=subsystem,
                 binding_name=binding_name,
@@ -427,18 +439,18 @@ class BindingMutationPipeline:
         old: BindingValue,
         actor: discord.Member | discord.User | None,
         actor_type: str,
-        action_label: str,
+        only_if_absent: bool,
     ) -> BindingMutationResult:
         """Steps 5-6: write+audit, then best-effort emission.
 
         The old value (step 4) is read by the public methods and passed
         in via ``old``.
         """
-        del action_label  # currently single shape; reserved for future actions
         actor_id = self._resolve_actor_id(actor, guild)
         mutation_id = str(uuid.uuid4())
         try:
-            await bindings_db.upsert_with_audit(
+            written = await bindings_db.upsert_with_audit(
+                only_if_absent=only_if_absent,
                 guild_id=guild.id,
                 subsystem=subsystem,
                 binding_name=binding_name,
@@ -461,6 +473,9 @@ class BindingMutationPipeline:
                 binding_name,
             )
             raise
+
+        if only_if_absent and not written:
+            raise BindingAlreadyChosenError
 
         _invalidate_derived_caches(guild.id, subsystem)
         committed_at = _now_utc()
@@ -565,6 +580,7 @@ def _now_utc() -> datetime:
 
 __all__ = [
     "EVT_BINDING_CHANGED",
+    "BindingAlreadyChosenError",
     "BindingKindMismatchError",
     "BindingMutationError",
     "BindingMutationPipeline",

@@ -366,3 +366,52 @@ async def test_two_games_share_one_level_boundary(start, monkeypatch):
     assert await db.get_total_xp(player, GUILD) == start + 8
     assert (await score_service.amounts(GUILD, score_service.GAME_XP, [player], day)) == {player: 8}
     assert [call.args[0] for call in emit.await_args_list].count(xp.EVT_GAME_LEVEL_UP) == 1
+
+
+@pytest.mark.parametrize("failure", [asyncio.CancelledError, RuntimeError])
+async def test_standalone_game_xp_training_interruption_rolls_back(failure, monkeypatch):
+    from services import game_xp_service as xp, score_service
+
+    player = USER + 11
+    day = score_service.score_day()
+
+    async def balances():
+        return (
+            await db.get_game_xp_row(player, GUILD, xp.GAME_FISHING),
+            await score_service.amounts(GUILD, score_service.GAME_XP, [player], day),
+        )
+
+    before = await balances()
+    monkeypatch.setattr(xp.character_service, "train", AsyncMock(side_effect=failure()))
+    with pytest.raises(failure):
+        await xp.award(GUILD, player, game=xp.GAME_FISHING, action="fish")
+    assert await balances() == before
+
+
+async def test_reversed_wager_does_not_hold_high_wallet_before_low(monkeypatch):
+    high = USER + 1
+    await db.set_coins(high, GUILD, 100)
+    original = wager.economy_service.debit_in_txn
+
+    async def debit(conn, guild_id, user_id, amount, **kwargs):
+        if user_id == USER:
+            # At the first low-ID debit a competing transfer can still
+            # acquire both wallets. The old order already held the high one.
+            async with db.transaction() as other:
+                await other.execute("SET LOCAL lock_timeout = '100ms'")
+                for player in (USER, high):
+                    await db.credit_coins(player, GUILD, 0, conn=other)
+        return await original(conn, guild_id, user_id, amount, **kwargs)
+
+    monkeypatch.setattr(wager.economy_service, "debit_in_txn", debit)
+    await wager.open_pvp_wager(
+        guild_id=GUILD,
+        channel_id=CHANNEL,
+        subsystem="test_recovery",
+        version=1,
+        p1_id=high,
+        p2_id=USER,
+        stake=40,
+        reason="test",
+    )
+    assert await db.get_coins(USER, GUILD) == await db.get_coins(high, GUILD) == 60

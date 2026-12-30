@@ -338,3 +338,59 @@ async def test_word_restores_and_audit_delivery_warning(monkeypatch):
     finally:
         await _clear()
         await db.close()
+
+
+@pytest.mark.parametrize("manual_target", [None, CHANNEL])
+async def test_auto_adoption_cannot_replace_a_late_choice(monkeypatch, manual_target):
+    """The listener has read no row when the owner commits a set or clear."""
+    from cogs.economy.schemas import ECONOMY_CONFIG_SCHEMA
+    from core.resources.status import ResourceStatus
+    from core.runtime.bindings import get_binding
+    from core.runtime.subsystem_schema import BindingKind
+    from services import binding_mutation as mutation
+
+    guild = SimpleNamespace(id=GUILD, me=SimpleNamespace(id=1))
+    owner = SimpleNamespace(id=8)
+    pipeline = mutation.BindingMutationPipeline()
+    slot = (guild, "economy", "log_channel", BindingKind.CHANNEL)
+    monkeypatch.setattr(mutation, "get_schema", lambda _: ECONOMY_CONFIG_SCHEMA)
+    monkeypatch.setattr(pipeline, "_validate_authority", AsyncMock())
+    monkeypatch.setattr(
+        mutation, "validate_binding_target", AsyncMock(return_value=ResourceStatus.BOUND)
+    )
+    emit = AsyncMock()
+    audit = AsyncMock()
+    monkeypatch.setattr(pipeline, "_emit_event", emit)
+    monkeypatch.setattr(mutation, "emit_audit_action", audit)
+
+    async def clean():
+        await _clear()
+        await pool.execute("DELETE FROM binding_audit_log WHERE guild_id = $1", (GUILD,))
+        await pool.execute("DELETE FROM subsystem_bindings WHERE guild_id = $1", (GUILD,))
+
+    async def read_then_choose(*args):
+        snapshot = await get_binding(*args)
+        monkeypatch.setattr(mutation, "get_binding", get_binding)
+        if manual_target is None:
+            await pipeline.clear_binding(*slot, owner)
+        else:
+            await pipeline.set_binding(*slot, manual_target, owner)
+        return snapshot
+
+    await db.init()
+    try:
+        await clean()
+        monkeypatch.setattr(mutation, "get_binding", read_then_choose)
+        with pytest.raises(mutation.BindingAlreadyChosenError):
+            await pipeline.set_binding(
+                *slot, CHANNEL + 1, None, actor_type="system", only_if_absent=True
+            )
+        saved = await get_binding(GUILD, "economy", "log_channel")
+        assert saved.target_id == manual_target
+        assert saved.version == 1
+        assert await mutation.bindings_db.get_audit_count(GUILD) == 1
+        emit.assert_awaited_once()
+        audit.assert_awaited_once()
+    finally:
+        await clean()
+        await db.close()

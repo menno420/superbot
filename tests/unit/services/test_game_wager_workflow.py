@@ -252,3 +252,31 @@ async def test_payout_tournament_idempotent_no_rows_no_reward(fake_db, monkeypat
     )
     assert not res.paid
     fake_db["credit"].assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_reversed_wager_and_refund_lock_wallets_like_transfers(fake_db, monkeypatch):
+    match = dict(
+        guild_id=1, channel_id=2, subsystem="s", p1_id=20, p2_id=10, reason="r"
+    )
+    fake_db["debit"].side_effect = [60, 80]
+    await wf.open_pvp_wager(**match, version=1, stake=40)
+    assert [c.args[2] for c in fake_db["debit"].await_args_list] == [10, 20]
+    assert [
+        (c.kwargs["user_id"], c.kwargs["new_balance"])
+        for c in wf.bus.emit.await_args_list
+    ] == [(20, 80), (10, 60)]
+
+    # FOR UPDATE can return the two checkpoints in either order.
+    monkeypatch.setattr(
+        wf.game_state_service,
+        "fetch_rows_for_update",
+        AsyncMock(
+            return_value=[
+                {"user_id": 20, "channel_id": 2, "state": {"bet": 40, "peer": 10}},
+                {"user_id": 10, "channel_id": 2, "state": {"bet": 40, "peer": 20}},
+            ]
+        ),
+    )
+    assert (await wf.refund_pvp(**match)).amount == 80
+    assert [c.args[2] for c in fake_db["credit"].await_args_list] == [10, 20]

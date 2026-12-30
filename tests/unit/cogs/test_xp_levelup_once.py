@@ -7,6 +7,7 @@ a level-up channel pointed at the economy log showed every level-up twice.
 
 from __future__ import annotations
 
+import asyncio
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -118,4 +119,14 @@ async def test_quiet_level_posts_keep_threshold_roles(monkeypatch):
     monkeypatch.setattr("services.member_menu.storage.get_preference", AsyncMock(return_value={"value": "quiet"}))
     await _announce(message, "")
     chat.send.assert_not_called()
+    listener._apply_xp_threshold_roles.assert_awaited_once_with(message, 4)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("failure", [asyncio.TimeoutError, OSError])
+async def test_uncertain_announcement_never_reposts_or_skips_earned_roles(monkeypatch, failure):
+    message, chat = _setup(monkeypatch, log_id=None, channels={})
+    chat.send.side_effect = failure
+    await _announce(message, "")
+    chat.send.assert_awaited_once()
     listener._apply_xp_threshold_roles.assert_awaited_once_with(message, 4)
