@@ -304,6 +304,19 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+      restore:
+        image: postgres:16
+        env:
+          POSTGRES_USER: superbot
+          POSTGRES_PASSWORD: superbot
+          POSTGRES_DB: superbot
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U superbot"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     env:
       DATABASE_URL: postgresql://superbot:superbot@localhost:5432/superbot
       REQUIRE_POSTGRES: "1"
@@ -328,6 +341,13 @@ jobs:
 
       - name: Check role menu publication recovery and temporary grants
         run: pytest tests/unit/db/test_role_menus_integration.py tests/unit/db/test_grant_receipts_database.py tests/unit/services/test_role_grants_service.py -v --tb=short
+
+      - name: Rehearse legacy timer upgrades and restore between disposable PostgreSQL servers
+        env:
+          GRANT_REHEARSAL: "1"
+          GRANT_SOURCE_CONTAINER: ${{ job.services.postgres.id }}
+          GRANT_RESTORE_CONTAINER: ${{ job.services.restore.id }}
+        run: pytest tests/unit/db/test_grant_upgrade.py -v --tb=short
 
   rpg-postgres:
     runs-on: ubuntu-latest
