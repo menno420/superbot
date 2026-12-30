@@ -294,7 +294,9 @@ async def act_on_preview(
         if delete:
             await delete_menu(guild, actor, menu)
             return Published("deleted", "Deleted. The roles stay.", menu_id=menu_id)
-        return await post_again(bot, guild, menu, options, elsewhere=elsewhere)
+        return await post_again(
+            bot, guild, menu, options, actor=actor, elsewhere=elsewhere
+        )
 
 
 async def publish(
@@ -719,6 +721,7 @@ async def post_again(
     menu: dict[str, Any],
     options: list[Any],
     *,
+    actor: discord.Member,
     elsewhere: Any = None,
 ) -> Published:
     """Send a saved menu again: in its own channel, or *elsewhere* when that is gone."""
@@ -732,6 +735,19 @@ async def post_again(
     problem = cannot_post(target, guild.me, picture=bool(menu.get("card_template")))
     if problem:
         return Published("refused", problem)
+    # A saved row can survive a lost send or a deleted post. Its revision
+    # covers the stored choices, not today's permissions or a new audience.
+    # Copy goes through the normal publisher and its per-role confirmations.
+    if not menu.get("message_id") or target.id != int(menu["channel_id"]):
+        for mine in RoleMenuDraft.from_menu(menu, options).roles:
+            if problem := refused(guild, actor, mine):
+                return Published("refused", f"{problem} Use Change to review the menu.")
+            if staff_approval(guild, mine) is not None:
+                return Published(
+                    "refused",
+                    "This menu includes a staff role. Check the channel first, "
+                    "then use Copy to review each staff role before posting.",
+                )
     menu_id = int(menu["menu_id"])
     rows = live_options(guild, option_dicts(options))
     view = RoleMenuView(menu, rows)

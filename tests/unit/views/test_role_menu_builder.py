@@ -1164,3 +1164,49 @@ async def test_staff_power_gained_during_initial_link_preparation(world):
     assert result.kind == "staff"
     world.service.delete_menu.assert_awaited_once()
     world.channel.send.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("dashboard", [False, True])
+@pytest.mark.parametrize("case", ["staff", "moved", "deleted", "hierarchy", "ordinary", "linked"])
+async def test_repost_reviews_unlinked_or_relocated_choices(world, monkeypatch, dashboard, case):
+    options = [RoleOption(3, None, "Artist"), RoleOption(1, None, "Regular")]
+    linked = case in ("linked", "moved")
+    menu = world.saved[6] = _saved_menu(options=options, message_id=70 if linked else None)
+    revision = rmb.publishing.menu_revision(menu, options)
+    resolve = None if case == "moved" else world.channel
+    monkeypatch.setattr(rmb.resources, "resolve_channel", lambda *_a, **_k: resolve)
+    target = _channel(10) if case == "moved" else world.channel
+    world.channel.fetch_message = AsyncMock(return_value=AsyncMock())
+
+    async def read_options(mid):
+        # The saved revision stays identical while Discord changes during I/O.
+        if case in ("staff", "moved", "linked"):
+            world.roles[0].permissions = discord.Permissions(manage_messages=True)
+        elif case == "deleted":
+            world.roles.pop(0)
+            world.roles.append(_Role(4, "Regular"))
+        elif case == "hierarchy":
+            monkeypatch.setattr(
+                rmb.role_feasibility, "evaluate_role",
+                lambda role, **kw: SimpleNamespace(ok=role.id != 1, code="above"),
+            )
+            monkeypatch.setattr(rmb.role_feasibility, "remedy_for", lambda _: "Check hierarchy")
+        return world.saved[mid]["options"]
+
+    world.service.get_menu_options.side_effect = read_options
+    result = await rmb.publishing.act_on_preview(
+        MagicMock(), world.guild, _press().user, 6, revision,
+        delete=False, require_admin=dashboard, elsewhere=target,
+    )
+    if case in ("ordinary", "linked"):
+        assert result.kind == "posted"
+        target.send.assert_awaited_once()
+        world.service.set_menu_location.assert_awaited_once_with(6, target.id, 777)
+    else:
+        assert result.kind == "refused"
+        assert ("Copy" if case in ("staff", "moved") else "Change") in result.words
+        target.send.assert_not_awaited()
+        world.service.set_menu_location.assert_not_awaited()
+        world.service.delete_menu.assert_not_awaited()
+        world.service.update_menu.assert_not_awaited()
