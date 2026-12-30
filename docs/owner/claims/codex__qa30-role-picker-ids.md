@@ -1,1 +1,1 @@
-- `codex/qa30-role-picker-ids` · **Role picker namesakes** — show full IDs on duplicate visible choices · `disbot/views/selectors/role.py` `tests/unit/views/test_selectors.py` · 2026-12-30 · preparing for reviewed follow-up
+- `codex/qa30-role-picker-ids` · **Role picker namesakes** — show full IDs on duplicate visible choices · `disbot/views/selectors/role.py` `tests/unit/views/test_selectors.py` · 2026-12-30 · preparing for reviewed follow-up · coordinator took over for verification and evidence in `docs/planning/feature-completion/{units/role,journeys,shared-tests}.md`
