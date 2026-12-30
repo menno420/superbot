@@ -141,6 +141,27 @@ def adopt(guild: Any, mine: DraftRole) -> DraftRole:
     return with_id(mine, role.id, role.name)
 
 
+@dataclass(frozen=True)
+class StaffApproval:
+    role_id: int
+    name: str
+    permissions: int
+    warning: str
+
+
+def staff_approval(guild: Any, mine: DraftRole) -> StaffApproval | None:
+    """Bind Discord confirmation to the live role the editor reviewed."""
+    if mine.role_id is None:
+        return None
+    role = resources.resolve_role(guild, role_id=mine.role_id)
+    warning = staff_power(role)
+    if role is None or not warning:
+        return None
+    return StaffApproval(
+        mine.role_id, role.name, getattr(role.permissions, "value", 0), warning
+    )
+
+
 def power(guild: Any, mine: DraftRole) -> str | None:
     return staff_power(resources.resolve_role(guild, role_id=mine.role_id))
 
@@ -284,7 +305,7 @@ async def publish(
     *,
     channel: Any = None,
     menu_id: int | None = None,
-    allowed: Collection[int | None] = (),
+    allowed: Collection[int | None | StaffApproval] = (),
     saved: Collection[int | None] = (),
     expected: dict[str, Any] | None = None,
     expected_revision: str | None = None,
@@ -345,7 +366,7 @@ async def _publish(
     draft: RoleMenuDraft,
     channel: Any,
     menu_id: int | None,
-    allowed: Collection[int | None],
+    allowed: Collection[int | None | StaffApproval],
     saved: Collection[int | None],
     expected: dict[str, Any] | None,
     expected_revision: str | None,
@@ -400,11 +421,18 @@ async def _publish(
     problems = [t for role in draft.roles if (t := refused(guild, actor, role, saved))]
     if problems:
         return Published("refused", "\n".join(problems)[:900])
-    asks = tuple(
-        role
-        for role in draft.roles
-        if role.role_id not in allowed and power(guild, role)
-    )
+
+    def unapproved() -> tuple[DraftRole, ...]:
+        # Dashboard confirmation still uses IDs. Discord passes immutable snapshots.
+        return tuple(
+            role
+            for role in draft.roles
+            if role.role_id not in allowed
+            and (approval := staff_approval(guild, role)) is not None
+            and approval not in allowed
+        )
+
+    asks = unapproved()
     if asks:
         return Published("staff", asks=asks)
     if menu_id is None:
@@ -418,6 +446,9 @@ async def _publish(
         did = f" I did make: {', '.join(made)}." if made else ""
         words = f"Stopped at {failed} Nothing is posted.{did}"
         return Published("refused", words[:900])
+    # Creating roles can yield to another administrator's edits.
+    if asks := unapproved():
+        return Published("staff", asks=asks)
     count = f"{len(made)} new role{'' if len(made) == 1 else 's'}"
     note = f"I made {count}." if made else ""
     if _current_editor(guild, actor, require_admin) is None:

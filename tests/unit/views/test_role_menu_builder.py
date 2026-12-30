@@ -290,8 +290,42 @@ async def test_namesake_staff_choices_require_individual_consent(world) -> None:
     assert "ID 8" in world.shown[-1]["content"]
     await view._refuse_staff(press)
     assert view.screen == "roles"
-    assert view._allowed == {9}
+    assert {item.role_id for item in view._allowed} == {9}
     assert [r.role_id for r in view.draft.roles] == [1, 9]
+
+
+@pytest.mark.asyncio
+async def test_staff_consent_expires_on_rename_or_permission_change(world) -> None:
+    view = _builder(world, RoleMenuDraft(roles=[DraftRole("Staff", 2)]))
+    press = _press()
+    staff = world.roles[1]
+    await view._commit(press)
+    staff.name = "Review team"
+    await view._allow_staff(press)
+    assert view.screen == "staff" and not view._allowed
+    assert "Review team" in world.shown[-1]["content"]
+    await view._allow_staff(press)
+    staff.permissions.administrator = True
+    await view._commit(press)
+    assert view.screen == "staff"
+    assert "can do everything" in world.shown[-1]["content"]
+    world.channel.send.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_declining_first_staff_role_does_not_approve_second(world) -> None:
+    world.roles.append(_Role(9, "Second", ban_members=True))
+    draft = RoleMenuDraft(roles=[DraftRole("Staff", 2), DraftRole("Second", 9)])
+    view = _builder(world, draft)
+    press = _press()
+    await view._commit(press)
+    await view._refuse_staff(press)
+    assert view.screen == "staff" and not view._allowed
+    assert "ID 9" in world.shown[-1]["content"]
+    await view._allow_staff(press)
+    assert [r.role_id for r in draft.roles] == [9]
+    assert {item.role_id for item in view._allowed} == {9}
+    world.channel.send.assert_not_awaited()
 
 
 @pytest.mark.asyncio

@@ -1,1 +1,0 @@
-- `codex/qa30-role-acceptance` · **Roles** — bind staff approval to displayed permission snapshot · `disbot/views/roles/role_menu_builder.py` `disbot/views/roles/role_menu_publish.py` `tests/unit/views/test_role_menu_builder.py` · 2026-12-30 · #2890
