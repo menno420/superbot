@@ -290,6 +290,13 @@ def is_bot_command(bot: Any, content: str | None) -> bool:
 _XP_PENDING: dict[int, asyncio.Event] = {}
 
 
+def chat_xp_decided(message: discord.Message) -> None:
+    """Let rank read committed XP before Discord delivery starts."""
+    done = _XP_PENDING.get(id(message))
+    if done is not None:
+        done.set()
+
+
 async def wait_for_chat_xp(message: discord.Message) -> bool:
     """Let the sibling listener start, then wait only for this message's XP."""
     await asyncio.sleep(0)

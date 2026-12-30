@@ -87,3 +87,54 @@ async def test_rank_waiter_does_not_depend_on_later_stages(monkeypatch, reason):
         stop.set()
         await asyncio.gather(work, return_exceptions=True)
     assert id(msg) not in pipeline._XP_PENDING
+
+
+@pytest.mark.asyncio
+async def test_rank_can_read_while_announcement_is_blocked(monkeypatch):
+    from cogs.xp import listener
+    from cogs.xp.stage import XpStage
+
+    msg = SimpleNamespace(author=SimpleNamespace(bot=False, id=1), guild=SimpleNamespace(id=2), id=83)
+    entered, finish = asyncio.Event(), asyncio.Event()
+
+    async def blocked(*args, **kwargs):
+        entered.set()
+        await finish.wait()
+
+    award = SimpleNamespace(leveled_up=True, new_xp=1154, new_level=5)
+    monkeypatch.setattr(listener, "_award_message", AsyncMock(return_value=award))
+    monkeypatch.setattr(listener, "announce_level_up", blocked)
+    monkeypatch.setattr(listener, "get_xp_config", AsyncMock(return_value=SimpleNamespace(announce_channel="")))
+    monkeypatch.setattr(pipeline, "_STAGES", [XpStage()])
+    monkeypatch.setattr(pipeline, "_stages_turned_off", AsyncMock(return_value=frozenset()))
+    work = asyncio.create_task(pipeline.dispatch(MagicMock(), msg))
+    try:
+        await asyncio.wait_for(entered.wait(), 1)
+        assert await asyncio.wait_for(pipeline.wait_for_chat_xp(msg), 1)
+        assert not work.done()
+    finally:
+        finish.set()
+        await work
+    assert id(msg) not in pipeline._XP_PENDING
+
+
+@pytest.mark.asyncio
+async def test_pending_award_times_out_without_rendering(monkeypatch):
+    msg = SimpleNamespace(author=SimpleNamespace(bot=False, id=1), guild=SimpleNamespace(id=2), id=84)
+    ctx = SimpleNamespace(message=msg, author=msg.author, guild=msg.guild, send=AsyncMock())
+    render = AsyncMock()
+    monkeypatch.setattr(xp_cog, "build_rank_response", render)
+    monkeypatch.setattr(xp_cog.score_service, "hidden_members", AsyncMock(return_value=set()))
+    monkeypatch.setattr(xp_cog, "get_provider", lambda _: None)
+    monkeypatch.setitem(pipeline._XP_PENDING, id(msg), asyncio.Event())
+
+    async def timeout(waiter, timeout):
+        waiter.close()
+        assert timeout == 3.0
+        raise asyncio.TimeoutError
+
+    monkeypatch.setattr(pipeline.asyncio, "wait_for", timeout)
+    await xp_cog.XpCog.rank.callback(None, ctx)
+    render.assert_not_awaited()
+    ctx.send.assert_awaited_once()
+    assert "still updating" in ctx.send.await_args.args[0]

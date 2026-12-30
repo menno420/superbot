@@ -26,7 +26,7 @@ import discord
 from discord.ext import commands
 
 from core.runtime import resources
-from core.runtime.message_pipeline import is_bot_command
+from core.runtime.message_pipeline import chat_xp_decided, is_bot_command
 from services import xp_service
 from utils import db
 from utils.cooldowns import check_cooldown
@@ -106,6 +106,7 @@ async def handle_message(bot: commands.Bot, message: discord.Message) -> None:
     guild_id = message.guild.id
     cfg = await get_xp_config(guild_id)
     result = await _award_message(user_id, guild_id, cfg, bot, message)
+    chat_xp_decided(message)
     if result is not None and result.leveled_up:
         await announce_level_up(
             bot,
