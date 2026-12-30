@@ -101,6 +101,9 @@ async def test_rps_register_reads_default_entry_fee_when_omitted():
         new_callable=AsyncMock,
         return_value="50",
     ) as mock_get_setting, patch(
+        "cogs.rps_tournament_cog.tournament_state_service.set_active",
+        new_callable=AsyncMock,
+    ), patch(
         "cogs.rps_tournament_cog.RpsTournament.open",
         new_callable=AsyncMock,
     ):

@@ -16,8 +16,10 @@ high-level flow is not interrupted by transient Discord errors.
 from __future__ import annotations
 
 import logging
+from collections.abc import Container
 
 import discord
+from aiohttp import ClientError
 from discord.ext import commands
 
 from core.runtime import tasks
@@ -88,7 +90,7 @@ async def _async_update_stat(user_id: int, guild_id: int, result: str) -> None:
 async def _make_channel(guild, name, members, category) -> discord.TextChannel | None:
     try:
         return await create_private_channel(guild, name, members, category)
-    except discord.HTTPException as exc:
+    except (discord.HTTPException, OSError, ClientError) as exc:
         logger.warning("RPS: no match channel in guild %s: %s", guild.id, exc)
         return None
 
@@ -118,7 +120,9 @@ async def create_bot_match_channel(guild, player) -> discord.TextChannel | None:
 # ---------------------------------------------------------------------------
 
 
-async def clear_stale_tournament_flag(bot: commands.Bot) -> None:
+async def clear_stale_tournament_flag(
+    bot: commands.Bot, running: Container[int]
+) -> None:
     """Reset ACTIVE_TOURNAMENT for any guild where it was left as 'rps'.
 
     Called once at cog_load to recover from a crash that left the
@@ -126,6 +130,7 @@ async def clear_stale_tournament_flag(bot: commands.Bot) -> None:
     """
     await bot.wait_until_ready()
     for guild in bot.guilds:
-        flag = await tournament_state_service.get_active(guild.id)
-        if flag == "rps":
-            await tournament_state_service.clear_active(guild.id)
+        async with tournament_state_service.activation_lock(guild.id):
+            flag = await tournament_state_service.get_active(guild.id)
+            if flag == "rps" and guild.id not in running:
+                await tournament_state_service.clear_active(guild.id)

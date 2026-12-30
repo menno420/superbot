@@ -87,7 +87,10 @@ class RockPaperScissorsCog(
         from core.runtime import message_pipeline
 
         register_schemas()  # PR 8 — registers RPS_CONFIG_SCHEMA.
-        tasks.spawn("rps:clear_stale_flag", clear_stale_tournament_flag(self.bot))
+        tasks.spawn(
+            "rps:clear_stale_flag",
+            clear_stale_tournament_flag(self.bot, self.tournaments),
+        )
         # Channel names cannot establish ownership after a restart.
         # PR G1 — drop any rps_pvp_pending game_state rows left over
         # from a previous process.
@@ -170,28 +173,32 @@ class RockPaperScissorsCog(
         chosen = find_variation(mode or str(settings["default_mode"]))
         if chosen is None:
             return f"There is no such variation. Choose from {variation_names()}."
-        existing = await tournament_state_service.get_active(guild.id)
         # PR 8 — fall back to the guild-configured default entry fee
         # when omitted; operator can pass 0 to override.
         if entry_fee is None:
             entry_fee = await resolve_default_entry_fee(guild.id)
         if entry_fee < 0:
             return "The entry fee can't be below 0."
-        if guild.id in self.tournaments:
-            return "A tournament is already running in this server."
-        if existing:
-            return f"A **{existing}** tournament is already active in this server."
-        tournament = RpsTournament(
-            guild,
-            channel,
-            mode=chosen.key,
-            best_of=int(settings["default_best_of"]),
-            entry_fee=entry_fee,
-            role=role,
-            on_over=self._forget,
-        )
-        self.tournaments[guild.id] = tournament
+        async with tournament_state_service.activation_lock(guild.id):
+            existing = await tournament_state_service.get_active(guild.id)
+            if guild.id in self.tournaments:
+                return "A tournament is already running in this server."
+            if existing:
+                return f"A **{existing}** tournament is already active in this server."
+            tournament = RpsTournament(
+                guild,
+                channel,
+                mode=chosen.key,
+                best_of=int(settings["default_best_of"]),
+                entry_fee=entry_fee,
+                role=role,
+                on_over=self._forget,
+            )
+            await tournament_state_service.set_active(guild.id, "rps")
+            self.tournaments[guild.id] = tournament
         await tournament.open()
+        if self.tournaments.get(guild.id) is not tournament:
+            return "Sign-up closed. Check the tournament channel before trying again."
         return None
 
     def _forget(self, tournament: RpsTournament) -> None:

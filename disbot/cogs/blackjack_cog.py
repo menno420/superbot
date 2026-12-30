@@ -28,6 +28,7 @@ import asyncio
 import logging
 
 import discord
+from aiohttp import ClientError
 from discord.ext import commands
 
 from cogs.blackjack._persistence import (  # noqa: F401 — re-exported
@@ -302,9 +303,10 @@ class BlackjackCog(commands.Cog):
         """Recover the flag only. Category names cannot identify owned channels."""
         await self.bot.wait_until_ready()
         for guild in self.bot.guilds:
-            flag = await tournament_state_service.get_active(guild.id)
-            if flag == "blackjack" and guild.id not in _tournaments:
-                await tournament_state_service.clear_active(guild.id)
+            async with tournament_state_service.activation_lock(guild.id):
+                flag = await tournament_state_service.get_active(guild.id)
+                if flag == "blackjack" and guild.id not in _tournaments:
+                    await tournament_state_service.clear_active(guild.id)
 
     # ---- reaction-based tournament registration ----
     @commands.Cog.listener()
@@ -527,7 +529,7 @@ async def _launch_tournament(
                 f"🃏 **Blackjack Tournament starting** with {len(tourn.players)} players! "
                 "Check your private channel.",
             )
-        except (discord.HTTPException, OSError) as exc:
+        except (discord.HTTPException, OSError, ClientError) as exc:
             logger.warning("Blackjack tournament: start notice failed: %s", exc)
             await _cancel_tournament(tourn, None)
             return
@@ -558,7 +560,7 @@ async def _launch_tournament(
             # fee debit in ``enter_tournament`` above (P0-1), keyed at
             # channel_id=0 — no separate save here.
             seats.append((ps, ch, member))
-        except discord.HTTPException as exc:
+        except (discord.HTTPException, OSError, ClientError) as exc:
             logger.warning("Blackjack tournament: no channel made: %s", exc)
             await _cancel_tournament(tourn, announce)
             return
@@ -579,7 +581,7 @@ async def _launch_tournament(
             )
             await _start_tourn_round(ps, ch, tourn, bot)
             dealt = True
-        except (discord.HTTPException, OSError) as exc:
+        except (discord.HTTPException, OSError, ClientError) as exc:
             logger.warning("Blackjack tournament: first hand not dealt: %s", exc)
             tourn.undelivered.add(ps.user_id)
 
