@@ -821,7 +821,11 @@ async def _select(
         return RoleMenuOutcome(note="I couldn't check your current roles. Try again.")
     if getattr(member, "joined_at", None) != joined_at:
         return RoleMenuOutcome(note="Membership changed. Choose your roles again.")
+    # Keep the menu read last. A stale message must not regain access during
+    # a slow member fetch. The write path also checks the gateway cache.
     menu = await menus_db.get_selection(menu_id)
+    if getattr(member, "joined_at", None) != joined_at:
+        return RoleMenuOutcome(note="Membership changed. Choose your roles again.")
     if menu is None or menu["guild_id"] != guild_id:
         return RoleMenuOutcome(note="This menu no longer exists.")
     if (channel_id is not None or message_id is not None) and (
@@ -909,23 +913,56 @@ async def _apply_in_turn(
             note="I can't manage every role in that choice. Nothing changed. Ask a moderator.",
         )
 
+    from core.runtime import resources
+
+    joined_at = getattr(member, "joined_at", None)
+    seen_in_cache = False
+    changed = RoleMenuOutcome(note="Membership changed. Choose your roles again.")
+
+    def membership_changed() -> bool:
+        # A partial cache is normal. Use it to notice a newer membership,
+        # never to replace the roles returned by the REST read.
+        nonlocal seen_in_cache
+        if joined_at is None:
+            return False
+        cached = resources.resolve_member(guild, user_id)
+        if cached is None:
+            return seen_in_cache
+        seen_in_cache = True
+        return cached.joined_at != joined_at
+
     # Keep unrelated Discord roles intact. Only undo changes made in this turn.
     held_before = {role.id for role in member.roles}
     done_add: list[discord.Role] = []
     done_remove: list[discord.Role] = []
     try:
         for role in add_roles:
+            if membership_changed():
+                return changed
             await member.add_roles(role, reason="Role menu")
             done_add.append(role)
         for role in remove_roles:
+            if membership_changed():
+                return changed
             await member.remove_roles(role, reason="Role menu")
             done_remove.append(role)
     except (discord.HTTPException, OSError, ClientError) as exc:
         blocked = to_add + to_remove
-        if not isinstance(exc, discord.HTTPException) or exc.status >= 500:
+        if isinstance(exc, discord.NotFound) and exc.code == 10007:
+            return changed  # Unknown Member. No rollback against a later join.
+        if (
+            not isinstance(exc, discord.HTTPException)
+            or exc.status == 408
+            or exc.status >= 500
+        ):
             # A lost response can mean Discord applied the last operation.
             try:
-                current = {r.id for r in (await guild.fetch_member(user_id)).roles}
+                observed = await guild.fetch_member(user_id)
+                if getattr(observed, "joined_at", None) != joined_at:
+                    return changed
+                current = {r.id for r in observed.roles}
+            except discord.NotFound:
+                return changed
             except (discord.HTTPException, OSError, ClientError):
                 logger.warning(
                     "Cannot reconcile interrupted role choice in guild %s", guild_id
@@ -938,6 +975,8 @@ async def _apply_in_turn(
                 done_add.remove(role)
                 continue
             try:
+                if membership_changed():
+                    return changed
                 await member.remove_roles(role, reason="Undo failed role menu change")
                 done_add.remove(role)
             except (discord.HTTPException, OSError, ClientError):
@@ -949,6 +988,8 @@ async def _apply_in_turn(
                 done_remove.remove(role)
                 continue
             try:
+                if membership_changed():
+                    return changed
                 await member.add_roles(role, reason="Undo failed role menu change")
                 done_remove.remove(role)
             except (discord.HTTPException, OSError, ClientError):
@@ -959,6 +1000,8 @@ async def _apply_in_turn(
     added = tuple(r.id for r in done_add)
     removed = tuple(r.id for r in done_remove)
     if added or removed:
+        if membership_changed():
+            return changed
         from services import role_grants_service
 
         await role_grants_service.supersede_grants(guild_id, user_id, added + removed)
