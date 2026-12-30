@@ -1,0 +1,1 @@
+- `codex/qa32-delegated-rolemenu` · **Role menu shortcut** — match delegated hub admission for rolemenu · `disbot/governance/__init__.py` `tests/unit/governance/test_delegated_rolemenu.py` · 2026-12-30 · in progress
