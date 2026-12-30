@@ -4,6 +4,10 @@ CREATE TABLE grant_member (
     guild_id bigint NOT NULL CHECK (guild_id > 0),
     member_id bigint NOT NULL CHECK (member_id > 0),
     joined_at timestamptz NOT NULL CHECK (isfinite(joined_at)),
+    -- Mint a fresh token even for re-enrollment without leaving Discord.
+    enrollment uuid NOT NULL UNIQUE,
+    -- Independent witness for loss of both a manifest and all its receipts.
+    request_count bigint NOT NULL DEFAULT 0 CHECK (request_count >= 0),
     PRIMARY KEY (guild_id, member_id, joined_at),
     UNIQUE (guild_id, member_id)
 );
