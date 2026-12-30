@@ -220,8 +220,12 @@ def test_row_is_stale_legacy_name_fallback():
     assert _row_is_stale(guild, row)
     guild.roles.append(SimpleNamespace(name=" ghost "))
     assert not _row_is_stale(guild, row)
-    guild.roles.append(SimpleNamespace(name="GHOST"))
+    assert _row_is_stale(guild, row, xp=True)
+    guild.roles.append(SimpleNamespace(name="Ghost"))
     assert not _row_is_stale(guild, row)
+    assert not _row_is_stale(guild, row, xp=True)
+    guild.roles.append(SimpleNamespace(name="Ghost"))
+    assert _row_is_stale(guild, row, xp=True)
 
 
 def test_hardcoded_defaults_and_ensure_defaults_are_removed():

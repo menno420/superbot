@@ -38,36 +38,37 @@ async def _save_tier(
             "SELECT pg_advisory_xact_lock(hashtextextended('role_thresholds', $1))",
             guild_id,
         )
-        if role_id is not None:
-            candidates = await pool.fetchall(
-                "SELECT role_id, role_name, days_required, level_required, xp_auto_assign "
-                "FROM role_thresholds WHERE guild_id=$1 AND (role_id=$2 OR role_id IS NULL) "
-                "FOR UPDATE",
-                (guild_id, role_id),
-                conn=conn,
-            )
-            # The time engine resolves legacy names with strip().lower().
-            # A second key differing only by case could silently undo this save.
-            rows = []
-            for row in candidates:
-                if row["role_id"] is not None:
-                    rows.append(row)
-                elif row["role_name"].strip().lower() == role_name.strip().lower() and (
-                    row["days_required"] > 0
-                    or (row["level_required"] is None and not row["xp_auto_assign"])
-                ):
-                    raise ThresholdConflictError(
-                        "Nothing saved. A name-only time rule matches this role. "
-                        "Review it under Time Roles."
-                    )
-            if len(rows) > 1:
+        candidates = await pool.fetchall(
+            "SELECT role_id, role_name, days_required, level_required, xp_auto_assign "
+            "FROM role_thresholds WHERE guild_id=$1 AND (role_id=$2 OR role_id IS NULL) "
+            "FOR UPDATE",
+            (guild_id, role_id),
+            conn=conn,
+        )
+        # The time engine resolves legacy names with strip().lower().
+        # A second key differing only by case could silently undo this save.
+        rows = []
+        for row in candidates:
+            if row["role_id"] is not None:
+                rows.append(row)
+            elif role_id is None and row["role_name"] == role_name:
+                continue  # The same legacy key can still be edited.
+            elif row["role_name"].strip().lower() == role_name.strip().lower() and (
+                row["days_required"] > 0
+                or (row["level_required"] is None and not row["xp_auto_assign"])
+            ):
                 raise ThresholdConflictError(
-                    "Nothing saved. Several rules refer to this role. "
-                    "Check both Time Roles and XP Roles."
+                    "Nothing saved. A name-only time rule matches this role. "
+                    "Review it under Time Roles."
                 )
-            if rows:
-                # A rename changes the display snapshot, not the storage key.
-                role_name = rows[0]["role_name"]
+        if len(rows) > 1:
+            raise ThresholdConflictError(
+                "Nothing saved. Several rules refer to this role. "
+                "Check both Time Roles and XP Roles."
+            )
+        if rows:
+            # A rename changes the display snapshot, not the storage key.
+            role_name = rows[0]["role_name"]
         saved = await pool.fetchone(query, (guild_id, role_name, *values), conn=conn)
         if saved is None:
             raise ThresholdConflictError(

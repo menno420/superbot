@@ -34,7 +34,7 @@ from views.selectors import attach_role_select
 logger = logging.getLogger("bot")
 
 
-def _row_is_stale(guild: discord.Guild, row: dict) -> bool:
+def _row_is_stale(guild: discord.Guild, row: dict, *, xp: bool = False) -> bool:
     """True if a threshold row's role can no longer be resolved.
 
     Id-first (PR6 migration 056): a row that stored a ``role_id`` is stale only
@@ -44,6 +44,9 @@ def _row_is_stale(guild: discord.Guild, row: dict) -> bool:
     rid = row.get("role_id")
     if rid is not None:
         return resources.resolve_role(guild, role_id=rid) is None
+    if xp:
+        # XP requires one exact name. Time cleanup must preserve ambiguous rows.
+        return sum(role.name == row["role_name"] for role in guild.roles) != 1
     return not role_automation.legacy_role_matches(guild, row["role_name"])
 
 

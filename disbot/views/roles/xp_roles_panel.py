@@ -67,12 +67,12 @@ class XpRolesPanel(RoleAutomationPanel):
             stale_any = False
             for r in sorted(xp_rows, key=lambda x: x["level_required"]):
                 name = _threshold_label(self.ctx.guild, r)
-                stale = _row_is_stale(self.ctx.guild, r)
+                stale = _row_is_stale(self.ctx.guild, r, xp=True)
                 stale_any = stale_any or stale
                 if stale:
                     lines.append(
                         f"⚠️ Level **{r['level_required']}** → **{name}** "
-                        "— *role missing*",
+                        "— *role missing or ambiguous*",
                     )
                     continue
                 status = "✅" if r.get("xp_auto_assign") else "⏸️"
@@ -87,7 +87,7 @@ class XpRolesPanel(RoleAutomationPanel):
             embed.description = "\n".join(lines)
             embed.set_footer(
                 text=(
-                    "⚠️ role missing — check its ID under Remove"
+                    "⚠️ Check the role under Remove"
                     if stale_any
                     else "✅ auto-assign active  ⏸️ configured but paused"
                 ),

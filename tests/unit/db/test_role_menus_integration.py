@@ -243,7 +243,10 @@ async def test_zero_days_cannot_be_converted_into_xp_or_lost(threshold_guild):
 @pytest.mark.asyncio
 async def test_legacy_threshold_requires_name_only_identity(threshold_guild):
     guild = threshold_guild
+    await roles.set_role_threshold(guild, "Blue", 30)
     await roles.set_role_threshold(guild, "Blue", 5)
+    with pytest.raises(roles.ThresholdConflictError):
+        await roles.set_role_threshold(guild, "blue", 4)
     with pytest.raises(roles.ThresholdConflictError):
         await roles.set_role_xp_threshold(guild, "Blue", 2, True, role_id=11)
     with pytest.raises(roles.ThresholdConflictError):
