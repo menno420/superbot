@@ -23,6 +23,7 @@ import discord
 from utils.role_feasibility import RoleFilter, not_everyone
 from views.paginated_select import SelectWindow
 from views.selectors.multi import attach_multi_select
+from views.selectors.role import role_options
 
 OnSelectIds = Callable[[discord.Interaction, list[int]], Awaitable[None]]
 
@@ -55,14 +56,7 @@ def attach_multi_role_select(
         Optional explicit action-rows for the embedding host's row budget.
     """
     flt = role_filter or not_everyone
-    options = [
-        discord.SelectOption(
-            label=(str(getattr(r, "name", "")) or str(r.id))[:100],
-            value=str(r.id),
-        )
-        for r in roles
-        if flt(r)
-    ]
+    options = role_options(roles, flt)
 
     async def _dispatch_ids(
         interaction: discord.Interaction,
