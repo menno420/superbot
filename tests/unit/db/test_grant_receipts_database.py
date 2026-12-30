@@ -471,3 +471,19 @@ async def test_aborted_renewal_keeps_deadline_and_expiry_preserves_menu(database
     assert await delta(db, sweep) == "keep"
     assert await complete(db, sweep) == "confirmed"
     assert await sources(db) == {("menu", "1")}
+
+
+async def test_member_request_cannot_grow_or_move_to_another_role(database):
+    db = database
+    second = (11, 12, JOIN, 14)
+    await db.execute(
+        """INSERT INTO grant_target (guild_id, member_id, joined_at, role_id)
+           VALUES ($1,$2,$3,$4)""", *second
+    )
+    request = uuid4()
+    assert await reserve(db, ONE, request, 0, MENU, held=False) == "reserved"
+    assert await reserve(db, second, request, 0, MENU, held=False) == "mismatch"
+    assert await reserve(db, second, uuid4(), 0, MENU, held=False) == "busy"
+    assert await complete(db, request) == "confirmed"
+    assert await reserve(db, second, request, 0, MENU, held=False) == "mismatch"
+    assert await reserve(db, second, uuid4(), 0, MENU, held=False) == "reserved"
