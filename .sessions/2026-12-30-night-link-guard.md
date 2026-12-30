@@ -1,6 +1,6 @@
 # 2026-12-30 — link-guard
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **📊 Model:** gpt-6
 
 ## Context delta
