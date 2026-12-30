@@ -224,24 +224,33 @@ def test_spawn_scheduler_skips_when_env_flag_explicitly_false(monkeypatch):
     spawn_mock.assert_not_called()
 
 
-def test_spawn_scheduler_runs_when_env_flag_true(monkeypatch):
+async def _check_scheduler(monkeypatch, *, force=False):
+    from core.runtime import tasks
     from services import automation_scheduler as mod
 
+    clock = AutomationScheduler()
+    monkeypatch.setattr(mod, "_INSTANCE", clock)
+    with patch.object(tasks, "spawn", wraps=tasks.spawn) as spawn_mock:
+        result = mod.spawn_scheduler(bot=None, force=force)
+    try:
+        spawn_mock.assert_called_once()
+        assert spawn_mock.call_args.args[0] == "automation_scheduler"
+        assert result in tasks.active()
+        assert result.get_coro() is spawn_mock.call_args.args[1]
+        await asyncio.sleep(0)
+        assert clock.counters.polls == 1
+    finally:
+        await mod.stop_clock()
+        await asyncio.wait_for(result, timeout=1)
+    assert result not in tasks.active()
+    assert mod.last_sign_of_life() is None
+
+
+async def test_spawn_scheduler_runs_when_env_flag_true(monkeypatch):
     monkeypatch.setenv("AUTOMATION_SCHEDULER_ENABLED", "true")
-    fake_task = MagicMock()
-    with patch("core.runtime.tasks.spawn", return_value=fake_task) as spawn_mock:
-        result = mod.spawn_scheduler(bot=None)
-    assert result is fake_task
-    spawn_mock.assert_called_once()
-    assert spawn_mock.call_args.args[0] == "automation_scheduler"
+    await _check_scheduler(monkeypatch)
 
 
-def test_spawn_scheduler_force_bypasses_env_flag(monkeypatch):
-    from services import automation_scheduler as mod
-
+async def test_spawn_scheduler_force_bypasses_env_flag(monkeypatch):
     monkeypatch.delenv("AUTOMATION_SCHEDULER_ENABLED", raising=False)
-    fake_task = MagicMock()
-    with patch("core.runtime.tasks.spawn", return_value=fake_task) as spawn_mock:
-        result = mod.spawn_scheduler(bot=None, force=True)
-    assert result is fake_task
-    spawn_mock.assert_called_once()
+    await _check_scheduler(monkeypatch, force=True)

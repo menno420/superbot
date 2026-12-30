@@ -109,11 +109,20 @@ TASKS: tuple[Entry, ...] = (
         panel_permission="administrator",
     ),
     _task(
-        "Create a category",
+        "Create a channel or category",
         "panel:channel",
         "channel",
         "create channel channels categories category make add categorie maken aanmaken kanalen",
         "Create Channel → Custom names. Add a new category or pick an existing one. New categories use server defaults.",
+        panel_permission="administrator",
+    ),
+    _task(
+        "Schedule an announcement",
+        "panel:server_management",
+        "server_management",
+        "post announcement schedule scheduled posts aankondiging plaatsen",
+        "Open Posts → New post to choose a channel and time.",
+        "📣",
         panel_permission="administrator",
     ),
     # --- keeping the server tidy
@@ -338,7 +347,7 @@ TASKS: tuple[Entry, ...] = (
         "panel:fishing",
         "fishing",
         "fishlog fishdex vissen vangsten",
-        "Open Fishdex to see your catches privately. No cast needed.",
+        "Cast a line or open Fishdex to see your catches privately.",
         "🎣",
     ),
     _task(
@@ -946,6 +955,38 @@ def needs_settings(destination: str) -> bool:
     return destination.partition(":")[0] in {"settings", "config", "hub"}
 
 
+# Split only independently understood actions. "Roles and permissions" and
+# "give a role after joining" must keep the original whole-query ranking.
+_CLAUSES = (
+    (
+        r"(?:zelf )?(?:mijn |een )?rol(?:len)? (?:kiezen|selecteren)|(?:pick|choose) my roles?",
+        "pick role",
+    ),
+    (r"(?:mijn )?saldo (?:zien|bekijken)|(?:check|see|show) my balance", "balance"),
+    (r"vissen|fish|go fishing", "fish"),
+    (r"(?:een )?rol(?:len)? geven|(?:assign|give) a role", "assign role member"),
+    (r"(?:een )?kanaal (?:maken|aanmaken)|create a channel", "create channel"),
+    (
+        r"(?:een )?tijdelijke rol geven|(?:assign|give) a temporary role",
+        "temporary role",
+    ),
+    (
+        r"(?:post|schedule) an announcement|(?:een )?aankondiging plaatsen",
+        "schedule announcement",
+    ),
+    (r"spelen (?:een )?quiz|(?:een )?quiz spelen|play a quiz", "play quiz"),
+)
+
+
+def _clause(phrase: str) -> str | None:
+    if _member_opt_in(set(phrase.split())):
+        return "member rolemenu"
+    phrase = re.sub(r"^(?:hoe kan ik|ik wil|how can i|i want to) ", "", phrase)
+    return next(
+        (query for pattern, query in _CLAUSES if re.fullmatch(pattern, phrase)), None
+    )
+
+
 def find(
     query: str,
     *,
@@ -957,6 +998,29 @@ def find(
     One entry per destination, so the same panel is never offered twice. An
     empty list means nothing fits: better said than a wrong guess.
     """
+    if len(query) <= 200:
+        parts = re.split(r" (?:en|and) ", " ".join(_raw_tokens(query)))
+        if len(parts) > 1:
+            clauses = [_clause(part) for part in parts]
+            if all(clauses):
+                # Rank before filtering so a denied action cannot become a
+                # weaker, unrelated match. The caller resolves each gate.
+                actions: dict[str, Entry] = {}
+                for clause in clauses:
+                    for entry in _rank(clause or "", lambda _: True, 1):
+                        if allowed(entry):
+                            actions.setdefault(entry.destination, entry)
+                return list(actions.values())[: max(0, limit)]
+        elif {"ik", "mijn", "my"}.intersection(parts[0].split()) and _clause(
+            parts[0]
+        ) == "pick role":
+            return [e for e in _rank("pick role", lambda _: True, 1) if allowed(e)][
+                : max(0, limit)
+            ]
+    return _rank(query, allowed, limit)
+
+
+def _rank(query: str, allowed: Callable[[Entry], bool], limit: int) -> list[Entry]:
     raw = _raw_tokens(query[:200])
     # "Menu" distinguishes self-service from creation, rewards and join roles.
     if {"role", "roles"}.intersection(raw) and "reaction" not in raw:

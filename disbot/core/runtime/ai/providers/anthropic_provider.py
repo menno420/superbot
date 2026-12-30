@@ -164,6 +164,7 @@ class AnthropicProvider:
                     else _anthropic_tool_choice(choice, hop)
                 )
 
+            request.verify_visual_source()
             with (
                 state.guard_submission(
                     terminal=model == "claude-haiku-5-5", images=bool(request.images)

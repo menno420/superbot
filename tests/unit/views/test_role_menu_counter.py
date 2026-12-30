@@ -619,6 +619,7 @@ async def test_rename_rebuilds_public_controls_and_private_roster_by_id(style, c
     from cogs.role_cog import RoleCog
 
     cog = object.__new__(RoleCog)
+    cog.bot = SimpleNamespace()
     guild = _RosterGuild([FakeRole(10, "New"), FakeRole(20, "Old")])
     guild.id = 1
     guild.members = [FakeMember(10)]
@@ -707,7 +708,7 @@ async def test_rename_during_first_send_repairs_after_linkage():
         patch("services.reaction_role_service.set_menu_message") as link,
         patch.object(publish, "roles_changed") as refresh,
     ):
-        result = await publish._post(bot, guild, None, None, channel, "")
+        result = await publish._post(bot, guild, None, None, channel, "", lambda: None)
     assert result.kind == "posted"
     link.assert_awaited_once_with(7, 555)
     refresh.assert_called_once_with(guild, [10], labels=True)

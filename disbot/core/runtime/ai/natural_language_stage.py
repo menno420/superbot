@@ -308,6 +308,12 @@ class AINaturalLanguageStage:
         self,
         ctx: MessagePipelineContext,
     ) -> StageResult:
+        with contextlib.ExitStack() as watches:
+            return await self._process(ctx, watches)
+
+    async def _process(
+        self, ctx: MessagePipelineContext, watches: contextlib.ExitStack
+    ) -> StageResult:
         message: discord.Message = ctx.message
 
         # Cheap pre-filter: only flow through when there is text.
@@ -573,6 +579,8 @@ class AINaturalLanguageStage:
                 user_text,
                 allowed=decision.sees_images,
                 bot_id=bot_user_id,
+                watches=watches,
+                bot=ctx.bot,
                 addressed=is_mention,
                 correlation_id=correlation_id,
             )
@@ -2378,6 +2386,7 @@ async def _invoke_gateway(
         tool_choice=tool_choice,
         tool_budget=tool_budget,
         images=pictures.images,
+        source_current=pictures.source_current,
     )
     # Profile lookup, typing and tool setup can all yield after assembly.
     # This applies to every attempt, including retries with the old stack.

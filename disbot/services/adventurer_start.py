@@ -42,33 +42,13 @@ from services.audit_events import emit_audit_action
 from utils import role_feasibility
 from utils.characters import CHARACTERS
 from utils.db import adventurer_start as db
+from utils.role_menu_draft import STAFF_POWERS
 
 logger = logging.getLogger("bot.services.adventurer_start")
 
 ROLE_REASON = "Chose a character at the start"
 HERE_REASON = "Was here before the start for new members"
 _AUDIT_REASON = "Start for new members"
-
-# A role that everybody can get with one press must not carry any of these.
-_STAFF_RIGHTS = (
-    "administrator",
-    "manage_guild",
-    "manage_roles",
-    "manage_channels",
-    "manage_messages",
-    "manage_webhooks",
-    "manage_threads",
-    "manage_nicknames",
-    "manage_events",
-    "kick_members",
-    "ban_members",
-    "moderate_members",
-    "mention_everyone",
-    "view_audit_log",
-    "mute_members",
-    "deafen_members",
-    "move_members",
-)
 
 Post = Callable[[discord.TextChannel], Awaitable[discord.Message]]
 Progress = Callable[[str], Awaitable[None]]
@@ -195,7 +175,9 @@ async def _role_problems(
             f"I can't use {role.mention}: {verdict.reason}. "
             f"{role_feasibility.remedy_for(verdict.code)}",
         )
-    rights = [name for name in _STAFF_RIGHTS if getattr(role.permissions, name)]
+    rights = [
+        name for name, _ in STAFF_POWERS if getattr(role.permissions, name, False)
+    ]
     if rights:
         names = ", ".join(r.replace("_", " ") for r in rights)
         problems.append(

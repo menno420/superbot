@@ -402,3 +402,24 @@ async def test_haiku_ambiguous_failure_never_replayed(monkeypatch, caplog):
     assert "sentinel_private_body" not in caplog.text
     client.messages.create.assert_awaited_once()
     other.execute.assert_not_awaited()
+
+
+async def test_tool_continuation_does_not_resubmit_withdrawn_pixels():
+    from core.runtime.ai.contracts import VisualSourceChangedError
+
+    client = _FakeAnthropic([
+        _response([_tool_use_block("a", "lookup", {})], stop_reason="tool_use"),
+        _response([_text_block("Grounded")]),
+    ])
+    handler = AsyncMock(return_value="{}")
+    request = replace(
+        _request("lookup"),
+        images=(AIImage(b"synthetic", "example"),),
+        source_current=lambda: not handler.await_count,
+    )
+    with pytest.raises(VisualSourceChangedError):
+        await AnthropicProvider(client=client).execute(
+            request, model="claude-haiku-5-5", dispatch=handler
+        )
+    handler.assert_awaited_once()
+    assert len(client.messages.calls) == 1

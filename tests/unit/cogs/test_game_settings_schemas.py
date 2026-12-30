@@ -11,6 +11,7 @@ behavioural assertion proving the read happens.
 
 from __future__ import annotations
 
+import asyncio
 import sys
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -136,9 +137,6 @@ async def test_bjtournament_reads_default_entry_fee_when_omitted():
         new_callable=AsyncMock,
         return_value=25,
     ) as mock_resolve_value, patch(
-        "cogs.blackjack_cog.tasks.spawn",
-        new=lambda _name, _coro: MagicMock(),
-    ), patch(
         "cogs.blackjack_cog._tourn_embed",
         return_value=MagicMock(),
     ):
@@ -150,9 +148,16 @@ async def test_bjtournament_reads_default_entry_fee_when_omitted():
     from cogs.blackjack._state import _tournaments
 
     assert _tournaments.get(99) is not None
-    assert _tournaments[99].entry_fee == 25
-    # Cleanup so other tests don't see this guild's tournament.
-    _tournaments.pop(99, None)
+    tournament = _tournaments.pop(99)
+    timer = tournament.timer_task
+    try:
+        assert tournament.entry_fee == 25
+        await asyncio.sleep(0)
+        assert not timer.done()
+    finally:
+        timer.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await timer
 
 
 # ---------------------------------------------------------------------------

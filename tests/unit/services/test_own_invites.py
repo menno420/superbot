@@ -63,5 +63,16 @@ async def test_an_answer_is_remembered_but_a_failure_is_not(bot):
 
 async def test_discord_that_does_not_answer_does_not_hold_the_message(bot, monkeypatch):
     monkeypatch.setattr(own_invites, "WAIT_SECONDS", 0.01)
-    bot.fetch_invite = AsyncMock(side_effect=lambda *_a, **_k: asyncio.sleep(5))
+    cancelled = asyncio.Event()
+
+    async def stalled(*_args, **_kwargs):
+        try:
+            await asyncio.Event().wait()
+        except asyncio.CancelledError:
+            cancelled.set()
+            raise
+
+    bot.fetch_invite = AsyncMock(side_effect=stalled)
     assert not await own_invites.only_to_this_server(bot, 1, "discord.gg/home")
+    bot.fetch_invite.assert_awaited_once_with("home", with_counts=False)
+    assert cancelled.is_set()

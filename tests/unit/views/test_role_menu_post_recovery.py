@@ -61,7 +61,7 @@ async def test_only_confirmed_missing_message_repairs_a_missed_event(
     if stage == "fetch":
         channel.fetch_message.side_effect = failure
     result = await publishing._save(
-        MagicMock(), guild, MagicMock(id=5), RoleMenuDraft.from_menu(menu, []), 1, ""
+        MagicMock(), guild, MagicMock(id=5), RoleMenuDraft.from_menu(menu, []), 1, "", lambda: None
     )
     assert result.kind == "unreached" and not result.url
     if code == 10008:

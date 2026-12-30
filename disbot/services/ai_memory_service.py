@@ -95,6 +95,11 @@ async def read_memory_settings(guild_id: int) -> tuple[int, bool]:
 
 def can_read_history(message: Any) -> bool:
     """The bot and asker must both be able to read earlier messages here."""
+    return can_read_channel(message, history=True)
+
+
+def can_read_channel(message: Any, *, history: bool) -> bool:
+    """Direct uploads still require current channel access for both parties."""
     from core.runtime.guild_resources import resolve_member
 
     try:
@@ -115,9 +120,8 @@ def can_read_history(message: Any) -> bool:
             if member is None:
                 return False
             rights = message.channel.permissions_for(member)
-            if (
-                rights.view_channel is not True
-                or rights.read_message_history is not True
+            if rights.view_channel is not True or (
+                history and rights.read_message_history is not True
             ):
                 return False
         return True

@@ -66,7 +66,11 @@ from cogs.blackjack._state import (  # noqa: F401 — re-exported
     _tournaments,
     _TournPlayerState,
 )
-from cogs.blackjack.actions import commit_solo_blackjack, start_solo_blackjack
+from cogs.blackjack.actions import (
+    commit_solo_blackjack,
+    open_blackjack_tournament,
+    start_solo_blackjack,
+)
 from core.runtime import resources, tasks
 from core.runtime.permission_checks import admin_or_owner
 from services import (
@@ -420,16 +424,6 @@ class BlackjackCog(commands.Cog):
         duration_mins: int = 5,
     ):
         """Start a Blackjack tournament.  !bjtournament [entry_fee] [rounds] [mins]"""
-        if _tournaments.get(ctx.guild.id):
-            await ctx.send("A tournament is already running.", delete_after=8)
-            return
-        existing = await tournament_state_service.get_active(ctx.guild.id)
-        if existing:
-            await ctx.send(
-                f"A **{existing}** tournament is already active in this server.",
-                delete_after=8,
-            )
-            return
         # PR 8 — fall back to the guild-configured default entry fee
         # when the operator did not supply one explicitly.
         if entry_fee is None:
@@ -441,42 +435,35 @@ class BlackjackCog(commands.Cog):
                 "default_entry_fee",
                 0,
             )
-        if entry_fee < 0 or rounds < 1 or duration_mins < 1:
-            await ctx.send("Invalid parameters.", delete_after=5)
+        registration = await open_blackjack_tournament(
+            ctx.author,
+            ctx.guild,
+            ctx.channel,
+            ctx.bot,
+            entry_fee=entry_fee,
+            rounds=rounds,
+            duration_mins=duration_mins,
+        )
+        if registration.ephemeral_message:
+            await ctx.send(registration.ephemeral_message, delete_after=8)
             return
-
-        tourn = _BjTournament(
-            ctx.author.id,
-            ctx.guild.id,
-            ctx.channel.id,
-            entry_fee,
-            rounds,
-            duration_mins,
-        )
-        _tournaments[ctx.guild.id] = tourn
-        await tournament_state_service.set_active(ctx.guild.id, "blackjack")
-
-        view = _TournRegistrationView(tourn)
-        msg = await ctx.send(embed=_tourn_embed(tourn), view=view)
-        await msg.add_reaction("✅")
+        tourn = registration.tournament
+        if tourn is None:
+            return
+        msg = await ctx.send(embed=registration.embed, view=registration.view)
         tourn.reg_message = msg
-
-        async def _auto_start():
-            await asyncio.sleep(duration_mins * 60)
-            if not tourn.started and tourn.guild_id in _tournaments:
-                await _launch_tournament(tourn, ctx.guild, ctx.bot)
-
-        tourn.timer_task = tasks.spawn(
-            f"blackjack:autostart:{tourn.guild_id}",
-            _auto_start(),
-        )
+        try:
+            await msg.add_reaction("✅")
+        except (discord.HTTPException, OSError):
+            # Registration still works through the button and managed timer.
+            logger.debug("Blackjack registration reaction unavailable", exc_info=True)
 
     @commands.command(name="bjstart")
     @admin_or_owner()
     async def bjstart(self, ctx: commands.Context):
         """Manually start a pending Blackjack tournament early."""
         tourn = _tournaments.get(ctx.guild.id)
-        if not tourn or tourn.started:
+        if not tourn or tourn.started or tourn.timer_task is None:
             await ctx.send("No pending tournament.", delete_after=5)
             return
         tasks.cancel_other(tourn.timer_task)
@@ -503,10 +490,10 @@ async def _launch_tournament(
 
     announce = bot.get_channel(tourn.announce_id)
     if not tourn.players:
-        if announce:
-            await announce.send("❌ Tournament cancelled — no players registered.")  # type: ignore[union-attr]
         _tournaments.pop(tourn.guild_id, None)
         await tournament_state_service.clear_active(tourn.guild_id)
+        if announce:
+            await announce.send("❌ Tournament cancelled — no players registered.")  # type: ignore[union-attr]
         return
 
     # P0-1 — debit each entry fee and write its recovery row in ONE
@@ -549,12 +536,12 @@ async def _launch_tournament(
         tourn.players = paid
 
     if not tourn.players:
+        _tournaments.pop(tourn.guild_id, None)
+        await tournament_state_service.clear_active(tourn.guild_id)
         if announce:
             await announce.send(  # type: ignore[union-attr]
                 "❌ Tournament cancelled — no players could afford the entry fee.",
             )
-        _tournaments.pop(tourn.guild_id, None)
-        await tournament_state_service.clear_active(tourn.guild_id)
         return
 
     if announce:

@@ -129,3 +129,34 @@ async def test_diagnostics_never_receive_visual_payloads(
     assert result.fallback_reason == f"vision:{reason}"
     assert collector.snapshot().last_fallback_reason == result.fallback_reason
     assert _PRIVATE not in caplog.text
+
+
+@pytest.mark.parametrize("when", ["lookup", "fallback", "exception"])
+async def test_source_checked_after_queued_policy_and_before_fallback(routed, when):
+    from dataclasses import replace
+
+    gw, primary, secondary, policy, _ = routed
+    current = True
+
+    async def lookup(_):
+        nonlocal current
+        if when == "lookup":
+            current = False
+        return {"enabled": True, "see_images": True}
+
+    async def revoke(*args, **kwargs):
+        nonlocal current
+        current = False
+        raise RuntimeError(_PRIVATE)
+
+    def check():
+        if when == "exception":
+            raise ValueError(_PRIVATE)
+        return current
+
+    policy.side_effect = lookup
+    primary.execute.side_effect = revoke
+    response = await gw.execute(replace(_request(), source_current=check))
+    assert response.fallback_reason == "vision:source_changed"
+    assert primary.execute.await_count == int(when == "fallback")
+    secondary.execute.assert_not_awaited()

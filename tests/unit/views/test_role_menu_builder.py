@@ -11,7 +11,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import discord
 import pytest
 
-from services.reaction_role_service import RoleOption
+from services.reaction_role_service import RoleOption, ensure_color_role
 from utils import role_menu_presentation as presentation
 from utils.role_menu_draft import DraftRole, RoleMenuDraft, staff_power
 from views.roles import role_menu_builder as rmb
@@ -1042,3 +1042,125 @@ async def test_uncertain_create_retains_menu_against_both_retries(world, fault):
     await view._commit(_press())
     world.service.create_menu.assert_awaited_once()
     assert delivered == [777]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("fault", [403, 408, 503, "timeout", "link", "read", "link_ack", "cleanup"])
+async def test_repost_distinguishes_rejection_from_uncertainty(world, monkeypatch, fault):
+    monkeypatch.setattr(rmb.resources, "resolve_channel", lambda *_a, **_k: world.channel)
+    options = [RoleOption(1, None, "Regular")]
+    world.saved[6] = _saved_menu(options=options)
+    revision = rmb.publishing.menu_revision(world.saved[6], options)
+    old = AsyncMock()
+    world.channel.fetch_message = AsyncMock(return_value=old)
+    if fault == "cleanup":
+        old.delete.side_effect = TimeoutError
+    if isinstance(fault, int):
+        world.channel.send.side_effect = discord.HTTPException(MagicMock(status=fault), "lost")
+    if fault == "timeout":
+        world.channel.send.side_effect = TimeoutError
+
+    async def link(menu_id, channel_id, message_id):
+        if fault in ("link_ack", "cleanup"):
+            world.saved[menu_id] = dict(world.saved[menu_id], channel_id=channel_id, message_id=message_id)
+        if fault == "read":
+            world.service.get_menu.side_effect = OSError
+        if fault != "cleanup":
+            raise RuntimeError("link interrupted")
+
+    world.service.set_menu_location.side_effect = link
+
+    async def repost():
+        return await rmb.publishing.act_on_preview(
+            MagicMock(), world.guild, _press().user, 6, revision, delete=False,
+            require_admin=True,
+        )
+
+    result = await repost()
+    if fault in ("link_ack", "cleanup"):
+        assert result.kind == "posted"
+        old.delete.assert_awaited_once()
+        assert (await repost()).kind == "refused"  # stale dashboard submission
+    else:
+        old.delete.assert_not_awaited()
+        assert world.saved[6]["message_id"] == 70
+        assert result.kind == ("refused" if fault == 403 else "uncertain")
+        if fault != 403:
+            assert "check" in result.words.lower()
+    world.channel.send.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("change", ["admin", "manage", "name"])
+async def test_gradient_fallback_rechecks_editor_and_name(world, change):
+    world.guild.features = ["ENHANCED_ROLE_COLORS"]
+    actor = world.guild.get_member(42)
+    world.guild.get_member = lambda _: actor
+    world.service.ensure_color_role.side_effect = ensure_color_role
+
+    async def reject(*args, **kwargs):
+        if change == "name":
+            world.roles.append(_Role(32, "Sea"))
+        else:
+            actor.guild_permissions.administrator = False
+            actor.guild_permissions.manage_roles = change == "admin"
+        return SimpleNamespace(
+            applied=[], failed=[SimpleNamespace(http_status=400)], first_error="rejected"
+        )
+
+    with patch("services.role_lifecycle_service.RoleLifecycleService.apply", side_effect=reject) as make:
+        result = await rmb.publishing.publish(
+            MagicMock(), world.guild, actor,
+            RoleMenuDraft(roles=[DraftRole("Sea", secondary="#ffaa00")]),
+            channel=world.channel, require_admin=change == "admin", seen_menus=[],
+        )
+    make.assert_awaited_once()
+    assert result.kind == "refused"
+    world.service.create_menu.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_existing_role_deleted_while_creating_another(world):
+    draft = RoleMenuDraft(roles=[DraftRole("Regular", 1), DraftRole("Blue")])
+    create = world.service.ensure_color_role.side_effect
+
+    async def gone(*args, **kwargs):
+        result = await create(*args, **kwargs)
+        world.roles.pop(0)
+        return result
+
+    world.service.ensure_color_role.side_effect = gone
+    result = await rmb.publishing.publish(
+        _press().client, world.guild, _press().user, draft, channel=world.channel
+    )
+    assert result.kind == "refused" and "Regular" in result.words
+    assert "Blue" in result.words and draft.roles[1].role_id
+    world.service.create_menu.assert_not_awaited()
+    world.channel.send.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_role_id_alone_is_not_staff_consent(world):
+    result = await rmb.publishing.publish(
+        _press().client, world.guild, _press().user,
+        RoleMenuDraft(roles=[DraftRole("Staff", 2)]), channel=world.channel, allowed={2}
+    )
+    assert result.kind == "staff"
+    world.service.create_menu.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_staff_power_gained_during_initial_link_preparation(world):
+    read = world.service.get_menu_options.side_effect
+    async def escalated(mid):
+        world.roles[0].permissions = discord.Permissions(administrator=True)
+        return read(mid)
+
+    world.service.get_menu_options.side_effect = escalated
+    result = await rmb.publishing.publish(
+        _press().client, world.guild, _press().user,
+        RoleMenuDraft(roles=[DraftRole("Regular", 1)]), channel=world.channel
+    )
+    assert result.kind == "staff"
+    world.service.delete_menu.assert_awaited_once()
+    world.channel.send.assert_not_awaited()

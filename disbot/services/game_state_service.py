@@ -133,6 +133,20 @@ async def clear(
     )
 
 
+async def has_checkpoint(
+    guild_id: int, subsystem: str, *, conn: Any, channel_id: int, user_ids: list[int]
+) -> bool:
+    """Check for overlapping entries while the caller holds the wallets.
+
+    A settlement can own the checkpoint and be waiting for those wallets.
+    Read its committed stake without waiting. The entry must be refused
+    until settlement commits. Concurrent entries serialize on the wallets.
+    """
+    return await game_state_db.has_checkpoint(
+        guild_id, subsystem, conn=conn, channel_id=channel_id, user_ids=user_ids
+    )
+
+
 async def fetch_rows_for_update(
     guild_id: int,
     subsystem: str,
