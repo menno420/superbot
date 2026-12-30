@@ -70,7 +70,15 @@ async def grant_temp_role(
     A permanent role must never acquire a timer. Save the expiry before
     calling Discord so a cancelled assignment can still be recovered.
     """
-    return await _grant(guild.id, member.id, guild, role.id, seconds, actor_id)
+    return await _grant(
+        guild.id,
+        member.id,
+        guild,
+        role.id,
+        seconds,
+        actor_id,
+        getattr(member, "joined_at", None),
+    )
 
 
 @one_at_a_time
@@ -81,6 +89,7 @@ async def _grant(
     role_id: int,
     seconds: int,
     actor_id: int | None,
+    joined_at: datetime | None,
 ) -> datetime:
     if seconds <= 0:
         raise GrantUnavailableError("Choose a positive duration.")
@@ -99,6 +108,8 @@ async def _grant(
             "I could not verify the member’s roles. Try again."
         ) from exc
     member, role = _current_target(guild, user_id, role_id, actor_id)
+    if any(getattr(m, "joined_at", None) != joined_at for m in (member, current)):
+        raise GrantUnavailableError("Membership changed. Choose the member again.")
     held = role in current.roles
     if held and not any(row["role_id"] == role_id for row in rows):
         raise GrantUnavailableError(
@@ -117,6 +128,10 @@ async def _grant(
     if not held:
         try:
             member, role = _current_target(guild, user_id, role_id, actor_id)
+            if getattr(member, "joined_at", None) != joined_at:
+                raise GrantUnavailableError(
+                    "Membership changed. Choose the member again."
+                )
             if role in member.roles:
                 raise GrantUnavailableError(
                     "The member gained this role while I was checking. Try again."
