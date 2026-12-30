@@ -1,0 +1,1 @@
+- `codex/qa30-probes` · **Cloud team on #2892 only** — recovery, staff alerts, timer identity, rematch accounting, visual dispatch, Help and lifecycle probes · `disbot/views/roles/` `disbot/services/` `disbot/utils/db/` `disbot/cogs/` `tests/unit/` `.sessions/2026-12-30-qa30-probes.md` · 2026-12-30 · active, production held
