@@ -1,0 +1,1 @@
+- `codex/qa30-visual-watch` · **Visual request invalidation** — observe edits and deletion before policy and reply awaits · `disbot/core/runtime/ai/natural_language_stage.py` `disbot/services/ai_visual_context.py` `tests/unit/services/test_ai_visual_context.py` · 2026-12-30 · stacked on #2892, held
