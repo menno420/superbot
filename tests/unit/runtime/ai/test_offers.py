@@ -472,6 +472,8 @@ def test_role_draft_text_limits_and_removal_do_not_mutate_source():
     "Change my role menu draft to a dropdown.",
     "Verwijder Sea",
     "Laat leden maximaal 2 kiezen",
+    "Use a dropdown instead of buttons.",
+    "Maak er knoppen van, maar verander verder niets.",
 ])
 async def test_live_role_edit_requires_existing_menu_tool_only_for_its_actor(asked, text):
     from utils import offer_requests
@@ -571,6 +573,22 @@ async def test_compound_role_preview_and_revision_preserve_identity(monkeypatch)
     await offer.show(msg, result, revise)
     assert "Nothing changed" in result.edit.await_args.kwargs["content"]
     assert reply.edit.await_count == 2 and not updated.is_finished()
+
+    # Simulate one template suggestion plus one manually selected role.
+    suggested, manual = updated.draft.roles
+    updated._suggestions = {suggested.choice_token, object()}
+    msg.content = "Use a dropdown instead of buttons."
+    await offer.show(msg, result, {"value": {"roles": ["Injected"]}})
+    swapped = reply.edit.await_args.kwargs["view"]
+    assert swapped.draft.style == "dropdown" and swapped.channel is channel
+    assert swapped.draft.roles == updated.draft.roles
+    assert swapped._suggestions == {suggested.choice_token}
+    assert any(getattr(child, "label", "") == "Remove suggested roles" for child in swapped.children)
+    monkeypatch.setattr(swapped, "_open_roles", AsyncMock())
+    await swapped._replace_suggestions(MagicMock())
+    assert swapped.draft.roles == [manual]
+    assert swapped.draft.roles[0].choice_token is manual.choice_token
+    assert len(updated.draft.roles) == 2
     channel.send.assert_not_called()
 
 
@@ -703,6 +721,9 @@ def test_multiple_roles_allow_an_explicit_cap(text):
         "Geen berichten",
         "Exclusive",
         "Exclusief",
+        "Maximaal drie",
+        "Up to three",
+        "Laat zien hoeveel mensen ieder spel spelen",
     ],
 )
 def test_role_names_do_not_switch_on_counts(monkeypatch, name):
@@ -844,3 +865,103 @@ async def test_proposal_uses_live_member_for_write_and_receipt(monkeypatch, when
         saved.assert_awaited_once()
         assert new not in shown.await_args.kwargs["embed"].description
         assert not shown.await_args.kwargs["view"].children
+
+
+@pytest.mark.parametrize("text", [
+    "Maak een rollenmenu waarin leden maximaal drie spellen kunnen kiezen en laat zien hoeveel mensen ieder spel spelen.",
+    "Create a role menu where members pick up to three games and show how many people play each game.",
+])
+def test_role_limit_and_game_counts(text):
+    from views.ai.role_menu_offer import prepare
+
+    assert asks_to_open(text)
+    draft = prepare(SimpleNamespace(content=text), [], None)
+    assert draft.rule == "3" and draft.show_counts
+    assert draft.roles == []
+
+
+@pytest.mark.parametrize("text", [
+    "Use buttons and pick up to 2.5",
+    "Use buttons and pick up to twenty-one",
+    "Use buttons and pick up to 2 or 3",
+    "Gebruik knoppen en kies maximaal drie of vier",
+    "Gebruik knoppen en kies maximaal 2,5",
+    "Gebruik knoppen en kies maximaal elf",
+    "Pick up to 2 and at most three",
+    "Pick up to 2 and at most eleven",
+    "Pick up to 2 and a half",
+    "Use buttons and pick up to 2/3",
+    "Kies maximaal drie en maximaal 4",
+    "Kies maximaal drie en laat zien hoeveel mensen ieder spel spelen, verberg aantallen",
+])
+def test_unsupported_or_conflicting_limits_never_edit_part_of_a_draft(text):
+    from utils.role_menu_draft import RoleMenuDraft
+    from views.ai.role_menu_offer import DraftOptionError, prepare
+
+    original = RoleMenuDraft()
+    with pytest.raises(DraftOptionError):
+        prepare(SimpleNamespace(content=text), [], original)
+    assert original == RoleMenuDraft()
+
+
+def test_explicit_style_replacements_preserve_every_other_field():
+    from dataclasses import replace
+
+    from utils.role_menu_draft import DraftRole, RoleMenuDraft
+    from views.ai.role_menu_offer import prepare
+
+    original = RoleMenuDraft(
+        title="Spelen", show_counts=True, max_roles=3,
+        roles=[DraftRole("Buttons", 77), DraftRole("Maximaal drie")],
+    )
+    text = "Maak er knoppen van, maar verander verder niets."
+    buttons = prepare(SimpleNamespace(content=text), ["Injected"], original)
+    assert buttons == replace(original, style="button")
+    text = "Use a dropdown instead of buttons."
+    changed = prepare(SimpleNamespace(content=text), [], buttons)
+    assert changed == original
+    assert changed.roles[0] is not original.roles[0]
+    assert changed.roles[0].choice_token is original.roles[0].choice_token
+    assert buttons.style == "button" and original.style == "dropdown"
+
+
+@pytest.mark.parametrize("text", [
+    "Create a role menu where members pick up to 3 roles in #games.",
+    "Maak een rollenmenu waarin leden maximaal drie spellen kunnen kiezen in <#99>.",
+    "Let members pick up to 3 here.",
+])
+def test_role_limit_before_a_visible_destination(text):
+    from views.ai.role_menu_offer import _destination, prepare
+
+    channel = MagicMock(spec=discord.TextChannel)
+    channel.name, channel.id = "games", 99
+    member = MagicMock(spec=discord.Member)
+    msg = SimpleNamespace(
+        guild=SimpleNamespace(text_channels=[channel]), channel=channel,
+        author=member, content=text,
+    )
+    assert prepare(msg, [], None).rule == "3"
+    assert _destination(msg) is channel
+    channel.permissions_for.return_value.view_channel = False
+    assert _destination(msg) is None
+
+
+@pytest.mark.parametrize("before, text, after, title", [
+    ("one", "Show how many people play each game", "one", None),
+    ("3", "Show how many members play each game", "3", None),
+    ("any", "Pick one and show how many people play each game", "one", None),
+    ("one", "Pick many and show how many people play each game", "any", None),
+    ("3", "With title Games and show how many people play each game", "3", "Games"),
+    ("3", "Met titel Spelen en laat zien hoeveel mensen ieder spel spelen", "3", "Spelen"),
+])
+def test_player_count_request_is_separate_from_title_and_limit(before, text, after, title):
+    from utils.role_menu_draft import RoleMenuDraft
+    from views.ai.role_menu_offer import prepare
+
+    old = RoleMenuDraft()
+    old.set_rule(before)
+    draft = prepare(SimpleNamespace(content=text), [], old)
+    assert draft.show_counts
+    assert draft.rule == after
+    assert draft.title == (title or old.title)
+    assert old.rule == before and not old.show_counts

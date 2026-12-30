@@ -74,3 +74,7 @@ Check all eligible pages before deciding which names need a visible ID.
 Use duplicate maximum-length names on separate pages and exclude one
 namesake by permission. Confirm the callback receives the selected ID.
 See [role evidence](units/role.md) for live coverage and limits.
+
+## 30 December · QA31 follow-up
+
+Compare a never-bound moderator slot to a saved channel slot of the wrong kind. Both must retain legacy attribution. Only the stored mismatch should report kind drift. Test exact grant identity, concurrent revisions and unknown origins before enabling any new writer. See [Roles](units/role.md).

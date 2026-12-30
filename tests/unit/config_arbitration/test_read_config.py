@@ -456,3 +456,47 @@ def test_diagnostics_provider_registered():
     assert "arbitration" in snap
     assert "calls_total" in snap["arbitration"]
     assert "by_source" in snap["arbitration"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("persisted", [False, True])
+async def test_moderator_fallback_only_reports_drift_for_stored_slots(
+    persisted, caplog
+):
+    """The absent-row channel placeholder says nothing about a role slot."""
+    row = None
+    if persisted:
+        row = dict(
+            guild_id=1,
+            subsystem="governance",
+            binding_name="moderator_role",
+            kind="channel",
+            target_id=None,
+            status="unresolved",
+            last_validated_at=None,
+            last_updated_at=datetime.now(timezone.utc),
+            version=1,
+        )
+    with (
+        patch(
+            "core.runtime.feature_flags.is_enabled",
+            new_callable=AsyncMock,
+            return_value=True,
+        ),
+        patch("utils.db.bindings.get_one", new_callable=AsyncMock, return_value=row),
+        patch(
+            "utils.db.settings.get_setting", new_callable=AsyncMock, return_value="42"
+        ),
+    ):
+        result = await read_config(
+            guild_id=1,
+            subsystem="governance",
+            binding_name="moderator_role",
+            legacy_key="moderator_tier_role_id",
+            binding_kind="role",
+        )
+    assert result.source == "fallback"
+    assert result.value == "42"
+    assert result.binding_status == "unresolved"
+    assert any("binding kind drift" in d for d in result.diagnostics) is persisted
+    assert ("binding kind drift" in caplog.text) is persisted

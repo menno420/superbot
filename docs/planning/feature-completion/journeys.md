@@ -97,3 +97,7 @@ retry, paused XP list, reaction binding and member count results.
 Repeat Reaction Roles → Add → By ID with two eligible namesakes. Compare
 visible IDs with Role Info before choosing. Verify only the selected ID
 changes for an ordinary member and unlink the disposable binding.
+
+## 30 December · QA31 follow-up
+
+From Manage Roles select a disposable namesake, check the exact ID before confirmation and cancel. Check an empty published role in the dashboard list and Change after adding and removing a safe permission. Refresh each time. See [Roles](units/role.md).

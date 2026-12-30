@@ -51,10 +51,10 @@ async def test_unbind_emoji_reads_prev_role_then_removes_and_audits():
             new=AsyncMock(return_value=True),
         ) as audit_mock,
     ):
-        await rrs.unbind_emoji(1, 555, "🎮", actor_id=99)
+        assert await rrs.unbind_emoji(1, 555, "🎮", actor_id=99)
 
     get_mock.assert_awaited_once_with(1, 555, "🎮")
-    rm_mock.assert_awaited_once_with(1, 555, "🎮")
+    rm_mock.assert_awaited_once_with(1, 555, "🎮", 42)
     kwargs = audit_mock.await_args.kwargs
     assert kwargs["mutation_type"] == "remove_reaction_role"
     # The audit row names the role that *was* bound (resolved before removal).
@@ -66,13 +66,15 @@ async def test_unbind_emoji_reads_prev_role_then_removes_and_audits():
 async def test_unbind_unknown_binding_audits_without_a_role():
     with (
         patch.object(rrs.db, "get_reaction_role", new=AsyncMock(return_value=None)),
-        patch.object(rrs.db, "remove_reaction_role", new=AsyncMock()),
+        patch.object(rrs.db, "remove_reaction_role", new=AsyncMock()) as delete,
         patch(
             "services.audit_events.emit_audit_action",
             new=AsyncMock(return_value=True),
         ) as audit_mock,
     ):
-        await rrs.unbind_emoji(1, 555, "❓", actor_id=99)
+        assert not await rrs.unbind_emoji(1, 555, "❓", actor_id=99)
+    delete.assert_not_awaited()
+    assert audit_mock.await_args.kwargs["mutation_type"] == "reaction_role_not_found"
 
     # No role resolved → the audit target falls back, never raises.
     assert audit_mock.await_args.kwargs["target"] == "role:unknown"
@@ -376,8 +378,8 @@ async def test_prune_dead_bindings_removes_only_deleted_role_bindings():
 
     assert [r["emoji"] for r in removed] == ["❤️", "🔥"]
     assert unbind.await_count == 2
-    unbind.assert_any_await(1, 1, "❤️", actor_id=99)
-    unbind.assert_any_await(1, 2, "🔥", actor_id=99)
+    unbind.assert_any_await(1, 1, "❤️", actor_id=99, expected_role_id=20)
+    unbind.assert_any_await(1, 2, "🔥", actor_id=99, expected_role_id=30)
 
 
 @pytest.mark.asyncio
@@ -419,7 +421,9 @@ async def test_self_heal_removes_binding_when_role_deleted():
     with patch.object(rrs, "unbind_emoji", new=AsyncMock()) as unbind:
         healed = await rrs._self_heal_dead_binding(guild, 555, "💀", 42)
     assert healed is True
-    unbind.assert_awaited_once_with(1, 555, "💀", actor_id=None, actor_type="system")
+    unbind.assert_awaited_once_with(
+        1, 555, "💀", actor_id=None, actor_type="system", expected_role_id=42
+    )
 
 
 @pytest.mark.asyncio
@@ -443,7 +447,9 @@ async def test_handle_reaction_add_self_heals_dead_binding():
         outcome, strip = await rrs.handle_reaction_add(guild, _Member([]), 555, "💀")
     assert (outcome, strip) == (None, False)
     apply_mock.assert_not_awaited()  # dead binding → no assignment attempted
-    unbind.assert_awaited_once_with(1, 555, "💀", actor_id=None, actor_type="system")
+    unbind.assert_awaited_once_with(
+        1, 555, "💀", actor_id=None, actor_type="system", expected_role_id=42
+    )
 
 
 @pytest.mark.asyncio
@@ -458,7 +464,9 @@ async def test_handle_reaction_remove_self_heals_dead_binding():
         outcome = await rrs.handle_reaction_remove(guild, _Member([42]), 555, "💀")
     assert outcome is None
     apply_mock.assert_not_awaited()
-    unbind.assert_awaited_once_with(1, 555, "💀", actor_id=None, actor_type="system")
+    unbind.assert_awaited_once_with(
+        1, 555, "💀", actor_id=None, actor_type="system", expected_role_id=42
+    )
 
 
 @pytest.mark.asyncio
@@ -479,3 +487,27 @@ async def test_changed_binding_during_unique_pick_cannot_grant_old_role():
     ):
         assert await rrs.handle_reaction_add(guild, member, 555, "🎮") == (None, False)
     apply_mock.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_stale_cleanup_and_picker_do_not_claim_success_or_audit_a_removal():
+    rows = [{"message_id": 555, "emoji": "💀", "role_id": 42}]
+    guild = _Guild(1, live_roles=set())
+    with (
+        patch.object(rrs, "list_bindings", new=AsyncMock(return_value=rows)),
+        patch.object(rrs.db, "get_reaction_role", new=AsyncMock()) as read,
+        patch.object(
+            rrs.db, "remove_reaction_role", new=AsyncMock(return_value=False)
+        ) as delete,
+        patch.object(rrs, "_emit", new=AsyncMock()) as audit,
+    ):
+        assert not await rrs.unbind_emoji(
+            1, 555, "💀", actor_id=99, expected_role_id=42
+        )
+        assert await rrs.prune_dead_bindings(guild, actor_id=99) == []
+        assert await rrs._self_heal_dead_binding(guild, 555, "💀", 42)
+    assert delete.await_count == 3
+    for call in delete.await_args_list:
+        assert call.args == (1, 555, "💀", 42)
+    read.assert_not_awaited()
+    audit.assert_not_awaited()

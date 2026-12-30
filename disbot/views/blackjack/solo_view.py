@@ -82,9 +82,16 @@ class BlackjackView(discord.ui.View):
         self.on_finish = on_finish  # async callback(game, outcome_value)
         self.message: discord.Message | None = None
         self._over = False  # set before anything waits: a hand ends once
-        # In a duel both stakes are already in the pot, so nobody can double.
-        self.double_btn.disabled = (
-            game.bet == 0 or game.tournament_chips is not None or on_finish is not None
+        self.double_btn.disabled = not self._can_double()
+
+    def _can_double(self) -> bool:
+        """Only the opening two cards of a paid solo hand can be doubled."""
+        return (
+            self.on_finish is None
+            and self.game.tournament_chips is None
+            and self.game.bet > 0
+            and not self.game.doubled
+            and len(self.game.player) == 2
         )
 
     def _ends_now(self) -> bool:
@@ -248,8 +255,10 @@ class BlackjackView(discord.ui.View):
         # PR G2/G3 — persist post-hit state.  Solo writes to
         # blackjack_solo; PvP writes the whole match to blackjack_pvp.
         # ``cog_load`` will clear either kind on next restart.
-        await _save_game_state(self.game)
         self.double_btn.disabled = True
+        await _save_game_state(self.game)
+        if self._over:
+            return
         await safe_edit(interaction, embed=_game_embed(self.game), view=self)
 
     @discord.ui.button(label="Stand", style=discord.ButtonStyle.grey, emoji="✋")
@@ -263,6 +272,16 @@ class BlackjackView(discord.ui.View):
     )
     async def double_btn(self, interaction: discord.Interaction, _: discord.ui.Button):
         if not await safe_defer(interaction):
+            return
+        if self._over:
+            return
+        # A click can already be in flight while Hit is saving its third card.
+        if not self._can_double():
+            await safe_followup(
+                interaction,
+                "Double Down is only for the first two cards in a paid solo game.",
+                ephemeral=True,
+            )
             return
         if not self._ends_now():
             return

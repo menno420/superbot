@@ -15,6 +15,10 @@ a private refusal. No selections or settings changed. The live Discord
 button still used the old label after a rename. Retest on the candidate.
 
 **Owner decision [Q-0293](../../../owner/maintainer-question-router.md#q-0293--preserve-independent-role-grants-2026-12-30).**
+[Source policy and storage gates](../../role-grants-2026-12-30.md) cover 19 isolated
+cases on 1ca234a3, including a rejoin during a repeated clock hour. No production
+caller or PostgreSQL verification in this stage.
+
 Independent grants must survive expiry and self-service changes. Pending
 implementation and live proof. Existing assignments lack enough evidence
 to tell a manual grant from a menu selection. Keep the current member turn
@@ -519,3 +523,37 @@ Unlinked the binding. Bot reaction remains until fixture cleanup.
 
 **Partial.** Repeat the namesake picker after release. No claim for multiple
 independent grants or delegated permission changes from these checks.
+
+## 30 December · QA31 evidence before deployment
+
+| Journey | Evidence | Next acceptance |
+|---|---|---|
+| Buttons, exclusive swaps, counts and private rosters | Guided live through #2903 | Repeat both originals after restart |
+| Reaction add by ID | Guided live on 6fd874f5 with namesakes | Verify stale unlink separately |
+| Multi-role deletion and exemptions | Automated picker regressions in #2907 | Compare selected IDs to final confirmation before deleting disposable roles |
+| Staff powers on published choices | Private Discord diagnostics guided live, dashboard automated in #2904 | Check list and Change after refresh, removal, and inaccessible audit routes |
+| Overlapping grants, moderator revocation and rejoin | Simulated decisions in #2906 only | Persistence, interrupted operations and all writers remain open |
+| Templates, advanced edits, duplication, move and recovery | Partial | Exercise permission loss, delayed sends and retry in both editors |
+| Delegation, restricted access and first-time administration | Incomplete | Independent supervised walkthrough and owner assessment |
+
+No new live evidence from this batch. The previous guided cleanup removed the disposable
+menus and roles. Do not infer the next restoration count from pre-cleanup startup logs.
+
+## 30 December · Guided QA31 baseline before release
+
+On worker 6fd874f5 the ordinary account matched one holder per role and both
+private rosters across buttons and an exclusive dropdown in voice chat.
+On panel 9b842ae9 the authenticated owner opened Colour roles, added one manual
+choice, removed all six suggestions and kept the manual choice. An existing
+choice in that preview did not increase the new-role count. Discard left the
+editor empty and both originals intact. No publication or permission change.
+
+Seven disposable PostgreSQL scenarios in #2908 exercise the proposed storage
+contract only. Include reactions on one message, explicit restoration after a
+revocation, aborted restore, stale revisions, cancellation, erasure and rejoin.
+Before activation, record qualifying XP and tenure even when the member already
+holds the role. Check both planners before their no-op filters.
+
+After release verify simultaneous unlink and replacement in #2911, permission
+loss, draft revisions and suggestion removal in #2912. No live model calls
+or role ownership cutover included. Status stays partial.

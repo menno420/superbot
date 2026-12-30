@@ -960,6 +960,16 @@ def needs_settings(destination: str) -> bool:
 # "give a role after joining" must keep the original whole-query ranking.
 _CLAUSES = (
     (
+        r"what can (?:you|superbot) do|how (?:do i use superbot|does superbot work)"
+        r"|wat (?:kan|kun) (?:je|jij|superbot)(?: allemaal)?|hoe (?:gebruik ik|werkt) superbot",
+        "beginner guide",
+    ),
+    (
+        r"(?:mijn )?(?:inventaris|spullen) (?:zien|bekijken)"
+        r"|(?:check|see|show) my (?:inventory|items)",
+        "inventory",
+    ),
+    (
         r"(?:zelf )?(?:mijn |een )?rol(?:len)? (?:kiezen|selecteren)|(?:pick|choose) my roles?",
         "pick role",
     ),
@@ -1001,23 +1011,20 @@ def find(
     """
     if len(query) <= 200:
         parts = re.split(r" (?:en|and) ", " ".join(_raw_tokens(query)))
-        if len(parts) > 1:
-            clauses = [_clause(part) for part in parts]
-            if all(clauses):
-                # Rank before filtering so a denied action cannot become a
-                # weaker, unrelated match. The caller resolves each gate.
-                actions: dict[str, Entry] = {}
-                for clause in clauses:
-                    for entry in _rank(clause or "", lambda _: True, 1):
-                        if allowed(entry):
-                            actions.setdefault(entry.destination, entry)
-                return list(actions.values())[: max(0, limit)]
-        elif {"ik", "mijn", "my"}.intersection(parts[0].split()) and _clause(
-            parts[0]
-        ) == "pick role":
-            return [e for e in _rank("pick role", lambda _: True, 1) if allowed(e)][
-                : max(0, limit)
-            ]
+        clauses = [_clause(part) for part in parts]
+        single = clauses[0] == "beginner guide" or (
+            clauses[0] == "pick role"
+            and bool({"ik", "mijn", "my"}.intersection(parts[0].split()))
+        )
+        if (len(parts) > 1 or single) and all(clauses):
+            # Rank before filtering so a denied action cannot become a
+            # weaker, unrelated match. The caller resolves each gate.
+            actions: dict[str, Entry] = {}
+            for clause in clauses:
+                for entry in _rank(clause or "", lambda _: True, 1):
+                    if allowed(entry):
+                        actions.setdefault(entry.destination, entry)
+            return list(actions.values())[: max(0, limit)]
     return _rank(query, allowed, limit)
 
 
