@@ -66,3 +66,11 @@ Use one row at a time. Establish expected facts from a fixture or visible permit
 | Limits and failure | Fake cooldown, exhausted allowance, timeout, malformed tool result and uncertain delivery, then recover with a healthy fixture. | Clear next action, correct private audience, bounded attempts, no duplicate charge or write. Never induce an outage or exhaust a live budget. |
 
 Append to the normal result only **case ID, language, expected fact, observed paraphrase, permitted tool and verified effect, effective model if known, elapsed send-to-visible time, attempts, usage delta, cost basis (receipt or estimate), remaining uncertainty**. Report quality separately from correctness. Keep prompts containing user data, raw completions, identifiers and private evidence out of Git.
+
+## 30 December · Role identity in selectors
+
+On ddd3deb1 a guided reaction-role picker exposed two identical labels.
+Check all eligible pages before deciding which names need a visible ID.
+Use duplicate maximum-length names on separate pages and exclude one
+namesake by permission. Confirm the callback receives the selected ID.
+See [role evidence](units/role.md) for live coverage and limits.

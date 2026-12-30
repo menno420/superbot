@@ -89,3 +89,11 @@ These are historical observations, not the current release. Missing SHA, cleanup
 | [28 Dec filters](../message-rules-words-and-styles-2026-12-27.md) | Two guilds, Discord and web list edits, scoped removal and delete Undo seen. [Cleanup recorded](../../../.sessions/2026-12-28-word-lists-seen-live.md). Repeat overlap, staff-only, history, forwarding and edit races against [BUG-0044/45](../../health/bug-book.md). |
 | [24 Dec images](../../operations/ai-image-generation.md) and [28 Dec #2767](../../../.sessions/2026-12-28-vision-28.md) | Quick, refusal and some adventure images observed. Later three sources, cross-account isolation and one-use avatar grant passed. Tower screenshot routed incorrectly. [#2769](https://github.com/menno420/superbot/pull/2769) has regression evidence. Require later live receipt and reply before closing. Recheck effective model after [baseline change](../../../.sessions/2026-12-28-haiku-baseline.md). |
 | [Adventure](../../subsystems/adventure.md), [quiz](../../subsystems/quiz.md), [rankings](../../subsystems/leaderboard.md) | 23–24 Dec live solo and paired play, selected interruption cases and board views. Simulated team balance cannot establish group enjoyment. Repeat three-player, reward, weekly retry and stale controls. |
+
+## 30 December · Returning role manager
+
+Guided on worker ddd3deb1. Follow [Roles](units/role.md) for the creation
+retry, paused XP list, reaction binding and member count results.
+Repeat Reaction Roles → Add → By ID with two eligible namesakes. Compare
+visible IDs with Role Info before choosing. Verify only the selected ID
+changes for an ordinary member and unlink the disposable binding.
