@@ -19,14 +19,14 @@
 - **Run type:** manual
 - **⚑ Owner decisions needed:** None
 - **⚑ Owner manual steps:** None
-- **↪ Next:** Coordinator reviews, runs integrated checks and verifies the By ID path in a supervised session. Tests were not executed here.
+- **↪ Next:** Coordinator reviews, runs integrated checks and verifies the By ID path in a supervised session. First integration run held by the telemetry guard. Added the missing row after independent review.
 
 ## 📊 Telemetry
 
 | Metric | Value |
 |---|---|
 | PRs merged this session | 0 |
-| CI-red rounds | 0 |
-| Repo-rule trips | 0 |
+| CI-red rounds | 1 |
+| Repo-rule trips | 1 |
 | New ideas contributed | 0 |
 | Ideas groomed | 0 |
