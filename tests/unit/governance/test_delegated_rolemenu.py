@@ -26,7 +26,9 @@ async def test_delegated_rolemenu_rechecks_permission_and_scope(monkeypatch):
         "resolve_cleanup_policy",
         AsyncMock(return_value=SimpleNamespace(send_feedback=False)),
     )
-    monkeypatch.setattr(resolver, "_resolve_member_tier", AsyncMock(return_value="user"))
+    monkeypatch.setattr(
+        resolver, "_resolve_member_tier", AsyncMock(return_value="user")
+    )
     overrides = AsyncMock(return_value=({"role": SubsystemState.ENABLED}, {}, {}))
     monkeypatch.setattr(resolver, "_resolve_visibility_overrides", overrides)
 
