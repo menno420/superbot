@@ -1,1 +1,0 @@
-- `codex/qa30-join-turn` · **Roles** — queued temporary grants and self-picks across rejoin, renamed XP collision · `disbot/services/role_grants_service.py` `disbot/services/reaction_role_service.py` `disbot/utils/db/roles.py` · 2026-12-30 · in progress under #2892
