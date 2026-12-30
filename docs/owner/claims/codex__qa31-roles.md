@@ -1,0 +1,1 @@
+- `codex/qa31-roles` · **QA31 role integration** — picker, panel and absent binding diagnostics · `disbot/core/runtime/config_arbitration.py` `tests/unit/config_arbitration/test_read_config.py` `docs/planning/feature-completion/units/role.md` · 2026-12-30 · active
