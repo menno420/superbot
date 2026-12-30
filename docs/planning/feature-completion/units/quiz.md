@@ -31,3 +31,10 @@ A simulated locked or archived thread could pass posting checks. Trivia and Grou
 - [x] **Behavior tests** — `tests/unit/cogs/test_quiz.py`, `tests/unit/services/test_quiz_*.py`.
 - [x] **Live walkthrough recorded** — 2026-12-23, two accounts, see the folio.
 - [ ] **Owner ✔** — pending.
+
+## 30 December · QA33 supervised results
+
+On c490e6b6 the ordinary account reached Quiz through Games, opened My
+scores with no prior result, and returned via Quiz menu to Games.
+This checks navigation only. Repeated answers, multiplayer scoring and
+disconnect recovery need separate verification.

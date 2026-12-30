@@ -568,3 +568,22 @@ editor (#2922). Cancellation before defer still permits a first post.
 Verify the saved menu and destination before retrying. Explicit reposts,
 cross-worker recovery and a live interruption remain unverified. Keep both
 existing acceptance menus intact. Use separate approved fixtures.
+
+## 30 December · QA33 supervised results
+
+**Partial.** On worker 94c359f5 (#2923 including #2922), the dashboard
+reported a reconnect during startup. Check again restored both original links.
+Two new button menus shared one disposable role. The first granted it.
+After confirming one holder, a press on the second explicitly removed it.
+Owner lookup then showed zero. The first attempt on the second menu gave
+no conclusive response. Do not count it as a grant. This reproduces the
+[ownership blocker](../../role-grants-2026-12-30.md) on the serving worker.
+
+A Discord editor opened before a dashboard rename refused the stale Save
+and told the owner to reopen. The updated title survived reload at the same
+message ID. Both disposable posts and their empty role were removed with
+approval. The two original links remained. No live interruption was forced.
+
+On b45144f1 the dashboard could not yet confirm membership during warmup.
+Check again restored access without a new login. Verified both original
+role and message IDs. No assignment changes to either original menu.

@@ -164,3 +164,16 @@ Source and fixture evidence only. See the [session](../../../../.sessions/2026-1
 ## 30 December · Cloud regression checks
 
 [Candidate evidence](../../../../.sessions/2026-12-30-qa30-probes.md) · No live acceptance or status change. Recheck queued rewards after departure, a fresh join and an unchanged membership with refreshed cache. Confirm active timers and the lower tier on failure. No demotion policy change.
+
+## 30 December · QA33 supervised results
+
+On c490e6b6 the self-rank card showed the previous level before the same
+message announced the next level. A repeat showed the correct result.
+#2926 covers both listener orders, filtered messages, cancellation, timeout
+and a blocked announcement. The card waits for the award decision only.
+
+On b45144f1 the first post-restart self rank and the immediate cooldown
+repeat showed identical XP, level, message count and coins on both clients.
+The first card included two more awarded messages than the pre-release card.
+One was the earlier rank command. No threshold was forced. A live level-up
+on the same command still needs a natural crossing.

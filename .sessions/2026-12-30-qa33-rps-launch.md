@@ -30,3 +30,10 @@
 | Repo-rule trips | 1 |
 | New ideas contributed | 0 |
 | Ideas groomed | 0 |
+
+## 30 December · QA33 supervised results
+
+Combined #2923 including #2922 shipped on worker 94c359f5 after a fresh
+game check and explicit approval. Both clients agreed after concurrent
+free moves. Back to RPS worked and no pending game remained. See #2838
+and the role, RPS, economy, quiz and XP certificates. No new READY claim.
