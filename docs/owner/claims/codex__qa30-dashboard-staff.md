@@ -1,0 +1,1 @@
+- `codex/qa30-dashboard-staff` · **Roles** — #2892 integrate #2893 after independent review · `disbot/cogs/role_cog.py` `disbot/services/role_automation.py` `disbot/services/setup_operations.py` `disbot/utils/db/roles.py` `disbot/views/roles/*roles_panel.py` `disbot/views/setup/essential_setup.py` · corresponding tests, role unit, session + telemetry · 2026-12-30
