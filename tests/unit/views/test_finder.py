@@ -739,7 +739,7 @@ async def test_finder_and_stale_post_button_follow_the_live_hub(role_search, mon
     from views.server_management import hub
 
     i = role_search
-    i.user.guild_permissions = discord.Permissions(administrator=True)
+    i.user.guild_permissions = discord.Permissions(administrator=True, manage_roles=True)
     query = "Assign a temporary role and post an announcement"
     monkeypatch.setattr(hub, "clock_state", lambda: "running")
     monkeypatch.setattr(hub, "is_platform_owner", lambda _: False)
