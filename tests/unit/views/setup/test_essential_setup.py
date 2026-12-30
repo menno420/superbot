@@ -1635,7 +1635,7 @@ async def test_reward_conflict_keeps_created_role_and_reports_prior_work(
     await step.apply(interaction)
     assert flow.index == 5
     assert step.role_source == "existing" and step.existing_role_id == 555
-    message = interaction.followup.send.await_args.args[0]
+    message = interaction.followup.send.await_args.kwargs["content"]
     assert "created" in message and "XP rate" in message and "level reward" in message
     assert "Time Roles" in message and "XP Roles" in message
     await step.apply(_interaction())

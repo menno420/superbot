@@ -58,12 +58,18 @@ _STAFF_NAME = re.compile(
 )
 
 
+def staff_permissions(role: object) -> tuple[str, ...]:
+    """Actual staff powers, strongest first. A name alone grants no permission."""
+    perms = getattr(role, "permissions", None)
+    return tuple(
+        words for name, words in _STAFF_POWERS if getattr(perms, name, False) is True
+    )
+
+
 def staff_power(role: object) -> str | None:
     """The strongest thing *role* may do that ordinary members may not, in words."""
-    perms = getattr(role, "permissions", None)
-    for name, words in _STAFF_POWERS:
-        if getattr(perms, name, False) is True:
-            return words
+    if powers := staff_permissions(role):
+        return powers[0]
     if _STAFF_NAME.search(str(getattr(role, "name", ""))):
         return "looks like a staff role, which may open private channels"
     return None
@@ -325,6 +331,7 @@ __all__ = [
     "DraftRole",
     "RoleMenuDraft",
     "draft_of",
+    "staff_permissions",
     "staff_power",
     "with_id",
 ]

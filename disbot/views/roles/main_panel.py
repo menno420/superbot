@@ -6,6 +6,7 @@ from discord.ext import commands
 from core.runtime.permission_checks import member_has_perms_or_owner
 from utils.ui_constants import ROLE_COLOR
 from views.base import BaseView, interaction_is_admin
+from views.private_panel import private_response
 
 
 class RoleHubView(BaseView):
@@ -152,8 +153,4 @@ class RoleHubView(BaseView):
         from views.roles.diagnostics_panel import DiagnosticsPanel
 
         panel = DiagnosticsPanel(self.ctx, parent=self)
-        panel.message = self.message
-        await interaction.response.edit_message(
-            embed=await panel.build_embed(),
-            view=panel,
-        )
+        await private_response(interaction, await panel.build_embed(), panel)

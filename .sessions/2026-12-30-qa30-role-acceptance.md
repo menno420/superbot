@@ -25,6 +25,8 @@ Additional review covered English and Dutch role lists on revisions, including l
 
 A second independent pass exercised 197 isolated parser cases after the Buttons label regression. The held candidate now incorporates #2893. Its [threshold investigation](2026-12-30-qa30-threshold-identity.md) reproduces a name collision on the old SQL. The integration preserves the ID-based removal path and both sets of PostgreSQL regressions. Confirm the new head's actual checks in #2892. No new release or owner sign-off.
 
+Menno chose to keep published roles active and warn administrators. Integrated #2894 at 61b99e9e after independent review. An enabled administrator-only audit destination receives observed staff permission gains. Private diagnostics show current staff powers even without logging. No historical inference. Corrected the setup regression to check the actual keyword receipt. The previous combined run passed 20,297 Python checks with one assertion error and 367 skips. No new release. See #2838 for live evidence.
+
 ## 📤 Run report
 
 - **Did:** Released the approved candidate and exercised role journeys · **Outcome:** partial
@@ -40,7 +42,7 @@ A second independent pass exercised 197 isolated parser cases after the Buttons 
 | Metric | Value |
 |---|---|
 | PRs merged this session | 1 |
-| CI-red rounds | 2 (format, demo parity) |
+| CI-red rounds | 3 (format, demo parity, receipt assertion) |
 | Repo-rule trips | 0 |
 | New ideas contributed | 0 |
 | Ideas groomed | 0 |

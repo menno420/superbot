@@ -629,6 +629,7 @@ class RoleCog(commands.Cog):
     ) -> None:
         if before.name != after.name:
             role_menu_counter.roles_changed(after.guild, [after.id], labels=True)
+        await reaction_role_service.warn_staff_gain(before, after)
 
     @commands.Cog.listener()
     async def on_guild_role_delete(self, role: discord.Role) -> None:
