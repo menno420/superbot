@@ -1,1 +1,0 @@
-- `codex/qa34-work-receipt` · **Work result delivery** — QA34 · `disbot/views/economy/work_panel.py` `tests/unit/views/test_economy_work_result.py` · 2026-12-30 · in progress
