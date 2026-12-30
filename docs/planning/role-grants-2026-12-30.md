@@ -1,0 +1,93 @@
+# Independent grants for one Discord role
+
+> **Status:** `proposal` · [Q-0293](../owner/maintainer-question-router.md#q-0293--preserve-independent-role-grants-2026-12-30) · [role acceptance](feature-completion/units/role.md)
+>
+> Stage 1 is an executable decision contract. No production caller, migration,
+> automatic reassignment, data collection or change to role behavior yet.
+
+## Invariants before changing writers
+
+- A target is a server, member, exact join instant and role ID. No name-based
+  matching. Refuse missing join evidence. Re-resolve the membership and role
+  before every Discord mutation. Never apply old work against a new join.
+- One active source is a kind and a stable identifier within that target.
+  Recording a second independent source can require zero Discord writes.
+  Remove only the specified source. Only losing the last one removes access.
+  A timer-only holder may deliberately end that timer. A missing reaction
+  or a repeated callback is never permission to cancel another source.
+- XP corrections and rule deletions leave earned grants alone. Recalculation
+  explicitly authorized by an admin can withdraw an earned source. Tier
+  promotion only retires the old tier of the same chain after confirming
+  the new grant. No silent loss of other earned or permanent access.
+- Preflight every affected target before starting an exclusive switch. If
+  any outgoing role would remain, refuse the entire switch. Explain privately
+  that another source keeps the role and suggest contacting a moderator.
+- Explicit moderator revocation clears sources and blocks future automated
+  restoration even when the member already lost the role. Only a deliberate
+  fresh staff grant clears that fence. The caller must authorize both actions.
+- A Discord role with no receipt has unknown origin. An absent role with
+  receipts may have been manually removed. Neither state permits guessing.
+  Block divergence for staff review. Never adopt history on read. A moderator
+  may still explicitly revoke. External observations alone never become grants.
+- Reject stale revisions, changed identity and unfinished operations. A refusal
+  authorizes **no** database or Discord change. A successful decision proposes
+  a source set and a Discord delta. Persistence owns the revision increment,
+  authorization, expiry and recovery. No mutation on duplicate unchanged input.
+
+## Writer inventory on 6fd874f5
+
+| Path under disbot | Integration requirement |
+|---|---|
+| services/reaction_role_service.py, _select, _reaction and _apply_in_turn | Buttons and dropdowns use menu ID. A reaction uses message ID and normalized emoji key. Track separate menus independently. Read selected sources instead of inferring them from held roles. Replace supersede_grants. |
+| services/role_grants_service.py, _grant and _expire | Use the renewable timer ID. Recheck the deadline and revision within the turn. Do not remove Discord access on expiry when another source remains. |
+| services/role_automation.py, compute_assignments and _apply_single | Record XP and tenure qualification even when the role is already held. Preserve role ID through renames. Replace retire_timer and broad tier removal. Manual assignments require their own source. |
+| services/welcome_service.py and services/adventurer_start.py | give_role reaches role_automation. Carry welcome and adventure identifiers explicitly through that helper. |
+| services/automation_executor.py | Direct add_roles and remove_roles bypass that turn. Route through the service before enabling any automated writer. A rule can release only its own grant. |
+| services/role_lifecycle_service.py | Deleting a role invalidates its ID. Never retarget a replacement. A menu edit or deletion needs a separate reviewed cleanup plan for stranded grants. |
+| services/giveaway_service.py | The role requirement checks entry eligibility. No award writer identified here. Future prizes must supply an award ID. |
+
+## Storage and cutover gates
+
+Migration 080 stores a renewable expiry per server, member and role. It has
+neither independent source keys nor a join identity. Keep it intact. Reserve
+a new number after checking all branches. Add a target table keyed by those
+three IDs plus joined_at (UTC timestamptz), with revision, revoked flag and
+a pending operation reference. Add source rows keyed by the target foreign
+key, kind and stable key. Use a composite foreign key and cascade erasure.
+Enforce positive IDs, a bounded nonempty source key and a known kind. Use
+an operation record per member change with a unique request ID, revision,
+before and intended source sets and per-role observed outcomes. Include
+these records in member export, guild removal and member erasure. Discard
+completed operation details once deduplication and recovery allow. Keep
+source keys free of names and chat content.
+
+Extend utils/db/role_grants.py and services/role_grants_service.py. Under
+utils.member_turns.one_at_a_time, read fresh Discord state and recheck actor,
+hierarchy, rule revision and membership. In a short transaction, lock all
+targets in role ID order including absent targets via insert on conflict,
+check revisions and reserve one operation. Commit before Discord I/O.
+Never hold PostgreSQL locks across HTTP. A second worker seeing pending
+work must reconcile first. Recheck membership, role, permissions and the
+reservation before dispatch. Compare-and-set completion, including source
+edits with no Discord call. Never mutate the timer outside this protocol.
+
+Lost acknowledgment, cancellation or restart leaves a reservation. Fetch
+current membership, role and receipts. Verify the same operation before
+finalizing. A delayed gateway event only prompts a fresh read. Recheck
+reaction presence for reordered callbacks. If the result could reflect
+an intervening moderator change, quarantine for explicit review. Never
+blindly undo or replay. Discord provides no atomic join or revision guard
+across the HTTP boundary. Re-read after the call and report ambiguity.
+Skip work for departed members and deleted roles, invalidate old pending
+work and never replay it for a namesake.
+
+Before enabling writes, prove new and upgraded schemas on disposable
+PostgreSQL with old timers, two independent connections, renewal during
+expiry, blocked swaps, duplicate requests, lost commit acknowledgments,
+crash before and after each HTTP call, rejoin, deletion and erasure.
+No automatic backfill. Resolve outstanding legacy timers and unknown
+origins with explicit review before cutover. Drain old writers, confirm
+all entry points use the service and keep one active worker. Require owner
+approval for migration and rollout. Before activation the old worker ignores
+the new tables. After activation stop writers, preserve pending records,
+reconcile and roll forward. Old sweepers cannot safely consume new state.
