@@ -1130,7 +1130,8 @@ def test_a_bot_that_does_not_answer_does_not_hide_the_own_servers(client, monkey
     assert "My Server" in page and "Other servers" not in page
 
 
-def test_unconfirmed_membership_offers_retry_without_editing(client, monkeypatch):
+@pytest.mark.parametrize("guild_found", [True, False])
+def test_unconfirmed_membership_offers_retry_without_editing(client, monkeypatch, guild_found):
     from unittest.mock import AsyncMock
 
     import control_client
@@ -1141,7 +1142,7 @@ def test_unconfirmed_membership_offers_retry_without_editing(client, monkeypatch
         "get_authority",
         AsyncMock(
             return_value={
-                "guild_found": True,
+                "guild_found": guild_found,
                 "member_found": False,
                 "is_admin": False,
             },
@@ -1152,7 +1153,13 @@ def test_unconfirmed_membership_offers_retry_without_editing(client, monkeypatch
     resp = client.get("/admin/111", cookies=_login_cookie())
     assert resp.status_code == 200
     assert 'href="">check again</a>' in resp.text
-    assert "which Discord account" in resp.text
+    if guild_found:
+        assert "which Discord account" in resp.text
+        assert "add it to the server" not in resp.text
+    else:
+        assert "may still be reconnecting" in resp.text
+        assert "SuperBot is not in this server yet" not in resp.text
+        assert "If SuperBot isn't a member" in resp.text
     assert "Add it first" not in resp.text
     assert 'action="/admin/111/' not in resp.text
     get.assert_not_awaited()
