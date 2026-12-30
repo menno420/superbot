@@ -1,6 +1,6 @@
 # 30 December — Recheck Blackjack registration and Double Down
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **📊 Model:** gpt-6
 
 ## Context delta
@@ -12,10 +12,15 @@
 - **Flagged for maintainer:** No live wager test. This is a separate draft for supervised review and release.
 - **🛠 Friction → guard:** Hold a post-hit save, dispatch Double and verify no debit. Revoke administrator access between rendering and opening registration on public and private panels.
 
+## Verification
+
+The coordinator independently reviewed implementation 06d7899937c8f17455d2f19bbac440dfa706d1f9 and found no blocker for these checks. Codex review of the same implementation completed without findings. The first Code Quality run stopped as designed at the open session gate. Telemetry parsed successfully with one matching row. Check final CI on the PR before integration. No live evidence.
+
 ## Remaining settlement risks
 
-Code review of 6fd874f5 only. These require separate deterministic tests and disposable database verification.
+Risks identified by source review against 6fd874f5. These require separate deterministic tests and disposable database verification.
 
+- Hit suppresses a late screen edit if the hand ended during its save. A late save can still recreate a stale display checkpoint. Test persistence order separately.
 - Fail either hand delivery after PvP escrow, including cancellation. Verify refund by match ID and isolation from other hands. Check overlapping solo and PvP access, stale snapshots and rematches.
 - Fail a tournament registration send, then a payout. Verify exact timer, guild slot and escrow recovery before accepting a new game.
 - Race RPS and Blackjack across separate worker lifetimes. The shared admission lock is local. Tournament payouts match roster IDs, which cannot distinguish consecutive games with identical players. Test against a stale payout, refund sweep and flag release. PvP already checks reciprocal peers and match ID.
@@ -34,7 +39,7 @@ Code review of 6fd874f5 only. These require separate deterministic tests and dis
 | Metric | Value |
 |---|---|
 | PRs merged this session | 0 |
-| CI-red rounds | See draft checks |
+| CI-red rounds | 1 (open session gate) |
 | Repo-rule trips | 0 |
 | New ideas contributed | 0 |
 | Ideas groomed | 0 |
