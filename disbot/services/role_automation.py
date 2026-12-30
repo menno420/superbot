@@ -94,12 +94,13 @@ async def stored_threshold(guild_id: int, role: Any) -> dict:
     """The role's saved time/level rule, or ``{}`` — what an edit form opens on."""
     from utils.db import roles as roles_db
 
+    legacy: dict = {}
     for row in await roles_db.get_role_thresholds(guild_id):
-        if row.get("role_id") == role.id or (
-            row.get("role_id") is None and row["role_name"] == role.name
-        ):
+        if row.get("role_id") == role.id:
             return row
-    return {}
+        if row.get("role_id") is None and row["role_name"] == role.name:
+            legacy = row
+    return legacy
 
 
 def time_thresholds_from_rows(
@@ -953,7 +954,7 @@ async def clear_time_threshold(
 
     old = await _threshold_row(guild_id, role_name)
     if old is None or old.get("role_id") != role_id:
-        raise roles_db.RoleThresholdConflict(
+        raise roles_db.ThresholdConflictError(
             "Rule changed. Reopen the list and try again."
         )
     mutation_id = str(uuid.uuid4())
@@ -1001,7 +1002,7 @@ async def clear_xp_threshold(
 
     old = await _threshold_row(guild_id, role_name)
     if old is None or old.get("role_id") != role_id:
-        raise roles_db.RoleThresholdConflict(
+        raise roles_db.ThresholdConflictError(
             "Rule changed. Reopen the list and try again."
         )
     mutation_id = str(uuid.uuid4())

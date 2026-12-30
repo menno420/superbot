@@ -15,7 +15,7 @@ from services.lifecycle import SUCCESS
 from services.role_lifecycle_service import RoleLifecycleRequest, RoleLifecycleService
 from utils import db
 from utils.db import role_grants
-from utils.db.roles import RoleThresholdConflict
+from utils.db.roles import ThresholdConflictError
 from utils.guild_config_accessors import invalidate_xp_threshold_roles
 from utils.helpers import normalize_name
 from utils.ui_constants import ROLE_COLOR
@@ -319,7 +319,7 @@ class RoleCog(commands.Cog):
                 days=days,
                 actor_id=ctx.author.id,
             )
-        except RoleThresholdConflict as exc:
+        except ThresholdConflictError as exc:
             await private_report(ctx, str(exc), permission="administrator")
             return
         await private_report(
@@ -375,7 +375,7 @@ class RoleCog(commands.Cog):
                 role_id=role_id,
                 actor_id=ctx.author.id,
             )
-        except RoleThresholdConflict as exc:
+        except ThresholdConflictError as exc:
             await private_report(ctx, str(exc), permission="administrator")
             return
         invalidate_xp_threshold_roles(ctx.guild.id)

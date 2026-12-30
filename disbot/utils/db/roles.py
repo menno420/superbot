@@ -16,7 +16,7 @@ from utils.db import pool
 # ---------------------------------------------------------------------------
 
 
-class RoleThresholdConflict(ValueError):
+class ThresholdConflictError(ValueError):
     """The stored role identity differs from the requested one."""
 
 
@@ -46,7 +46,7 @@ async def _save_tier(
                 conn=conn,
             )
             if len(rows) > 1:
-                raise RoleThresholdConflict(
+                raise ThresholdConflictError(
                     "Nothing saved. Several rules refer to this role. "
                     "Check both Time Roles and XP Roles."
                 )
@@ -55,7 +55,7 @@ async def _save_tier(
                 role_name = rows[0]["role_name"]
         saved = await pool.fetchone(query, (guild_id, role_name, *values), conn=conn)
         if saved is None:
-            raise RoleThresholdConflict(
+            raise ThresholdConflictError(
                 "Nothing saved. Check Time Roles and XP Roles. A rule for another "
                 "role or a name-only rule may already use that name. A zero-day "
                 "rule cannot share a role with an XP rule."
@@ -106,7 +106,7 @@ async def remove_role_threshold(
         (guild_id, role_name, role_id),
     )
     if deleted is None:
-        raise RoleThresholdConflict("Rule changed. Reopen the list and try again.")
+        raise ThresholdConflictError("Rule changed. Reopen the list and try again.")
 
 
 async def _clear_tier(
@@ -116,7 +116,7 @@ async def _clear_tier(
     params = (guild_id, role_name, role_id)
     async with pool.transaction() as conn:
         if await pool.fetchone(query, params, conn=conn) is None:
-            raise RoleThresholdConflict("Rule changed. Reopen the list and try again.")
+            raise ThresholdConflictError("Rule changed. Reopen the list and try again.")
         await pool.execute(
             "DELETE FROM role_thresholds "
             "WHERE guild_id=$1 AND role_name=$2 "

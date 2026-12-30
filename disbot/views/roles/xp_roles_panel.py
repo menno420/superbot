@@ -9,7 +9,7 @@ from core.runtime import resources
 from core.runtime.interaction_helpers import safe_defer, safe_followup
 from services import role_automation
 from utils import db
-from utils.db.roles import RoleThresholdConflict
+from utils.db.roles import ThresholdConflictError
 from utils.guild_config_accessors import invalidate_xp_threshold_roles
 from utils.ui_constants import ECONOMY_COLOR
 from views.base import BaseView
@@ -188,7 +188,7 @@ class XpRolesPanel(RoleAutomationPanel):
                 role_id=role_id,
                 actor_id=interaction.user.id,
             )
-        except RoleThresholdConflict as exc:
+        except ThresholdConflictError as exc:
             await safe_followup(interaction, str(exc), ephemeral=True)
             return
         except Exception:
@@ -320,7 +320,7 @@ class XpLevelModal(discord.ui.Modal, title="Set XP Threshold"):  # type: ignore[
                 actor_id=interaction.user.id,
                 auto_assign=enabled,
             )
-        except RoleThresholdConflict as exc:
+        except ThresholdConflictError as exc:
             await safe_followup(interaction, str(exc), ephemeral=True)
             return
         except Exception:

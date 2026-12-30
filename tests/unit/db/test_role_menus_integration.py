@@ -182,10 +182,10 @@ async def test_namesakes_cannot_rebind_the_other_tier(threshold_guild):
     guild = threshold_guild
     await roles.set_role_xp_threshold(guild, "Blue", 8, True, role_id=11)
     for other in (22, None):
-        with pytest.raises(roles.RoleThresholdConflict):
+        with pytest.raises(roles.ThresholdConflictError):
             await roles.set_role_threshold(guild, "Blue", 4, role_id=other)
     await roles.set_role_threshold(guild, "Blue", 4, role_id=11)
-    with pytest.raises(roles.RoleThresholdConflict):
+    with pytest.raises(roles.ThresholdConflictError):
         await roles.set_role_xp_threshold(guild, "Blue", 3, True, role_id=22)
     (row,) = await roles.get_role_thresholds(guild)
     assert (row["role_id"], row["level_required"], row["days_required"]) == (11, 8, 4)
@@ -199,7 +199,7 @@ async def test_namesakes_cannot_rebind_the_other_tier(threshold_guild):
         roles.clear_role_xp_threshold,
         roles.remove_role_threshold,
     ):
-        with pytest.raises(roles.RoleThresholdConflict):
+        with pytest.raises(roles.ThresholdConflictError):
             await clear(guild, "Blue", role_id=11)
     (row,) = await roles.get_role_thresholds(guild)
     assert (row["role_id"], row["level_required"], row["days_required"]) == (22, 5, 3)
@@ -225,16 +225,16 @@ async def test_concurrent_rename_keeps_one_row(threshold_guild):
 async def test_zero_days_cannot_be_converted_into_xp_or_lost(threshold_guild):
     guild = threshold_guild
     await roles.set_role_threshold(guild, "Blue", 0, role_id=11)
-    with pytest.raises(roles.RoleThresholdConflict):
+    with pytest.raises(roles.ThresholdConflictError):
         await roles.set_role_xp_threshold(guild, "Blue", 2, True, role_id=11)
-    with pytest.raises(roles.RoleThresholdConflict):
+    with pytest.raises(roles.ThresholdConflictError):
         await roles.clear_role_xp_threshold(guild, "Blue", role_id=11)
     (row,) = await roles.get_role_thresholds(guild)
     assert row["days_required"] == 0 and row["level_required"] is None
     await roles.clear_role_time_threshold(guild, "Blue", role_id=11)
     await roles.set_role_xp_threshold(guild, "Blue", 2, True, role_id=11)
     await roles.set_role_xp_threshold(guild, "Blue", 4, False, role_id=11)
-    with pytest.raises(roles.RoleThresholdConflict):
+    with pytest.raises(roles.ThresholdConflictError):
         await roles.set_role_threshold(guild, "Blue", 0, role_id=11)
     (row,) = await roles.get_role_thresholds(guild)
     assert row["level_required"] == 4 and not row["xp_auto_assign"]
@@ -244,7 +244,7 @@ async def test_zero_days_cannot_be_converted_into_xp_or_lost(threshold_guild):
 async def test_legacy_threshold_requires_name_only_identity(threshold_guild):
     guild = threshold_guild
     await roles.set_role_threshold(guild, "Blue", 5)
-    with pytest.raises(roles.RoleThresholdConflict):
+    with pytest.raises(roles.ThresholdConflictError):
         await roles.set_role_xp_threshold(guild, "Blue", 2, True, role_id=11)
     await roles.clear_role_time_threshold(guild, "Blue", role_id=None)
     assert not await roles.get_role_thresholds(guild)
@@ -258,7 +258,7 @@ async def test_two_namesakes_racing_leave_only_one_rule(threshold_guild):
         roles.set_role_xp_threshold(guild, "Blue", 8, True, role_id=22),
         return_exceptions=True,
     )
-    assert sum(isinstance(r, roles.RoleThresholdConflict) for r in results) == 1
+    assert sum(isinstance(r, roles.ThresholdConflictError) for r in results) == 1
     (row,) = await roles.get_role_thresholds(guild)
     assert (row["role_id"], row["days_required"], row["level_required"]) in {
         (11, 4, None),
@@ -277,7 +277,7 @@ async def test_concurrent_xp_clear_cannot_erase_a_saved_zero_day_rule(threshold_
     )
     assert cleared is None
     rows = await roles.get_role_thresholds(guild)
-    if isinstance(saved, roles.RoleThresholdConflict):
+    if isinstance(saved, roles.ThresholdConflictError):
         assert rows == []
     else:
         assert saved is None
