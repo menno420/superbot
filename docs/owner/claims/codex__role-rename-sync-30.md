@@ -1,0 +1,1 @@
+- `codex/role-rename-sync-30` · **rename labels** — Codex, gateway events only in shared cog, no migrations or live resources · `disbot/cogs/role_cog.py` `disbot/views/roles/role_menu_counter.py` `disbot/views/roles/role_menu_view.py` `disbot/views/roles/role_menu_publish.py` `disbot/services/reaction_role_service.py` `disbot/utils/db/role_menus.py` · 2026-12-30 · active
