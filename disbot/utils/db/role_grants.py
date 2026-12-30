@@ -45,14 +45,16 @@ async def list_expired(guild_id: int, now: datetime) -> list[dict]:
     )
 
 
-async def still_expired(guild_id: int, grant_id: int, cutoff: datetime) -> bool:
+async def still_expired(
+    guild_id: int, grant_id: int, cutoff: datetime
+) -> datetime | None:
     """A renewal updates the same id. Recheck under the member turn."""
     rows = await pool.fetchall(
-        "SELECT grant_id FROM role_grants "
+        "SELECT expires_at FROM role_grants "
         "WHERE guild_id=$1 AND grant_id=$2 AND expires_at <= $3",
         (guild_id, grant_id, cutoff),
     )
-    return bool(rows)
+    return rows[0]["expires_at"] if rows else None
 
 
 async def list_for_member(guild_id: int, member_id: int) -> list[dict]:
@@ -64,9 +66,13 @@ async def list_for_member(guild_id: int, member_id: int) -> list[dict]:
     )
 
 
-async def delete_grant(grant_id: int) -> None:
-    """Drop one grant row by id (after the role is removed / is gone)."""
-    await pool.execute("DELETE FROM role_grants WHERE grant_id=$1", (grant_id,))
+async def delete_grant(grant_id: int, deadline: datetime) -> bool:
+    """Retire only the expiry observed before Discord I/O."""
+    rows = await pool.fetchall(
+        "DELETE FROM role_grants WHERE grant_id=$1 AND expires_at=$2 RETURNING grant_id",
+        (grant_id, deadline),
+    )
+    return bool(rows)
 
 
 async def remove(guild_id: int, member_id: int, role_id: int) -> None:
