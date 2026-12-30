@@ -254,28 +254,33 @@ def _invalidate_member(guild_id: int, user_id: int) -> None:
 
 async def batch_members(
     guild: discord.Guild, *, only: set[int] | None = None
-) -> dict[int, discord.Member]:
-    """Read after the timer snapshot so overlapping removals are covered."""
+) -> tuple[dict[int, discord.Member], int]:
+    """Return safe planning inputs and the number of failed membership checks.
+
+    Read after the timer snapshot. Capture the full refresh list before any
+    network calls, even if a slow first lookup outlasts the marker window.
+    """
     members = {
         m.id: m
         for m in (getattr(guild, "members", ()) or ())
         if only is None or m.id in only
     }
-    for uid in tuple(members):
-        if (guild.id, uid) not in _recent_expiry:
-            continue
+    refresh = [uid for uid in members if (guild.id, uid) in _recent_expiry]
+    failed = 0
+    for uid in refresh:
         try:
             members[uid] = await guild.fetch_member(uid)
         except (*DISCORD_ERRORS, OSError):
             # Neither promote nor strip tiers using uncertain membership.
             del members[uid]
+            failed += 1
             logger.warning(
                 "role_grants: skipped batch member after expiry guild=%s member=%s",
                 guild.id,
                 uid,
                 exc_info=True,
             )
-    return members
+    return members, failed
 
 
 async def sweep_expired(guild: discord.Guild) -> int:

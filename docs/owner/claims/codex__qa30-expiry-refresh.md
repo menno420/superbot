@@ -1,1 +1,0 @@
-- `codex/qa30-expiry-refresh` · **Batch role recovery after expiry** — `disbot/services/role_grants_service.py` `disbot/cogs/role_cog.py` `disbot/services/xp_migration.py` tests and role evidence · 2026-12-30 · pending review against held candidate

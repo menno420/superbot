@@ -101,7 +101,8 @@ class RoleCog(commands.Cog):
         :meth:`on_member_join`.
         """
         thresholds = await db.get_role_thresholds(guild.id)
-        if not thresholds:
+        threshold_objs = role_automation.time_thresholds_from_rows(thresholds or [])
+        if not threshold_objs:
             if ctx:
                 await private_report(
                     ctx,
@@ -115,12 +116,8 @@ class RoleCog(commands.Cog):
         exempt = await role_exemption_service.get_exempt_role_ids(guild.id)
         keep_previous = await role_exemption_service.time_roles_stack(guild.id)
 
-        # XP-only rows are skipped; XP+time rows are granted by days but never
-        # stripped on time grounds (see role_automation.time_thresholds_from_rows).
-        threshold_objs = role_automation.time_thresholds_from_rows(thresholds)
-
         timed = await role_grants.timed_roles(guild.id)
-        members = await role_grants_service.batch_members(guild)
+        members, unread = await role_grants_service.batch_members(guild)
         assignments = role_automation.compute_assignments(
             SimpleNamespace(roles=guild.roles, members=members.values()),
             threshold_objs,
@@ -136,9 +133,12 @@ class RoleCog(commands.Cog):
         )
 
         if ctx:
-            await private_report(
-                ctx, _format_role_check_result(result), permission="administrator"
-            )
+            summary = _format_role_check_result(result)
+            if unread:
+                if not result.failed:
+                    summary = f"{result.succeeded} assignment(s) made."
+                summary += f"\n⚠️ I couldn't check {unread} member(s). Try again."
+            await private_report(ctx, summary, permission="administrator")
         return result.succeeded
 
     # ------------------------------------------------------------------ primary commands

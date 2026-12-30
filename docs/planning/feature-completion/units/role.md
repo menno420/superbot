@@ -418,3 +418,9 @@ do not establish that an unfamiliar administrator can finish unaided.
 With disposable fixtures race a button and dropdown for the same member, then a time or XP grant. Compare IDs, profiles, both posts and private roster. Revoke Manage Roles while waiting. Check a failed promotion keeps the old tier and a recreated role stays untouched. Also check the existing pack, hierarchy, expiry, AI and dashboard matrix below.
 
 Source and fixture evidence only. See the [session](../../../../.sessions/2026-12-29-qa29-cloud-audit.md) for review and the held candidate for exact CI. Live verification and owner assessment remain open.
+
+## 30 December · [Batch rewards after expiry #2884](https://github.com/menno420/superbot/pull/2884)
+
+Held follow-up to #2875. An expired role may still appear in the member cache after the timer is gone. During the next five minutes the time check and opt-in XP import fetch recently affected members before planning. An unavailable member read skips changes for that member and contributes to the private check warning or import failure count. The refresh list is fixed before the first network call.
+
+Isolated Python probes covered a stale holder alongside a failed read for time, stacked XP and single XP. They also checked all reads failing and marker expiry during a batch. No Discord acceptance. Test with disposable roles and compare roles by ID after expiry, including an exemption change while waiting. Delays beyond the window and later membership changes remain open. See the [session](../../../../.sessions/2026-12-30-qa30-expiry-refresh.md).

@@ -321,3 +321,28 @@ async def test_lower_or_repeated_import_cannot_demote_an_earned_role(monkeypatch
         guild, [(1, 10), (1, 5)], source="import:arcane", apply_roles=True
     )
     sync.assert_awaited_once_with(guild, [(1, 18)], "import:arcane")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("stack", [True, False])
+async def test_import_replans_after_expiry_and_counts_failed_read(monkeypatch, stack):
+    role = SimpleNamespace(id=42, name="Tier")
+    cached = [SimpleNamespace(id=uid, roles=[role]) for uid in (5, 6)]
+    guild = _guild(932, cached)
+    guild.fetch_member = AsyncMock(side_effect=[SimpleNamespace(id=5, roles=[]), OSError()])
+    markers = {(932, m.id): object() for m in cached}
+    monkeypatch.setattr("services.role_grants_service._recent_expiry", markers)
+    monkeypatch.setattr(xp_migration.resources, "resolve_role", lambda guild, role_id: role)
+    monkeypatch.setattr(
+        xp_migration, "get_xp_threshold_roles",
+        AsyncMock(return_value=[{"role_id": 42, "level_required": 5}]),
+    )
+    exemptions = xp_migration.role_exemption_service
+    exempt = SimpleNamespace(xp=frozenset())
+    monkeypatch.setattr(exemptions, "get_exempt_role_ids", AsyncMock(return_value=exempt))
+    monkeypatch.setattr(exemptions, "xp_roles_stack", AsyncMock(return_value=stack))
+    apply = AsyncMock(return_value=SimpleNamespace(attempted=1, succeeded=1, failed=0))
+    monkeypatch.setattr(xp_migration.role_automation, "apply", apply)
+    assert await xp_migration._sync_level_roles(guild, [(5, 5), (6, 5)], "x") == (2, 1, 1)
+    (plan,) = apply.await_args.args[1]
+    assert (plan.member_id, plan.add_role_id) == (5, 42)

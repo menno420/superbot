@@ -533,10 +533,28 @@ async def test_batch_reads_expired_member_until_gateway_catches_up(monkeypatch):
     monkeypatch.setattr(svc.grants_db, "delete_grant", AsyncMock())
     monkeypatch.setattr(svc, "_emit", AsyncMock())
     assert await svc._expire(guild.id, 5, guild, 42, 7, svc._utcnow())
-    assert await svc.batch_members(guild, only={6}) == {6: other}
+    assert await svc.batch_members(guild, only={6}) == ({6: other}, 0)
     guild.fetch_member.assert_not_awaited()
-    assert await svc.batch_members(guild) == {5: fresh, 6: other}
-    assert await svc.batch_members(guild, only={5}) == {5: fresh}
+    assert await svc.batch_members(guild) == ({5: fresh, 6: other}, 0)
+    assert await svc.batch_members(guild, only={5}) == ({5: fresh}, 0)
     assert cached.roles == [role]
     guild.fetch_member.side_effect = OSError()
-    assert await svc.batch_members(guild) == {6: other}
+    assert await svc.batch_members(guild) == ({6: other}, 1)
+
+
+
+@pytest.mark.asyncio
+async def test_batch_keeps_refresh_set_during_slow_lookups(monkeypatch):
+    markers = {(932, uid): object() for uid in (5, 6)}
+    monkeypatch.setattr(svc, "_recent_expiry", markers)
+
+    async def fetch(uid):
+        markers.clear()
+        return SimpleNamespace(id=uid, roles=[])
+
+    guild = SimpleNamespace(
+        id=932, members=[SimpleNamespace(id=uid) for uid in (5, 6)], fetch_member=fetch
+    )
+    members, failed = await svc.batch_members(guild)
+    assert failed == 0
+    assert members[6].roles == []

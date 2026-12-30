@@ -14,12 +14,12 @@
 
 ## Handoff
 
-- **Did:** Follow-up #2884 to held #2875. No merge or deployment. Windows PowerShell isolated pure planner probe with synthetic data. No live evidence.
-- **Run type:** manual
+- **Did:** Follow-up #2884 to held #2875. No merge or deployment. Windows PowerShell isolated pure planner probe with synthetic data. Delegated follow-up verified extracted daily, stacked and single XP planners against one stale cached role and one failed REST read. Confirmed all-failed import reporting and marker expiry during the first lookup. The first harness omitted the time planner's return line. Corrected the extraction and reran all five probes successfully. No live evidence.
+- **Run type:** manual, isolated Python 3.13 fixtures. GitHub Codex review found no major issues at b78f7b05. Check the latest head separately.
 - **⚑ Owner decisions needed:** Release clearance after supervised recovery.
 - **⚑ Owner manual steps:** Supervise original game and menu inspection.
 - **⚑ Self-initiated:** none
-- **↪ Next:** Check disposable temporary expiry followed by a daily role check and opt-in XP import. Confirm both roles and timer rows. Keep #2838 unchanged until release.
+- **↪ Next:** Claim released. Review and CI on the follow-up, then check disposable temporary expiry followed by a daily role check and opt-in XP import. Confirm both roles and timer rows. Keep #2838 unchanged until release.
 
 ## 📊 Telemetry
 

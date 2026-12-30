@@ -462,3 +462,31 @@ async def test_daily_roles_isolates_guild_failure_and_retries_next_tick():
     await cog.role_check()
     await cog.role_check()
     assert [c.args[0].id for c in cog._assign_roles.await_args_list] == [1, 2, 1, 2]
+
+
+@pytest.mark.asyncio
+async def test_time_batch_replans_after_expiry_and_reports_failed_read(monkeypatch):
+    from datetime import datetime, timezone
+
+    role = SimpleNamespace(id=42, name="Tier")
+    cached = [SimpleNamespace(id=uid, roles=[role]) for uid in (5, 6)]
+    fresh = SimpleNamespace(
+        id=5, roles=[], display_name="A", joined_at=datetime(2020, 1, 1, tzinfo=timezone.utc)
+    )
+    guild = SimpleNamespace(
+        id=932, members=cached, roles=[role], fetch_member=AsyncMock(side_effect=[fresh, OSError()])
+    )
+    markers = {(932, m.id): object() for m in cached}
+    monkeypatch.setattr("services.role_grants_service._recent_expiry", markers)
+    monkeypatch.setattr(
+        "cogs.role_cog.db.get_role_thresholds",
+        AsyncMock(return_value=[{"role_id": 42, "role_name": "Tier", "days_required": 1}]),
+    )
+    apply = AsyncMock(return_value=role_automation.ApplyResult(attempted=1, succeeded=1))
+    monkeypatch.setattr(role_automation, "apply", apply)
+    report = AsyncMock()
+    monkeypatch.setattr("cogs.role_cog.private_report", report)
+    assert await RoleCog(MagicMock())._assign_roles(guild, MagicMock()) == 1
+    (plan,) = apply.await_args.args[1]
+    assert (plan.member_id, plan.add_role_id) == (5, 42)
+    assert "couldn't check 1" in report.await_args.args[1]
