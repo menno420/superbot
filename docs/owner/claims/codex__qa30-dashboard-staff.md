@@ -1,0 +1,1 @@
+- `codex/qa30-dashboard-staff` · **Roles** — coordinator final integration after dashboard writer handoff, AI parser fixes and evidence · `disbot/views/ai/role_menu_offer.py` `tests/unit/runtime/ai/test_offers.py` `.sessions/2026-12-30-qa30-role-acceptance.md` · 2026-12-30 · #2892
