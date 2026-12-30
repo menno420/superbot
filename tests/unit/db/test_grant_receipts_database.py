@@ -316,20 +316,23 @@ async def test_earned_release_needs_explicit_recalculation(database, kind):
     assert not await sources(db)
 
 
-async def delta(db, request):
+async def delta(db, request, target=ONE):
     return await db.fetchval(
-        "SELECT discord_delta FROM grant_operation WHERE request_id=$1", request
+        """SELECT discord_delta FROM grant_operation JOIN grant_target USING(target_id)
+           WHERE request_id=$1 AND guild_id=$2 AND member_id=$3 AND joined_at=$4 AND role_id=$5""",
+        request, *target
     )
 
 
+@pytest.mark.parametrize("menu_first", [False, True])
 @pytest.mark.parametrize("other", [
     ("add", "menu", "2"), ("add", "reaction", "777:anchor"), XP,
     ("add", "tenure", "1"), TIMER, ("add", "welcome", "1"),
     ("add", "staff", "1"), ("add", "adventure", "1"), ("add", "rule", "1"),
 ])
-async def test_exclusive_exit_and_shared_menu_release(database, other):
+async def test_exclusive_exit_and_shared_menu_release(database, other, menu_first):
     db = database
-    for revision, change in enumerate([MENU, other]):
+    for revision, change in enumerate([MENU, other] if menu_first else [other, MENU]):
         request = uuid4()
         assert await reserve(db, ONE, request, revision, change, held=revision > 0) == "reserved"
         assert await delta(db, request) == ("add" if revision == 0 else "keep")
@@ -362,3 +365,28 @@ async def test_unknown_origin_and_missing_access_require_review(database):
     assert await complete(db, revoke) == "confirmed"
     assert await reserve(db, ONE, uuid4(), 2, MENU, held=False) == "blocked"
     assert not await sources(db)
+
+
+async def test_one_request_can_have_different_deltas_per_role(database):
+    db = database
+    second = (11, 12, JOIN, 14)
+    await db.execute(
+        """INSERT INTO grant_target (guild_id, member_id, joined_at, role_id)
+           VALUES ($1,$2,$3,$4)""", *second
+    )
+    first = uuid4()
+    assert await reserve(db, ONE, first, 0, MENU, held=False) == "reserved"
+    assert await complete(db, first) == "confirmed"
+    batch = uuid4()
+    async with db.acquire() as conn, conn.transaction():
+        leaving = ("release", "menu", "1")
+        result = await _reserve(conn, ONE, batch, 1, leaving, held=True, exclusive=True)
+        assert result == "reserved"
+        assert await _reserve(conn, second, batch, 0, MENU, held=False) == "reserved"
+    assert await delta(db, batch) == "remove"
+    assert await delta(db, batch, second) == "add"
+    assert await complete(db, batch, target=second) == "confirmed"
+    assert await complete(db, batch, target=second) == "unchanged"
+    assert await complete(db, batch) == "confirmed"
+    assert not await sources(db)
+    assert await sources(db, second) == {("menu", "1")}
