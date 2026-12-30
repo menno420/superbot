@@ -1,0 +1,1 @@
+- `codex/qa34-swap-scope` · **restrict interrupted menu rollback** — QA34 · `disbot/services/reaction_role_service.py` `tests/unit/services/test_reaction_role_service_menus.py` · 2026-12-30 · in progress
