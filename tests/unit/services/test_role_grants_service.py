@@ -559,3 +559,58 @@ async def test_transport_loss_keeps_one_timer_and_sweeps_the_next(monkeypatch, s
     second.remove_roles.assert_awaited_once()
     audit.assert_awaited_once()
     assert audit.await_args.kwargs["member_id"] == 6
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("outcome", ["present", "deleted", "timeout", "forbidden"])
+async def test_missing_role_cache_checks_once_per_sweep(monkeypatch, outcome):
+    role = SimpleNamespace(id=42)
+    member = SimpleNamespace(id=5, roles=[], remove_roles=AsyncMock())
+    guild = _guild(member, role)
+    guild.get_role = lambda _: None
+    guild.fetch_roles = AsyncMock(return_value=[role] if outcome == "present" else [])
+    if outcome in ("timeout", "forbidden"):
+        guild.fetch_roles.side_effect = TimeoutError if outcome == "timeout" else _forbidden()
+    rows = [
+        {"grant_id": 7, "member_id": 5, "role_id": 42},
+        {"grant_id": 8, "member_id": 6, "role_id": 42},
+    ]
+    drop = AsyncMock()
+    monkeypatch.setattr(svc.grants_db, "list_expired", AsyncMock(return_value=rows))
+    monkeypatch.setattr(svc.grants_db, "still_expired", AsyncMock(return_value=True))
+    monkeypatch.setattr(svc.grants_db, "delete_grant", drop)
+    monkeypatch.setattr(svc, "_emit", AsyncMock())
+    resolved = await svc.sweep_expired(guild)
+    guild.fetch_roles.assert_awaited_once_with()
+    assert resolved == (2 if outcome == "deleted" else 0)
+    assert drop.await_count == resolved
+    member.remove_roles.assert_not_awaited()
+    guild.fetch_member.assert_not_awaited()
+
+    if outcome == "present":
+        guild.get_role = lambda _: role
+        member.roles = [role]
+        rows.pop()
+        assert await svc.sweep_expired(guild) == 1
+        member.remove_roles.assert_awaited_once()
+        drop.assert_awaited_once_with(7)
+        guild.fetch_roles.assert_awaited_once_with()
+
+
+@pytest.mark.asyncio
+async def test_role_cache_lost_during_member_fetch_retains_timer(monkeypatch):
+    role = SimpleNamespace(id=42)
+    member = SimpleNamespace(id=5, roles=[], remove_roles=AsyncMock())
+    guild = _guild(member, role)
+
+    async def lose_cache(_):
+        guild.get_role = lambda _: None
+        return member
+
+    guild.fetch_member.side_effect = lose_cache
+    drop = AsyncMock()
+    monkeypatch.setattr(svc.grants_db, "still_expired", AsyncMock(return_value=True))
+    monkeypatch.setattr(svc.grants_db, "delete_grant", drop)
+    assert not await svc._expire(1, 5, guild, 42, 7, svc._utcnow())
+    drop.assert_not_awaited()
+    member.remove_roles.assert_not_awaited()

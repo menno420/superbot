@@ -250,6 +250,25 @@ async def list_active_grants(
     return active
 
 
+class _ExpiryRoles:
+    """One lazy REST snapshot per sweep, only for missing cache entries."""
+
+    def __init__(self) -> None:
+        self.attempted = False
+        self.ids: set[int] | None = None
+
+    async def confirms_absence(self, guild: discord.Guild, role_id: int) -> bool:
+        if not self.attempted:
+            self.attempted = True
+            try:
+                self.ids = {r.id for r in await guild.fetch_roles()}
+            except (*DISCORD_ERRORS, OSError):
+                logger.warning(
+                    "Cannot verify missing roles during expiry, retaining timers"
+                )
+        return self.ids is not None and role_id not in self.ids
+
+
 async def sweep_expired(guild: discord.Guild) -> int:
     """Remove every lapsed temp role in ``guild`` and drop its row.
 
@@ -259,6 +278,7 @@ async def sweep_expired(guild: discord.Guild) -> int:
     """
     now = _utcnow()
     expired = await grants_db.list_expired(guild.id, now)
+    snapshot = _ExpiryRoles()
     resolved = 0
     for row in expired:
         if await _expire(
@@ -268,6 +288,7 @@ async def sweep_expired(guild: discord.Guild) -> int:
             int(row["role_id"]),
             int(row["grant_id"]),
             now,
+            snapshot,
         ):
             resolved += 1
     return resolved
@@ -281,6 +302,7 @@ async def _expire(
     role_id: int,
     grant_id: int,
     cutoff: datetime,
+    snapshot: _ExpiryRoles | None = None,
 ) -> bool:
     # The scan predates this turn. A renewal has the same grant_id, and
     # a deliberate self-pick can have removed the grant altogether.
@@ -290,13 +312,19 @@ async def _expire(
         return False
     member = resources.resolve_member(guild, user_id)
     role = resources.resolve_role(guild, role_id=role_id)
-    if role is not None and (member is None or role not in member.roles):
+    if role is None:
+        # Even a fetched Member resolves roles via the guild cache.
+        if not await (snapshot or _ExpiryRoles()).confirms_absence(guild, role_id):
+            return False
+    elif member is None or role not in member.roles:
         # A cache miss alone cannot retire the only removal receipt.
         try:
             member = await guild.fetch_member(user_id)
         except discord.NotFound:
             member = None
         except (*DISCORD_ERRORS, OSError):
+            return False
+        if guild.unavailable or resources.resolve_role(guild, role_id=role_id) is None:
             return False
     if member is None or role is None or role not in member.roles:
         await grants_db.delete_grant(grant_id)
