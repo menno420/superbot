@@ -1,5 +1,24 @@
 -- Disposable Q-0293 prototype only. No startup migration or timer backfill.
 -- Creating the target is an explicit enrollment by a trusted caller.
+CREATE TABLE grant_member (
+    guild_id bigint NOT NULL CHECK (guild_id > 0),
+    member_id bigint NOT NULL CHECK (member_id > 0),
+    joined_at timestamptz NOT NULL CHECK (isfinite(joined_at)),
+    PRIMARY KEY (guild_id, member_id, joined_at),
+    UNIQUE (guild_id, member_id)
+);
+
+-- Preserve the whole manifest even if a role disappears during delivery.
+CREATE TABLE grant_request (
+    guild_id bigint NOT NULL,
+    member_id bigint NOT NULL,
+    joined_at timestamptz NOT NULL,
+    request_id uuid NOT NULL,
+    role_ids bigint[] NOT NULL CHECK (cardinality(role_ids) > 0),
+    PRIMARY KEY (guild_id, member_id, joined_at, request_id),
+    FOREIGN KEY (guild_id, member_id, joined_at) REFERENCES grant_member ON DELETE CASCADE
+);
+
 CREATE TABLE grant_target (
     target_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     guild_id bigint NOT NULL CHECK (guild_id > 0),
@@ -8,6 +27,7 @@ CREATE TABLE grant_target (
     role_id bigint NOT NULL CHECK (role_id > 0),
     revision bigint NOT NULL DEFAULT 0 CHECK (revision >= 0),
     revoked boolean NOT NULL DEFAULT false,
+    FOREIGN KEY (guild_id, member_id, joined_at) REFERENCES grant_member ON DELETE CASCADE,
     UNIQUE (guild_id, member_id, role_id)
 );
 

@@ -31,6 +31,16 @@
 | New ideas contributed | 0 |
 | Ideas groomed | 0 |
 
+## Member request follow-up · #2927
+
+A changed-target replay reserved an unintended role in disposable job
+163538980055. Bind each request to membership, role IDs and intent. Peer
+review recommended both interruption orders, cross-member concurrency
+and an isolation guard. Codex identified a race between completion and
+the two guard reads. Both now acquire the membership lock first. Peer review
+clear at 3bd9fd32 for the fixture only. Retain tombstones during recovery.
+See #2927 for final validation. No live conversion.
+
 ## Timer follow-up · #2924
 
 The legacy expiry path lost a concurrent renewal in a synthetic interleaving

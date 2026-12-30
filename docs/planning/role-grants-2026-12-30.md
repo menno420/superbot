@@ -46,6 +46,18 @@
 | services/role_lifecycle_service.py | Deleting a role invalidates its ID. Never retarget a replacement. A menu edit or deletion needs a separate reviewed cleanup plan for stranded grants. |
 | services/giveaway_service.py | The role requirement checks entry eligibility. No award writer identified here. Future prizes must supply an award ID. |
 
+## Disposable membership checks
+
+The PostgreSQL fixture locks an enrolled membership under READ COMMITTED
+before reserving a sorted set of role IDs. Other isolation modes fail closed.
+Retries must match the full set and each original intent. Mixed no-op batches
+roll back. A pending action blocks new work even on another role. A confirmed
+step plus an aborted step requires review in either completion order. This
+prototype has no staff resolution UI. Retain the targets and receipts until
+resolution. Member erasure cascades through requests, targets and sources.
+Production still needs an authorized reconciliation path and durable evidence
+when a target disappears. Never use a new request ID to bypass a refusal.
+
 ## Storage and cutover gates
 
 Migration 080 stores a renewable expiry per server, member and role. It has
@@ -116,11 +128,13 @@ cannot undo the external removal. Keep one worker and avoid overlapping
 legacy sweeps until every writer uses the same protocol. Do not copy
 these test tables into startup migrations.
 
-1. Before proposing a numbered migration, add member-wide request identity,
-   immutable target lists and per-timer generations for conversion. Reject
-   reuse with a changed set of targets. Test crash recovery with both orders
-   of partial delivery. Re-read state after a lost commit reply. Unknown
-   delivery must remain pending or under review, never a new dispatch.
+1. Preserve the tested member lock, request identity, immutable target lists
+   and mixed-result quarantine. Add per-timer generations for conversion.
+   Retain target tombstones. Cascading a deleted role's operations can hide
+   mixed results from the fixture's guard. Verify manifest completeness
+   before accepting new work. Test process death with both delivery orders
+   and reread after lost commit replies. Unknown delivery must remain pending
+   or under review, never a new dispatch.
 2. On disposable databases, test fresh installation and upgrade from the
    latest schema with legacy timers. Compare every old timer and deadline
    before and after. Exercise export and erasure, concurrent renewal during
