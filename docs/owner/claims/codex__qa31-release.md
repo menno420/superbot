@@ -1,0 +1,1 @@
+- `codex/qa31-release` · **QA31 supervised integration** — approved scope pending release · `docs/planning/feature-completion/units/role.md` `docs/planning/feature-completion/units/help.md` · 2026-12-30 · active
