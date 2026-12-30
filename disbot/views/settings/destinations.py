@@ -170,6 +170,15 @@ async def _open_member(
     raise DestinationError("That panel no longer exists.")
 
 
+def task_available(entry: Entry, viewer_id: int | None) -> bool:
+    """An authorized panel may hide the specific control a search promises."""
+    if entry.action == "schedule_post":
+        from views.server_management.hub import posts_visible
+
+        return posts_visible(viewer_id)
+    return True
+
+
 async def open_task_action(
     interaction: discord.Interaction, entry: Entry, *, results: BaseView | None = None
 ) -> tuple[discord.Embed, discord.ui.View]:
@@ -181,6 +190,7 @@ async def open_task_action(
         or not await advertises_action(
             interaction, entry.subsystem, entry.panel_permission
         )
+        or not task_available(entry, interaction.user.id)
     ):
         raise DestinationError(
             "That action is no longer available here. Open `/help` for current options."

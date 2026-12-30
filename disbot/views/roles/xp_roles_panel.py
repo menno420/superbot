@@ -18,6 +18,7 @@ from views.paginated_select import PaginatedSelectView
 from views.roles._helpers import (
     RoleAutomationPanel,
     finish_role_picker,
+    parse_xp_auto_assign,
     require_role_access,
     retry_threshold,
     threshold_access,
@@ -293,12 +294,8 @@ class XpLevelModal(discord.ui.Modal, title="Set XP Threshold"):  # type: ignore[
             )
             return
 
-        raw_auto = self.auto_assign.value.strip().lower()
-        if raw_auto in ("no", "nee", "n", "false", "0", "off", "uit"):
-            enabled = False
-        elif raw_auto in ("", "yes", "ja", "y", "true", "1", "on", "aan"):
-            enabled = True
-        else:
+        enabled = parse_xp_auto_assign(self.auto_assign.value)
+        if enabled is None:
             await retry_threshold(
                 interaction,
                 self.picker,

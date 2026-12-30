@@ -919,6 +919,7 @@ class _BindEmotesView(BaseView):
         if not isinstance(interaction.channel, discord.abc.Messageable):
             await _deny(interaction)
             return
+        joined_at = getattr(interaction.user, "joined_at", None)
         try:
             await interaction.channel.fetch_message(self.message_id)
         except discord.HTTPException:
@@ -928,13 +929,46 @@ class _BindEmotesView(BaseView):
                 delete_after=15,
             )
             return
+        # The message lookup can outlive the guild cache, actor or role.
+        # Recheck the selected ID against current authority before binding.
+        guild = interaction.client.get_guild(self.panel.ctx.guild.id)
+        if (
+            guild is None
+            or guild is not self.panel.ctx.guild
+            or guild.unavailable
+            or guild.me is None
+            or self.is_finished()
+        ):
+            await interaction.response.send_message(
+                "Reopen Reaction Roles to check the latest server state.",
+                ephemeral=True,
+            )
+            return
+        actor = resources.resolve_member(guild, interaction.user.id)
+        if actor is None or getattr(actor, "joined_at", None) != joined_at:
+            await interaction.response.send_message(
+                "I couldn't verify your membership. Reopen Reaction Roles.",
+                ephemeral=True,
+            )
+            return
+        if not member_has_perms_or_owner(actor, manage_roles=True):
+            await _deny(interaction)
+            return
+        role = resources.resolve_role(guild, role_id=role_id)
+        if role is None or not can_bind(guild, actor, role):
+            await interaction.response.send_message(
+                "That role is no longer available. Choose a non-staff role "
+                "below both your highest role and mine.",
+                ephemeral=True,
+            )
+            return
         emote = self._current
         await reaction_role_service.bind_emoji(
-            self.panel.ctx.guild.id,
+            guild.id,
             self.message_id,
             emote,
             role_id,
-            actor_id=interaction.user.id,
+            actor_id=actor.id,
         )
         role = resources.resolve_role(self.panel.ctx.guild, role_id=role_id)
         self.bound.append((emote, role.name if role else f"role {role_id}"))

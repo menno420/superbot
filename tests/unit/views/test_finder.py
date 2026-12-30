@@ -604,6 +604,7 @@ async def test_each_permission_gated_task_obeys_routing_after_search(
     role_search, monkeypatch, entry, scope, sid
 ):
     """Cover new gated entries from the registry without another task list."""
+    monkeypatch.setattr("views.server_management.hub.clock_state", lambda: "running")
     i = role_search
     i.user.guild_permissions = discord.Permissions(**{entry.panel_permission: True})
     assert finder.private_result(entry)
@@ -731,3 +732,24 @@ async def test_shared_finder_buttons_never_publish_the_wallet_or_bag(target):
     assert it.followup.send.await_args.kwargs["embed"] is page[0]
     it.followup.edit_message.assert_not_awaited()
     it.response.edit_message.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_finder_and_stale_post_button_follow_the_live_hub(role_search, monkeypatch):
+    from views.server_management import hub
+
+    i = role_search
+    i.user.guild_permissions = discord.Permissions(administrator=True, manage_roles=True)
+    query = "Assign a temporary role and post an announcement"
+    monkeypatch.setattr(hub, "clock_state", lambda: "running")
+    monkeypatch.setattr(hub, "is_platform_owner", lambda _: False)
+    shown = await finder.find_for(i, query)
+    post = next(e for e in shown if e.action == "schedule_post")
+    assert len(shown) == 2
+
+    monkeypatch.setattr(hub, "clock_state", lambda: "off")
+    assert await finder.find_for(i, query) == [e for e in shown if e != post]
+    with pytest.raises(destinations.DestinationError, match="no longer available"):
+        await destinations.open_task_action(i, post)
+    monkeypatch.setattr(hub, "is_platform_owner", lambda uid: uid == i.user.id)
+    assert await finder.find_for(i, query) == shown
