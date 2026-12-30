@@ -21,6 +21,12 @@
 > test suite (~2,200 lines, zero registry-drift pinned). The honest gaps are convenience deepening
 > (full-text search across subsystems; subcommand-level help) and the live walkthrough.
 
+## 30 December · Held candidate [#2882](https://github.com/menno420/superbot/pull/2882)
+
+[Cloud evidence](../../../../.sessions/2026-12-30-qa30-recovery.md) for #2875. Live assessment remains open.
+
+The Fishing and Creature panels were already playable. The two expected failures hid missing construction fixtures. Tests now exercise Cast and Catch through the real Help builders. Try both as an ordinary player in a restricted channel, then test Back, private delivery and the existing bilingual role searches.
+
 ## 29 December · Held [#2879](https://github.com/menno420/superbot/pull/2879) in review for #2875
 
 Source, automated fixtures and independent peer review on the [combined code](https://github.com/menno420/superbot/commit/20d343de8af288a56e94d1106129b69275113e69). See [handoff](../../../../.sessions/2026-12-29-qa29-deep.md) for evidence boundaries. No new live verdict.

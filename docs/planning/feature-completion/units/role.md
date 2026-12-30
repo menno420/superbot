@@ -3,6 +3,12 @@
 > **Status:** `living-ledger` — per-unit completion certificate; updated as the unit is assessed /
 > certified. Source + merged PRs win. System: [`../README.md`](../README.md).
 
+## 30 December · Held candidate [#2882](https://github.com/menno420/superbot/pull/2882)
+
+[Cloud evidence](../../../../.sessions/2026-12-30-qa30-recovery.md) for #2875. Live assessment remains open.
+
+Expiry and level-up fixtures cover stale cached roles, announcement timeout, interrupted timer deletion and a failure partway through a sweep. A server error after a role menu send can leave a saved menu without a confirmed post. Check the channel before any explicit repost. Verify both reserved menus, a rejected gradient and a real expiry with separate disposable roles. Leave ambiguous earned-role precedence to Menno.
+
 ## 29 December · Held [#2879](https://github.com/menno420/superbot/pull/2879) in review for #2875
 
 Source, automated fixtures and independent peer review on the [combined code](https://github.com/menno420/superbot/commit/20d343de8af288a56e94d1106129b69275113e69). See [handoff](../../../../.sessions/2026-12-29-qa29-deep.md) for evidence boundaries. No new live verdict.

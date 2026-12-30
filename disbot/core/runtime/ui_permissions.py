@@ -49,6 +49,43 @@ async def can_execute(interaction: discord.Interaction, capability: str) -> bool
     return result.allowed
 
 
+def member_access_snapshot(member: discord.Member) -> tuple[int, frozenset[int]]:
+    """Copy the mutable Discord grants before an asynchronous policy check."""
+    return member.guild_permissions.value, frozenset(role.id for role in member.roles)
+
+
+async def can_reopen_moderation(
+    interaction: discord.Interaction, capability: str, permission: str
+) -> bool:
+    """Check a private result against the current member, even after a slow read."""
+    from core.runtime.guild_resources import resolve_member
+    from core.runtime.permission_checks import member_has_perms_or_owner
+    from services import governance_service
+
+    guild = interaction.guild
+    if guild is None or guild.id != interaction.guild_id or guild.unavailable:
+        return False
+    actor = resolve_member(guild, interaction.user.id)
+    if actor is None:
+        return False
+    if member_has_perms_or_owner(actor, **{permission: True}):
+        return True
+
+    # Keep the interaction's channel policy, but discard its old member snapshot.
+    ctx = governance_service.GovernanceContext.from_interaction(interaction)
+    ctx.member = actor
+    snapshot = member_access_snapshot(actor)
+    ctx.role_ids = set(snapshot[1])
+    result = await governance_service.resolve_execution(ctx, capability)
+    current = resolve_member(guild, interaction.user.id)
+    return (
+        result.allowed
+        and not guild.unavailable
+        and current is not None
+        and member_access_snapshot(current) == snapshot
+    )
+
+
 async def has_moderation_access(ctx, capability: str, permission: str) -> bool:
     """Shared prefix gate. The capability is an alternative to the native grant."""
     if ctx.guild is None:

@@ -549,8 +549,10 @@ def _applied(target_id: int) -> SimpleNamespace:
     )
 
 
-def _failed(reason: str = "400") -> SimpleNamespace:
-    return SimpleNamespace(applied=[], first_error=reason)
+def _failed(status: int) -> SimpleNamespace:
+    return SimpleNamespace(
+        applied=[], failed=[SimpleNamespace(http_status=status)], first_error="rejected"
+    )
 
 
 @pytest.mark.asyncio
@@ -641,7 +643,7 @@ async def test_ensure_color_role_applies_gradient_with_perk():
 async def test_ensure_color_role_falls_back_to_solid_on_gradient_failure():
     guild = SimpleNamespace(id=1, features=["ENHANCED_ROLE_COLORS"])
     # First (gradient) create fails; the solid retry succeeds.
-    apply_mock = AsyncMock(side_effect=[_failed("400"), _applied(888)])
+    apply_mock = AsyncMock(side_effect=[_failed(400), _applied(888)])
     with (
         patch("core.runtime.resources.resolve_role", return_value=None),
         patch(
@@ -842,3 +844,48 @@ async def test_interrupted_swap_reconciles_lost_response():
     assert out.blocked and not out.changed
     assert [c.args[0].id for c in member.remove_roles.await_args_list] == [10, 20]
     assert [c.args[0].id for c in member.add_roles.await_args_list] == [20, 10]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("status", [400, 403, 408, 429, 503])
+async def test_gradient_retry_requires_a_definite_bad_request(monkeypatch, status):
+    from services import role_lifecycle_service as lifecycle
+
+    made = []
+
+    async def create(**kwargs):
+        if "secondary_color" in kwargs:
+            if status in {408, 503}:
+                made.append(kwargs["name"])  # Created but no acknowledgement.
+            raise discord.HTTPException(
+                SimpleNamespace(status=status, reason="test"),
+                "400 is not a reliable signal in the error text",
+            )
+        made.append(kwargs["name"])
+        return SimpleNamespace(id=42, name=kwargs["name"])
+
+    guild = SimpleNamespace(
+        id=1,
+        me=SimpleNamespace(guild_permissions=SimpleNamespace(manage_roles=True)),
+        features=["ENHANCED_ROLE_COLORS"],
+        create_role=AsyncMock(side_effect=create),
+    )
+    monkeypatch.setattr("core.runtime.resources.resolve_role", lambda *a, **k: None)
+    monkeypatch.setattr(lifecycle.lc, "emit_lifecycle_audit", AsyncMock())
+    monkeypatch.setattr(lifecycle.RoleLifecycleService, "_emit_event", AsyncMock())
+    role_id, created, note = await svc.ensure_color_role(
+        guild,
+        name="Grad",
+        color=_PRIMARY,
+        secondary=_SECONDARY,
+        actor=SimpleNamespace(id=9),
+    )
+    assert len(made) <= 1
+    if status == 400:
+        assert (role_id, created) == (42, True)
+        assert "solid" in note and "unavailable" not in note.lower()
+    else:
+        guild.create_role.assert_awaited_once()
+        assert role_id is None and not created
+        if status in {408, 503}:
+            assert "check" in note.lower()

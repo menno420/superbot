@@ -133,6 +133,37 @@ async def test_double_click_and_insufficient_funds():
     assert await db.get_coins(USER, GUILD) == 40
 
 
+async def test_disbursement_locks_wallet_before_funds(monkeypatch):
+    import asyncpg
+
+    assert (await treasury_service.contribute(GUILD, USER, 40)).success
+    debit = db.try_debit_treasury
+
+    async def probe(*args, **kwargs):
+        # A competing contribution cannot take the wallet at this point.
+        with pytest.raises(asyncpg.LockNotAvailableError):
+            async with db.transaction() as other:
+                await other.execute("SET LOCAL lock_timeout = '100ms'")
+                await db.try_debit_coins(USER, GUILD, 1, conn=other)
+        return await debit(*args, **kwargs)
+
+    monkeypatch.setattr(db, "try_debit_treasury", probe)
+    result = await treasury_service.disburse(GUILD, 123, USER, 30)
+    assert result.success and result.user_balance == 90
+    assert await treasury_service.get_balance(GUILD) == 10
+
+
+async def test_underfunded_disbursement_does_not_create_wallet():
+    target = USER + 27
+    key = (GUILD, target)
+    await pool.execute("DELETE FROM xp WHERE guild_id=$1 AND user_id=$2", key)
+    result = await treasury_service.disburse(GUILD, 123, target, 1)
+    assert not result.success and result.treasury_balance == 0
+    assert await pool.fetchone(
+        "SELECT coins FROM xp WHERE guild_id=$1 AND user_id=$2", key
+    ) is None
+
+
 async def test_treasury_cannot_distribute_the_same_contribution_twice():
     other = USER + 1
     await db.set_coins(other, GUILD, 0)

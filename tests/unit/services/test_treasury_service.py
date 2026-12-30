@@ -119,6 +119,12 @@ async def test_disburse_debits_pool_then_credits_user_and_emits_after_commit():
     sentinel_conn = MagicMock(name="conn")
     events: list[str] = []
 
+    async def _lock(user_id, guild_id, amount, *, conn):
+        events.append("lock_wallet")
+        assert conn is sentinel_conn
+        assert (user_id, guild_id, amount) == (99, 1, 0)
+        return 200
+
     async def _try_debit_treasury(guild_id, amount, updated_at, *, conn=None):
         events.append("debit_treasury")
         assert conn is sentinel_conn
@@ -137,6 +143,7 @@ async def test_disburse_debits_pool_then_credits_user_and_emits_after_commit():
 
     with (
         patch.object(ts.db, "transaction", _txn(sentinel_conn, events)),
+        patch.object(ts.db, "credit_coins", AsyncMock(side_effect=_lock)),
         patch.object(
             ts.db,
             "try_debit_treasury",
@@ -151,6 +158,7 @@ async def test_disburse_debits_pool_then_credits_user_and_emits_after_commit():
 
     assert events == [
         "txn_enter",
+        "lock_wallet",
         "debit_treasury",
         "credit_user",
         "txn_exit",
@@ -168,6 +176,7 @@ async def test_disburse_underfunded_pool_writes_nothing_and_does_not_emit():
 
     with (
         patch.object(ts.db, "transaction", _txn(sentinel_conn, events)),
+        patch.object(ts.db, "credit_coins", AsyncMock()) as lock,
         patch.object(ts.db, "try_debit_treasury", AsyncMock(return_value=None)),
         patch.object(ts.db, "get_treasury", AsyncMock(return_value=20)),
         patch.object(ts.economy_service, "credit_in_txn", AsyncMock()) as credit_user,
@@ -178,6 +187,8 @@ async def test_disburse_underfunded_pool_writes_nothing_and_does_not_emit():
     assert result.success is False
     assert result.treasury_balance == 20
     assert "20" in result.message
+    lock.assert_awaited_once_with(99, 1, 0, conn=sentinel_conn)
+    assert events == ["txn_enter"]  # rolled back, no normal exit
     credit_user.assert_not_called()
     emit.assert_not_called()
 

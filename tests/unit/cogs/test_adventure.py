@@ -1396,3 +1396,24 @@ async def test_outage_during_thread_fetch_preserves_pending_turn(store, error):
     game = await service.get(game_id)
     assert game.is_open and game.shown == game.revision
     assert "Waiting for <@2>" in thread.newest.embed.description
+
+
+@pytest.mark.asyncio
+async def test_returning_party_sees_own_next_action_after_restart(store):
+    world = World()
+    game_id = await _begin(world, ANN, BOB)
+    await world.click(ANN, "Follow the tracks")
+    world.restart()
+
+    async def page(user):
+        return menu.mine_embed(await service.mine(GUILD, user), {}, viewer=user).description
+
+    assert "Choice saved" in await page(ANN)
+    assert "Your move" in await page(BOB)
+    assert "Choice saved" not in await page(BOB)
+    for _ in range(2):
+        await store.change(game_id, deadline=_now() - timedelta(seconds=1))
+        await world.cog.look_around()
+    world.restart()
+    assert "Go on" in await page(BOB)
+    assert "Your move" not in await page(ANN)

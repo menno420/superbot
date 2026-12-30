@@ -21,6 +21,12 @@
 > (ticket categories/forms, priority/tags, reassign, CSAT rating, auto-close on inactivity, bulk ops) —
 > intentional help-desk minimalism, not defects.
 
+## 30 December · Held candidate [#2882](https://github.com/menno420/superbot/pull/2882)
+
+[Cloud evidence](../../../../.sessions/2026-12-30-qa30-recovery.md) for #2875. Live assessment remains open.
+
+Delayed transcript delivery now rechecks the configured log and staff role after closure. Verify a disposable transcript goes only to the intended staff audience and opener. With DMs closed and no verified log, confirm the source channel is retained.
+
 ## Rubric (server function)
 
 ### A. Functional completeness — "does its job, in every case"

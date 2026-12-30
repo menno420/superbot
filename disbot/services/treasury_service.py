@@ -139,6 +139,9 @@ async def disburse(
     now = int(time.time())
     try:
         async with db.transaction() as conn:
+            # Match contribute: wallet before pool. An underfunded pool
+            # rolls back even a newly reserved wallet.
+            await economy_service.lock_wallets_in_txn(conn, guild_id, target_id)
             new_treasury = await db.try_debit_treasury(
                 guild_id,
                 amount,

@@ -222,7 +222,13 @@ class RoleLifecycleService:
             )
         except discord.HTTPException as exc:
             steps = (
-                lc.StepResult(fallback_id, fallback_name, False, f"Discord: {exc}"),
+                lc.StepResult(
+                    fallback_id,
+                    fallback_name,
+                    False,
+                    f"Discord: {exc}",
+                    http_status=exc.status,
+                ),
             )
 
         outcome = lc.classify_outcome(steps)

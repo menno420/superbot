@@ -415,7 +415,7 @@ async def _publish(
     made, failed = await _make_roles(guild, actor, draft, require_admin)
     if failed:
         did = f" I did make: {', '.join(made)}." if made else ""
-        words = f"I could not make {failed} Nothing is posted.{did}"
+        words = f"Stopped at {failed} Nothing is posted.{did}"
         return Published("refused", words[:900])
     count = f"{len(made)} new role{'' if len(made) == 1 else 's'}"
     note = f"I made {count}." if made else ""

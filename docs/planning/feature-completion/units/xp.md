@@ -22,6 +22,12 @@
 > remaining gaps are **best-in-class breadth** (no no-XP channels, no per-channel/role XP multipliers, no
 > voice XP, hardcoded curve) — feature scope, not defects.
 
+## 30 December · Held candidate [#2882](https://github.com/menno420/superbot/pull/2882)
+
+[Cloud evidence](../../../../.sessions/2026-12-30-qa30-recovery.md) for #2875. Live assessment remains open.
+
+A standalone game award now uses the same transaction discipline as its callers. Offline faults cover cancellation and level transitions. Check a delayed announcement after an XP correction and a recently expired role. A decrease below the first threshold still needs an owner policy.
+
 ## 29 December · Held [#2879](https://github.com/menno420/superbot/pull/2879) in review for #2875
 
 Source, automated fixtures and independent peer review on the [combined code](https://github.com/menno420/superbot/commit/20d343de8af288a56e94d1106129b69275113e69). See [handoff](../../../../.sessions/2026-12-29-qa29-deep.md) for evidence boundaries. No new live verdict.

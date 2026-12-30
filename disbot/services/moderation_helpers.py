@@ -218,6 +218,24 @@ def render_cleanup_outcome_line(
     )
 
 
+async def load_mod_logs_embed(
+    interaction: discord.Interaction, member: Member
+) -> discord.Embed:
+    """Check both the read and delivery for the prefix launcher and lookup modal."""
+    from core.runtime.ui_permissions import can_reopen_moderation
+    from utils import db
+
+    access = (interaction, "moderation.log.view", "manage_roles")
+    guild_id = interaction.guild_id
+    if guild_id is not None and await can_reopen_moderation(*access):
+        logs = await db.get_mod_logs(member.id, guild_id, limit=10)
+        if await can_reopen_moderation(*access):
+            return build_mod_logs_embed(member, logs)
+    return discord.Embed(
+        description="You no longer have permission to read moderation history."
+    )
+
+
 def build_mod_logs_embed(
     member: Member, logs: Sequence[dict[str, Any]]
 ) -> discord.Embed:

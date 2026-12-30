@@ -22,6 +22,12 @@
 > balance panel** (set/add/reset), and a **hardcoded, non-configurable currency** — plus the daily/work/
 > shop tables being static-in-code. Scope decisions, not defects.
 
+## 30 December · Held candidate [#2882](https://github.com/menno420/superbot/pull/2882)
+
+[Cloud evidence](../../../../.sessions/2026-12-30-qa30-recovery.md) for #2875. Live assessment remains open.
+
+Automatic log adoption now yields to a concurrently saved choice or clear. Check both staff and ordinary accounts during log reassignment, channel recreation and permission loss. Validate a reversed wager, refund and a contribution overlapping a disbursement without repeating actual payouts.
+
 ## 29 December · Held [#2879](https://github.com/menno420/superbot/pull/2879) in review for #2875
 
 Source, automated fixtures and independent peer review on the [combined code](https://github.com/menno420/superbot/commit/20d343de8af288a56e94d1106129b69275113e69). See [handoff](../../../../.sessions/2026-12-29-qa29-deep.md) for evidence boundaries. No new live verdict.
