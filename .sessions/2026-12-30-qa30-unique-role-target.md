@@ -25,7 +25,7 @@ The temporary grant service checks permissions and role identity after waiting. 
 - **⚑ Owner manual steps:** none for the source checks
 - **⚑ Self-initiated:** none
 - **↪ Next:** Review CI and Codex findings. After an approved release use disposable namesakes, verify no changes on ambiguous names, then select the second role by ID. Compare the receipt, timer and actual membership. Cancel deletion at preview. Recheck reaction binding identity and undo test changes. The coordinator owns #2838 after release.
-- **Coordination:** Claim released. Other work edits gateway handlers separately. Preserve all telemetry on integration. Connector search cannot confirm unpushed claims. Roll back by reverting this isolated change, with no schema changes.
+- **Coordination:** Claim released. Main moved during review. Integrated #2887 and retained both telemetry rows. Other work edits gateway handlers separately. Preserve all telemetry on integration. Connector search cannot confirm unpushed claims. Roll back by reverting this isolated change, with no schema changes.
 
 ## 📊 Telemetry
 

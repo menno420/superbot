@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-29T14:53:11Z",
+    "generated_at": "2026-12-30T10:30:57Z",
     "build": {
-      "commit": "c0ffc6830",
-      "subject": "Review role packs, protect role changes and recover missing menus (#2854)",
-      "committed_at": "2026-12-29T14:53:11Z"
+      "commit": "c16595724",
+      "subject": "Open band-#2880 reconciliation (issue #2885)",
+      "committed_at": "2026-12-30T10:30:57Z"
     }
   },
   "counts": {
