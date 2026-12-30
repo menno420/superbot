@@ -855,6 +855,29 @@ async def test_old_post_cannot_change_roles():
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("staff_added", [False, True])
+async def test_interrupted_pick_never_undoes_an_unattempted_role(staff_added):
+    first, other = FakeRole(10), FakeRole(20)
+    guild = FakeGuild([first, other])
+    member = FakeMember([] if staff_added else [other])
+    # While the first addition times out, staff independently change the
+    # second role. Neither its add nor its removal was ever sent by this pick.
+    observed = FakeMember([other] if staff_added else [])
+    guild.fetch_member = AsyncMock(side_effect=[member, observed])
+    member.add_roles.side_effect = [OSError(), None]
+    with _patch_menu(_menu(), [10, 20]):
+        out = await svc.apply_selection(
+            menu_id=1,
+            member=member,
+            guild=guild,
+            selected_ids=[10, 20] if staff_added else [10],
+        )
+    assert out.blocked and not out.changed
+    assert [c.args[0].id for c in member.add_roles.await_args_list] == [10]
+    member.remove_roles.assert_not_awaited()
+
+
+@pytest.mark.asyncio
 async def test_interrupted_swap_reconciles_lost_response():
     before, after = FakeRole(10), FakeRole(20)
     guild = FakeGuild([before, after])
