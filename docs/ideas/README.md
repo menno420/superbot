@@ -141,6 +141,16 @@ Dated descriptions below retain their original scope. Read a **Review** line fir
   owner: safe to close`. The **deterministic** (zero-false-positive) join of the topic-overlap
   `held-draft-supersession-signal-2026-12-30` and the recording-side `ledger-checker-release-fold-awareness-2026-12-29`;
   never closes, never blocks. Subsystem: none (operations tooling).
+- [`serving-revision-tracker-2026-12-30.md`](./serving-revision-tracker-2026-12-30.md) —
+  **session ender (2026-12-30, Q-0107 reconciliation for #2944, Q-0089):** the current-state
+  Stability baseline names a serving revision per service (worker/dashboard/site SHA) plus which
+  recent merges were SKIPPED, but that live fact lives only in scattered owner comments on #2838 —
+  so reconstructing it means hand-reading many comments, and the baseline silently drifted a whole
+  band behind (it still read #2913/#2915 while the real serving state had moved to #2935/#2936).
+  Add a warn-only extractor (standalone or a `check_loop_health` sub-check) that reads recent #2838
+  comments, pulls the per-service serving SHAs and SKIPPED merges, and flags when the baseline's SHAs
+  are stale. A **deploy-state** drift axis, distinct from the open-PR supersession/fold cluster;
+  never edits, never blocks. Subsystem: none (operations / reconcile tooling).
 - [`competitive-teardown-2026-06-10.md`](./competitive-teardown-2026-06-10.md) —
   **Reference.** Game and economy comparisons, ecosystem patterns and migration research.
   Verify any mechanic before reuse. Large-scale migration is parked.

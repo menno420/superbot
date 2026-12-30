@@ -5,7 +5,7 @@
 >
 > **▶ Next action:** the one ranked list in [`NEXT-TASKS.md`](NEXT-TASKS.md). No other page sets the order.
 >
-> **Last reconciliation pass:** PR #2913 (2026-12-30, band-#2910 — [record](../.sessions/2026-12-30-reconcile-2914.md)). Next boundary at PR 2940.
+> **Last reconciliation pass:** PR #2941 (2026-12-30, band-#2940 — [record](../.sessions/2026-12-30-reconcile-2944.md)). Next boundary at PR 2970.
 
 - **The bot is live and actively improved.** Work resumed on 2026-12-16 after a stop since July. See [service watch paths](operations/production-deployment.md). Nothing in this repo is frozen.
 - **It is free for everyone** (Q-0190). A new feature is on by default when it stays silent until staff start it,
@@ -24,15 +24,19 @@
 
 Railway reported success for all three services at `a380946e` (#2747, History repair).
 On 27 December #2749 (`7f26d240`) updated the panel and site. The worker build
-was skipped. On 30 December the band-#2910 role work was deployed under **supervised
-acceptance** (owner evidence on [#2838](https://github.com/menno420/superbot/issues/2838),
-comment 8228075397): #2913 worker and panel verified at `7109bcf4` (site unchanged at
-`977f451c`), then #2915 worker at `46c2e1a7`. This is a deployment with supervised
-acceptance, **not** READY certification — **role ownership remains blocked** (an exclusive
-choice can still remove a role held through an active reaction; this release adds only a
-decision model and disposable-storage tests), and first-time owner/delegated journeys,
-interrupted publication, audit delivery, mobile, grant recovery and payout reliability stay
-open. No READY request. Preserve incomplete grant ownership and the open acceptance items.
+was skipped. On 30 December the role, Help, economy and RPS work was deployed under
+**supervised acceptance** across the band-#2910 and band-#2940 passes (owner evidence on
+[#2838](https://github.com/menno420/superbot/issues/2838)). The **QA34 supervised close**
+(30 December, main `a0f6596c`) records the current serving revisions: worker `f6f5a9e5`
+(#2935), dashboard `1f1c3983` (#2936), site unchanged `8364643a`. The later test- and
+evidence-only merges **#2937, #2938 and #2941 did not deploy** — all three services were
+SKIPPED and `f44b6a2f` stayed active. This is a deployment with supervised acceptance,
+**not** READY certification — **roles remain PARTIAL** (role ownership stays blocked; grant
+ownership conversion is future-pilot-only, after a migration and writer approval), and
+Work XP role synchronization, first-time owner/delegated journeys, interrupted publication,
+audit delivery, mobile, grant recovery and payout reliability stay open; cross-worker repost
+protection is still experimental. Both Discord deliveries can still fail. No READY request.
+Preserve incomplete grant ownership and the open acceptance items.
 Recheck each service before acting. A deployment alone says nothing
 about guild activation or acceptance. [Review evidence](../.sessions/2026-12-27-session-review.md)
 separates live journeys from pending checks. Keep using the existing queue.
@@ -46,7 +50,35 @@ An empty directory does not prove a task is free.
 
 ## Recently shipped
 
-Band reconciled to PR #2913 on 2026-12-30. Older notes: [`current-state-archive.md`](current-state-archive.md).
+Band reconciled to PR #2941 on 2026-12-30. Older notes: [`current-state-archive.md`](current-state-archive.md).
+
+- **Since the #2913 reconciliation** (#2915 + #2917–#2938 + #2941; no schema, migration or model
+  change): the QA32→QA34 supervised role-menu and grant safety hardening that continues the Q-0291
+  role-menu build and the new independent-grant contract (Q-0293, [plan](planning/role-grants-2026-12-30.md)),
+  plus RPS match isolation and economy receipt/XP fixes. **Deployed under supervised acceptance to the
+  QA34 close** (30 December, main `a0f6596c`; owner evidence on #2838): serving worker `f6f5a9e5`
+  (#2935), dashboard `1f1c3983` (#2936), site unchanged. **#2937/#2938/#2941 are test- and
+  evidence-only and did not deploy** (all three services SKIPPED). This is **not** READY certification —
+  roles remain PARTIAL and the acceptance items in the Stability baseline above stay open.
+  - **Role-menu and repost safety**: #2917 offers a dashboard retry when the gateway has not yet found
+    the server; #2918 keeps temporary role-expiry records when the Discord role cache is incomplete;
+    #2920 matches delegated role-menu shortcut access to the Role Hub; #2929 guards interrupted reposts
+    and overdue timers after a rejoin; #2931 rehearses legacy timer upgrade and recovery on disposable
+    PostgreSQL; #2932 protects staff role changes and stale renewals and warns on incomplete repost
+    cleanup; #2933 keeps mixed role outcomes under review after a target disappears; #2936 checks for the
+    original role menu before recommending a dashboard repost; #2938 rehearses a shared repost reservation
+    after worker loss (cross-worker protection stays experimental).
+  - **Independent grants** (Q-0293): #2921 exercises independent grant decisions, #2924 renewal during
+    expiry, #2927 binds a grant to one member and a fixed set of roles, #2934 records supervised expiry
+    and grant-recovery evidence, #2937 requires atomic grant completion with a transaction and member
+    export, #2941 rehearses generation-bound grants and single-use publication permits — all on disposable
+    PostgreSQL, internal JSONB snapshots only, no production export or ownership conversion.
+  - **RPS and economy**: #2915 orders RPS pending saves and cleanup before result delivery; #2919 stops
+    overlapping RPS matches from erasing another match in the same channel; #2923 clears interrupted
+    zero-stake RPS launches before readmission; #2925 exercises the skipped double-press suite; #2926 keeps
+    a prefix rank card in sync with its own chat XP award; #2935 recovers private Work receipts after an
+    unconfirmed paid-panel edit (Work XP role synchronization stays open). #2928 records QA33 acceptance
+    results and remaining live checks.
 
 - **Since the #2883 reconciliation** (#2892 + #2902 + #2903 + #2913; no schema, migration or model
   change): the QA30→QA31 supervised role-menu safety hardening that continues the Q-0291 role-menu

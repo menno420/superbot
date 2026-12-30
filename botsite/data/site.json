@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-30T17:43:31Z",
+    "generated_at": "2026-12-30T23:37:09Z",
     "build": {
-      "commit": "7109bcf47",
-      "subject": "Release reviewed QA31 role controls, Help and Blackjack fixes (#2913)",
-      "committed_at": "2026-12-30T17:43:31Z"
+      "commit": "843ca4a2d",
+      "subject": "Merge pull request #2941 from menno420/codex/night-grant-publication",
+      "committed_at": "2026-12-30T23:37:09Z"
     }
   },
   "counts": {
