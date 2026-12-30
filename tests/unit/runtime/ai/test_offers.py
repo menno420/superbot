@@ -649,3 +649,49 @@ def test_description_text_cannot_change_other_draft_fields():
     assert draft.description == "Sailing with title Harbor" and draft.title == "First"
     msg.content = "Wijzig de beschrijving naar Laat de aantallen zien."
     assert not prepare(msg, [], original).show_counts
+
+
+
+@pytest.mark.parametrize("text", [
+    "Use buttons, but do not make it exclusive.",
+    "Use buttons without making it exclusive.",
+    "Gebruik knoppen zonder het exclusief te maken.",
+    "Gebruik knoppen maar maak het niet exclusief.",
+    "Gebruik knoppen en toon de aantallen niet.",
+    "Gebruik knoppen en laat de aantallen niet zien.",
+    "Pick any, up to 2.",
+])
+def test_negated_or_contradictory_options_never_reverse_the_request(text):
+    from utils.role_menu_draft import RoleMenuDraft
+    from views.ai.role_menu_offer import prepare
+
+    original = RoleMenuDraft()
+    with pytest.raises(ValueError):
+        prepare(SimpleNamespace(content=text), [], original)
+    assert original == RoleMenuDraft()
+
+
+@pytest.mark.parametrize("text", [
+    "Let members pick multiple roles, up to 2",
+    "Laat leden meerdere rollen kiezen, maximaal 2",
+])
+def test_multiple_roles_allow_an_explicit_cap(text):
+    from views.ai.role_menu_offer import prepare
+
+    assert prepare(SimpleNamespace(content=text), [], None).rule == "2"
+
+
+@pytest.mark.parametrize("name", ["Count", "Counts", "Aantallen", "Tellers"])
+def test_role_names_do_not_switch_on_counts(monkeypatch, name):
+    from views.ai import role_menu_offer as offer
+
+    role = SimpleNamespace(id=77, name=name)
+    msg = SimpleNamespace(
+        content=f"Use buttons for the existing role {name}",
+        guild=SimpleNamespace(roles=[role]),
+        author=SimpleNamespace(id=1),
+    )
+    monkeypatch.setattr(offer.publishing, "refused", lambda *_: None)
+    monkeypatch.setattr(offer.publishing, "power", lambda *_: None)
+    draft = offer.prepare(msg, [name], None)
+    assert not draft.show_counts and draft.roles[0].role_id == 77
