@@ -7,11 +7,13 @@ can interact) either accepts — which transitions to a
 
 from __future__ import annotations
 
+import asyncio
 import logging
+from contextlib import suppress
 
 import discord
 
-from core.runtime.interaction_helpers import safe_defer, safe_edit
+from core.runtime.interaction_helpers import SourcePanel, safe_defer, safe_edit
 from services import economy_service, game_state_service, game_wager_workflow
 from utils.rps_rules import DEFAULT_VARIATION
 from utils.terminal_guard import SettleOnceMixin
@@ -60,7 +62,7 @@ class _RpsPvpChallengeView(SettleOnceMixin, discord.ui.View):
             return
         for item in self.children:
             item.disabled = True  # type: ignore[attr-defined]
-        if interaction.channel_id is None:
+        if interaction.channel_id is None or interaction.channel is None:
             await safe_edit(
                 interaction, content="Challenge again in a channel.", view=self
             )
@@ -141,6 +143,42 @@ class _RpsPvpChallengeView(SettleOnceMixin, discord.ui.View):
                 )
                 self.stop()
                 return False
+        ch = interaction.channel
+        play_view = _RpsPvpPlayView(
+            self.challenger,
+            self.opponent,
+            self.guild_id,
+            self.bet,
+            ch,  # type: ignore[arg-type]
+            self.mode,
+        )
+        play_view.pending = pending
+        if self.bet > 0:
+            play_view.match_id = escrow.match_id
+        try:
+            await self._checkpoint(interaction)
+            play_view.message = await ch.send(  # type: ignore[union-attr]
+                f"{self.challenger.mention} {self.opponent.mention} — click below to "
+                "pick your move (only you can see your choice):",
+                view=play_view,
+            )
+        except (asyncio.CancelledError, Exception):
+            if not self.bet:
+                # The outer finally releases both players. Drain the old
+                # checkpoint first so it cannot clear a rematch.
+                play_view.stop()
+                self.stop()
+                await play_view._clear_pending()
+                with suppress(discord.HTTPException, OSError, asyncio.TimeoutError):
+                    await SourcePanel(interaction).edit(
+                        content="Challenge cancelled. I couldn't start the match. Challenge again.",
+                        view=None,
+                    )
+            raise
+        self.stop()
+        return True
+
+    async def _checkpoint(self, interaction: discord.Interaction) -> None:
         # PR G1 — persist the pending match so cog_load can drop
         # stranded rows after a restart.  The view itself cannot be
         # restored (live view objects do not survive a process bounce),
@@ -168,25 +206,6 @@ class _RpsPvpChallengeView(SettleOnceMixin, discord.ui.View):
             )
         except Exception as exc:
             logger.warning("rps_pvp_pending save (accept) failed: %s", exc)
-        ch = interaction.channel
-        play_view = _RpsPvpPlayView(
-            self.challenger,
-            self.opponent,
-            self.guild_id,
-            self.bet,
-            ch,  # type: ignore[arg-type]
-            self.mode,
-        )
-        play_view.pending = pending
-        if self.bet > 0:
-            play_view.match_id = escrow.match_id
-        play_view.message = await ch.send(  # type: ignore[union-attr]
-            f"{self.challenger.mention} {self.opponent.mention} — click below to "
-            "pick your move (only you can see your choice):",
-            view=play_view,
-        )
-        self.stop()
-        return True
 
     @discord.ui.button(label="Decline", style=discord.ButtonStyle.red, emoji="❌")
     async def decline(self, interaction: discord.Interaction, _: discord.ui.Button):

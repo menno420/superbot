@@ -557,3 +557,14 @@ holds the role. Check both planners before their no-op filters.
 After release verify simultaneous unlink and replacement in #2911, permission
 loss, draft revisions and suggestion removal in #2912. No live model calls
 or role ownership cutover included. Status stays partial.
+
+## 30 December · QA33 automated checks
+
+**Partial.** [Grant reservations](../../role-grants-2026-12-30.md) now
+exercise both source orders and distinct Discord changes for one request
+on disposable PostgreSQL (#2921). No production ownership or timer conversion.
+The Discord builder tests interrupt linking after send and retry the same
+editor (#2922). Cancellation before defer still permits a first post.
+Verify the saved menu and destination before retrying. Explicit reposts,
+cross-worker recovery and a live interruption remain unverified. Keep both
+existing acceptance menus intact. Use separate approved fixtures.
