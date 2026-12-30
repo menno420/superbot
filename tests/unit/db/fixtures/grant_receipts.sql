@@ -11,13 +11,13 @@ CREATE TABLE grant_target (
     UNIQUE (guild_id, member_id, role_id)
 );
 
--- Sources refer to numeric identities, never names, chat content or actor data.
+-- Sources refer to stable keys (including message ID + emoji), never chat content.
 CREATE TABLE grant_source (
     target_id bigint NOT NULL REFERENCES grant_target ON DELETE CASCADE,
     kind text NOT NULL CHECK (kind IN
         ('menu','reaction','timer','xp','tenure','staff','welcome','adventure','rule')),
-    source_id bigint NOT NULL CHECK (source_id > 0),
-    PRIMARY KEY (target_id, kind, source_id)
+    source_key text NOT NULL CHECK (source_key ~ '[^[:space:]]' AND length(source_key) <= 160),
+    PRIMARY KEY (target_id, kind, source_key)
 );
 
 -- One sub-operation per role. One member action may reserve several targets
@@ -26,12 +26,13 @@ CREATE TABLE grant_operation (
     target_id bigint NOT NULL REFERENCES grant_target ON DELETE CASCADE,
     request_id uuid NOT NULL,
     expected_revision bigint NOT NULL CHECK (expected_revision >= 0),
-    action text NOT NULL CHECK (action IN ('add','release','revoke')),
+    action text NOT NULL CHECK (action IN ('add','release','revoke','restore')),
     kind text NOT NULL CHECK (kind IN
         ('menu','reaction','timer','xp','tenure','staff','welcome','adventure','rule')),
-    source_id bigint NOT NULL CHECK (source_id > 0),
+    source_key text NOT NULL CHECK (source_key ~ '[^[:space:]]' AND length(source_key) <= 160),
     status text NOT NULL DEFAULT 'pending'
         CHECK (status IN ('pending','confirmed','aborted')),
+    CHECK (action NOT IN ('revoke','restore') OR kind = 'staff'),
     PRIMARY KEY (target_id, request_id)
 );
 
