@@ -1,0 +1,1 @@
+- `codex/qa30-dashboard-staff` · **Roles** — parser review · `disbot/views/ai/role_menu_offer.py` `tests/unit/runtime/ai/test_offers.py` · 2026-12-30 · #2892
