@@ -1,0 +1,1 @@
+- `codex/night-grant-publication` · **Disposable grants and publication** — QA34 follow-up · `tests/unit/db/test_grant_receipts_database.py` `tests/unit/db/test_role_menus_integration.py` `docs/planning/role-grants-2026-12-30.md` · 2026-12-30 · active
