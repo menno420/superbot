@@ -371,6 +371,7 @@ jobs:
       - name: Check recovery, cooldowns and reminder delivery on disposable Postgres
         run: |
           pytest tests/unit/services/test_operation_recovery.py tests/unit/services/test_earning_recovery.py -v --tb=short
+          pytest tests/unit/services/test_two_presses_at_once.py -v --tb=short
           pytest tests/unit/services/test_reminder_service.py -v --tb=short
       - name: Exercise adventure choices, late decisions and party recovery
         run: pytest tests/unit/services/test_adventure_director.py tests/unit/services/test_adventure_menus.py tests/unit/cogs/test_adventure.py -v --tb=short
