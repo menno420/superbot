@@ -276,3 +276,41 @@ async def test_picker_rechecks_live_actor_and_role_after_fetch(monkeypatch, chan
         assert view.index == 0 and not view.bound
         assert response.send_message.await_args.kwargs["ephemeral"] is True
         response.edit_message.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("removed", [True, False])
+async def test_unlink_retains_message_emoji_and_role_from_the_private_picker(removed):
+    panel = _panel([])
+    panel._do_remove = reaction_panel.ReactionRolesPanel._do_remove.__get__(panel)
+    emoji = "<a:wave:123456789012345678>"
+    rows = [
+        {"message_id": 555, "emoji": emoji, "role_id": 42},
+        {"message_id": 556, "emoji": emoji, "role_id": 43},
+    ]
+    interaction = MagicMock(guild_id=1)
+    interaction.user = panel.ctx.author
+    interaction.response.send_message = AsyncMock()
+    interaction.response.edit_message = AsyncMock()
+    with (
+        patch.object(reaction_panel, "_can_manage", return_value=True),
+        patch.object(reaction_panel.resources, "resolve_role", return_value=_FakeRole(42)),
+        patch("services.reaction_role_service.list_bindings", return_value=rows),
+        patch("services.reaction_role_service.unbind_emoji", return_value=removed) as unlink,
+        patch.object(reaction_panel, "PaginatedSelectView") as picker,
+    ):
+        await reaction_panel.ReactionRolesPanel.remove_btn(panel, interaction, None)
+        assert interaction.response.send_message.await_args.kwargs["ephemeral"]
+        _, choices, choose = picker.call_args.args
+        assert [c.description for c in choices] == [
+            "Message ID: 555 · Role ID: 42",
+            "Message ID: 556 · Role ID: 43",
+        ]
+        rows[1]["role_id"] = 44
+        await choose(interaction, ["bogus"])
+        unlink.assert_not_awaited()
+        await choose(interaction, [choices[1].value])
+        unlink.assert_awaited_once_with(1, 556, emoji, actor_id=42, expected_role_id=43)
+        receipt = interaction.response.edit_message.await_args.kwargs
+        assert ("Unlinked" if removed else "Nothing was removed") in receipt["content"]
+        assert receipt["view"] is None

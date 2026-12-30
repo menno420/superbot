@@ -289,11 +289,16 @@ async def add_reaction_role(
     )
 
 
-async def remove_reaction_role(guild_id: int, message_id: int, emoji: str) -> None:
-    await pool.execute(
-        "DELETE FROM reaction_roles WHERE guild_id=$1 AND message_id=$2 AND emoji=$3",
-        (guild_id, message_id, emoji),
+async def remove_reaction_role(
+    guild_id: int, message_id: int, emoji: str, expected_role_id: int
+) -> bool:
+    """Compare and remove in one statement, even across concurrent rebindings."""
+    row = await pool.fetchone(
+        "DELETE FROM reaction_roles WHERE guild_id=$1 AND message_id=$2 "
+        "AND emoji=$3 AND role_id=$4 RETURNING role_id",
+        (guild_id, message_id, emoji, expected_role_id),
     )
+    return row is not None
 
 
 async def get_reaction_role(
