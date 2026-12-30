@@ -603,3 +603,17 @@ The next sweep removed the role automatically. A fresh lookup showed
 zero holders, no active timers and no remaining database row.
 No membership reset or forced interruption. Rejoin timing and uncertain
 Discord delivery still need isolated tests. No ownership cutover.
+
+
+After the preview expired, the owner reopened the list and used
+**Post it again** once. The channel history showed one replacement
+and no original test post. A fresh dashboard load linked to the new
+message with the same role. Worker 76b0473d (#2932) restored that
+replacement on restart. The approved cleanup removed the replacement
+and its empty role. SuperBot and the refreshed dashboard agreed on the
+two original menus. The role picker retained both original roles.
+
+The interrupted swap, stale renewal and old-post cleanup failure paths
+in #2932 were exercised in isolation. No live fault was forced. A new
+panel can still repeat an uncertain publication. Independent grant
+ownership remains unimplemented in production.
