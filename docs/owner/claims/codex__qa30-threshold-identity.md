@@ -1,0 +1,1 @@
+- `codex/qa30-threshold-identity` · **Prevent role threshold identity swaps** — `disbot/utils/db/roles.py`, `disbot/services/role_automation.py`, threshold callers under `disbot/views/roles/`, `disbot/cogs/role_cog.py` setrole/unsetrole (coordinated with #2892), setup threshold handling, focused tests and session records · 2026-12-30 · active QA follow-up, separate hold
