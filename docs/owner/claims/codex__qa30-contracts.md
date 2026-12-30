@@ -1,1 +1,0 @@
-- `codex/qa30-contracts` · **QA30 integration** — repair full-suite contracts · `disbot/cogs/ai_cog.py` `disbot/views/ai/panel.py` `tests/unit/invariants/test_payouts_take_turns.py` `tests/unit/views/test_settings_reach_all.py` · 2026-12-30 · candidate only

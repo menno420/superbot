@@ -19,6 +19,9 @@ OWN_GUARD = {
     # Both use the same XP row first, including absent members. See the
     # competing-writer and rollback probes in test_earning_recovery.py.
     # Work may already hold this row, so never wait for a member turn here.
+    # Callers can already hold database locks. Both standalone and caller-owned
+    # transactions take this lock before the first read (test_two_games_cross_one_shared_level).
+    "game_xp_service.award": "transaction advisory lock per guild and player across games",
     "xp_service.award": "atomic XP upsert locks the row through level and score writes",
     "xp_service.reset": "zero upsert locks the XP row before deleting both tallies",
     "character_service.choose": "refuses when the character is not the one that was seen",

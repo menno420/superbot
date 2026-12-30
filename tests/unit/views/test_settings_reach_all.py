@@ -470,7 +470,7 @@ async def test_committed_xp_binding_write_invalidates_cache():
             old=old,
             actor=MagicMock(),
             actor_type="user",
-            action_label="set",
+            only_if_absent=False,
         )
     inv.assert_called_once_with(7)
 
