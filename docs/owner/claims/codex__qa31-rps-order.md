@@ -1,1 +1,0 @@
-- `codex/qa31-rps-order` · **RPS pending order** — serialize saves before clear · `disbot/views/rps/pvp_play.py` `tests/unit/cogs/test_rps_pvp_pending_persistence.py` · 2026-12-30 · supervised hold
