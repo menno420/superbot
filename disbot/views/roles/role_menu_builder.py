@@ -606,6 +606,7 @@ class RoleMenuBuilder(_OneMessageView):
         self._page = 0
         self._pack = ""
         self._busy = False
+        self._creation_unconfirmed = False
         self._posted_url = ""
         self._draw()
 
@@ -1307,6 +1308,17 @@ class RoleMenuBuilder(_OneMessageView):
             self._busy = False
 
     async def _post_or_save(self, interaction: discord.Interaction) -> None:
+        if self._creation_unconfirmed:
+            await self._show(
+                interaction,
+                "main",
+                "Posting was interrupted. Check the channel and open `!rolemenu` "
+                "to look for the saved menu before starting a new one.",
+            )
+            return
+        # A cancelled create can leave both a row and a Discord post. Keep
+        # this editor fenced until publish returns a definite result.
+        self._creation_unconfirmed = self.menu_id is None
         result = await publishing.publish(
             interaction.client,
             self.guild,
@@ -1319,6 +1331,7 @@ class RoleMenuBuilder(_OneMessageView):
             expected=self._expected,
             expected_revision=self._revision,
         )
+        self._creation_unconfirmed = False
         if result.kind == "staff":
             self._asking, self._after_asking = list(result.asks), "main"
             await self._show(interaction, "staff")
@@ -1336,8 +1349,9 @@ class RoleMenuBuilder(_OneMessageView):
             await self._show(
                 interaction,
                 "main",
-                f"💾 {result.words} Press **↩ All menus**, "
-                "open this menu and choose **📤 Post it again**.",
+                f"💾 {result.words} Check the channel first. If the post is there, "
+                "restore access and save again. If it is missing, open `!rolemenu`, "
+                "choose this menu and select **📤 Post it again**.",
             )
         else:
             if result.kind == "gone":

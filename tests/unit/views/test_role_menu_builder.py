@@ -1232,3 +1232,30 @@ async def test_repost_stops_when_reconnect_replaces_guild(world):
     assert "Reopen" in result.words
     world.channel.send.assert_not_awaited()
     world.service.set_menu_location.assert_not_awaited()
+
+
+async def test_cancelled_new_post_cannot_create_again_in_same_editor(world):
+    world.guild.get_channel = lambda _: world.channel
+    world.service.set_menu_message.side_effect = asyncio.CancelledError
+    view = _builder(world, RoleMenuDraft(roles=[DraftRole("Regular", 1)]))
+    with pytest.raises(asyncio.CancelledError):
+        await view._commit(_press())
+    world.service.set_menu_message.side_effect = None
+    await view._commit(_press())
+    world.service.create_menu.assert_awaited_once()
+    world.channel.send.assert_awaited_once()
+    world.service.delete_menu.assert_not_awaited()
+    assert "Check the channel" in world.shown[-1]["content"]
+    assert "!rolemenu" in world.shown[-1]["content"]
+
+
+async def test_cancelled_defer_still_allows_first_post(world):
+    world.guild.get_channel = lambda _: world.channel
+    view = _builder(world, RoleMenuDraft(roles=[DraftRole("Regular", 1)]))
+    with patch.object(rmb, "safe_defer", AsyncMock(side_effect=asyncio.CancelledError)):
+        with pytest.raises(asyncio.CancelledError):
+            await view._commit(_press())
+    world.service.create_menu.assert_not_awaited()
+    await view._commit(_press())
+    world.channel.send.assert_awaited_once()
+    assert view.menu_id == 50
