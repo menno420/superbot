@@ -1,1 +1,0 @@
-- `codex/role-rename-sync-30` · **rename labels review** — Codex, gateway events only in shared cog, no migrations or live resources · `disbot/cogs/role_cog.py` `disbot/views/roles/role_menu_counter.py` `disbot/views/roles/role_menu_publish.py` `tests/unit/views/test_role_menu_counter.py` · 2026-12-30 · #2889

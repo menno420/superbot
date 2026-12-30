@@ -673,3 +673,42 @@ def test_live_labels_do_not_retarget_deleted_roles_or_mutate_saved_options():
         assert len(row["label"]) == 80
         assert row["label"].endswith(f" · {row['role_id']}")
     assert all(row["label"] == name + "1" for row in saved)
+
+
+def test_name_matching_another_controls_suffix_stays_distinct():
+    guild = _RosterGuild([FakeRole(10, "A"), FakeRole(11, "A"), FakeRole(12, "A · 10")])
+    labels = counter.live_options(guild, [{"role_id": i} for i in (10, 11, 12)])
+    assert len({row["label"] for row in labels}) == 3
+
+
+@pytest.mark.asyncio
+async def test_rename_during_first_send_repairs_after_linkage():
+    from views.roles import role_menu_publish as publish
+
+    role = FakeRole(10, "Before")
+    guild = _RosterGuild([role])
+    guild.id = 1
+    bot = MagicMock()
+    menu = dict(_counted_menu(None), style="button")
+    option = SimpleNamespace(role_id=10, label="Before", emoji=None)
+
+    async def send(**kwargs):
+        assert kwargs["view"].children[0].label == "Before"
+        role.name = "After"
+        return SimpleNamespace(id=555)
+
+    channel = SimpleNamespace(id=2, send=send)
+    with (
+        patch.object(publish, "_fields", return_value={}),
+        patch.object(publish, "build_menu_message", return_value=(None, [])),
+        patch("services.reaction_role_service.create_menu", return_value=7),
+        patch("services.reaction_role_service.get_menu", return_value=menu),
+        patch("services.reaction_role_service.get_menu_options", return_value=[option]),
+        patch("services.reaction_role_service.set_menu_message") as link,
+        patch.object(publish, "roles_changed") as refresh,
+    ):
+        result = await publish._post(bot, guild, None, None, channel, "")
+    assert result.kind == "posted"
+    link.assert_awaited_once_with(7, 555)
+    refresh.assert_called_once_with(guild, [10], labels=True)
+    assert option.label == "Before"

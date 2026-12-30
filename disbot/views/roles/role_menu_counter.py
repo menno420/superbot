@@ -28,7 +28,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
@@ -136,11 +135,12 @@ def live_options(guild: discord.Guild, options: Sequence[dict]) -> list[dict]:
     # Buttons truncate after 80 characters. Keep the ID visible when two
     # options would otherwise look identical, even for long role names.
     keys = [row["label"][:80].casefold() for row in rows]
-    counts = Counter(keys)
-    for row, key in zip(rows, keys, strict=True):
-        if counts[key] > 1:
+    if len(set(keys)) != len(keys):
+        # A third role could already be named like a suffixed duplicate.
+        for row in rows:
             suffix = f" · {row['role_id']}"
-            row["label"] = row["label"][: 80 - len(suffix)] + suffix
+            if not row["label"][:80].endswith(suffix):
+                row["label"] = row["label"][: 80 - len(suffix)] + suffix
     return rows
 
 

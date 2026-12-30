@@ -568,6 +568,11 @@ class RoleCog(commands.Cog):
         )
 
     @commands.Cog.listener()
+    async def on_guild_role_create(self, role: discord.Role) -> None:
+        # A new menu can reach Discord before its new roles reach our cache.
+        role_menu_counter.roles_changed(role.guild, [role.id], labels=True)
+
+    @commands.Cog.listener()
     async def on_guild_role_update(
         self, before: discord.Role, after: discord.Role
     ) -> None:
