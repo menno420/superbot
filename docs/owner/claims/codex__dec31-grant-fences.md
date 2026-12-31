@@ -1,0 +1,1 @@
+- `codex/dec31-grant-fences` · **Q-0293** — disposable writer admission, replay, recovery and acceptance contracts · `tests/unit/db/test_grant_receipts_database.py` `tests/unit/db/fixtures/grant_receipts.sql` `tests/unit/services/test_grant_writer_contract.py` `docs/planning/role-grants-2026-12-30.md` · 2026-12-31 · active
