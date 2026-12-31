@@ -97,7 +97,8 @@ async def insert_crossing(conn, *values):
                (event,enrollment,target_id,revision,kind,chain_id,threshold_id,
                 threshold,previous_value,current_value,config_revision,actor_id,eligible)
                VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
-               ON CONFLICT DO NOTHING RETURNING eligible""",
+               ON CONFLICT (enrollment,kind,chain_id,threshold_id) DO NOTHING
+               RETURNING eligible""",
         *values,
     )
 

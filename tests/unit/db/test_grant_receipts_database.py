@@ -2374,7 +2374,8 @@ async def test_crossing_atomic_commit_and_first_tier_race(database, kind):
     assert sorted(inserted) == [False, True]
     winner = race[inserted.index(True)]
     assert await load_crossing(db, winner.event) == winner
-    assert not await _commit_crossing(db, replace(winner, threshold_id=9))
+    with pytest.raises(asyncpg.UniqueViolationError):
+        await _commit_crossing(db, replace(winner, threshold_id=9))
     assert not await _commit_crossing(db, replace(winner, event=uuid4(), config_revision=2))
     assert await load_crossing(db, winner.event) == winner
     with pytest.raises(asyncpg.CheckViolationError):
@@ -2506,3 +2507,22 @@ async def test_committed_earnings_found_after_restart_without_replay(database):
     assert len(changed) == 32 and all(stale for _, stale in changed)
     assert await _erase(db, member)
     assert await scan(member) is None
+
+
+
+async def test_event_collision_aborts_the_whole_progression_transaction(database):
+    from dataclasses import replace
+    from services.role_earned_intake import capture
+
+    db, item = database, _earned_candidate()
+    async with db.acquire() as conn:
+        with pytest.raises(asyncpg.UniqueViolationError):
+            async with conn.transaction():
+                assert await capture(conn, item, correction=False, exempt=False)
+                other = replace(item, threshold_id=10, threshold=7)
+                await capture(conn, other, correction=False, exempt=False)
+        assert not await conn.fetchval("SELECT true FROM grant_earned_crossing")
+        async with conn.transaction():
+            assert await capture(conn, item, correction=False, exempt=False)
+            assert await capture(conn, replace(other, event=uuid4()), correction=False, exempt=False)
+        assert await conn.fetchval("SELECT count(*) FROM grant_earned_crossing") == 2

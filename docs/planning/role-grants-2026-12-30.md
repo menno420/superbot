@@ -438,3 +438,7 @@ one exact generation. Suppress every existing receipt, including refusal
 and sealed keys. Restart pagination from the beginning after a pass for
 concurrent inserts. A stale target needs staff review. Discovery never
 authorizes a Discord call. Recheck all producer and ledger gates.
+
+Allocate one durable event ID per crossed tier in a multi-level award.
+Reusing the same ID for another tier aborts the whole producer transaction.
+A previously witnessed tier remains a no-op even if presented with a new ID.
