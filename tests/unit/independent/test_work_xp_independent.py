@@ -439,3 +439,21 @@ async def test_modal_gift_runs_the_role_check_even_if_the_reply_fails(database):
     ):
         await modals._GiveXpModal.on_submit(modal, interaction)
     assert _added(apply) == [11]
+
+
+async def test_staff_gift_hands_its_committed_crossing_to_the_role_check(database):
+    from cogs import xp_cog
+
+    await _tier(database, 11, 1)
+    guild = _Guild({11: "tier1"})
+    ctx = SimpleNamespace(guild=guild, send=AsyncMock())
+    with patch.object(xp_cog, "sync_level_roles", AsyncMock()) as check:
+        await xp_cog.XpCog.givexp.callback(
+            SimpleNamespace(bot=_client(guild)),
+            ctx,
+            SimpleNamespace(id=_ANN, mention="<@ann>", joined_at=_JOINED),
+            500,
+        )
+    check.assert_awaited_once()
+    assert check.await_args.kwargs["previous_level"] == 0
+    assert check.await_args.args[3] == (await _row())["level"]

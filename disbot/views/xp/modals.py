@@ -259,6 +259,7 @@ class _GiveXpModal(discord.ui.Modal, title="Give XP"):  # type: ignore[call-arg]
                     result.new_level,
                     client=interaction.client,
                     joined=joined,
+                    previous_level=result.previous_level,
                 )
 
 

@@ -215,6 +215,7 @@ class XpCog(commands.Cog):
                     result.new_level,
                     client=self.bot,
                     joined=joined,
+                    previous_level=result.previous_level,
                 )
 
     @commands.command(name="resetxp")
