@@ -26,6 +26,8 @@ OWN_GUARD = {
     "xp_service.award_message": "lock the XP row before checking cooldown, even on first use",
     "xp_service.reset": "zero upsert locks the XP row before deleting both tallies",
     "character_service.choose": "refuses when the character is not the one that was seen",
+    "economy_service.credit": "one upsert locks the wallet row before its audit row",
+    "economy_service.debit": "one conditional debit decides; the row stays locked",
     "game_state_service.save": "one statement",
     "game_wager_workflow.enter_tournament": "one conditional debit; the caller holds the seat",
     "game_wager_workflow.raise_stake": "locks the held row",

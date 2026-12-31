@@ -15,13 +15,23 @@ verify:
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import ANY, AsyncMock, MagicMock, patch
 
 import pytest
 
 from core.events_catalogue import KNOWN_EVENTS
 from services import economy_service
 from services.economy_service import EVT_BALANCE_CHANGED, InsufficientFundsError
+
+
+@pytest.fixture(autouse=True)
+def _transaction():
+    @asynccontextmanager
+    async def transaction():
+        yield MagicMock()
+
+    with patch("services.economy_service.db.transaction", transaction):
+        yield
 
 
 def test_event_is_catalogued():
@@ -33,7 +43,7 @@ class TestCredit:
     async def test_credits_audits_emits(self):
         with (
             patch(
-                "services.economy_service.db.add_coins",
+                "services.economy_service.db.credit_coins",
                 new_callable=AsyncMock,
                 return_value=150,
             ),
@@ -93,7 +103,7 @@ class TestDebit:
         with (
             patch("services.economy_service.db.try_debit_coins", new=AsyncMock(return_value=None)),
             patch(
-                "services.economy_service.db.add_coins",
+                "services.economy_service.db.credit_coins",
                 new_callable=AsyncMock,
                 return_value=0,
             ),
@@ -242,7 +252,7 @@ class TestBetAndSettle:
 async def test_refund_credits_amount_with_reason_attribution():
     with (
         patch(
-            "services.economy_service.db.add_coins",
+            "services.economy_service.db.credit_coins",
             new_callable=AsyncMock,
             return_value=750,
         ) as add_coins,
@@ -264,7 +274,7 @@ async def test_refund_credits_amount_with_reason_attribution():
         )
 
     assert new_balance == 750
-    add_coins.assert_awaited_once_with(2, 1, 250)
+    add_coins.assert_awaited_once_with(2, 1, 250, conn=ANY)
     emit.assert_awaited_once()
     assert emit.await_args.kwargs["delta"] == 250
     assert emit.await_args.kwargs["reason"] == "blackjack:refund:shutdown"

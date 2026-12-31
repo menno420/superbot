@@ -79,8 +79,12 @@ async def credit(
     if amount <= 0:
         msg = f"credit amount must be positive, got {amount}"
         raise ValueError(msg)
-    new_balance = await db.add_coins(user_id, guild_id, amount)
-    await _audit(guild_id, user_id, actor_id, amount, new_balance, reason)
+    async with db.transaction() as conn:
+        new_balance = await db.credit_coins(user_id, guild_id, amount, conn=conn)
+        await db.insert_economy_audit(
+            guild_id, user_id, actor_id, amount, new_balance, reason, conn=conn
+        )
+    # After commit: a scorebook miss is logged there and must not undo the coins.
     if score_service.is_earned(reason):
         await score_service.add(guild_id, user_id, score_service.COINS, amount)
     usage.committed(guild_id, "economy.credit")
@@ -114,17 +118,20 @@ async def debit(
     if amount <= 0:
         msg = f"debit amount must be positive, got {amount}"
         raise ValueError(msg)
-    # One statement decides and takes, so two debits can't spend the same coins.
-    taken = await db.try_debit_coins(user_id, guild_id, amount)
-    if taken is None:
-        if not allow_overdraft:
-            current = await db.get_coins(user_id, guild_id)
-            raise InsufficientFundsError(
-                f"user={user_id} has {current} coins, needs {amount}",
-            )
-        taken = await db.add_coins(user_id, guild_id, -amount)
-    new_balance = taken
-    await _audit(guild_id, user_id, actor_id, -amount, new_balance, reason)
+    async with db.transaction() as conn:
+        # One statement decides and takes, so two debits can't spend the same coins.
+        taken = await db.try_debit_coins(user_id, guild_id, amount, conn=conn)
+        if taken is None:
+            if not allow_overdraft:
+                current = await db.get_coins(user_id, guild_id, conn=conn)
+                raise InsufficientFundsError(
+                    f"user={user_id} has {current} coins, needs {amount}",
+                )
+            taken = await db.credit_coins(user_id, guild_id, -amount, conn=conn)
+        new_balance = taken
+        await db.insert_economy_audit(
+            guild_id, user_id, actor_id, -amount, new_balance, reason, conn=conn
+        )
     usage.committed(guild_id, "economy.debit")
     await bus.emit(
         EVT_BALANCE_CHANGED,
@@ -374,23 +381,4 @@ async def refund(
         amount=amount,
         reason=reason,
         actor_id=actor_id,
-    )
-
-
-async def _audit(
-    guild_id: int,
-    user_id: int,
-    actor_id: int | None,
-    delta: int,
-    new_balance: int,
-    reason: str,
-) -> None:
-    """Append a row to economy_audit_log."""
-    await db.insert_economy_audit(
-        guild_id,
-        user_id,
-        actor_id,
-        delta,
-        new_balance,
-        reason,
     )
