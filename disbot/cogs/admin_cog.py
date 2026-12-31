@@ -30,6 +30,7 @@ from views.private_panel import launch_private, owner_report, private_report
 
 class AdminCog(commands.Cog):
     def __init__(self, bot):
+        self._greeted = False
         self.bot = bot
 
     # ------------------------------------------------------------------
@@ -409,6 +410,10 @@ class AdminCog(commands.Cog):
     # ------------------------------------------------------------------
     @commands.Cog.listener()
     async def on_ready(self):
+        # A reconnect that cannot resume fires this again: greet once a start.
+        if self._greeted:
+            return
+        self._greeted = True
         for guild in self.bot.guilds:
             channel = resources.resolve_channel(guild, name="bot-spam")
             if channel and channel.permissions_for(guild.me).send_messages:

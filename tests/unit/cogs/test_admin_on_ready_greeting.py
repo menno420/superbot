@@ -55,3 +55,17 @@ async def test_on_ready_ignores_underscore_named_channel():
     await cog.on_ready()
 
     channel.send.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_reconnect_does_not_greet_again():
+    guild, channel = _guild("bot-spam")
+    bot = MagicMock()
+    bot.guilds = [guild]
+    bot.user = SimpleNamespace(name="Galaxy Bot")
+    cog = AdminCog(bot)
+
+    await cog.on_ready()
+    await cog.on_ready()
+
+    channel.send.assert_awaited_once()
