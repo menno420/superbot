@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from typing import Any
 
+import discord
 from discord import app_commands
 from discord.ext import commands
 
@@ -47,6 +48,49 @@ def is_answered(source: Any) -> bool:
     return getattr(source, _MARK, False) is True
 
 
+# What a reply normally needs, in the order a person would fix it.
+_CHANNEL_BASICS = (
+    "view_channel",
+    "send_messages",
+    "embed_links",
+    "attach_files",
+    "read_message_history",
+)
+
+
+def missing_in_channel(channel: Any, me: Any) -> list[str]:
+    """The everyday permissions the bot lacks in ``channel`` (empty if unknown)."""
+    if channel is None or me is None or not hasattr(channel, "permissions_for"):
+        return []
+    permissions = channel.permissions_for(me)
+    wanted = list(_CHANNEL_BASICS)
+    if isinstance(channel, discord.Thread):
+        wanted[1] = "send_messages_in_threads"
+    return [name for name in wanted if getattr(permissions, name, True) is False]
+
+
+def forbidden_text(channel: Any, me: Any) -> str:
+    """Say what to fix after Discord refused one of the bot's own actions.
+
+    Earlier steps may already have happened, so this never says "nothing changed".
+    """
+    missing = missing_in_channel(channel, me)
+    if missing:
+        cause = (
+            f"In this channel I'm missing {permission_names(missing)}. A server "
+            "admin can allow it in this channel's permission settings."
+        )
+    else:
+        cause = (
+            "I'm missing a permission for this, or that member or role is above "
+            "my highest role. A server admin can check my role in Server Settings."
+        )
+    return (
+        f"⚠️ Discord wouldn't let me finish that. {cause} Check what happened "
+        "before trying again."
+    )
+
+
 def refusal_text(error: Exception) -> str:
     """Say why a check refused, in plain words."""
     if isinstance(
@@ -67,4 +111,11 @@ def refusal_text(error: Exception) -> str:
     return "❌ You can't use that command."
 
 
-__all__ = ["is_answered", "mark_answered", "permission_names", "refusal_text"]
+__all__ = [
+    "forbidden_text",
+    "is_answered",
+    "mark_answered",
+    "missing_in_channel",
+    "permission_names",
+    "refusal_text",
+]

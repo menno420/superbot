@@ -43,6 +43,8 @@ class _VisibilitySubView(BaseView):
     subsystem toggle grid that applies to every chosen channel.
     """
 
+    REQUIRED_PERMISSION = "administrator"
+
     def __init__(
         self,
         ctx: commands.Context,
@@ -180,6 +182,8 @@ class _VisibilitySubView(BaseView):
 
 class _SubsystemToggleView(BaseView):
     """Subsystem toggle grid applied to one or more channels at once."""
+
+    REQUIRED_PERMISSION = "administrator"
 
     def __init__(
         self,

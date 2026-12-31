@@ -80,6 +80,8 @@ def _attach_category_select(
 class _MoveSubView(BaseView):
     """Multi-select channels, then move to a category or send to top/bottom."""
 
+    REQUIRED_PERMISSION = "administrator"
+
     def __init__(
         self,
         ctx: commands.Context,

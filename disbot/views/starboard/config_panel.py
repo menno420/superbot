@@ -21,7 +21,7 @@ from discord.ext import commands
 
 from core.runtime import resources
 from core.runtime.interaction_helpers import safe_defer, safe_edit
-from views.base import BaseView
+from views.base import BaseView, still_has_permission
 
 STAR_COLOR = discord.Color.gold()
 
@@ -258,6 +258,9 @@ class _ThresholdModal(discord.ui.Modal):
             max_length=4,
         )
         self.add_item(self.threshold_input)
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        return await still_has_permission(interaction, "manage_guild")
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
         from services import starboard_service

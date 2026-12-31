@@ -15,7 +15,12 @@ from core.runtime.message_pipeline import (
 from core.runtime.permission_checks import admin_or_owner
 from services import chain_service, moderation_service
 from utils import db
-from views.base import HubView, interaction_is_admin, member_is_admin
+from views.base import (
+    HubView,
+    interaction_is_admin,
+    member_is_admin,
+    still_has_permission,
+)
 from views.games.menu_picture import put_above
 from views.private_panel import launch_private
 
@@ -410,6 +415,9 @@ class _CreateChainModal(discord.ui.Modal, title="Create Chain"):  # type: ignore
         self.cog = cog
         self.panel = panel
 
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        return await still_has_permission(interaction, "administrator")
+
     async def on_submit(self, interaction: discord.Interaction):
         channel = _resolve_channel(interaction, self.channel_input.value)
         if not channel:
@@ -452,6 +460,9 @@ class _DeleteChainModal(discord.ui.Modal, title="Delete Chain"):  # type: ignore
         self.cog = cog
         self.panel = panel
 
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        return await still_has_permission(interaction, "administrator")
+
     async def on_submit(self, interaction: discord.Interaction):
         channel = _resolve_channel(interaction, self.channel_input.value)
         if not channel:
@@ -493,6 +504,9 @@ class _SetLimitModal(discord.ui.Modal, title="Set Word Limit"):  # type: ignore[
         super().__init__()
         self.cog = cog
         self.panel = panel
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        return await still_has_permission(interaction, "administrator")
 
     async def on_submit(self, interaction: discord.Interaction):
         channel = _resolve_channel(interaction, self.channel_input.value)
@@ -539,6 +553,9 @@ class _ClearLimitModal(discord.ui.Modal, title="Clear Word Limit"):  # type: ign
         super().__init__()
         self.cog = cog
         self.panel = panel
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        return await still_has_permission(interaction, "administrator")
 
     async def on_submit(self, interaction: discord.Interaction):
         channel = _resolve_channel(interaction, self.channel_input.value)
