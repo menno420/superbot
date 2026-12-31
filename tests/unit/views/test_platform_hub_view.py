@@ -520,6 +520,7 @@ def test_private_runtime_names_survive_field_limit_without_exposing_logs():
     from services.diagnostic_embeds import build_runtime_embed
 
     sample = {f"worker_{i:02}": {"ok": True} for i in range(32)}
+    sample["worker_31"] = {"_error": "private trace"}
     with patch(
         "services.diagnostics_service.snapshot_all",
         return_value={**sample, "recent_errors": {"detail": "private trace"}},
@@ -527,6 +528,8 @@ def test_private_runtime_names_survive_field_limit_without_exposing_logs():
         embed = build_runtime_embed()
     assert len(embed.fields) == 25
     assert all(name in embed.fields[-1].value for name in sorted(sample)[24:])
+    assert "33 provider" in embed.description
+    assert "worker_31 (failed)" in embed.fields[-1].value
     assert "private trace" not in str(embed.to_dict())
     assert "name filter" not in str(embed.to_dict())
 
