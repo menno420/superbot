@@ -107,7 +107,11 @@ async def handle_message(bot: commands.Bot, message: discord.Message) -> None:
     cfg = await get_xp_config(guild_id)
     result = await _award_message(user_id, guild_id, cfg, bot, message)
     chat_xp_decided(message)
-    if result is not None and result.leveled_up:
+    if result is None:
+        return
+    # A subscriber can await another task that needs the same member turn.
+    await xp_service.emit_award_events(guild_id, user_id, result)
+    if result.leveled_up:
         await announce_level_up(
             bot,
             message,
@@ -146,10 +150,11 @@ async def _award_message(
         return None
 
     amount = random.randint(cfg.xp_min, cfg.xp_max)
-    return await xp_service.award(
+    return await xp_service.award_message(
         guild_id=guild_id,
         user_id=user_id,
         amount=amount,
+        cooldown=cfg.cooldown,
         # A command earns XP like any message, but is not a chat message.
         source="command" if is_bot_command(bot, message.content) else "chat",
         now=now,

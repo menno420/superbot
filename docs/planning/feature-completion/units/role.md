@@ -627,3 +627,12 @@ remains open. [Evidence and rollout gates](../../role-grants-2026-12-30.md)
 include operator recovery and the limits of the private export.
 No production writer, migration or supervised result changed here.
 Keep QA29 intact. QA31 through QA34 cleanup is complete.
+
+## 31 December · Cloud recovery rehearsal
+
+**PARTIAL.** [Conversion map and recovery limits](../../role-grants-2026-12-30.md)
+cover typed intake, sealed replay protection, damaged source evidence,
+private handoff and per-choice publication permits. Disposable checks
+do not establish live ownership or prevent duplicate production sends.
+QA33 still requires two-menu acceptance after a coordinated cutover.
+Do not reuse or delete the preserved QA29 fixtures.

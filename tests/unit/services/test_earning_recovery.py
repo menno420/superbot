@@ -71,6 +71,107 @@ async def snapshot():
     )
 
 
+async def _message(now, cooldown=60, source="chat"):
+    from services import xp_service
+
+    return await xp_service.award_message(
+        guild_id=GUILD, user_id=USER, amount=7, source=source,
+        now=now, cooldown=cooldown,
+    )
+
+
+@pytest.mark.parametrize("existing", [False, True])
+async def test_chat_cooldown_admits_one_database_worker(wallet, monkeypatch, existing):
+    if existing:
+        await db.add_xp(USER, GUILD, 99, 940)
+
+    # Start on two actual server connections, bypassing process-local turns.
+    transaction = db.transaction
+    pids = set()
+    ready = asyncio.Event()
+
+    @asynccontextmanager
+    async def paired():
+        async with transaction() as conn:
+            pids.add(conn.get_server_pid())
+            if len(pids) == 2:
+                ready.set()
+            await asyncio.wait_for(ready.wait(), timeout=5)
+            yield conn
+
+    # Force both initial reads to see the missing row before either INSERT.
+    # An existing row locks on read, so this second barrier is only for absence.
+    read = pool.fetchone
+    absent = set()
+    observed = asyncio.Event()
+
+    async def paired_read(*args, **kwargs):
+        row = await read(*args, **kwargs)
+        if row is None and not observed.is_set():
+            absent.add(kwargs["conn"].get_server_pid())
+            if len(absent) == 2:
+                observed.set()
+            await asyncio.wait_for(observed.wait(), timeout=5)
+        return row
+
+    emit = AsyncMock()
+    monkeypatch.setattr(bus, "emit", emit)
+    with monkeypatch.context() as m:
+        m.setattr(db, "transaction", paired)
+        if not existing:
+            m.setattr(pool, "fetchone", paired_read)
+        results = await asyncio.gather(_message(1000), _message(1000))
+    assert len(pids) == 2
+    if not existing:
+        assert absent == pids
+    winner, = [result for result in results if result is not None]
+    assert winner.new_xp == (106 if existing else 7)
+    assert winner.leveled_up is existing
+    row = await db.get_xp(USER, GUILD)
+    assert row["xp"] == winner.new_xp
+    assert row["level"] == int(existing)
+    assert row["messages"] == 1 + int(existing)
+    assert row["last_xp"] == 1000
+    assert (await snapshot())[-1] == {score_service.XP: 7, score_service.MESSAGES: 1}
+    emit.assert_not_awaited()
+
+
+async def test_message_boundary_and_command_share_cooldown(wallet):
+    assert await _message(1000, source="command") is not None
+    assert await _message(1059) is None
+    assert await _message(1060) is not None
+    assert await _message(1060, source="command") is None
+    assert (await snapshot())[-1] == {score_service.XP: 14, score_service.MESSAGES: 1}
+    assert (await db.get_xp(USER, GUILD))["last_xp"] == 1060
+
+
+async def test_disabled_message_cooldown_preserves_both_awards(wallet):
+    results = await asyncio.gather(_message(1000, 0), _message(1000, 0))
+    assert sorted(result.new_xp for result in results) == [7, 14]
+    assert (await snapshot())[-1] == {score_service.XP: 14, score_service.MESSAGES: 2}
+
+
+@pytest.mark.parametrize("failure", [asyncio.CancelledError, ConnectionError])
+async def test_message_score_failure_rolls_back_cooldown(wallet, monkeypatch, failure):
+    add = score_service.add
+
+    async def fail_after_write(guild, user, stat, *args, **kwargs):
+        await add(guild, user, stat, *args, **kwargs)
+        if stat == score_service.MESSAGES:
+            raise failure()
+
+    with monkeypatch.context() as m:
+        m.setattr(score_service, "add", fail_after_write)
+        with pytest.raises(failure):
+            await _message(1000)
+    for table in ("xp", "score_days", "score_totals"):
+        assert not await pool.fetchone(
+            f"SELECT 1 FROM {table} WHERE guild_id=$1 AND user_id=$2", (GUILD, USER)
+        )
+    assert (await _message(1000)).new_xp == 7
+    assert (await snapshot())[-1] == {score_service.XP: 7, score_service.MESSAGES: 1}
+
+
 @pytest.mark.parametrize("kind", ["daily", "work"])
 @pytest.mark.parametrize("failure", [asyncio.CancelledError, ConnectionError])
 async def test_failure_at_cooldown_does_not_leave_payment(
@@ -115,8 +216,9 @@ async def test_two_independent_callers_share_the_database_cooldown(wallet, kind)
     # Bypass the process-local decorator to exercise the row lock itself.
     async def claim():
         if kind == "daily":
-            return await earn.claim_daily.__wrapped__(USER, GUILD)
-        return await earn.work.__wrapped__(USER, GUILD, "janitor")
+            return await earn._commit_daily.__wrapped__(USER, GUILD)
+        result, _ = await earn._commit_work.__wrapped__(USER, GUILD, "janitor")
+        return result
 
     claims = await asyncio.gather(claim(), claim())
     assert sorted(bool(c.wait) for c in claims) == [False, True]
@@ -340,3 +442,40 @@ async def test_first_award_cannot_overtake_a_reset(wallet, monkeypatch):
     await xp_service.award(GUILD, USER, 1, source="chat")
     assert (await db.get_xp(USER, GUILD))["xp"] == 1
     assert (await snapshot())[-1] == {score_service.XP: 1, score_service.MESSAGES: 1}
+
+
+@pytest.mark.parametrize("kind", ["daily", "work"])
+async def test_subscriber_can_await_another_task_for_the_same_member(
+    wallet, kind, monkeypatch
+):
+    from core import events
+    from services import economy_service, xp_service
+    from utils.member_turns import one_at_a_time
+
+    expected = [economy_service.EVT_BALANCE_CHANGED]
+    if kind == "work":
+        await db.add_xp(USER, GUILD, 99, 1)
+        expected.extend([xp_service.EVT_XP_AWARDED, xp_service.EVT_LEVEL_UP])
+
+    isolated = events.EventBus()
+    monkeypatch.setattr(bus, "emit", isolated.emit)
+    monkeypatch.setattr(events, "_HANDLER_TIMEOUT", 1.0)
+    observed = []
+
+    @one_at_a_time
+    async def refresh(guild_id, user_id):
+        observed.append((guild_id, user_id))
+
+    async def subscriber(**payload):
+        # A direct call may re-enter the turn. Child tasks cannot.
+        await asyncio.gather(refresh(payload["guild_id"], payload["user_id"]))
+
+    for event in expected:
+        isolated.on(event, subscriber)
+
+    assert not (await collect(kind)).wait
+    assert (await collect(kind)).wait > 0
+    assert observed == [(GUILD, USER)] * len(expected)
+    assert isolated.delivery_stats() == {
+        event: {"ok": 1, "error": 0, "timeout": 0} for event in expected
+    }

@@ -203,6 +203,7 @@ class _RpsPvpChallengeView(SettleOnceMixin, discord.ui.View):
                     "choices": {},
                 },
                 version=RPS_PVP_PENDING_VERSION,
+                fresh_id=True,
             )
         except Exception as exc:
             logger.warning("rps_pvp_pending save (accept) failed: %s", exc)

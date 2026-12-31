@@ -151,6 +151,8 @@ class _RpsPvpPlayView(SettleOnceMixin, discord.ui.View):
         return None
 
     async def _save_choices(self) -> None:
+        if self.pending is not None and not self.pending.owns():
+            return
         try:
             await game_state_service.save(
                 guild_id=self.guild_id,
@@ -167,6 +169,7 @@ class _RpsPvpPlayView(SettleOnceMixin, discord.ui.View):
                     "choices": {str(uid): m for uid, m in self.choices.items()},
                 },
                 version=RPS_PVP_PENDING_VERSION,
+                fresh_id=True,
             )
         except Exception as exc:
             logger.warning("rps_pvp_pending save (record_choice) failed: %s", exc)
@@ -274,6 +277,8 @@ class _RpsPvpPlayView(SettleOnceMixin, discord.ui.View):
         result_view.message = await self.channel.send(embed=embed, view=result_view)
 
     async def _clear_pending(self) -> None:
+        if self.pending is not None and not self.pending.owns():
+            return
         try:
             await game_state_service.clear(
                 guild_id=self.guild_id,

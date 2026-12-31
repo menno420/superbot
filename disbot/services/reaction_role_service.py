@@ -512,9 +512,20 @@ async def update_menu(
     )
 
 
-async def set_menu_message(menu_id: int, message_id: int) -> None:
+async def set_menu_message(
+    menu_id: int,
+    message_id: int,
+    *,
+    guild_id: int,
+    expected_channel_id: int,
+) -> None:
     """Record the posted message id (part of the create/post flow, not audited)."""
-    await menus_db.set_menu_message(menu_id, message_id)
+    await menus_db.set_menu_message(
+        menu_id,
+        message_id,
+        guild_id=guild_id,
+        expected_channel_id=expected_channel_id,
+    )
 
 
 async def menu_posts_deleted(
@@ -526,7 +537,15 @@ async def menu_posts_deleted(
     return await menus_db.clear_deleted_menu_posts(guild_id, channel_id, message_ids)
 
 
-async def set_menu_location(menu_id: int, channel_id: int, message_id: int) -> None:
+async def set_menu_location(
+    menu_id: int,
+    channel_id: int,
+    message_id: int,
+    *,
+    guild_id: int,
+    expected_channel_id: int,
+    expected_message_id: int | None,
+) -> None:
     """Record a reposted menu's new channel + message (post-flow, not audited).
 
     Used by the manager's **Repost** action, which re-sends a saved menu (e.g.
@@ -534,7 +553,14 @@ async def set_menu_location(menu_id: int, channel_id: int, message_id: int) -> N
     unchanged, so this mirrors :func:`set_menu_message` rather than the audited
     ``update_menu`` seam.
     """
-    await menus_db.set_menu_location(menu_id, channel_id, message_id)
+    await menus_db.set_menu_location(
+        menu_id,
+        channel_id,
+        message_id,
+        guild_id=guild_id,
+        expected_channel_id=expected_channel_id,
+        expected_message_id=expected_message_id,
+    )
 
 
 # ===========================================================================
@@ -684,10 +710,18 @@ async def delete_menu(
     menu_id: int,
     guild_id: int,
     actor_id: int | None,
+    unpublished_channel_id: int | None = None,
 ) -> None:
-    """Delete a menu and its options (audited)."""
+    """Audit only successful deletions, including conditional first-send cleanup."""
     prev = await menus_db.get_menu(menu_id)
-    await menus_db.delete_menu(menu_id)
+    if unpublished_channel_id is None:
+        await menus_db.delete_menu(menu_id)
+    else:
+        await menus_db.delete_menu(
+            menu_id,
+            guild_id=guild_id,
+            unpublished_channel_id=unpublished_channel_id,
+        )
     await _emit_menu_audit(
         mutation_type="delete_role_menu",
         menu_id=menu_id,

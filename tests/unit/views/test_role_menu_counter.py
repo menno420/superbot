@@ -710,6 +710,6 @@ async def test_rename_during_first_send_repairs_after_linkage():
     ):
         result = await publish._post(bot, guild, None, None, channel, "", lambda: None)
     assert result.kind == "posted"
-    link.assert_awaited_once_with(7, 555)
+    link.assert_awaited_once_with(7, 555, guild_id=1, expected_channel_id=2)
     refresh.assert_called_once_with(guild, [10], labels=True)
     assert option.label == "Before"

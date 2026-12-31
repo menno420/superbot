@@ -278,6 +278,10 @@ class Match:
             return Submit.OUT
         if user_id in self._answers:
             return Submit.ALREADY
+        # Setting the group waiter's event does not close the round until
+        # its task runs. Reject racing guesses before they reach XP or scores.
+        if self._first_claimed:
+            return Submit.LATE
         self._answers[user_id] = option
         return Submit.ACCEPTED
 
@@ -293,6 +297,10 @@ class Match:
         ]
         if not waiting:
             return True
+        return self._first_claimed
+
+    @property
+    def _first_claimed(self) -> bool:
         return self.mode.first_only and self.current.correct in self._answers.values()
 
     def may_answer(self, user_id: int) -> bool:
@@ -304,6 +312,7 @@ class Match:
             and not player.left
             and user_id in self._eligible
             and user_id not in self._answers
+            and not self._first_claimed
         )
 
     def close_round(self) -> RoundResult:
