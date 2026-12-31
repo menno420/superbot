@@ -837,8 +837,14 @@ def _project_finding(
 ) -> OperationalHealthFinding:
     if audience is HealthAudience.PLATFORM_OWNER:
         return finding
-    # GUILD_ADMIN: drop owner-only internals.
-    return replace(finding, file_hint=None, related_provider=None)
+    # The provider name is also embedded in the diagnostic fingerprint.
+    # Grouping has already finished. Do not copy that identifier to admins.
+    fingerprint = finding.fingerprint
+    if finding.category == "diagnostics.provider_failed":
+        fingerprint = finding.category
+    return replace(
+        finding, fingerprint=fingerprint, file_hint=None, related_provider=None
+    )
 
 
 # ---------------------------------------------------------------------------
