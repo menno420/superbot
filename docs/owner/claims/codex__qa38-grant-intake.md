@@ -1,0 +1,1 @@
+- `codex/qa38-grant-intake` · **Q-0293 dormant enrollment and earned intake** — #2964 follow-up · `disbot/utils/db/role_grant_enrollment.py` `disbot/services/role_earned_intake.py` `tests/unit/db/test_grant_receipts_database.py` `tests/unit/db/fixtures/grant_receipts.sql` · 2026-12-31 · held draft in preparation
