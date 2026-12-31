@@ -16,6 +16,7 @@ from services.xp_helpers import (
     build_rank_response,
     fetch_avatar_png,
 )
+from services.xp_role_sync import sync_level_roles
 from utils import embeds as em
 from utils import xp_migration as xpm
 from utils.rank_render import render_rank_card
@@ -193,15 +194,29 @@ class XpCog(commands.Cog):
         if amount <= 0:
             await ctx.send(embed=em.error("Amount must be positive."), delete_after=5)
             return
-        await xp_service.award(
+        joined = getattr(member, "joined_at", None)
+        result = await xp_service.award(
             guild_id=ctx.guild.id,
             user_id=member.id,
             amount=amount,
             source="admin:givexp",
         )
-        await ctx.send(
-            f"Gave **{amount}** XP to {member.mention}.",
-        )
+        try:
+            await ctx.send(
+                f"Gave **{amount}** XP to {member.mention}.",
+            )
+        finally:
+            # The XP is committed, so a failed reply must not skip the check.
+            if result.leveled_up:
+                await sync_level_roles(
+                    ctx.guild.id,
+                    member.id,
+                    ctx.guild,
+                    result.new_level,
+                    client=self.bot,
+                    joined=joined,
+                    previous_level=result.previous_level,
+                )
 
     @commands.command(name="resetxp")
     @admin_or_owner()

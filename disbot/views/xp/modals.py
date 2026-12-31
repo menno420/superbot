@@ -44,6 +44,7 @@ import discord
 
 from core.runtime.interaction_helpers import safe_defer
 from services import xp_service
+from services.xp_role_sync import sync_level_roles
 from utils.guild_config_accessors import invalidate_xp_config
 from utils.helpers import _parse_member
 
@@ -235,17 +236,31 @@ class _GiveXpModal(discord.ui.Modal, title="Give XP"):  # type: ignore[call-arg]
                 ephemeral=True,
             )
             return
+        joined = getattr(member, "joined_at", None)
         result = await xp_service.award(
             guild_id=interaction.guild_id,
             user_id=member.id,
             amount=amount,
             source="admin:modal_grant",
         )
-        await interaction.response.send_message(
-            f"✅ Gave **{amount}** XP to {member.mention}. "
-            f"Now **{result.new_xp}** XP (Level **{result.new_level}**).",
-            ephemeral=True,
-        )
+        try:
+            await interaction.response.send_message(
+                f"✅ Gave **{amount}** XP to {member.mention}. "
+                f"Now **{result.new_xp}** XP (Level **{result.new_level}**).",
+                ephemeral=True,
+            )
+        finally:
+            # The XP is committed, so a failed reply must not skip the check.
+            if result.leveled_up:
+                await sync_level_roles(
+                    interaction.guild_id,
+                    member.id,
+                    interaction.guild,
+                    result.new_level,
+                    client=interaction.client,
+                    joined=joined,
+                    previous_level=result.previous_level,
+                )
 
 
 class _ResetXpModal(discord.ui.Modal, title="Reset XP"):  # type: ignore[call-arg]
