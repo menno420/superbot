@@ -3030,3 +3030,32 @@ async def test_staff_pause_during_last_menu_observation_prevents_send(database):
     assert await submit_menu(original, port) == "review"
     assert reads == 3
     assert not port.sent and not await sources(database)
+
+
+@pytest.mark.parametrize("runtime_first", [False, True])
+async def test_producer_evidence_survives_driver_change(database, runtime_first):
+    """The application pool installs a JSONB codec, recovery tools may not."""
+    from contextlib import asynccontextmanager
+    from utils.db.codec import init_connection
+
+    class ApplicationPool:
+        @asynccontextmanager
+        async def acquire(self):
+            async with database.acquire() as conn:
+                await init_connection(conn)
+                try:
+                    yield conn
+                finally:
+                    await conn.reset_type_codec("jsonb", schema="pg_catalog")
+
+    first, second = GrantLedgerStore(database), GrantLedgerStore(ApplicationPool())
+    if runtime_first:
+        first, second = second, first
+    staff = _producer(("add", "staff", "42"), 0, STAFF)
+    ticket = await first.reserve((staff,), (False,), JOIN)
+    assert isinstance(ticket, Reservation)
+    assert await database.fetchval("SELECT jsonb_typeof(producer) FROM grant_operation") == "array"
+    assert await second.pending(ticket)
+    assert await second.confirm(ticket)
+    assert not await first.pending(ticket)
+    assert await sources(database) == {("staff", "42")}

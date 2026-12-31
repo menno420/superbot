@@ -394,7 +394,7 @@ async def _finish(conn, target, request, confirmed, *, producer=None):
     operation = await conn.fetchrow(
         """UPDATE grant_operation SET status=$4
            WHERE target_id=$1 AND request_id=$2 AND expected_revision=$3
-           AND status='pending' AND producer IS NOT DISTINCT FROM $5::jsonb
+           AND status='pending' AND producer IS NOT DISTINCT FROM $5::text::jsonb
            RETURNING action, kind, source_key, deadline""",
         key,
         request,
@@ -441,9 +441,11 @@ async def _finish(conn, target, request, confirmed, *, producer=None):
 
 async def _bind(conn, target, event, identity):
     """Attach the producer in the same transaction that reserved the batch."""
+    # Cast canonical JSON text through text on all three paths. The runtime
+    # pool would otherwise encode it again, unlike plain asyncpg.
     row = await _lock(conn, target)
     value = await conn.fetchval(
-        """UPDATE grant_operation SET producer=$3::jsonb
+        """UPDATE grant_operation SET producer=$3::text::jsonb
            WHERE target_id=$1 AND request_id=$2 AND status='pending' AND producer IS NULL
            RETURNING discord_delta""",
         row["target_id"],
@@ -460,7 +462,7 @@ async def _matches(conn, target, event, identity, delta):
     if row is None:
         return False
     return await conn.fetchval(
-        """SELECT producer=$3::jsonb AND ($4::text IS NULL OR discord_delta=$4)
+        """SELECT producer=$3::text::jsonb AND ($4::text IS NULL OR discord_delta=$4)
            FROM grant_operation WHERE target_id=$1 AND request_id=$2""",
         row["target_id"],
         event,

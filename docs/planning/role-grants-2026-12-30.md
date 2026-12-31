@@ -497,3 +497,31 @@ Before any activation an approved revert can use a freshly verified
 compatible worker after game checks. After enrollment retain the fence
 and roll forward under review. Never undo evidence or restore a legacy
 writer as an emergency fallback.
+
+### QA39 populated restore boundary
+
+A disposable full backup reproduced a revoked or spent approval becoming
+usable again after a restore. The rehearsal now excludes the data of
+`public.grant_enrollment_approval`, retaining the empty schema and opaque
+replay keys. Verify zero tickets on the destination. A physical backup
+or another export tool cannot assume that filter. Keep all writers and
+approval intake offline until tickets are invalidated, old decisions are
+rejected and the full approval lifetime has elapsed on a trusted clock.
+
+The backup can also predate member erasure, moderator intervention,
+a payment or a Discord write. Compare independent evidence since the
+snapshot before serving any member. Freeze unresolved generations.
+Neither a restored hold nor its absence proves current Discord access.
+Keep restore tests synthetic and use an isolated destination.
+
+Transaction IDs on different clusters can coincide. A restored
+`captured_in` may hide an already committed crossing during a matching
+transaction. Never discard such a row. Repeat bounded discovery from
+the beginning in a fresh transaction. Before production, design a
+restore-aware transaction witness and rehearse a failover. Do not
+change immutable evidence in place.
+
+The runtime JSONB codec encodes Python values. Grant identities already
+contain serialized JSON. Bind through text at reserve, pending and finish
+so recovery connections see the same JSON array. Do not silently adopt
+a previously double-encoded string.
