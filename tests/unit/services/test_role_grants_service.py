@@ -772,8 +772,8 @@ async def test_old_membership_timer_never_retimes_or_removes_manual_access(monke
     with pytest.raises(svc.GrantUnavailableError, match="membership"):
         await svc.grant_temp_role(guild, member, role, seconds=60, actor_id=2)
     svc.grants_db.grant.assert_not_awaited()
-    assert await svc._expire(1, 5, guild, 42, 7, _DUE) is (origin == _JOIN)
-    assert svc.grants_db.delete_grant.await_count == int(origin == _JOIN)
+    assert not await svc._expire(1, 5, guild, 42, 7, _DUE)
+    svc.grants_db.delete_grant.assert_not_awaited()
     member.remove_roles.assert_not_awaited()
     svc._emit.assert_not_awaited()
 
@@ -783,7 +783,7 @@ async def test_old_membership_timer_never_retimes_or_removes_manual_access(monke
     reason="disposable PostgreSQL role job only",
 )
 @pytest.mark.parametrize("manually_held", [True, False])
-async def test_timer_spanning_rejoin_on_postgres(monkeypatch, manually_held):
+async def test_timer_spanning_rejoin_on_postgres(monkeypatch, manually_held, caplog):
     from datetime import timedelta
     from uuid import uuid4
 
@@ -829,9 +829,21 @@ async def test_timer_spanning_rejoin_on_postgres(monkeypatch, manually_held):
                 guild.id, current, now + timedelta(seconds=90), 5, 42
             ) == (now - timedelta(seconds=30), now + timedelta(seconds=90))
         now += timedelta(hours=1)
-        assert await svc.sweep_expired(guild) == 1
+        assert await svc.sweep_expired(guild) == int(not manually_held)
+        if manually_held:
+            assert await svc.sweep_expired(guild) == 0
+            warning = f"Temporary grant {old_id} spans a rejoin"
+            assert caplog.text.count(warning) == 1
+            now += timedelta(hours=1)
+            assert await svc.sweep_expired(guild) == 0
+            assert caplog.text.count(warning) == 2
+            assert await svc.grants_db.still_expired(
+                guild.id, old_id, now, member.id, role.id
+            ) == (_JOIN + timedelta(days=1), deadline)
+            svc._emit.assert_awaited_once()  # Original grant only.
+        else:
+            assert not await svc.grants_db.list_for_member(guild.id, member.id)
         assert member.remove_roles.await_count == int(not manually_held)
-        assert not await svc.grants_db.list_for_member(guild.id, member.id)
     finally:
         await svc.grants_db.delete_for_guild(guild.id)
 

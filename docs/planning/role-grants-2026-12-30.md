@@ -542,3 +542,10 @@ earnings before recalculation. Recovery of a grant requiring no Discord
 write checks the complete batch and original authorization. Mixed evidence
 still needs staff review. Never mark an uncertain mutation as delivered
 from role presence alone.
+
+On older versions a renewal could retain a creation time before rejoin.
+If the deadline is later than that join and access is present, preserve
+the row and access. Use the grant ID in the warning to inspect the original
+decision and renewal history privately. Absence from the active list
+does not authorize removal. A delayed single-tier XP callback can supply
+its original tier if no higher verified tier supersedes it.

@@ -18,6 +18,7 @@ import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
+from functools import lru_cache
 from typing import Protocol
 
 import discord
@@ -321,6 +322,16 @@ class _ExpiryRoles:
         return self.ids is not None and role_id not in self.ids
 
 
+@lru_cache(maxsize=1024)
+def _warn_ambiguous_timer(grant_id: int, hour: int) -> None:
+    """Limit repeated warnings across five-minute sweeps without retaining member IDs."""
+    logger.warning(
+        "Temporary grant %s spans a rejoin. Timer retained and access unchanged. "
+        "Review the original grant and any renewal before resolving it.",
+        grant_id,
+    )
+
+
 async def sweep_expired(guild: discord.Guild) -> int:
     """Remove every lapsed temp role in ``guild`` and drop its row.
 
@@ -408,13 +419,8 @@ async def _expire(
     if created < joined:
         # Legacy renewals preserved created_at. We cannot distinguish a
         # manual re-grant from a later renewal, so never remove access.
-        logger.warning(
-            "Temporary role %s in guild %s predates the current membership. "
-            "Leaving access unchanged. Review this role before granting another timer.",
-            role_id,
-            guild_id,
-        )
-        return await grants_db.delete_grant(grant_id, deadline)
+        _warn_ambiguous_timer(grant_id, int(cutoff.timestamp()) // 3600)
+        return False
     if created >= deadline or await grants_db.still_expired(*scope) != timer:
         return False
     cached = resources.resolve_member(guild, user_id)

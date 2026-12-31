@@ -224,16 +224,17 @@ async def sync_level_roles(
         stack = await role_exemption_service.xp_roles_stack(guild_id)
         timed = await role_grants.timed_roles(guild_id, user_id)
         current_level = (await db.get_xp(user_id, guild_id))["level"]
-        # A later level can commit while Work delivers a receipt. In stacking
-        # mode that later callback owns only its own crossing. Keep the older
-        # committed interval, never expand it to the new total.
-        if current_level != new_level and not (
-            stack
-            and previous_level is not None
-            and type(current_level) is int
-            and current_level > new_level
-        ):
+        # Later XP can commit before this callback. Keep only the original
+        # crossing. In single mode yield if a higher valid tier supersedes it.
+        if type(current_level) is not int or current_level < new_level:
             return
+        if current_level > new_level:
+            if previous_level is None:
+                return
+            if not stack and _live_tiers(
+                guild, xp_roles, current_level, new_level, stack=True
+            ):
+                return
         if await read_rules(guild_id) != xp_roles:
             return
         if client.get_guild(guild_id) is not guild:

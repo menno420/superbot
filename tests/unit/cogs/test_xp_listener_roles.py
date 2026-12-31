@@ -476,3 +476,28 @@ async def test_edit_while_checking_chat_exemptions_refuses_the_original_award(mo
         1, 51, msg.guild, 10, client=msg.bot, joined=member.joined_at, previous_level=9
     )
     apply.assert_not_awaited()
+
+
+@pytest.mark.parametrize("work", [False, True])
+@pytest.mark.parametrize("later_tier", [False, True])
+async def test_delayed_single_crossing_only_yields_to_a_higher_tier(monkeypatch, work, later_tier):
+    from services import xp_role_sync as sync
+
+    msg, member = _message([])
+    rows = _XP_ROWS if later_tier else _XP_ROWS[:1]
+    monkeypatch.setattr(sync, "get_xp_threshold_roles", AsyncMock(return_value=rows))
+    monkeypatch.setattr(sync.db, "get_xp_threshold_roles", AsyncMock(return_value=rows))
+    monkeypatch.setattr(
+        "services.role_exemption_service.get_exempt_role_ids",
+        AsyncMock(return_value=ExemptRoleIds(frozenset(), frozenset())),
+    )
+    monkeypatch.setattr("services.role_exemption_service.xp_roles_stack", AsyncMock(return_value=False))
+    apply = AsyncMock(return_value=_apply_result())
+    monkeypatch.setattr("services.role_automation.apply", apply)
+    for before, after in ((5, 10), (4, 5)):
+        await sync.sync_level_roles(
+            1, 51, msg.guild, after, client=msg.bot, joined=member.joined_at,
+            work=work, previous_level=before,
+        )
+    apply.assert_awaited_once()
+    assert [p.add_role_id for p in apply.await_args.args[1]] == [10 if later_tier else 5]

@@ -1,1 +1,0 @@
-- `codex/qa39-menu-limits` · **QA39 Q-0293 probes** — menu limits, exact publication, timer rejoin, legacy XP and earned crossing races after #2971 · `disbot/services/` `disbot/utils/db/` `tests/unit/` · 2026-12-31 · active
