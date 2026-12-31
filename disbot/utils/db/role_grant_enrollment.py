@@ -50,8 +50,14 @@ async def enroll(conn, requested, observed, *, consume_approval):
         or requested != observed
     ):
         return None
+    await _lock_approval_scope(conn, requested)
     if await consume_approval(conn, requested) is not True:
         return None
+    # No previously issued ticket may outlive another enrollment authority.
+    await conn.execute(
+        "DELETE FROM grant_enrollment_approval WHERE guild_id=$1 AND member_id=$2",
+        *requested[:2],
+    )
     token = uuid4()
     created = await conn.fetchval(
         """INSERT INTO grant_member (guild_id, member_id, joined_at, enrollment)
@@ -156,3 +162,143 @@ async def unsubmitted_crossings(conn, captured, *, after=None):
     return tuple((r["event"], r["stale"]) for r in rows[:32]), (
         rows[31]["event"] if len(rows) > 32 else None
     )
+
+
+def _approved_scope(join, actor_id, role_ids):
+    return (
+        _join(join)
+        and _identifier(actor_id)
+        and type(role_ids) is tuple
+        and 1 <= len(role_ids) <= 250
+        and all(_identifier(role) and role != join[0] for role in role_ids)
+        and role_ids == tuple(sorted(set(role_ids)))
+    )
+
+
+async def _lock_approval_scope(conn, join):
+    # No membership row yet. Serialize issuance and consumption even when
+    # the previous approval disappeared. Hash collisions only serialize work.
+    await conn.execute(
+        "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))",
+        f"grant-enrollment:{join[0]}:{join[1]}",
+    )
+
+
+async def issue_approval(conn, join, actor_id, role_ids, *, authorized):
+    """Call only for a new trusted staff decision. Never retry by reissuing.
+
+    Supply the exact sorted role IDs, including every target needed at cutover.
+    A second decision requires cancellation or expiry of the first.
+    """
+    if (
+        authorized is not True
+        or not _approved_scope(join, actor_id, role_ids)
+        or not await writable_intake(conn)
+    ):
+        return None
+    await _lock_approval_scope(conn, join)
+    if await active_enrollment(conn, *join[:2]) is not None:
+        return None
+    return await conn.fetchval(
+        """INSERT INTO grant_enrollment_approval
+               (guild_id,member_id,joined_at,actor_id,role_ids,ticket)
+           VALUES ($1,$2,$3,$4,$5,$6)
+           ON CONFLICT DO NOTHING RETURNING ticket""",
+        *join,
+        actor_id,
+        role_ids,
+        uuid4(),
+    )
+
+
+async def cancel_approval(conn, join, ticket):
+    """Trusted cancellation, including departure or erasure before enrollment."""
+    if (
+        not _join(join)
+        or not isinstance(ticket, UUID)
+        or not ticket.int
+        or not await writable_intake(conn)
+    ):
+        return False
+    await _lock_approval_scope(conn, join)
+    return bool(
+        await conn.fetchval(
+            """DELETE FROM grant_enrollment_approval
+               WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3 AND ticket=$4
+               RETURNING true""",
+            *join,
+            ticket,
+        )
+    )
+
+
+async def purge_expired_approvals(conn):
+    """One bounded maintenance page. No implicit timer or startup hook."""
+    if not await writable_intake(conn):
+        return None
+    rows = await conn.fetch(
+        """DELETE FROM grant_enrollment_approval WHERE ticket IN (
+               SELECT ticket FROM grant_enrollment_approval
+               WHERE expires_at <= statement_timestamp()
+               ORDER BY expires_at,ticket LIMIT 32 FOR UPDATE SKIP LOCKED
+           ) RETURNING true"""
+    )
+    return len(rows)
+
+
+async def provision_enrollment(
+    conn, requested, observed, actor_id, ticket, *, authorized, manageable_ids, held_ids
+):
+    """Redeem a committed decision once for exactly the observed empty targets.
+
+    Trusted caller rechecks actor authority and fetches the join, exact
+    manageable target IDs and full held role set before opening the transaction.
+    Unknown or existing access must go to review. Never add a Discord role here.
+    """
+    if (
+        authorized is not True
+        or not _approved_scope(requested, actor_id, manageable_ids)
+        or not _join(observed)
+        or observed != requested
+        or not isinstance(ticket, UUID)
+        or not ticket.int
+        or type(held_ids) is not frozenset
+        or not all(_identifier(role) for role in held_ids)
+        or not held_ids.isdisjoint(manageable_ids)
+        or not await writable_intake(conn)
+    ):
+        return None
+
+    async def consume(tx, join):
+        # enroll holds the scope lock. Never let a blocked DELETE redeem an
+        # expired ticket using a clock reading from before a row-lock wait.
+        if not await tx.fetchval(
+            """SELECT true FROM grant_enrollment_approval
+               WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3 AND ticket=$4
+               FOR UPDATE SKIP LOCKED""",
+            *join,
+            ticket,
+        ):
+            return False
+        return await tx.fetchval(
+            """DELETE FROM grant_enrollment_approval
+               WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3 AND actor_id=$4
+                 AND ticket=$5 AND role_ids=$6 AND expires_at>clock_timestamp()
+                 AND issued_in IS DISTINCT FROM pg_current_xact_id_if_assigned()
+               RETURNING true""",
+            *join,
+            actor_id,
+            ticket,
+            manageable_ids,
+        )
+
+    async with conn.transaction():
+        member = await enroll(conn, requested, observed, consume_approval=consume)
+        if member is not None:
+            await conn.execute(
+                """INSERT INTO grant_target (guild_id,member_id,joined_at,role_id)
+                   SELECT $1,$2,$3,r FROM unnest($4::bigint[]) AS roles(r) ORDER BY r""",
+                *requested,
+                manageable_ids,
+            )
+        return member

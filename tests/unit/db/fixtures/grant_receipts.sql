@@ -241,3 +241,24 @@ CREATE TRIGGER earned_projection_changed AFTER INSERT ON grant_earned_crossing
 CREATE INDEX grant_earned_unsubmitted ON grant_earned_crossing (enrollment,event)
     WHERE eligible;
 CREATE INDEX grant_earned_target ON grant_earned_crossing (target_id,event);
+
+-- No production DDL. Only a trusted approver may insert these short-lived
+-- capabilities. No UPDATE authority. Spending or cancellation deletes the row.
+CREATE TABLE grant_enrollment_approval (
+    guild_id bigint NOT NULL CHECK (guild_id > 0),
+    member_id bigint NOT NULL CHECK (member_id > 0),
+    joined_at timestamptz NOT NULL CHECK (isfinite(joined_at)),
+    actor_id bigint NOT NULL CHECK (actor_id > 0),
+    ticket uuid NOT NULL UNIQUE,
+    role_ids bigint[] NOT NULL CHECK (
+        array_ndims(role_ids) = 1 AND cardinality(role_ids) BETWEEN 1 AND 250
+        AND array_position(role_ids, NULL) IS NULL AND 0 < ALL(role_ids)
+    ),
+    expires_at timestamptz NOT NULL DEFAULT (clock_timestamp() + interval '5 minutes')
+        CHECK (isfinite(expires_at)),
+    issued_in xid8 NOT NULL DEFAULT pg_current_xact_id(),
+    PRIMARY KEY (guild_id, member_id)
+);
+CREATE TRIGGER immutable_enrollment_approval BEFORE UPDATE ON grant_enrollment_approval
+    FOR EACH ROW EXECUTE FUNCTION reject_grant_rebinding();
+CREATE INDEX grant_approval_expiry ON grant_enrollment_approval (expires_at, ticket);
