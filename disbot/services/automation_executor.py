@@ -37,6 +37,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Any
 
 import discord
@@ -47,6 +48,7 @@ from services.automation_registry import (
     get_action,
     validate_action_config,
 )
+from utils.member_turns import one_at_a_time
 
 logger = logging.getLogger("bot.services.automation_executor")
 
@@ -83,6 +85,7 @@ async def execute_rule(
     actor_id: int | None = None,
     prepared: scheduled_posts.Prepared | None = None,
     nonce: str | None = None,
+    scheduled_for: datetime | None = None,
 ) -> AutomationRunResult:
     """Dispatch ``rule`` to its action handler.
 
@@ -165,6 +168,8 @@ async def execute_rule(
     ready: dict[str, Any] = (
         {"prepared": prepared, "nonce": nonce} if action_kind == "send_message" else {}
     )
+    if action_kind in {"assign_role", "remove_role"}:
+        ready["scheduled_for"] = scheduled_for
     try:
         summary = await handler(
             rule=rule,
@@ -240,7 +245,7 @@ async def _handle_send_message(
     return {"sent_to": ready.channel.id, "message_id": message.id}
 
 
-async def _handle_assign_role(
+async def _handle_role(
     *,
     rule: dict[str, Any],
     config: dict[str, Any],
@@ -248,58 +253,102 @@ async def _handle_assign_role(
     bot: Any | None,
     guild: discord.Guild | None,
     actor_id: int | None,
+    scheduled_for: datetime | None,
 ) -> dict[str, Any]:
-    del bot, actor_id
+    del actor_id
+    from core.runtime.guild_resources import resolve_member
+
     role_id = int(config["role_id"])
-    member_id = int(rule.get("trigger_config", {}).get("member_id", 0))
+    user_id = int(rule.get("trigger_config", {}).get("member_id", 0))
+    action = str(rule["action_kind"])
     if dry_run or guild is None:
         return {
-            "would_assign_role": role_id,
-            "to_member": member_id,
+            f"would_{action}": role_id,
+            ("to_member" if action == "assign_role" else "from_member"): user_id,
             "dry_run": dry_run,
         }
-    from core.runtime.guild_resources import resolve_member, resolve_role
+    # Bind before waiting, even if Discord mutates the cached object in place.
+    original = resolve_member(guild, user_id)
+    joined = original.joined_at if original is not None else None
+    if (
+        guild.unavailable
+        or guild.id != rule["guild_id"]
+        or original is None
+        or original.id != user_id
+        or original.guild is not guild
+        or not isinstance(joined, datetime)
+        or joined.utcoffset() is None
+        or not isinstance(scheduled_for, datetime)
+        or scheduled_for.utcoffset() is None
+        or joined > scheduled_for
+    ):
+        return {"skipped": True, "reason": "Cannot verify the original membership."}
+    return await _apply_rule_role(
+        guild.id,
+        user_id,
+        guild,
+        joined,
+        role_id,
+        action,
+        int(rule["id"]),
+        rule.get("updated_at"),
+        bot,
+    )
 
-    role = resolve_role(guild, role_id=role_id)
-    member = resolve_member(guild, member_id)
-    if role is None or member is None:
-        return {
-            "skipped": True,
-            "reason": "role or member missing in cache",
-        }
-    await member.add_roles(role, reason="automation:assign_role")
-    return {"assigned_role": role_id, "to_member": member_id}
 
-
-async def _handle_remove_role(
-    *,
-    rule: dict[str, Any],
-    config: dict[str, Any],
-    dry_run: bool,
+@one_at_a_time
+async def _apply_rule_role(
+    guild_id: int,
+    user_id: int,
+    guild: discord.Guild,
+    joined: datetime,
+    role_id: int,
+    action: str,
+    rule_id: int,
+    revision: datetime | None,
     bot: Any | None,
-    guild: discord.Guild | None,
-    actor_id: int | None,
 ) -> dict[str, Any]:
-    del bot, actor_id
-    role_id = int(config["role_id"])
-    member_id = int(rule.get("trigger_config", {}).get("member_id", 0))
-    if dry_run or guild is None:
-        return {
-            "would_remove_role": role_id,
-            "from_member": member_id,
-            "dry_run": dry_run,
-        }
+    """Serialize both directions with menus, timers and tier changes."""
     from core.runtime.guild_resources import resolve_member, resolve_role
+    from utils.db import automation
 
+    fresh = await guild.fetch_member(user_id)
+    current = await automation.get_rule(rule_id)
+    if (
+        current is None
+        or not current["enabled"]
+        or current["guild_id"] != guild_id
+        or revision is None
+        or current["updated_at"] != revision
+        or current["action_kind"] != action
+        or int(current["action_config"]["role_id"]) != role_id
+        or int(current["trigger_config"].get("member_id", 0)) != user_id
+    ):
+        return {"skipped": True, "reason": "The role rule changed or was disabled."}
+    cached = resolve_member(guild, user_id)
     role = resolve_role(guild, role_id=role_id)
-    member = resolve_member(guild, member_id)
-    if role is None or member is None:
-        return {
-            "skipped": True,
-            "reason": "role or member missing in cache",
-        }
-    await member.remove_roles(role, reason="automation:remove_role")
-    return {"removed_role": role_id, "from_member": member_id}
+    if (
+        guild.unavailable
+        or (bot is not None and bot.get_guild(guild_id) is not guild)
+        or cached is None
+        or role is None
+        or role.id != role_id
+        or role.guild is not guild
+        or any(
+            member.id != user_id
+            or member.guild is not guild
+            or member.joined_at != joined
+            for member in (cached, fresh)
+        )
+    ):
+        return {"skipped": True, "reason": "Cannot confirm the same member and role."}
+    if action == "assign_role":
+        await fresh.add_roles(role, reason="automation:assign_role")
+        return {"assigned_role": role_id, "to_member": user_id}
+    if action == "remove_role":
+        await fresh.remove_roles(role, reason="automation:remove_role")
+        return {"removed_role": role_id, "from_member": user_id}
+    return {"skipped": True, "reason": "Unknown role action."}
 
 
 async def _handle_post_readiness_summary(
@@ -489,8 +538,8 @@ async def _handle_notify_owner(
 
 _HANDLERS: dict[str, Callable[..., Awaitable[dict[str, Any]]]] = {
     "send_message": _handle_send_message,
-    "assign_role": _handle_assign_role,
-    "remove_role": _handle_remove_role,
+    "assign_role": _handle_role,
+    "remove_role": _handle_role,
     "post_readiness_summary": _handle_post_readiness_summary,
     "post_leaderboard_summary": _handle_post_leaderboard_summary,
     "bind_channel": _handle_bind_channel,

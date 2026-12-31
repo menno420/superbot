@@ -69,7 +69,7 @@ must carry fresh authority and a separate recorded request.
 | role_automation.compute_assignments → _apply_single, turn per assignment. XP listener, xp_role_sync, xp_migration, setup operations and diagnostics feed this path. | Immutable threshold ID and chain for XP or tenure. Verify qualification and current rule version. | Record already-held access. Grant the higher tier first. Preserve other chains, namesakes and unrelated grants through failure. |
 | Administrative XP changes and threshold deletion, score/config writes separate from role application | Preserve original earned source. Only an authorized explicit recalculation releases it. | Reduce XP, import, clear the rule and check retention. Test recalculation separately. |
 | welcome_service and adventurer_start._give_role plus existing-player bulk apply, via role_automation turn | Entry rule ID or adventure entitlement ID. Verify active configuration and current eligibility. | Duplicate join or setup retries converge. Re-evaluate returning players without copying old grants or changing saves. |
-| automation_executor._handle_assign_role and _handle_remove_role, direct HTTP outside member turn | Stable rule and action IDs. Require authorized rule, current scope and hierarchy. Bind release to the originating grant. | Move both through the turn together. Disable an old rule during pending execution. A removal cannot clear a manual grant. |
+| automation_executor._apply_rule_role, both directions in the member turn | Stable rule and action IDs. Require authorized rule, current scope and hierarchy. Bind release to the originating grant. | Recheck the original scheduled instant, exact join, rule revision and active guild after waiting. Test disabling the rule during execution. A removal cannot clear a manual grant. |
 | role_cog and management callers via role_automation.apply, per-member turn. External moderator edits have no shared lock. | Staff grant ID. Recheck Manage Roles, hierarchy and exact member. Use a distinct authorized revoke or restore. | Revoke even if absent. Block automation until explicit restoration. An unexplained external delta requires staff review. |
 | role_lifecycle_service deletion and menu unlink, separate configuration cleanup | Retire exact role or binding ID with deletion authority. | Preserve outstanding evidence. Same-name recreation never inherits grants. Review orphaned sources before removing them. |
 
@@ -324,3 +324,26 @@ and a fresh observation in the same enrollment. The rehearsal supplies
 synthetic proof. A Discord role list alone cannot provide it. Missing
 proof, a different join, mixed delivery or a no-change operation needs a
 separate recovery decision. No retries issue a second Discord write.
+
+## Coordinated dispatch and recovery · #2961
+
+Only a newly reserved batch can dispatch. Check the pending receipt before
+and after refreshing the full batch. Add before removing. A timeout,
+cancellation, changed permission or missing enrollment leaves the batch
+for review. A database guard cannot prevent a Discord change during HTTP.
+
+- [Menu intake](../../disbot/services/role_menu_grants.py) binds every option,
+  the exact post and original selection, including unchanged siblings.
+  Production needs a durable full-selection ledger and atomic refusal path.
+- [Timer intake](../../disbot/services/role_timer_grants.py) requires a stable
+  scheduler event, deadline and revision. A stale renewal, missing record or
+  replacement membership gives no authority to remove a role.
+- [Recovery](../../disbot/services/role_grant_recovery.py) accepts only a
+  fully witnessed pending batch through the original producer checks. Never
+  replay an HTTP call or infer proof from role presence. Missing independent
+  proof, mixed outcomes and KEEP deltas require staff review.
+
+The ledger under test is disposable. Production still requires authenticated
+adapters for every writer in the conversion map, external revocation handling,
+privacy and retention review, bounded remote reads and an approved cutover.
+No runtime flag or startup migration enables this protocol.

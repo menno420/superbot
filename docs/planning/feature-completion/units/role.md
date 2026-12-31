@@ -669,3 +669,13 @@ covers source overlap, expiry, revocation drift and ambiguous delivery.
 The editor test simulates a saved link with a lost reply and denied access
 to the old post. Real same-location races and lost sends remain open.
 QA33 still blocks READY. No live conversion, migration or backfill.
+
+### Coordinated grant rehearsal (#2961, PARTIAL)
+
+The shared coordinator checks producer identity on replay and rechecks
+membership and authority between writes. Only disposable PostgreSQL provides
+the ledger. Unknown delivery stays pending. Production writers still need
+durable intake, moderator revocation and reconciliation across restarts.
+Work checks newly crossed XP tiers without claiming an existing timer or
+removing a lower tier. A temporary replacement cannot justify queued cleanup.
+Require separate review for rollout and supervised acceptance before READY.

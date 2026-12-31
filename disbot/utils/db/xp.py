@@ -107,8 +107,13 @@ async def add_xp(
     now: int,
     *,
     conn: asyncpg.Connection | None = None,
+    count_message: bool = True,
+    update_cooldown: bool = True,
 ) -> tuple[int, int, bool]:
     """Atomic XP increment.
+
+    Direct callers retain the legacy message defaults. The service supplies
+    both flags explicitly so a reward cannot overwrite a concurrent chat clock.
 
     Keep the upsert's row lock until the level is stored. Otherwise another
     award can see the new total with the old level and announce it again.
@@ -117,16 +122,18 @@ async def add_xp(
     async with pool.transaction() if conn is None else nullcontext(conn) as tx:
         row = await tx.fetchrow(
             """INSERT INTO xp (user_id, guild_id, xp, level, messages, last_xp)
-               VALUES ($1, $2, $3, 0, 1, $4)
+               VALUES ($1, $2, $3, 0, $5, $4)
                ON CONFLICT (user_id, guild_id) DO UPDATE SET
                    xp       = xp.xp + $3,
-                   messages = xp.messages + 1,
-                   last_xp  = $4
+                   messages = xp.messages + EXCLUDED.messages,
+                   last_xp  = CASE WHEN $6 THEN EXCLUDED.last_xp ELSE xp.last_xp END
                RETURNING xp, level""",
             user_id,
             guild_id,
             amount,
-            now,
+            now if update_cooldown else 0,
+            int(count_message),
+            update_cooldown,
         )
         new_xp = row["xp"]
         old_level = row["level"]
