@@ -1,1 +1,1 @@
-- `codex/qa39-menu-limits` · **QA39 Q-0293 menu limits** — held publication style and independent choice cap · `disbot/services/role_menu_grants.py` `disbot/services/role_grant_ledger.py` `disbot/services/role_cutover.py` `disbot/utils/db/role_grant_store.py` `tests/unit/db/test_grant_receipts_database.py` · 2026-12-31 · active
+- `codex/qa39-menu-limits` · **QA39 Q-0293 probes** — menu limits, exact publication, timer rejoin, legacy XP and earned crossing races after #2971 · `disbot/services/` `disbot/utils/db/` `tests/unit/` · 2026-12-31 · active
