@@ -594,3 +594,43 @@ async def test_raw_add_from_previous_join_cannot_use_new_cache(monkeypatch):
     sender.joined_at = _JOIN
     await RoleCog.on_raw_reaction_add(cog, payload)
     handler.assert_awaited_once()
+    payload.member = None
+    await RoleCog.on_raw_reaction_add(cog, payload)
+    handler.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_verify_cannot_strip_a_new_members_reaction(monkeypatch):
+    from cogs.role_cog import RoleCog
+
+    guild = _Guild()
+    guild.cached.bot = False
+    sender = _Member([])
+    payload = SimpleNamespace(
+        guild_id=guild.id, user_id=sender.id, member=sender, message_id=555, emoji="x"
+    )
+    cog = SimpleNamespace(
+        bot=SimpleNamespace(user=SimpleNamespace(id=1), get_guild=lambda _: guild),
+        _strip_reaction=AsyncMock(),
+    )
+
+    async def verify(*args):
+        guild.cached.joined_at += timedelta(seconds=1)
+        return None, True
+
+    monkeypatch.setattr(rrs, "handle_reaction_add", verify)
+    await RoleCog.on_raw_reaction_add(cog, payload)
+    cog._strip_reaction.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_reaction_removal_rechecks_verify_mode_after_member_read(monkeypatch):
+    guild = _Guild()
+    monkeypatch.setattr(rrs.db, "get_reaction_role", AsyncMock(return_value=42))
+    monkeypatch.setattr(rrs, "reaction_roles_enabled", _enabled())
+    mode = AsyncMock(side_effect=["normal", "verify"])
+    monkeypatch.setattr(rrs.db, "get_reaction_message_mode", mode)
+    apply = AsyncMock()
+    monkeypatch.setattr(rrs, "_apply", apply)
+    assert await rrs.handle_reaction_remove(guild, guild.cached, 555, "x") is None
+    apply.assert_not_awaited()
