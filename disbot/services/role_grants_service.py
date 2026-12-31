@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import logging
 import uuid
+from collections import OrderedDict
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
@@ -307,6 +308,7 @@ class _ExpiryRoles:
     """One lazy REST snapshot per sweep, only for missing cache entries."""
 
     def __init__(self) -> None:
+        self.denied = 0
         self.attempted = False
         self.ids: set[int] | None = None
 
@@ -332,6 +334,47 @@ def _warn_ambiguous_timer(grant_id: int, hour: int) -> None:
     )
 
 
+_last_denial: OrderedDict[int, datetime] = OrderedDict()
+
+
+async def _report_denied(guild: discord.Guild, count: int, now: datetime) -> None:
+    """One staff warning per guild per hour in this worker, outside member turns."""
+    last = _last_denial.get(guild.id)
+    if last is not None and now - last < timedelta(hours=1):
+        return
+    _last_denial[guild.id] = now
+    _last_denial.move_to_end(guild.id)
+    if len(_last_denial) > 1024:
+        _last_denial.popitem(last=False)
+    try:
+        from services import server_logging
+
+        # Do not request channel creation or write a false change to history.
+        delivered = await server_logging.log_audit_event(
+            guild,
+            mutation_id=str(uuid.uuid4()),
+            subsystem="role",
+            mutation_type="temporary_role_expiry_blocked",
+            allow_create=False,
+            target="Temporary roles",
+            scope="guild",
+            guild_id=guild.id,
+            prev_value=None,
+            new_value=(
+                f"Temporary role removals refused by Discord: {count}. "
+                "Check Manage Roles and move my highest role above the affected "
+                "roles. I kept the timers and will check again."
+            ),
+            actor_id=None,
+            actor_type="system",
+            occurred_at=now.isoformat(),
+        )
+        if not delivered:
+            logger.warning("Expiry warning undelivered in guild %s", guild.id)
+    except Exception:
+        logger.warning("Expiry warning failed in guild %s", guild.id)
+
+
 async def sweep_expired(guild: discord.Guild) -> int:
     """Remove every lapsed temp role in ``guild`` and drop its row.
 
@@ -354,6 +397,8 @@ async def sweep_expired(guild: discord.Guild) -> int:
             snapshot,
         ):
             resolved += 1
+    if snapshot.denied:
+        await _report_denied(guild, snapshot.denied, now)
     return resolved
 
 
@@ -434,6 +479,8 @@ async def _expire(
     try:
         await member.remove_roles(role, reason="Temporary role expired")
     except discord.Forbidden:
+        if snapshot is not None:
+            snapshot.denied += 1
         logger.warning(
             "role_grants: cannot remove role %s in guild %s, will retry",
             role_id,
@@ -443,22 +490,32 @@ async def _expire(
     except (*DISCORD_ERRORS, OSError):
         return False
 
-    retired = await grants_db.delete_grant(grant_id, deadline)
-    if not retired:
-        logger.warning(
-            "Temporary role timer changed during Discord removal in guild %s. "
-            "Review the member's current roles and timer.",
-            guild_id,
-        )
-    await _emit(
-        guild_id,
-        member_id=user_id,
-        role_id=role_id,
-        mutation_type="expire_temp_role",
-        new_value=None,
-        actor_id=None,
-        actor_type="system",
-    )
+    # Discord confirmed removal. Even if timer cleanup raises, the next
+    # sweep may find an absent role and will never see this mutation.
+    retired = False
+    try:
+        retired = await grants_db.delete_grant(grant_id, deadline)
+        if not retired:
+            logger.warning(
+                "Temporary role timer changed during Discord removal in guild %s. "
+                "Review the member's current roles and timer.",
+                guild_id,
+            )
+    finally:
+        try:
+            await _emit(
+                guild_id,
+                member_id=user_id,
+                role_id=role_id,
+                mutation_type="expire_temp_role",
+                new_value=None
+                if retired
+                else "Role removed. Check timer cleanup before granting again.",
+                actor_id=None,
+                actor_type="system",
+            )
+        except Exception:
+            logger.warning("Expiry audit failed for grant %s", grant_id)
     return retired
 
 

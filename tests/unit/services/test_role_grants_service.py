@@ -156,7 +156,8 @@ async def test_sweep_removes_expired_role_and_deletes_row():
 
 
 @pytest.mark.asyncio
-async def test_sweep_keeps_row_when_role_unmanageable():
+async def test_sweep_keeps_row_when_role_unmanageable(monkeypatch):
+    monkeypatch.setattr(svc, "_report_denied", AsyncMock())
     role = SimpleNamespace(id=42, name="VIP")
     member = SimpleNamespace(
         id=5,
@@ -865,3 +866,73 @@ async def test_rejoin_during_last_timer_read_stops_removal(monkeypatch):
     previous.remove_roles.assert_not_awaited()
     current.remove_roles.assert_not_awaited()
     svc.grants_db.delete_grant.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_confirmed_expiry_audited_even_if_timer_cleanup_raises(monkeypatch):
+    role = SimpleNamespace(id=42)
+    member = SimpleNamespace(id=5, joined_at=_JOIN, roles=[role], remove_roles=AsyncMock())
+    guild = _guild(member, role)
+    monkeypatch.setattr(svc.grants_db, "still_expired", AsyncMock(return_value=(_JOIN, _DUE)))
+    monkeypatch.setattr(svc.grants_db, "delete_grant", AsyncMock(side_effect=[OSError("cleanup"), True]))
+    monkeypatch.setattr(svc, "_emit", AsyncMock())
+    with pytest.raises(OSError, match="cleanup"):
+        await svc._expire(1, 5, guild, 42, 7, _DUE)
+    member.roles.clear()
+    assert await svc._expire(1, 5, guild, 42, 7, _DUE)
+    member.remove_roles.assert_awaited_once()
+    svc._emit.assert_awaited_once()
+    assert svc._emit.await_args.kwargs["mutation_type"] == "expire_temp_role"
+    assert "cleanup" in svc._emit.await_args.kwargs["new_value"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("route", ["ready", "undelivered", "failure"])
+async def test_blocked_expiry_staff_notice_bounded_and_separate_from_mutations(monkeypatch, route):
+    from services import server_logging
+    from datetime import timedelta
+
+    role = SimpleNamespace(id=42)
+    member = SimpleNamespace(id=1234567, joined_at=_JOIN, roles=[role], remove_roles=AsyncMock(side_effect=_forbidden()))
+    from collections import OrderedDict
+    monkeypatch.setattr(svc, "_last_denial", OrderedDict())
+    guild = _guild(member, role, guild_id=8661)
+    expired = [{"grant_id": 7, "member_id": member.id, "role_id": 42}]
+    clock = _DUE
+    monkeypatch.setattr(svc, "_utcnow", lambda: clock)
+    monkeypatch.setattr(svc.grants_db, "list_expired", AsyncMock(return_value=expired))
+    monkeypatch.setattr(svc.grants_db, "still_expired", AsyncMock(return_value=(_JOIN, _DUE)))
+    monkeypatch.setattr(svc.grants_db, "delete_grant", AsyncMock(return_value=True))
+    monkeypatch.setattr(svc, "_emit", AsyncMock())
+    notice = AsyncMock(side_effect=OSError("offline") if route == "failure" else None, return_value=route == "ready")
+    monkeypatch.setattr(server_logging, "log_audit_event", notice)
+    for _ in range(2):
+        assert await svc.sweep_expired(guild) == 0
+    notice.assert_awaited_once()
+    assert "Manage Roles" in notice.await_args.kwargs["new_value"]
+    assert notice.await_args.kwargs["allow_create"] is False
+    assert str(member.id) not in str(notice.await_args.kwargs)
+    clock += timedelta(hours=1)
+    assert await svc.sweep_expired(guild) == 0
+    assert notice.await_count == 2
+    svc._emit.assert_not_awaited()
+    svc.grants_db.delete_grant.assert_not_awaited()
+    member.remove_roles.side_effect = None
+    assert await svc.sweep_expired(guild) == 1
+    svc._emit.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_denial_warning_cannot_create_a_missing_audit_channel(monkeypatch):
+    from services import server_logging
+
+    monkeypatch.setattr(server_logging, "is_enabled", AsyncMock(return_value=True))
+    monkeypatch.setattr(server_logging, "resolve_log_channel", AsyncMock(return_value=None))
+    monkeypatch.setattr(server_logging, "auto_create_enabled", AsyncMock(return_value=True))
+    monkeypatch.setattr(server_logging, "ensure_log_channel", AsyncMock(return_value=None))
+    guild = SimpleNamespace(id=7777)
+    from collections import OrderedDict
+    monkeypatch.setattr(svc, "_last_denial", OrderedDict())
+    await svc._report_denied(guild, 2, _DUE)
+    server_logging.resolve_log_channel.assert_awaited_once_with(guild, "audit")
+    server_logging.ensure_log_channel.assert_not_awaited()

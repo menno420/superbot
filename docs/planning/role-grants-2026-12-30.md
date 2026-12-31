@@ -565,3 +565,15 @@ scenarios involving a newer settled source retain an unresolved earning
 for review. A staff stop during an uncertain operation freezes the member.
 It does not prove revocation, and another timer cannot expire through that
 hold. Those cases block activation until staff can resolve the evidence.
+
+### QA39 expiry operations above #2978
+
+Discord can confirm removal while deleting the timer fails. The worker
+attempts one expiry audit and preserves the cleanup error. Check the
+original timer before granting again. Repeated permission refusals keep
+the timer. A completed sweep with refusals attempts one aggregate staff
+warning per guild per hour per worker using the existing private audit
+route. No channel creation, member identifiers or fallback to public chat.
+Missing or failed delivery consumes that interval. Restart or cache eviction
+can repeat a warning. A process crash can still lose the audit. Durable
+staff delivery and reconciliation are required before activation.
