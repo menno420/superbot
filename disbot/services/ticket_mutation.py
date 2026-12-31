@@ -137,6 +137,7 @@ async def _open_ticket(
     actor_type: str,
 ) -> TicketOpenResult:
     """:func:`open_ticket` while this member's opening lock is held."""
+    await release_vanished_tickets(guild, opener.id)
     eligibility = await ticket_service.check_open_eligibility(guild.id, opener.id)
     if not eligibility.allowed:
         return TicketOpenResult(
@@ -339,6 +340,76 @@ async def claim_ticket(
         actor_id=claimer.id,
     )
     return TicketActionResult(True, f"✋ {claimer.mention} claimed this ticket.")
+
+
+async def close_deleted_channel(guild: discord.Guild, channel_id: int) -> bool:
+    """Close the ticket of a channel that no longer exists.
+
+    A channel deleted by hand would otherwise leave its ticket open for good,
+    and its opener at the open-ticket limit.
+    """
+    ticket = await db.ticket_get_by_channel(channel_id)
+    if (
+        ticket is None
+        or ticket["status"] != "open"
+        or int(ticket["guild_id"]) != guild.id
+    ):
+        return False
+    ticket_id = int(ticket["id"])
+    closer_id = guild.me.id
+    reason = "channel deleted"
+    async with db.transaction() as conn:
+        closed = await db.ticket_close(
+            ticket_id,
+            closed_by=closer_id,
+            close_reason=reason,
+            closed_at=_now(),
+            conn=conn,
+        )
+    if not closed:
+        return False
+    await _emit_audit(
+        guild_id=guild.id,
+        mutation_type="close",
+        target=f"ticket:{ticket_id}",
+        new_value=f"closed_by={closer_id} reason={reason!r}",
+        actor_id=closer_id,
+        actor_type="system",
+    )
+    await _emit_bus(
+        "ticket.closed",
+        guild_id=guild.id,
+        ticket_id=ticket_id,
+        channel_id=channel_id,
+        opener_id=int(ticket["opener_id"]),
+        closed_by=closer_id,
+    )
+    return True
+
+
+async def release_vanished_tickets(guild: discord.Guild, user_id: int) -> None:
+    """Close the member's tickets whose channel was deleted while we were away.
+
+    Best effort, before the open-ticket limit is checked. Only Discord saying
+    the channel is unknown counts; a missing cache entry or an outage does not.
+    """
+    try:
+        for ticket in await db.ticket_list_for_user(guild.id, user_id):
+            channel_id = int(ticket["channel_id"])
+            if guild.get_channel(channel_id) is not None:
+                continue
+            try:
+                await guild.fetch_channel(channel_id)
+            except discord.NotFound:
+                await close_deleted_channel(guild, channel_id)
+            except discord.HTTPException:
+                continue
+    except Exception:  # noqa: BLE001 — opening is still checked against the rows
+        logger.warning(
+            "ticket: could not check for deleted channels in guild=%s",
+            guild.id,
+            exc_info=True,
+        )
 
 
 async def close_ticket(

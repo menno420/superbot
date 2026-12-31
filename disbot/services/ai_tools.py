@@ -2765,8 +2765,9 @@ def _make_open_support_ticket(guild: Any, member: Any, channel: Any) -> ToolHand
                 "reason": "no_channel",
                 "note": "I can't post a confirmation here.",
             }
-        from services import ticket_service
+        from services import ticket_mutation, ticket_service
 
+        await ticket_mutation.release_vanished_tickets(guild, member.id)
         eligibility = await ticket_service.check_open_eligibility(guild.id, member.id)
         if not eligibility.allowed:
             return {

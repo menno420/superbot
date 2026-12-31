@@ -118,6 +118,7 @@ async def show_open_form(interaction: discord.Interaction, *, source: str) -> No
     if interaction.guild is not None:
         guild_id, user_id = interaction.guild.id, interaction.user.id
         try:
+            await ticket_mutation.release_vanished_tickets(interaction.guild, user_id)
             may = await ticket_service.check_open_eligibility(guild_id, user_id)
             mine = (
                 []
