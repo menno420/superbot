@@ -74,6 +74,8 @@ CREATE TABLE grant_operation (
     CHECK (action <> 'expire' OR kind = 'timer'),
     CHECK ((kind = 'timer' AND action IN ('add','expire')) = (deadline IS NOT NULL)),
     exclusive_exit boolean NOT NULL,
+    -- One independent producer witness per coordinated instruction.
+    producer jsonb,
     discord_delta text NOT NULL CHECK (discord_delta IN ('keep','add','remove')),
     CHECK (action <> 'release' OR kind NOT IN ('xp','tenure')),
     CHECK (action <> 'recalculate' OR kind IN ('xp','tenure')),
@@ -121,7 +123,7 @@ CREATE VIEW grant_evidence AS
            array_agg(role_id ORDER BY role_id) AS recorded,
            jsonb_agg(jsonb_build_array(
                target_id, role_id, expected_revision, action, kind, source_key,
-               deadline AT TIME ZONE 'UTC', exclusive_exit, discord_delta, status
+               deadline AT TIME ZONE 'UTC', exclusive_exit, discord_delta, status, producer
            ) ORDER BY role_id) AS snapshot,
            bool_or(status='confirmed') AND bool_or(status='aborted') AS mixed,
            bool_or(retired AND status='pending') AS uncertain
@@ -184,3 +186,58 @@ BEGIN
 END $$;
 CREATE TRIGGER grant_projection_changed BEFORE INSERT OR UPDATE OR DELETE ON grant_target
     FOR EACH ROW EXECUTE FUNCTION advance_grant_projection();
+
+-- Keep even an ineligible first crossing until enrollment erasure. A later
+-- correction or role edit must not manufacture a new first crossing.
+CREATE TABLE grant_earned_crossing (
+    event uuid PRIMARY KEY,
+    enrollment uuid NOT NULL REFERENCES grant_member(enrollment) ON DELETE CASCADE,
+    target_id bigint NOT NULL REFERENCES grant_target(target_id)
+        DEFERRABLE INITIALLY DEFERRED,
+    revision bigint NOT NULL CHECK (revision >= 0),
+    kind text NOT NULL CHECK (kind IN ('xp','tenure')),
+    chain_id bigint NOT NULL CHECK (chain_id > 0),
+    threshold_id bigint NOT NULL CHECK (threshold_id > 0),
+    threshold bigint NOT NULL,
+    previous_value bigint NOT NULL,
+    current_value bigint NOT NULL,
+    config_revision bigint NOT NULL CHECK (config_revision > 0),
+    actor_id bigint NOT NULL CHECK (actor_id > 0),
+    eligible boolean NOT NULL,
+    captured_in xid8 NOT NULL DEFAULT pg_current_xact_id(),
+    CHECK (0 <= previous_value AND previous_value < threshold AND threshold <= current_value),
+    UNIQUE (enrollment, kind, chain_id, threshold_id)
+);
+
+CREATE FUNCTION protect_earned_crossing() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF TG_OP='UPDATE' OR EXISTS (
+        SELECT FROM grant_member WHERE enrollment=OLD.enrollment
+    ) THEN
+        RAISE EXCEPTION 'immutable earned crossing' USING ERRCODE='23514';
+    END IF;
+    RETURN OLD;
+END $$;
+CREATE TRIGGER immutable_earned_crossing BEFORE UPDATE OR DELETE ON grant_earned_crossing
+    FOR EACH ROW EXECUTE FUNCTION protect_earned_crossing();
+
+
+-- Reject cross-member links even from malformed fixture writers. A new
+-- crossing invalidates any queued private page, including a refused tier.
+CREATE FUNCTION check_crossing_scope() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    UPDATE grant_member m SET projection_revision=m.projection_revision+1
+    FROM grant_target t
+    WHERE t.target_id=NEW.target_id AND m.enrollment=NEW.enrollment
+      AND (t.guild_id,t.member_id,t.joined_at)=(m.guild_id,m.member_id,m.joined_at);
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'crossing enrollment mismatch' USING ERRCODE='23514';
+    END IF;
+    RETURN NEW;
+END $$;
+CREATE TRIGGER earned_projection_changed AFTER INSERT ON grant_earned_crossing
+    FOR EACH ROW EXECUTE FUNCTION check_crossing_scope();
+
+CREATE INDEX grant_earned_unsubmitted ON grant_earned_crossing (enrollment,event)
+    WHERE eligible;
+CREATE INDEX grant_earned_target ON grant_earned_crossing (target_id,event);
