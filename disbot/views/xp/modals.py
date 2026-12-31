@@ -43,7 +43,7 @@ from typing import TYPE_CHECKING
 import discord
 
 from core.runtime.interaction_helpers import safe_defer
-from services import xp_service
+from services import xp_admin, xp_service
 from utils.guild_config_accessors import invalidate_xp_config
 from utils.helpers import _parse_member
 
@@ -235,10 +235,11 @@ class _GiveXpModal(discord.ui.Modal, title="Give XP"):  # type: ignore[call-arg]
                 ephemeral=True,
             )
             return
-        result = await xp_service.award(
+        result = await xp_admin.grant(
             guild_id=interaction.guild_id,
             user_id=member.id,
             amount=amount,
+            actor_id=interaction.user.id,
             source="admin:modal_grant",
         )
         await interaction.response.send_message(

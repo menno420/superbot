@@ -8,7 +8,7 @@ from discord.ext import commands
 
 from core.runtime.interaction_helpers import help_ctx_shim
 from core.runtime.permission_checks import admin_or_owner
-from services import score_service, xp_migration, xp_service
+from services import score_service, xp_admin, xp_migration, xp_service
 from services.rank_providers import get_provider
 from services.xp_helpers import (
     _STAT_TYPES,
@@ -193,10 +193,11 @@ class XpCog(commands.Cog):
         if amount <= 0:
             await ctx.send(embed=em.error("Amount must be positive."), delete_after=5)
             return
-        await xp_service.award(
+        await xp_admin.grant(
             guild_id=ctx.guild.id,
             user_id=member.id,
             amount=amount,
+            actor_id=ctx.author.id,
             source="admin:givexp",
         )
         await ctx.send(
