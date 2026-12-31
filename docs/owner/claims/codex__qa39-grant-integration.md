@@ -1,1 +1,0 @@
-- `codex/qa39-grant-integration` · **QA39 Q-0293** — held enrollment, runtime writer guard, XP producer integration and verification · `disbot/services/` `disbot/utils/db/` `tests/unit/` `docs/planning/role-grants-2026-12-30.md` · 2026-12-31 · active, no migration number or live resources
