@@ -27,7 +27,8 @@ from views.blackjack import pvp_view  # noqa: E402
 from views.rps import pvp_challenge  # noqa: E402
 from views.rps._helpers import PendingMatch  # noqa: E402
 
-_GUILD = 990_000_000_000_777_001
+# Below 990e15: the wager workflow suite sweeps everything from there up.
+_GUILD = 987_000_000_000_777_001
 _P1, _P2, _CHANNEL = 501, 502, 601
 
 needs_postgres = pytest.mark.skipif(
