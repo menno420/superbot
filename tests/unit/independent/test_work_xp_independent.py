@@ -404,7 +404,7 @@ async def test_admin_gift_that_levels_up_runs_one_role_check(database):
 
     await _tier(database, 11, 1)
     guild = _Guild({11: "tier1"})
-    ctx = SimpleNamespace(guild=guild, send=AsyncMock())
+    ctx = SimpleNamespace(guild=guild, author=SimpleNamespace(id=99), send=AsyncMock())
     with _record_apply() as apply:
         await XpCog.givexp.callback(
             SimpleNamespace(bot=_client(guild)),
@@ -449,7 +449,7 @@ async def test_staff_gift_hands_its_committed_crossing_to_the_role_check(databas
 
     await _tier(database, 11, 1)
     guild = _Guild({11: "tier1"})
-    ctx = SimpleNamespace(guild=guild, send=AsyncMock())
+    ctx = SimpleNamespace(guild=guild, author=SimpleNamespace(id=99), send=AsyncMock())
     with patch.object(xp_cog, "sync_level_roles", AsyncMock()) as check:
         await xp_cog.XpCog.givexp.callback(
             SimpleNamespace(bot=_client(guild)),
