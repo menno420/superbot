@@ -21,6 +21,7 @@ from __future__ import annotations
 import logging
 import random
 import time
+from datetime import datetime
 
 import discord
 from discord.ext import commands
@@ -28,11 +29,11 @@ from discord.ext import commands
 from core.runtime import resources
 from core.runtime.message_pipeline import chat_xp_decided, is_bot_command
 from services import xp_service
+from services.role_cutover import legacy_blocked, xp_envelope
 from utils import db
 from utils.cooldowns import check_cooldown
-from utils.db import role_grants
 from utils.discord_retry import DISCORD_ERRORS
-from utils.guild_config_accessors import XpConfig, get_xp_config, get_xp_threshold_roles
+from utils.guild_config_accessors import XpConfig, get_xp_config
 from utils.member_turns import one_at_a_time
 from utils.ui_constants import ECONOMY_COLOR
 
@@ -104,8 +105,9 @@ async def handle_message(bot: commands.Bot, message: discord.Message) -> None:
 
     user_id = message.author.id
     guild_id = message.guild.id
+    joined_at = getattr(message.author, "joined_at", None)
     cfg = await get_xp_config(guild_id)
-    result = await _award_message(user_id, guild_id, cfg, bot, message)
+    result = await _award_message(user_id, guild_id, cfg, bot, message, joined_at)
     chat_xp_decided(message)
     if result is None:
         return
@@ -118,6 +120,8 @@ async def handle_message(bot: commands.Bot, message: discord.Message) -> None:
             new_xp=result.new_xp,
             new_level=result.new_level,
             announce_channel=cfg.announce_channel,
+            previous_level=getattr(result, "previous_level", None),
+            joined_at=joined_at,
         )
 
 
@@ -128,6 +132,7 @@ async def _award_message(
     cfg: XpConfig,
     bot: commands.Bot,
     message: discord.Message,
+    joined_at: datetime | None = None,
 ) -> xp_service.XpAward | None:
     """Serialize the cooldown read and grant, leaving Discord delivery outside."""
     now = int(time.time())
@@ -149,14 +154,29 @@ async def _award_message(
     if not await _xp_participation_allowed(user_id, guild_id):
         return None
 
-    amount = random.randint(cfg.xp_min, cfg.xp_max)
+    source = "command" if is_bot_command(bot, message.content) else "chat"
+    intake = None
+    if legacy_blocked(guild_id):
+        intake = xp_envelope(guild_id, user_id, joined_at, message.id, source)
+        if (
+            intake is None
+            or not cfg.xp_min <= intake.amount <= cfg.xp_max
+            or getattr(message.author, "joined_at", None) != joined_at
+            or message.author.id != user_id
+            or message.guild is None
+            or message.guild.id != guild_id
+        ):
+            logger.warning("XP intake paused for guild %d", guild_id)
+            return None
+    amount = intake.amount if intake else random.randint(cfg.xp_min, cfg.xp_max)
     return await xp_service.award_message(
         guild_id=guild_id,
         user_id=user_id,
         amount=amount,
         cooldown=cfg.cooldown,
         # A command earns XP like any message, but is not a chat message.
-        source="command" if is_bot_command(bot, message.content) else "chat",
+        source=source,
+        **({"intake": intake} if intake is not None else {}),
         now=now,
     )
 
@@ -194,9 +214,11 @@ async def announce_level_up(
     bot: commands.Bot,
     message: discord.Message,
     *,
+    joined_at: datetime | None,
     new_xp: int,
     new_level: int,
     announce_channel: str,
+    previous_level: int | None = None,
 ) -> None:
     """Post ONE level-up embed and apply XP threshold roles."""
     from services import member_menu, score_service
@@ -215,7 +237,11 @@ async def announce_level_up(
         )
         hidden = True
     if hidden:
-        await _apply_xp_threshold_roles(message, new_level)
+        if legacy_blocked(message.guild.id):
+            return
+        await _apply_xp_threshold_roles(
+            message, new_level, bot, joined_at, previous_level
+        )
         return
     target = await _level_up_channel(message, announce_channel)
     embed = discord.Embed(
@@ -231,12 +257,18 @@ async def announce_level_up(
     except (*DISCORD_ERRORS, OSError):
         logger.debug("xp: level-up announcement send failed", exc_info=True)
 
-    await _apply_xp_threshold_roles(message, new_level)
+    if not legacy_blocked(message.guild.id):
+        await _apply_xp_threshold_roles(
+            message, new_level, bot, joined_at, previous_level
+        )
 
 
 async def _apply_xp_threshold_roles(
     message: discord.Message,
     new_level: int,
+    bot: commands.Bot,
+    joined_at: datetime | None,
+    previous_level: int | None = None,
 ) -> None:
     """Grant XP-threshold roles whose level_required <= new_level.
 
@@ -251,69 +283,14 @@ async def _apply_xp_threshold_roles(
     member-role mutation; fires ``audit.action_recorded`` and reuses the
     shared manage-roles / hierarchy preflight).
     """
-    await _sync_level_roles(
-        message.guild.id, message.author.id, message.guild, new_level
+    from services.xp_role_sync import sync_level_roles
+
+    await sync_level_roles(
+        message.guild.id,
+        message.author.id,
+        message.guild,
+        new_level,
+        client=bot,
+        joined=joined_at,
+        previous_level=previous_level,
     )
-
-
-@one_at_a_time
-async def _sync_level_roles(
-    guild_id: int,
-    user_id: int,
-    guild: discord.Guild,
-    new_level: int,
-) -> None:
-    """Plan and apply inside the same turn as expiry and manual picks."""
-    try:
-        from services import role_automation, role_exemption_service, xp_role_sync
-        from services.role_automation import summarize_failures
-
-        xp_roles = await get_xp_threshold_roles(guild_id)
-        if not any(row["level_required"] <= new_level for row in xp_roles):
-            return
-        exempt = await role_exemption_service.get_exempt_role_ids(guild_id)
-        stack = await role_exemption_service.xp_roles_stack(guild_id)
-
-        # A completed expiry can leave the role on message.author until
-        # Discord delivers the gateway event. A delayed announcement can
-        # also outlive an XP reset or another level-up.
-        member = await guild.fetch_member(user_id)
-        timed = await role_grants.timed_roles(guild_id, user_id)
-        if (await db.get_xp(user_id, guild_id))["level"] != new_level:
-            return
-
-        assignments = xp_role_sync.plan_level_role_assignments(
-            guild,
-            member,
-            new_level,
-            stack=stack,
-            exempt_xp_ids=exempt.xp,
-            xp_roles=xp_roles,
-            timed=timed,
-            reason=f"XP level-up: reached level {new_level}",
-        )
-        if not assignments:
-            return
-
-        member_display = getattr(member, "display_name", str(member.id))
-        result = await role_automation.apply(guild, assignments, actor_type="system")
-        if result.succeeded:
-            logger.info(
-                "XP roles applied for %s (level %d): %d change(s)",
-                member_display,
-                new_level,
-                result.succeeded,
-            )
-        if result.failed:
-            logger.warning(
-                "XP role application had %d failure(s) for %s: %s",
-                result.failed,
-                member_display,
-                summarize_failures(result),
-            )
-    except Exception:
-        logger.error(
-            "XP role assignment check failed for guild %d",
-            guild_id,
-            exc_info=True,
-        )
