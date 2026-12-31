@@ -1,0 +1,1 @@
+- `codex/qa39-expiry-audit` · **QA39 Q-0293 expiry audit** — timer cleanup and blocked expiry notices · `disbot/services/role_grants_service.py` `tests/unit/services/test_role_grants_service.py` · 2027-01-01 · active
