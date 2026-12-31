@@ -43,7 +43,7 @@ async def test_game_notifications_can_await_child_turn(monkeypatch, workflow):
     monkeypatch.setattr(farm, "bus", bus)
     monkeypatch.setattr(xp.usage, "committed", lambda *_: None)
     monkeypatch.setattr(farm.db, "transaction", transaction)
-    monkeypatch.setattr(farm.character_service, "perks_of", AsyncMock(return_value=set()))
+    monkeypatch.setattr(farm.character_service, "perks_of", AsyncMock(return_value={}))
     monkeypatch.setattr(farm.score_service, "add", AsyncMock())
     monkeypatch.setattr(farm.db, "update_mining_item", AsyncMock())
     award = xp.GameXpAward(7, 42, "farm", workflow, 3, 100, 100, 1, True)
