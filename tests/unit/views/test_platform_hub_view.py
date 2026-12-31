@@ -543,3 +543,19 @@ def test_large_runtime_report_preserves_names_and_respects_embed_budget():
     assert len(embed) <= 5800
     assert all(len(field.value) <= 1024 for field in embed.fields)
     assert all(name in str(embed.to_dict()) for name in sample)
+
+
+@pytest.mark.parametrize("overflow", [False, True])
+def test_runtime_log_failure_is_visible_without_exception_details(overflow):
+    from services.diagnostic_embeds import build_runtime_embed
+
+    sample = {f"check_{i:02}": {"ok": True} for i in range(24 if overflow else 0)}
+    sample["recent_errors"] = {"_error": "private trace"}
+    with patch("services.diagnostics_service.snapshot_all", return_value=sample):
+        embed = build_runtime_embed()
+    if overflow:
+        assert "recent_errors (failed)" in embed.fields[-1].value
+    else:
+        assert embed.fields[0].name == "recent_errors"
+        assert embed.fields[0].value == "Provider failed"
+    assert "private trace" not in str(embed.to_dict())

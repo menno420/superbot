@@ -1187,14 +1187,12 @@ def build_runtime_embed() -> discord.Embed:
     from services import diagnostics_service
 
     snap = diagnostics_service.snapshot_all()
-    # Raw logs have their own bounded, owner-only reader.
-    if "recent_errors" in snap:
-        snap["recent_errors"] = "See the private error log."
     embed = discord.Embed(
         title="🛰 Runtime snapshot",
         description=f"{len(snap)} provider(s) registered.",
         color=discord.Color.blurple(),
     )
+
     def failed(name: str) -> bool:
         result = snap[name]
         return isinstance(result, dict) and "_error" in result
@@ -1203,7 +1201,13 @@ def build_runtime_embed() -> discord.Embed:
     # Reserve room for a bounded index even when individual snapshots are large.
     shown = 0
     for name in names[:_EMBED_FIELD_CAP]:
-        value = "Provider failed" if failed(name) else (_fmt_snapshot_value(snap[name]) or "*(empty)*")
+        if failed(name):
+            value = "Provider failed"
+        elif name == "recent_errors":
+            # Never render the raw log in a snapshot, even for the owner.
+            value = "See the private error log."
+        else:
+            value = _fmt_snapshot_value(snap[name]) or "*(empty)*"
         if len(embed) + len(name) + len(value) > _EMBED_SOFT_CAP - 1100:
             break
         embed.add_field(name=name, value=value, inline=False)
