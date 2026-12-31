@@ -368,3 +368,79 @@ async def test_tournament_match_counts_as_the_players_rps_match(monkeypatch):
     free = PendingMatch(_GUILD, _CHANNEL, _P1, _P2)
     assert free.acquire()
     free.release()
+
+
+@needs_postgres
+@pytest.mark.asyncio
+async def test_solo_rps_panels_cannot_bet_the_same_coins_twice(coins, monkeypatch):
+    """Two panels, 100 coins, both bet 100 at once: a loss, then a win."""
+    from views.rps import solo_play
+
+    refused = AsyncMock()
+    monkeypatch.setattr(solo_play, "safe_followup", refused)
+    monkeypatch.setattr(solo_play, "safe_edit", AsyncMock(return_value=True))
+    monkeypatch.setattr(solo_play, "safe_defer", AsyncMock(return_value=True))
+    monkeypatch.setattr(solo_play, "_RpsSoloResultView", MagicMock())
+    bot_moves = iter(["paper", "scissors"])  # "rock" loses, then wins
+    monkeypatch.setattr(solo_play.random, "choice", lambda _moves: next(bot_moves))
+    panels = [solo_play._RpsView(_member(_P1), _GUILD, 100) for _ in range(2)]
+    await asyncio.gather(
+        *(p._play(_press(_channel(AsyncMock())), "rock") for p in panels)
+    )
+    assert await db.get_coins(_P1, _GUILD) == 0
+    assert "You need" in refused.await_args.args[1]
+    assert not panels[1]._over  # the refused panel is still usable
+    assert not any(item.disabled for item in panels[1].children)
+
+
+@needs_postgres
+@pytest.mark.asyncio
+async def test_bet_and_settle_cannot_spend_coins_a_purchase_took(coins):
+    """A purchase that commits mid-round must not turn the loss into a free one."""
+    from services import economy_service
+
+    async with db.transaction() as conn:
+        await economy_service.debit_in_txn(conn, _GUILD, _P1, 80, reason="shop:buy")
+        bet = asyncio.create_task(
+            economy_service.bet_and_settle(
+                _GUILD, _P1, 100, -100, reason="rps:solo_loss"
+            )
+        )
+        await asyncio.sleep(0.2)  # waits on the wallet the purchase holds
+    with pytest.raises(economy_service.InsufficientFundsError):
+        await bet
+    assert await db.get_coins(_P1, _GUILD) == 20
+
+
+@needs_postgres
+@pytest.mark.asyncio
+async def test_duel_challenge_can_be_accepted_again_after_loading_fails(
+    coins, monkeypatch
+):
+    from cogs import deathmatch_cog
+
+    real = deathmatch_cog.character_service.duelist
+    calls = []
+
+    async def flaky(*args, **kwargs):
+        calls.append(1)
+        if len(calls) == 1:
+            raise OSError("database gone")
+        return await real(*args, **kwargs)
+
+    monkeypatch.setattr(deathmatch_cog.character_service, "duelist", flaky)
+    shown = AsyncMock(return_value=True)
+    told = AsyncMock()
+    monkeypatch.setattr(deathmatch_cog, "safe_edit", shown)
+    monkeypatch.setattr(deathmatch_cog, "safe_followup", told)
+    cog = deathmatch_cog.Deathmatch(MagicMock())
+    view = deathmatch_cog._ChallengeView(
+        cog, _member(_P1), _member(_P2), (_P1, _P2)
+    )
+    view.message = SimpleNamespace(edit=AsyncMock())
+    await view._accept(_press(_channel(AsyncMock())), own=False)
+    assert not cog.active_duels
+    assert "press again" in told.await_args.args[1]
+    await view._accept(_press(_channel(AsyncMock())), own=False)
+    assert list(cog.active_duels) == [(_P1, _P2)]
+    shown.assert_awaited_once()

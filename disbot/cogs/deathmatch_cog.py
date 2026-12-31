@@ -407,15 +407,28 @@ class _ChallengeView(discord.ui.View):
         await safe_defer(interaction)
         gid = interaction.guild_id or 0
         players = (self.challenger, self.opponent)
-        one, two = [
-            await character_service.duelist(gid, p.id, p.display_name, own=own)
-            for p in players
-        ]
-        duel = Duel(one, two)
-        # The setting falls back to 60 seconds when it is unset or invalid.
-        from services.settings_resolution import resolve_value
+        try:
+            one, two = [
+                await character_service.duelist(gid, p.id, p.display_name, own=own)
+                for p in players
+            ]
+            duel = Duel(one, two)
+            # The setting falls back to 60 seconds when it is unset or invalid.
+            from services.settings_resolution import resolve_value
 
-        seconds = await resolve_value(gid, "deathmatch", "turn_timeout", 60)
+            seconds = await resolve_value(gid, "deathmatch", "turn_timeout", 60)
+        except asyncio.CancelledError:
+            self._resolved = False
+            raise
+        except Exception:  # noqa: BLE001 — the challenge must stay answerable
+            logger.exception("duel: accepting the challenge failed in %s", gid)
+            self._resolved = False
+            await safe_followup(
+                interaction,
+                "I couldn't start the duel. Please press again.",
+                ephemeral=True,
+            )
+            return
         duel_view = _DuelView(
             self.cog,
             duel,
