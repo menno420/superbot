@@ -43,6 +43,7 @@ class FakeRole:
 class FakeMember:
     def __init__(self, roles: list[FakeRole]) -> None:
         self.id = 5
+        self.joined_at = datetime(2026, 1, 1, tzinfo=timezone.utc)
         self.roles = roles
         self.add_roles = AsyncMock()
         self.remove_roles = AsyncMock()
@@ -57,6 +58,9 @@ class FakeGuild:
             top_role=FakeRole(99999, position=100, name="Bot"),
             guild_permissions=SimpleNamespace(manage_roles=True),
         )
+
+    def get_member(self, uid: int) -> FakeMember | None:
+        return None
 
     def get_role(self, rid: int) -> FakeRole | None:
         return self._roles.get(rid)
@@ -105,6 +109,39 @@ async def test_pick_from_previous_membership_is_ignored(button):
     assert not outcome.changed and "Membership changed" in outcome.note
     current.add_roles.assert_not_awaited()
     current.remove_roles.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("button", [True, False])
+@pytest.mark.parametrize("held", [True, False])
+@pytest.mark.parametrize("joined", [None, datetime(2026, 1, 1)])
+async def test_matching_unverified_joins_never_change_menu_roles(
+    monkeypatch, button, held, joined
+):
+    role = FakeRole(10)
+    guild = FakeGuild([role])
+    original = FakeMember([])
+    current = FakeMember([role] if held else [])
+    original.joined_at = current.joined_at = joined
+    guild.fetch_member = AsyncMock(return_value=current)
+    retire, count = AsyncMock(), AsyncMock()
+    monkeypatch.setattr("services.role_grants_service.supersede_grants", retire)
+    monkeypatch.setattr(svc, "_record_pickups", count)
+    with _patch_menu(_menu(), [role.id]):
+        if button:
+            outcome = await svc.toggle_role(
+                menu_id=1, member=original, guild=guild, clicked_role_id=role.id
+            )
+        else:
+            outcome = await svc.apply_selection(
+                menu_id=1, member=original, guild=guild,
+                selected_ids=[] if held else [role.id],
+            )
+    assert not outcome.changed and "membership" in outcome.note.lower()
+    current.add_roles.assert_not_awaited()
+    current.remove_roles.assert_not_awaited()
+    retire.assert_not_awaited()
+    count.assert_not_awaited()
 
 
 @pytest.mark.asyncio
