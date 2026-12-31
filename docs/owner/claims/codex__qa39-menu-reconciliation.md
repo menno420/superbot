@@ -1,1 +1,0 @@
-- `codex/qa39-menu-reconciliation` · **QA39 Q-0293** — held coordinated menu intake and operator holds following #2966 · `disbot/services/` `disbot/utils/db/role_grant_store.py` `disbot/views/roles/role_menu_view.py` `tests/unit/` `docs/planning/role-grants-2026-12-30.md` · 2026-12-31 · active

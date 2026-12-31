@@ -98,7 +98,7 @@ def build_menu_embed(
 
         hint = (
             "Select roles to keep from this menu. Other grants stay active."
-            if legacy_blocked(guild.id)
+            if legacy_blocked(getattr(guild, "id", 0))
             else "Select every role you want to keep. Unselected roles on this menu are removed."
         )
         if max_roles:
