@@ -1851,6 +1851,11 @@ def _identity(p):
 class _Ledger:
     """Bridge the runtime coordinator to the isolated, real PostgreSQL transactions."""
 
+    identity = staticmethod(_identity)
+
+    async def guard(self, conn, producers):
+        return True
+
     def __init__(self, db):
         self.db = db
 
@@ -1858,6 +1863,9 @@ class _Ledger:
         event = producers[0].event
         steps = [_wire(p, None if held is None else held[i]) for i,p in enumerate(producers)]
         async with self.db.acquire() as conn, conn.transaction():
+            if not await self.guard(conn, producers):
+                # Seal a stale intake but never modify a prior terminal receipt.
+                steps = [_wire(p, None) for p in producers]
             status = await _batch(conn, event, steps, clock=now)
             if status in {"pending", "confirmed", "aborted"}:
                 for p in producers:
@@ -1865,7 +1873,7 @@ class _Ledger:
                     if not await conn.fetchval(
                         """SELECT producer=$3::jsonb FROM grant_operation
                            WHERE target_id=$1 AND request_id=$2""",
-                        row["target_id"], event, _identity(p)
+                        row["target_id"], event, self.identity(p)
                     ):
                         return "mismatch"
             if status != "reserved":
@@ -1876,7 +1884,7 @@ class _Ledger:
                 change = await conn.fetchval(
                     """UPDATE grant_operation SET producer=$3::jsonb
                        WHERE target_id=$1 AND request_id=$2 AND status='pending'
-                       RETURNING discord_delta""", row["target_id"], event, _identity(p)
+                       RETURNING discord_delta""", row["target_id"], event, self.identity(p)
                 )
                 deltas.append(Delta(change))
             await _record_evidence(conn, _original(producers[0])[:3], event)
@@ -1886,6 +1894,8 @@ class _Ledger:
         first = ticket.producers[0]
         target = _original(first)
         if not await _lock_member(conn, _membership(target)) or await _needs_review(conn, target[:3]):
+            return False
+        if not await self.guard(conn, ticket.producers):
             return False
         roles = await conn.fetchval(
             """SELECT role_ids FROM grant_request WHERE guild_id=$1 AND member_id=$2
@@ -1902,7 +1912,7 @@ class _Ledger:
             if row["revision"] != p.intent.expected_revision or not await conn.fetchval(
                 """SELECT producer=$3::jsonb AND discord_delta=$4 FROM grant_operation
                    WHERE target_id=$1 AND request_id=$2""", row["target_id"], p.event,
-                _identity(p), change.value
+                self.identity(p), change.value
             ):
                 return False
         return True
@@ -1916,7 +1926,7 @@ class _Ledger:
             if not await self._check(conn, ticket):
                 return False
             for p in ticket.producers:
-                if await finish(conn, _original(p), p.event, True, producer=_identity(p)) != "confirmed":
+                if await finish(conn, _original(p), p.event, True, producer=self.identity(p)) != "confirmed":
                     raise RuntimeError("Cannot settle only part of a role change")
             return True
 
@@ -2178,3 +2188,172 @@ async def test_expiry_adapter_rechecks_after_wait_and_never_redispatches(databas
     else:
         assert result == "review"
     assert remote.sent == [(13, Delta.ADD)] + ([(13, Delta.REMOVE)] if change == "expired" else [])
+
+
+class _MenuLedger(_Ledger):
+    """Lock unchanged options too. A changed-only replay cannot substitute the post."""
+
+    def __init__(self, db, read):
+        super().__init__(db)
+        self.read = read
+
+    def identity(self, p):
+        selection = self.read.selection
+        options = [
+            [s.target.role_id, s.revision, s.revoked,
+             sorted((source.kind.value, source.key) for source in s.sources)]
+            for s in selection.options
+        ]
+        return json.dumps([
+            json.loads(_identity(p)), selection.channel_id, selection.message_id,
+            selection.exclusive, options, sorted(selection.chosen), sorted(self.read.held)
+        ])
+
+    async def guard(self, conn, producers):
+        from services.role_grant_policy import menu_changes
+
+        menu = self.read.selection
+        original = _original(producers[0])
+        if not await _lock_member(conn, _membership(original)):
+            return False
+        changes = menu_changes(
+            menu.source, menu.options, menu.chosen, exclusive=menu.exclusive, held=self.read.held
+        )
+        if isinstance(changes, Refusal) or len(changes) != len(producers):
+            return False
+        expected = {
+            s.target: (action, s.revision, menu.exclusive and action is Action.RELEASE)
+            for s, action in changes
+        }
+        for p in producers:
+            step = p.intent
+            if (p.event != menu.event or step.enrollment != menu.enrollment
+                or p.actor_id != menu.actor_id or p.authority is not HOLDER
+                or p.config_revision != menu.revision or step.source != menu.source
+                or expected.get(step.target) != (step.action, step.expected_revision, step.exclusive_exit)):
+                return False
+        # The receipt is authoritative on replay. A stale selection must never
+        # create a fresh reservation, even when its changed subset survived.
+        for option in sorted(menu.options, key=lambda s: s.target.role_id):
+            row = await _lock(conn, (*original[:3], option.target.role_id))
+            if (row is None or row["retired"] or row["revision"] != option.revision
+                or row["revoked"] != option.revoked):
+                return False
+            sources_now = await conn.fetch(
+                "SELECT kind, source_key FROM grant_source WHERE target_id=$1", row["target_id"]
+            )
+            if frozenset(Source(Kind(k), v) for k, v in sources_now) != option.sources:
+                return False
+        return True
+
+
+class _MenuPort(_Discord):
+    def __init__(self, db):
+        super().__init__()
+        self.db = db
+
+    def bind(self, original):
+        return _MenuLedger(self.db, original)
+
+    async def read(self, event):
+        from services.role_menu_grants import MenuRead
+
+        if event != self.selection.event:
+            return None
+        options = {s.target.role_id for s in self.selection.options}
+        return MenuRead(self.selection, frozenset(self.held & options), self.authorized)
+
+    async def close(self, original, outcome):
+        # A refusal/no-op leaves only a burned event key. It cannot grant access.
+        menu = original.selection
+        target = menu.options[0].target
+        identity = (target.guild_id, target.member_id, target.joined_at, target.role_id, menu.enrollment)
+        async with self.db.acquire() as conn, conn.transaction():
+            if not await _lock_member(conn, _membership(identity)):
+                return "missing"
+            if await conn.fetchval(
+                """SELECT true FROM grant_request WHERE guild_id=$1 AND member_id=$2
+                   AND joined_at=$3 AND request_id=$4""", *identity[:3], menu.event
+            ):
+                return "sealed"
+            result = await _batch(conn, menu.event, [(identity, 0, MENU, None, False)])
+            return outcome if result == "blocked" else result
+
+
+async def _menu_read(db, port, key, revision, owners, choose, *, event=None):
+    from services.role_menu_grants import MenuSelection
+
+    first = Snapshot(Target(*ONE[:4]), revision, frozenset(Source(Kind.MENU, k) for k in owners))
+    sibling = Snapshot(Target(*ONE[:3], 14), 0, frozenset())
+    port.selection = MenuSelection(
+        event or uuid4(), ONE[4], ONE[1], Source(Kind.MENU, key), 1,
+        301, 400 + int(key), False, (first, sibling), frozenset({13} if choose else ())
+    )
+    return await port.read(port.selection.event)
+
+
+async def _menu_port(db):
+    await db.execute(
+        """INSERT INTO grant_target (guild_id, member_id, joined_at, role_id)
+           VALUES ($1,$2,$3,14)""", *ONE[:3]
+    )
+    return _MenuPort(db)
+
+
+@pytest.mark.parametrize("departures", [("1", "2"), ("2", "1")])
+async def test_two_linked_menu_posts_overlap_and_leave_in_either_order(database, departures):
+    from services.role_menu_grants import submit_menu
+
+    db = database
+    port = await _menu_port(db)
+    owners = set()
+    for revision, key in enumerate(("1", "2", *departures)):
+        original = await _menu_read(db, port, key, revision, owners, key not in owners)
+        assert await submit_menu(original, port) == "confirmed"
+        owners.symmetric_difference_update({key})
+        assert await sources(db) == {("menu", k) for k in owners}
+        assert port.held == ({13} if owners else set())
+        assert await submit_menu(original, port) == "blocked"
+    assert port.sent == [(13, Delta.ADD), (13, Delta.REMOVE)]
+
+
+@pytest.mark.parametrize("stage", ["before", "after", "lost", "noop", "denied"])
+async def test_unchanged_menu_option_is_part_of_the_database_boundary(database, stage):
+    from dataclasses import replace
+    from services.role_menu_grants import submit_menu
+
+    db = database
+    port = await _menu_port(db)
+    other = (*ONE[:3], 14, ONE[4])
+    original = await _menu_read(db, port, "1", 0, (), stage != "noop")
+    if stage == "denied":
+        original = replace(original, authorized=False)
+    if stage == "before":
+        async with db.acquire() as conn:
+            await retire(conn, other)
+
+    async def interrupt():
+        if stage == "after":
+            async with db.acquire() as conn:
+                await retire(conn, other)
+        return stage != "lost"
+
+    port.fault = interrupt
+    expected = {"before": "blocked", "after": "review", "lost": "review",
+                "noop": "unchanged", "denied": "blocked"}[stage]
+    assert await submit_menu(original, port) == expected
+    assert not await sources(db)
+    # A corrected selection or a different linked message cannot reuse intake.
+    selection = replace(original.selection, message_id=999, chosen=frozenset({13}))
+    port.selection = selection
+    port.held.clear()
+    changed = await port.read(selection.event)
+    result = await submit_menu(changed, port)
+    if stage == "lost":
+        assert result == "mismatch"
+    elif stage in ("denied", "noop"):
+        assert result == "sealed"
+    else:
+        assert result == "blocked"
+    assert port.sent == ([(13, Delta.ADD)] if stage in ("after", "lost") else [])
+    assert not await sources(db)
