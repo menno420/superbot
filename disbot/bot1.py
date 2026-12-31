@@ -851,7 +851,9 @@ async def _load_cogs() -> None:
     from core.runtime import startup_outcome
     from services import governance_service
     from utils.subsystem_registry import SUBSYSTEMS
+    from views.base import install_default_error_handlers
 
+    install_default_error_handlers()
     failed_exts: set[str] = set()
     for ext in config.INITIAL_EXTENSIONS:
         try:

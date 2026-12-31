@@ -138,3 +138,36 @@ async def test_button_that_deferred_still_answers_on_refusal() -> None:
     interaction.channel = _channel(attach_files=False)
     await handle_view_error(MagicMock(), interaction, _forbidden(), MagicMock())
     assert "Attach Files" in interaction.followup.send.call_args.args[0]
+
+
+@pytest.mark.asyncio
+async def test_a_form_without_its_own_handler_still_answers(monkeypatch) -> None:
+    from views.base import install_default_error_handlers
+
+    monkeypatch.setattr(discord.ui.Modal, "on_error", discord.ui.Modal.on_error)
+    monkeypatch.setattr(discord.ui.View, "on_error", discord.ui.View.on_error)
+    install_default_error_handlers()
+    interaction = _interaction()
+    interaction.response.is_done.return_value = True
+    interaction.channel = _channel(send_messages=False)
+
+    class Form(discord.ui.Modal, title="x"):
+        pass
+
+    await Form().on_error(interaction, _forbidden())
+    assert "Send Messages" in interaction.followup.send.call_args.args[0]
+
+
+@pytest.mark.asyncio
+async def test_a_poll_nobody_could_vote_on_is_not_posted() -> None:
+    from cogs.utility_cog import _PollModal
+
+    channel = _channel(add_reactions=False)
+    channel.guild = SimpleNamespace(me=object())
+    form = _PollModal(channel)
+    form.question._value, form.options._value = "Q?", "a\nb"
+    event = _interaction()
+    event.response.defer = AsyncMock()
+    await form.on_submit(event)
+    channel.send.assert_not_called()
+    assert "Add Reactions" in event.followup.send.call_args.args[0]

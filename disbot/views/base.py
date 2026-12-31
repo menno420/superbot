@@ -63,10 +63,10 @@ async def send_panel(
 
 
 async def handle_view_error(
-    view: discord.ui.View,
+    view: discord.ui.View | discord.ui.Modal,
     interaction: discord.Interaction,
     error: Exception,
-    item: discord.ui.Item,  # type: ignore[type-arg]
+    item: discord.ui.Item | None,  # type: ignore[type-arg]
 ) -> None:
     """Standard view-error handler: rich-context log + generic ephemeral.
 
@@ -125,6 +125,31 @@ async def still_has_permission(
         ephemeral=True,
     )
     return False
+
+
+async def _on_modal_error(
+    modal: discord.ui.Modal, interaction: discord.Interaction, error: Exception
+) -> None:
+    await handle_view_error(modal, interaction, error, None)
+
+
+async def _on_view_error(
+    view: discord.ui.View,
+    interaction: discord.Interaction,
+    error: Exception,
+    item: discord.ui.Item,  # type: ignore[type-arg]
+) -> None:
+    await handle_view_error(view, interaction, error, item)
+
+
+def install_default_error_handlers() -> None:
+    """Answer failures in forms and views that declare no ``on_error``.
+
+    discord.py's own handler only logs, which leaves the member looking at
+    "This interaction failed" or an endless "thinking".
+    """
+    discord.ui.Modal.on_error = _on_modal_error  # type: ignore[method-assign,assignment]
+    discord.ui.View.on_error = _on_view_error  # type: ignore[method-assign,assignment]
 
 
 def interaction_is_admin(interaction: discord.Interaction) -> bool:
