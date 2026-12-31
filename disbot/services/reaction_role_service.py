@@ -986,6 +986,11 @@ async def _apply_in_turn(
     guild: discord.Guild,
 ) -> RoleMenuOutcome:
     """Resolve role ids, drop ones the bot can't manage, then add/remove."""
+    from services.role_cutover import PAUSED, legacy_blocked
+
+    if legacy_blocked(guild_id):
+        return RoleMenuOutcome(note=PAUSED)
+
     add_roles, add_blocked = _resolve_manageable(guild, to_add)
     remove_roles, remove_blocked = _resolve_manageable(guild, to_remove)
 

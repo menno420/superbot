@@ -796,6 +796,11 @@ async def _apply_single(
     actor_type: str,
 ) -> ApplyError | None:
     """Share the member's turn with menus, reactions and temporary grants."""
+    from services.role_cutover import PAUSED, legacy_blocked
+
+    if legacy_blocked(guild_id):
+        return ApplyError(user_id, "preflight", "ownership_paused", PAUSED)
+
     from utils.db import role_grants
 
     occurred_at = datetime.now(tz=timezone.utc)

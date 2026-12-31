@@ -309,6 +309,11 @@ async def _apply_rule_role(
     bot: Any | None,
 ) -> dict[str, Any]:
     """Serialize both directions with menus, timers and tier changes."""
+    from services.role_cutover import PAUSED, legacy_blocked
+
+    if legacy_blocked(guild_id):
+        return {"skipped": True, "reason": PAUSED}
+
     from core.runtime.guild_resources import resolve_member, resolve_role
     from utils.db import automation
 

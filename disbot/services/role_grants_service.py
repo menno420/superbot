@@ -95,6 +95,11 @@ async def _grant(
     actor_id: int | None,
     joined_at: datetime | None,
 ) -> datetime:
+    from services.role_cutover import PAUSED, legacy_blocked
+
+    if legacy_blocked(guild_id):
+        raise GrantUnavailableError(PAUSED)
+
     if seconds <= 0:
         raise GrantUnavailableError("Choose a positive duration.")
     # Two missing join times compare equal, even across a leave and rejoin.
@@ -182,6 +187,11 @@ async def _grant(
 @one_at_a_time
 async def retire_timer(guild_id: int, user_id: int, role_id: int) -> None:
     """A permanent assignment must not report success if its timer survives."""
+    from services.role_cutover import PAUSED, legacy_blocked
+
+    if legacy_blocked(guild_id):
+        raise GrantUnavailableError(PAUSED)
+
     try:
         await grants_db.remove(guild_id, user_id, role_id)
     except Exception:
@@ -321,6 +331,11 @@ async def _expire(
 ) -> bool:
     # The scan predates this turn. A renewal has the same grant_id, and
     # a deliberate self-pick can have removed the grant altogether.
+    from services.role_cutover import legacy_blocked
+
+    if legacy_blocked(guild_id):
+        return False
+
     deadline = await grants_db.still_expired(guild_id, grant_id, cutoff)
     if not deadline:
         return False
