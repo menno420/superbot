@@ -1,0 +1,1 @@
+- `codex/dec31-grant-intake` · **Disposable grant intake** — refuse replay after malformed or quarantined events · `tests/unit/db/test_grant_receipts_database.py` `.sessions/2026-12-31-grant-intake.md` · 2026-12-31 · stacked on #2947
