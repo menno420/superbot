@@ -278,7 +278,7 @@ async def _batch(conn, request, steps):
                         *member, request, WINDOW
                     )
                     if ordinal is None:
-                        return "review"
+                        raise _Refused("review")
                     await conn.execute(
                         "INSERT INTO grant_request VALUES ($1,$2,$3,$4,$5,$6)",
                         *member, request, roles, ordinal
@@ -302,7 +302,7 @@ async def _batch(conn, request, steps):
         except _Refused as refusal:
             # Roll back the entire plan, then burn the original event under
             # the same member lock. Never overwrite an earlier receipt.
-            if event is None and refusal.args[0] in ("blocked", "unchanged", "busy", "retired", "missing"):
+            if event is None and refusal.args[0] in ("blocked", "unchanged", "busy", "retired", "missing", "review"):
                 await conn.execute(
                     "INSERT INTO grant_request VALUES ($1,$2,$3,$4,NULL,NULL,NULL)",
                     *member, request,
@@ -852,8 +852,7 @@ async def test_member_lock_is_local_and_rejects_stale_snapshot(database):
 async def test_completing_a_step_waits_for_the_member_guard(database):
     db = database
     batch = uuid4()
-    assert await reserve(db, ONE, batch, 0, MENU, held=False) == "sealed"
-    assert await reserve(db, ONE, uuid4(), 0, MENU, held=False) == "reserved"
+    assert await reserve(db, ONE, batch, 0, MENU, held=False) == "reserved"
     async with db.acquire() as left, db.acquire() as right:
         async with left.transaction():
             assert await _lock_member(left, _membership(ONE))
@@ -1227,8 +1226,10 @@ async def test_full_window_allows_completion_but_not_overflow(database):
         event = uuid4()
         assert await reserve(db, ONE, event, revision, MENU, held=False) == "reserved"
         assert await complete(db, event, False) == "aborted"
-    assert await reserve(db, ONE, uuid4(), WINDOW, MENU, held=False) == "review"
+    overflow = uuid4()
+    assert await reserve(db, ONE, overflow, WINDOW, MENU, held=False) == "review"
     assert await _seal(db, _membership(ONE)) == "sealed"
+    assert await reserve(db, ONE, overflow, WINDOW, XP, held=False) == "sealed"
     assert await reserve(db, ONE, uuid4(), WINDOW, MENU, held=False) == "reserved"
     # A missing watermark cannot make the suffix look complete.
     await db.execute("UPDATE grant_member SET sealed_through=0 WHERE guild_id=11")
