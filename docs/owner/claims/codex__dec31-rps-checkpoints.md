@@ -1,1 +1,0 @@
-- `codex/dec31-rps-checkpoints` · **Multiplayer** — same-round scoring · `disbot/services/quiz/match.py` `tests/unit/services/test_quiz_match.py` · 2026-12-31 · #2950
