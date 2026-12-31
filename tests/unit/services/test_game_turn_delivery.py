@@ -8,6 +8,7 @@ from unittest.mock import AsyncMock
 import pytest
 
 from core import events
+from services import creature_workflow as creatures
 from services import farm_workflow as farm
 from services import fishing_workflow as fishing
 from services import game_xp_service as xp
@@ -15,7 +16,7 @@ from services import mining_workflow as mining
 from utils import member_turns
 
 
-@pytest.mark.parametrize("workflow", ["harvest", "collect", "fish"])
+@pytest.mark.parametrize("workflow", ["harvest", "collect", "fish", "catch"])
 async def test_game_notifications_can_await_child_turn(monkeypatch, workflow):
     trace = []
     committed = False
@@ -54,7 +55,18 @@ async def test_game_notifications_can_await_child_turn(monkeypatch, workflow):
     for name in expected:
         subscribe(name)
 
-    if workflow == "harvest":
+    if workflow == "catch":
+        encounter = SimpleNamespace(creature=SimpleNamespace(name="Example"))
+        monkeypatch.setattr(creatures, "roll_encounter", lambda: encounter)
+        monkeypatch.setattr(creatures, "attempt_catch", lambda *a, **kw: True)
+        monkeypatch.setattr(creatures.db, "get_game_xp", AsyncMock(return_value={}))
+        monkeypatch.setattr(creatures.db, "get_creature_collection", AsyncMock(return_value={}))
+        record = AsyncMock()
+        monkeypatch.setattr(creatures.db, "record_creature_catch", record)
+        result = await creatures.catch(42, 7)
+        assert result.caught and result.is_new and result.leveled_up
+        record.assert_awaited_once()
+    elif workflow == "harvest":
         monkeypatch.setattr(mining.db, "get_mining_inventory", AsyncMock(return_value={}))
         await mining.harvest(42, 7)
     elif workflow == "collect":
