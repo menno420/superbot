@@ -1,0 +1,1 @@
+- `codex/qa39-overlap-matrix` · **QA39 Q-0293 regression matrix** — integrated overlap and contention tests atop #2974 · `tests/unit/db/test_grant_receipts_database.py` · 2027-01-01 · active
