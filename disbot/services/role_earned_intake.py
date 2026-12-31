@@ -37,7 +37,9 @@ async def capture(
         return False
     row = await store._lock(conn, (*member, target.role_id))
     if row is None:
-        return False
+        # Never silently commit progression without a first-tier witness.
+        # Only the enrollment workflow can establish an empty baseline.
+        raise RuntimeError("Missing authenticated earned-role target")
     eligible = (
         not correction
         and not exempt

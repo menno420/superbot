@@ -262,12 +262,16 @@ class EarnedLedger(GrantLedgerStore):
             return False
         if not _valid_evidence(expected) or producers != (expected,):
             return False
+        # Match the producer's lock order. Reject unbound input before
+        # asking the progression reader to lock any rows.
+        if await load_crossing(conn, c.event) != c:
+            return False
+        if await self.lock_eligibility(conn, c) is not True:
+            return False
         scope = store._membership(_original(expected))
         if not await store._lock_member(conn, scope):
             return False
-        if await load_crossing(conn, c.event) != c:
-            return False
-        return await self.lock_eligibility(conn, c) is True
+        return await load_crossing(conn, c.event) == c
 
 
 class MenuLedger(GrantLedgerStore):

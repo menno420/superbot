@@ -745,6 +745,11 @@ async def _snapshot(db, member, *, after=0):
                    'sources', ARRAY(SELECT jsonb_build_object(
                        'kind', s.kind, 'expires_at', s.expires_at) FROM grant_source s
                        WHERE s.target_id=t.target_id ORDER BY kind,source_key LIMIT 33),
+                   'crossings', ARRAY(SELECT jsonb_build_object(
+                       'kind', c.kind, 'threshold', c.threshold, 'before', c.previous_value,
+                       'after', c.current_value, 'eligible_at_intake', c.eligible)
+                       FROM grant_earned_crossing c WHERE c.target_id=t.target_id
+                       AND c.enrollment=m.enrollment ORDER BY c.event LIMIT 33),
                    'operations', ARRAY(SELECT jsonb_build_object(
                        'action', o.action, 'kind', o.kind, 'status', o.status,
                        'deadline', o.deadline) FROM grant_operation o
@@ -783,7 +788,7 @@ async def _private_handoff(conn, member, *, authenticated_scope, cursor=None):
     more = len(roles) > 8
     if more:
         roles.pop()
-    if any(len(r["sources"]) > 32 or len(r["operations"]) > WINDOW for r in roles):
+    if any(len(r["sources"]) > 32 or len(r["crossings"]) > 32 or len(r["operations"]) > WINDOW for r in roles):
         raise _ExportTooLarge
     payload = json.dumps(page)
     if len(payload.encode()) > 65536:
@@ -905,6 +910,7 @@ async def test_private_export_rechecks_recipient_and_serializes_erasure(database
             assert role == {
                 "role_id": "13", "revoked": False, "retired": False,
                 "sources": [{"kind": "menu", "expires_at": None}],
+                "crossings": [],
                 "operations": [{"kind": "menu", "action": "add", "status": "confirmed", "deadline": None}],
             }
             with pytest.raises(asyncpg.LockNotAvailableError):
@@ -1090,7 +1096,7 @@ async def test_lost_earned_source_cannot_authorize_menu_removal(database, stage)
     assert await sources(db) == {("menu", "1")}
 
 
-@pytest.mark.parametrize("change", ["erasure", "settlement", "reservation", "retirement", "none"])
+@pytest.mark.parametrize("change", ["erasure", "settlement", "reservation", "retirement", "crossing", "none"])
 async def test_export_pages_refuse_stale_queue_work(database, change):
     db = database
     member = _membership(ONE)
@@ -1113,6 +1119,8 @@ async def test_export_pages_refuse_stale_queue_work(database, change):
             assert await _private_handoff(conn, fresh, authenticated_scope=ONE[:2], cursor=cursor) is None
     elif change == "settlement":
         assert await complete(db, event) == "confirmed"
+    elif change == "crossing":
+        assert await _commit_crossing(db, _earned_candidate())
     elif change == "reservation":
         assert await reserve(db, ONE, event, 0, XP, held=False) == "reserved"
     elif change == "retirement":
@@ -1969,8 +1977,9 @@ async def test_retired_sibling_prevents_false_unchanged_response(database):
 
 @pytest.mark.parametrize("bad", [(1,), (None,), (), (True, False), [False]])
 async def test_bad_observations_seal_authenticated_events(database, bad):
-    ledger = GrantLedgerStore(database)
-    p = _producer(XP, 0, SYSTEM)
+    crossing = _earned_candidate()
+    ledger = await _earned_ledger(database, crossing)
+    p = crossing.evidence()
     assert await ledger.reserve((p,), bad, JOIN) == "blocked"
     assert await ledger.reserve((p,), (False,), JOIN) == "sealed"
     assert not await sources(database)
@@ -2407,3 +2416,52 @@ async def test_earned_capture_loses_authority_after_staff_intervention(database)
         assert await load_crossing(database, item.event) is None
     assert not await _commit_crossing(database, replace(item, event=uuid4(), revision=2))
 
+
+
+
+async def test_earned_capture_requires_explicit_target_setup(database):
+    from dataclasses import replace
+    from utils.db.role_grant_enrollment import enroll
+
+    async def approve(conn, identity):
+        return True
+
+    join = (31, 12, JOIN)
+    async with database.acquire() as conn, conn.transaction():
+        member = await enroll(conn, join, join, consume_approval=approve)
+    item = replace(_earned_candidate(), target=Target(*join, 13), enrollment=member[3])
+    with pytest.raises(RuntimeError, match="Missing authenticated"):
+        await _commit_crossing(database, item)
+    assert not await database.fetchval("SELECT true FROM grant_target WHERE guild_id=31")
+
+
+async def test_eligibility_locks_before_member_and_rechecks_after_wait(database):
+    db, item = database, _earned_candidate()
+    assert await _commit_crossing(db, item)
+
+    async def competing_change(conn, candidate):
+        # A concurrent producer must still be able to lock membership while
+        # settlement is waiting for its progression/configuration locks.
+        async with db.acquire() as other, other.transaction():
+            await other.execute("SET LOCAL lock_timeout='500ms'")
+            assert await _lock_member(other, _membership(ONE))
+            assert await _erase(other, _membership(ONE))
+        return True
+
+    ledger = EarnedLedger(db, item, competing_change)
+    result = await ledger.reserve((item.evidence(),), (False,), JOIN)
+    assert not isinstance(result, Reservation)
+    assert not await db.fetchval("SELECT true FROM grant_request")
+
+
+async def test_private_crossing_projection_is_scoped_and_hides_internal_keys(database):
+    item = _earned_candidate()
+    assert await _commit_crossing(database, item)
+    async with database.acquire() as conn, conn.transaction():
+        payload, _ = await _private_handoff(conn, _membership(ONE), authenticated_scope=ONE[:2])
+        assert str(item.event) not in payload and str(item.enrollment) not in payload
+        assert json.loads(payload)["roles"][0]["crossings"] == [
+            {"kind": "xp", "threshold": 6, "before": 4, "after": 7, "eligible_at_intake": True}
+        ]
+        other, _ = await _private_handoff(conn, _membership(OTHER), authenticated_scope=OTHER[:2])
+        assert not json.loads(other)["roles"][0]["crossings"]

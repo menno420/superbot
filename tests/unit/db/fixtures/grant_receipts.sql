@@ -221,3 +221,19 @@ END $$;
 CREATE TRIGGER immutable_earned_crossing BEFORE UPDATE OR DELETE ON grant_earned_crossing
     FOR EACH ROW EXECUTE FUNCTION protect_earned_crossing();
 
+
+-- Reject cross-member links even from malformed fixture writers. A new
+-- crossing invalidates any queued private page, including a refused tier.
+CREATE FUNCTION check_crossing_scope() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    UPDATE grant_member m SET projection_revision=m.projection_revision+1
+    FROM grant_target t
+    WHERE t.target_id=NEW.target_id AND m.enrollment=NEW.enrollment
+      AND (t.guild_id,t.member_id,t.joined_at)=(m.guild_id,m.member_id,m.joined_at);
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'crossing enrollment mismatch' USING ERRCODE='23514';
+    END IF;
+    RETURN NEW;
+END $$;
+CREATE TRIGGER earned_projection_changed AFTER INSERT ON grant_earned_crossing
+    FOR EACH ROW EXECUTE FUNCTION check_crossing_scope();

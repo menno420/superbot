@@ -425,3 +425,10 @@ or infer delivery from role presence. A trusted approval store, actual
 producer locks, a durable dispatch queue, review delivery, complete private
 export, retention and an all-writer cutover still require separate review.
 The fixture is disposable. Do not register it at startup or backfill it.
+
+Acquire progression, configuration and exemption locks in the same order
+for capture and settlement, before the member and target. Missing target
+setup for an enrolled earner aborts the disposable transaction. Provision
+exact targets explicitly before cutover. The private export rehearsal
+includes crossing values without internal tokens. Invalidate queued pages
+on insert, and refuse partial delivery if a role exceeds the bounded page.
