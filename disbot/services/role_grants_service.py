@@ -15,12 +15,16 @@ from __future__ import annotations
 
 import logging
 import uuid
+from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
+from typing import Protocol
 
 import discord
 
 from core.runtime import resources
 from core.runtime.permission_checks import member_has_perms_or_owner
+from services.role_grant_policy import Delta, Evidence, GrantRequest, Kind, preflight
 from utils import role_feasibility
 from utils.db import role_grants as grants_db
 from utils.discord_retry import DISCORD_ERRORS
@@ -91,6 +95,11 @@ async def _grant(
     actor_id: int | None,
     joined_at: datetime | None,
 ) -> datetime:
+    from services.role_cutover import PAUSED, legacy_blocked
+
+    if legacy_blocked(guild_id):
+        raise GrantUnavailableError(PAUSED)
+
     if seconds <= 0:
         raise GrantUnavailableError("Choose a positive duration.")
     # Two missing join times compare equal, even across a leave and rejoin.
@@ -178,6 +187,11 @@ async def _grant(
 @one_at_a_time
 async def retire_timer(guild_id: int, user_id: int, role_id: int) -> None:
     """A permanent assignment must not report success if its timer survives."""
+    from services.role_cutover import PAUSED, legacy_blocked
+
+    if legacy_blocked(guild_id):
+        raise GrantUnavailableError(PAUSED)
+
     try:
         await grants_db.remove(guild_id, user_id, role_id)
     except Exception:
@@ -317,6 +331,11 @@ async def _expire(
 ) -> bool:
     # The scan predates this turn. A renewal has the same grant_id, and
     # a deliberate self-pick can have removed the grant altogether.
+    from services.role_cutover import legacy_blocked
+
+    if legacy_blocked(guild_id):
+        return False
+
     deadline = await grants_db.still_expired(guild_id, grant_id, cutoff)
     if not deadline:
         return False
@@ -410,7 +429,185 @@ async def _emit(
     )
 
 
+@dataclass(frozen=True)
+class Observation:
+    """Trusted fresh authorization and membership for one exact producer event."""
+
+    evidence: Evidence
+    authorized: bool
+    held: bool
+
+
+@dataclass(frozen=True)
+class Reservation:
+    """Only the transaction creating pending receipts can return this value."""
+
+    producers: tuple[Evidence, ...]
+    deltas: tuple[Delta, ...]
+
+
+class GrantLedger(Protocol):
+    """Short transactions. Never keep a connection checked out for Discord I/O."""
+
+    async def reserve(
+        self,
+        producers: tuple[Evidence, ...],
+        held: tuple[bool, ...] | None,
+        now: datetime,
+    ) -> Reservation | str:
+        """Burn refusals, compare replays, and plan the whole batch under lock."""
+        ...
+
+    async def pending(self, reservation: Reservation) -> bool:
+        """Verify membership, exact receipts, revisions and pending state."""
+        ...
+
+    async def confirm(self, reservation: Reservation) -> bool:
+        """Recheck the sealed batch and commit every source edit atomically."""
+        ...
+
+
+class GrantGateway(Protocol):
+    """Trusted adapters must re-resolve actor, hierarchy, rule and join by ID."""
+
+    async def observe(self, original: Evidence) -> Observation | None:
+        """Read independently. Never derive source ownership from Discord."""
+        ...
+
+    async def apply(self, original: Evidence, delta: Delta) -> bool:
+        """Apply once and return True only for an acknowledged exact operation."""
+        ...
+
+
+def _manifest(producers: tuple[Evidence, ...]) -> GrantRequest:
+    if type(producers) is not tuple or not 1 <= len(producers) <= 25:
+        raise ValueError("Invalid producer count.")
+    first = producers[0]
+    if any(
+        (p.event, p.actor_id, p.authority)
+        != (first.event, first.actor_id, first.authority)
+        for p in producers
+    ):
+        raise ValueError("One event and principal required.")
+    if any(p.intent.source.kind is Kind.MENU for p in producers) and any(
+        p.intent.source != first.intent.source
+        or p.config_revision != first.config_revision
+        for p in producers
+    ):
+        raise ValueError("A menu action requires a single menu and revision.")
+    return GrantRequest(first.event, tuple(p.intent for p in producers))
+
+
+async def coordinate_grants(
+    producers: tuple[Evidence, ...],
+    ledger: GrantLedger,
+    gateway: GrantGateway,
+    *,
+    clock: Callable[[], datetime] = _utcnow,
+) -> str:
+    """Coordinate authenticated intake. Disabled until all live adapters are approved.
+
+    Producer IDs and original evidence must be fixed durably before calling.
+    Only a new reservation may cause HTTP. Interrupted operations stay pending
+    for explicit proof, even when a later read matches the desired role list.
+    """
+    request = _manifest(producers)
+    target = request.intents[0].target
+    ordered = tuple(sorted(producers, key=lambda p: p.intent.target.role_id))
+    return await _coordinate(
+        target.guild_id, target.member_id, ordered, ledger, gateway, clock
+    )
+
+
+async def _observe_batch(
+    producers: tuple[Evidence, ...],
+    gateway: GrantGateway,
+    clock: Callable[[], datetime],
+) -> tuple[bool, ...] | None:
+    readings = [await gateway.observe(p) for p in producers]
+    now = clock()
+    held = []
+    for original, observation in zip(producers, readings, strict=True):
+        if (
+            observation is None
+            or preflight(
+                original,
+                observation.evidence,
+                authorized=observation.authorized,
+                held=observation.held,
+                now=now,
+            )
+            is None
+        ):
+            return None
+        held.append(observation.held)
+    return tuple(held)
+
+
+@one_at_a_time
+async def _coordinate(
+    guild_id: int,
+    user_id: int,
+    producers: tuple[Evidence, ...],
+    ledger: GrantLedger,
+    gateway: GrantGateway,
+    clock: Callable[[], datetime],
+) -> str:
+    if (guild_id, user_id) != (
+        producers[0].intent.target.guild_id,
+        producers[0].intent.target.member_id,
+    ):
+        return "blocked"
+    before = await _observe_batch(producers, gateway, clock)
+    reservation = await ledger.reserve(producers, before, clock())
+    if isinstance(reservation, str):
+        return reservation
+    if (
+        before is None
+        or reservation.producers != producers
+        or len(reservation.deltas) != len(producers)
+        or any(not isinstance(change, Delta) for change in reservation.deltas)
+    ):
+        return "review"
+    return await _dispatch(reservation, before, ledger, gateway, clock)
+
+
+async def _dispatch(
+    reservation: Reservation,
+    before: tuple[bool, ...],
+    ledger: GrantLedger,
+    gateway: GrantGateway,
+    clock: Callable[[], datetime],
+) -> str:
+    expected = list(before)
+    producers = reservation.producers
+    # Acquire all new access before releasing any old access. Never undo
+    # a confirmed prefix of the batch based on a later role observation.
+    order = sorted(
+        range(len(producers)), key=lambda i: reservation.deltas[i] is Delta.REMOVE
+    )
+    for index in order:
+        delta = reservation.deltas[index]
+        if delta is Delta.KEEP:
+            continue
+        # Bracket the final external reads. The enrollment may have been
+        # erased while checking an unchanged sibling or a renewed timer.
+        if await ledger.pending(reservation) is not True:
+            return "review"
+        if await _observe_batch(producers, gateway, clock) != tuple(expected):
+            return "review"
+        if await ledger.pending(reservation) is not True:
+            return "review"
+        if await gateway.apply(producers[index], delta) is not True:
+            return "review"
+        expected[index] = delta is Delta.ADD
+    if await _observe_batch(producers, gateway, clock) != tuple(expected):
+        return "review"
+    return "confirmed" if await ledger.confirm(reservation) is True else "review"
+
+
 __all__ = [
+    "coordinate_grants",
     "SWEEP_MINUTES",
     "GrantUnavailableError",
     "grant_temp_role",

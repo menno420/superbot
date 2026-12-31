@@ -24,7 +24,10 @@ DDL = Path(__file__).with_name("fixtures") / "grant_receipts.sql"
 JOIN = datetime(2026, 12, 30, 12, 0, 0, 123456, tzinfo=timezone.utc)
 TICK = timedelta(microseconds=1)
 TABLES = {
+    "grant_approval_replay",
+    "grant_enrollment_approval",
     "grant_member",
+    "grant_earned_crossing",
     "grant_request",
     "grant_target",
     "grant_source",

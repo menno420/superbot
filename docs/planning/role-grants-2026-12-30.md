@@ -69,7 +69,7 @@ must carry fresh authority and a separate recorded request.
 | role_automation.compute_assignments → _apply_single, turn per assignment. XP listener, xp_role_sync, xp_migration, setup operations and diagnostics feed this path. | Immutable threshold ID and chain for XP or tenure. Verify qualification and current rule version. | Record already-held access. Grant the higher tier first. Preserve other chains, namesakes and unrelated grants through failure. |
 | Administrative XP changes and threshold deletion, score/config writes separate from role application | Preserve original earned source. Only an authorized explicit recalculation releases it. | Reduce XP, import, clear the rule and check retention. Test recalculation separately. |
 | welcome_service and adventurer_start._give_role plus existing-player bulk apply, via role_automation turn | Entry rule ID or adventure entitlement ID. Verify active configuration and current eligibility. | Duplicate join or setup retries converge. Re-evaluate returning players without copying old grants or changing saves. |
-| automation_executor._handle_assign_role and _handle_remove_role, direct HTTP outside member turn | Stable rule and action IDs. Require authorized rule, current scope and hierarchy. Bind release to the originating grant. | Move both through the turn together. Disable an old rule during pending execution. A removal cannot clear a manual grant. |
+| automation_executor._apply_rule_role, both directions in the member turn | Stable rule and action IDs. Require authorized rule, current scope and hierarchy. Bind release to the originating grant. | Recheck the original scheduled instant, exact join, rule revision and active guild after waiting. Test disabling the rule during execution. A removal cannot clear a manual grant. |
 | role_cog and management callers via role_automation.apply, per-member turn. External moderator edits have no shared lock. | Staff grant ID. Recheck Manage Roles, hierarchy and exact member. Use a distinct authorized revoke or restore. | Revoke even if absent. Block automation until explicit restoration. An unexplained external delta requires staff review. |
 | role_lifecycle_service deletion and menu unlink, separate configuration cleanup | Retire exact role or binding ID with deletion authority. | Preserve outstanding evidence. Same-name recreation never inherits grants. Review orphaned sources before removing them. |
 
@@ -324,3 +324,121 @@ and a fresh observation in the same enrollment. The rehearsal supplies
 synthetic proof. A Discord role list alone cannot provide it. Missing
 proof, a different join, mixed delivery or a no-change operation needs a
 separate recovery decision. No retries issue a second Discord write.
+
+## Coordinated dispatch and recovery · #2961
+
+Only a newly reserved batch can dispatch. Check the pending receipt before
+and after refreshing the full batch. Add before removing. A timeout,
+cancellation, changed permission or missing enrollment leaves the batch
+for review. A database guard cannot prevent a Discord change during HTTP.
+
+- [Menu intake](../../disbot/services/role_menu_grants.py) binds every option,
+  the exact post and original selection, including unchanged siblings.
+  Production needs a durable full-selection ledger and atomic refusal path.
+- [Timer intake](../../disbot/services/role_timer_grants.py) requires a stable
+  scheduler event, deadline and revision. A stale renewal, missing record or
+  replacement membership gives no authority to remove a role.
+- [Recovery](../../disbot/services/role_grant_recovery.py) accepts only a
+  fully witnessed pending batch through the original producer checks. Never
+  replay an HTTP call or infer proof from role presence. Missing independent
+  proof, mixed outcomes and KEEP deltas require staff review.
+
+The ledger under test is disposable. Production still requires authenticated
+adapters for every writer in the conversion map, external revocation handling,
+privacy and retention review, bounded remote reads and an approved cutover.
+No runtime flag or startup migration enables this protocol.
+
+### Linked menu ledger rehearsal · #2962
+
+The PostgreSQL test binds both linked post IDs and every sibling revision
+to the request, then releases the two sources in either order. The last
+source alone authorizes removal. A retired sibling stops even an unchanged
+selection. Recovery must re-read the full publication. A changed-only
+reader cannot settle the batch. The fake publication reader and synthetic
+delivery receipts remain test doubles. Real durable intake, deleted post
+handling, authorization and exact membership verification still gate rollout.
+
+### Inert transaction store · #2963
+
+The [ledger](../../disbot/services/role_grant_ledger.py) injects a pool
+into the [transaction layer](../../disbot/utils/db/role_grant_store.py).
+Only disposable tests construct it. Producer binding and reservation
+share a transaction. Confirm the full pending manifest in one transaction
+after external verification. The service refuses generic menu submissions.
+A menu adapter must lock the publication and all option witnesses.
+
+For recovery, load the sealed selection once and derive both the ledger
+and gateway from it. Check the exact projected menu and unchanged siblings
+against independent receipts. Never call generic recovery for menus or
+timers. Timers still require a separately reviewed recovery path.
+
+The fixture DDL stays in tests. No production table, migration, membership
+conversion, startup hook or live writer is included. The test-specific
+menu ledger and synthetic permission and receipt readers are not launch
+implementations. Require a reviewed storage rollout and an all-writer
+cutover with the gates above.
+
+### Producer contracts and publication locks · #2964
+
+The menu ledger now locks the linked post and exact ordered options. It
+also requires an independent sealed revision reader in that transaction.
+A published message ID does not prove a revision. Verify-only menus count
+already held options toward their cap without claiming them. The linked
+menu fixture supplies synthetic revision evidence against the menu columns.
+
+- [Membership](../../disbot/services/role_grant_membership.py) requires a
+  separately recorded enrollment, exact join, fresh member and current
+  hierarchy. It never enrolls a member on read.
+- [Earned tiers](../../disbot/services/role_earned_grants.py) require a
+  committed first crossing before any held-role filter, even if a menu
+  already supplies access. An XP correction cannot mint another crossing.
+- [Events](../../disbot/services/role_grant_events.py) bind an exact reaction
+  generation, paired rule action, staff decision or entry entitlement.
+  Explicit staff revocation fences subsequent grants until deliberate restore.
+- Recovery is private to the corresponding adapter. Timer removal requires
+  the original deadline, active generation, trusted clock and positive
+  delivery proof. A later renewal invalidates the earlier callback.
+
+These are uninstalled adapters. Production still needs first-intake records,
+atomic captures at every writer, durable staff decisions and audit delivery,
+explicit membership lifecycle, erasure and retention, source-specific
+authorization and an independently reviewed storage rollout. Avoid overlapping
+legacy and new sweeps. The earlier rehearsal sections describe their own heads.
+
+### Enrollment and first crossings · QA38
+
+Only a separately authorized enrollment can create a generation. Fetch the
+member before opening the transaction. Spend the approval for that exact
+join once, in the same transaction. An old callback cannot erase a later
+enrollment even if both join instants are equal. Never enroll on lookup.
+
+Record the first XP or tenure crossing inside the progression transaction.
+An ineligible crossing consumes its tier too. A correction, new event ID,
+staff restore or rule edit cannot turn it into a fresh reward. Dispatch
+after commit. The earned ledger checks the sealed transition, request,
+active generation and current eligibility at reservation, before dispatch
+and at settlement. Generic grants cannot substitute for this path.
+
+If a competing operation advances the revision or the request is sealed,
+send the original evidence for staff review. Never refresh the revision
+or infer delivery from role presence. A trusted approval store, actual
+producer locks, a durable dispatch queue, review delivery, complete private
+export, retention and an all-writer cutover still require separate review.
+The fixture is disposable. Do not register it at startup or backfill it.
+
+Acquire progression, configuration and exemption locks in the same order
+for capture and settlement, before the member and target. Missing target
+setup for an enrolled earner aborts the disposable transaction. Provision
+exact targets explicitly before cutover. The private export rehearsal
+includes crossing values without internal tokens. Invalidate queued pages
+on insert, and refuse partial delivery if a role exceeds the bounded page.
+
+On restart, discover committed unsubmitted crossings in pages of 32 for
+one exact generation. Suppress every existing receipt, including refusal
+and sealed keys. Restart pagination from the beginning after a pass for
+concurrent inserts. A stale target needs staff review. Discovery never
+authorizes a Discord call. Recheck all producer and ledger gates.
+
+Allocate one durable event ID per crossed tier in a multi-level award.
+Reusing the same ID for another tier aborts the whole producer transaction.
+A previously witnessed tier remains a no-op even if presented with a new ID.

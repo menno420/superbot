@@ -542,6 +542,7 @@ async def test_earned_tier_retires_only_its_own_pending_timer(monkeypatch):
     )
     guild = _guild(member, role, guild_id=uuid4().int >> 67)
     guild.roles, guild.members = [role], [member]
+    member.guild = guild
     monkeypatch.setattr(automation, "emit_audit_action", AsyncMock())
     expired = svc._utcnow() - timedelta(seconds=1)
     try:

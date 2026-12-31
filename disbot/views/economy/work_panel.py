@@ -15,6 +15,7 @@ dropdown.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 
 import discord
@@ -31,6 +32,7 @@ from services.economy_helpers import (
     _build_economy_embed,
     _job_pay,
 )
+from services.role_cutover import PAUSED, legacy_blocked, xp_envelope
 from services.server_logging import post_log_embed
 from utils.cooldowns import format_remaining
 from utils.discord_retry import DISCORD_ERRORS
@@ -92,6 +94,9 @@ class _JobSelect(discord.ui.Select):
         job_name = self.values[0]
         uid, gid = self._user_id, self._guild_id
 
+        guild = interaction.guild
+        joined = getattr(interaction.user, "joined_at", None)
+
         # Defer before any I/O: this handler does 4 DB ops + 2 service
         # calls (credit, award) + a webhook post before the final edit.
         # The cumulative work blows past the 3s interaction-token window
@@ -99,7 +104,20 @@ class _JobSelect(discord.ui.Select):
         if not await safe_defer(interaction):
             return
 
-        done = await earning_service.work(uid, gid, job_name)
+        if legacy_blocked(gid):
+            intake = xp_envelope(gid, uid, joined, interaction.id, f"work:{job_name}")
+            if (
+                intake is None
+                or guild is None
+                or guild.id != gid
+                or getattr(interaction.user, "joined_at", None) != joined
+                or interaction.user.id != uid
+            ):
+                await safe_followup(interaction, PAUSED, ephemeral=True)
+                return
+            done = await earning_service.work(uid, gid, job_name, intake=intake)
+        else:
+            done = await earning_service.work(uid, gid, job_name)
         if done.unavailable:
             await safe_followup(
                 interaction,
@@ -180,7 +198,39 @@ class _JobSelect(discord.ui.Select):
             ),
             color=SUCCESS_COLOR,
         )
-        await post_log_embed(interaction.client, gid, log_embed)
+        try:
+            await post_log_embed(interaction.client, gid, log_embed)
+        except (*DISCORD_ERRORS, OSError):
+            logger.warning("Work staff delivery unconfirmed after payment")
+
+        # Both entry points submit here. Payment, receipt and staff delivery
+        # are independent of this one post-commit check. No second announcement.
+        if (
+            done.leveled_up
+            and not legacy_blocked(gid)
+            and guild is not None
+            and interaction.user.id == uid
+        ):
+            try:
+                from services.xp_role_sync import sync_level_roles
+
+                await asyncio.wait_for(
+                    sync_level_roles(
+                        gid,
+                        uid,
+                        guild,
+                        done.level,
+                        client=interaction.client,
+                        joined=joined,
+                        work=True,
+                        previous_level=done.previous_level,
+                    ),
+                    timeout=10,
+                )
+            except Exception:
+                logger.warning(
+                    "Work XP role check incomplete for guild %d", gid, exc_info=True
+                )
 
 
 class _WorkSubView(_WorkView):
