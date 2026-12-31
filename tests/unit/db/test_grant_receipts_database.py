@@ -782,7 +782,9 @@ async def test_reject_duplicate_and_cross_membership_steps(database):
         ]:
             steps = [step, (target, 0, XP, False, False)]
             assert await _batch(conn, uuid4(), steps) == "blocked"
-    assert not await db.fetchval("SELECT count(*) FROM grant_request")
+    # Only the duplicate role had one valid, unambiguous membership.
+    assert await db.fetchval("SELECT count(*) FROM grant_request") == 1
+    assert not await db.fetchval("SELECT count(ordinal) FROM grant_request")
 
 
 async def test_mixed_noop_cannot_report_success_or_keep_partial_work(database):
@@ -1403,7 +1405,9 @@ async def test_malformed_expiry_is_never_an_early_release(database):
     assert await reserve(database, ONE, event, 0, TIMER, held=False) == "reserved"
     assert await complete(database, event) == "confirmed"
     for damage in (("expire", "timer", "1", None), ("grant", "menu", "1")):
-        assert await reserve(database, ONE, uuid4(), 1, damage, held=True) == "blocked"
+        bad = uuid4()
+        assert await reserve(database, ONE, bad, 1, damage, held=True) == "blocked"
+        assert await reserve(database, ONE, bad, 1, END, held=True) == "sealed"
     assert await sources(database) == {("timer", "1")}
 
 
@@ -1411,7 +1415,9 @@ async def test_uncertain_evidence_cannot_be_coerced_to_a_boolean(database):
     db = database
     event = uuid4()
     for unknown in (None, 0, "unknown"):
-        assert await reserve(db, ONE, event, 0, REVOKE, held=unknown) == "blocked"
+        bad = uuid4()
+        assert await reserve(db, ONE, bad, 0, REVOKE, held=unknown) == "blocked"
+        assert await reserve(db, ONE, bad, 0, MENU, held=False) == "sealed"
     assert await reserve(db, ONE, event, 0, MENU, held=False) == "reserved"
     for unknown in (None, 0, "unknown"):
         assert await complete(db, event, unknown) == "blocked"
@@ -1523,3 +1529,42 @@ async def test_sealed_moderation_fence_survives_target_cleanup(database):
     assert await reserve(database, ONE, uuid4(), 1, XP, held=False) == "blocked"
     assert await _erase(database, member)
     assert not await database.fetchval("SELECT count(*) FROM grant_target WHERE guild_id=11")
+
+
+async def test_bad_input_cannot_replace_or_poison_another_intake(database):
+    db = database
+    event = uuid4()
+    bad = ("expire", "timer", "1", None)
+    stale = (*ONE[:4], uuid4())
+    assert await reserve(db, stale, event, 0, bad, held=True) in {"blocked", "missing"}
+    async with db.acquire() as conn:
+        for second in (OTHER, stale, (*ONE[:3], 14, None)):
+            steps = [(ONE, 0, MENU, False, False), (second, 0, bad, True, False)]
+            assert await _batch(conn, event, steps) == "blocked"
+    assert not await db.fetchval("SELECT count(*) FROM grant_request")
+    assert await reserve(db, ONE, event, 0, MENU, held=False) == "reserved"
+    assert await reserve(db, ONE, event, 0, bad, held=True) == "blocked"
+    assert await reserve(db, ONE, event, 0, MENU, held=False) == "pending"
+    assert await complete(db, event) == "confirmed"
+    assert not await db.fetchval("SELECT sum(refused_count) FROM grant_member")
+    assert await reserve(db, OTHER, event, 0, bad, held=True) == "blocked"
+    assert await reserve(db, OTHER, event, 0, XP, held=False) == "sealed"
+    assert await reserve(db, OTHER, uuid4(), 0, XP, held=False) == "reserved"
+
+
+async def test_quarantined_intake_stays_refused_after_repair(database):
+    db = database
+    original, event = uuid4(), uuid4()
+    assert await reserve(db, ONE, original, 0, XP, held=False) == "reserved"
+    assert await complete(db, original) == "confirmed"
+    row = await db.fetchrow("DELETE FROM grant_source RETURNING *")
+    for _ in range(2):
+        assert await reserve(db, ONE, event, 1, MENU, held=True) == "review"
+    await db.execute("INSERT INTO grant_source VALUES ($1,$2,$3,$4)", *row)
+    assert await _seal(db, _membership(ONE)) == "sealed"
+    assert await reserve(db, ONE, event, 1, MENU, held=True) == "sealed"
+    assert await db.fetchval("SELECT refused_count FROM grant_member WHERE guild_id=11") == 1
+    async with db.acquire() as conn:
+        assert await _audit_history(conn, _membership(ONE)) == "intact"
+    assert await sources(db) == {("xp", "1")}
+    assert await reserve(db, ONE, uuid4(), 1, MENU, held=True) == "reserved"
