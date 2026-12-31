@@ -12,6 +12,7 @@ import pytest
 
 import cogs.counting_cog as counting_cog
 from cogs.counting._channel_manager import enable_channel
+from cogs.counting._state import load_all
 from cogs.counting_cog import CountingCog
 
 _SAVED = {"channels": {"5": {"current_count": 41, "mode": "normal"}}}
@@ -33,7 +34,7 @@ async def test_one_failed_read_does_not_stop_the_other_guilds(monkeypatch):
         return dict(_SAVED)
 
     cog = _cog(monkeypatch, reads)
-    await cog._load_when_ready()
+    await load_all(cog)
 
     assert cog.count_data["2"] == _SAVED
     assert "1" not in cog.count_data  # unknown, not "no games"
@@ -67,6 +68,6 @@ async def test_late_boot_load_does_not_undo_a_change(monkeypatch):
     cog = _cog(monkeypatch, AsyncMock(return_value={}))
     cog.count_data["1"] = {"channels": {"9": {}}}
 
-    await cog._load_when_ready()
+    await load_all(cog)
 
     assert cog.count_data["1"] == {"channels": {"9": {}}}

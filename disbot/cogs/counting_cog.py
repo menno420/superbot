@@ -26,6 +26,7 @@ from discord.ext import commands
 from cogs.counting import game_logic, handler
 from cogs.counting import leaderboard as counting_leaderboard
 from cogs.counting._stage import COUNTING_STAGE_NAME, CountingStage
+from cogs.counting._state import ensure_loaded, load_all
 from cogs.counting.rules import build_rules_embed
 from core.runtime import resources, scope_locks, tasks
 from core.runtime.interaction_helpers import help_ctx_shim
@@ -66,7 +67,7 @@ class CountingCog(commands.Cog):
         """
         from core.runtime import message_pipeline
 
-        tasks.spawn("counting:load_when_ready", self._load_when_ready())
+        tasks.spawn("counting:load_when_ready", load_all(self))
         scope_locks.register_guild_teardown_hook(self._drop_scope_locks_for_guild)
         message_pipeline.register(CountingStage(self))
         from cogs.counting.schemas import register_schemas
@@ -88,30 +89,6 @@ class CountingCog(commands.Cog):
             scope_locks.forget(_scope_id_for_channel(channel_id))
             dropped += 1
         return dropped
-
-    async def ensure_loaded(self, guild_id_str: str) -> None:
-        """Read one guild's saved counting state, once.
-
-        Every path that changes the state calls this first: saving writes the
-        guild's whole state, so starting a game on top of an unread one would
-        erase the games already saved.  A failed read raises.
-        """
-        if guild_id_str in self.count_data:
-            return
-        state = await db.get_counting_state(int(guild_id_str))
-        # Another caller may have loaded (and changed) it while this one read.
-        self.count_data.setdefault(guild_id_str, state)
-
-    async def _load_when_ready(self):
-        await self.bot.wait_until_ready()
-        for guild in self.bot.guilds:
-            try:
-                await self.ensure_loaded(str(guild.id))
-            except Exception:  # noqa: BLE001 — one guild must not stop the rest
-                logger.exception(
-                    "counting: could not load guild=%s; retried on next use",
-                    guild.id,
-                )
 
     async def _save_guild(self, guild_id_str: str):
         """Persist one guild's counting state.
@@ -213,7 +190,7 @@ class CountingCog(commands.Cog):
     ) -> tuple[discord.Embed, discord.ui.View]:
         """Help-menu direct-navigation hook (returns the counting hub panel)."""
         ctx = help_ctx_shim(interaction)
-        await self.ensure_loaded(str(ctx.guild.id))
+        await ensure_loaded(self, str(ctx.guild.id))
         view = _CountingHubView(
             ctx,
             self,
@@ -309,7 +286,7 @@ class CountingCog(commands.Cog):
 
         jump = skip_step if mode in ("skip", "multiples") else None
         # Before a channel is made: a failed read must leave no empty channel.
-        await self.ensure_loaded(guild_id)
+        await ensure_loaded(self, guild_id)
         async with self.lock:
             base_name = game_logic.channel_name_for(mode, jump=jump)
             channel_name = base_name
@@ -736,7 +713,7 @@ class CountingCog(commands.Cog):
         # mutated in place but the next save_guild serialises whatever
         # the parent dict holds at that moment.
         if guild_id not in self.count_data:
-            await self.ensure_loaded(guild_id)
+            await ensure_loaded(self, guild_id)
         channel_data = (
             self.count_data.get(guild_id, {}).get("channels", {}).get(channel_id)
         )
