@@ -192,7 +192,9 @@ async def sync_level_roles(
             row
             for row in xp_roles
             if type(row.get("role_id")) is int
-            and getattr(resources.resolve_role(guild, role_id=row["role_id"]), "id", None)
+            and getattr(
+                resources.resolve_role(guild, role_id=row["role_id"]), "id", None
+            )
             == row["role_id"]
         ]
         if len(verified) != len(xp_roles):

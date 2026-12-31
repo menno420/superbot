@@ -75,7 +75,8 @@ async def test_exempt_xp_member_gets_no_level_roles():
             new=AsyncMock(return_value=_apply_result()),
         ) as apply_mock,
     ):
-        res_mock.resolve_role.return_value = _role(5, "Lvl5")
+        res_mock.resolve_member.return_value = member
+        res_mock.resolve_role.side_effect = lambda guild, *, role_id, **kw: guild.get_role(role_id)
         await listener._apply_xp_threshold_roles(msg, 10, msg.bot, member.joined_at)
 
     # Exempt member: nothing applied — not even through the audited seam.
@@ -108,6 +109,7 @@ async def test_xp_roles_stack_adds_all_qualifying():
             new=AsyncMock(return_value=_apply_result(succeeded=2)),
         ) as apply_mock,
     ):
+        res_mock.resolve_member.return_value = member
         res_mock.resolve_role.side_effect = (
             lambda guild, *, role_id=None, name=None: roles_by_id.get(role_id)
         )
@@ -147,6 +149,7 @@ async def test_xp_roles_single_mode_keeps_highest_removes_lower():
             new=AsyncMock(return_value=_apply_result()),
         ) as apply_mock,
     ):
+        res_mock.resolve_member.return_value = member
         res_mock.resolve_role.side_effect = (
             lambda guild, *, role_id=None, name=None: roles_by_id.get(role_id)
         )

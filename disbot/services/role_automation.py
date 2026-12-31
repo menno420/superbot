@@ -853,6 +853,13 @@ async def _apply_single(
     if plan.remove_role_ids:
         # A separate grant may have landed while this plan waited.
         timed = await role_grants.timed_roles(guild_id, user_id)
+        if plan.add_role_id is None and (user_id, plan.keep_role_id) in timed:
+            return ApplyError(
+                member_id=user_id,
+                phase="lookup",
+                code=PROMOTION_LOST,
+                detail="Higher tier now temporary, cleanup stopped",
+            )
         member = await _verified_member(
             guild, plan, required_role=plan.add_role_id or plan.keep_role_id
         )

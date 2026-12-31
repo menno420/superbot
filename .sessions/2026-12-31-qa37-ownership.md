@@ -1,6 +1,6 @@
 # 2026-12-31 — Coordinated grants and Work XP
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **📊 Model:** gpt-6
 
 ## Context delta
@@ -14,4 +14,8 @@
 
 ## 📤 Run report
 
-Held for CI, independent review and separate rollout approval.
+#2961 includes #2960. Separate peers checked the producer replay boundary,
+delayed promotions and the Work/chat award path. Fixed stale mock witnesses
+and blocked cleanup when a retained tier becomes temporary. Check Actions
+and review receipts before merge. No production ownership storage or
+conversion. Keep both drafts held pending a fresh release decision.

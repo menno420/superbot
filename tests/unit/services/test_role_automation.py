@@ -968,3 +968,18 @@ async def test_same_join_lost_promotion_preserves_lower_tier(monkeypatch, stage)
     assert lower in fresh.roles and lower in cached.roles
     fresh.remove_roles.assert_not_awaited()
     cached.remove_roles.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_new_timer_on_retained_tier_blocks_queued_cleanup(monkeypatch):
+    from services.role_automation import PROMOTION_LOST
+
+    lower, upper = _role(1, "Crew"), _role(2, "Veteran")
+    cached = _member(mid=5, display="A", roles=[lower, upper], joined_days_ago=90)
+    guild = _guild(roles=[lower, upper], members=[cached])
+    plans = compute_assignments(guild, [RoleThreshold("Crew", 1, 1), RoleThreshold("Veteran", 60, 2)])
+    assert plans[0].add_role_id is None and plans[0].keep_role_id == upper.id
+    monkeypatch.setattr("utils.db.role_grants.timed_roles", AsyncMock(return_value={(5, 2)}))
+    result = await apply(guild, plans)
+    assert result.failure_counts() == {PROMOTION_LOST: 1}
+    cached.remove_roles.assert_not_awaited()
