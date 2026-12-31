@@ -1,11 +1,11 @@
-"""XP service — the single authority for XP awards and level-up events.
+"""XP service - the single authority for XP awards and level-up events.
 
 Mirrors :mod:`services.economy_service`: the service is the only path
 through which production code should grant XP, so every grant goes
 through one place that emits the catalogued ``EVT_XP_AWARDED`` and
 (when applicable) ``EVT_LEVEL_UP`` events.
 
-Subscribers — panel-refresh, future analytics, possible XP-audit log —
+Subscribers - panel-refresh, future analytics, possible XP-audit log -
 react to these events instead of polling the DB.
 
 Public API
@@ -16,7 +16,7 @@ Public API
   Emits ``EVT_XP_AWARDED`` always and ``EVT_LEVEL_UP`` on level boundary
   crossings.
 
-The existing ``db.add_xp`` remains the implementation primitive — the
+The existing ``db.add_xp`` remains the implementation primitive - the
 service wraps it.  ``db.add_xp`` is kept callable directly only for
 unit tests and the legacy on_message path in xp_cog; new code should
 go through this module.
@@ -82,10 +82,8 @@ async def get_user_record(
     """Return the typed XP record for ``user_id`` in ``guild_id``.
 
     ``utils.db.xp.get_xp`` synthesises an all-zeros dict when no row
-    exists; ``add_xp`` always inserts ``messages=1`` on first grant, so
-    ``messages == 0`` distinguishes the synthesised sentinel from any
-    real row. Returns ``None`` for that sentinel so callers can branch
-    on "no row yet" without inspecting fields.
+    exists. Only an all-zero progression is empty. Work and commands can
+    establish real XP before the first chat award.
     """
     row = await db.get_xp(user_id, guild_id)
     messages = int(row.get("messages", 0) or 0)
@@ -137,9 +135,9 @@ async def award(
         guild_id: discord guild.
         user_id: target member.
         amount: XP to grant.  Must be > 0.
-        source: short label for the grant ("message", "work:carpenter",
-            "daily", …).  Surfaces in the event payload and aids
-            downstream attribution.
+        source: only "chat" increases Messages. "chat" and "command"
+            share the message cooldown. Other awards, including Work and
+            staff gifts, leave both fields alone. Preserve historical totals.
         now: optional Unix timestamp for the cooldown column.  Defaults
             to ``int(time.time())``.
 
@@ -156,11 +154,18 @@ async def award(
         msg = f"award amount must be positive, got {amount}"
         raise ValueError(msg)
     ts = now if now is not None else int(time.time())
+    count_message = source == "chat"
     # Keep the member row locked until both scorebook entries are durable.
     # A caller such as Work owns its transaction and publishes after commit.
     async with db.transaction() if conn is None else nullcontext(conn) as tx:
         new_xp, new_level, leveled_up = await db.add_xp(
-            user_id, guild_id, amount, ts, conn=tx
+            user_id,
+            guild_id,
+            amount,
+            ts,
+            conn=tx,
+            count_message=count_message,
+            update_cooldown=count_message or source == "command",
         )
         # A chat award can straddle a UTC week boundary between writes.
         day = score_service.score_day()
@@ -168,7 +173,7 @@ async def award(
             await score_service.add(
                 guild_id, user_id, score_service.XP, amount, day=day, conn=tx
             )
-        if source == "chat":
+        if count_message:
             await score_service.add(
                 guild_id, user_id, score_service.MESSAGES, day=day, conn=tx
             )
@@ -281,7 +286,7 @@ async def reset(
     Emits ``EVT_XP_RESET`` after the row is cleared so panel-refresh and
     level-role subscribers can react, then publishes the generic
     ``audit.action_recorded`` event via :func:`emit_audit_action` so an
-    XP wipe — a sensitive, operator-initiated mutation — reaches the
+    XP wipe - a sensitive, operator-initiated mutation - reaches the
     shared audit stream that feeds server logging (it previously did
     not).
     """

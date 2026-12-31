@@ -142,7 +142,8 @@ async def test_message_boundary_and_command_share_cooldown(wallet):
     assert await _message(1060) is not None
     assert await _message(1060, source="command") is None
     assert (await snapshot())[-1] == {score_service.XP: 14, score_service.MESSAGES: 1}
-    assert (await db.get_xp(USER, GUILD))["last_xp"] == 1060
+    row = await db.get_xp(USER, GUILD)
+    assert (row["messages"], row["last_xp"]) == (1, 1060)
 
 
 async def test_disabled_message_cooldown_preserves_both_awards(wallet):
@@ -479,3 +480,52 @@ async def test_subscriber_can_await_another_task_for_the_same_member(
     assert isolated.delivery_stats() == {
         event: {"ok": 1, "error": 0, "timeout": 0} for event in expected
     }
+
+
+@pytest.mark.parametrize("order", ["work_first", "chat_first", "concurrent"])
+async def test_work_and_chat_keep_independent_clocks(wallet, monkeypatch, order):
+    from services import xp_service
+
+    monkeypatch.setattr(bus, "emit", AsyncMock())
+    if order == "work_first":
+        shift = await collect("work")
+        row = await db.get_xp(USER, GUILD)
+        assert (row["messages"], row["last_xp"]) == (0, 0)
+        record = await xp_service.get_user_record(GUILD, USER)
+        assert record.xp == shift.xp > 0 and record.messages == 0
+        chat = await _message(1000)
+    elif order == "chat_first":
+        chat = await _message(1000)
+        shift = await collect("work")
+    else:
+        shift, chat = await asyncio.gather(collect("work"), _message(1000))
+    assert not shift.wait and chat is not None
+    row = await db.get_xp(USER, GUILD)
+    assert (row["xp"], row["messages"], row["last_xp"]) == (shift.xp + 7, 1, 1000)
+    assert (await collect("work")).wait > 0
+    assert await _message(1059, source="command") is None
+    assert await _message(1060, source="command") is not None
+    assert await _message(1119) is None
+    row = await db.get_xp(USER, GUILD)
+    assert (row["xp"], row["messages"], row["last_xp"]) == (shift.xp + 14, 1, 1060)
+    scores = (await snapshot())[-1]
+    assert scores[score_service.MESSAGES] == 1
+    assert scores[score_service.XP] == row["xp"]
+
+
+async def test_first_staff_gift_and_legacy_totals_preserve_chat_evidence(wallet, monkeypatch):
+    from services import xp_service
+
+    monkeypatch.setattr(bus, "emit", AsyncMock())
+    await xp_service.award(GUILD, USER, 10, source="admin:givexp", now=999)
+    row = await db.get_xp(USER, GUILD)
+    assert (row["xp"], row["messages"], row["last_xp"]) == (10, 0, 0)
+    # Legacy direct calls default to the old message behavior.
+    await db.add_xp(USER, GUILD, 5, 1000)
+    await xp_service.award(GUILD, USER, 10, source="admin:modal_grant", now=1040)
+    shift = await collect("work")
+    row = await db.get_xp(USER, GUILD)
+    assert (row["xp"], row["messages"], row["last_xp"]) == (25 + shift.xp, 1, 1000)
+    assert await _message(1060) is not None
+    assert (await db.get_xp(USER, GUILD))["messages"] == 2
+    assert (await snapshot())[-1][score_service.MESSAGES] == 1
