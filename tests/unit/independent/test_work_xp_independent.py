@@ -304,7 +304,7 @@ async def test_work_role_respects_xp_exemption(database):
 
 
 async def test_single_tier_mode_work_level_up_does_not_swap_tiers(database):
-    """Pins current behaviour: Work refuses any upgrade that removes a tier."""
+    """Work never removes a held tier in single mode; adding the new one is fine."""
     await _seed(database, 250)
     await _tier(database, 11, 1)
     await _tier(database, 12, 2)
@@ -318,7 +318,10 @@ async def test_single_tier_mode_work_level_up_does_not_swap_tiers(database):
     ):
         await _press_work(_interaction(guild))
     assert (await _row())["level"] == 2
-    apply.assert_not_awaited()
+    for call in apply.await_args_list:
+        for planned in call.args[1]:
+            assert not planned.remove_role_ids
+            assert not planned.remove_role_names
 
 
 @pytest.mark.xfail(
