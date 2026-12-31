@@ -1,0 +1,1 @@
+- `codex/dec31-reaction-membership` · **Raw reaction membership** — handle_reaction_add/remove and _reaction only, paired with menu agent · `disbot/services/reaction_role_service.py` `tests/unit/services/test_reaction_role_service.py` · 2026-12-31 · held draft in progress
