@@ -7,8 +7,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3] / "disbot"
 # Explicitly include compensation. Even "undo" can erase another grant.
 EXPECTED = Counter({
-    ("services/automation_executor.py", "_handle_assign_role", "add_roles"): 1,
-    ("services/automation_executor.py", "_handle_remove_role", "remove_roles"): 1,
+    ("services/automation_executor.py", "_apply_rule_role", "add_roles"): 1,
+    ("services/automation_executor.py", "_apply_rule_role", "remove_roles"): 1,
     ("services/reaction_role_service.py", "_apply_in_turn", "add_roles"): 2,
     ("services/reaction_role_service.py", "_apply_in_turn", "remove_roles"): 2,
     ("services/role_automation.py", "_apply_single", "add_roles"): 1,

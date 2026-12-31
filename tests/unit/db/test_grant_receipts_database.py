@@ -18,7 +18,9 @@ import asyncpg
 import pytest
 import pytest_asyncio
 
+from services.role_grants_service import Observation, Reservation, coordinate_grants
 from services.role_grant_policy import (
+    Evidence, HOLDER, STAFF, SYSTEM,
     Action,
     Delta,
     GrantRequest,
@@ -433,7 +435,7 @@ async def reserve(db, target, request, revision, change, *, held, exclusive=Fals
         return await _reserve(conn, target, request, revision, change, held=held, exclusive=exclusive, clock=clock)
 
 
-async def finish(conn, target, request, confirmed):
+async def finish(conn, target, request, confirmed, *, producer=None):
     """Use the same member-before-target lock order as reservation."""
     if type(confirmed) is not bool or not conn.is_in_transaction():
         return "blocked"
@@ -453,8 +455,9 @@ async def finish(conn, target, request, confirmed):
     operation = await conn.fetchrow(
         """UPDATE grant_operation SET status=$4
            WHERE target_id=$1 AND request_id=$2 AND expected_revision=$3
-           AND status='pending' RETURNING action, kind, source_key, deadline""",
-        key, request, row["revision"], status
+           AND status='pending' AND producer IS NOT DISTINCT FROM $5::jsonb
+           RETURNING action, kind, source_key, deadline""",
+        key, request, row["revision"], status, producer
     )
     if operation is None:
         return "unchanged"
@@ -1686,7 +1689,7 @@ async def _reconcile_delivery(db, event, intent, verify):
             return "review"
         operation = await conn.fetchrow(
             """SELECT discord_delta FROM grant_operation
-               WHERE target_id=$1 AND request_id=$2 AND status='pending' FOR UPDATE""",
+               WHERE target_id=$1 AND request_id=$2 AND producer IS NULL AND status='pending' FOR UPDATE""",
             row["target_id"], event
         )
         if operation is None or operation["discord_delta"] == Delta.KEEP.value:
@@ -1823,3 +1826,626 @@ async def test_expiry_requires_exact_schedule_generation_and_independent_clock(d
     assert await complete(db, event, target=new) == "confirmed"
     assert await reserve(db, ONE, uuid4(), 1, expiry, held=True) == "missing"
     assert await sources(db, new) == {("timer", "1")}
+
+
+def _original(p):
+    t = p.intent.target
+    return (t.guild_id, t.member_id, t.joined_at, t.role_id, p.intent.enrollment)
+
+
+def _wire(p, held):
+    step = p.intent
+    action = "add" if step.action is Action.GRANT else step.action.value
+    if step.action is Action.RELEASE and step.deadline is not None:
+        action = "expire"
+    change = (action, step.source.kind.value, step.source.key)
+    if step.deadline is not None:
+        change += (step.deadline,)
+    return (_original(p), step.expected_revision, change, held, step.exclusive_exit)
+
+
+def _identity(p):
+    return json.dumps([p.actor_id, p.authority.value, p.config_revision, str(p.intent.enrollment)])
+
+
+class _Ledger:
+    """Bridge the runtime coordinator to the isolated, real PostgreSQL transactions."""
+
+    identity = staticmethod(_identity)
+
+    async def guard(self, conn, producers):
+        return True
+
+    def __init__(self, db):
+        self.db = db
+
+    async def reserve(self, producers, held, now):
+        event = producers[0].event
+        steps = [_wire(p, None if held is None else held[i]) for i,p in enumerate(producers)]
+        async with self.db.acquire() as conn, conn.transaction():
+            if not await self.guard(conn, producers):
+                # Seal a stale intake but never modify a prior terminal receipt.
+                steps = [_wire(p, None) for p in producers]
+            status = await _batch(conn, event, steps, clock=now)
+            if status in {"pending", "confirmed", "aborted"}:
+                for p in producers:
+                    row = await _lock(conn, _original(p))
+                    if not await conn.fetchval(
+                        """SELECT producer=$3::jsonb FROM grant_operation
+                           WHERE target_id=$1 AND request_id=$2""",
+                        row["target_id"], event, self.identity(p)
+                    ):
+                        return "mismatch"
+            if status != "reserved":
+                return status
+            deltas = []
+            for p in producers:
+                row = await _lock(conn, _original(p))
+                change = await conn.fetchval(
+                    """UPDATE grant_operation SET producer=$3::jsonb
+                       WHERE target_id=$1 AND request_id=$2 AND status='pending'
+                       RETURNING discord_delta""", row["target_id"], event, self.identity(p)
+                )
+                deltas.append(Delta(change))
+            await _record_evidence(conn, _original(producers[0])[:3], event)
+            return Reservation(producers, tuple(deltas))
+
+    async def _check(self, conn, ticket):
+        first = ticket.producers[0]
+        target = _original(first)
+        if not await _lock_member(conn, _membership(target)) or await _needs_review(conn, target[:3]):
+            return False
+        if not await self.guard(conn, ticket.producers):
+            return False
+        roles = await conn.fetchval(
+            """SELECT role_ids FROM grant_request WHERE guild_id=$1 AND member_id=$2
+               AND joined_at=$3 AND request_id=$4""", *target[:3], first.event
+        )
+        if roles != [p.intent.target.role_id for p in ticket.producers]:
+            return False
+        for p, change in zip(ticket.producers, ticket.deltas, strict=True):
+            if p.event != first.event or _membership(_original(p)) != _membership(target):
+                return False
+            if await _step(conn, p.event, p.intent, None, replay=True) != "pending":
+                return False
+            row = await _lock(conn, _original(p))
+            if row["revision"] != p.intent.expected_revision or not await conn.fetchval(
+                """SELECT producer=$3::jsonb AND discord_delta=$4 FROM grant_operation
+                   WHERE target_id=$1 AND request_id=$2""", row["target_id"], p.event,
+                self.identity(p), change.value
+            ):
+                return False
+        return True
+
+    async def pending(self, ticket):
+        async with self.db.acquire() as conn, conn.transaction():
+            return await self._check(conn, ticket)
+
+    async def confirm(self, ticket):
+        async with self.db.acquire() as conn, conn.transaction():
+            if not await self._check(conn, ticket):
+                return False
+            for p in ticket.producers:
+                if await finish(conn, _original(p), p.event, True, producer=self.identity(p)) != "confirmed":
+                    raise RuntimeError("Cannot settle only part of a role change")
+            return True
+
+
+class _Discord:
+    def __init__(self):
+        self.held = set()
+        self.sent = []
+        self.authorized = True
+        self.fault = None
+
+    async def observe(self, original):
+        return Observation(original, self.authorized, original.intent.target.role_id in self.held)
+
+    async def apply(self, original, change):
+        role = original.intent.target.role_id
+        self.sent.append((role, change))
+        if change is Delta.ADD:
+            self.held.add(role)
+        else:
+            assert change is Delta.REMOVE
+            self.held.remove(role)
+        if self.fault:
+            return await self.fault()
+        return True
+
+
+def _producer(change, revision, authority, *, event=None, target=ONE, exclusive=False):
+    intent = _intent((target, revision, change, False, exclusive))
+    return Evidence(event or uuid4(), intent, 1, authority, target[1] if authority is HOLDER else 77)
+
+
+async def _run(db, remote, *items, at=JOIN):
+    return await coordinate_grants(items, _Ledger(db), remote, clock=lambda: at)
+
+
+@pytest.mark.parametrize("kind", list(Kind))
+async def test_coordinator_overlap_revocation_restore_and_replay(database, kind):
+    db, remote = database, _Discord()
+    claim = TIMER if kind is Kind.TIMER else ("add", kind.value, "2")
+    owner = HOLDER if kind in (Kind.MENU,Kind.REACTION) else STAFF if kind in (Kind.STAFF,Kind.TIMER) else SYSTEM
+    first = _producer(MENU, 0, HOLDER)
+    second = _producer(claim, 1, owner)
+    assert await _run(db, remote, first) == "confirmed"
+    assert await _run(db, remote, second) == "confirmed"
+    assert await _run(db, remote, second) == "confirmed"
+    assert await sources(db) == {MENU[1:3], claim[1:3]}
+    leave = ("release", "menu", "1")
+    assert await _run(db, remote, _producer(leave, 2, HOLDER, exclusive=True)) == "blocked"
+    assert await _run(db, remote, _producer(leave, 2, HOLDER)) == "confirmed"
+    assert remote.sent == [(13, Delta.ADD)]
+    assert await sources(db) == {claim[1:3]}
+    assert await _run(db, remote, _producer(REVOKE, 3, STAFF)) == "confirmed"
+    assert await _run(db, remote, _producer(claim, 4, owner)) == "blocked"
+    assert await _run(db, remote, first) == "confirmed"  # historical receipt only
+    assert not remote.held and not await sources(db)
+    assert await _run(db, remote, _producer(RESTORE, 4, STAFF)) == "confirmed"
+    assert await sources(db) == {("staff", "1")}
+    assert remote.sent == [(13, Delta.ADD), (13, Delta.REMOVE), (13, Delta.ADD)]
+
+
+async def test_coordinator_denied_input_and_due_timer_keep_earned_access(database):
+    db, remote = database, _Discord()
+    denied = _producer(XP, 0, SYSTEM)
+    remote.authorized = False
+    assert await _run(db, remote, denied) == "blocked"
+    remote.authorized = True
+    assert await _run(db, remote, denied) == "sealed"
+    assert await _run(db, remote, _producer(TIMER, 0, STAFF)) == "confirmed"
+    assert await _run(db, remote, _producer(XP, 1, SYSTEM)) == "confirmed"
+    expire = ("expire", "timer", "1", DUE)
+    early = _producer(expire, 2, SYSTEM)
+    assert await _run(db, remote, early) == "blocked"
+    assert await _run(db, remote, early, at=DUE) == "sealed"
+    assert await _run(db, remote, _producer(expire, 2, SYSTEM), at=DUE) == "confirmed"
+    assert await sources(db) == {("xp", "1")}
+    assert remote.sent == [(13, Delta.ADD)]
+
+
+@pytest.mark.parametrize("fault", ["ok", "lost", "cancel", "permission", "tamper", "rejoin"])
+async def test_coordinator_exclusive_interruption_never_reissues_or_undoes(database, fault):
+    db, remote = database, _Discord()
+    other = (*ONE[:3], 14, ONE[4])
+    await db.execute(
+        """INSERT INTO grant_target (guild_id, member_id, joined_at, role_id)
+           VALUES ($1,$2,$3,$4)""", *other[:4]
+    )
+    assert await _run(db, remote, _producer(MENU, 0, HOLDER)) == "confirmed"
+    event = uuid4()
+    remove = _producer(("release", "menu", "1"), 1, HOLDER, event=event, exclusive=True)
+    add = _producer(MENU, 0, HOLDER, event=event, target=other)
+
+    async def after_add():
+        remote.fault = None
+        if fault == "cancel":
+            raise asyncio.CancelledError
+        if fault == "permission":
+            remote.authorized = False
+        if fault == "tamper":
+            await db.execute("UPDATE grant_operation SET producer='[]' WHERE request_id=$1", event)
+        if fault == "rejoin":
+            assert await _erase(db, _membership(ONE))
+        return fault != "lost"
+
+    remote.fault = after_add
+    if fault == "cancel":
+        with pytest.raises(asyncio.CancelledError):
+            await _run(db, remote, remove, add)
+    else:
+        status = await _run(db, remote, remove, add)
+        assert status == ("confirmed" if fault == "ok" else "review")
+    remote.authorized = True
+    replay = await _run(db, remote, add, remove)
+    assert replay == {"ok": "confirmed", "rejoin": "missing", "tamper": "review"}.get(fault, "pending")
+    assert remote.sent[:2] == [(13, Delta.ADD), (14, Delta.ADD)]
+    if fault == "ok":
+        assert remote.sent[2:] == [(13, Delta.REMOVE)]
+        assert await sources(db, other) == {("menu", "1")}
+        assert not await sources(db)
+    else:
+        assert len(remote.sent) == 2
+        if fault != "rejoin":
+            assert await sources(db) == {("menu", "1")}
+            assert not await sources(db, other)
+
+
+@pytest.mark.parametrize("lost", [True, False])
+async def test_producer_replay_needs_principal_and_source_revision(database, lost):
+    from dataclasses import replace
+    db, remote = database, _Discord()
+    item = _producer(XP, 0, SYSTEM)
+
+    async def lose_reply():
+        return False
+
+    if lost:
+        remote.fault = lose_reply
+    assert await _run(db, remote, item) == ("review" if lost else "confirmed")
+    for changed in (replace(item, actor_id=78), replace(item, config_revision=2)):
+        assert await _run(db, remote, changed) == "mismatch"
+    assert remote.sent == [(13, Delta.ADD)]
+    if lost:
+        async def unbound():
+            return item.event, item.intent, Delta.ADD, item.intent.target, ONE[4], True
+        assert await _reconcile_delivery(db, item.event, item.intent, unbound) == "review"
+        assert await complete(db, item.event) == "unchanged"
+        assert not await sources(db)
+
+
+async def test_coordinator_erasure_during_last_read_prevents_write(database):
+    class EraseOnRefresh(_Discord):
+        calls = 0
+
+        async def observe(self, original):
+            self.calls += 1
+            if self.calls == 2:
+                assert await _erase(database, _membership(ONE))
+            return await super().observe(original)
+
+    remote = EraseOnRefresh()
+    assert await _run(database, remote, _producer(XP, 0, SYSTEM)) == "review"
+    assert not remote.sent
+
+
+@pytest.mark.parametrize("damage", ["none", "partial", "actor", "rejoin", "revoked", "delivery"])
+async def test_recover_lost_batch_with_independent_proof_only(database, damage):
+    from dataclasses import replace
+    from services.role_grant_recovery import DeliveryProof, recover_grants
+
+    db, remote = database, _Discord()
+    other = (*ONE[:3], 14, ONE[4])
+    await db.execute(
+        """INSERT INTO grant_target (guild_id, member_id, joined_at, role_id)
+           VALUES ($1,$2,$3,$4)""", *other[:4]
+    )
+    assert await _run(db, remote, _producer(MENU, 0, HOLDER)) == "confirmed"
+    event = uuid4()
+    remove = _producer(("release", "menu", "1"), 1, HOLDER, event=event, exclusive=True)
+    add = _producer(MENU, 0, HOLDER, event=event, target=other)
+    ticket = Reservation((remove, add), (Delta.REMOVE, Delta.ADD))
+
+    async def lose_last_reply():
+        return len(remote.sent) < 3
+
+    remote.fault = lose_last_reply
+    assert await _run(db, remote, remove, add) == "review"
+    writes = [(13, Delta.ADD), (14, Delta.ADD), (13, Delta.REMOVE)]
+    assert remote.sent == writes
+    assert await _run(db, remote, remove, add) == "pending"
+
+    async def verify():
+        if damage == "rejoin":
+            assert await _erase(db, _membership(ONE))
+        if damage == "revoked":
+            remote.authorized = False
+        if damage == "delivery":
+            remote.held.clear()
+        witness = replace(remove, actor_id=78) if damage == "actor" else remove
+        proofs = (DeliveryProof(witness, Delta.REMOVE), DeliveryProof(add, Delta.ADD))
+        return proofs[:1] if damage == "partial" else proofs
+
+    async def recover():
+        return await recover_grants(ticket, _Ledger(db), remote, verify, clock=lambda: JOIN)
+
+    assert await recover() == ("confirmed" if damage == "none" else "review")
+    if damage == "none":
+        assert await recover() == "review"
+        assert await _run(db, remote, remove, add) == "confirmed"
+        assert await sources(db, other) == {("menu", "1")}
+        assert not await sources(db)
+    elif damage != "rejoin":
+        assert await sources(db) == {("menu", "1")}
+        assert not await sources(db, other)
+        assert await _Ledger(db).pending(ticket)
+    assert remote.sent == writes
+
+
+@pytest.mark.parametrize("change", ["expired", "renewed", "erased", "denied", "earned"])
+async def test_expiry_adapter_rechecks_after_wait_and_never_redispatches(database, change):
+    from services.role_timer_grants import TimerExpiry, expire_timer
+
+    db, remote = database, _Discord()
+    assert await _run(db, remote, _producer(TIMER, 0, STAFF)) == "confirmed"
+    if change == "earned":
+        assert await _run(db, remote, _producer(XP, 1, SYSTEM)) == "confirmed"
+    if change == "renewed":
+        later = (*TIMER[:3], DUE + timedelta(hours=1))
+        assert await _run(db, remote, _producer(later, 1, STAFF)) == "confirmed"
+    task = TimerExpiry(
+        uuid4(), Target(*ONE[:4]), ONE[4], 2 if change == "earned" else 1,
+        Source(Kind.TIMER, "1"), DUE, 1, 77
+    )
+    reads = 0
+
+    async def current(target, source):
+        nonlocal reads
+        reads += 1
+        if reads == 2:
+            if change == "denied":
+                remote.authorized = False
+            if change == "erased":
+                assert await _erase(db, _membership(ONE))
+        # Deliberately stale on renewal. Storage must still refuse it.
+        return task
+
+    ledger = _Ledger(db)
+    result = await expire_timer(task, ledger, remote, read_current=current, clock=lambda: DUE)
+    if change in {"expired", "earned"}:
+        assert result == "confirmed"
+        assert await sources(db) == ({("xp", "1")} if change == "earned" else set())
+
+        async def gone(target, source):
+            return None
+
+        assert await expire_timer(task, ledger, remote, read_current=gone, clock=lambda: DUE) == "blocked"
+    elif change == "renewed":
+        assert result == "blocked"
+        assert await sources(db) == {("timer", "1")}
+    else:
+        assert result == "review"
+    assert remote.sent == [(13, Delta.ADD)] + ([(13, Delta.REMOVE)] if change == "expired" else [])
+
+
+class _MenuLedger(_Ledger):
+    """Lock unchanged options too. A changed-only replay cannot substitute the post."""
+
+    def __init__(self, db, read):
+        super().__init__(db)
+        self.read = read
+
+    def identity(self, p):
+        selection = self.read.selection
+        options = [
+            [s.target.role_id, s.revision, s.revoked,
+             sorted((source.kind.value, source.key) for source in s.sources)]
+            for s in selection.options
+        ]
+        return json.dumps([
+            json.loads(_identity(p)), selection.channel_id, selection.message_id,
+            selection.exclusive, options, sorted(selection.chosen), sorted(self.read.held)
+        ])
+
+    async def guard(self, conn, producers):
+        from services.role_grant_policy import menu_changes
+        from services.role_menu_grants import _valid
+
+        if not _valid(self.read):
+            return False
+        menu = self.read.selection
+        target = menu.options[0].target
+        original = (target.guild_id, target.member_id, target.joined_at, target.role_id, menu.enrollment)
+        if not await _lock_member(conn, _membership(original)):
+            return False
+        changes = menu_changes(
+            menu.source, menu.options, menu.chosen, exclusive=menu.exclusive, held=self.read.held
+        )
+        if isinstance(changes, Refusal) or len(changes) != len(producers):
+            return False
+        expected = {
+            s.target: (action, s.revision, menu.exclusive and action is Action.RELEASE)
+            for s, action in changes
+        }
+        for p in producers:
+            step = p.intent
+            if (p.event != menu.event or step.enrollment != menu.enrollment
+                or p.actor_id != menu.actor_id or p.authority is not HOLDER
+                or p.config_revision != menu.revision or step.source != menu.source
+                or expected.get(step.target) != (step.action, step.expected_revision, step.exclusive_exit)):
+                return False
+        # The receipt is authoritative on replay. A stale selection must never
+        # create a fresh reservation, even when its changed subset survived.
+        for option in sorted(menu.options, key=lambda s: s.target.role_id):
+            row = await _lock(conn, (*original[:3], option.target.role_id))
+            if (row is None or row["retired"] or row["revision"] != option.revision
+                or row["revoked"] != option.revoked):
+                return False
+            sources_now = await conn.fetch(
+                "SELECT kind, source_key FROM grant_source WHERE target_id=$1", row["target_id"]
+            )
+            if frozenset(Source(Kind(k), v) for k, v in sources_now) != option.sources:
+                return False
+        return True
+
+
+class _MenuPort(_Discord):
+    def __init__(self, db):
+        super().__init__()
+        self.db = db
+
+    async def observe(self, original):
+        # Never settle through the generic changed-role reader.
+        return None
+
+    def bind(self, original):
+        return _MenuLedger(self.db, original)
+
+    async def read(self, event):
+        from services.role_menu_grants import MenuRead
+
+        if event != self.selection.event:
+            return None
+        options = {s.target.role_id for s in self.selection.options}
+        return MenuRead(self.selection, frozenset(self.held & options), self.authorized)
+
+    async def close(self, original, outcome):
+        # A refusal/no-op leaves only a burned event key. It cannot grant access.
+        menu = original.selection
+        if (type(menu.options) is not tuple or not 1 <= len(menu.options) <= 25
+            or type(menu.actor_id) is not int
+            or not isinstance(menu.event, UUID) or not menu.event.int
+            or not isinstance(menu.enrollment, UUID) or not menu.enrollment.int
+            or any(not isinstance(s, Snapshot) or not isinstance(s.target, Target)
+                   or s.target.member_id != menu.actor_id for s in menu.options)
+            or len({(s.target.guild_id, s.target.joined_at) for s in menu.options}) != 1):
+            return "blocked"
+        target = menu.options[0].target
+        identity = (target.guild_id, target.member_id, target.joined_at, target.role_id, menu.enrollment)
+        async with self.db.acquire() as conn, conn.transaction():
+            if not await _lock_member(conn, _membership(identity)):
+                return "missing"
+            if await conn.fetchval(
+                """SELECT true FROM grant_request WHERE guild_id=$1 AND member_id=$2
+                   AND joined_at=$3 AND request_id=$4""", *identity[:3], menu.event
+            ):
+                return "sealed"
+            if outcome == "unchanged" and (
+                await _pending(conn, identity[:3])
+                or not await self.bind(original).guard(conn, ())
+            ):
+                outcome = "review"
+            result = await _batch(conn, menu.event, [(identity, 0, MENU, None, False)])
+            return outcome if result == "blocked" else result
+
+
+async def _menu_read(db, port, key, revision, owners, choose, *, event=None):
+    from services.role_menu_grants import MenuSelection
+
+    first = Snapshot(Target(*ONE[:4]), revision, frozenset(Source(Kind.MENU, k) for k in owners))
+    sibling = Snapshot(Target(*ONE[:3], 14), 0, frozenset())
+    port.selection = MenuSelection(
+        event or uuid4(), ONE[4], ONE[1], Source(Kind.MENU, key), 1,
+        301, 400 + int(key), False, (first, sibling), frozenset({13} if choose else ())
+    )
+    return await port.read(port.selection.event)
+
+
+async def _menu_port(db):
+    await db.execute(
+        """INSERT INTO grant_target (guild_id, member_id, joined_at, role_id)
+           VALUES ($1,$2,$3,14)""", *ONE[:3]
+    )
+    return _MenuPort(db)
+
+
+@pytest.mark.parametrize("departures", [("1", "2"), ("2", "1")])
+async def test_two_linked_menu_posts_overlap_and_leave_in_either_order(database, departures):
+    from services.role_menu_grants import submit_menu
+
+    db = database
+    port = await _menu_port(db)
+    owners = set()
+    for revision, key in enumerate(("1", "2", *departures)):
+        original = await _menu_read(db, port, key, revision, owners, key not in owners)
+        assert await submit_menu(original, port) == "confirmed"
+        owners.symmetric_difference_update({key})
+        assert await sources(db) == {("menu", k) for k in owners}
+        assert port.held == ({13} if owners else set())
+        assert await submit_menu(original, port) == "blocked"
+    assert port.sent == [(13, Delta.ADD), (13, Delta.REMOVE)]
+
+
+@pytest.mark.parametrize("stage", ["before", "after", "lost", "noop", "denied"])
+async def test_unchanged_menu_option_is_part_of_the_database_boundary(database, stage):
+    from dataclasses import replace
+    from services.role_menu_grants import submit_menu
+
+    db = database
+    port = await _menu_port(db)
+    other = (*ONE[:3], 14, ONE[4])
+    original = await _menu_read(db, port, "1", 0, (), stage != "noop")
+    if stage == "denied":
+        original = replace(original, authorized=False)
+    if stage == "before":
+        async with db.acquire() as conn:
+            await retire(conn, other)
+
+    async def interrupt():
+        if stage == "after":
+            async with db.acquire() as conn:
+                await retire(conn, other)
+        return stage != "lost"
+
+    port.fault = interrupt
+    expected = {"before": "blocked", "after": "review", "lost": "review",
+                "noop": "unchanged", "denied": "blocked"}[stage]
+    assert await submit_menu(original, port) == expected
+    assert not await sources(db)
+    # A corrected selection or a different linked message cannot reuse intake.
+    selection = replace(original.selection, message_id=999, chosen=frozenset({13}))
+    port.selection = selection
+    port.held.clear()
+    changed = await port.read(selection.event)
+    result = await submit_menu(changed, port)
+    if stage == "lost":
+        assert result == "mismatch"
+    elif stage in ("denied", "noop"):
+        assert result == "sealed"
+    else:
+        assert result == "blocked"
+    assert port.sent == ([(13, Delta.ADD)] if stage in ("after", "lost") else [])
+    assert not await sources(db)
+
+
+async def test_malformed_menu_scope_cannot_consume_someone_elses_event(database):
+    from dataclasses import replace
+    from services.role_menu_grants import submit_menu
+
+    port = await _menu_port(database)
+    original = await _menu_read(database, port, "1", 0, (), True)
+    menu = original.selection
+    a, b = menu.options
+    for changes in (
+        dict(options=()), dict(options=(a, replace(b, target=None))),
+        dict(actor_id=17), dict(event=None), dict(enrollment=None),
+        dict(options=(a, replace(b, target=Target(*OTHER[:4])))),
+        dict(options=(a, replace(b, target=replace(b.target, joined_at=DUE)))),
+    ):
+        bad = replace(original, selection=replace(menu, **changes))
+        assert await submit_menu(bad, port) == "blocked"
+    assert not await database.fetchval("SELECT count(*) FROM grant_request")
+    assert await submit_menu(original, port) == "confirmed"
+
+
+@pytest.mark.parametrize("damage", ["none", "moved", "sibling", "authority", "retired"])
+async def test_lost_menu_response_recovery_checks_whole_post(database, damage):
+    from dataclasses import replace
+    from services.role_grant_recovery import DeliveryProof, recover_grants
+    from services.role_menu_grants import _MenuGateway, submit_menu
+
+    port = await _menu_port(database)
+    original = await _menu_read(database, port, "1", 0, (), True)
+    menu = original.selection
+
+    async def lost():
+        return False
+
+    port.fault = lost
+    assert await submit_menu(original, port) == "review"
+    item = _producer(MENU, 0, HOLDER, event=menu.event)
+    ticket = Reservation((item,), (Delta.ADD,))
+    ledger = port.bind(original)
+
+    async def verify():
+        return (DeliveryProof(item, Delta.ADD),)
+
+    assert await recover_grants(ticket, ledger, port, verify) == "review"
+    if damage == "moved":
+        port.selection = replace(menu, message_id=999)
+    if damage == "sibling":
+        port.held.add(14)
+    if damage == "authority":
+        port.authorized = False
+    if damage == "retired":
+        async with database.acquire() as conn:
+            await retire(conn, (*ONE[:3], 14, ONE[4]))
+    gateway = _MenuGateway(port, menu, frozenset({13}))
+    result = await recover_grants(ticket, ledger, gateway, verify)
+    assert result == ("confirmed" if damage == "none" else "review")
+    assert await sources(database) == ({("menu", "1")} if damage == "none" else set())
+    assert port.sent == [(13, Delta.ADD)]
+
+
+async def test_retired_sibling_prevents_false_unchanged_response(database):
+    from services.role_menu_grants import submit_menu
+
+    port = await _menu_port(database)
+    original = await _menu_read(database, port, "1", 0, (), False)
+    async with database.acquire() as conn:
+        assert await retire(conn, (*ONE[:3], 14, ONE[4])) == "retired"
+    assert await submit_menu(original, port) == "review"
+    assert await submit_menu(original, port) == "sealed"
+    assert not port.sent

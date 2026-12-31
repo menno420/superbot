@@ -74,6 +74,8 @@ CREATE TABLE grant_operation (
     CHECK (action <> 'expire' OR kind = 'timer'),
     CHECK ((kind = 'timer' AND action IN ('add','expire')) = (deadline IS NOT NULL)),
     exclusive_exit boolean NOT NULL,
+    -- One independent producer witness per coordinated instruction.
+    producer jsonb,
     discord_delta text NOT NULL CHECK (discord_delta IN ('keep','add','remove')),
     CHECK (action <> 'release' OR kind NOT IN ('xp','tenure')),
     CHECK (action <> 'recalculate' OR kind IN ('xp','tenure')),
@@ -121,7 +123,7 @@ CREATE VIEW grant_evidence AS
            array_agg(role_id ORDER BY role_id) AS recorded,
            jsonb_agg(jsonb_build_array(
                target_id, role_id, expected_revision, action, kind, source_key,
-               deadline AT TIME ZONE 'UTC', exclusive_exit, discord_delta, status
+               deadline AT TIME ZONE 'UTC', exclusive_exit, discord_delta, status, producer
            ) ORDER BY role_id) AS snapshot,
            bool_or(status='confirmed') AND bool_or(status='aborted') AS mixed,
            bool_or(retired AND status='pending') AS uncertain

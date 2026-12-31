@@ -185,7 +185,9 @@ async def test_failed_message_tally_never_announces_a_level(xp_transaction):
         with pytest.raises(ConnectionError):
             await xp_service.award(1, 2, 1, source="chat", now=10)
 
-    grant.assert_awaited_once_with(2, 1, 1, 10, conn=xp_transaction)
+    grant.assert_awaited_once_with(
+        2, 1, 1, 10, conn=xp_transaction, count_message=True, update_cooldown=True
+    )
     assert [call.args[2] for call in tally.await_args_list] == ["xp", "messages"]
     assert all(call.kwargs["conn"] is xp_transaction for call in tally.await_args_list)
     emit.assert_not_awaited()
@@ -204,3 +206,48 @@ async def test_chat_scores_stay_together_over_utc_midnight():
     ):
         await xp_service.award(1, 2, 1, source="chat")
     assert [call.args[5] for call in tally.await_args_list] == [sunday, sunday]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("source", "counts", "touches_clock"),
+    [
+        ("chat", True, True),
+        ("command", False, True),
+        ("work:janitor", False, False),
+        ("admin:givexp", False, False),
+        ("other", False, False),
+    ],
+)
+async def test_award_separates_chat_accounting_from_level_progress(
+    xp_transaction, source, counts, touches_clock
+):
+    with (
+        patch("services.xp_service.db.add_xp", AsyncMock(return_value=(9, 0, False))) as add,
+        patch("services.xp_service.bus.emit", AsyncMock()),
+    ):
+        result = await xp_service.award(1, 2, 9, source=source, now=77)
+    assert result.new_xp == 9
+    add.assert_awaited_once_with(
+        2, 1, 9, 77, conn=xp_transaction,
+        count_message=counts, update_cooldown=touches_clock,
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("before", "after", "expected"),
+    [(99, 100, 0), (254, 255, 1), (255, 256, 2), (100, 1000, 1)],
+)
+async def test_award_uses_locked_increment_for_earned_boundary(before, after, expected):
+    # The 255→256 case repairs a low stored level without crossing a new tier.
+    level = xp_service.db.level_progress(after)[0]
+    with (
+        patch("services.xp_service.db.add_xp", AsyncMock(return_value=(after, level, True))),
+        patch("services.xp_service.db.get_xp", AsyncMock()) as reread,
+        patch("services.xp_service.bus.emit", AsyncMock()),
+    ):
+        result = await xp_service.award(1, 2, after - before, source="work:janitor")
+    assert result.previous_level == expected
+    assert (result.previous_level < result.new_level) is (before != 255)
+    reread.assert_not_awaited()
