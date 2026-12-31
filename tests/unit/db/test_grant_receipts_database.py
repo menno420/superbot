@@ -247,11 +247,16 @@ def _intake_scope(request, steps):
     for step in steps:
         if type(step) not in (tuple, list) or not step or type(step[0]) not in (tuple, list):
             return None
-        guild, user, joined, role, generation = step[0]
-        target = Target(guild, user, joined, role)
+        # A broken role is a payload error, not a missing enrollment.
+        # Validate Target later so correcting a role cannot revive this event.
+        guild, user, joined, _, generation = step[0]
+        if any(type(value) is not int or not 0 < value < 2**63 for value in (guild, user)):
+            return None
+        if not isinstance(joined, datetime) or joined.utcoffset() is None:
+            return None
         if not isinstance(generation, UUID) or not generation.int:
             return None
-        scopes.add((guild, user, target.joined_at, generation))
+        scopes.add((guild, user, joined.astimezone(timezone.utc), generation))
     return scopes.pop() if len(scopes) == 1 else None
 
 
@@ -1634,3 +1639,16 @@ async def test_bad_input_racing_valid_intake_cannot_hide_a_receipt(database):
     assert await db.fetchval("SELECT count(*) FROM grant_operation") == int(valid == "reserved")
     async with db.acquire() as conn:
         assert await _audit_history(conn, _membership(ONE)) == "intact"
+
+
+async def test_invalid_role_does_not_release_a_verified_event_id(database):
+    db = database
+    bad_roles = (0, -1, True, None, "13", 2**63)
+    for role in bad_roles:
+        event = uuid4()
+        malformed = (*ONE[:3], role, ONE[4])
+        assert await reserve(db, malformed, event, 0, MENU, held=False) == "blocked"
+        assert await reserve(db, ONE, event, 0, MENU, held=False) == "sealed"
+    assert not await db.fetchval("SELECT count(*) FROM grant_operation")
+    assert await db.fetchval("SELECT refused_count FROM grant_member WHERE guild_id=11") == len(bad_roles)
+    assert await reserve(db, ONE, uuid4(), 0, MENU, held=False) == "reserved"
