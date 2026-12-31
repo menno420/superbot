@@ -39,6 +39,7 @@ from utils.rps_rules import (
 from utils.terminal_guard import SettleOnceMixin
 from utils.ui_constants import INFO_COLOR
 from views.rps import RpsMatchView, _RpsRegistrationView
+from views.rps._helpers import PendingMatch
 
 logger = logging.getLogger("bot.cogs.rps_tournament")
 
@@ -61,6 +62,8 @@ class Match:
     moves: dict[int, str] = field(default_factory=dict)
     wins: dict[int, int] = field(default_factory=dict)
     clock: asyncio.Task | None = None
+    # Both players count as playing here until the match is forgotten.
+    seats: PendingMatch | None = None
 
     def other(self, player: discord.Member) -> discord.Member:
         first, second = self.players
@@ -258,6 +261,8 @@ class RpsTournament(SettleOnceMixin):
             tasks.spawn(f"rps:delete:{channel.id}", delete_later(channel, 0))
             return False
         match = Match(self, (first, second), channel)
+        match.seats = PendingMatch(self.guild.id, channel.id, first.id, second.id)
+        match.seats.acquire()  # a new channel: nobody can be playing in it yet
         self.matches[channel.id] = match
         self._wind(match)
         await self._say(
@@ -373,6 +378,8 @@ class RpsTournament(SettleOnceMixin):
     async def _end_match(self, match: Match, winner: discord.Member, why: str) -> None:
         if self.matches.pop(match.channel.id, None) is None:
             return
+        if match.seats is not None:
+            match.seats.release()
         tasks.cancel_other(match.clock)
         self.waiting.append(winner)
         await self._say(f"{why}\n🏅 {winner.mention} wins the match!", match.channel)
