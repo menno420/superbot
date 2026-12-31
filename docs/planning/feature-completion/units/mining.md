@@ -137,3 +137,11 @@ unit (41 files + a write-boundary ratchet). It is **not yet `✔ certified`**: w
 how-to affordance (#1) and the owner-paced live walkthrough + sign-off (#2/#3). No money/restart/
 dead-end issues found. The code-side completion bar is essentially met — a strong **✔-ready
 candidate** pending the owner walkthrough.
+
+## 31 December · QA35 supervised results
+
+[Discord check on worker d5f16a87](https://github.com/menno420/superbot/issues/2838#issuecomment-8257949722)
+
+One surface dig used one energy and put one bronze in the Pack.
+The [game XP check](xp.md#qa35-game-xp) began after the dig, so this
+observation establishes no mining XP amount.

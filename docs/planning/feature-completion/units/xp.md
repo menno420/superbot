@@ -177,3 +177,20 @@ repeat showed identical XP, level, message count and coins on both clients.
 The first card included two more awarded messages than the pre-release card.
 The cards alone cannot attribute individual awards. No threshold was forced.
 A live level-up on the same command still needs a natural crossing.
+
+## 31 December · QA35 supervised results
+
+[Discord check on worker d5f16a87](https://github.com/menno420/superbot/issues/2838#issuecomment-8257483930)
+
+A player checked rank, sent ordinary chat and checked rank immediately.
+XP and Messages stayed unchanged within the observed cooldown. This did
+not test its exact boundary, an opted-out account or a level increase.
+Public self-rank included coin statistics.
+
+### QA35 game XP
+
+One character gained 21 game XP after mining. The total agrees with
+fishing (+5), creature catching (+4), the two quizzes (+4 and +5) and
+the farm (+3). The [game observations](https://github.com/menno420/superbot/issues/2838#issuecomment-8257949722)
+support this total only. Individual awards and the other player's XP
+were not independently measured.

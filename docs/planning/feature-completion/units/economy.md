@@ -179,3 +179,13 @@ disposable PostgreSQL recovery job. All eight passed. The supervised
 free match left the challenger's coins unchanged. Neither check proves
 exactly-once delivery across ambiguous commits or failed notifications.
 Some guilds still lack economy logs. No channel settings were changed.
+
+## 31 December · QA35 supervised results
+
+[Discord check on worker d5f16a87](https://github.com/menno420/superbot/issues/2838#issuecomment-8257483930)
+
+One Daily claim and one free Work shift through private Economy each produced
+a receipt. The wallet changes matched each receipt and their total. Streak and
+mastery advanced once each. Both cooldowns and Back worked. A second client
+saw neither receipts nor wallet. Neither action was retried. Staff log delivery
+and recovery from a lost receipt remain unverified in live use.
