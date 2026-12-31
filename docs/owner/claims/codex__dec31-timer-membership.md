@@ -1,1 +1,0 @@
-- `codex/dec31-timer-membership` · **Q-0293** — require membership evidence before setting temporary roles · `disbot/services/role_grants_service.py` `tests/unit/services/test_role_grants_service.py` `.sessions/2026-12-31-timer-membership.md` · 2026-12-31 · draft, #2884 expiry held separately

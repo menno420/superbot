@@ -93,6 +93,11 @@ async def _grant(
 ) -> datetime:
     if seconds <= 0:
         raise GrantUnavailableError("Choose a positive duration.")
+    # Two missing join times compare equal, even across a leave and rejoin.
+    if joined_at is None or joined_at.utcoffset() is None:
+        raise GrantUnavailableError(
+            "I couldn't verify this membership. Choose the member again."
+        )
     try:
         rows = await grants_db.list_for_member(guild_id, user_id)
     except Exception as exc:
@@ -116,11 +121,7 @@ async def _grant(
         raise GrantUnavailableError(
             "This member already has that role without a timer. I left it unchanged."
         )
-    if (
-        held
-        and timer is not None
-        and (joined_at is None or timer["expires_at"] <= joined_at)
-    ):
+    if held and timer is not None and timer["expires_at"] <= joined_at:
         raise GrantUnavailableError(
             "I couldn't match the timer to this membership. "
             "Check the member's roles and temporary roles before retrying."
