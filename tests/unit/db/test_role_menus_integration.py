@@ -357,26 +357,21 @@ class _Intent(NamedTuple):
 
 
 async def _snapshot(conn, guild, menu):
-    # Rehearsal only. Lock the parent first (also fences FK inserts), then
-    # options in stable order. Read both AFTER any wait on another writer.
+    # All participating writers own the parent before touching options.
+    # Take a fresh statement snapshot after waiting. Never wait for a child
+    # here: a legacy standalone replacement could already hold that child.
     if not await conn.fetchval(
         "SELECT true FROM role_menus WHERE guild_id=$1 AND menu_id=$2 FOR UPDATE",
         guild, menu,
     ):
         return None
-    await conn.fetch(
-        "SELECT role_id FROM role_menu_options WHERE menu_id=$1 ORDER BY role_id FOR UPDATE",
-        menu,
-    )
-    # xmin detects edit-and-restore in this short experiment. A real rollout
-    # needs a durable generation advanced by ALL writers, never a wrapping xid.
     return await conn.fetchrow(
         """SELECT channel_id, message_id,
-                  jsonb_build_array(m.xmin::text, to_jsonb(m),
-                      (SELECT jsonb_agg(jsonb_build_array(o.xmin::text, to_jsonb(o))
-                                        ORDER BY o.position, o.role_id)
+                  jsonb_build_array(r.generation, to_jsonb(m),
+                      (SELECT jsonb_agg(to_jsonb(o) ORDER BY o.position, o.role_id)
                        FROM role_menu_options o WHERE o.menu_id=m.menu_id))::text AS revision
-             FROM role_menus m WHERE m.guild_id=$1 AND m.menu_id=$2""",
+             FROM role_menus m JOIN qa_role_revisions r USING (menu_id)
+             WHERE m.guild_id=$1 AND m.menu_id=$2""",
         guild, menu,
     )
 
@@ -391,7 +386,70 @@ async def _preview(menu):
 
 
 @pytest_asyncio.fixture
-async def publication(postgres_pool):
+async def menu_revisions(postgres_pool):
+    """Instrument only the disposable guild. No production migration.
+
+    A sequence keeps a deleted and recreated key distinct. Never reset it
+    on a restore. Gaps after cancellations are intentional. The parent
+    serializes writes. A child-first legacy writer must fail on contention
+    rather than wait behind a parent that might need its child lock.
+    """
+    await pool.execute(
+        f"""
+        CREATE SEQUENCE qa_role_generation AS bigint NO CYCLE;
+        CREATE TABLE qa_role_revisions (
+          menu_id bigint PRIMARY KEY REFERENCES role_menus(menu_id) ON DELETE CASCADE,
+          generation bigint NOT NULL DEFAULT nextval('qa_role_generation')
+        );
+        CREATE FUNCTION qa_role_changed() RETURNS trigger LANGUAGE plpgsql AS $$
+        DECLARE target bigint;
+        BEGIN
+          IF TG_TABLE_NAME = 'role_menus' THEN
+            IF TG_OP = 'INSERT' THEN
+              INSERT INTO qa_role_revisions (menu_id) VALUES (NEW.menu_id);
+              RETURN NULL;
+            END IF;
+            target := NEW.menu_id;
+          ELSE
+            IF TG_OP = 'UPDATE' AND NEW.menu_id <> OLD.menu_id THEN
+              RAISE EXCEPTION 'Cannot move a choice between menus';
+            END IF;
+            target := CASE WHEN TG_OP = 'DELETE' THEN OLD.menu_id ELSE NEW.menu_id END;
+            PERFORM 1 FROM role_menus WHERE menu_id=target AND guild_id={_TEST_GUILD}
+              FOR UPDATE NOWAIT;
+            IF NOT FOUND THEN
+              IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+              RETURN NEW;
+            END IF;
+          END IF;
+          UPDATE qa_role_revisions SET generation=nextval('qa_role_generation')
+            WHERE menu_id=target;
+          IF NOT FOUND THEN RAISE EXCEPTION 'Missing menu generation'; END IF;
+          IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+          RETURN NEW;
+        END; $$;
+        CREATE TRIGGER qa_header AFTER INSERT OR UPDATE ON role_menus
+          FOR EACH ROW WHEN (NEW.guild_id={_TEST_GUILD}) EXECUTE FUNCTION qa_role_changed();
+        -- Fence even an empty-list replacement before the foreign key check
+        -- can wait on a parent whose editor is inserting the very same key.
+        CREATE TRIGGER qa_choices BEFORE INSERT OR UPDATE OR DELETE ON role_menu_options
+          FOR EACH ROW EXECUTE FUNCTION qa_role_changed();
+        """
+    )
+    try:
+        yield
+    finally:
+        await pool.execute(
+            """DROP TRIGGER qa_choices ON role_menu_options;
+               DROP TRIGGER qa_header ON role_menus;
+               DROP FUNCTION qa_role_changed();
+               DROP TABLE qa_role_revisions;
+               DROP SEQUENCE qa_role_generation"""
+        )
+
+
+@pytest_asyncio.fixture
+async def publication(menu_revisions):
     """Test-only reservation shared by independent connections, no HTTP in a transaction."""
     table = "qa_publish_" + uuid4().hex
     await pool.execute(
@@ -432,7 +490,11 @@ async def publication(postgres_pool):
                     *intent,
                 )
             else:
-                assert step == "link" and posted and posted != intent.original
+                assert step == "link"
+                if not isinstance(posted, int) or isinstance(posted, bool):
+                    return False
+                if posted <= 0 or posted == intent.original:
+                    return False
                 won = await conn.fetchval(
                     f"""UPDATE {table} SET posted_id=$9 WHERE {match}
                         AND dispatched AND posted_id IS NULL RETURNING true""",
@@ -547,6 +609,69 @@ async def test_changed_menu_blocks_dispatch_and_settlement(publication, change, 
         assert not await publication(refreshed, "reserve")
     assert await publication(intent, "receipt") is None
     assert await menus.get_menu(menu) == before
+
+
+@pytest.mark.asyncio
+async def test_generation_distinguishes_undo_even_inside_one_transaction(publication):
+    menu = await _new_menu()
+    await menus.replace_options(menu, [(51, None, "Blue")])
+    intent = await _preview(menu)
+    assert await publication(intent, "reserve")
+    async with pool.transaction() as conn:
+        original = await _snapshot(conn, _TEST_GUILD, menu)
+        await conn.execute("UPDATE role_menus SET title='B' WHERE menu_id=$1", menu)
+        await conn.execute("UPDATE role_menus SET title='A' WHERE menu_id=$1", menu)
+        first = await _snapshot(conn, _TEST_GUILD, menu)
+        await conn.execute("UPDATE role_menus SET title='C' WHERE menu_id=$1", menu)
+        await conn.execute("UPDATE role_menus SET title='A' WHERE menu_id=$1", menu)
+        second = await _snapshot(conn, _TEST_GUILD, menu)
+        await menus.replace_options(menu, [(51, None, "Blue")], conn=conn)
+        third = await _snapshot(conn, _TEST_GUILD, menu)
+        await menus.replace_options(menu, [(51, None, "Blue")], conn=conn)
+        fourth = await _snapshot(conn, _TEST_GUILD, menu)
+        assert len({r["revision"] for r in (original, first, second, third, fourth)}) == 5
+    assert not await publication(intent, "dispatch")
+    assert not await publication(await _preview(menu), "reserve")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("populated", [False, True])
+async def test_standalone_option_writer_cannot_invert_parent_lock(publication, populated):
+    import asyncpg
+
+    menu = await _new_menu()
+    if populated:
+        await menus.replace_options(menu, [(51, None, "Blue")])
+    intent = await _preview(menu)
+    async with pool.transaction() as owner:
+        await _snapshot(owner, _TEST_GUILD, menu)
+        async with pool.transaction() as writer:
+            assert owner.get_server_pid() != writer.get_server_pid()
+            await writer.execute("SET LOCAL statement_timeout = '3s'")
+            with pytest.raises(asyncpg.LockNotAvailableError):
+                async with writer.transaction():
+                    await menus.replace_options(menu, [(52, None, "Red")], conn=writer)
+        assert (await _snapshot(owner, _TEST_GUILD, menu))["revision"] == intent.revision
+    # Parent-first retry after contention succeeds, invalidating the old preview.
+    async with pool.transaction() as writer:
+        await _snapshot(writer, _TEST_GUILD, menu)
+        await menus.replace_options(menu, [(52, None, "Red")], conn=writer)
+    assert not await publication(intent, "reserve")
+    assert await publication(await _preview(menu), "reserve")
+
+
+@pytest.mark.asyncio
+async def test_missing_revision_and_invalid_receipts_never_authorize_a_link(publication):
+    menu = await _new_menu()
+    intent = await _preview(menu)
+    assert await publication(intent, "reserve")
+    assert await publication(intent, "dispatch")
+    for invalid in (None, False, 0, -1):
+        assert not await publication(intent, "link", posted=invalid)
+    await pool.execute("DELETE FROM qa_role_revisions WHERE menu_id=$1", (menu,))
+    assert not await publication(intent, "link", posted=11)
+    assert await publication(intent, "receipt") is None
+    assert (await menus.get_menu(menu))["message_id"] is None
 
 
 class _Draft(NamedTuple):

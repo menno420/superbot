@@ -201,3 +201,36 @@ def test_generated_independent_ownership_sequences():
             assert result == Plan(sources, revoked, delta.get((held, bool(after)), Delta.KEEP))
             mask = after
             state = Snapshot(TARGET, state.revision + 1, sources, revoked)
+
+
+def test_storage_identity_limits():
+    for key in ("x" * 161, "a\x00b"):
+        with pytest.raises(ValueError):
+            Source(Kind.MENU, key)
+    for value in (True, 1.0, 2**63):
+        with pytest.raises(ValueError):
+            replace(TARGET, guild_id=value)
+
+
+def test_manifest_captures_original_event_and_membership():
+    from uuid import uuid4
+
+    from services.role_grant_policy import GrantRequest, Intent
+
+    event = uuid4()
+    one = Intent(TARGET, uuid4(), 0, Action.GRANT, MENU)
+    two = replace(one, target=replace(TARGET, role_id=31))
+    request = GrantRequest(event, (two, one))
+    assert request.role_ids == (30, 31)
+    assert request == GrantRequest(event, (one, two))
+    assert request != replace(request, event_id=uuid4())
+    for bad in ((), (object(),), (one, one), (one, replace(two, enrollment=uuid4())), [one],
+                tuple(replace(one, target=replace(TARGET, role_id=n)) for n in range(1, 27))):
+        with pytest.raises(ValueError):
+            GrantRequest(event, bad)
+    for fields in (dict(action=Action.REVOKE), dict(action=Action.RESTORE),
+                   dict(expected_revision=2**63 - 1), dict(exclusive_exit=True),
+                   dict(source=TIMER), dict(deadline=JOIN),
+                   dict(source=TIMER, deadline=JOIN.replace(tzinfo=None))):
+        with pytest.raises(ValueError):
+            replace(one, **fields)
