@@ -214,7 +214,7 @@ async def test_rule_uses_fresh_member_after_rechecking_rule(kind, monkeypatch):
     fresh.remove_roles = AsyncMock()
     check = AsyncMock(return_value=dict(rule))
     monkeypatch.setattr(automation, "get_rule", check)
-    result = await execute_rule(rule, dry_run=False, guild=guild)
+    result = await execute_rule(rule, dry_run=False, guild=guild, scheduled_for=joined)
     assert result.status == "success"
     check.assert_awaited_once_with(7)
     guild.fetch_member.assert_awaited_once_with(555)
@@ -371,7 +371,7 @@ async def test_handler_exception_surfaces_as_failure_status():
 @pytest.mark.parametrize("fault", [
     "missing", "naive", "fresh_missing", "fresh_naive", "fresh_rejoin",
     "forbidden", "unavailable", "cache_rejoin", "role_replaced", "queued_rejoin",
-    "deleted", "disabled", "changed", "wrong_member", "wrong_guild",
+    "deleted", "disabled", "changed", "wrong_member", "wrong_guild", "detached", "offline", "late", "no_time",
 ])
 async def test_rule_role_write_requires_the_original_membership(kind, fault, monkeypatch):
     import asyncio
@@ -404,6 +404,10 @@ async def test_rule_role_write_requires_the_original_membership(kind, fault, mon
     original, fresh, replacement = [MagicMock(id=555) for _ in range(3)]
     members = {555: original}
     guild = _guild(roles=roles, members=members)
+    bot = MagicMock()
+    bot.get_guild.return_value = guild
+    when = joined - timedelta(microseconds=1) if fault == "late" else joined
+    kwargs = dict(guild=guild, bot=bot, scheduled_for=None if fault == "no_time" else when)
     role.guild = guild
     for member in (original, fresh, replacement):
         member.guild = guild
@@ -419,6 +423,10 @@ async def test_rule_role_write_requires_the_original_membership(kind, fault, mon
 
     async def fetch(user_id):
         assert user_id == 555
+        if fault == "detached":
+            bot.get_guild.return_value = MagicMock()
+        if fault == "offline":
+            guild.unavailable = True
         if fault == "forbidden":
             raise discord.Forbidden(MagicMock(status=403), "denied")
         if fault == "fresh_missing":
@@ -437,7 +445,7 @@ async def test_rule_role_write_requires_the_original_membership(kind, fault, mon
     if fault == "queued_rejoin":
         @one_at_a_time
         async def hold_turn(guild_id, user_id):
-            task = asyncio.create_task(execute_rule(rule, dry_run=False, guild=guild))
+            task = asyncio.create_task(execute_rule(rule, dry_run=False, **kwargs))
             # The request must bind to the old join before waiting for this turn.
             await asyncio.sleep(0)
             guild.get_member.assert_called_with(555)
@@ -449,8 +457,8 @@ async def test_rule_role_write_requires_the_original_membership(kind, fault, mon
         pending = await hold_turn(1, 555)
         result = await asyncio.wait_for(pending, 3)
     else:
-        result = await execute_rule(rule, dry_run=False, guild=guild)
-        if fault not in {"missing", "naive", "unavailable"}:
+        result = await execute_rule(rule, dry_run=False, **kwargs)
+        if fault not in {"missing", "naive", "unavailable", "late", "no_time"}:
             guild.fetch_member.assert_awaited_once_with(555)
     assert result.status == "failure"
     for member in (original, fresh, replacement):

@@ -85,6 +85,7 @@ async def execute_rule(
     actor_id: int | None = None,
     prepared: scheduled_posts.Prepared | None = None,
     nonce: str | None = None,
+    scheduled_for: datetime | None = None,
 ) -> AutomationRunResult:
     """Dispatch ``rule`` to its action handler.
 
@@ -167,6 +168,8 @@ async def execute_rule(
     ready: dict[str, Any] = (
         {"prepared": prepared, "nonce": nonce} if action_kind == "send_message" else {}
     )
+    if action_kind in {"assign_role", "remove_role"}:
+        ready["scheduled_for"] = scheduled_for
     try:
         summary = await handler(
             rule=rule,
@@ -250,8 +253,9 @@ async def _handle_role(
     bot: Any | None,
     guild: discord.Guild | None,
     actor_id: int | None,
+    scheduled_for: datetime | None,
 ) -> dict[str, Any]:
-    del bot, actor_id
+    del actor_id
     from core.runtime.guild_resources import resolve_member
 
     role_id = int(config["role_id"])
@@ -274,6 +278,9 @@ async def _handle_role(
         or original.guild is not guild
         or not isinstance(joined, datetime)
         or joined.utcoffset() is None
+        or not isinstance(scheduled_for, datetime)
+        or scheduled_for.utcoffset() is None
+        or joined > scheduled_for
     ):
         return {"skipped": True, "reason": "Cannot verify the original membership."}
     return await _apply_rule_role(
@@ -285,6 +292,7 @@ async def _handle_role(
         action,
         int(rule["id"]),
         rule.get("updated_at"),
+        bot,
     )
 
 
@@ -298,6 +306,7 @@ async def _apply_rule_role(
     action: str,
     rule_id: int,
     revision: datetime | None,
+    bot: Any | None,
 ) -> dict[str, Any]:
     """Serialize both directions with menus, timers and tier changes."""
     from core.runtime.guild_resources import resolve_member, resolve_role
@@ -320,6 +329,7 @@ async def _apply_rule_role(
     role = resolve_role(guild, role_id=role_id)
     if (
         guild.unavailable
+        or (bot is not None and bot.get_guild(guild_id) is not guild)
         or cached is None
         or role is None
         or role.id != role_id
