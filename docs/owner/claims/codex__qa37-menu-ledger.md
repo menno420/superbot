@@ -1,0 +1,1 @@
+- `codex/qa37-menu-ledger` · **QA37 coordinated intake** — disposable PostgreSQL menu binding on #2961 · `tests/unit/db/test_grant_receipts_database.py` `docs/planning/role-grants-2026-12-30.md` `telemetry/model-usage.jsonl` · 2026-12-31 · in progress
