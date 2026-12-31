@@ -51,12 +51,14 @@ class CountingStage:
         self.cog = cog
 
     async def process(self, ctx: MessagePipelineContext) -> StageResult:
-        deleted = await self.cog._process_counting_message(ctx.message)
-        # Checked after processing, which loads a guild that boot could not:
-        # before that its counting channels look like plain chat.
-        if self.cog.is_counting_channel(ctx.message):
-            # The chat AI never answers counting moves.
-            ctx.metadata["game_channel"] = "counting"
+        try:
+            deleted = await self.cog._process_counting_message(ctx.message)
+        finally:
+            # Checked after processing, which loads a guild that boot could
+            # not; in ``finally`` because a failed reaction still counted.
+            if self.cog.is_counting_channel(ctx.message):
+                # The chat AI never answers counting moves.
+                ctx.metadata["game_channel"] = "counting"
         if deleted:
             return StageResult(deleted=True, short_circuit=True)
         return StageResult()

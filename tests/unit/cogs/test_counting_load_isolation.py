@@ -90,3 +90,18 @@ async def test_first_move_after_a_failed_boot_read_is_marked_as_counting(monkeyp
     await CountingStage(cog).process(ctx)
 
     assert ctx.metadata["game_channel"] == "counting"
+
+
+@pytest.mark.asyncio
+async def test_a_failed_reaction_still_marks_the_move_as_counting(monkeypatch):
+    cog = _cog(monkeypatch, AsyncMock(return_value={}))
+    cog.count_data["1"] = dict(_SAVED)
+    cog._process_counting_message = AsyncMock(side_effect=RuntimeError("discord"))
+    ctx = MagicMock(metadata={})
+    ctx.message.guild.id = 1
+    ctx.message.channel.id = 5
+
+    with pytest.raises(RuntimeError):
+        await CountingStage(cog).process(ctx)
+
+    assert ctx.metadata["game_channel"] == "counting"
