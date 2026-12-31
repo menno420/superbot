@@ -10,8 +10,9 @@ import asyncio
 import json
 import os
 from datetime import datetime, timedelta, timezone
+from itertools import islice
 from pathlib import Path
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import asyncpg
 import pytest
@@ -222,6 +223,8 @@ def _intent(step):
     target, revision, change, held, exclusive = step
     if type(held) is not bool:
         raise ValueError("Current role membership is unknown")
+    if type(change) not in (tuple, list) or len(change) not in (3, 4):
+        raise ValueError("Invalid producer payload")
     action, kind, key, *times = change
     if action not in {"add", "release", "expire", "recalculate", "revoke", "restore"}:
         raise ValueError("Invalid producer verb")
@@ -236,17 +239,40 @@ def _intent(step):
     )
 
 
+def _intake_scope(request, steps):
+    """Only a known event under exactly one enrollment may consume its key."""
+    if not isinstance(request, UUID) or not request.int or not 1 <= len(steps) <= 25:
+        return None
+    scopes = set()
+    for step in steps:
+        if type(step) not in (tuple, list) or not step or type(step[0]) not in (tuple, list):
+            return None
+        guild, user, joined, role, generation = step[0]
+        target = Target(guild, user, joined, role)
+        if not isinstance(generation, UUID) or not generation.int:
+            return None
+        scopes.add((guild, user, target.joined_at, generation))
+    return scopes.pop() if len(scopes) == 1 else None
+
+
 async def _batch(conn, request, steps):
     """Only 'reserved' permits first dispatch. Observations are never replay keys."""
     try:
-        batch = GrantRequest(request, tuple(map(_intent, steps)))
-    except ValueError:
+        # Keep the captured scope and payload together even for a one-shot iterator.
+        steps = tuple(islice(steps, 26))
+        enrollment = _intake_scope(request, steps)
+    except (ValueError, TypeError, OverflowError):
         return "blocked"
-    observations = {step[0][3]: step[3] for step in steps}
-    first = batch.intents[0]
-    member = (first.target.guild_id, first.target.member_id, first.target.joined_at)
-    enrollment = (*member, first.enrollment)
-    roles = list(batch.role_ids)
+    if enrollment is None:
+        return "blocked"
+    member = enrollment[:3]
+    # Freeze all valid intent fields before the first wait. Keep invalid
+    # payloads out of planning, but preserve their verified scope for refusal.
+    try:
+        batch = GrantRequest(request, tuple(map(_intent, steps)))
+    except (ValueError, TypeError, OverflowError):
+        batch = None
+    observations = {step[0][3]: step[3] for step in steps} if batch else {}
     async with conn.transaction():
         if await conn.fetchval("SHOW transaction_isolation") != "read committed":
             return "blocked"
@@ -257,10 +283,26 @@ async def _batch(conn, request, steps):
                WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3 AND request_id=$4""",
             *member, request
         )
-        if await _needs_review(conn, member):
-            return "review"
+        damaged = await _needs_review(conn, member)
+        if damaged and event is None:
+            # Missing history is evidence to retain. Never fill a gap with
+            # a new refusal if the original request is still witnessed.
+            witnessed = await conn.fetchval(
+                """SELECT $4 = ANY(open_events) OR EXISTS (
+                       SELECT FROM grant_evidence
+                       WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3 AND request_id=$4
+                   ) FROM grant_member WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3""",
+                *member, request
+            )
+            if witnessed:
+                return "review"
         try:
             async with conn.transaction():
+                if damaged:
+                    raise _Refused("review")
+                if batch is None:
+                    raise _Refused("blocked")
+                roles = list(batch.role_ids)
                 if event is not None:
                     if event["role_ids"] is None:
                         return "sealed"
@@ -888,8 +930,12 @@ async def test_lost_target_cannot_hide_a_mixed_request(database, lost):
     await db.execute(
         "DELETE FROM grant_target WHERE guild_id=11 AND role_id=ANY($1::bigint[])", ids
     )
-    assert await reserve(db, fresh, uuid4(), 0, MENU, held=False) == "review"
-    assert await db.fetchval("SELECT count(*) FROM grant_request") == 1
+    rejected = uuid4()
+    assert await reserve(db, fresh, rejected, 0, MENU, held=False) == "review"
+    assert await db.fetchval("SELECT count(ordinal) FROM grant_request") == 1
+    assert await db.fetchval(
+        "SELECT ordinal IS NULL FROM grant_request WHERE request_id=$1", rejected
+    )
     assert await reserve(db, OTHER, batch, 0, XP, held=False) == "reserved"
 
 
@@ -1105,6 +1151,7 @@ async def test_missing_manifest_and_all_receipts_quarantine_member(database, con
     await db.execute("DELETE FROM grant_request WHERE request_id=$1", request)
     await db.execute("DELETE FROM grant_operation WHERE request_id=$1", request)
     assert await reserve(db, ONE, request, 0, MENU, held=False) == "review"
+    assert not await db.fetchval("SELECT count(*) FROM grant_request WHERE request_id=$1", request)
     assert await reserve(db, ONE, uuid4(), int(confirmed is not None), XP, held=bool(confirmed)) == "review"
     assert await complete(db, request) == "review"
     assert await reserve(db, OTHER, request, 0, MENU, held=False) == "reserved"
@@ -1536,9 +1583,11 @@ async def test_bad_input_cannot_replace_or_poison_another_intake(database):
     event = uuid4()
     bad = ("expire", "timer", "1", None)
     stale = (*ONE[:4], uuid4())
-    assert await reserve(db, stale, event, 0, bad, held=True) in {"blocked", "missing"}
+    assert await reserve(db, stale, event, 0, bad, held=True) == "missing"
+    for invalid_id in (None, UUID(int=0), str(event)):
+        assert await reserve(db, ONE, invalid_id, 0, XP, held=False) == "blocked"
     async with db.acquire() as conn:
-        for second in (OTHER, stale, (*ONE[:3], 14, None)):
+        for second in (OTHER, stale, (*ONE[:3], 14, None), (11, 12, None, 14, ONE[4])):
             steps = [(ONE, 0, MENU, False, False), (second, 0, bad, True, False)]
             assert await _batch(conn, event, steps) == "blocked"
     assert not await db.fetchval("SELECT count(*) FROM grant_request")
@@ -1568,3 +1617,20 @@ async def test_quarantined_intake_stays_refused_after_repair(database):
         assert await _audit_history(conn, _membership(ONE)) == "intact"
     assert await sources(db) == {("xp", "1")}
     assert await reserve(db, ONE, uuid4(), 1, MENU, held=True) == "reserved"
+
+
+async def test_bad_input_racing_valid_intake_cannot_hide_a_receipt(database):
+    db = database
+    event = uuid4()
+    bad, valid = await asyncio.gather(
+        reserve(db, ONE, event, 0, REVOKE, held=None),
+        reserve(db, ONE, event, 0, XP, held=False),
+    )
+    assert bad == "blocked"
+    assert valid in {"reserved", "sealed"}
+    expected = "pending" if valid == "reserved" else "sealed"
+    assert await reserve(db, ONE, event, 0, XP, held=False) == expected
+    assert await db.fetchval("SELECT count(*) FROM grant_request") == 1
+    assert await db.fetchval("SELECT count(*) FROM grant_operation") == int(valid == "reserved")
+    async with db.acquire() as conn:
+        assert await _audit_history(conn, _membership(ONE)) == "intact"
