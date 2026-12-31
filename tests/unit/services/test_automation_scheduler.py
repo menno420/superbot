@@ -254,3 +254,30 @@ async def test_spawn_scheduler_runs_when_env_flag_true(monkeypatch):
 async def test_spawn_scheduler_force_bypasses_env_flag(monkeypatch):
     monkeypatch.delenv("AUTOMATION_SCHEDULER_ENABLED", raising=False)
     await _check_scheduler(monkeypatch, force=True)
+
+
+@pytest.mark.parametrize("kind", ["assign_role", "remove_role"])
+async def test_delayed_role_run_rejects_rejoin_before_dispatch(monkeypatch, kind):
+    guild = make_guild()
+    now = datetime.now(timezone.utc)
+    due = now - timedelta(seconds=1)
+    rule = _rule(
+        guild_id=guild.id, action_kind=kind, action_config={"role_id": 300},
+        trigger_config={"interval_minutes": 5, "member_id": 555}, updated_at=due,
+    )
+    run = {"id": 1, "rule_id": 7, "guild_id": guild.id, "scheduled_for": due}
+    member = MagicMock(id=555, joined_at=now, guild=guild)
+    monkeypatch.setattr(guild, "get_member", MagicMock(return_value=member), raising=False)
+    monkeypatch.setattr(guild, "fetch_member", AsyncMock(), raising=False)
+    db = MagicMock(get_rule=AsyncMock(return_value=rule), begin_sending=AsyncMock(return_value=True))
+    monkeypatch.setattr(automation_scheduler, "db", db)
+    scheduler = AutomationScheduler(bot=FakeBot(guild))
+    failed = AsyncMock()
+    monkeypatch.setattr(AutomationScheduler, "_failed", failed)
+    await scheduler._send(run)
+    db.begin_sending.assert_awaited_once()
+    failed.assert_awaited_once()
+    assert "Manage Roles" in failed.await_args.args[-1]
+    assert "original membership" in failed.await_args.kwargs["error"]
+    guild.get_member.assert_called_once_with(555)
+    guild.fetch_member.assert_not_awaited()
