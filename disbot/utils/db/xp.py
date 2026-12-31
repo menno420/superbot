@@ -51,12 +51,29 @@ async def get_xp(
     guild_id: int,
     *,
     conn: asyncpg.Connection | None = None,
+    ensure: bool = False,
 ) -> dict:
-    """Lock existing rows when checking eligibility inside a transaction."""
+    """Lock existing rows in a transaction. Use ensure for first-award checks."""
+    if ensure and (conn is None or not conn.is_in_transaction()):
+        msg = "Ensuring an XP row requires an active transaction"
+        raise ValueError(msg)
     query = "SELECT * FROM xp WHERE user_id=$1 AND guild_id=$2"
     if conn is not None:
         query += " FOR UPDATE"
     row = await pool.fetchone(query, (user_id, guild_id), conn=conn)
+    if ensure and row is None:
+        # FOR UPDATE cannot lock a missing row. A concurrent first award may
+        # have inserted it while we waited. Return its actual cooldown unchanged.
+        row = await pool.fetchone(
+            """INSERT INTO xp (user_id, guild_id) VALUES ($1, $2)
+               ON CONFLICT (user_id, guild_id) DO UPDATE SET last_xp = xp.last_xp
+               RETURNING *""",
+            (user_id, guild_id),
+            conn=conn,
+        )
+        if row is None:
+            msg = "Could not lock the first XP row"
+            raise RuntimeError(msg)
     return row or {
         "user_id": user_id,
         "guild_id": guild_id,

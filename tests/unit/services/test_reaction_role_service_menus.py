@@ -539,8 +539,12 @@ async def test_set_menu_location_passes_through_without_audit():
         patch.object(svc.menus_db, "set_menu_location", new=AsyncMock()) as loc,
         patch("services.audit_events.emit_audit_action") as audit,
     ):
-        await svc.set_menu_location(7, 222, 333)
-    loc.assert_awaited_once_with(7, 222, 333)
+        await svc.set_menu_location(
+            7, 222, 333, guild_id=1, expected_channel_id=111, expected_message_id=123
+        )
+    loc.assert_awaited_once_with(
+        7, 222, 333, guild_id=1, expected_channel_id=111, expected_message_id=123
+    )
     audit.assert_not_called()
 
 
@@ -1043,3 +1047,20 @@ async def test_rejoin_stops_swap_and_compensation(monkeypatch, stage):
     assert [c.args[0].id for c in member.remove_roles.await_args_list] == expected
     retire.assert_not_awaited()
     count.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_stale_unpublished_cleanup_never_announces_deletion():
+    with (
+        patch.object(svc.menus_db, "get_menu", return_value={"title": "Old"}),
+        patch.object(
+            svc.menus_db, "delete_menu", side_effect=svc.menus_db.StaleMenuLocationError
+        ) as delete,
+        patch.object(svc, "_emit_menu_audit") as audit,
+        pytest.raises(svc.menus_db.StaleMenuLocationError),
+    ):
+        await svc.delete_menu(
+            menu_id=5, guild_id=1, actor_id=99, unpublished_channel_id=9
+        )
+    delete.assert_awaited_once_with(5, guild_id=1, unpublished_channel_id=9)
+    audit.assert_not_awaited()

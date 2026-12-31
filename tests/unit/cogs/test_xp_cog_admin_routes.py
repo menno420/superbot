@@ -214,7 +214,7 @@ async def test_resetxp_command_calls_xp_service_reset():
 
 @pytest.mark.asyncio
 async def test_handle_message_routes_through_xp_service():
-    """The XP listener hot path must call xp_service.award (PR-4).
+    """The XP listener checks the cooldown through the XP service.
 
     Post-§3.2 the cog's on_message no longer exists — the platform-level
     message_pipeline orchestrator invokes XpStage.process, which calls
@@ -257,10 +257,11 @@ async def test_handle_message_routes_through_xp_service():
         ),
         patch("cogs.xp.listener.check_cooldown", return_value=(False, 0)),
         patch(
-            "cogs.xp.listener.xp_service.award",
+            "cogs.xp.listener.xp_service.award_message",
             new_callable=AsyncMock,
             return_value=award_result,
         ) as award,
+        patch("cogs.xp.listener.xp_service.emit_award_events") as emit,
     ):
         await handle_message(bot, message)
 
@@ -269,6 +270,8 @@ async def test_handle_message_routes_through_xp_service():
     assert call.kwargs["guild_id"] == 99999
     assert call.kwargs["user_id"] == 12345
     assert call.kwargs["source"] == "chat"
+    assert call.kwargs["cooldown"] == xp_cfg.cooldown
+    emit.assert_awaited_once_with(99999, 12345, award_result)
     assert 15 <= call.kwargs["amount"] <= 25
     # A command earns XP too, but must not count as a chat message.
     with patch("cogs.xp.listener.is_bot_command", return_value=True), patch(
@@ -276,7 +279,9 @@ async def test_handle_message_routes_through_xp_service():
     ), patch(
         "cogs.xp.listener.get_xp_config", AsyncMock(return_value=xp_cfg)
     ), patch("cogs.xp.listener.check_cooldown", return_value=(False, 0)), patch(
-        "cogs.xp.listener.xp_service.award", AsyncMock(return_value=award_result)
-    ) as award:
+        "cogs.xp.listener.xp_service.award_message", AsyncMock(return_value=award_result)
+    ) as award, patch("cogs.xp.listener.xp_service.emit_award_events") as emit:
         await handle_message(bot, message)
     assert award.await_args.kwargs["source"] == "command"
+    assert award.await_args.kwargs["cooldown"] == xp_cfg.cooldown
+    emit.assert_awaited_once_with(99999, 12345, award_result)

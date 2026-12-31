@@ -90,7 +90,8 @@ async def test_rank_waiter_does_not_depend_on_later_stages(monkeypatch, reason):
 
 
 @pytest.mark.asyncio
-async def test_rank_can_read_while_announcement_is_blocked(monkeypatch):
+@pytest.mark.parametrize("blocked_at", ["subscriber", "announcement"])
+async def test_rank_can_read_while_delivery_is_blocked(monkeypatch, blocked_at):
     from cogs.xp import listener
     from cogs.xp.stage import XpStage
 
@@ -101,9 +102,16 @@ async def test_rank_can_read_while_announcement_is_blocked(monkeypatch):
         entered.set()
         await finish.wait()
 
-    award = SimpleNamespace(leveled_up=True, new_xp=1154, new_level=5)
+    award = listener.xp_service.XpAward(1154, 5, True, 10, "command")
     monkeypatch.setattr(listener, "_award_message", AsyncMock(return_value=award))
-    monkeypatch.setattr(listener, "announce_level_up", blocked)
+    monkeypatch.setattr(
+        listener.xp_service, "emit_award_events",
+        blocked if blocked_at == "subscriber" else AsyncMock(),
+    )
+    monkeypatch.setattr(
+        listener, "announce_level_up",
+        blocked if blocked_at == "announcement" else AsyncMock(),
+    )
     monkeypatch.setattr(listener, "get_xp_config", AsyncMock(return_value=SimpleNamespace(announce_channel="")))
     monkeypatch.setattr(pipeline, "_STAGES", [XpStage()])
     monkeypatch.setattr(pipeline, "_stages_turned_off", AsyncMock(return_value=frozenset()))

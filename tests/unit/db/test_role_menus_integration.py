@@ -72,13 +72,102 @@ async def test_replace_options_replaces_and_dedupes(postgres_pool):
     assert [o["role_id"] for o in opts] == [30]  # replaced + deduped
 
 
+async def _initial_link(menu, message, *, channel=123):
+    await menus.set_menu_message(
+        menu, message, guild_id=_TEST_GUILD, expected_channel_id=channel
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("original", [None, 111])
+async def test_competing_links_keep_one_winner(postgres_pool, original):
+    menu = await _new_menu()
+    if original is not None:
+        await _initial_link(menu, original)
+
+    async def settle(message):
+        try:
+            if original is None:
+                await _initial_link(menu, message)
+            else:
+                await menus.set_menu_location(
+                    menu, 124, message, guild_id=_TEST_GUILD,
+                    expected_channel_id=123, expected_message_id=original,
+                )
+        except menus.StaleMenuLocationError:
+            return None
+        return message
+
+    results = await asyncio.gather(settle(112), settle(113))
+    winner, = [message for message in results if message is not None]
+    row = await menus.get_menu(menu)
+    assert row["message_id"] == winner
+    assert row["channel_id"] == (123 if original is None else 124)
+
+
+@pytest.mark.asyncio
+async def test_only_exact_original_location_can_move(postgres_pool):
+    menu = await _new_menu()
+    with pytest.raises(menus.StaleMenuLocationError):
+        await _initial_link(menu, 111, channel=124)
+    with pytest.raises(menus.StaleMenuLocationError):
+        await menus.set_menu_message(menu, 111, guild_id=_TEST_GUILD + 1, expected_channel_id=123)
+    await _initial_link(menu, 111)
+    for guild, channel, message in (
+        (_TEST_GUILD + 1, 123, 111), (_TEST_GUILD, 124, 111),
+        (_TEST_GUILD, 123, 110), (_TEST_GUILD, 123, None),
+    ):
+        with pytest.raises(menus.StaleMenuLocationError):
+            await menus.set_menu_location(
+                menu, 125, 112, guild_id=guild,
+                expected_channel_id=channel, expected_message_id=message,
+            )
+    row = await menus.get_menu(menu)
+    assert (row["channel_id"], row["message_id"]) == (123, 111)
+
+
+@pytest.mark.asyncio
+async def test_deleted_menu_cannot_acknowledge_either_link(postgres_pool):
+    menu = await _new_menu()
+    await menus.delete_menu(menu)
+    with pytest.raises(menus.StaleMenuLocationError):
+        await _initial_link(menu, 111)
+    with pytest.raises(menus.StaleMenuLocationError):
+        await menus.set_menu_location(
+            menu, 124, 112, guild_id=_TEST_GUILD, expected_channel_id=123, expected_message_id=None
+        )
+    assert await menus.get_menu(menu) is None
+
+
+@pytest.mark.asyncio
+async def test_only_matching_unpublished_menu_can_be_cleaned_up(postgres_pool):
+    menu = await _new_menu()
+    await menus.replace_options(menu, [(51, None, "Blue")])
+    for guild, channel in ((_TEST_GUILD + 1, 123), (_TEST_GUILD, 124)):
+        with pytest.raises(menus.StaleMenuLocationError):
+            await menus.delete_menu(menu, guild_id=guild, unpublished_channel_id=channel)
+
+    # A different worker linked its post before the original send was refused.
+    await _initial_link(menu, 111)
+    with pytest.raises(menus.StaleMenuLocationError):
+        await menus.delete_menu(menu, guild_id=_TEST_GUILD, unpublished_channel_id=123)
+    assert (await menus.get_menu(menu))["message_id"] == 111
+    assert [row["role_id"] for row in await menus.get_options(menu)] == [51]
+
+    unposted = await _new_menu()
+    await menus.delete_menu(unposted, guild_id=_TEST_GUILD, unpublished_channel_id=123)
+    assert await menus.get_menu(unposted) is None
+    with pytest.raises(menus.StaleMenuLocationError):
+        await menus.delete_menu(unposted, guild_id=_TEST_GUILD, unpublished_channel_id=123)
+
+
 @pytest.mark.asyncio
 async def test_list_posted_menus_only_after_message_set(postgres_pool):
     menu_id = await _new_menu()
     posted_ids = {m["menu_id"] for m in await menus.list_posted_menus()}
     assert menu_id not in posted_ids  # not posted yet
 
-    await menus.set_menu_message(menu_id, 7777)
+    await _initial_link(menu_id, 7777)
     posted_ids = {m["menu_id"] for m in await menus.list_posted_menus()}
     assert menu_id in posted_ids
 
@@ -89,9 +178,9 @@ async def test_external_delete_only_clears_the_current_publication(postgres_pool
 
     first, second, other = await _new_menu(), await _new_menu(), await _new_menu()
     await menus.replace_options(first, [(90, None, "Blue")])
-    await menus.set_menu_message(first, 111)
-    await menus.set_menu_message(second, 112)
-    await menus.set_menu_message(other, 113)
+    await _initial_link(first, 111)
+    await _initial_link(second, 112)
+    await _initial_link(other, 113)
 
     assert await service.menu_posts_deleted(_TEST_GUILD + 1, 123, [111]) == 0
     assert await service.menu_posts_deleted(_TEST_GUILD, 124, [111]) == 0
@@ -106,10 +195,14 @@ async def test_external_delete_only_clears_the_current_publication(postgres_pool
     posted = {m["menu_id"] for m in await menus.list_posted_menus()}
     assert first not in posted and second not in posted and other in posted
 
-    await menus.set_menu_location(first, 123, 114)
+    await menus.set_menu_location(
+        first, 123, 114, guild_id=_TEST_GUILD, expected_channel_id=123, expected_message_id=None
+    )
     assert await service.menu_posts_deleted(_TEST_GUILD, 123, [111, 112]) == 0
     assert (await menus.get_menu(first))["message_id"] == 114
-    await menus.set_menu_location(first, 124, 115)
+    await menus.set_menu_location(
+        first, 124, 115, guild_id=_TEST_GUILD, expected_channel_id=123, expected_message_id=114
+    )
     assert await service.menu_posts_deleted(_TEST_GUILD, 123, [114]) == 0
     assert (await menus.get_menu(first))["message_id"] == 115
 
@@ -124,7 +217,7 @@ async def test_count_refresh_finds_only_affected_posts_once(postgres_pool):
         )
         ids.append(mid)
         await menus.replace_options(mid, [(r, None, None) for r in role_ids])
-        await menus.set_menu_message(mid, 800 + channel)
+        await _initial_link(mid, 800 + channel, channel=channel)
     assert [p["menu_id"] for p in await menus.list_counted_posts(_TEST_GUILD, [1, 2])] == ids[:2]
     restored = await menus.list_counted_posts(_TEST_GUILD, None)
     assert [p["menu_id"] for p in restored] == ids
@@ -140,7 +233,7 @@ async def test_count_refresh_finds_only_affected_posts_once(postgres_pool):
     await menus.replace_options(draft, [(4, None, None)])
     assert await menus.posted_role_ids(_TEST_GUILD) == {1, 2, 3}
     assert not await menus.posted_role_ids(_TEST_GUILD + 1)
-    await menus.set_menu_message(draft, 905)
+    await _initial_link(draft, 905, channel=105)
     assert await menus.posted_role_ids(_TEST_GUILD) == {1, 2, 3, 4}
     assert not await menus.list_counted_posts(_TEST_GUILD + 1, [1, 2])
 
@@ -174,7 +267,7 @@ async def test_failed_options_roll_back_menu_and_opt_in(postgres_pool, editing):
 async def test_selection_reads_post_rule_and_role_ids_together(postgres_pool):
     mid = await _new_menu()
     await menus.replace_options(mid, [(51, None, "Original"), (42, None, "Other")])
-    await menus.set_menu_message(mid, 800)
+    await _initial_link(mid, 800)
     row = await menus.get_selection(mid)
     assert row["guild_id"] == _TEST_GUILD and row["channel_id"] == 123
     assert row["message_id"] == 800 and row["mode"] == "normal"
@@ -463,7 +556,7 @@ async def test_repost_survives_worker_loss_before_link(publication, original):
     menu = await _new_menu()
     await menus.replace_options(menu, [(51, None, "Blue")])
     if original:
-        await menus.set_menu_message(menu, original)
+        await _initial_link(menu, original)
     requests = [await _preview(menu), await _preview(menu)]
     results = await asyncio.gather(*(publication(r, "reserve") for r in requests))
     assert sorted(results) == [False, True]
@@ -508,7 +601,9 @@ async def test_repost_survives_worker_loss_before_link(publication, original):
     assert not await publication(fresh._replace(request=winner.request), "reserve")
     assert await publication(fresh, "reserve")
     assert await publication(fresh, "dispatch")
-    await menus.set_menu_message(menu, 12)
+    await menus.set_menu_location(
+        menu, 124, 12, guild_id=_TEST_GUILD, expected_channel_id=124, expected_message_id=11
+    )
     refreshed = await _preview(menu)
     assert not await publication(fresh, "link", posted=13)
     assert not await publication(refreshed._replace(request=fresh.request), "link", posted=13)
@@ -522,7 +617,7 @@ async def test_repost_survives_worker_loss_before_link(publication, original):
 async def test_changed_menu_blocks_dispatch_and_settlement(publication, change, sent):
     menu = await _new_menu()
     await menus.replace_options(menu, [(51, None, "Blue")])
-    await menus.set_menu_message(menu, 10)
+    await _initial_link(menu, 10)
     intent = await _preview(menu)
     assert await publication(intent, "reserve")
     if sent:
