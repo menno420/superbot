@@ -120,7 +120,8 @@ async def _needs_review(conn, member):
                OR EXISTS (
                    SELECT FROM grant_target t
                    WHERE t.guild_id=$1 AND t.member_id=$2 AND t.joined_at=$3
-                     AND t.source_witness <> coalesce((SELECT s.snapshot FROM grant_live_sources s WHERE s.target_id=t.target_id),'[]'::jsonb)
+                     AND (t.state_witness <> jsonb_build_array(t.role_id, t.revision, t.revoked, t.retired)
+                          OR t.source_witness <> coalesce((SELECT s.snapshot FROM grant_live_sources s WHERE s.target_id=t.target_id),'[]'::jsonb))
                )
                OR EXISTS (
                    SELECT FROM expected FULL JOIN actual USING(request_id)
@@ -204,7 +205,9 @@ async def retire(conn, target):
         if row["retired"]:
             return "unchanged"
         await conn.execute(
-            "UPDATE grant_target SET retired=true, revision=revision+1, source_witness='[]' WHERE target_id=$1",
+            """UPDATE grant_target SET retired=true, revision=revision+1, source_witness='[]',
+                      state_witness=jsonb_build_array(role_id, revision+1, revoked, true)
+               WHERE target_id=$1""",
             row["target_id"]
         )
         await conn.execute("DELETE FROM grant_source WHERE target_id=$1", row["target_id"])
@@ -215,8 +218,8 @@ class _Refused(Exception):
     """Roll back all new sub-operations together, even inside another transaction."""
 
 
-async def _reserve(conn, target, request, revision, change, *, held, exclusive=False):
-    return await _batch(conn, request, [(target, revision, change, held, exclusive)])
+async def _reserve(conn, target, request, revision, change, *, held, exclusive=False, clock=JOIN):
+    return await _batch(conn, request, [(target, revision, change, held, exclusive)], clock=clock)
 
 
 def _intent(step):
@@ -260,7 +263,7 @@ def _intake_scope(request, steps):
     return scopes.pop() if len(scopes) == 1 else None
 
 
-async def _batch(conn, request, steps):
+async def _batch(conn, request, steps, *, clock=JOIN):
     """Only 'reserved' permits first dispatch. Observations are never replay keys."""
     try:
         # Keep the captured scope and payload together even for a one-shot iterator.
@@ -334,7 +337,7 @@ async def _batch(conn, request, steps):
                 for intent in batch.intents:
                     result = await _step(
                         conn, batch.event_id, intent, observations[intent.target.role_id],
-                        replay=event is not None,
+                        replay=event is not None, clock=clock,
                     )
                     if result == "unchanged" and len(steps) > 1:
                         raise _Refused("blocked")
@@ -361,7 +364,7 @@ async def _batch(conn, request, steps):
             return refusal.args[0]
 
 
-async def _step(conn, request, intent, held, *, replay):
+async def _step(conn, request, intent, held, *, replay, clock=JOIN):
     identity = intent.target
     row = await _lock(conn, (identity.guild_id, identity.member_id, identity.joined_at, identity.role_id))
     if row is None:
@@ -393,7 +396,12 @@ async def _step(conn, request, intent, held, *, replay):
             """SELECT expires_at FROM grant_source
                WHERE target_id=$1 AND kind='timer' AND source_key=$2""", key, source_key
         )
-        if action == "expire" and (active is None or active > deadline):
+        # The sweep's trusted observation time is separate from the captured expiry.
+        if not isinstance(clock, datetime) or clock.utcoffset() is None or clock < identity.joined_at:
+            return "blocked"
+        if deadline <= identity.joined_at or (action == "add" and deadline <= clock):
+            return "blocked"
+        if action == "expire" and (active != deadline or clock < deadline):
             return "blocked"
         if action == "add" and active is not None:
             if active > deadline:
@@ -420,9 +428,9 @@ async def _step(conn, request, intent, held, *, replay):
     return "reserved" if inserted else "busy"
 
 
-async def reserve(db, target, request, revision, change, *, held, exclusive=False):
+async def reserve(db, target, request, revision, change, *, held, exclusive=False, clock=JOIN):
     async with db.acquire() as conn, conn.transaction():
-        return await _reserve(conn, target, request, revision, change, held=held, exclusive=exclusive)
+        return await _reserve(conn, target, request, revision, change, held=held, exclusive=exclusive, clock=clock)
 
 
 async def finish(conn, target, request, confirmed):
@@ -468,6 +476,7 @@ async def finish(conn, target, request, confirmed):
             await conn.execute("DELETE FROM grant_source WHERE target_id=$1", key)
     await conn.execute(
         """UPDATE grant_target SET revision=revision+1, revoked=$2,
+               state_witness=jsonb_build_array(role_id, revision+1, $2::boolean, retired),
                source_witness=coalesce(
                    (SELECT snapshot FROM grant_live_sources WHERE target_id=$1),'[]'::jsonb
                )
@@ -736,7 +745,7 @@ async def test_timer_renewal_and_expiry_serialize_across_workers(database, renew
     async with db.acquire() as left, db.acquire() as right:
         assert left.get_server_pid() != right.get_server_pid()
         async with left.transaction():
-            assert await _reserve(left, ONE, a, 1, first, held=True) == "reserved"
+            assert await _reserve(left, ONE, a, 1, first, held=True, clock=DUE) == "reserved"
         # Discord is in flight, with no transaction held.
         async with right.transaction():
             assert await _reserve(right, ONE, b, 1, second, held=True) == "busy"
@@ -746,7 +755,7 @@ async def test_timer_renewal_and_expiry_serialize_across_workers(database, renew
     assert await complete(db, a) == "confirmed"
     assert await reserve(db, ONE, b, 1, second, held=renew_first) == "sealed"
     if renew_first:
-        assert await reserve(db, ONE, uuid4(), 2, expire, held=True) == "blocked"
+        assert await reserve(db, ONE, uuid4(), 2, expire, held=True, clock=later) == "blocked"
         assert await reserve(db, ONE, uuid4(), 2, TIMER, held=True) == "blocked"
         assert await reserve(db, ONE, uuid4(), 2, renew, held=True) == "unchanged"
         assert await db.fetchval("SELECT expires_at FROM grant_source") == later
@@ -774,8 +783,10 @@ async def test_aborted_renewal_keeps_deadline_and_expiry_preserves_menu(database
     assert await complete(db, request, False) == "aborted"
     assert await db.fetchval("SELECT expires_at FROM grant_source WHERE kind='timer'") == DUE
     sweep = uuid4()
-    late = ("expire", "timer", "1", DUE + timedelta(seconds=1))
-    assert await reserve(db, ONE, sweep, 3, late, held=True) == "reserved"
+    late = DUE + timedelta(seconds=1)
+    async with db.acquire() as conn:
+        step = (ONE, 3, ("expire", "timer", "1", DUE), True, False)
+        assert await _batch(conn, sweep, [step], clock=late) == "reserved"
     assert await delta(db, sweep) == "keep"
     assert await complete(db, sweep) == "confirmed"
     assert await sources(db) == {("menu", "1")}
@@ -1652,3 +1663,163 @@ async def test_invalid_role_does_not_release_a_verified_event_id(database):
     assert not await db.fetchval("SELECT count(*) FROM grant_operation")
     assert await db.fetchval("SELECT refused_count FROM grant_member WHERE guild_id=11") == len(bad_roles)
     assert await reserve(db, ONE, uuid4(), 0, MENU, held=False) == "reserved"
+
+
+async def _reconcile_delivery(db, event, intent, verify):
+    """Only independent, operation-specific proof can resolve a lost acknowledgement.
+
+    verify is a trusted synthetic witness, consulted after the guard. It must
+    independently attest successful delivery and a fresh Discord observation.
+    An uncorrelated observation, a KEEP or a negative result stays pending.
+    """
+    if not isinstance(intent, Intent) or not isinstance(event, UUID) or not event.int:
+        return "review"
+    role = intent.target
+    target = (role.guild_id, role.member_id, role.joined_at, role.role_id, intent.enrollment)
+    async with db.acquire() as conn, conn.transaction(isolation="read_committed"):
+        if not await _lock_member(conn, _membership(target)):
+            return "missing"
+        if await _needs_review(conn, target[:3]):
+            return "review"
+        row = await _lock(conn, target)
+        if row is None or row["retired"] or row["revision"] != intent.expected_revision:
+            return "review"
+        operation = await conn.fetchrow(
+            """SELECT discord_delta FROM grant_operation
+               WHERE target_id=$1 AND request_id=$2 AND status='pending' FOR UPDATE""",
+            row["target_id"], event
+        )
+        if operation is None or operation["discord_delta"] == Delta.KEEP.value:
+            return "review"
+        change = Delta(operation["discord_delta"])
+        # Replay comparison never creates a new reservation or sends to Discord.
+        if await _step(conn, event, intent, None, replay=True) != "pending":
+            return "review"
+        proof = await verify()
+        if type(proof) is not tuple or len(proof) != 6:
+            return "review"
+        op, instruction, delivered, fresh, generation, held = proof
+        if (
+            op != event or instruction != intent or delivered is not change
+            or fresh != role or generation != intent.enrollment
+            or held is not (change is Delta.ADD)
+        ):
+            return "review"
+        return await finish(conn, target, event, True)
+
+
+async def test_reconcile_requires_independent_proof_and_fences_old_add(database):
+    db = database
+    add, revoke = uuid4(), uuid4()
+    grant = _intent((ONE, 0, XP, False, False))
+    other = _intent((ONE, 0, MENU, False, False))
+    remove = _intent((ONE, 1, REVOKE, True, False))
+    assert await reserve(db, ONE, add, 0, XP, held=False) == "reserved"
+
+    async def verify():
+        return witness
+
+    exact = (add, grant, Delta.ADD, grant.target, ONE[4], True)
+    for witness in (
+        None,
+        (grant.target, ONE[4], True),
+        (uuid4(), *exact[1:]),
+        (add, other, *exact[2:]),
+        (add, grant, Delta.REMOVE, *exact[3:]),
+        (*exact[:3], Target(*OTHER[:4]), ONE[4], True),
+        (*exact[:3], Target(11, 12, JOIN + timedelta(microseconds=1), 13), ONE[4], True),
+        (*exact[:3], Target(11, 12, JOIN, 14), ONE[4], True),
+        (*exact[:4], uuid4(), True),
+        (*exact[:5], 1),
+        (*exact[:5], False),
+    ):
+        assert await _reconcile_delivery(db, add, grant, verify) == "review"
+    assert not await sources(db)
+    witness = (add, other, *exact[2:])
+    assert await _reconcile_delivery(db, add, other, verify) == "review"
+    witness = exact
+    results = await asyncio.gather(*(_reconcile_delivery(db, add, grant, verify) for _ in range(2)))
+    assert sorted(results) == ["confirmed", "review"]
+    assert await sources(db) == {("xp", "1")}
+    assert await reserve(db, ONE, revoke, 1, REVOKE, held=True) == "reserved"
+    assert await _reconcile_delivery(db, revoke, remove, verify) == "review"
+    assert await sources(db) == {("xp", "1")}
+    witness = (revoke, remove, Delta.REMOVE, remove.target, ONE[4], False)
+    assert await _reconcile_delivery(db, revoke, remove, verify) == "confirmed"
+    witness = exact
+    assert await _reconcile_delivery(db, add, grant, verify) == "review"
+    assert not await sources(db)
+    assert await reserve(db, ONE, uuid4(), 2, XP, held=False) == "blocked"
+
+
+async def test_reconcile_old_proof_cannot_settle_same_event_after_erasure(database):
+    db = database
+    event = uuid4()
+    grant = _intent((ONE, 0, XP, False, False))
+
+    async def old_proof():
+        return event, grant, Delta.ADD, grant.target, ONE[4], True
+
+    assert await reserve(db, ONE, event, 0, XP, held=False) == "reserved"
+    assert await _erase(db, _membership(ONE))
+    fresh = (*ONE[:4], uuid4())
+    await db.execute("INSERT INTO grant_member VALUES ($1,$2,$3,$4)", *_membership(fresh))
+    await db.execute(
+        """INSERT INTO grant_target (guild_id, member_id, joined_at, role_id)
+           VALUES ($1,$2,$3,$4)""", *fresh[:4]
+    )
+    assert await reserve(db, fresh, event, 0, XP, held=False) == "reserved"
+    current = _intent((fresh, 0, XP, False, False))
+    assert await _reconcile_delivery(db, event, grant, old_proof) == "missing"
+    assert await _reconcile_delivery(db, event, current, old_proof) == "review"
+    assert await reserve(db, fresh, event, 0, XP, held=False) == "pending"
+    assert not await sources(db, fresh)
+
+
+@pytest.mark.parametrize("sealed", [False, True])
+@pytest.mark.parametrize("damage", ["revoked=false", "revision=0", "retired=true"])
+async def test_moderation_state_drift_quarantines_even_empty_sources(database, sealed, damage):
+    db = database
+    event = uuid4()
+    assert await reserve(db, ONE, event, 0, REVOKE, held=False) == "reserved"
+    assert await complete(db, event) == "confirmed"
+    if sealed:
+        assert await _seal(db, _membership(ONE)) == "sealed"
+    await db.execute(f"UPDATE grant_target SET {damage} WHERE guild_id=11")
+    assert await reserve(db, ONE, uuid4(), 1, MENU, held=False) == "review"
+    assert await _seal(db, _membership(ONE)) == "review"
+    assert await reserve(db, OTHER, uuid4(), 0, XP, held=False) == "reserved"
+
+
+async def test_expiry_requires_exact_schedule_generation_and_independent_clock(database):
+    db = database
+    event = uuid4()
+    for clock in (JOIN - timedelta(seconds=1), DUE, None, JOIN.replace(tzinfo=None)):
+        assert await reserve(db, ONE, uuid4(), 0, TIMER, held=False, clock=clock) == "blocked"
+    stale = ("add", "timer", "1", JOIN)
+    assert await reserve(db, ONE, uuid4(), 0, stale, held=False) == "blocked"
+    assert await reserve(db, ONE, event, 0, TIMER, held=False) == "reserved"
+    assert await complete(db, event) == "confirmed"
+    expiry = ("expire", "timer", "1", DUE)
+    tick = timedelta(microseconds=1)
+    async with db.acquire() as conn:
+        for clock in (None, DUE.replace(tzinfo=None), DUE - tick):
+            attempt = uuid4()
+            step = (ONE, 1, expiry, True, False)
+            assert await _batch(conn, attempt, [step], clock=clock) == "blocked"
+            assert await _batch(conn, attempt, [step], clock=DUE) == "sealed"
+        substituted = (*expiry[:3], DUE + tick)
+        step = (ONE, 1, substituted, True, False)
+        assert await _batch(conn, uuid4(), [step], clock=DUE + tick) == "blocked"
+    assert await sources(db) == {("timer", "1")}
+    assert await _erase(db, _membership(ONE))
+    new = (*ONE[:4], uuid4())
+    await db.execute("INSERT INTO grant_member VALUES ($1,$2,$3,$4)", *_membership(new))
+    await db.execute(
+        """INSERT INTO grant_target (guild_id, member_id, joined_at, role_id)
+           VALUES ($1,$2,$3,$4)""", *new[:4]
+    )
+    assert await reserve(db, new, event, 0, TIMER, held=False) == "reserved"
+    assert await complete(db, event, target=new) == "confirmed"
+    assert await reserve(db, ONE, uuid4(), 1, expiry, held=True) == "missing"
+    assert await sources(db, new) == {("timer", "1")}

@@ -662,3 +662,52 @@ async def test_daily_receipt_cancellation_propagates_without_retry(monkeypatch, 
     pay.assert_awaited_once_with(41, 2)
     assert panel.safe_edit.await_count == int(private)
     assert panel.safe_followup.await_count == int(not private)
+
+
+@pytest.mark.parametrize("route", ["private", "cleared", "forbidden"])
+async def test_daily_staff_delivery_rechecks_binding_after_role_lookup(monkeypatch, route):
+    """Run the actual logging path after the private receipt, including a concurrent clear."""
+    from core.runtime import config_arbitration
+    from services import server_logging as logs, setup_capabilities as caps
+    from views.economy import main_panel as panel
+
+    press = MagicMock(user=_author(41), guild_id=2)
+    press.message.flags.ephemeral = True
+    guild = press.client.get_guild.return_value
+    guild.id = 2
+    channel = MagicMock(spec=discord.TextChannel, id=900)
+    channel.send = AsyncMock()
+    if route == "forbidden":
+        channel.send.side_effect = discord.Forbidden(MagicMock(status=403), "denied")
+    guild.get_channel.return_value = channel
+    bound = MagicMock(value=900, source="binding")
+    cleared = MagicMock(value=None, source="binding")
+    choice = AsyncMock(side_effect=[bound, cleared if route == "cleared" else bound])
+    monkeypatch.setattr(config_arbitration, "get_economy_log_channel", choice)
+    monkeypatch.setattr(logs, "log_staff_roles", AsyncMock(return_value=[MagicMock()]))
+    checks = MagicMock(side_effect=[
+        MagicMock(status=caps.Status.RESTRICTED, available=False), MagicMock(available=True)
+    ])
+    monkeypatch.setattr(caps, "assess", checks)
+    bump = MagicMock()
+    monkeypatch.setattr(logs, "_bump", bump)
+    pay = AsyncMock(return_value=panel.earning_service.DailyClaim(amount=77, streak=31, balance=12345))
+    monkeypatch.setattr(panel.earning_service, "claim_daily", pay)
+    monkeypatch.setattr(panel, "safe_defer", AsyncMock(return_value=True))
+    monkeypatch.setattr(panel, "safe_edit", AsyncMock(return_value=True))
+    monkeypatch.setattr(panel, "safe_followup", AsyncMock())
+    await panel.EconomyPanelView().daily_btn.callback(press)
+    pay.assert_awaited_once_with(41, 2)
+    panel.safe_edit.assert_awaited_once()
+    panel.safe_followup.assert_not_awaited()
+    press.channel.send.assert_not_called()
+    assert choice.await_count == 2
+    if route == "cleared":
+        channel.send.assert_not_awaited()
+        bump.assert_not_called()
+    else:
+        channel.send.assert_awaited_once()
+        embed = channel.send.await_args.kwargs["embed"]
+        assert "+77" in embed.description and "12345" not in str(embed.to_dict())
+        assert "streak" not in embed.description.lower()
+        bump.assert_called_once_with("sent_total" if route == "private" else "permission_error")
