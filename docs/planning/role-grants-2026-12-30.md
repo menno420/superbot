@@ -347,3 +347,13 @@ The ledger under test is disposable. Production still requires authenticated
 adapters for every writer in the conversion map, external revocation handling,
 privacy and retention review, bounded remote reads and an approved cutover.
 No runtime flag or startup migration enables this protocol.
+
+### Linked menu ledger rehearsal · #2962
+
+The PostgreSQL test binds both linked post IDs and every sibling revision
+to the request, then releases the two sources in either order. The last
+source alone authorizes removal. A retired sibling stops even an unchanged
+selection. Recovery must re-read the full publication. A changed-only
+reader cannot settle the batch. The fake publication reader and synthetic
+delivery receipts remain test doubles. Real durable intake, deleted post
+handling, authorization and exact membership verification still gate rollout.

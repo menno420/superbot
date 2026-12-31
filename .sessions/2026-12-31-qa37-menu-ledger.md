@@ -1,6 +1,6 @@
 # 2026-12-31 — Complete menu intake in disposable PostgreSQL
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **📊 Model:** gpt-6
 
 ## Context delta
@@ -14,4 +14,7 @@
 
 ## 📤 Run report
 
-Held for CI, independent review and separate rollout approval.
+#2962 follows #2961. Peer review found malformed scope, stale no-op and
+incomplete recovery reads. Added rejection and recovery checks. Confirm
+disposable PostgreSQL and separate review before merging after the parent.
+No live implementation, migration or activation.

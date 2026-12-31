@@ -2211,9 +2211,13 @@ class _MenuLedger(_Ledger):
 
     async def guard(self, conn, producers):
         from services.role_grant_policy import menu_changes
+        from services.role_menu_grants import _valid
 
+        if not _valid(self.read):
+            return False
         menu = self.read.selection
-        original = _original(producers[0])
+        target = menu.options[0].target
+        original = (target.guild_id, target.member_id, target.joined_at, target.role_id, menu.enrollment)
         if not await _lock_member(conn, _membership(original)):
             return False
         changes = menu_changes(
@@ -2252,6 +2256,10 @@ class _MenuPort(_Discord):
         super().__init__()
         self.db = db
 
+    async def observe(self, original):
+        # Never settle through the generic changed-role reader.
+        return None
+
     def bind(self, original):
         return _MenuLedger(self.db, original)
 
@@ -2266,6 +2274,14 @@ class _MenuPort(_Discord):
     async def close(self, original, outcome):
         # A refusal/no-op leaves only a burned event key. It cannot grant access.
         menu = original.selection
+        if (type(menu.options) is not tuple or not 1 <= len(menu.options) <= 25
+            or type(menu.actor_id) is not int
+            or not isinstance(menu.event, UUID) or not menu.event.int
+            or not isinstance(menu.enrollment, UUID) or not menu.enrollment.int
+            or any(not isinstance(s, Snapshot) or not isinstance(s.target, Target)
+                   or s.target.member_id != menu.actor_id for s in menu.options)
+            or len({(s.target.guild_id, s.target.joined_at) for s in menu.options}) != 1):
+            return "blocked"
         target = menu.options[0].target
         identity = (target.guild_id, target.member_id, target.joined_at, target.role_id, menu.enrollment)
         async with self.db.acquire() as conn, conn.transaction():
@@ -2276,6 +2292,11 @@ class _MenuPort(_Discord):
                    AND joined_at=$3 AND request_id=$4""", *identity[:3], menu.event
             ):
                 return "sealed"
+            if outcome == "unchanged" and (
+                await _pending(conn, identity[:3])
+                or not await self.bind(original).guard(conn, ())
+            ):
+                outcome = "review"
             result = await _batch(conn, menu.event, [(identity, 0, MENU, None, False)])
             return outcome if result == "blocked" else result
 
@@ -2357,3 +2378,74 @@ async def test_unchanged_menu_option_is_part_of_the_database_boundary(database, 
         assert result == "blocked"
     assert port.sent == ([(13, Delta.ADD)] if stage in ("after", "lost") else [])
     assert not await sources(db)
+
+
+async def test_malformed_menu_scope_cannot_consume_someone_elses_event(database):
+    from dataclasses import replace
+    from services.role_menu_grants import submit_menu
+
+    port = await _menu_port(database)
+    original = await _menu_read(database, port, "1", 0, (), True)
+    menu = original.selection
+    a, b = menu.options
+    for changes in (
+        dict(options=()), dict(options=(a, replace(b, target=None))),
+        dict(actor_id=17), dict(event=None), dict(enrollment=None),
+        dict(options=(a, replace(b, target=Target(*OTHER[:4])))),
+        dict(options=(a, replace(b, target=replace(b.target, joined_at=DUE)))),
+    ):
+        bad = replace(original, selection=replace(menu, **changes))
+        assert await submit_menu(bad, port) == "blocked"
+    assert not await database.fetchval("SELECT count(*) FROM grant_request")
+    assert await submit_menu(original, port) == "confirmed"
+
+
+@pytest.mark.parametrize("damage", ["none", "moved", "sibling", "authority", "retired"])
+async def test_lost_menu_response_recovery_checks_whole_post(database, damage):
+    from dataclasses import replace
+    from services.role_grant_recovery import DeliveryProof, recover_grants
+    from services.role_menu_grants import _MenuGateway, submit_menu
+
+    port = await _menu_port(database)
+    original = await _menu_read(database, port, "1", 0, (), True)
+    menu = original.selection
+
+    async def lost():
+        return False
+
+    port.fault = lost
+    assert await submit_menu(original, port) == "review"
+    item = _producer(MENU, 0, HOLDER, event=menu.event)
+    ticket = Reservation((item,), (Delta.ADD,))
+    ledger = port.bind(original)
+
+    async def verify():
+        return (DeliveryProof(item, Delta.ADD),)
+
+    assert await recover_grants(ticket, ledger, port, verify) == "review"
+    if damage == "moved":
+        port.selection = replace(menu, message_id=999)
+    if damage == "sibling":
+        port.held.add(14)
+    if damage == "authority":
+        port.authorized = False
+    if damage == "retired":
+        async with database.acquire() as conn:
+            await retire(conn, (*ONE[:3], 14, ONE[4]))
+    gateway = _MenuGateway(port, menu, frozenset({13}))
+    result = await recover_grants(ticket, ledger, gateway, verify)
+    assert result == ("confirmed" if damage == "none" else "review")
+    assert await sources(database) == ({("menu", "1")} if damage == "none" else set())
+    assert port.sent == [(13, Delta.ADD)]
+
+
+async def test_retired_sibling_prevents_false_unchanged_response(database):
+    from services.role_menu_grants import submit_menu
+
+    port = await _menu_port(database)
+    original = await _menu_read(database, port, "1", 0, (), False)
+    async with database.acquire() as conn:
+        assert await retire(conn, (*ONE[:3], 14, ONE[4])) == "retired"
+    assert await submit_menu(original, port) == "review"
+    assert await submit_menu(original, port) == "sealed"
+    assert not port.sent
