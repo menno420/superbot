@@ -8,6 +8,7 @@ a level-up channel pointed at the economy log showed every level-up twice.
 from __future__ import annotations
 
 import asyncio
+from datetime import datetime, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -36,14 +37,16 @@ def _setup(monkeypatch, *, log_id: int | None, channels: dict[int, object]):
     message = SimpleNamespace(
         guild=guild,
         channel=chat,
-        author=SimpleNamespace(id=42, mention="@Kaze"),
+        author=SimpleNamespace(id=42, mention="@Kaze", joined_at=datetime(2026, 12, 31, tzinfo=timezone.utc)),
+        bot=SimpleNamespace(),
     )
     return message, chat
 
 
 async def _announce(message, announce_channel: str) -> None:
     await listener.announce_level_up(
-        bot=SimpleNamespace(),
+        bot=message.bot,
+        joined_at=message.author.joined_at,
         message=message,
         new_xp=781,
         new_level=4,
@@ -110,7 +113,7 @@ async def test_hidden_or_unavailable_keeps_roles_without_post(monkeypatch, fail)
     await _announce(message, "")
     hidden.assert_awaited_once_with(1, "xp")
     chat.send.assert_not_called()
-    listener._apply_xp_threshold_roles.assert_awaited_once_with(message, 4)
+    listener._apply_xp_threshold_roles.assert_awaited_once_with(message, 4, message.bot, message.author.joined_at)
 
 
 @pytest.mark.asyncio
@@ -119,7 +122,7 @@ async def test_quiet_level_posts_keep_threshold_roles(monkeypatch):
     monkeypatch.setattr("services.member_menu.storage.get_preference", AsyncMock(return_value={"value": "quiet"}))
     await _announce(message, "")
     chat.send.assert_not_called()
-    listener._apply_xp_threshold_roles.assert_awaited_once_with(message, 4)
+    listener._apply_xp_threshold_roles.assert_awaited_once_with(message, 4, message.bot, message.author.joined_at)
 
 
 @pytest.mark.asyncio
@@ -129,4 +132,4 @@ async def test_uncertain_announcement_never_reposts_or_skips_earned_roles(monkey
     chat.send.side_effect = failure
     await _announce(message, "")
     chat.send.assert_awaited_once()
-    listener._apply_xp_threshold_roles.assert_awaited_once_with(message, 4)
+    listener._apply_xp_threshold_roles.assert_awaited_once_with(message, 4, message.bot, message.author.joined_at)
