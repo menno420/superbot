@@ -220,7 +220,7 @@ async def test_live_level_roles_recheck_after_waiting_for_expiry(monkeypatch, ou
 @pytest.mark.parametrize("case", [
     "grant", "already", "no_increase", "missing", "naive", "fresh_rejoin", "cache_rejoin",
     "reset", "deleted", "legacy", "exempt", "timed", "lower", "failed", "timeout",
-    "no_prior", "same", "older", "stack", "edited", "reconnect",
+    "no_prior", "same", "older", "stack", "edited", "reconnect", "staff_down",
 ])
 async def test_work_checks_exact_level_role_once_after_receipts(monkeypatch, case):
     from services import xp_role_sync as sync
@@ -284,6 +284,8 @@ async def test_work_checks_exact_level_role_once_after_receipts(monkeypatch, cas
     if case == "failed":
         apply.side_effect = RuntimeError("unavailable")
     monkeypatch.setattr("services.role_automation.apply", apply)
+    if case == "staff_down":
+        panel.post_log_embed.side_effect = OSError("staff offline")
     order = MagicMock()
     order.attach_mock(panel.safe_edit, "receipt")
     order.attach_mock(panel.post_log_embed, "staff")
@@ -299,7 +301,7 @@ async def test_work_checks_exact_level_role_once_after_receipts(monkeypatch, cas
     panel.safe_edit.assert_awaited_once()
     panel.post_log_embed.assert_awaited_once()
     panel.safe_followup.assert_not_awaited()
-    if case in {"grant", "failed", "stack"}:
+    if case in {"grant", "failed", "stack", "staff_down"}:
         apply.assert_awaited_once()
         assert [c[0] for c in order.mock_calls] == ["receipt", "staff", "apply"]
         assert [a.add_role_id for a in apply.await_args.args[1]] == [10]

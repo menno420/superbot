@@ -29,6 +29,7 @@ from discord.ext import commands
 from core.runtime import resources
 from core.runtime.message_pipeline import chat_xp_decided, is_bot_command
 from services import xp_service
+from services.role_cutover import legacy_blocked, xp_envelope
 from utils import db
 from utils.cooldowns import check_cooldown
 from utils.discord_retry import DISCORD_ERRORS
@@ -106,7 +107,7 @@ async def handle_message(bot: commands.Bot, message: discord.Message) -> None:
     guild_id = message.guild.id
     joined_at = getattr(message.author, "joined_at", None)
     cfg = await get_xp_config(guild_id)
-    result = await _award_message(user_id, guild_id, cfg, bot, message)
+    result = await _award_message(user_id, guild_id, cfg, bot, message, joined_at)
     chat_xp_decided(message)
     if result is None:
         return
@@ -130,6 +131,7 @@ async def _award_message(
     cfg: XpConfig,
     bot: commands.Bot,
     message: discord.Message,
+    joined_at: datetime | None = None,
 ) -> xp_service.XpAward | None:
     """Serialize the cooldown read and grant, leaving Discord delivery outside."""
     now = int(time.time())
@@ -151,14 +153,29 @@ async def _award_message(
     if not await _xp_participation_allowed(user_id, guild_id):
         return None
 
-    amount = random.randint(cfg.xp_min, cfg.xp_max)
+    source = "command" if is_bot_command(bot, message.content) else "chat"
+    intake = None
+    if legacy_blocked(guild_id):
+        intake = xp_envelope(guild_id, user_id, joined_at, message.id, source)
+        if (
+            intake is None
+            or not cfg.xp_min <= intake.amount <= cfg.xp_max
+            or getattr(message.author, "joined_at", None) != joined_at
+            or message.author.id != user_id
+            or message.guild is None
+            or message.guild.id != guild_id
+        ):
+            logger.warning("XP intake paused for guild %d", guild_id)
+            return None
+    amount = intake.amount if intake else random.randint(cfg.xp_min, cfg.xp_max)
     return await xp_service.award_message(
         guild_id=guild_id,
         user_id=user_id,
         amount=amount,
         cooldown=cfg.cooldown,
         # A command earns XP like any message, but is not a chat message.
-        source="command" if is_bot_command(bot, message.content) else "chat",
+        source=source,
+        **({"intake": intake} if intake is not None else {}),
         now=now,
     )
 
@@ -218,6 +235,8 @@ async def announce_level_up(
         )
         hidden = True
     if hidden:
+        if legacy_blocked(message.guild.id):
+            return
         await _apply_xp_threshold_roles(message, new_level, bot, joined_at)
         return
     target = await _level_up_channel(message, announce_channel)
@@ -234,7 +253,8 @@ async def announce_level_up(
     except (*DISCORD_ERRORS, OSError):
         logger.debug("xp: level-up announcement send failed", exc_info=True)
 
-    await _apply_xp_threshold_roles(message, new_level, bot, joined_at)
+    if not legacy_blocked(message.guild.id):
+        await _apply_xp_threshold_roles(message, new_level, bot, joined_at)
 
 
 async def _apply_xp_threshold_roles(

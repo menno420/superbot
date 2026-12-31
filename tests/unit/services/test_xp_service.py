@@ -251,3 +251,27 @@ async def test_award_uses_locked_increment_for_earned_boundary(before, after, ex
     assert result.previous_level == expected
     assert (result.previous_level < result.new_level) is (before != 255)
     reread.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_repairing_old_level_does_not_signal_new_earning():
+    with (
+        patch("services.xp_service.db.add_xp", AsyncMock(return_value=(256, 2, True))),
+        patch("services.xp_service.bus.emit", AsyncMock()) as emit,
+    ):
+        result = await xp_service.award(1, 2, 1, source="chat")
+    assert result.previous_level == result.new_level == 2
+    assert not result.leveled_up and not result.coordinated
+    assert [call.args[0] for call in emit.await_args_list] == [EVT_XP_AWARDED]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("source", ["chat", "command", "work:janitor"])
+async def test_paused_guild_requires_original_event_before_increment(monkeypatch, source):
+    from services import role_cutover
+
+    monkeypatch.setattr(role_cutover, "_ROUTES", {1: None})
+    with patch("services.xp_service.db.add_xp", AsyncMock()) as add:
+        with pytest.raises(ValueError):
+            await xp_service.award(1, 2, 1, source=source)
+    add.assert_not_awaited()

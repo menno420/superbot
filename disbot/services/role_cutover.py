@@ -9,7 +9,7 @@ original XP envelope. Never mint one here from today's membership.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from datetime import datetime
+from datetime import datetime, timezone
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 from uuid import NAMESPACE_URL, uuid5
@@ -45,15 +45,29 @@ def xp_envelope(
     reader = _ROUTES.get(guild_id)
     if (
         reader is None
+        or type(guild_id) is not int
+        or type(user_id) is not int
+        or not 0 < guild_id < 2**63
+        or not 0 < user_id < 2**63
         or type(discord_id) is not int
         or not 0 < discord_id < 2**64
         or type(joined) is not datetime
-        or joined.utcoffset() is None
+        or joined.tzinfo is not timezone.utc
+        or joined.fold
     ):
         return None
     original = reader(discord_id)
     if (
         type(original) is not XpIntake
+        or type(original.discord_id) is not int
+        or original.discord_id != discord_id
+        or type(original.guild_id) is not int
+        or type(original.user_id) is not int
+        or type(original.amount) is not int
+        or original.amount <= 0
+        or type(original.joined_at) is not datetime
+        or original.joined_at.tzinfo is not timezone.utc
+        or original.joined_at.fold
         or original.event != uuid5(NAMESPACE_URL, f"discord:xp:{discord_id}")
         or original.guild_id != guild_id
         or original.user_id != user_id
@@ -62,3 +76,19 @@ def xp_envelope(
     ):
         return None
     return original
+
+
+def require_xp_route(guild_id: int, intake: XpIntake | None) -> None:
+    """Check the same trusted in-memory binding even for non-UI callers."""
+    from services.xp_service import XpIntake
+
+    if not legacy_blocked(guild_id) and intake is None:
+        return
+    if (
+        type(intake) is not XpIntake
+        or xp_envelope(
+            guild_id, intake.user_id, intake.joined_at, intake.discord_id, intake.source
+        )
+        is not intake
+    ):
+        raise ValueError(PAUSED)

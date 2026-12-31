@@ -2528,6 +2528,10 @@ async def test_event_collision_aborts_the_whole_progression_transaction(database
         assert await conn.fetchval("SELECT count(*) FROM grant_earned_crossing") == 2
 
 
+async def _approval_decision(conn):
+    return uuid4(), await conn.fetchval("SELECT clock_timestamp()")
+
+
 async def test_provision_spends_one_committed_decision_for_exact_unheld_roles(database):
     from utils.db.role_grant_enrollment import (
         cancel_approval, erase, issue_approval, provision_enrollment, read_active,
@@ -2545,12 +2549,12 @@ async def test_provision_spends_one_committed_decision_for_exact_unheld_roles(da
 
     async with database.acquire() as conn, conn.transaction():
         for invalid in ((), (13, 13), (31,), (True,), (14, 13), (0,), tuple(range(100, 351))):
-            assert await issue_approval(conn, join, 77, invalid, authorized=True) is None
-        assert await issue_approval(conn, join, 77, roles, authorized=1) is None
-        ticket = await issue_approval(conn, join, 77, roles, authorized=True)
+            assert await issue_approval(conn, join, 77, invalid, decision=await _approval_decision(conn), authorized=True) is None
+        assert await issue_approval(conn, join, 77, roles, decision=await _approval_decision(conn), authorized=1) is None
+        ticket = await issue_approval(conn, join, 77, roles, decision=await _approval_decision(conn), authorized=True)
         assert ticket and await redeem(conn, ticket) is None
     async with database.acquire() as conn, conn.transaction():
-        assert await issue_approval(conn, join, 77, roles, authorized=True) is None
+        assert await issue_approval(conn, join, 77, roles, decision=await _approval_decision(conn), authorized=True) is None
         assert await redeem(conn, uuid4()) is None
         for changes in (
             dict(observed=ONE[:3]), dict(observed=(31, 12, DUE)),
@@ -2573,12 +2577,12 @@ async def test_provision_spends_one_committed_decision_for_exact_unheld_roles(da
     ) == [13, 14]
     assert not await database.fetchval("SELECT true FROM grant_source")
     async with database.acquire() as conn, conn.transaction():
-        assert await issue_approval(conn, join, 77, roles, authorized=True) is None
+        assert await issue_approval(conn, join, 77, roles, decision=await _approval_decision(conn), authorized=True) is None
         assert await erase(conn, original)
         assert await redeem(conn, ticket) is None
-        cancelled = await issue_approval(conn, join, 77, roles, authorized=True)
+        cancelled = await issue_approval(conn, join, 77, roles, decision=await _approval_decision(conn), authorized=True)
         assert await cancel_approval(conn, join, cancelled)
-        new = await issue_approval(conn, join, 77, roles, authorized=True)
+        new = await issue_approval(conn, join, 77, roles, decision=await _approval_decision(conn), authorized=True)
     async with database.acquire() as conn, conn.transaction():
         assert not await cancel_approval(conn, join, cancelled)
         assert await redeem(conn, cancelled) is None
@@ -2592,7 +2596,7 @@ async def test_provision_rollback_after_second_target_fails(database):
 
     join = (31, 12, JOIN)
     async with database.acquire() as conn, conn.transaction():
-        ticket = await issue_approval(conn, join, 77, (13, 14), authorized=True)
+        ticket = await issue_approval(conn, join, 77, (13, 14), decision=await _approval_decision(conn), authorized=True)
     async with database.acquire() as conn, conn.transaction():
         await conn.execute("ALTER TABLE grant_target ADD CONSTRAINT injected CHECK (role_id<>14)")
         with pytest.raises(asyncpg.CheckViolationError):
@@ -2634,7 +2638,7 @@ async def test_provision_never_waits_with_a_stale_approval_clock(database):
 
     join = (31, 12, JOIN)
     async with database.acquire() as conn, conn.transaction():
-        ticket = await issue_approval(conn, join, 77, (13,), authorized=True)
+        ticket = await issue_approval(conn, join, 77, (13,), decision=await _approval_decision(conn), authorized=True)
     async with database.acquire() as left, left.transaction():
         assert await left.fetchval(
             "SELECT ticket FROM grant_enrollment_approval FOR UPDATE"
@@ -2690,7 +2694,13 @@ async def xp_intake(database, monkeypatch):
             return None
         return xp.XpRules(9, 2, 77, False, (xp.XpTier(14, 6, 2, 0), xp.XpTier(13, 5, 1, 0)))
 
-    return xp.XpIntake(uuid4(), *ONE[:3], ONE[4], "chat", spend)
+    from uuid import NAMESPACE_URL, uuid5
+    from services import role_cutover
+
+    event = uuid5(NAMESPACE_URL, "discord:xp:88")
+    item = xp.XpIntake(event, *ONE[:3], ONE[4], "chat", spend, 255, 88)
+    monkeypatch.setattr(role_cutover, "_ROUTES", {11: lambda discord_id: item})
+    return item
 
 
 async def test_real_xp_multilevel_rollback_restart_and_duplicate(database, xp_intake):
@@ -2727,16 +2737,22 @@ async def test_real_xp_multilevel_rollback_restart_and_duplicate(database, xp_in
     )] == [(1, 0, 2), (2, 0, 2)]
 
 
-@pytest.mark.parametrize("damage", ["enrollment", "config", "name", "source", "exempt"])
-async def test_work_intake_uses_the_caller_transaction(database, xp_intake, damage):
+@pytest.mark.parametrize("damage", ["enrollment", "config", "name", "source", "exempt", "event", "amount"])
+async def test_work_intake_uses_the_caller_transaction(database, xp_intake, damage, monkeypatch):
     from dataclasses import replace
     from services import xp_service as xp
 
-    item = replace(xp_intake, source="work:janitor")
+    from services import role_cutover
+
+    item = replace(xp_intake, source="work:janitor", amount=100)
+    if damage == "amount":
+        item = replace(item, amount=99)
+    if damage == "event":
+        item = replace(item, event=uuid4())
     if damage == "enrollment":
         item = replace(item, enrollment=uuid4())
     if damage == "source":
-        item = xp_intake
+        item = replace(item, source="chat")
     if damage == "config":
         await database.execute("UPDATE role_thresholds SET level_required=3 WHERE role_id=14")
     if damage == "name":
@@ -2745,6 +2761,7 @@ async def test_work_intake_uses_the_caller_transaction(database, xp_intake, dama
         async def exempt(conn, original, amount):
             return replace(await xp_intake.authorize(conn, original, amount), exempt=True)
         item = replace(item, authorize=exempt)
+    monkeypatch.setattr(role_cutover, "_ROUTES", {11: lambda discord_id: item})
 
     async with database.acquire() as conn, conn.transaction():
         async def gain():
@@ -2758,3 +2775,42 @@ async def test_work_intake_uses_the_caller_transaction(database, xp_intake, dama
             assert (await gain()).coordinated
             assert await conn.fetchval("SELECT eligible FROM grant_earned_crossing") is False
             assert tuple(await conn.fetchrow("SELECT xp, messages, last_xp FROM xp")) == (100, 0, 0)
+
+
+async def test_pending_privacy_cancellation_and_decision_replay(database):
+    from utils.db.role_grant_enrollment import (
+        issue_approval, pending_approval, provision_enrollment,
+    )
+
+    join = (31, 12, JOIN)
+    async with database.acquire() as conn, conn.transaction():
+        decision = await _approval_decision(conn)
+        for offset in (-10, 10):
+            stale = (uuid4(), decision[1] + timedelta(minutes=offset))
+            assert await issue_approval(
+                conn, join, 77, (13,), authorized=True, decision=stale
+            ) is None
+        ticket = await issue_approval(conn, join, 77, (13,), authorized=True, decision=decision)
+    async with database.acquire() as conn, conn.transaction():
+        assert await pending_approval(conn, ONE[:3], erase_pending=True) is None
+        assert await pending_approval(conn, (31, 12, DUE), erase_pending=True) is None
+        assert await pending_approval(conn, (32, 12, JOIN)) == ()
+        public = await pending_approval(conn, join)
+        assert public == ((13,), decision[1] + timedelta(minutes=5))
+        assert await pending_approval(conn, join, erase_pending=True) == public
+        assert await pending_approval(conn, join) == ()
+    async with database.acquire() as conn, conn.transaction():
+        assert await issue_approval(
+            conn, join, 77, (13,), authorized=True, decision=decision
+        ) is None
+        assert await provision_enrollment(
+            conn, join, join, 77, ticket, authorized=True,
+            manageable_ids=(13,), held_ids=frozenset(),
+        ) is None
+        await conn.execute(
+            """INSERT INTO grant_approval_replay VALUES
+               ($1,clock_timestamp()-interval '1 minute')""", uuid4()
+        )
+        from utils.db.role_grant_enrollment import purge_expired_approvals
+        assert await purge_expired_approvals(conn) == 0
+        assert await conn.fetchval("SELECT count(*) FROM grant_approval_replay") == 1

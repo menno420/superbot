@@ -262,3 +262,13 @@ CREATE TABLE grant_enrollment_approval (
 CREATE TRIGGER immutable_enrollment_approval BEFORE UPDATE ON grant_enrollment_approval
     FOR EACH ROW EXECUTE FUNCTION reject_grant_rebinding();
 CREATE INDEX grant_approval_expiry ON grant_enrollment_approval (expires_at, ticket);
+
+-- Opaque upstream decision IDs only, no member linkage or ticket.
+-- Retain until the original decision itself is too old to accept.
+CREATE TABLE grant_approval_replay (
+    decision uuid PRIMARY KEY,
+    expires_at timestamptz NOT NULL CHECK (isfinite(expires_at))
+);
+CREATE TRIGGER immutable_approval_replay BEFORE UPDATE ON grant_approval_replay
+    FOR EACH ROW EXECUTE FUNCTION reject_grant_rebinding();
+CREATE INDEX grant_replay_expiry ON grant_approval_replay (expires_at, decision);

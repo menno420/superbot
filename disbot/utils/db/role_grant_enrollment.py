@@ -184,31 +184,77 @@ async def _lock_approval_scope(conn, join):
     )
 
 
-async def issue_approval(conn, join, actor_id, role_ids, *, authorized):
+async def issue_approval(conn, join, actor_id, role_ids, *, authorized, decision):
     """Call only for a new trusted staff decision. Never retry by reissuing.
 
-    Supply the exact sorted role IDs, including every target needed at cutover.
+    Authenticate the original (opaque UUID, UTC decision instant) upstream.
+    Never regenerate either on retry. Supply the exact sorted target IDs.
     A second decision requires cancellation or expiry of the first.
     """
     if (
         authorized is not True
         or not _approved_scope(join, actor_id, role_ids)
+        or type(decision) is not tuple
+        or len(decision) != 2
+        or not isinstance(decision[0], UUID)
+        or not decision[0].int
+        or not _join((*join[:2], decision[1]))
+        or not await writable_intake(conn)
+    ):
+        return None
+    await _lock_approval_scope(conn, join)
+    expires = await conn.fetchval(
+        """INSERT INTO grant_approval_replay (decision,expires_at)
+           SELECT $1,$2::timestamptz + interval '5 minutes'
+           WHERE $2 <= clock_timestamp()
+             AND $2 + interval '5 minutes' > clock_timestamp()
+           ON CONFLICT DO NOTHING RETURNING expires_at""",
+        *decision,
+    )
+    if expires is None or await active_enrollment(conn, *join[:2]) is not None:
+        return None
+    return await conn.fetchval(
+        """INSERT INTO grant_enrollment_approval
+               (guild_id,member_id,joined_at,actor_id,role_ids,ticket,expires_at)
+           SELECT $1,$2,$3,$4,$5,$6,$7 WHERE $7::timestamptz > clock_timestamp()
+           ON CONFLICT DO NOTHING RETURNING ticket""",
+        *join,
+        actor_id,
+        role_ids,
+        uuid4(),
+        expires,
+    )
+
+
+async def pending_approval(conn, join, *, erase_pending=False):
+    """Trusted privacy operation for one exact join, with no ticket disclosure.
+
+    None means unresolved (including a race won by active enrollment). Check
+    the independent active token in the same transaction. An empty tuple
+    means no pending record. Capture and erase together, never queue a bare
+    join for delayed deletion. Bind delayed cancellation to a ticket instead.
+    """
+    if (
+        not _join(join)
+        or type(erase_pending) is not bool
         or not await writable_intake(conn)
     ):
         return None
     await _lock_approval_scope(conn, join)
     if await active_enrollment(conn, *join[:2]) is not None:
         return None
-    return await conn.fetchval(
-        """INSERT INTO grant_enrollment_approval
-               (guild_id,member_id,joined_at,actor_id,role_ids,ticket)
-           VALUES ($1,$2,$3,$4,$5,$6)
-           ON CONFLICT DO NOTHING RETURNING ticket""",
-        *join,
-        actor_id,
-        role_ids,
-        uuid4(),
+    row = await conn.fetchrow(
+        """SELECT joined_at,role_ids,expires_at,ticket FROM grant_enrollment_approval
+           WHERE guild_id=$1 AND member_id=$2 FOR UPDATE""",
+        *join[:2],
     )
+    if row is None:
+        return ()
+    if row["joined_at"] != join[2]:
+        return None
+    if erase_pending and not await cancel_approval(conn, join, row["ticket"]):
+        return None
+    return tuple(row["role_ids"]), row["expires_at"]
 
 
 async def cancel_approval(conn, join, ticket):
@@ -236,6 +282,13 @@ async def purge_expired_approvals(conn):
     """One bounded maintenance page. No implicit timer or startup hook."""
     if not await writable_intake(conn):
         return None
+    await conn.execute(
+        """DELETE FROM grant_approval_replay WHERE decision IN (
+               SELECT decision FROM grant_approval_replay
+               WHERE expires_at <= statement_timestamp()
+               ORDER BY expires_at,decision LIMIT 32 FOR UPDATE SKIP LOCKED
+           )"""
+    )
     rows = await conn.fetch(
         """DELETE FROM grant_enrollment_approval WHERE ticket IN (
                SELECT ticket FROM grant_enrollment_approval

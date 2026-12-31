@@ -224,3 +224,21 @@ async def get_guild_xp_totals(guild_id: int) -> tuple[int, int]:
     if row is None:
         return 0, 0
     return int(row["total_xp"]), int(row["total_coins"])
+
+
+async def lock_xp_tiers(conn: asyncpg.Connection, guild_id: int) -> list:
+    """Serialize with threshold creation and pin every enabled XP rule.
+
+    Share the writer's guild key to cover inserts. Row locks also cover
+    clear/delete paths. Never translate a legacy role name into an ID.
+    """
+    await conn.execute(
+        "SELECT pg_advisory_xact_lock_shared(hashtextextended('role_thresholds', $1))",
+        guild_id,
+    )
+    return await conn.fetch(
+        """SELECT role_id, level_required FROM role_thresholds
+           WHERE guild_id=$1 AND xp_auto_assign AND level_required IS NOT NULL
+           ORDER BY role_id, level_required FOR SHARE""",
+        guild_id,
+    )
