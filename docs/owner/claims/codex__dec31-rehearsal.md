@@ -1,0 +1,1 @@
+- `codex/dec31-rehearsal` · **QA34 followup** — integration of held drafts and disposable role rehearsals · `tests/unit/db/test_grant_receipts_database.py` `tests/unit/db/test_role_menus_integration.py` `docs/planning/role-grants-2026-12-30.md` `disbot/services/role_grant_policy.py` · 2026-12-31 · active
