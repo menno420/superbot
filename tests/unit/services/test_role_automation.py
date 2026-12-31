@@ -67,15 +67,25 @@ def _member(
         if joined_days_ago is not None
         else None
     )
-    return SimpleNamespace(
+    async def add(*new, **kwargs):
+        for role in new:
+            if role.id not in {r.id for r in member.roles}:
+                member.roles.append(role)
+
+    async def remove(*old, **kwargs):
+        removed = {r.id for r in old}
+        member.roles[:] = [r for r in member.roles if r.id not in removed]
+
+    member = SimpleNamespace(
         id=mid,
         display_name=display,
         roles=list(roles),
         joined_at=joined_at,
         bot=is_bot,
-        add_roles=AsyncMock(),
-        remove_roles=AsyncMock(),
+        add_roles=AsyncMock(side_effect=add),
+        remove_roles=AsyncMock(side_effect=remove),
     )
+    return member
 
 
 def _guild(
@@ -367,6 +377,7 @@ async def test_apply_calls_add_roles_for_promotions():
         result = await apply(g, plans)
     member.add_roles.assert_awaited_once()
     assert result.succeeded == 1
+    g.fetch_member.assert_awaited_once_with(member.id)
     emit_mock.assert_awaited()
 
 
@@ -679,6 +690,7 @@ async def test_timed_role_becoming_earned_survives_expiry(monkeypatch, engine, s
         return bool(timers)
 
     member.add_roles.side_effect = assign
+    monkeypatch.setattr(grants.grants_db, "timed_roles", AsyncMock(return_value=timers))
     monkeypatch.setattr(grants.grants_db, "remove", retire)
     monkeypatch.setattr(grants.grants_db, "still_expired", expired)
     monkeypatch.setattr("services.role_automation.emit_audit_action", AsyncMock(return_value=False))
@@ -722,6 +734,7 @@ async def test_tier_cleanup_does_not_remove_needed_access(monkeypatch, failure):
     guild = _guild(roles=[old, new], members=[member])
     plans = compute_assignments(guild, [RoleThreshold("Starter", 1), RoleThreshold("Regular", 7)])
     if failure == "retire":
+        monkeypatch.setattr("utils.db.role_grants.timed_roles", AsyncMock(return_value={(5, 2)}))
         monkeypatch.setattr("utils.db.role_grants.remove", AsyncMock(side_effect=ConnectionError))
     else:
         monkeypatch.setattr("utils.db.role_grants.timed_roles", AsyncMock(return_value={(5, 1)}))
@@ -751,6 +764,7 @@ async def test_timer_retirement_retries_only_the_delete(monkeypatch, committed):
             raise ConnectionError
 
     audit = AsyncMock()
+    monkeypatch.setattr("utils.db.role_grants.timed_roles", AsyncMock(return_value=timers))
     monkeypatch.setattr("utils.db.role_grants.remove", remove)
     monkeypatch.setattr("services.role_automation.emit_audit_action", audit)
     result = await apply(guild, plans)
@@ -910,7 +924,47 @@ async def test_refresh_fences_each_promotion_step(monkeypatch, fault):
     code = {"namesake": NOT_FOUND, "forbidden": FORBIDDEN}.get(fault, MEMBERSHIP_CHANGED)
     assert result.failure_counts() == {code: 1}
     assert fresh.add_roles.await_count == audit.await_count == int(fault in {"during_add", "cleanup"})
-    assert retire.await_count == int(fault == "cleanup")
+    retire.assert_not_awaited()
     cached.add_roles.assert_not_awaited()
     cached.remove_roles.assert_not_awaited()
     fresh.remove_roles.assert_not_awaited()
+
+
+@pytest.mark.parametrize("stage", ["timer", "cleanup", "already_held", "after_retirement"])
+async def test_same_join_lost_promotion_preserves_lower_tier(monkeypatch, stage):
+    from services.role_automation import PROMOTION_LOST
+
+    lower, upper, namesake = _role(1, "Crew"), _role(2, "Veteran"), _role(3, "Veteran")
+    cached = _member(mid=5, display="A", roles=[lower], joined_days_ago=90)
+    if stage == "already_held":
+        cached.roles.append(upper)
+    guild = _guild(roles=[lower, upper, namesake], members=[cached])
+    plans = compute_assignments(guild, [RoleThreshold("Crew", 1, 1), RoleThreshold("Veteran", 60, 2)])
+    assert plans[0].keep_role_id == upper.id
+    fresh = _member(mid=5, display="A", roles=[lower, namesake])
+    fresh.guild = guild
+    fresh.joined_at = cached.joined_at
+
+    async def fetch(uid):
+        assert uid == 5
+        # The gateway cache still shows the accepted promotion. Only the
+        # REST lookup can see that staff removed it from this same join.
+        if stage == "already_held" or (cached.add_roles.await_count and (
+            stage != "after_retirement" or retire.await_count
+        )):
+            return fresh
+        return cached
+
+    guild.fetch_member.side_effect = fetch
+    audit, retire = AsyncMock(), AsyncMock()
+    timers = {(5, 2)} if stage in ("timer", "after_retirement") else set()
+    monkeypatch.setattr("utils.db.role_grants.timed_roles", AsyncMock(return_value=timers))
+    monkeypatch.setattr("services.role_automation.emit_audit_action", audit)
+    monkeypatch.setattr("services.role_grants_service.retire_timer", retire)
+    result = await apply(guild, plans)
+    assert result.failure_counts() == {PROMOTION_LOST: 1}
+    assert retire.await_count == int(stage == "after_retirement")
+    assert cached.add_roles.await_count == audit.await_count == int(stage != "already_held")
+    assert lower in fresh.roles and lower in cached.roles
+    fresh.remove_roles.assert_not_awaited()
+    cached.remove_roles.assert_not_awaited()

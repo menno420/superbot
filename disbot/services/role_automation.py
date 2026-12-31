@@ -146,6 +146,8 @@ class Assignment:
     reason: str  # human-readable explanation
     days_in_guild: int
     joined_at: datetime | None = None
+    # Cleanup may depend on a higher tier already held when planning.
+    keep_role_id: int | None = None
 
 
 @dataclass(frozen=True)
@@ -170,6 +172,7 @@ class PreflightResult:
 # utils.role_feasibility so the pre-mutation guard, check_preflight, and the
 # selector surfaces all classify "can't manage this role" identically; the rest
 # are apply-specific outcomes.
+PROMOTION_LOST = "promotion_lost"
 MEMBERSHIP_CHANGED = "membership_changed"
 MEMBER_NOT_CACHED = "member_not_cached"
 FORBIDDEN = "forbidden"
@@ -182,6 +185,7 @@ _FAILURE_LABELS: dict[str, str] = {
     ABOVE_BOT: "role above my top role",
     MANAGED: "integration-managed role",
     EVERYONE: "the @everyone role",
+    PROMOTION_LOST: "higher tier missing, check roles again",
     MEMBERSHIP_CHANGED: "membership changed, check roles again",
     MEMBER_NOT_CACHED: "member not in cache",
     FORBIDDEN: "permission denied",
@@ -406,6 +410,7 @@ def compute_assignments(
                 reason=reason,
                 days_in_guild=days,
                 joined_at=joined_at,
+                keep_role_id=target_id if to_remove else None,
             ),
         )
 
@@ -747,7 +752,9 @@ def _current_member(guild: Any, plan: Assignment) -> discord.Member | ApplyError
     return member
 
 
-async def _verified_member(guild: Any, plan: Assignment) -> discord.Member | ApplyError:
+async def _verified_member(
+    guild: Any, plan: Assignment, *, required_role: int | None = None
+) -> discord.Member | ApplyError:
     """Check the cached join and role IDs on both sides of the Discord read."""
     cached = _current_member(guild, plan)
     if isinstance(cached, ApplyError):
@@ -767,6 +774,15 @@ async def _verified_member(guild: Any, plan: Assignment) -> discord.Member | App
             code=MEMBERSHIP_CHANGED,
             detail="Discord could not confirm the planned membership",
         )
+    if required_role is not None and not any(
+        role.id == required_role for role in fresh.roles
+    ):
+        return ApplyError(
+            member_id=plan.member_id,
+            phase="lookup",
+            code=PROMOTION_LOST,
+            detail=f"role {required_role} missing after promotion, cleanup stopped",
+        )
     return fresh
 
 
@@ -780,6 +796,8 @@ async def _apply_single(
     actor_type: str,
 ) -> ApplyError | None:
     """Share the member's turn with menus, reactions and temporary grants."""
+    from utils.db import role_grants
+
     occurred_at = datetime.now(tz=timezone.utc)
 
     # Keep the previous tier if Discord rejects the promotion. An interrupted
@@ -807,7 +825,16 @@ async def _apply_single(
                 current = _current_member(guild, plan)
                 if isinstance(current, ApplyError):
                     return current
-                await role_grants_service.retire_timer(guild_id, user_id, target.id)
+                # Only a real timer warrants another Discord read. An accepted
+                # add is not proof the role survived a concurrent staff edit.
+                timers = await role_grants.timed_roles(guild_id, user_id)
+                if (user_id, target.id) in timers:
+                    verified = await _verified_member(
+                        guild, plan, required_role=target.id
+                    )
+                    if isinstance(verified, ApplyError):
+                        return verified
+                    await role_grants_service.retire_timer(guild_id, user_id, target.id)
             finally:
                 await emit_audit_action(
                     mutation_id=f"role_automation:{user_id}:{occurred_at.timestamp()}",
@@ -825,10 +852,10 @@ async def _apply_single(
 
     if plan.remove_role_ids:
         # A separate grant may have landed while this plan waited.
-        from utils.db import role_grants
-
         timed = await role_grants.timed_roles(guild_id, user_id)
-        member = await _verified_member(guild, plan)
+        member = await _verified_member(
+            guild, plan, required_role=plan.add_role_id or plan.keep_role_id
+        )
         if isinstance(member, ApplyError):
             return member
         roles_to_remove = [

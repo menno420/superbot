@@ -54,6 +54,7 @@ class XpAward:
     leveled_up: bool
     delta: int
     source: str
+    previous_level: int | None = None
 
 
 @dataclass(frozen=True)
@@ -167,6 +168,10 @@ async def award(
             count_message=count_message,
             update_cooldown=count_message or source == "command",
         )
+        # Derive the earned boundary from this exact locked increment. A later
+        # read could include another award. Repairing a low stored level alone
+        # must not make an old threshold count as newly earned.
+        previous_level = db.level_progress(new_xp - amount)[0] if leveled_up else None
         # A chat award can straddle a UTC week boundary between writes.
         day = score_service.score_day()
         if not source.startswith("admin:"):  # staff gifts are not an achievement
@@ -178,7 +183,9 @@ async def award(
                 guild_id, user_id, score_service.MESSAGES, day=day, conn=tx
             )
 
-    result = XpAward(new_xp, new_level, leveled_up, amount, source)
+    result = XpAward(
+        new_xp, new_level, leveled_up, amount, source, previous_level=previous_level
+    )
     if conn is None:
         await emit_award_events(guild_id, user_id, result)
     return result

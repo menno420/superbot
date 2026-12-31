@@ -435,7 +435,7 @@ async def reserve(db, target, request, revision, change, *, held, exclusive=Fals
         return await _reserve(conn, target, request, revision, change, held=held, exclusive=exclusive, clock=clock)
 
 
-async def finish(conn, target, request, confirmed):
+async def finish(conn, target, request, confirmed, *, producer=None):
     """Use the same member-before-target lock order as reservation."""
     if type(confirmed) is not bool or not conn.is_in_transaction():
         return "blocked"
@@ -455,8 +455,9 @@ async def finish(conn, target, request, confirmed):
     operation = await conn.fetchrow(
         """UPDATE grant_operation SET status=$4
            WHERE target_id=$1 AND request_id=$2 AND expected_revision=$3
-           AND status='pending' RETURNING action, kind, source_key, deadline""",
-        key, request, row["revision"], status
+           AND status='pending' AND producer IS NOT DISTINCT FROM $5::jsonb
+           RETURNING action, kind, source_key, deadline""",
+        key, request, row["revision"], status, producer
     )
     if operation is None:
         return "unchanged"
@@ -1688,7 +1689,7 @@ async def _reconcile_delivery(db, event, intent, verify):
             return "review"
         operation = await conn.fetchrow(
             """SELECT discord_delta FROM grant_operation
-               WHERE target_id=$1 AND request_id=$2 AND status='pending' FOR UPDATE""",
+               WHERE target_id=$1 AND request_id=$2 AND producer IS NULL AND status='pending' FOR UPDATE""",
             row["target_id"], event
         )
         if operation is None or operation["discord_delta"] == Delta.KEEP.value:
@@ -1858,6 +1859,15 @@ class _Ledger:
         steps = [_wire(p, None if held is None else held[i]) for i,p in enumerate(producers)]
         async with self.db.acquire() as conn, conn.transaction():
             status = await _batch(conn, event, steps, clock=now)
+            if status in {"pending", "confirmed", "aborted"}:
+                for p in producers:
+                    row = await _lock(conn, _original(p))
+                    if not await conn.fetchval(
+                        """SELECT producer=$3::jsonb FROM grant_operation
+                           WHERE target_id=$1 AND request_id=$2""",
+                        row["target_id"], event, _identity(p)
+                    ):
+                        return "mismatch"
             if status != "reserved":
                 return status
             deltas = []
@@ -1906,7 +1916,7 @@ class _Ledger:
             if not await self._check(conn, ticket):
                 return False
             for p in ticket.producers:
-                if await finish(conn, _original(p), p.event, True) != "confirmed":
+                if await finish(conn, _original(p), p.event, True, producer=_identity(p)) != "confirmed":
                     raise RuntimeError("Cannot settle only part of a role change")
             return True
 
@@ -2031,3 +2041,41 @@ async def test_coordinator_exclusive_interruption_never_reissues_or_undoes(datab
         if fault != "rejoin":
             assert await sources(db) == {("menu", "1")}
             assert not await sources(db, other)
+
+
+@pytest.mark.parametrize("lost", [True, False])
+async def test_producer_replay_needs_principal_and_source_revision(database, lost):
+    from dataclasses import replace
+    db, remote = database, _Discord()
+    item = _producer(XP, 0, SYSTEM)
+
+    async def lose_reply():
+        return False
+
+    if lost:
+        remote.fault = lose_reply
+    assert await _run(db, remote, item) == ("review" if lost else "confirmed")
+    for changed in (replace(item, actor_id=78), replace(item, config_revision=2)):
+        assert await _run(db, remote, changed) == "mismatch"
+    assert remote.sent == [(13, Delta.ADD)]
+    if lost:
+        async def unbound():
+            return item.event, item.intent, Delta.ADD, item.intent.target, ONE[4], True
+        assert await _reconcile_delivery(db, item.event, item.intent, unbound) == "review"
+        assert await complete(db, item.event) == "unchanged"
+        assert not await sources(db)
+
+
+async def test_coordinator_erasure_during_last_read_prevents_write(database):
+    class EraseOnRefresh(_Discord):
+        calls = 0
+
+        async def observe(self, original):
+            self.calls += 1
+            if self.calls == 2:
+                assert await _erase(database, _membership(ONE))
+            return await super().observe(original)
+
+    remote = EraseOnRefresh()
+    assert await _run(database, remote, _producer(XP, 0, SYSTEM)) == "review"
+    assert not remote.sent

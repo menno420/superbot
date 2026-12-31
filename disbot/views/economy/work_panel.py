@@ -198,7 +198,10 @@ class _JobSelect(discord.ui.Select):
                         uid,
                         guild,
                         done.level,
-                        work_member=(interaction.client, joined),
+                        client=interaction.client,
+                        joined=joined,
+                        work=True,
+                        previous_level=done.previous_level,
                     ),
                     timeout=10,
                 )

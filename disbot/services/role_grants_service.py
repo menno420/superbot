@@ -24,7 +24,7 @@ import discord
 
 from core.runtime import resources
 from core.runtime.permission_checks import member_has_perms_or_owner
-from services.role_grant_policy import Delta, Evidence, GrantRequest, preflight
+from services.role_grant_policy import Delta, Evidence, GrantRequest, Kind, preflight
 from utils import role_feasibility
 from utils.db import role_grants as grants_db
 from utils.discord_retry import DISCORD_ERRORS
@@ -474,6 +474,12 @@ def _manifest(producers: tuple[Evidence, ...]) -> GrantRequest:
         for p in producers
     ):
         raise ValueError("One event and principal required.")
+    if any(p.intent.source.kind is Kind.MENU for p in producers) and any(
+        p.intent.source != first.intent.source
+        or p.config_revision != first.config_revision
+        for p in producers
+    ):
+        raise ValueError("A menu action requires a single menu and revision.")
     return GrantRequest(first.event, tuple(p.intent for p in producers))
 
 
@@ -569,9 +575,9 @@ async def _dispatch(
         delta = reservation.deltas[index]
         if delta is Delta.KEEP:
             continue
-        if await ledger.pending(reservation) is not True:
-            return "review"
         if await _observe_batch(producers, gateway, clock) != tuple(expected):
+            return "review"
+        if await ledger.pending(reservation) is not True:
             return "review"
         if await gateway.apply(producers[index], delta) is not True:
             return "review"

@@ -249,6 +249,7 @@ async def test_level_crossing_and_cooldown_are_visible_before_first_event(
     monkeypatch.setattr(bus, "emit", observe)
     result = await collect("work")
     assert result.leveled_up and result.level == 1
+    assert result.previous_level == 0
     assert (await collect("work")).wait
     assert events == [
         economy_service.EVT_BALANCE_CHANGED,

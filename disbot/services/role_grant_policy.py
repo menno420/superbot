@@ -323,6 +323,7 @@ def menu_changes(
     chosen: frozenset[int],
     *,
     exclusive: bool,
+    held: frozenset[int],
 ) -> tuple[tuple[Snapshot, Action], ...] | Refusal:
     """Compare this menu's recorded choices, never the Discord role list."""
     if source.kind is not Kind.MENU or not options or type(exclusive) is not bool:
@@ -337,6 +338,10 @@ def menu_changes(
         return Refusal.INVALID
     if any(state.pending for state in options):
         return Refusal.PENDING
+    if type(held) is not frozenset or any(type(rid) is not int for rid in held):
+        return Refusal.INVALID
+    if any((s.target.role_id in held) != bool(s.sources) for s in options):
+        return Refusal.REVIEW
     changes = []
     for state in options:
         selected = state.target.role_id in chosen

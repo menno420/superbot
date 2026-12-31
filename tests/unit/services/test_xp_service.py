@@ -232,3 +232,22 @@ async def test_award_separates_chat_accounting_from_level_progress(
         2, 1, 9, 77, conn=xp_transaction,
         count_message=counts, update_cooldown=touches_clock,
     )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("before", "after", "expected"),
+    [(99, 100, 0), (254, 255, 1), (255, 256, 2), (100, 1000, 1)],
+)
+async def test_award_uses_locked_increment_for_earned_boundary(before, after, expected):
+    # The 255→256 case repairs a low stored level without crossing a new tier.
+    level = xp_service.db.level_progress(after)[0]
+    with (
+        patch("services.xp_service.db.add_xp", AsyncMock(return_value=(after, level, True))),
+        patch("services.xp_service.db.get_xp", AsyncMock()) as reread,
+        patch("services.xp_service.bus.emit", AsyncMock()),
+    ):
+        result = await xp_service.award(1, 2, after - before, source="work:janitor")
+    assert result.previous_level == expected
+    assert (result.previous_level < result.new_level) is (before != 255)
+    reread.assert_not_awaited()

@@ -113,6 +113,7 @@ def plan_level_role_assignments(
                     member_id=member.id,
                     member_display=member_display,
                     add_role_id=add.id if add is not None else None,
+                    keep_role_id=target.id if to_remove else None,
                     add_role_name=add.name if add is not None else None,
                     remove_role_ids=tuple(r.id for r in to_remove),
                     remove_role_names=tuple(r.name for r in to_remove),
@@ -132,57 +133,76 @@ async def sync_level_roles(
     guild: Any,
     new_level: int,
     *,
-    work_member: tuple[Any, datetime | None] | None = None,
+    client: Any,
+    joined: datetime | None,
+    work: bool = False,
+    previous_level: int | None = None,
 ) -> None:
     """Plan and apply inside the same turn as expiry and manual picks."""
     try:
         from services import role_automation, role_exemption_service
         from services.role_automation import summarize_failures
 
-        # A Work interaction is the sole witness to the join at submission.
-        # Never substitute a later cache lookup for a missing original.
-        if work_member is not None:
-            joined = work_member[1]
-            if not isinstance(joined, datetime) or joined.utcoffset() is None:
-                return
-            xp_roles = await db.get_xp_threshold_roles(guild_id)
-        else:
-            xp_roles = await get_xp_threshold_roles(guild_id)
-        if not any(row["level_required"] <= new_level for row in xp_roles):
+        # Capture the triggering join before any announcement, subscriber or
+        # member turn. Two missing join times never prove the same membership.
+        if not isinstance(joined, datetime) or joined.utcoffset() is None:
+            return
+        if work and (
+            type(previous_level) is not int or not 0 <= previous_level < new_level
+        ):
+            return
+        if guild.id != guild_id or client.get_guild(guild_id) is not guild:
+            return
+        xp_roles = (
+            await db.get_xp_threshold_roles(guild_id)
+            if work
+            else await get_xp_threshold_roles(guild_id)
+        )
+        floor = previous_level if work and previous_level is not None else -1
+        crossed = {
+            row.get("role_id")
+            for row in xp_roles
+            if floor < row["level_required"] <= new_level
+        }
+        if not crossed:
+            return
+
+        member = await guild.fetch_member(user_id)
+        if work and await db.get_xp_threshold_roles(guild_id) != xp_roles:
             return
         exempt = await role_exemption_service.get_exempt_role_ids(guild_id)
         stack = await role_exemption_service.xp_roles_stack(guild_id)
-
-        # A completed expiry can leave the role on message.author until
-        # Discord delivers the gateway event. A delayed announcement can
-        # also outlive an XP reset or another level-up.
-        member = await guild.fetch_member(user_id)
         timed = await role_grants.timed_roles(guild_id, user_id)
         if (await db.get_xp(user_id, guild_id))["level"] != new_level:
             return
-
-        if work_member is not None:
-            client, joined = work_member
-            if guild.id != guild_id or client.get_guild(guild_id) is not guild:
-                return
-            for witness in (member, guild.get_member(user_id)):
-                if (
-                    witness is None
-                    or witness.guild is not guild
-                    or witness.id != user_id
-                    or witness.joined_at != joined
-                ):
-                    return
-            # A missing higher tier must not silently select a lower tier.
-            if any(
-                type(row.get("role_id")) is not int
-                or getattr(guild.get_role(row["role_id"]), "id", None) != row["role_id"]
-                for row in xp_roles
+        if client.get_guild(guild_id) is not guild:
+            return
+        for witness in (member, resources.resolve_member(guild, user_id)):
+            if (
+                witness is None
+                or witness.guild is not guild
+                or witness.id != user_id
+                or witness.joined_at != joined
             ):
-                logger.warning(
-                    "Work XP roles need an exact role ID for guild %d", guild_id
-                )
                 return
+
+        # No name-only fallback for live grants. A missing higher tier must
+        # never cause a single-tier plan to select or remove the wrong role.
+        verified = [
+            row
+            for row in xp_roles
+            if type(row.get("role_id")) is int
+            and getattr(resources.resolve_role(guild, role_id=row["role_id"]), "id", None)
+            == row["role_id"]
+        ]
+        if len(verified) != len(xp_roles):
+            logger.warning(
+                "XP roles require staff review of missing role IDs for guild %d",
+                guild_id,
+            )
+            if not stack:
+                return
+            xp_roles = verified
 
         assignments = plan_level_role_assignments(
             guild,
@@ -194,10 +214,12 @@ async def sync_level_roles(
             timed=timed,
             reason=f"XP level-up: reached level {new_level}",
         )
+        if work:
+            assignments = [plan for plan in assignments if plan.add_role_id in crossed]
         if not assignments:
             return
 
-        if work_member is not None and any(
+        if work and any(
             plan.remove_role_ids or (user_id, plan.add_role_id) in timed
             for plan in assignments
         ):

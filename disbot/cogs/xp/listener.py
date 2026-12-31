@@ -21,6 +21,7 @@ from __future__ import annotations
 import logging
 import random
 import time
+from datetime import datetime
 
 import discord
 from discord.ext import commands
@@ -103,6 +104,7 @@ async def handle_message(bot: commands.Bot, message: discord.Message) -> None:
 
     user_id = message.author.id
     guild_id = message.guild.id
+    joined_at = getattr(message.author, "joined_at", None)
     cfg = await get_xp_config(guild_id)
     result = await _award_message(user_id, guild_id, cfg, bot, message)
     chat_xp_decided(message)
@@ -117,6 +119,7 @@ async def handle_message(bot: commands.Bot, message: discord.Message) -> None:
             new_xp=result.new_xp,
             new_level=result.new_level,
             announce_channel=cfg.announce_channel,
+            joined_at=joined_at,
         )
 
 
@@ -193,6 +196,7 @@ async def announce_level_up(
     bot: commands.Bot,
     message: discord.Message,
     *,
+    joined_at: datetime | None,
     new_xp: int,
     new_level: int,
     announce_channel: str,
@@ -214,7 +218,7 @@ async def announce_level_up(
         )
         hidden = True
     if hidden:
-        await _apply_xp_threshold_roles(message, new_level)
+        await _apply_xp_threshold_roles(message, new_level, bot, joined_at)
         return
     target = await _level_up_channel(message, announce_channel)
     embed = discord.Embed(
@@ -230,12 +234,14 @@ async def announce_level_up(
     except (*DISCORD_ERRORS, OSError):
         logger.debug("xp: level-up announcement send failed", exc_info=True)
 
-    await _apply_xp_threshold_roles(message, new_level)
+    await _apply_xp_threshold_roles(message, new_level, bot, joined_at)
 
 
 async def _apply_xp_threshold_roles(
     message: discord.Message,
     new_level: int,
+    bot: commands.Bot,
+    joined_at: datetime | None,
 ) -> None:
     """Grant XP-threshold roles whose level_required <= new_level.
 
@@ -253,5 +259,10 @@ async def _apply_xp_threshold_roles(
     from services.xp_role_sync import sync_level_roles
 
     await sync_level_roles(
-        message.guild.id, message.author.id, message.guild, new_level
+        message.guild.id,
+        message.author.id,
+        message.guild,
+        new_level,
+        client=bot,
+        joined=joined_at,
     )

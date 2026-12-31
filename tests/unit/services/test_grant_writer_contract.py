@@ -98,11 +98,14 @@ def test_automation_cannot_claim_staff_authority(kind, action):
 def test_second_menu_selects_by_source_and_never_adopts_an_unknown_role():
     second = Source(Kind.MENU, "222")
     state = Snapshot(TARGET, 7, frozenset({MENU}))
-    assert menu_changes(second, (state,), frozenset({30}), exclusive=False) == ((state, Action.GRANT),)
-    assert menu_changes(second, (state,), frozenset(), exclusive=False) == ()
-    assert menu_changes(second, (state,), frozenset(), exclusive=True) is Refusal.EXCLUSIVE
-    assert menu_changes(second, (state,), frozenset({31}), exclusive=False) is Refusal.INVALID
-    assert menu_changes(second, (replace(state, pending=True),), frozenset(), exclusive=False) is Refusal.PENDING
+    assert menu_changes(second, (state,), frozenset({30}), exclusive=False, held=frozenset({30})) == ((state, Action.GRANT),)
+    assert menu_changes(second, (state,), frozenset(), exclusive=False, held=frozenset({30})) == ()
+    assert menu_changes(second, (state,), frozenset(), exclusive=True, held=frozenset({30})) is Refusal.EXCLUSIVE
+    assert menu_changes(second, (state,), frozenset({31}), exclusive=False, held=frozenset({30})) is Refusal.INVALID
+    assert menu_changes(second, (replace(state, pending=True),), frozenset(), exclusive=False, held=frozenset({30})) is Refusal.PENDING
     unknown = replace(state, sources=frozenset())
     assert plan(unknown, target=TARGET, expected_revision=7, held=True,
                 action=Action.GRANT, source=second) is Refusal.REVIEW
+    sibling = replace(unknown, target=replace(TARGET, role_id=31))
+    assert menu_changes(second, (unknown, sibling), frozenset({31}), exclusive=True,
+                        held=frozenset({30})) is Refusal.REVIEW

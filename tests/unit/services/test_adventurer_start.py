@@ -244,6 +244,7 @@ def welcome(monkeypatch):
 @pytest.fixture(autouse=True)
 def around(monkeypatch, store, welcome):
     monkeypatch.setattr("utils.db.role_grants.remove", AsyncMock())
+    monkeypatch.setattr("utils.db.role_grants.timed_roles", AsyncMock(return_value=frozenset()))
     monkeypatch.setattr(service, "emit_audit_action", AsyncMock())
     monkeypatch.setattr(service.role_automation, "emit_audit_action", AsyncMock())
     monkeypatch.setattr(
