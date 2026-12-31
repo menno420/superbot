@@ -272,14 +272,11 @@ async def award_message(
 
 
 @asynccontextmanager
-async def _award_transaction(
-    conn: asyncpg.Connection | None, intake: XpIntake | None
+async def _caller_award(
+    conn: asyncpg.Connection, intake: XpIntake | None
 ) -> AsyncIterator[asyncpg.Connection]:
     """A rejected coordinated award must roll back even if its caller catches it."""
-    if conn is None:
-        async with db.transaction() as tx:
-            yield tx
-    elif intake is None:
+    if intake is None:
         yield conn
     else:
         if not conn.is_in_transaction():
@@ -332,7 +329,7 @@ async def award(
     count_message = source == "chat"
     # Keep the member row locked until both scorebook entries are durable.
     # A caller such as Work owns its transaction and publishes after commit.
-    async with _award_transaction(conn, intake) as tx:
+    async with db.transaction() if conn is None else _caller_award(conn, intake) as tx:
         new_xp, new_level, leveled_up = await db.add_xp(
             user_id,
             guild_id,
