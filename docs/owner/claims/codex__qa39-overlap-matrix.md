@@ -1,1 +1,0 @@
-- `codex/qa39-overlap-matrix` · **QA39 Q-0293 regression matrix** — Python 3.10 compatibility · `tests/unit/db/test_grant_receipts_database.py` · 2027-01-01 · active

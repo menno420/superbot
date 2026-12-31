@@ -3432,18 +3432,25 @@ async def test_contested_timer_preserves_independent_source(database, reverse, f
             async with b.transaction():
                 return await _reserve(b, ONE, loser, 2, right, held=True, clock=when)
 
-        async with asyncio.TaskGroup() as tasks:
+        async def wait_for_lock(task):
+            while not await a.fetchval(
+                "SELECT $1::integer=ANY(pg_blocking_pids($2::integer))",
+                a.get_server_pid(),
+                b.get_server_pid(),
+            ):
+                assert not task.done(), "second reservation bypassed the member lock"
+
+        task = None
+        try:
             async with a.transaction():
                 assert await _reserve(a, ONE, winner, 2, left, held=True, clock=when) == "reserved"
-                task = tasks.create_task(competitor())
-                async with asyncio.timeout(10):
-                    while not await a.fetchval(
-                        "SELECT $1::integer=ANY(pg_blocking_pids($2::integer))",
-                        a.get_server_pid(),
-                        b.get_server_pid(),
-                    ):
-                        assert not task.done(), "second reservation bypassed the member lock"
-        assert task.result() == "busy"
+                task = asyncio.create_task(competitor())
+                await asyncio.wait_for(wait_for_lock(task), timeout=10)
+            assert await asyncio.wait_for(task, timeout=10) == "busy"
+        finally:
+            if task is not None:
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
     assert await complete(db, winner) == "confirmed"
     assert await reserve(db, ONE, loser, 2, right, held=True, clock=when) == "sealed"
     expected = {first[1:3]}
