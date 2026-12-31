@@ -6,10 +6,12 @@ Views may import services (the open path runs through
 
 from __future__ import annotations
 
+import asyncio
 import logging
 
 import discord
 
+from core.runtime import tasks
 from core.runtime.interaction_helpers import safe_defer
 from services import ticket_mutation, ticket_service
 
@@ -109,6 +111,20 @@ class TicketOpenModal(discord.ui.Modal, title="Open a support ticket"):
         await interaction.followup.send(result.message, ephemeral=True)
 
 
+# The button must answer within three seconds, and this asks Discord.
+_RELEASE_WAIT = 1.5
+
+
+async def _release_quickly(guild: discord.Guild, user_id: int) -> None:
+    """Close vanished tickets, but don't keep the button waiting for it."""
+    task = tasks.spawn(
+        "tickets:release-vanished",
+        ticket_mutation.release_vanished_tickets(guild, user_id),
+    )
+    # Not cancelled on timeout: a close that started should finish.
+    await asyncio.wait({task}, timeout=_RELEASE_WAIT)
+
+
 async def show_open_form(interaction: discord.Interaction, *, source: str) -> None:
     """Open the ticket form, or say why not before anyone types their question.
 
@@ -118,7 +134,7 @@ async def show_open_form(interaction: discord.Interaction, *, source: str) -> No
     if interaction.guild is not None:
         guild_id, user_id = interaction.guild.id, interaction.user.id
         try:
-            await ticket_mutation.release_vanished_tickets(interaction.guild, user_id)
+            await _release_quickly(interaction.guild, user_id)
             may = await ticket_service.check_open_eligibility(guild_id, user_id)
             mine = (
                 []

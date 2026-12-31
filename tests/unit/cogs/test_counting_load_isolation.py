@@ -12,7 +12,8 @@ import pytest
 
 import cogs.counting_cog as counting_cog
 from cogs.counting._channel_manager import enable_channel
-from cogs.counting._state import load_all
+from cogs.counting._stage import CountingStage
+from cogs.counting._state import ensure_loaded, load_all
 from cogs.counting_cog import CountingCog
 
 _SAVED = {"channels": {"5": {"current_count": 41, "mode": "normal"}}}
@@ -71,3 +72,21 @@ async def test_late_boot_load_does_not_undo_a_change(monkeypatch):
     await load_all(cog)
 
     assert cog.count_data["1"] == {"channels": {"9": {}}}
+
+
+@pytest.mark.asyncio
+async def test_first_move_after_a_failed_boot_read_is_marked_as_counting(monkeypatch):
+    cog = _cog(monkeypatch, AsyncMock(return_value=dict(_SAVED)))
+    ctx = MagicMock(metadata={})
+    ctx.message.guild.id = 1
+    ctx.message.channel.id = 5
+
+    async def process(message):
+        await ensure_loaded(cog, "1")
+        return False
+
+    cog._process_counting_message = process
+
+    await CountingStage(cog).process(ctx)
+
+    assert ctx.metadata["game_channel"] == "counting"
