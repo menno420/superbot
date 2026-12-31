@@ -199,6 +199,7 @@ async def issue_approval(conn, join, actor_id, role_ids, *, authorized, decision
         or not isinstance(decision[0], UUID)
         or not decision[0].int
         or not _join((*join[:2], decision[1]))
+        or decision[1] < join[2]
         or not await writable_intake(conn)
     ):
         return None
@@ -279,15 +280,15 @@ async def cancel_approval(conn, join, ticket):
 
 
 async def purge_expired_approvals(conn):
-    """One bounded maintenance page. No implicit timer or startup hook."""
+    """Count expired tickets and decision IDs removed, up to 32 of each."""
     if not await writable_intake(conn):
         return None
-    await conn.execute(
+    decisions = await conn.fetch(
         """DELETE FROM grant_approval_replay WHERE decision IN (
                SELECT decision FROM grant_approval_replay
                WHERE expires_at <= statement_timestamp()
                ORDER BY expires_at,decision LIMIT 32 FOR UPDATE SKIP LOCKED
-           )"""
+           ) RETURNING true"""
     )
     rows = await conn.fetch(
         """DELETE FROM grant_enrollment_approval WHERE ticket IN (
@@ -296,7 +297,7 @@ async def purge_expired_approvals(conn):
                ORDER BY expires_at,ticket LIMIT 32 FOR UPDATE SKIP LOCKED
            ) RETURNING true"""
     )
-    return len(rows)
+    return len(rows) + len(decisions)
 
 
 async def provision_enrollment(

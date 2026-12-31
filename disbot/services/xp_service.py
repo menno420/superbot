@@ -320,10 +320,10 @@ async def award(
     Raises:
         ValueError: if ``amount <= 0``.
     """
-    from services.role_cutover import require_xp_route
+    from services.role_cutover import legacy_blocked, require_xp_route
 
-    routed = source in ("chat", "command") or source.startswith("work:")
-    if routed or intake is not None:
+    correction = source in ("admin:givexp", "admin:modal_grant")
+    if intake is not None or (legacy_blocked(guild_id) and not correction):
         require_xp_route(guild_id, intake)
     if amount <= 0:
         msg = f"award amount must be positive, got {amount}"

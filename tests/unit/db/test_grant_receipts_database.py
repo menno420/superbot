@@ -2537,7 +2537,7 @@ async def test_provision_spends_one_committed_decision_for_exact_unheld_roles(da
         cancel_approval, erase, issue_approval, provision_enrollment, read_active,
     )
 
-    join = (31, 12, JOIN)
+    join = (31, 12, JOIN.replace(year=2020))
     roles = (13, 14)
 
     async def redeem(conn, token, observed=join, actor=77, ids=roles,
@@ -2594,7 +2594,7 @@ async def test_provision_spends_one_committed_decision_for_exact_unheld_roles(da
 async def test_provision_rollback_after_second_target_fails(database):
     from utils.db.role_grant_enrollment import issue_approval, provision_enrollment
 
-    join = (31, 12, JOIN)
+    join = (31, 12, JOIN.replace(year=2020))
     async with database.acquire() as conn, conn.transaction():
         ticket = await issue_approval(conn, join, 77, (13, 14), decision=await _approval_decision(conn), authorized=True)
     async with database.acquire() as conn, conn.transaction():
@@ -2636,7 +2636,7 @@ async def test_expired_decisions_are_unusable_and_swept_in_pages(database):
 async def test_provision_never_waits_with_a_stale_approval_clock(database):
     from utils.db.role_grant_enrollment import issue_approval, provision_enrollment
 
-    join = (31, 12, JOIN)
+    join = (31, 12, JOIN.replace(year=2020))
     async with database.acquire() as conn, conn.transaction():
         ticket = await issue_approval(conn, join, 77, (13,), decision=await _approval_decision(conn), authorized=True)
     async with database.acquire() as left, left.transaction():
@@ -2782,9 +2782,14 @@ async def test_pending_privacy_cancellation_and_decision_replay(database):
         issue_approval, pending_approval, provision_enrollment,
     )
 
-    join = (31, 12, JOIN)
+    join = (31, 12, JOIN.replace(year=2020))
     async with database.acquire() as conn, conn.transaction():
         decision = await _approval_decision(conn)
+        # A fresh-looking decision cannot authorize a later join.
+        before_join = (31, 12, decision[1] + timedelta(microseconds=1))
+        assert await issue_approval(
+            conn, before_join, 77, (13,), authorized=True, decision=decision
+        ) is None
         for offset in (-10, 10):
             stale = (uuid4(), decision[1] + timedelta(minutes=offset))
             assert await issue_approval(
@@ -2812,5 +2817,5 @@ async def test_pending_privacy_cancellation_and_decision_replay(database):
                ($1,clock_timestamp()-interval '1 minute')""", uuid4()
         )
         from utils.db.role_grant_enrollment import purge_expired_approvals
-        assert await purge_expired_approvals(conn) == 0
+        assert await purge_expired_approvals(conn) == 1
         assert await conn.fetchval("SELECT count(*) FROM grant_approval_replay") == 1

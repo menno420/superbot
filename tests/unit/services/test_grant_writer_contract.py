@@ -109,3 +109,35 @@ def test_second_menu_selects_by_source_and_never_adopts_an_unknown_role():
     sibling = replace(unknown, target=replace(TARGET, role_id=31))
     assert menu_changes(second, (unknown, sibling), frozenset({31}), exclusive=True,
                         held=frozenset({30})) is Refusal.REVIEW
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("route", [None, lambda _: None])
+async def test_cutover_stops_all_legacy_writers_before_io(monkeypatch, route):
+    from types import SimpleNamespace
+    from services import automation_executor, reaction_role_service, role_automation
+    from services import role_cutover, role_grants_service as timers
+    from services.role_lifecycle_service import RoleLifecycleRequest, RoleLifecycleService
+
+    monkeypatch.setattr(role_cutover, "_ROUTES", {10: route})
+    assert not role_cutover.legacy_blocked(11)
+    guild = SimpleNamespace(id=10)
+    choice = await reaction_role_service._apply_in_turn(
+        10, 20, None, guild=guild, to_add=(30,), to_remove=(31,)
+    )
+    assert choice.note == role_cutover.PAUSED
+    rule = await automation_executor._apply_rule_role(
+        10, 20, guild, JOIN, 30, "assign_role", 1, JOIN, None
+    )
+    assert rule == {"skipped": True, "reason": role_cutover.PAUSED}
+    result = await role_automation._apply_single(10, 20, guild, None, None, "system")
+    assert result.code == "ownership_paused"
+    with pytest.raises(timers.GrantUnavailableError, match="paused"):
+        await timers._grant(10, 20, guild, 30, 60, 99, JOIN)
+    with pytest.raises(timers.GrantUnavailableError, match="paused"):
+        await timers.retire_timer(10, 20, 30)
+    assert not await timers._expire(10, 20, guild, 30, 7, END)
+    service = RoleLifecycleService()
+    delete = RoleLifecycleRequest(operation="delete", role_id=30)
+    assert not (await service.preview(guild, delete)).allowed
+    assert (await service.apply(guild, delete, None, confirmed=True)).outcome == "blocked"

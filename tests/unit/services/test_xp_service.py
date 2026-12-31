@@ -266,7 +266,7 @@ async def test_repairing_old_level_does_not_signal_new_earning():
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("source", ["chat", "command", "work:janitor"])
+@pytest.mark.parametrize("source", ["chat", "command", "work:janitor", "work", "other", "admin:typo"])
 async def test_paused_guild_requires_original_event_before_increment(monkeypatch, source):
     from services import role_cutover
 
