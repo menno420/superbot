@@ -2065,6 +2065,9 @@ async def test_standalone_store_and_partial_settlement_cannot_commit(database):
     identities = (_identity(p), _identity(q))
     async with db.acquire() as conn:
         assert await store.reserve_batch(conn, p.event, steps, JOIN, decide, identities) == "blocked"
+    async with db.acquire() as conn, conn.transaction():
+        for invalid in (iter(steps), steps * 13, (list(steps[0]), steps[1])):
+            assert await store.reserve_batch(conn, p.event, invalid, JOIN, decide, identities) == "blocked"
     assert not await db.fetchval("SELECT count(*) FROM grant_request")
     ticket = await ledger.reserve((p, q), (False, False), JOIN)
     assert ticket == Reservation((p, q), (Delta.ADD, Delta.ADD))

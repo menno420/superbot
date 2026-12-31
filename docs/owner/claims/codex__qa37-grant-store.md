@@ -1,1 +1,0 @@
-- `codex/qa37-grant-store` · **QA37 storage review** — inert ledger and sealed recovery on #2962 · `disbot/utils/db/role_grant_store.py` `disbot/services/role_grant_ledger.py` `disbot/services/role_menu_grants.py` `tests/unit/db/test_grant_receipts_database.py` `docs/planning/role-grants-2026-12-30.md` `telemetry/model-usage.jsonl` · 2026-12-31 · in progress

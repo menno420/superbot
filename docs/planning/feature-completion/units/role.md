@@ -679,3 +679,11 @@ durable intake, moderator revocation and reconciliation across restarts.
 Work checks newly crossed XP tiers without claiming an existing timer or
 removing a lower tier. A temporary replacement cannot justify queued cleanup.
 Require separate review for rollout and supervised acceptance before READY.
+
+### Storage and publication recovery (#2962 and #2963, PARTIAL)
+
+Two linked posts in disposable PostgreSQL can grant the same role and
+release it in either order. The shared store now checks the entire pending
+batch. Recovery checks the original publication and unchanged siblings.
+Permission and delivery evidence in these checks is synthetic. No live
+writer uses the store. Repeat the two-post journey after approved cutover.

@@ -157,10 +157,10 @@ class GrantLedgerStore:
         async with self.db.acquire() as conn, conn.transaction():
             if await self.guard(conn, producers) is not True:
                 held = None
-            steps = [
+            steps = tuple(
                 _wire(p, None if held is None else held[i])
                 for i, p in enumerate(producers)
-            ]
+            )
             status = await store.reserve_batch(
                 conn,
                 event,
@@ -188,7 +188,7 @@ class GrantLedgerStore:
             return False
         first = ticket.producers[0]
         guild, member, joined, _, generation = _original(first)
-        steps = [_wire(p, False) for p in ticket.producers]
+        steps = tuple(_wire(p, False) for p in ticket.producers)
         if await self.guard(conn, ticket.producers) is not True:
             return False
         check = store.finish_batch if settle else store.check_batch

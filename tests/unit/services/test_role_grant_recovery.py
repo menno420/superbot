@@ -82,7 +82,7 @@ async def test_one_substitution_refuses_the_whole_batch(world, changed):
     Reservation((OLD, NEW), (Delta.REMOVE, Delta.KEEP)),
     Reservation((OLD, NEW), (Delta.ADD, Delta.REMOVE)),
     Reservation(TICKET.producers[::-1], TICKET.deltas[::-1]),
-    Reservation((OLD, replace(NEW, config_revision=2)), TICKET.deltas),
+    Reservation((OLD, replace(NEW, event=UUID(int=3))), TICKET.deltas),
 ])
 async def test_unrecoverable_ticket_skips_external_reads(world, ticket):
     ledger, gateway, verify = world

@@ -1,6 +1,6 @@
 # 2026-12-31 — Unwired grant storage and settlement
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **📊 Model:** gpt-6
 
 ## Context delta
@@ -14,4 +14,8 @@
 
 ## 📤 Run report
 
-Held for CI, independent review and separate rollout approval.
+#2963 on #2962. Peer feedback led to whole-batch settlement, immutable
+bounded input, sealed malformed observations and a menu-specific recovery
+entry point. Generic menu and timer recovery stay closed. Only test pools
+exercise the store. No startup DDL or production ownership changes. See
+#2838 for checks and the separate release and rollout holds.

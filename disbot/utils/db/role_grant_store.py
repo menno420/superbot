@@ -497,6 +497,23 @@ async def pending(conn, enrollment, event, steps):
     return True
 
 
+def _immutable_batch(steps, identities):
+    return (
+        type(steps) is tuple
+        and 1 <= len(steps) <= 25
+        and type(identities) is tuple
+        and len(identities) == len(steps)
+        and all(type(value) is str and value for value in identities)
+        and all(
+            type(step) is tuple
+            and len(step) == 5
+            and type(step[0]) is tuple
+            and type(step[2]) is tuple
+            for step in steps
+        )
+    )
+
+
 async def reserve_batch(conn, event, steps, clock, decide, identities):
     """The producer cannot commit an unbound reservation."""
     if (
@@ -504,12 +521,7 @@ async def reserve_batch(conn, event, steps, clock, decide, identities):
         or await conn.fetchval("SHOW transaction_isolation") != "read committed"
     ):
         return "blocked"
-    steps = tuple(steps)
-    if (
-        type(identities) is not tuple
-        or len(identities) != len(steps)
-        or not all(identities)
-    ):
+    if not _immutable_batch(steps, identities):
         return "blocked"
     async with conn.transaction():
         status = await _reserve(conn, event, steps, clock, decide)
@@ -544,10 +556,13 @@ async def check_batch(conn, enrollment, event, steps, identities, deltas):
 
 async def finish_batch(conn, enrollment, event, steps, identities, deltas):
     """Never expose single-step settlement to a producer."""
-    if not conn.is_in_transaction():
+    if (
+        not conn.is_in_transaction()
+        or not _immutable_batch(steps, identities)
+        or type(deltas) is not tuple
+    ):
         return False
     steps = tuple(_freeze(step) for step in steps)
-    identities, deltas = tuple(identities), tuple(deltas)
     async with conn.transaction():
         if not await check_batch(conn, enrollment, event, steps, identities, deltas):
             return False

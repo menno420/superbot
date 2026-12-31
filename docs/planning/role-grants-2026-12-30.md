@@ -357,3 +357,23 @@ selection. Recovery must re-read the full publication. A changed-only
 reader cannot settle the batch. The fake publication reader and synthetic
 delivery receipts remain test doubles. Real durable intake, deleted post
 handling, authorization and exact membership verification still gate rollout.
+
+### Inert transaction store · #2963
+
+The [ledger](../../disbot/services/role_grant_ledger.py) injects a pool
+into the [transaction layer](../../disbot/utils/db/role_grant_store.py).
+Only disposable tests construct it. Producer binding and reservation
+share a transaction. Confirm the full pending manifest in one transaction
+after external verification. The service refuses generic menu submissions.
+A menu adapter must lock the publication and all option witnesses.
+
+For recovery, load the sealed selection once and derive both the ledger
+and gateway from it. Check the exact projected menu and unchanged siblings
+against independent receipts. Never call generic recovery for menus or
+timers. Timers still require a separately reviewed recovery path.
+
+The fixture DDL stays in tests. No production table, migration, membership
+conversion, startup hook or live writer is included. The test-specific
+menu ledger and synthetic permission and receipt readers are not launch
+implementations. Require a reviewed storage rollout and an all-writer
+cutover with the gates above.
