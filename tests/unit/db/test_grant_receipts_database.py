@@ -2465,3 +2465,44 @@ async def test_private_crossing_projection_is_scoped_and_hides_internal_keys(dat
         ]
         other, _ = await _private_handoff(conn, _membership(OTHER), authenticated_scope=OTHER[:2])
         assert not json.loads(other)["roles"][0]["crossings"]
+
+
+
+async def test_committed_earnings_found_after_restart_without_replay(database):
+    from dataclasses import replace
+    from utils.db.role_grant_enrollment import unsubmitted_crossings
+
+    db, item = database, _earned_candidate()
+    ledger = await _earned_ledger(db, item)
+
+    async def scan(member, after=None):
+        async with db.acquire() as conn, conn.transaction():
+            return await unsubmitted_crossings(conn, member, after=after)
+
+    member = _membership(ONE)
+    assert await scan(_membership(OTHER)) == ((), None)
+    assert await scan((*ONE[:3], uuid4())) is None
+    assert await scan(member) == (((item.event, False),), None)
+    # A refused event has a durable key too. Never queue it a second time.
+    assert await ledger.reserve((item.evidence(),), None, JOIN) == "blocked"
+    assert await scan(member) == ((), None)
+    events = set()
+    for i in range(33):
+        next_item = replace(item, event=uuid4(), threshold_id=100 + i)
+        assert await _commit_crossing(db, next_item)
+        events.add(next_item.event)
+    page, cursor = await scan(member)
+    assert len(page) == 32 and cursor == page[-1][0]
+    tail, end = await scan(member, cursor)
+    assert len(tail) == 1 and end is None
+    assert {e for e, stale in page + tail if not stale} == events
+    async with db.acquire() as conn, conn.transaction():
+        with pytest.raises(_ExportTooLarge):
+            await _private_handoff(conn, member, authenticated_scope=ONE[:2])
+    event = uuid4()
+    assert await reserve(db, ONE, event, 0, MENU, held=False) == "reserved"
+    assert await complete(db, event) == "confirmed"
+    changed, _ = await scan(member)
+    assert len(changed) == 32 and all(stale for _, stale in changed)
+    assert await _erase(db, member)
+    assert await scan(member) is None

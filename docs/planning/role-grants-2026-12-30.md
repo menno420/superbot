@@ -432,3 +432,9 @@ setup for an enrolled earner aborts the disposable transaction. Provision
 exact targets explicitly before cutover. The private export rehearsal
 includes crossing values without internal tokens. Invalidate queued pages
 on insert, and refuse partial delivery if a role exceeds the bounded page.
+
+On restart, discover committed unsubmitted crossings in pages of 32 for
+one exact generation. Suppress every existing receipt, including refusal
+and sealed keys. Restart pagination from the beginning after a pass for
+concurrent inserts. A stale target needs staff review. Discovery never
+authorizes a Discord call. Recheck all producer and ledger gates.

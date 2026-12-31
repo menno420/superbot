@@ -11,7 +11,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from uuid import UUID, uuid4
 
-from utils.db.role_grant_store import _lock_member, active_enrollment
+from utils.db.role_grant_store import _lock_member, _needs_review, active_enrollment
 
 
 def _identifier(value):
@@ -114,4 +114,44 @@ async def select_crossing(conn, event):
              AND c.captured_in IS DISTINCT FROM pg_current_xact_id_if_assigned()
              AND t.revision=c.revision AND NOT t.retired AND NOT t.revoked""",
         event,
+    )
+
+
+async def unsubmitted_crossings(conn, captured, *, after=None):
+    """Return one bounded discovery page, never authority to grant or retry.
+
+    An unsubmitted event has no reservation, refusal or sealed receipt.
+    Re-scan from the start after a pass to catch concurrent inserts.
+    Anything stale must go to review, never a refreshed request.
+    """
+    if (
+        not await writable_intake(conn)
+        or type(captured) is not tuple
+        or len(captured) != 4
+        or not _join(captured[:3])
+        or not isinstance(captured[3], UUID)
+        or not captured[3].int
+        or (after is not None and not isinstance(after, UUID))
+        or not await _lock_member(conn, captured)
+    ):
+        return None
+    if await _needs_review(conn, captured[:3]):
+        return None
+    rows = await conn.fetch(
+        """SELECT c.event, t.retired OR t.revoked OR c.revision<>t.revision AS stale
+           FROM grant_earned_crossing c JOIN grant_target t USING (target_id)
+           WHERE t.guild_id=$1 AND t.member_id=$2 AND t.joined_at=$3
+             AND c.enrollment=$4 AND c.eligible
+             AND c.captured_in IS DISTINCT FROM pg_current_xact_id_if_assigned()
+             AND ($5::uuid IS NULL OR c.event>$5)
+             AND NOT EXISTS (
+                 SELECT FROM grant_request r WHERE r.guild_id=$1 AND r.member_id=$2
+                   AND r.joined_at=$3 AND r.request_id=c.event
+             )
+           ORDER BY c.event LIMIT 33""",
+        *captured,
+        after,
+    )
+    return tuple((r["event"], r["stale"]) for r in rows[:32]), (
+        rows[31]["event"] if len(rows) > 32 else None
     )

@@ -237,3 +237,7 @@ BEGIN
 END $$;
 CREATE TRIGGER earned_projection_changed AFTER INSERT ON grant_earned_crossing
     FOR EACH ROW EXECUTE FUNCTION check_crossing_scope();
+
+CREATE INDEX grant_earned_unsubmitted ON grant_earned_crossing (enrollment,event)
+    WHERE eligible;
+CREATE INDEX grant_earned_target ON grant_earned_crossing (target_id,event);
