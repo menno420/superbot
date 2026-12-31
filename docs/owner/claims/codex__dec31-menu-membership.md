@@ -1,0 +1,1 @@
+- `codex/dec31-menu-membership` · **Q-0293** — require membership evidence before self-service menu selection · `disbot/services/reaction_role_service.py` `tests/unit/services/test_reaction_role_service_menus.py` `.sessions/2026-12-31-menu-membership.md` `telemetry/model-usage.jsonl` · 2026-12-31 · stacked on #2947, own telemetry row only
