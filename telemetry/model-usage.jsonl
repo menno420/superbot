@@ -463,3 +463,4 @@
 {"session":"2026-12-31-rps-generation","date":"2026-12-31","model":"gpt-6","effort":null,"task_class":"bug fix","tokens_out":null,"outcome":{"ci_green_first_push":null,"checker_findings":null,"merged_pr":null,"reverted_within_window":null}}
 {"session":"2026-12-31-provider-snapshot","date":"2026-12-31","model":"gpt-6","effort":null,"task_class":"bug fix","tokens_out":null,"outcome":{"ci_green_first_push":null,"checker_findings":null,"merged_pr":null,"reverted_within_window":null}}
 {"session":"2026-12-31-role-recovery","date":"2026-12-31","model":"gpt-6","effort":null,"task_class":"test writing","tokens_out":null,"outcome":{"ci_green_first_push":null,"checker_findings":null,"merged_pr":null,"reverted_within_window":null}}
+{"session":"2026-12-31-runtime-names","date":"2026-12-31","model":"gpt-6","effort":null,"task_class":"bug fix","tokens_out":null,"outcome":{"ci_green_first_push":null,"checker_findings":null,"merged_pr":null,"reverted_within_window":null}}
