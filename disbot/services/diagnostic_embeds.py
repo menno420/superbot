@@ -1195,17 +1195,27 @@ def build_runtime_embed() -> discord.Embed:
         color=discord.Color.blurple(),
     )
     names = sorted(snap)
+    # Reserve room for a bounded index even when individual snapshots are large.
+    shown = 0
     for name in names[:_EMBED_FIELD_CAP]:
+        value = _fmt_snapshot_value(snap[name]) or "*(empty)*"
+        if len(embed) + len(name) + len(value) > _EMBED_SOFT_CAP - 1100:
+            break
+        embed.add_field(name=name, value=value, inline=False)
+        shown += 1
+    if shown < len(names):
+        extra = names[shown:]
+        lines: list[str] = []
+        used = 0
+        for name in extra:
+            if used + len(name) + 1 > 960:
+                lines.append(f"… {len(extra) - len(lines)} more names omitted")
+                break
+            lines.append(name)
+            used += len(name) + 1
         embed.add_field(
-            name=name,
-            value=_fmt_snapshot_value(snap[name]),
-            inline=False,
-        )
-    if len(names) > _EMBED_FIELD_CAP:
-        overflow = len(names) - _EMBED_FIELD_CAP
-        embed.add_field(
-            name=f"… {overflow} more provider(s) not shown",
-            value="Use `!platform runtime` with a name filter to view them.",
+            name=f"Additional providers ({len(extra)}) · names only",
+            value="\n".join(lines),
             inline=False,
         )
     return embed
