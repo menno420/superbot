@@ -163,3 +163,11 @@ and parity-checked balance sims. It is **further from `✔ certified` than Minin
 interactive dex browser** (#2), so the Games-hub path stops at a static embed. With those built (plus
 the minor `entry_points`/defer/settle-once items #3–#5) and the owner walkthrough/sign-off (#6/#7),
 it becomes a `✔` candidate. No money/restart issues; no trapped views in the battle path.
+
+## 31 December · QA35 supervised results
+
+[Discord check on worker d5f16a87](https://github.com/menno420/superbot/issues/2838#issuecomment-8257949722)
+
+After one catch the player found one Cindling in the Dex. The combined
+[game XP check](xp.md#qa35-game-xp) was consistent with a four-point award.
+This check did not isolate reward retries or exercise combat.

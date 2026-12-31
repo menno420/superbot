@@ -139,3 +139,13 @@ picker disabled, the pending table cleared and Back to RPS worked. The
 challenger's coin balance stayed unchanged. This does not prove simultaneous server processing.
 Interrupted launch recovery was tested only with injected failures.
 Cross-channel matches and disconnects still need live evidence.
+
+## 31 December · QA35 supervised results
+
+[Discord check on worker d5f16a87](https://github.com/menno420/superbot/issues/2838#issuecomment-8257949722)
+
+Two free matches produced the expected winners. The same pair could start
+another invitation in a second channel while the first was pending. The
+abandoned invitation expired and its controls disabled. No pending game rows
+remained. Simultaneous moves, duplicate submissions, disconnects and Back
+after a completed match still need verification on this revision.

@@ -129,3 +129,11 @@ seam with strong tests. The two offline UX gaps are **cleared (PR #1521):** the 
 no longer trapped (#1) and the menu has a 📖 How-to-fish button (#2). It is **not yet `✔ certified`**:
 what remains is owner-paced — record the walkthrough (#4) and get the owner's coins/sign-off call (#5,
 resolving the deferred fish-value/coins question Q-0175).
+
+## 31 December · QA35 supervised results
+
+[Discord check on worker d5f16a87](https://github.com/menno420/superbot/issues/2838#issuecomment-8257949722)
+
+The fishing log showed one Minnow with the same weight as the catch.
+The [game XP check](xp.md#qa35-game-xp) was consistent with five points.
+Fish sale values and a repeat delivery remain unverified by this catch.

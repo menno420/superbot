@@ -108,3 +108,11 @@ The chicken farm is **structurally complete and money-safe** — a clean idle lo
 transactional economy, no trapped views, and strong domain tests. It is **not yet `✔ certified`**: the
 punch-list is hardening (defer-on-DB #1, double-settle window #2, workflow/view tests #3) plus a minor
 how-to affordance (#4) and the owner walkthrough/sign-off (#5/#6). No money/restart/dead-end issues.
+
+## 31 December · QA35 supervised results
+
+[Discord check on worker d5f16a87](https://github.com/menno420/superbot/issues/2838#issuecomment-8257949722)
+
+Collecting the first egg paid two coins and left zero eggs to collect.
+The [game XP check](xp.md#qa35-game-xp) was consistent with three points.
+Concurrent collection and recovery after interruption were outside this check.
