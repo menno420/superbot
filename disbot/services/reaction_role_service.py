@@ -868,6 +868,11 @@ async def _select(
     joined_at: datetime | None,
 ) -> RoleMenuOutcome:
     """Read membership after waiting. Gateway events can lag the previous write."""
+    # A fresh lookup cannot establish which membership made an undated choice.
+    if joined_at is None or joined_at.utcoffset() is None:
+        return RoleMenuOutcome(
+            note="I couldn't verify your membership. Choose your roles again."
+        )
     try:
         member = await guild.fetch_member(user_id)
     except (discord.HTTPException, OSError, ClientError):
