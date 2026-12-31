@@ -240,12 +240,22 @@ def _diagnostics_subsystem() -> SubsystemHealth:
         )
         for name, err in failed[:MAX_SUBSYSTEM_FINDINGS]
     )
-    status = SnapshotStatus.DEGRADED if failed else SnapshotStatus.HEALTHY
-    summary = (
-        f"{len(failed)} of {len(snap)} providers failing"
-        if failed
-        else f"{len(snap)} providers healthy"
-    )
+    # snapshot_all freezes the registry at entry. A check can import
+    # another provider, which first participates in the next snapshot.
+    count = len(snap)
+    if not count:
+        status = SnapshotStatus.UNKNOWN
+        summary = "No diagnostics providers registered. Check startup and try again."
+    elif failed:
+        status = SnapshotStatus.DEGRADED
+        summary = f"{len(failed)} of {count} registered providers failing"
+    else:
+        status = SnapshotStatus.HEALTHY
+        noun = "provider" if count == 1 else "providers"
+        summary = (
+            f"{count} registered {noun} healthy. "
+            "Some providers register when their feature is first used."
+        )
     return SubsystemHealth(
         name="diagnostics",
         status=status,
@@ -827,8 +837,14 @@ def _project_finding(
 ) -> OperationalHealthFinding:
     if audience is HealthAudience.PLATFORM_OWNER:
         return finding
-    # GUILD_ADMIN: drop owner-only internals.
-    return replace(finding, file_hint=None, related_provider=None)
+    # The provider name is also embedded in the diagnostic fingerprint.
+    # Grouping has already finished. Do not copy that identifier to admins.
+    fingerprint = finding.fingerprint
+    if finding.category == "diagnostics.provider_failed":
+        fingerprint = finding.category
+    return replace(
+        finding, fingerprint=fingerprint, file_hint=None, related_provider=None
+    )
 
 
 # ---------------------------------------------------------------------------

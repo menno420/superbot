@@ -53,9 +53,16 @@ class WorkDone:
     unavailable: bool = False
 
 
-@one_at_a_time
 async def claim_daily(user_id: int, guild_id: int) -> DailyClaim:
     """Claim the daily reward; a streak ends after two days without one."""
+    claim = await _commit_daily(user_id, guild_id)
+    if not claim.wait:
+        await _announce_payment(guild_id, user_id, claim.amount, claim.balance, "daily")
+    return claim
+
+
+@one_at_a_time
+async def _commit_daily(user_id: int, guild_id: int) -> DailyClaim:
     async with db.transaction() as conn:
         row = await db.ensure_and_get_economy(user_id, guild_id, conn=conn)
         now = int(time.time())
@@ -77,7 +84,6 @@ async def claim_daily(user_id: int, guild_id: int) -> DailyClaim:
             actor_id=user_id,
         )
         await db.set_daily_claim(user_id, guild_id, now, streak, claims, conn=conn)
-    await _announce_payment(guild_id, user_id, amount, balance, "daily")
     return DailyClaim(
         amount=amount,
         tier=tier,
@@ -88,19 +94,33 @@ async def claim_daily(user_id: int, guild_id: int) -> DailyClaim:
     )
 
 
-@one_at_a_time
 async def work(user_id: int, guild_id: int, job: str) -> WorkDone:
     """Work once in *job*: coins, XP and one more turn of experience in it."""
+    # A subscriber can await another task that needs the same member turn.
+    # Publish committed facts in order after releasing both locks.
+    result, award = await _commit_work(user_id, guild_id, job)
+    if award is not None:
+        await _announce_payment(
+            guild_id, user_id, result.pay, result.balance, award.source
+        )
+        await xp_service.emit_award_events(guild_id, user_id, award)
+    return result
+
+
+@one_at_a_time
+async def _commit_work(
+    user_id: int, guild_id: int, job: str
+) -> tuple[WorkDone, xp_service.XpAward | None]:
     async with db.transaction() as conn:
         row = await db.ensure_and_get_economy(user_id, guild_id, conn=conn)
         now = int(time.time())
         too_early, seconds = check_cooldown(row["last_worked"], _WORK_COOLDOWN, now=now)
         if too_early:
-            return WorkDone(wait=seconds)
+            return WorkDone(wait=seconds), None
 
         data = JOBS.get(job)
         if data is None:
-            return WorkDone(unavailable=True)
+            return WorkDone(unavailable=True), None
         if data["level"] or data["items"]:
             # The panel may predate a reset. Match shop lock order: items before XP.
             inv = (
@@ -110,7 +130,7 @@ async def work(user_id: int, guild_id: int, job: str) -> WorkDone:
             )
             progress = await db.get_xp(user_id, guild_id, conn=conn)
             if not _job_unlocked(data, progress["level"], inv):
-                return WorkDone(unavailable=True)
+                return WorkDone(unavailable=True), None
 
         times = await db.increment_job(user_id, guild_id, job, conn=conn)
         before = times - 1
@@ -136,9 +156,7 @@ async def work(user_id: int, guild_id: int, job: str) -> WorkDone:
             conn=conn,
         )
         await db.set_last_worked(user_id, guild_id, now, conn=conn)
-    await _announce_payment(guild_id, user_id, pay, balance, award.source)
-    await xp_service.emit_award_events(guild_id, user_id, award)
-    return WorkDone(
+    result = WorkDone(
         pay=pay,
         xp=xp,
         balance=balance,
@@ -147,6 +165,7 @@ async def work(user_id: int, guild_id: int, job: str) -> WorkDone:
         level=award.new_level,
         leveled_up=award.leveled_up,
     )
+    return result, award
 
 
 async def _announce_payment(

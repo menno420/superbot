@@ -596,8 +596,9 @@ async def _post(
 ) -> Published:
     from services import reaction_role_service as service
 
+    guild_id, channel_id = guild.id, channel.id
     menu_id = await service.create_menu(
-        channel_id=channel.id, **_fields(guild, actor, draft)
+        channel_id=channel_id, **_fields(guild, actor, draft)
     )
     async with reserve_post(guild.id, menu_id) as reserved:
         if not reserved:
@@ -605,16 +606,25 @@ async def _post(
                 "refused", "This menu is being updated. Reopen it shortly."
             )
         menu = await service.get_menu(menu_id)
-        if not menu or menu.get("message_id"):
+        if (
+            not menu
+            or menu.get("guild_id") != guild_id
+            or menu.get("channel_id") != channel_id
+            or menu.get("message_id") is not None
+        ):
             return Published(
                 "refused", "This menu changed. Reopen Role Menus before continuing."
             )
         options = await service.get_menu_options(menu_id)
-        if blocked := recheck():
-            # No Discord send has started. Retire only our unlinked row.
+
+        async def cleanup(refusal: Published) -> Published:
+            # Only before dispatch or after a definite Discord rejection.
             try:
                 await service.delete_menu(
-                    menu_id=menu_id, guild_id=guild.id, actor_id=actor.id
+                    menu_id=menu_id,
+                    guild_id=guild_id,
+                    actor_id=actor.id,
+                    unpublished_channel_id=channel_id,
                 )
             except Exception:
                 logger.exception(
@@ -622,10 +632,14 @@ async def _post(
                 )
                 return Published(
                     "uncertain",
-                    "Nothing posted. Check Role Menus for an unsent menu before retrying.",
+                    "I couldn't confirm menu cleanup. Check the channel and "
+                    "Role Menus before trying again. Any roles created remain.",
                     menu_id=menu_id,
                 )
-            return blocked
+            return refusal
+
+        if blocked := recheck():
+            return await cleanup(blocked)
         rows = live_options(guild, option_dicts(options))
         view = RoleMenuView(menu, rows)
         embed, files = build_menu_message(menu or {}, rows, guild)
@@ -635,8 +649,8 @@ async def _post(
         def uncertain() -> Published:
             return Published(
                 "uncertain",
-                "Menu saved. I couldn't confirm the post. Check the channel and "
-                "reopen the saved menu before trying again.",
+                "I couldn't confirm the post. Check the channel and "
+                "Role Menus before trying again. Any roles created remain.",
                 menu_id=menu_id,
                 revision=menu_revision(menu, options),
             )
@@ -652,12 +666,16 @@ async def _post(
             logger.warning("role menu send failed", exc_info=True)
             if _send_uncertain(exc):
                 return uncertain()
-            await service.delete_menu(
-                menu_id=menu_id, guild_id=guild.id, actor_id=actor.id
+            return await cleanup(
+                Published("refused", f"Discord refused the message. {note}".strip())
             )
-            return Published("refused", f"Discord refused the message. {note}".strip())
         try:
-            await service.set_menu_message(menu_id, message.id)
+            await service.set_menu_message(
+                menu_id,
+                message.id,
+                guild_id=guild_id,
+                expected_channel_id=channel_id,
+            )
         except Exception:
             logger.exception("role menu link not confirmed for %s", menu_id)
             return uncertain()
@@ -763,7 +781,11 @@ async def post_again(
                     "This menu includes a staff role. Check the channel first, "
                     "then use Copy to review each staff role before posting.",
                 )
-    menu_id = int(menu["menu_id"])
+    # Freeze the old location for both the conditional write and cleanup.
+    # A refreshed editor must not redirect deletion while the send is in flight.
+    original = menu.copy()
+    guild_id, destination = guild.id, target.id
+    menu_id = int(original["menu_id"])
     rows = live_options(guild, option_dicts(options))
     view = RoleMenuView(menu, rows)
     embed, files = build_menu_message(menu, rows, guild)
@@ -780,7 +802,14 @@ async def post_again(
             )
         return Published("refused", "Discord refused the message.")
     try:
-        await reaction_role_service.set_menu_location(menu_id, target.id, message.id)
+        await reaction_role_service.set_menu_location(
+            menu_id,
+            destination,
+            message.id,
+            guild_id=guild_id,
+            expected_channel_id=int(original["channel_id"]),
+            expected_message_id=original.get("message_id"),
+        )
     except Exception:
         # A lost acknowledgement can hide a committed move. Only retire the
         # previous post if the exact new channel and message are authoritative.
@@ -791,10 +820,11 @@ async def post_again(
             logger.exception("role menu move readback failed for %s", menu_id)
             current = None
         if not current or (
+            current.get("menu_id"),
             current.get("guild_id"),
             current.get("channel_id"),
             current.get("message_id"),
-        ) != (guild.id, target.id, message.id):
+        ) != (menu_id, guild_id, destination, message.id):
             return Published(
                 "uncertain",
                 f"Sent message {message.id}, but I couldn't confirm the link. "
@@ -805,16 +835,16 @@ async def post_again(
     _check_linked_labels(guild, rows)
     # The old message only goes when the new one is there.
     words = f"Posted again in {target.mention}."
-    if not await _delete_message(guild, menu):
+    if not await _delete_message(guild, original):
         words += (
-            f" ⚠️ I couldn't confirm removal of the old message {menu['message_id']}. "
+            f" ⚠️ I couldn't confirm removal of the old message {original['message_id']}. "
             "Check the original channel and remove only that message if it remains. "
             "Do not repost."
         )
     return Published(
         "posted",
         words,
-        url=message_url(guild.id, target.id, message.id),
+        url=message_url(guild_id, destination, message.id),
         menu_id=menu_id,
     )
 

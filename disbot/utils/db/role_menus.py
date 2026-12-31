@@ -79,11 +79,25 @@ async def create_menu(
     return int(row["menu_id"])
 
 
-async def set_menu_message(menu_id: int, message_id: int) -> None:
-    """Record the posted message id for a menu (build → post → store)."""
-    await pool.execute(
-        "UPDATE role_menus SET message_id=$2 WHERE menu_id=$1",
-        (menu_id, message_id),
+class StaleMenuLocationError(RuntimeError):
+    """The menu disappeared or no longer has the location seen before sending."""
+
+
+async def set_menu_message(
+    menu_id: int,
+    message_id: int,
+    *,
+    guild_id: int,
+    expected_channel_id: int,
+) -> None:
+    """Link the first message only while the menu remains unposted in this channel."""
+    await set_menu_location(
+        menu_id,
+        expected_channel_id,
+        message_id,
+        guild_id=guild_id,
+        expected_channel_id=expected_channel_id,
+        expected_message_id=None,
     )
 
 
@@ -100,17 +114,36 @@ async def clear_deleted_menu_posts(
     return len(rows)
 
 
-async def set_menu_location(menu_id: int, channel_id: int, message_id: int) -> None:
-    """Record a menu's posted channel + message together (the repost/move flow).
+async def set_menu_location(
+    menu_id: int,
+    channel_id: int,
+    message_id: int,
+    *,
+    guild_id: int,
+    expected_channel_id: int,
+    expected_message_id: int | None,
+) -> None:
+    """Move a link only from the exact location captured before the Discord send.
 
-    Reposting a saved menu sends a fresh message — possibly in a different
-    channel — so both columns move in step (``set_menu_message`` only updates the
-    message id, which would leave ``channel_id`` pointing at the old location).
+    A concurrently deleted or moved menu must never authorize old-post cleanup.
+    This guards settlement only. It cannot prevent duplicate Discord sends.
     """
-    await pool.execute(
-        "UPDATE role_menus SET channel_id=$2, message_id=$3 WHERE menu_id=$1",
-        (menu_id, channel_id, message_id),
+    linked = await pool.fetchone(
+        """UPDATE role_menus SET channel_id=$1, message_id=$2
+           WHERE guild_id=$3 AND menu_id=$4 AND channel_id=$5
+             AND message_id IS NOT DISTINCT FROM $6
+           RETURNING menu_id""",
+        (
+            channel_id,
+            message_id,
+            guild_id,
+            menu_id,
+            expected_channel_id,
+            expected_message_id,
+        ),
     )
+    if linked is None:
+        raise StaleMenuLocationError("Role menu missing or post location changed")
 
 
 async def update_menu(
@@ -221,9 +254,26 @@ async def list_menus(guild_id: int) -> list[dict]:
     )
 
 
-async def delete_menu(menu_id: int) -> None:
-    """Delete a menu; its options cascade away (FK ON DELETE CASCADE)."""
-    await pool.execute("DELETE FROM role_menus WHERE menu_id=$1", (menu_id,))
+async def delete_menu(
+    menu_id: int,
+    *,
+    guild_id: int | None = None,
+    unpublished_channel_id: int | None = None,
+) -> None:
+    """Delete explicitly, or clean up a failed send only if still unlinked."""
+    if guild_id is None and unpublished_channel_id is None:
+        await pool.execute("DELETE FROM role_menus WHERE menu_id=$1", (menu_id,))
+        return
+    if guild_id is None or unpublished_channel_id is None:
+        raise ValueError("Unpublished cleanup requires both guild and channel")
+    deleted = await pool.fetchone(
+        """DELETE FROM role_menus
+           WHERE menu_id=$1 AND guild_id=$2 AND channel_id=$3 AND message_id IS NULL
+           RETURNING menu_id""",
+        (menu_id, guild_id, unpublished_channel_id),
+    )
+    if deleted is None:
+        raise StaleMenuLocationError("Unpublished menu missing, moved or posted")
 
 
 # ---------------------------------------------------------------------------

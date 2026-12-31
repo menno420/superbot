@@ -586,3 +586,79 @@ async def test_paid_picker_timeout_cannot_overwrite_an_unconfirmed_result(monkey
     assert panel.safe_followup.await_args.kwargs["ephemeral"]
     assert "Work receipt delivery unconfirmed after payment" in caplog.text
     panel.post_log_embed.assert_awaited_once()
+
+
+@pytest.mark.parametrize(
+    ("private", "edit", "delivery"),
+    [
+        (True, "ok", "unused"),
+        (True, "refused", "ok"),
+        (True, asyncio.TimeoutError, "ok"),
+        (True, OSError, "missing"),
+        (True, "refused", ClientPayloadError),
+        (False, "unused", "ok"),
+        (False, "unused", "missing"),
+        (False, "unused", asyncio.TimeoutError),
+    ],
+)
+async def test_daily_delivers_one_private_receipt_without_repaying(
+    monkeypatch, caplog, private, edit, delivery
+):
+    from views.economy import main_panel as panel
+
+    hub = panel.EconomyPanelView()
+    press = MagicMock(user=_author(41), guild_id=2)
+    press.message.flags.ephemeral = private
+    claim = panel.earning_service.DailyClaim(amount=77, streak=31, balance=12345)
+    pay = AsyncMock(return_value=claim)
+    update = AsyncMock(
+        return_value=edit == "ok", side_effect=edit if isinstance(edit, type) else None
+    )
+    send = AsyncMock(
+        return_value=MagicMock() if delivery == "ok" else None,
+        side_effect=delivery if isinstance(delivery, type) else None,
+    )
+    monkeypatch.setattr(panel.earning_service, "claim_daily", pay)
+    monkeypatch.setattr(panel, "safe_defer", AsyncMock(return_value=True))
+    monkeypatch.setattr(panel, "safe_edit", update)
+    monkeypatch.setattr(panel, "safe_followup", send)
+    monkeypatch.setattr(panel, "post_log_embed", AsyncMock())
+
+    await hub.daily_btn.callback(press)
+
+    pay.assert_awaited_once_with(41, 2)
+    assert update.await_count == int(private)
+    assert send.await_count == int(delivery != "unused")
+    if delivery != "unused":
+        assert send.await_args.args[0] is press
+        kwargs = send.await_args.kwargs
+        assert kwargs["ephemeral"] is True and "view" not in kwargs
+        assert "**+77**" in kwargs["embed"].fields[0].value
+        assert "**31**" in kwargs["embed"].fields[1].value
+        assert not kwargs["embed"].footer.text
+    if delivery not in ("ok", "unused"):
+        assert "Daily receipt delivery unconfirmed" in caplog.text
+        assert "12345" not in caplog.text
+    panel.post_log_embed.assert_awaited_once()
+    assert "streak" not in panel.post_log_embed.await_args.args[-1].description.lower()
+    press.channel.send.assert_not_called()
+    assert not hub.is_finished()
+
+
+@pytest.mark.parametrize("private", [False, True])
+async def test_daily_receipt_cancellation_propagates_without_retry(monkeypatch, private):
+    from views.economy import main_panel as panel
+
+    press = MagicMock(user=_author(41), guild_id=2)
+    press.message.flags.ephemeral = private
+    pay = AsyncMock(return_value=panel.earning_service.DailyClaim(amount=77))
+    monkeypatch.setattr(panel.earning_service, "claim_daily", pay)
+    monkeypatch.setattr(panel, "safe_defer", AsyncMock(return_value=True))
+    monkeypatch.setattr(panel, "safe_edit", AsyncMock(side_effect=asyncio.CancelledError))
+    monkeypatch.setattr(panel, "safe_followup", AsyncMock(side_effect=asyncio.CancelledError))
+    monkeypatch.setattr(panel, "post_log_embed", AsyncMock())
+    with pytest.raises(asyncio.CancelledError):
+        await panel.EconomyPanelView().daily_btn.callback(press)
+    pay.assert_awaited_once_with(41, 2)
+    assert panel.safe_edit.await_count == int(private)
+    assert panel.safe_followup.await_count == int(not private)

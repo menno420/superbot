@@ -31,6 +31,10 @@ class PendingMatch:
             _rps_pvp_pending[key] = self
         return True
 
+    def owns(self) -> bool:
+        """Both reservations must still belong to this exact view."""
+        return all(_rps_pvp_pending.get(key) is self for key in self.keys)
+
     def release(self) -> None:
         for key in self.keys:
             if _rps_pvp_pending.get(key) is self:

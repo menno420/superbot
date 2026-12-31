@@ -58,9 +58,13 @@ async def save(
     state: dict[str, Any],
     *,
     version: int = 1,
+    fresh_id: bool = False,
     conn: Any | None = None,
 ) -> None:
     """Upsert a game-state checkpoint.
+
+    Pending RPS telemetry opts into *fresh_id* to fence delayed cleanup
+    by a previously listed row ID. All other saves keep their row ID.
 
     The state dict is JSON-encoded; only JSON-safe primitives (int,
     str, bool, None, list, dict of strings) are supported.
@@ -85,6 +89,7 @@ async def save(
         subsystem,
         payload,
         version,
+        fresh_id=fresh_id,
         conn=conn,
     )
 
@@ -216,9 +221,8 @@ async def list_stale(cutoff_hours: int = GAME_STATE_TTL_HOURS) -> list[dict[str,
 async def clear_by_id(row_id: int) -> None:
     """Delete a game_state checkpoint by its synthetic ``id``.
 
-    Distinct from :func:`clear` so the GC can target the exact row it
-    listed without racing a freshly-restarted game that already
-    upserted at the same natural key.
+    Safe against a rematch only when the writer requests a fresh ID on
+    every save. For ordinary upserts, use revision-aware recovery.
     """
     await game_state_db.delete_checkpoint_by_id(row_id)
 

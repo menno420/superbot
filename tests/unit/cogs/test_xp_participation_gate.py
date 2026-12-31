@@ -38,7 +38,7 @@ def _patch_xp_pipeline(*, on_cooldown: bool = False):
     """Patch the XP message-handling dependencies.
 
     Returns a context manager that yields the mocked
-    ``xp_service.award`` so tests can assert whether it was awaited.
+    ``xp_service.award_message`` so tests can assert whether it was awaited.
     """
     from contextlib import contextmanager
 
@@ -76,9 +76,10 @@ def _patch_xp_pipeline(*, on_cooldown: bool = False):
                 return_value=(on_cooldown, 0),
             ),
             patch(
-                "cogs.xp.listener.xp_service.award",
+                "cogs.xp.listener.xp_service.award_message",
                 new_callable=AsyncMock,
             ) as mock_award,
+            patch("cogs.xp.listener.xp_service.emit_award_events") as emit,
         ):
 
             async def reply(guild_id, key, default=""):  # noqa: ARG001
@@ -95,6 +96,7 @@ def _patch_xp_pipeline(*, on_cooldown: bool = False):
                 leveled_up=False,
             )
             yield mock_award
+            assert emit.await_count == mock_award.await_count
         guild_config._reset_for_tests()
 
     return _ctx()

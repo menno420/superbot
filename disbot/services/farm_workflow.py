@@ -33,7 +33,7 @@ from services import (
 )
 from utils import db, skill_trees
 from utils import farm as farm_mod
-from utils.member_turns import one_at_a_time
+from utils.member_turns import after_turn, one_at_a_time
 
 logger = logging.getLogger("bot.farm_workflow")
 
@@ -210,7 +210,10 @@ async def collect(user_id: int, guild_id: int) -> CollectResult:
 
     usage.committed(guild_id, "game.farm.collect")
     usage.committed(guild_id, "economy.farm.collect")
-    await bus.emit(
+    await after_turn(
+        guild_id,
+        user_id,
+        bus.emit,
         economy_service.EVT_BALANCE_CHANGED,
         guild_id=guild_id,
         user_id=user_id,
@@ -220,7 +223,7 @@ async def collect(user_id: int, guild_id: int) -> CollectResult:
     )
     xp_note = None
     if award is not None:
-        await game_xp_service.emit_award_events(award)
+        await after_turn(guild_id, user_id, game_xp_service.emit_award_events, award)
         xp_note = award.note if award.leveled_up else None
 
     found = ""
@@ -293,7 +296,10 @@ async def buy_chicken(user_id: int, guild_id: int) -> PurchaseResult:
 
     usage.committed(guild_id, "game.farm.chicken")
     usage.committed(guild_id, "economy.farm.chicken")
-    await bus.emit(
+    await after_turn(
+        guild_id,
+        user_id,
+        bus.emit,
         economy_service.EVT_BALANCE_CHANGED,
         guild_id=guild_id,
         user_id=user_id,
@@ -355,7 +361,10 @@ async def upgrade_coop(user_id: int, guild_id: int) -> PurchaseResult:
 
     usage.committed(guild_id, "game.farm.coop")
     usage.committed(guild_id, "economy.farm.coop")
-    await bus.emit(
+    await after_turn(
+        guild_id,
+        user_id,
+        bus.emit,
         economy_service.EVT_BALANCE_CHANGED,
         guild_id=guild_id,
         user_id=user_id,

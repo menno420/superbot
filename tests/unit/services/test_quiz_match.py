@@ -223,3 +223,33 @@ def test_knockout_drops_who_is_wrong_and_spares_all_when_nobody_is_right():
     assert match.open_round() is None
     assert [p.user_id for p in match.winners()] == [A]
     assert _places(match) == {A: 1, B: 2, C: 3}
+
+
+@pytest.mark.parametrize("later", [RIGHT, WRONG])
+def test_fastest_closes_before_the_group_task_reveals_the_answer(later):
+    match = _match("fastest", players=(A, B, C))
+    for number in range(1, 4):
+        assert match.open_round()
+        assert match.submit(A, number, WRONG) is Submit.ACCEPTED
+        assert match.may_answer(B)
+        assert match.submit(B, number, RIGHT) is Submit.ACCEPTED
+        assert match.round_is_done
+        # Another callback can run before the group waiter calls close_round.
+        assert match.submit(B, number, WRONG) is Submit.ALREADY
+        assert not match.may_answer(C)
+        assert match.submit(C, number, later) is Submit.LATE
+        assert match.close_round().right == (B,)
+    # The topic tally feeds the board, correct feeds XP eligibility.
+    assert match.players[B].by_topic == {"t": [3, 3]}
+    assert match.players[A].by_topic == {"t": [3, 0]}
+    assert match.players[C].by_topic == {}
+    assert match.players[C].correct == match.players[C].points == 0
+
+
+def test_classic_still_accepts_multiple_correct_answers():
+    match = _match("classic")
+    match.open_round()
+    assert match.submit(A, 1, RIGHT) is Submit.ACCEPTED
+    assert match.may_answer(B)
+    assert match.submit(B, 1, RIGHT) is Submit.ACCEPTED
+    assert match.close_round().right == (A, B)

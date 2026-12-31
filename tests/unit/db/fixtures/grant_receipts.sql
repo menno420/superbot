@@ -8,6 +8,9 @@ CREATE TABLE grant_member (
     enrollment uuid NOT NULL UNIQUE,
     -- Independent witness for loss of both a manifest and all its receipts.
     request_count bigint NOT NULL DEFAULT 0 CHECK (request_count >= 0),
+    refused_count bigint NOT NULL DEFAULT 0 CHECK (refused_count >= 0),
+    sealed_through bigint NOT NULL DEFAULT 0 CHECK (sealed_through BETWEEN 0 AND request_count),
+    open_events uuid[] NOT NULL DEFAULT '{}',
     PRIMARY KEY (guild_id, member_id, joined_at),
     UNIQUE (guild_id, member_id)
 );
@@ -18,7 +21,13 @@ CREATE TABLE grant_request (
     member_id bigint NOT NULL,
     joined_at timestamptz NOT NULL,
     request_id uuid NOT NULL,
-    role_ids bigint[] NOT NULL CHECK (cardinality(role_ids) > 0),
+    role_ids bigint[] CHECK (cardinality(role_ids) BETWEEN 1 AND 25),
+    -- No ordinal for a refused event. Keep only its immutable replay key.
+    ordinal bigint CHECK (ordinal > 0),
+    CHECK (ordinal IS NOT NULL OR role_ids IS NULL),
+    evidence jsonb DEFAULT '[]',
+    CHECK ((role_ids IS NULL) = (evidence IS NULL)),
+    UNIQUE (guild_id, member_id, joined_at, ordinal),
     PRIMARY KEY (guild_id, member_id, joined_at, request_id),
     FOREIGN KEY (guild_id, member_id, joined_at) REFERENCES grant_member ON DELETE CASCADE
 );
@@ -31,6 +40,7 @@ CREATE TABLE grant_target (
     role_id bigint NOT NULL CHECK (role_id > 0),
     revision bigint NOT NULL DEFAULT 0 CHECK (revision >= 0),
     revoked boolean NOT NULL DEFAULT false,
+    source_witness jsonb NOT NULL DEFAULT '[]',
     -- A deleted Discord ID retains its receipts until membership erasure.
     retired boolean NOT NULL DEFAULT false,
     FOREIGN KEY (guild_id, member_id, joined_at) REFERENCES grant_member ON DELETE CASCADE,
@@ -73,3 +83,99 @@ CREATE TABLE grant_operation (
 
 CREATE UNIQUE INDEX one_pending_operation
     ON grant_operation (target_id) WHERE status = 'pending';
+
+
+-- Sealing removes receipt payloads but never releases the original event key.
+-- Trusted erasure deletes the membership first and cascades in this transaction.
+CREATE FUNCTION protect_grant_event() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF TG_OP='DELETE' THEN
+        IF OLD.role_ids IS NULL AND EXISTS (
+            SELECT FROM grant_member WHERE guild_id=OLD.guild_id
+            AND member_id=OLD.member_id AND joined_at=OLD.joined_at
+        ) THEN
+            RAISE EXCEPTION 'sealed event' USING ERRCODE='23514';
+        END IF;
+        RETURN OLD;
+    END IF;
+    IF OLD.role_ids IS NULL OR
+       (OLD.guild_id, OLD.member_id, OLD.joined_at, OLD.request_id, OLD.ordinal)
+       IS DISTINCT FROM
+       (NEW.guild_id, NEW.member_id, NEW.joined_at, NEW.request_id, NEW.ordinal) THEN
+        RAISE EXCEPTION 'immutable event identity' USING ERRCODE='23514';
+    END IF;
+    RETURN NEW;
+END $$;
+
+CREATE TRIGGER immutable_grant_event BEFORE UPDATE OR DELETE ON grant_request
+    FOR EACH ROW EXECUTE FUNCTION protect_grant_event();
+
+CREATE INDEX grant_open_events ON grant_request (guild_id, member_id, joined_at, ordinal)
+    WHERE role_ids IS NOT NULL;
+
+-- Only the open window has operations. Encode instants independent of session timezone.
+CREATE VIEW grant_evidence AS
+    SELECT guild_id, member_id, joined_at, request_id,
+           array_agg(role_id ORDER BY role_id) AS recorded,
+           jsonb_agg(jsonb_build_array(
+               target_id, role_id, expected_revision, action, kind, source_key,
+               deadline AT TIME ZONE 'UTC', exclusive_exit, discord_delta, status
+           ) ORDER BY role_id) AS snapshot,
+           bool_or(status='confirmed') AND bool_or(status='aborted') AS mixed,
+           bool_or(retired AND status='pending') AS uncertain
+    FROM grant_operation JOIN grant_target USING(target_id)
+    GROUP BY guild_id, member_id, joined_at, request_id;
+
+-- Never retarget live sources after sealing or rebind a membership in place.
+CREATE FUNCTION reject_grant_rebinding() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    RAISE EXCEPTION 'immutable grant identity' USING ERRCODE='23514';
+END $$;
+
+CREATE TRIGGER immutable_grant_target
+    BEFORE UPDATE OF target_id, guild_id, member_id, joined_at, role_id ON grant_target
+    FOR EACH ROW EXECUTE FUNCTION reject_grant_rebinding();
+
+CREATE TRIGGER immutable_grant_member
+    BEFORE UPDATE OF guild_id, member_id, joined_at, enrollment ON grant_member
+    FOR EACH ROW EXECUTE FUNCTION reject_grant_rebinding();
+
+CREATE TRIGGER immutable_grant_source
+    BEFORE UPDATE OF target_id, kind, source_key ON grant_source
+    FOR EACH ROW EXECUTE FUNCTION reject_grant_rebinding();
+
+
+-- A surviving menu must not conceal loss of an independent earned grant.
+CREATE VIEW grant_live_sources AS
+    SELECT target_id, jsonb_agg(jsonb_build_array(
+        kind, source_key, expires_at AT TIME ZONE 'UTC'
+    ) ORDER BY kind,source_key) AS snapshot
+    FROM grant_source GROUP BY target_id;
+
+-- Cursor fence. Reservation and sealing already advance the two watermarks.
+-- Finishing, retiring and creating targets must invalidate private pages too.
+ALTER TABLE grant_member ADD COLUMN projection_revision bigint NOT NULL DEFAULT 0;
+CREATE FUNCTION advance_grant_projection() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE subject grant_target%ROWTYPE;
+BEGIN
+    IF TG_OP='DELETE' THEN subject := OLD; ELSE subject := NEW; END IF;
+    PERFORM 1 FROM grant_member WHERE guild_id=subject.guild_id AND member_id=subject.member_id
+        AND joined_at=subject.joined_at FOR UPDATE NOWAIT;
+    IF FOUND THEN
+        -- A sealed receipt no longer names its target. Preserve the target
+        -- and its moderation fence until the parent membership is erased.
+        IF TG_OP='DELETE' AND EXISTS (
+            SELECT FROM grant_member WHERE guild_id=subject.guild_id
+              AND member_id=subject.member_id AND joined_at=subject.joined_at
+              AND sealed_through>0
+        ) THEN
+            RAISE EXCEPTION 'retire sealed targets in place' USING ERRCODE='23514';
+        END IF;
+        UPDATE grant_member SET projection_revision=projection_revision+1
+        WHERE guild_id=subject.guild_id AND member_id=subject.member_id AND joined_at=subject.joined_at;
+    END IF;
+    IF TG_OP='DELETE' THEN RETURN OLD; END IF;
+    RETURN NEW;
+END $$;
+CREATE TRIGGER grant_projection_changed BEFORE INSERT OR UPDATE OR DELETE ON grant_target
+    FOR EACH ROW EXECUTE FUNCTION advance_grant_projection();

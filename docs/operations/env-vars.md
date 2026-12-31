@@ -61,7 +61,7 @@ only — never a value**; the values live in Railway service variables
 | `CONTROL_API_TOKEN` | control_api | `disbot/control_api.py:125` *(default)* |
 | `DISCORD_WEBHOOK_URL` | config | `disbot/config.py:186` *(default)* |
 | `EXTRA_OWNER_USER_IDS` | config | `disbot/config.py:70` *(default)* |
-| `HEALTH_GROUPED_FINDINGS` | services | `disbot/services/health_snapshot_service.py:268` *(default)* |
+| `HEALTH_GROUPED_FINDINGS` | services | `disbot/services/health_snapshot_service.py:278` *(default)* |
 | `HEALTH_HOST` | healthserver | `disbot/healthserver.py:70` *(default)* |
 | `HEALTH_PORT` | healthserver | `disbot/healthserver.py:64` *(default)* |
 | `IDENTITY_CONTRACT_STRICT` | bot1 | `disbot/bot1.py:244` *(default)* |

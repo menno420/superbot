@@ -391,7 +391,9 @@ async def test_posting_makes_the_roles_then_the_menu_in_the_same_message(world) 
     press = _press()
     await view._commit(press)
     assert world.saved[50]["options"][0].emoji == "🔴"
-    world.service.set_menu_message.assert_awaited_once_with(50, 777)
+    world.service.set_menu_message.assert_awaited_once_with(
+        50, 777, guild_id=5, expected_channel_id=9
+    )
     assert view.screen == "posted"
     assert "I made 1 new role." in world.shown[-1]["content"]
     press.response.send_message.assert_not_awaited()
@@ -969,7 +971,9 @@ async def test_new_post_reserved_until_bound(world):
     finally:
         release.set()
         await pending
-    world.service.set_menu_message.assert_awaited_once_with(50, 777)
+    world.service.set_menu_message.assert_awaited_once_with(
+        50, 777, guild_id=5, expected_channel_id=9
+    )
 
 
 @pytest.mark.asyncio
@@ -1014,7 +1018,7 @@ async def test_uncertain_create_retains_menu_against_both_retries(world, fault):
             raise discord.HTTPException(MagicMock(status=fault), "lost reply")
         return SimpleNamespace(id=777)
 
-    async def link(menu_id, message_id):
+    async def link(menu_id, message_id, **_guard):
         if fault == "link_ack":
             world.saved[menu_id]["message_id"] = message_id
         raise RuntimeError("link interrupted")
@@ -1060,7 +1064,7 @@ async def test_repost_distinguishes_rejection_from_uncertainty(world, monkeypatc
     if fault == "timeout":
         world.channel.send.side_effect = TimeoutError
 
-    async def link(menu_id, channel_id, message_id):
+    async def link(menu_id, channel_id, message_id, **_guard):
         if fault in ("link_ack", "cleanup"):
             world.saved[menu_id] = dict(world.saved[menu_id], channel_id=channel_id, message_id=message_id)
         if fault == "read":
@@ -1204,7 +1208,10 @@ async def test_repost_reviews_unlinked_or_relocated_choices(world, monkeypatch, 
     if case in ("ordinary", "linked"):
         assert result.kind == "posted"
         target.send.assert_awaited_once()
-        world.service.set_menu_location.assert_awaited_once_with(6, target.id, 777)
+        world.service.set_menu_location.assert_awaited_once_with(
+            6, target.id, 777, guild_id=5, expected_channel_id=9,
+            expected_message_id=70 if linked else None,
+        )
     else:
         assert result.kind == "refused"
         assert ("Copy" if case in ("staff", "moved") else "Change") in result.words
@@ -1232,7 +1239,7 @@ async def test_repost_reports_old_message_cleanup(world, monkeypatch, fault):
             MagicMock(status=404), {"code": 10008 if fault == "missing" else 0}
         )
 
-    async def link(menu_id, channel_id, message_id):
+    async def link(menu_id, channel_id, message_id, **_guard):
         world.saved[menu_id] = dict(world.saved[menu_id], channel_id=channel_id, message_id=message_id)
 
     world.service.set_menu_location.side_effect = link
@@ -1360,3 +1367,100 @@ async def test_repost_rejection_can_retry_after_permissions_return(world, monkey
     await view._repost(_press())
     assert world.channel.send.await_count == 2
     world.service.set_menu_location.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "readback", ["missing", "menu_id", "guild_id", "channel_id", "message_id", "committed"]
+)
+async def test_repost_links_and_cleans_only_the_previewed_source(world, monkeypatch, readback):
+    monkeypatch.setattr(rmb.resources, "resolve_channel", lambda *_a, **_k: world.channel)
+    options = [RoleOption(1, None, "Regular")]
+    menu = world.saved[6] = _saved_menu(options=options)
+    revision = rmb.publishing.menu_revision(menu, options)
+    old = AsyncMock()
+    world.channel.fetch_message = AsyncMock(return_value=old)
+    bot = MagicMock()
+
+    async def send(**kwargs):
+        # Even if the caller refreshes its copy while Discord accepts the post,
+        # the original location still governs both the write and cleanup.
+        menu.update(channel_id=10, message_id=71)
+        if readback == "missing":
+            del world.saved[6]
+        else:
+            current = world.saved[6] = _saved_menu(options=options, message_id=777)
+            if readback != "committed":
+                current[readback] += 1
+        return SimpleNamespace(id=777)
+
+    world.channel.send.side_effect = send
+    world.service.set_menu_location.side_effect = RuntimeError("link not acknowledged")
+    result = await rmb.publishing.act_on_preview(
+        bot, world.guild, _press().user, 6, revision, delete=False, require_admin=True
+    )
+    world.channel.send.assert_awaited_once()
+    world.service.set_menu_location.assert_awaited_once_with(
+        6, 9, 777, guild_id=5, expected_channel_id=9, expected_message_id=70
+    )
+    world.service.delete_menu.assert_not_awaited()
+    if readback == "committed":
+        assert result.kind == "posted"
+        world.channel.fetch_message.assert_awaited_once_with(70)
+        old.delete.assert_awaited_once()
+        bot.add_view.assert_called_once()
+    else:
+        assert result.kind == "uncertain" and "check" in result.words.lower()
+        world.channel.fetch_message.assert_not_awaited()
+        old.delete.assert_not_awaited()
+        bot.add_view.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("changed", [{"guild_id": 8}, {"channel_id": 10}, {"message_id": 71}])
+async def test_first_post_stops_if_the_saved_destination_changed(world, changed):
+    async def moved(menu_id):
+        return {**world.saved[menu_id], **changed}
+
+    world.service.get_menu.side_effect = moved
+    view = _builder(world, RoleMenuDraft(roles=[DraftRole("Regular", 1)]))
+    await view._commit(_press())
+    world.service.create_menu.assert_awaited_once()
+    world.channel.send.assert_not_awaited()
+    world.service.set_menu_message.assert_not_awaited()
+    world.service.delete_menu.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("stage", ["recheck", "forbidden"])
+async def test_failed_first_post_cannot_clean_up_a_competing_link(world, stage):
+    def recheck():
+        if stage == "recheck":
+            world.saved[50]["message_id"] = 71
+            return rmb.publishing.Published("refused", "Permissions changed.")
+        return None
+
+    async def forbidden(**kwargs):
+        world.saved[50]["message_id"] = 71
+        raise discord.Forbidden(MagicMock(status=403), "denied")
+
+    async def cleanup(*, menu_id, unpublished_channel_id=None, **kwargs):
+        if unpublished_channel_id is not None and world.saved[menu_id]["message_id"]:
+            raise RuntimeError("another worker linked the menu")
+        del world.saved[menu_id]
+
+    world.channel.send.side_effect = forbidden
+    world.service.delete_menu.side_effect = cleanup
+    result = await rmb.publishing._post(
+        _press().client, world.guild, _press().user,
+        RoleMenuDraft(roles=[DraftRole("Regular", 1)]), world.channel, "", recheck,
+    )
+
+    assert result.kind == "uncertain" and result.menu_id == 50
+    assert "check" in result.words.lower()
+    assert world.saved[50]["message_id"] == 71
+    assert world.channel.send.await_count == int(stage == "forbidden")
+    world.service.set_menu_message.assert_not_awaited()
+    world.service.delete_menu.assert_awaited_once_with(
+        menu_id=50, guild_id=5, actor_id=42, unpublished_channel_id=9
+    )

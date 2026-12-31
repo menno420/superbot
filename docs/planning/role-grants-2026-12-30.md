@@ -30,21 +30,48 @@
   Block divergence for staff review. Never adopt history on read. A moderator
   may still explicitly revoke. External observations alone never become grants.
 - Reject stale revisions, changed identity and unfinished operations. A refusal
-  authorizes **no** database or Discord change. A successful decision proposes
+  authorizes **no** grant or Discord change. Retain the intake key. A successful decision proposes
   a source set and a Discord delta. Persistence owns the revision increment,
   authorization, expiry and recovery. No mutation on duplicate unchanged input.
 
-## Writer inventory on 6fd874f5
+## Conversion map · 31 December · PARTIAL
 
-| Path under disbot | Integration requirement |
-|---|---|
-| services/reaction_role_service.py, _select, _reaction and _apply_in_turn | Buttons and dropdowns use menu ID. A reaction uses message ID and normalized emoji key. Track separate menus independently. Read selected sources instead of inferring them from held roles. Replace supersede_grants. |
-| services/role_grants_service.py, _grant and _expire | Use the renewable timer ID. Recheck the deadline and revision within the turn. Do not remove Discord access on expiry when another source remains. |
-| services/role_automation.py, compute_assignments and _apply_single | Record XP and tenure qualification even when the role is already held. Preserve role ID through renames. Replace retire_timer and broad tier removal. Manual assignments require their own source. |
-| services/welcome_service.py and services/adventurer_start.py | give_role reaches role_automation. Carry welcome and adventure identifiers explicitly through that helper. |
-| services/automation_executor.py | Direct add_roles and remove_roles bypass that turn. Route through the service before enabling any automated writer. A rule can release only its own grant. |
-| services/role_lifecycle_service.py | Deleting a role invalidates its ID. Never retarget a replacement. A menu edit or deletion needs a separate reviewed cleanup plan for stranded grants. |
-| services/giveaway_service.py | The role requirement checks entry eligibility. No award writer identified here. Future prizes must supply an award ID. |
+The [writer check](../../tests/unit/invariants/test_role_writer_inventory.py)
+pins ten direct method references in four services, including both compensation
+directions. It also flags literal role replacement in edit calls. Dynamic
+dispatch, expanded keyword dictionaries and raw HTTP require manual review.
+Shrink the list as each path moves behind role_grants_service. Keep all
+conversions disabled until one coordinated cutover.
+
+Every row below requires the same evidence. At first intake persist the
+producer event ID, original enrollment UUID, exact UTC join, guild, member,
+role IDs, authority and source configuration revision. Reject replaced
+roles, retired inputs, changed permissions or fresh joins. Capture interaction
+IDs once. Scheduled work needs stable occurrence IDs. A gateway observation
+without durable identity can prompt a fresh comparison only. Recheck all
+conditions immediately before mutation. The source key survives retries
+and renames. A new qualifying event has its own intake ID.
+
+**Turn** means process-local member serialization. Legacy database calls
+and Discord actions commit separately. For every path reserve under a
+member lock then sorted target locks. Commit before Discord. No second
+dispatch after uncertain delivery. Re-read the same receipt and fresh
+membership, quarantine partial changes, and show staff the exact IDs
+privately. Never compensate an externally changed role. A staff decision
+must carry fresh authority and a separate recorded request.
+
+| Current path and boundary | Proposed key and authority | Compatibility and acceptance |
+|---|---|---|
+| reaction_role_service._select → _apply_in_turn, buttons and dropdowns, turn | Menu ID within role target. Verify current linked post, revision, eligibility and actor. | Read selections by source. Add the same role from two menus and release either. The other survives. |
+| Exclusive selection and rollback in _apply_in_turn, turn around separate calls | Same menu ID. Validate the entire outgoing set and new role before dispatch. | Block an earned exit. Interrupt after the first call and verify no blind undo, even after restart. |
+| _reaction → _apply_in_turn, turn | Binding generation, message ID and normalized emoji. Verify fresh reaction presence and current binding. | Coalesce duplicate events. Deliver a delayed removal after rebind and verify no other grant changes. |
+| role_grants_service._grant, _expire, retire_timer and _supersede, turn plus migration 080 writes | Stable timer ID with deadline revision. Check staff delegation, trusted sweep cutoff or explicit early exit by holder. | Keep timer when another source arrives. Race renewal with expiry and reject old callbacks after rejoin. Retire legacy supersession at cutover. |
+| role_automation.compute_assignments → _apply_single, turn per assignment. XP listener, xp_role_sync, xp_migration, setup operations and diagnostics feed this path. | Immutable threshold ID and chain for XP or tenure. Verify qualification and current rule version. | Record already-held access. Grant the higher tier first. Preserve other chains, namesakes and unrelated grants through failure. |
+| Administrative XP changes and threshold deletion, score/config writes separate from role application | Preserve original earned source. Only an authorized explicit recalculation releases it. | Reduce XP, import, clear the rule and check retention. Test recalculation separately. |
+| welcome_service and adventurer_start._give_role plus existing-player bulk apply, via role_automation turn | Entry rule ID or adventure entitlement ID. Verify active configuration and current eligibility. | Duplicate join or setup retries converge. Re-evaluate returning players without copying old grants or changing saves. |
+| automation_executor._handle_assign_role and _handle_remove_role, direct HTTP outside member turn | Stable rule and action IDs. Require authorized rule, current scope and hierarchy. Bind release to the originating grant. | Move both through the turn together. Disable an old rule during pending execution. A removal cannot clear a manual grant. |
+| role_cog and management callers via role_automation.apply, per-member turn. External moderator edits have no shared lock. | Staff grant ID. Recheck Manage Roles, hierarchy and exact member. Use a distinct authorized revoke or restore. | Revoke even if absent. Block automation until explicit restoration. An unexplained external delta requires staff review. |
+| role_lifecycle_service deletion and menu unlink, separate configuration cleanup | Retire exact role or binding ID with deletion authority. | Preserve outstanding evidence. Same-name recreation never inherits grants. Review orphaned sources before removing them. |
 
 ## Disposable membership checks
 
@@ -214,9 +241,8 @@ handoff. Never hold the transaction across Discord HTTP.
 
 For a saved draft, bind the original location (including no post), actor,
 destination and full preview to the request. Consume the dispatch permit
-once. Read the receipt after a lost commit response. The fixture uses xmin
-to expose short edit-and-restore races. Replace it with a durable revision
-advanced by every writer. Lock the parent before options everywhere,
+once. Read the receipt after a lost commit response. The earlier fixture used xmin. The disposable revision now advances on
+parent and choice writes, including undo in the same transaction. Lock the parent before options everywhere,
 including standalone replacement, deletion and cosmetic refresh.
 
 For a new draft, persist a shared draft ID before role creation. Reserve
@@ -229,3 +255,48 @@ tell staff “Your draft is saved. I couldn't confirm the post. Check the
 destination and original message before trying again.” Keep retries blocked
 until an authorized operator verifies the exact result. These are release
 gates. The fixture cannot verify Discord permissions or accepted messages.
+
+## Disposable recovery contract · 31 December
+
+GrantRequest and Intent in the existing policy validate one immutable
+manifest of up to 25 roles. The PostgreSQL experiment consumes that same
+contract. Only a fresh reservation permits dispatch. Unknown observations
+or outcomes cannot act as booleans. A cancellation between statements
+rolls back that phase. A lost commit reply still requires exact readback.
+
+The open window holds up to 32 requests. Compare ordered event IDs,
+ordinals, per-role operation evidence and live sources before admitting
+work. Seal only terminal, consistent windows. Keep an indexed tombstone
+for each accepted event until membership erasure. The 10,000-row rehearsal
+checks the open-range index and an offline continuity audit. Tombstones
+grow with accepted events. The live source comparison still scales with
+current targets and grants. For a valid enrollment, blocked, busy and
+unchanged plans roll back their mutations but leave an immutable event
+key without a grant ordinal. A new action needs fresh evidence. Invalid
+inputs and quarantine still require a producer-side fence. Real producer intake, retention policy and source retirement
+remain release gates.
+
+A restored database can be internally consistent and still predate an
+erasure. Keep writes and exports disabled until independently held erasure
+and generation evidence is reconciled, then audit history offline. Missing
+membership evidence blocks old callbacks. Coordinated replacement of all
+witnesses cannot be detected from this database alone.
+
+Private pages return eight roles, check a ninth for continuation, and
+refuse overflow above 32 sources per role or 64 KiB per page. Reauthorize
+and recheck enrollment and revision on each handoff. Queue only an opaque
+server-side cursor. Discard changed pages and restart. A dispatched reply
+cannot be recalled. The verifier and private delivery transport are still
+external to this fixture.
+
+Use one saved draft UUID across Discord and dashboard before creating
+roles. Compare ordered per-choice permits with the draft before dispatch
+and settlement. Lost pending flags, missing receipts and substituted IDs
+block progress. No role name confirms an outcome. A missing original post
+is different from denied access. Ask staff to check View Channel, Read
+Message History and the exact message link before offering a repost.
+After an ambiguous create, show “I saved your choices but couldn't confirm
+the new role. Check the server audit log for the role ID. Don't create
+another copy.” The test generation sequence and parent-first protocol
+must cover both editors, deletion, cosmetic refresh and background writers
+before activation. The location check in #2942 alone cannot provide this.

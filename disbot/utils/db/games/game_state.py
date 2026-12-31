@@ -33,6 +33,11 @@ _SAVE_SQL = """INSERT INTO game_state
                version    = EXCLUDED.version,
                updated_at = NOW()"""
 
+# On a pending PvP save, invalidate stale clear_by_id sweeps even when
+# payload and timestamp are identical. DEFAULT generates a new identity
+# in the same statement. Other checkpoint owners retain their stable ID.
+_FRESH_SAVE_SQL = _SAVE_SQL + ", id = DEFAULT"
+
 _LOAD_SQL = """SELECT state FROM game_state
            WHERE guild_id=$1 AND user_id=$2
              AND channel_id=$3 AND subsystem=$4"""
@@ -70,11 +75,12 @@ async def upsert_checkpoint(
     payload: str,
     version: int,
     *,
+    fresh_id: bool = False,
     conn: Any | None = None,
 ) -> None:
     """Upsert one checkpoint row. ``payload`` is the JSON-encoded state."""
     await pool.execute(
-        _SAVE_SQL,
+        _FRESH_SAVE_SQL if fresh_id else _SAVE_SQL,
         (guild_id, user_id, channel_id, subsystem, payload, version),
         conn=conn,
     )
