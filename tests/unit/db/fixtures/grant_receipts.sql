@@ -162,6 +162,15 @@ BEGIN
     PERFORM 1 FROM grant_member WHERE guild_id=subject.guild_id AND member_id=subject.member_id
         AND joined_at=subject.joined_at FOR UPDATE NOWAIT;
     IF FOUND THEN
+        -- A sealed receipt no longer names its target. Preserve the target
+        -- and its moderation fence until the parent membership is erased.
+        IF TG_OP='DELETE' AND EXISTS (
+            SELECT FROM grant_member WHERE guild_id=subject.guild_id
+              AND member_id=subject.member_id AND joined_at=subject.joined_at
+              AND sealed_through>0
+        ) THEN
+            RAISE EXCEPTION 'retire sealed targets in place' USING ERRCODE='23514';
+        END IF;
         UPDATE grant_member SET projection_revision=projection_revision+1
         WHERE guild_id=subject.guild_id AND member_id=subject.member_id AND joined_at=subject.joined_at;
     END IF;

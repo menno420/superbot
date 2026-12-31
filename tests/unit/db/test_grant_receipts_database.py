@@ -1510,3 +1510,16 @@ async def test_noop_event_cannot_be_rewritten_after_compaction(database):
     assert not await sources(database)
     assert await _erase(database, member)
     assert not await database.fetchval("SELECT count(*) FROM grant_request")
+
+
+async def test_sealed_moderation_fence_survives_target_cleanup(database):
+    event = uuid4()
+    member = _membership(ONE)
+    assert await reserve(database, ONE, event, 0, REVOKE, held=False) == "reserved"
+    assert await complete(database, event) == "confirmed"
+    assert await _seal(database, member) == "sealed"
+    with pytest.raises(asyncpg.CheckViolationError):
+        await database.execute("DELETE FROM grant_target WHERE guild_id=11")
+    assert await reserve(database, ONE, uuid4(), 1, XP, held=False) == "blocked"
+    assert await _erase(database, member)
+    assert not await database.fetchval("SELECT count(*) FROM grant_target WHERE guild_id=11")
