@@ -6,6 +6,7 @@ submission before intake. Never rebuild a replay from today's menu or roles.
 
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Protocol
 from uuid import UUID
@@ -22,8 +23,15 @@ from services.role_grant_policy import (
     Source,
     Target,
     menu_changes,
+    plan,
 )
-from services.role_grants_service import GrantLedger, Observation, coordinate_grants
+from services.role_grant_recovery import DeliveryProof, recover_grants
+from services.role_grants_service import (
+    GrantLedger,
+    Observation,
+    Reservation,
+    coordinate_grants,
+)
 
 
 @dataclass(frozen=True)
@@ -158,15 +166,9 @@ class _MenuGateway:
         return True
 
 
-async def submit_menu(original: MenuRead, port: MenuPort) -> str:
-    """Only changed sources become intents. Every sibling remains a guard."""
-    if not isinstance(original, MenuRead) or not isinstance(
-        original.selection, MenuSelection
-    ):
-        return "blocked"
+def _producers(original: MenuRead) -> tuple[Evidence, ...] | Refusal:
+    """Recreate the same canonical requests for intake and receipt recovery."""
     selected = original.selection
-    if not _valid(original):
-        return await port.close(original, "blocked")
     changes = menu_changes(
         selected.source,
         selected.options,
@@ -175,14 +177,10 @@ async def submit_menu(original: MenuRead, port: MenuPort) -> str:
         held=original.held,
     )
     if isinstance(changes, Refusal):
-        return await port.close(original, changes.value)
+        return changes
     if any(state.revoked for state, _ in changes):
-        return await port.close(original, Refusal.REVOKED.value)
-    gateway = _MenuGateway(port, selected, original.held)
-    if not changes:
-        outcome = "unchanged" if await gateway.matches() else "review"
-        return await port.close(original, outcome)
-    producers = tuple(
+        return Refusal.REVOKED
+    return tuple(
         Evidence(
             selected.event,
             Intent(
@@ -197,6 +195,73 @@ async def submit_menu(original: MenuRead, port: MenuPort) -> str:
             HOLDER,
             selected.actor_id,
         )
-        for state, action in changes
+        for state, action in sorted(changes, key=lambda pair: pair[0].target.role_id)
     )
+
+
+async def submit_menu(original: MenuRead, port: MenuPort) -> str:
+    """Only changed sources become intents. Every sibling remains a guard."""
+    if not isinstance(original, MenuRead) or not isinstance(
+        original.selection, MenuSelection
+    ):
+        return "blocked"
+    if not _valid(original):
+        return await port.close(original, "blocked")
+    producers = _producers(original)
+    if isinstance(producers, Refusal):
+        return await port.close(original, producers.value)
+    gateway = _MenuGateway(port, original.selection, original.held)
+    if not producers:
+        outcome = "unchanged" if await gateway.matches() else "review"
+        return await port.close(original, outcome)
     return await coordinate_grants(producers, port.bind(original), gateway)
+
+
+async def recover_menu(
+    original: MenuRead,
+    ticket: Reservation,
+    port: MenuPort,
+    verify: Callable[[], Awaitable[tuple[DeliveryProof, ...] | None]],
+) -> str:
+    """Bind the pending ledger and fresh observations to one sealed submission.
+
+    Load original from authenticated intake. The current post is not the
+    original. Unchanged siblings must retain exactly their prior state.
+    """
+    if not _valid(original):
+        return "review"
+    producers = _producers(original)
+    if (
+        isinstance(producers, Refusal)
+        or not producers
+        or type(ticket) is not Reservation
+        or ticket.producers != producers
+        or type(ticket.deltas) is not tuple
+        or len(ticket.deltas) != len(producers)
+    ):
+        return "review"
+    options = {s.target.role_id: s for s in original.selection.options}
+    expected = set(original.held)
+    for producer, delta in zip(producers, ticket.deltas, strict=True):
+        step = producer.intent
+        role_id = step.target.role_id
+        decision = plan(
+            options[role_id],
+            target=step.target,
+            expected_revision=step.expected_revision,
+            held=role_id in original.held,
+            action=step.action,
+            source=step.source,
+            exclusive_exit=step.exclusive_exit,
+        )
+        if isinstance(decision, Refusal) or decision.discord is not delta:
+            return "review"
+        if delta is Delta.ADD:
+            expected.add(role_id)
+        elif delta is Delta.REMOVE:
+            expected.discard(role_id)
+        else:
+            # KEEP has no independent delivery proof.
+            return "review"
+    gateway = _MenuGateway(port, original.selection, frozenset(expected))
+    return await recover_grants(ticket, port.bind(original), gateway, verify)

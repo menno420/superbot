@@ -10,7 +10,6 @@ import asyncio
 import json
 import os
 from datetime import datetime, timedelta, timezone
-from itertools import islice
 from pathlib import Path
 from uuid import UUID, uuid4
 
@@ -18,6 +17,11 @@ import asyncpg
 import pytest
 import pytest_asyncio
 
+from services.role_grant_ledger import GrantLedgerStore as _Ledger, _identity, _wire, decide
+from utils.db import role_grant_store as store
+from utils.db.role_grant_store import (
+    WINDOW, _finish as finish, _lock, _lock_member, _membership, _needs_review, _pending,
+)
 from services.role_grants_service import Observation, Reservation, coordinate_grants
 from services.role_grant_policy import (
     Evidence, HOLDER, STAFF, SYSTEM,
@@ -72,12 +76,6 @@ async def database():
             await db.execute(f'DROP SCHEMA "{schema}" CASCADE')
 
 
-def _membership(target):
-    # The final field travels with the original callback. Never refresh it.
-    guild, member, joined, _, enrollment = target
-    return guild, member, joined, enrollment
-
-
 async def _erase(db, member):
     """Trusted request scoped to the enrollment authorized at intake."""
     return bool(await db.fetchval(
@@ -85,69 +83,6 @@ async def _erase(db, member):
            WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3 AND enrollment=$4 RETURNING true""",
         *member
     ))
-
-
-async def _lock_member(conn, member):
-    return await conn.fetchval(
-        """SELECT true FROM grant_member
-           WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3 AND enrollment=$4 FOR UPDATE""", *member
-    )
-
-
-async def _lock(conn, target):
-    return await conn.fetchrow(
-        """SELECT target_id, revision, revoked, retired FROM grant_target
-           WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3 AND role_id=$4
-           FOR UPDATE""", *target[:4]
-    )
-
-
-# The producer must supply a durable event UUID at first intake, scoped to
-# the captured enrollment. Never mint a new UUID on retry or re-enqueue.
-WINDOW = 32
-
-
-async def _needs_review(conn, member):
-    """Check all open events and both directions of the receipt join. No LIMIT."""
-    return await conn.fetchval(
-        """WITH expected AS (
-               SELECT ordinal, request_id, role_ids, evidence FROM grant_request
-               WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3 AND role_ids IS NOT NULL
-           ), actual AS (
-               SELECT * FROM grant_evidence WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3
-           )
-           SELECT request_count-sealed_through > $4
-               OR cardinality(open_events) <> request_count-sealed_through
-               OR open_events <> ARRAY(SELECT request_id FROM expected ORDER BY ordinal)
-               OR EXISTS (
-                   SELECT FROM grant_target t
-                   WHERE t.guild_id=$1 AND t.member_id=$2 AND t.joined_at=$3
-                     AND (t.state_witness <> jsonb_build_array(t.role_id, t.revision, t.revoked, t.retired)
-                          OR t.source_witness <> coalesce((SELECT s.snapshot FROM grant_live_sources s WHERE s.target_id=t.target_id),'[]'::jsonb))
-               )
-               OR EXISTS (
-                   SELECT FROM expected FULL JOIN actual USING(request_id)
-                   WHERE ordinal <= sealed_through OR ordinal > request_count
-                      OR role_ids IS DISTINCT FROM recorded OR mixed OR uncertain
-                      OR evidence IS DISTINCT FROM snapshot
-               )
-           FROM grant_member WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3""",
-        *member, WINDOW
-    )
-
-
-async def _record_evidence(conn, member, request):
-    """Bind the plan and settlement under the same member lock as the write."""
-    changed = await conn.fetchval(
-        """UPDATE grant_request r SET evidence=e.snapshot FROM grant_evidence e
-           WHERE (r.guild_id,r.member_id,r.joined_at,r.request_id)=($1,$2,$3,$4)
-             AND (r.guild_id,r.member_id,r.joined_at,r.request_id)=
-                 (e.guild_id,e.member_id,e.joined_at,e.request_id)
-             AND r.role_ids=e.recorded RETURNING true""",
-        *member, request
-    )
-    if not changed:
-        raise RuntimeError("Incomplete grant evidence")
 
 
 async def _seal(db, enrollment):
@@ -184,14 +119,6 @@ async def _seal_locked(conn, enrollment):
     return "sealed"
 
 
-async def _pending(conn, member):
-    return await conn.fetchval(
-        """SELECT true FROM grant_operation JOIN grant_target USING(target_id)
-           WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3 AND status='pending'""",
-        *member
-    )
-
-
 async def retire(conn, target):
     """Trusted deletion of an exact role ID. Never synthesize a remote outcome."""
     async with conn.transaction():
@@ -214,10 +141,6 @@ async def retire(conn, target):
         )
         await conn.execute("DELETE FROM grant_source WHERE target_id=$1", row["target_id"])
         return "retired"
-
-
-class _Refused(Exception):
-    """Roll back all new sub-operations together, even inside another transaction."""
 
 
 async def _reserve(conn, target, request, revision, change, *, held, exclusive=False, clock=JOIN):
@@ -244,249 +167,13 @@ def _intent(step):
     )
 
 
-def _intake_scope(request, steps):
-    """Only a known event under exactly one enrollment may consume its key."""
-    if not isinstance(request, UUID) or not request.int or not 1 <= len(steps) <= 25:
-        return None
-    scopes = set()
-    for step in steps:
-        if type(step) not in (tuple, list) or not step or type(step[0]) not in (tuple, list):
-            return None
-        # A broken role is a payload error, not a missing enrollment.
-        # Validate Target later so correcting a role cannot revive this event.
-        guild, user, joined, _, generation = step[0]
-        if any(type(value) is not int or not 0 < value < 2**63 for value in (guild, user)):
-            return None
-        if not isinstance(joined, datetime) or joined.utcoffset() is None:
-            return None
-        if not isinstance(generation, UUID) or not generation.int:
-            return None
-        scopes.add((guild, user, joined.astimezone(timezone.utc), generation))
-    return scopes.pop() if len(scopes) == 1 else None
-
-
 async def _batch(conn, request, steps, *, clock=JOIN):
-    """Only 'reserved' permits first dispatch. Observations are never replay keys."""
-    try:
-        # Keep the captured scope and payload together even for a one-shot iterator.
-        steps = tuple(islice(steps, 26))
-        enrollment = _intake_scope(request, steps)
-    except (ValueError, TypeError, OverflowError):
-        return "blocked"
-    if enrollment is None:
-        return "blocked"
-    member = enrollment[:3]
-    # Freeze all valid intent fields before the first wait. Keep invalid
-    # payloads out of planning, but preserve their verified scope for refusal.
-    try:
-        batch = GrantRequest(request, tuple(map(_intent, steps)))
-    except (ValueError, TypeError, OverflowError):
-        batch = None
-    observations = {step[0][3]: step[3] for step in steps} if batch else {}
-    async with conn.transaction():
-        if await conn.fetchval("SHOW transaction_isolation") != "read committed":
-            return "blocked"
-        if not await _lock_member(conn, enrollment):
-            return "missing"
-        event = await conn.fetchrow(
-            """SELECT role_ids FROM grant_request
-               WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3 AND request_id=$4""",
-            *member, request
-        )
-        damaged = await _needs_review(conn, member)
-        if damaged and event is None:
-            # Missing history is evidence to retain. Never fill a gap with
-            # a new refusal if the original request is still witnessed.
-            witnessed = await conn.fetchval(
-                """SELECT $4 = ANY(open_events) OR EXISTS (
-                       SELECT FROM grant_evidence
-                       WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3 AND request_id=$4
-                   ) FROM grant_member WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3""",
-                *member, request
-            )
-            if witnessed:
-                return "review"
-        try:
-            async with conn.transaction():
-                if damaged:
-                    raise _Refused("review")
-                if batch is None:
-                    raise _Refused("blocked")
-                roles = list(batch.role_ids)
-                if event is not None:
-                    if event["role_ids"] is None:
-                        return "sealed"
-                    if event["role_ids"] != roles:
-                        return "mismatch"
-                else:
-                    if await _pending(conn, member):
-                        raise _Refused("busy")
-                    ordinal = await conn.fetchval(
-                        """UPDATE grant_member SET request_count=request_count+1,
-                                  open_events=array_append(open_events,$4)
-                           WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3
-                             AND request_count-sealed_through < $5
-                             AND request_count < 9223372036854775807 RETURNING request_count""",
-                        *member, request, WINDOW
-                    )
-                    if ordinal is None:
-                        raise _Refused("review")
-                    await conn.execute(
-                        "INSERT INTO grant_request VALUES ($1,$2,$3,$4,$5,$6)",
-                        *member, request, roles, ordinal
-                    )
-                statuses = set()
-                for intent in batch.intents:
-                    result = await _step(
-                        conn, batch.event_id, intent, observations[intent.target.role_id],
-                        replay=event is not None, clock=clock,
-                    )
-                    if result == "unchanged" and len(steps) > 1:
-                        raise _Refused("blocked")
-                    if result not in {"reserved", "pending", "confirmed", "aborted"}:
-                        raise _Refused(result)
-                    statuses.add(result)
-                if event is None:
-                    await _record_evidence(conn, member, request)
-                if "pending" in statuses:
-                    return "pending"
-                return statuses.pop() if len(statuses) == 1 else "review"
-        except _Refused as refusal:
-            # Roll back the entire plan, then burn the original event under
-            # the same member lock. Never overwrite an earlier receipt.
-            if event is None and refusal.args[0] in ("blocked", "unchanged", "busy", "retired", "missing", "review"):
-                await conn.execute(
-                    "INSERT INTO grant_request VALUES ($1,$2,$3,$4,NULL,NULL,NULL)",
-                    *member, request,
-                )
-                await conn.execute(
-                    """UPDATE grant_member SET refused_count=refused_count+1
-                       WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3""", *member
-                )
-            return refusal.args[0]
-
-
-async def _step(conn, request, intent, held, *, replay, clock=JOIN):
-    identity = intent.target
-    row = await _lock(conn, (identity.guild_id, identity.member_id, identity.joined_at, identity.role_id))
-    if row is None:
-        return "missing"
-    if row["retired"]:
-        return "retired"
-    key = row["target_id"]
-    revision, exclusive = intent.expected_revision, intent.exclusive_exit
-    deadline = intent.deadline
-    kind, source_key = intent.source.kind.value, intent.source.key
-    action = "add" if intent.action is Action.GRANT else intent.action.value
-    if intent.action is Action.RELEASE and deadline is not None:
-        action = "expire"
-    receipt = await conn.fetchrow(
-        """SELECT status, expected_revision, action, kind, source_key, exclusive_exit, deadline
-           FROM grant_operation WHERE target_id=$1 AND request_id=$2""", key, request
-    )
-    if replay:
-        if receipt is None:
-            return "review"
-        if tuple(receipt)[1:] != (revision, action, kind, source_key, exclusive, deadline):
-            return "mismatch"
-        return receipt["status"]
-    renewing = False
-    if action == "expire" or deadline is not None:
-        if kind != "timer" or deadline is None:
-            return "blocked"
-        active = await conn.fetchval(
-            """SELECT expires_at FROM grant_source
-               WHERE target_id=$1 AND kind='timer' AND source_key=$2""", key, source_key
-        )
-        # The sweep's trusted observation time is separate from the captured expiry.
-        if not isinstance(clock, datetime) or clock.utcoffset() is None or clock < identity.joined_at:
-            return "blocked"
-        if deadline <= identity.joined_at or (action == "add" and deadline <= clock):
-            return "blocked"
-        if action == "expire" and (active != deadline or clock < deadline):
-            return "blocked"
-        if action == "add" and active is not None:
-            if active > deadline:
-                return "blocked"
-            renewing = active < deadline
-    current = await conn.fetch("SELECT kind, source_key FROM grant_source WHERE target_id=$1", key)
-    before = frozenset(Source(Kind(k), v) for k, v in current)
-    decision = plan(
-        Snapshot(identity, row["revision"], before, row["revoked"]),
-        target=identity, expected_revision=revision, held=held,
-        action=intent.action, source=intent.source, exclusive_exit=exclusive,
-    )
-    if isinstance(decision, Refusal):
-        return "blocked"
-    if (not renewing and decision.sources == before and decision.revoked == row["revoked"]
-            and decision.discord is Delta.KEEP):
-        return "unchanged"
-    inserted = await conn.fetchval(
-        """INSERT INTO grant_operation
-           (target_id, request_id, expected_revision, action, kind, source_key, exclusive_exit, discord_delta, deadline)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT DO NOTHING RETURNING true""",
-        key, request, revision, action, kind, source_key, exclusive, decision.discord.value, deadline
-    )
-    return "reserved" if inserted else "busy"
+    return await store.reserve(conn, request, steps, clock, decide)
 
 
 async def reserve(db, target, request, revision, change, *, held, exclusive=False, clock=JOIN):
     async with db.acquire() as conn, conn.transaction():
         return await _reserve(conn, target, request, revision, change, held=held, exclusive=exclusive, clock=clock)
-
-
-async def finish(conn, target, request, confirmed, *, producer=None):
-    """Use the same member-before-target lock order as reservation."""
-    if type(confirmed) is not bool or not conn.is_in_transaction():
-        return "blocked"
-    if await conn.fetchval("SHOW transaction_isolation") != "read committed":
-        return "blocked"
-    if not await _lock_member(conn, _membership(target)):
-        return "missing"
-    if await _needs_review(conn, target[:3]):
-        return "review"
-    row = await _lock(conn, target)
-    if row is None:
-        return "missing"
-    if row["retired"]:
-        return "retired"
-    key = row["target_id"]
-    status = "confirmed" if confirmed else "aborted"
-    operation = await conn.fetchrow(
-        """UPDATE grant_operation SET status=$4
-           WHERE target_id=$1 AND request_id=$2 AND expected_revision=$3
-           AND status='pending' AND producer IS NOT DISTINCT FROM $5::jsonb
-           RETURNING action, kind, source_key, deadline""",
-        key, request, row["revision"], status, producer
-    )
-    if operation is None:
-        return "unchanged"
-    action, kind, source, deadline = operation
-    if confirmed:
-        if action in ("add", "restore"):
-            await conn.execute(
-                """INSERT INTO grant_source VALUES ($1,$2,$3,$4)
-                   ON CONFLICT (target_id, kind, source_key)
-                   DO UPDATE SET expires_at=EXCLUDED.expires_at""",
-                key, kind, source, deadline
-            )
-        elif action in ("release", "recalculate", "expire"):
-            await conn.execute(
-                "DELETE FROM grant_source WHERE target_id=$1 AND kind=$2 AND source_key=$3",
-                key, kind, source
-            )
-        else:
-            await conn.execute("DELETE FROM grant_source WHERE target_id=$1", key)
-    await conn.execute(
-        """UPDATE grant_target SET revision=revision+1, revoked=$2,
-               state_witness=jsonb_build_array(role_id, revision+1, $2::boolean, retired),
-               source_witness=coalesce(
-                   (SELECT snapshot FROM grant_live_sources WHERE target_id=$1),'[]'::jsonb
-               )
-           WHERE target_id=$1""", key, action == "revoke" if confirmed else row["revoked"]
-    )
-    await _record_evidence(conn, target[:3], request)
-    return status
 
 
 async def complete(db, request, confirmed=True, target=ONE):
@@ -1696,7 +1383,8 @@ async def _reconcile_delivery(db, event, intent, verify):
             return "review"
         change = Delta(operation["discord_delta"])
         # Replay comparison never creates a new reservation or sends to Discord.
-        if await _step(conn, event, intent, None, replay=True) != "pending":
+        step = _wire(Evidence(event, intent, 1, SYSTEM, 77), False)
+        if await store._step(conn, event, step, None, replay=True, clock=None) != "pending":
             return "review"
         proof = await verify()
         if type(proof) is not tuple or len(proof) != 6:
@@ -1826,109 +1514,6 @@ async def test_expiry_requires_exact_schedule_generation_and_independent_clock(d
     assert await complete(db, event, target=new) == "confirmed"
     assert await reserve(db, ONE, uuid4(), 1, expiry, held=True) == "missing"
     assert await sources(db, new) == {("timer", "1")}
-
-
-def _original(p):
-    t = p.intent.target
-    return (t.guild_id, t.member_id, t.joined_at, t.role_id, p.intent.enrollment)
-
-
-def _wire(p, held):
-    step = p.intent
-    action = "add" if step.action is Action.GRANT else step.action.value
-    if step.action is Action.RELEASE and step.deadline is not None:
-        action = "expire"
-    change = (action, step.source.kind.value, step.source.key)
-    if step.deadline is not None:
-        change += (step.deadline,)
-    return (_original(p), step.expected_revision, change, held, step.exclusive_exit)
-
-
-def _identity(p):
-    return json.dumps([p.actor_id, p.authority.value, p.config_revision, str(p.intent.enrollment)])
-
-
-class _Ledger:
-    """Bridge the runtime coordinator to the isolated, real PostgreSQL transactions."""
-
-    identity = staticmethod(_identity)
-
-    async def guard(self, conn, producers):
-        return True
-
-    def __init__(self, db):
-        self.db = db
-
-    async def reserve(self, producers, held, now):
-        event = producers[0].event
-        steps = [_wire(p, None if held is None else held[i]) for i,p in enumerate(producers)]
-        async with self.db.acquire() as conn, conn.transaction():
-            if not await self.guard(conn, producers):
-                # Seal a stale intake but never modify a prior terminal receipt.
-                steps = [_wire(p, None) for p in producers]
-            status = await _batch(conn, event, steps, clock=now)
-            if status in {"pending", "confirmed", "aborted"}:
-                for p in producers:
-                    row = await _lock(conn, _original(p))
-                    if not await conn.fetchval(
-                        """SELECT producer=$3::jsonb FROM grant_operation
-                           WHERE target_id=$1 AND request_id=$2""",
-                        row["target_id"], event, self.identity(p)
-                    ):
-                        return "mismatch"
-            if status != "reserved":
-                return status
-            deltas = []
-            for p in producers:
-                row = await _lock(conn, _original(p))
-                change = await conn.fetchval(
-                    """UPDATE grant_operation SET producer=$3::jsonb
-                       WHERE target_id=$1 AND request_id=$2 AND status='pending'
-                       RETURNING discord_delta""", row["target_id"], event, self.identity(p)
-                )
-                deltas.append(Delta(change))
-            await _record_evidence(conn, _original(producers[0])[:3], event)
-            return Reservation(producers, tuple(deltas))
-
-    async def _check(self, conn, ticket):
-        first = ticket.producers[0]
-        target = _original(first)
-        if not await _lock_member(conn, _membership(target)) or await _needs_review(conn, target[:3]):
-            return False
-        if not await self.guard(conn, ticket.producers):
-            return False
-        roles = await conn.fetchval(
-            """SELECT role_ids FROM grant_request WHERE guild_id=$1 AND member_id=$2
-               AND joined_at=$3 AND request_id=$4""", *target[:3], first.event
-        )
-        if roles != [p.intent.target.role_id for p in ticket.producers]:
-            return False
-        for p, change in zip(ticket.producers, ticket.deltas, strict=True):
-            if p.event != first.event or _membership(_original(p)) != _membership(target):
-                return False
-            if await _step(conn, p.event, p.intent, None, replay=True) != "pending":
-                return False
-            row = await _lock(conn, _original(p))
-            if row["revision"] != p.intent.expected_revision or not await conn.fetchval(
-                """SELECT producer=$3::jsonb AND discord_delta=$4 FROM grant_operation
-                   WHERE target_id=$1 AND request_id=$2""", row["target_id"], p.event,
-                self.identity(p), change.value
-            ):
-                return False
-        return True
-
-    async def pending(self, ticket):
-        async with self.db.acquire() as conn, conn.transaction():
-            return await self._check(conn, ticket)
-
-    async def confirm(self, ticket):
-        async with self.db.acquire() as conn, conn.transaction():
-            if not await self._check(conn, ticket):
-                return False
-            for p in ticket.producers:
-                if await finish(conn, _original(p), p.event, True, producer=self.identity(p)) != "confirmed":
-                    raise RuntimeError("Cannot settle only part of a role change")
-            return True
 
 
 class _Discord:
@@ -2404,7 +1989,7 @@ async def test_malformed_menu_scope_cannot_consume_someone_elses_event(database)
 async def test_lost_menu_response_recovery_checks_whole_post(database, damage):
     from dataclasses import replace
     from services.role_grant_recovery import DeliveryProof, recover_grants
-    from services.role_menu_grants import _MenuGateway, submit_menu
+    from services.role_menu_grants import recover_menu, submit_menu
 
     port = await _menu_port(database)
     original = await _menu_read(database, port, "1", 0, (), True)
@@ -2432,8 +2017,7 @@ async def test_lost_menu_response_recovery_checks_whole_post(database, damage):
     if damage == "retired":
         async with database.acquire() as conn:
             await retire(conn, (*ONE[:3], 14, ONE[4]))
-    gateway = _MenuGateway(port, menu, frozenset({13}))
-    result = await recover_grants(ticket, ledger, gateway, verify)
+    result = await recover_menu(original, ticket, port, verify)
     assert result == ("confirmed" if damage == "none" else "review")
     assert await sources(database) == ({("menu", "1")} if damage == "none" else set())
     assert port.sent == [(13, Delta.ADD)]

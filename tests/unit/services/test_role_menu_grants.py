@@ -8,8 +8,9 @@ from uuid import UUID
 import pytest
 
 from services.role_grant_policy import Action, Delta, Kind, Snapshot, Source, Target
+from services.role_grant_recovery import DeliveryProof
 from services.role_grants_service import Reservation
-from services.role_menu_grants import MenuRead, MenuSelection, submit_menu
+from services.role_menu_grants import MenuRead, MenuSelection, recover_menu, submit_menu
 
 JOIN = datetime(2026, 12, 31, tzinfo=timezone.utc)
 MENU = Source(Kind.MENU, "17")
@@ -189,4 +190,95 @@ async def test_unchanged_and_refused_inputs_still_seal_the_full_selection(case):
     assert await submit_menu(original, menu) == case
     menu.close.assert_awaited_once_with(original, case)
     menu.bind.assert_not_called()
+    assert not menu.writes
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        "none",
+        "moved",
+        "held",
+        "revision",
+        "ticket",
+        "missing",
+        "swapped",
+        "denied",
+        "partial",
+    ],
+)
+async def test_recover_menu_seals_both_sides_of_the_switch(change):
+    original = _read()
+    # Publication order is independent of the canonical receipt order.
+    selected = original.selection
+    a, b, c = selected.options
+    original = replace(original, selection=replace(selected, options=(b, a, c)))
+    menu = Menu(original)
+    menu.bound.confirm.return_value = False
+    assert await submit_menu(original, menu) == "review"
+    ticket = menu.bound.confirm.await_args.args[0]
+    assert ticket.deltas == (Delta.REMOVE, Delta.ADD)
+    menu.bound.confirm.reset_mock()
+    menu.bound.confirm.return_value = True
+    menu.bind = Mock(return_value=menu.bound)
+    if change == "moved":
+        menu.current = replace(
+            menu.current, selection=replace(original.selection, message_id=999)
+        )
+    if change == "held":
+        menu.current = replace(menu.current, held=frozenset({NEW, SIBLING}))
+    if change == "revision":
+        menu.current = replace(
+            menu.current,
+            selection=replace(
+                original.selection, options=(b, a, replace(c, revision=4))
+            ),
+        )
+    if change == "denied":
+        menu.current = replace(menu.current, authorized=False)
+    if change == "ticket":
+        ticket = replace(
+            ticket,
+            producers=tuple(replace(p, config_revision=8) for p in ticket.producers),
+        )
+    if change == "missing":
+        ticket = Reservation(ticket.producers[1:], ticket.deltas[1:])
+    if change == "swapped":
+        ticket = replace(ticket, deltas=ticket.deltas[::-1])
+    proofs = tuple(
+        DeliveryProof(p, d)
+        for p, d in zip(ticket.producers, ticket.deltas, strict=True)
+    )
+    verify = AsyncMock(return_value=proofs[:1] if change == "partial" else proofs)
+    result = await recover_menu(original, ticket, menu, verify)
+    assert result == ("confirmed" if change == "none" else "review")
+    if change in {"ticket", "missing", "swapped"}:
+        menu.bind.assert_not_called()
+        verify.assert_not_awaited()
+    else:
+        menu.bind.assert_called_once_with(original)
+    assert menu.bound.confirm.await_count == int(change == "none")
+    menu.bound.reserve.assert_awaited_once()
+    menu.close.assert_not_awaited()
+    assert menu.writes == [(NEW, Delta.ADD), (OLD, Delta.REMOVE)]
+
+
+async def test_shared_source_cannot_be_substituted_with_a_delivery_receipt():
+    original = _read()
+    original = replace(
+        original,
+        selection=replace(
+            original.selection, source=OTHER, chosen=frozenset({OLD}), exclusive=False
+        ),
+    )
+    menu = Menu(original)
+    menu.bound.confirm.return_value = False
+    assert await submit_menu(original, menu) == "review"
+    reservation = menu.bound.confirm.await_args.args[0]
+    assert reservation.deltas == (Delta.KEEP,)
+    forged = replace(reservation, deltas=(Delta.ADD,))
+    verify = AsyncMock(return_value=(DeliveryProof(forged.producers[0], Delta.ADD),))
+    assert await recover_menu(original, forged, menu, verify) == "review"
+    verify.assert_not_awaited()
+    menu.bound.confirm.assert_awaited_once()
     assert not menu.writes
