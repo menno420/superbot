@@ -489,3 +489,36 @@ def test_consistency_subsystem_all_skipped_has_no_findings() -> None:
     assert sub.findings == ()
     assert sub.facts["blocking_sections"] == 0
     assert sub.facts["skipped_sections"] == 1
+
+
+def test_empty_diagnostics_registry_cannot_certify_health(monkeypatch):
+    monkeypatch.setattr(diagnostics_service, "_PROVIDERS", {})
+    empty = hss._diagnostics_subsystem()
+    assert empty.required and empty.status is SnapshotStatus.UNKNOWN
+    assert empty.facts == {"provider_count": 0, "failed_count": 0}
+    assert "startup" in empty.summary
+    assert derive_overall_status(
+        (_sub("other", SnapshotStatus.HEALTHY), empty), partial=False
+    ) is SnapshotStatus.DEGRADED
+
+
+def test_lazy_diagnostics_reports_only_providers_actually_sampled(monkeypatch):
+    monkeypatch.setattr(diagnostics_service, "_PROVIDERS", {})
+
+    def first():
+        diagnostics_service.register("private-second", lambda: {})
+        return {}
+
+    diagnostics_service.register("private-first", first)
+    for count in (1, 2, 2):
+        sample = hss._diagnostics_subsystem()
+        assert sample.status is SnapshotStatus.HEALTHY
+        assert sample.facts["provider_count"] == count
+        assert sample.summary.startswith(f"{count} registered provider")
+        assert "first used" in sample.summary and "private-" not in sample.summary
+
+    diagnostics_service.register("private-failure", lambda: {"_error": "secret"})
+    failed = hss._diagnostics_subsystem()
+    assert failed.status is SnapshotStatus.DEGRADED
+    assert failed.summary == "1 of 3 registered providers failing"
+    assert failed.findings[0].related_provider == "private-failure"

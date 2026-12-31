@@ -1,1 +1,0 @@
-- `codex/dec31-provider-snapshot` · **Health summary** — distinguish no registered checks from health · `disbot/services/health_snapshot_service.py` `tests/unit/services/test_health_snapshot_service.py` · 2026-12-31 · active
