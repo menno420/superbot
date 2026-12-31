@@ -1,0 +1,1 @@
+- `codex/dec31-grant-intake` · **Disposable grant intake** — isolate invalid role IDs from enrollment proof · `tests/unit/db/test_grant_receipts_database.py` · 2026-12-31 · #2953
