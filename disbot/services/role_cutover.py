@@ -150,6 +150,7 @@ def menu_envelope(
     options = {s.target.role_id for s in menu.options}
     if (
         menu.event != uuid5(NAMESPACE_URL, f"discord:menu:{discord_id}")
+        or menu.style != ("dropdown" if clicked is None else "button")
         or menu.source.key != str(menu_id)
         or menu.actor_id != user_id
         or menu.channel_id != channel_id

@@ -40,6 +40,8 @@ CREATE TABLE grant_target (
     role_id bigint NOT NULL CHECK (role_id > 0),
     revision bigint NOT NULL DEFAULT 0 CHECK (revision >= 0),
     revoked boolean NOT NULL DEFAULT false,
+    -- Keep through restoration and receipt sealing. Never revive earlier earnings.
+    last_revoke bigint NOT NULL DEFAULT 0 CHECK (last_revoke >= 0),
     -- Separate from live sources, which are empty after a revocation.
     state_witness jsonb NOT NULL,
     source_witness jsonb NOT NULL DEFAULT '[]',
@@ -163,7 +165,7 @@ CREATE FUNCTION advance_grant_projection() RETURNS trigger LANGUAGE plpgsql AS $
 DECLARE subject grant_target%ROWTYPE;
 BEGIN
     IF TG_OP='INSERT' THEN
-        NEW.state_witness := jsonb_build_array(NEW.role_id, NEW.revision, NEW.revoked, NEW.retired);
+        NEW.state_witness := jsonb_build_array(NEW.role_id, NEW.revision, NEW.revoked, NEW.retired, NEW.last_revoke);
     END IF;
     IF TG_OP='DELETE' THEN subject := OLD; ELSE subject := NEW; END IF;
     PERFORM 1 FROM grant_member WHERE guild_id=subject.guild_id AND member_id=subject.member_id
@@ -204,6 +206,8 @@ CREATE TABLE grant_earned_crossing (
     config_revision bigint NOT NULL CHECK (config_revision > 0),
     actor_id bigint NOT NULL CHECK (actor_id > 0),
     eligible boolean NOT NULL,
+    -- Capture while quarantined is evidence for review only, never dispatch.
+    review_only boolean NOT NULL DEFAULT false,
     captured_in xid8 NOT NULL DEFAULT pg_current_xact_id(),
     CHECK (0 <= previous_value AND previous_value < threshold AND threshold <= current_value),
     UNIQUE (enrollment, kind, chain_id, threshold_id)
@@ -241,6 +245,20 @@ CREATE TRIGGER earned_projection_changed AFTER INSERT ON grant_earned_crossing
 CREATE INDEX grant_earned_unsubmitted ON grant_earned_crossing (enrollment,event)
     WHERE eligible;
 CREATE INDEX grant_earned_target ON grant_earned_crossing (target_id,event);
+
+-- A committed earning remains a reason to protect access even when its
+-- request was refused or another source changed the target revision.
+-- This view grants no authority to adopt, add or recreate a source.
+CREATE VIEW grant_unrepresented_earnings AS
+    SELECT c.event,c.enrollment,c.target_id,t.role_id,c.kind,c.threshold,
+           c.revision,c.review_only,c.captured_in
+    FROM grant_earned_crossing c JOIN grant_target t USING(target_id)
+    WHERE c.eligible AND NOT t.retired AND NOT t.revoked
+      AND c.revision >= t.last_revoke
+      AND NOT EXISTS (
+          SELECT FROM grant_source s WHERE s.target_id=c.target_id AND s.kind=c.kind
+            AND s.source_key=c.chain_id::text || ':' || c.threshold_id::text
+      );
 
 -- No production DDL. Only a trusted approver may insert these short-lived
 -- capabilities. No UPDATE authority. Spending or cancellation deletes the row.

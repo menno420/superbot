@@ -321,8 +321,14 @@ async def test_substituted_earning_cannot_trigger_recovery(case):
         == "review"
     )
     verify.assert_not_awaited()
-    ledger.pending.assert_not_awaited()
+    if case == "keep":
+        ledger.pending.assert_awaited_once_with(ticket)
+    else:
+        ledger.pending.assert_not_awaited()
     ledger.confirm.assert_not_awaited()
     ledger.reserve.assert_not_awaited()
     remote.apply.assert_not_awaited()
-    read.assert_not_awaited()
+    if case == "keep":
+        read.assert_awaited_once()
+    else:
+        read.assert_not_awaited()

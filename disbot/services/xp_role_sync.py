@@ -19,6 +19,7 @@ one :func:`services.role_automation.apply` call.
 from __future__ import annotations
 
 import logging
+from collections import Counter
 from datetime import datetime
 from typing import Any
 
@@ -126,6 +127,66 @@ def plan_level_role_assignments(
     return assignments
 
 
+def _live_tiers(
+    guild: Any,
+    rows: list[dict],
+    new_level: int,
+    previous_level: int | None,
+    *,
+    stack: bool,
+) -> list[dict]:
+    """Isolate damaged rules. Never fill a missing tier from a name or old level."""
+    counts = Counter(
+        row["role_id"]
+        for row in rows
+        if isinstance(row, dict) and type(row.get("role_id")) is int
+    )
+    verified = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        role_id = row.get("role_id")
+        level = row.get("level_required")
+        if (
+            type(role_id) is not int
+            or not 0 < role_id < 2**63
+            or role_id == guild.id
+            or counts[role_id] != 1
+            or type(level) is not int
+            or level <= 0
+        ):
+            continue
+        role = resources.resolve_role(guild, role_id=role_id)
+        if role is not None and role.id == role_id:
+            verified.append(row)
+    if len(verified) != len(rows):
+        logger.warning(
+            "Skipped %d XP rules for guild %d. Check missing or duplicate role IDs and levels.",
+            len(rows) - len(verified),
+            guild.id,
+        )
+    # Older chat callbacks lack a before value. In a damaged configuration
+    # only the triggering level is certain. Never promote a lower substitute.
+    floor = previous_level
+    if floor is None:
+        floor = 0 if stack and len(verified) == len(rows) else new_level - 1
+    crossed = [r for r in verified if floor < r["level_required"] <= new_level]
+    if stack or not crossed:
+        return crossed
+    # A legacy held tier has no ownership proof. Giving the shared planner
+    # only the highest new tier prevents it from scheduling any demotions.
+    highest = max(r["level_required"] for r in crossed)
+    winners = [r for r in crossed if r["level_required"] == highest]
+    if len(winners) != 1:
+        logger.warning(
+            "Multiple XP roles at level %d in guild %d. Check the rules.",
+            highest,
+            guild.id,
+        )
+        return []
+    return winners
+
+
 @one_at_a_time
 async def sync_level_roles(
     guild_id: int,
@@ -147,33 +208,33 @@ async def sync_level_roles(
         # member turn. Two missing join times never prove the same membership.
         if not isinstance(joined, datetime) or joined.utcoffset() is None:
             return
-        if work and (
+        if (work or previous_level is not None) and (
             type(previous_level) is not int or not 0 <= previous_level < new_level
         ):
             return
         if guild.id != guild_id or client.get_guild(guild_id) is not guild:
             return
-        xp_roles = (
-            await db.get_xp_threshold_roles(guild_id)
-            if work
-            else await get_xp_threshold_roles(guild_id)
-        )
-        floor = previous_level if work and previous_level is not None else -1
-        crossed = {
-            row.get("role_id")
-            for row in xp_roles
-            if floor < row["level_required"] <= new_level
-        }
-        if not crossed:
+        read_rules = db.get_xp_threshold_roles if work else get_xp_threshold_roles
+        rows = await read_rules(guild_id)
+        if not rows:
             return
-
+        xp_roles = [dict(row) if isinstance(row, dict) else row for row in rows]
         member = await guild.fetch_member(user_id)
-        if work and await db.get_xp_threshold_roles(guild_id) != xp_roles:
-            return
         exempt = await role_exemption_service.get_exempt_role_ids(guild_id)
         stack = await role_exemption_service.xp_roles_stack(guild_id)
         timed = await role_grants.timed_roles(guild_id, user_id)
-        if (await db.get_xp(user_id, guild_id))["level"] != new_level:
+        current_level = (await db.get_xp(user_id, guild_id))["level"]
+        # A later level can commit while Work delivers a receipt. In stacking
+        # mode that later callback owns only its own crossing. Keep the older
+        # committed interval, never expand it to the new total.
+        if current_level != new_level and not (
+            stack
+            and previous_level is not None
+            and type(current_level) is int
+            and current_level > new_level
+        ):
+            return
+        if await read_rules(guild_id) != xp_roles:
             return
         if client.get_guild(guild_id) is not guild:
             return
@@ -186,25 +247,9 @@ async def sync_level_roles(
             ):
                 return
 
-        # No name-only fallback for live grants. A missing higher tier must
-        # never cause a single-tier plan to select or remove the wrong role.
-        verified = [
-            row
-            for row in xp_roles
-            if type(row.get("role_id")) is int
-            and getattr(
-                resources.resolve_role(guild, role_id=row["role_id"]), "id", None
-            )
-            == row["role_id"]
-        ]
-        if len(verified) != len(xp_roles):
-            logger.warning(
-                "XP roles require staff review of missing role IDs for guild %d",
-                guild_id,
-            )
-            if not stack:
-                return
-            xp_roles = verified
+        xp_roles = _live_tiers(guild, xp_roles, new_level, previous_level, stack=stack)
+        if not xp_roles:
+            return
 
         assignments = plan_level_role_assignments(
             guild,
@@ -217,17 +262,16 @@ async def sync_level_roles(
             reason=f"XP level-up: reached level {new_level}",
         )
         if work:
-            assignments = [plan for plan in assignments if plan.add_role_id in crossed]
+            # One uncertain timer must not suppress a different earned tier.
+            safe = [p for p in assignments if (user_id, p.add_role_id) not in timed]
+            if len(safe) != len(assignments):
+                logger.warning(
+                    "Work XP timers need ownership review for guild %d", guild_id
+                )
+            assignments = safe
         if not assignments:
             return
 
-        if work and any(
-            plan.remove_role_ids or (user_id, plan.add_role_id) in timed
-            for plan in assignments
-        ):
-            # Discord presence cannot identify which source owns an old tier.
-            logger.warning("Work XP roles need ownership review for guild %d", guild_id)
-            return
         member_display = getattr(member, "display_name", str(member.id))
         result = await role_automation.apply(guild, assignments, actor_type="system")
         if result.succeeded:

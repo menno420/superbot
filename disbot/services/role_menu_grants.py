@@ -50,6 +50,7 @@ class MenuSelection:
     exclusive: bool
     options: tuple[Snapshot, ...]
     chosen: frozenset[int]
+    style: str
     max_roles: int = 0
     verify_only: bool = False
 
@@ -100,6 +101,8 @@ def _valid(read: MenuRead) -> bool:
         and type(selected.exclusive) is bool
         and type(selected.verify_only) is bool
         and not (selected.verify_only and selected.exclusive)
+        and type(selected.style) is str
+        and selected.style in ("button", "dropdown")
         and type(selected.max_roles) is int
         and 0 <= selected.max_roles <= 25
         and type(selected.options) is tuple
@@ -184,18 +187,13 @@ def _producers(original: MenuRead) -> tuple[Evidence, ...] | Refusal:
     """Recreate the same canonical requests for intake and receipt recovery."""
     selected = original.selection
     chosen = selected.chosen
+    owned = {s.target.role_id for s in selected.options if selected.source in s.sources}
     if selected.verify_only:
-        chosen = chosen.union(
-            s.target.role_id for s in selected.options if selected.source in s.sources
-        )
+        chosen = chosen.union(owned)
     # Other sources still consume capacity on add-only menus. They
     # never become menu selections simply because they are present.
     occupied = chosen | original.held if selected.verify_only else chosen
-    if (
-        selected.max_roles
-        and len(occupied) > selected.max_roles
-        and chosen - original.held
-    ):
+    if selected.max_roles and len(occupied) > selected.max_roles and chosen - owned:
         return Refusal.INVALID
     changes = menu_changes(
         selected.source,
@@ -288,8 +286,7 @@ async def recover_menu(
             expected.add(role_id)
         elif delta is Delta.REMOVE:
             expected.discard(role_id)
-        else:
-            # KEEP has no independent delivery proof.
+        elif delta is not Delta.KEEP:
             return "review"
     gateway = _MenuGateway(port, original.selection, frozenset(expected))
     return await _recover_bound(ticket, port.bind(original), gateway, verify)

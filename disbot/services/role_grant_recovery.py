@@ -10,7 +10,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import datetime
 
-from services.role_grant_policy import Action, Delta, Evidence, _valid_evidence
+from services.role_grant_policy import Action, Delta, Evidence, Kind, _valid_evidence
 from services.role_grants_service import (
     GrantGateway,
     GrantLedger,
@@ -42,10 +42,25 @@ def _recoverable(ticket: Reservation) -> bool:
         or not 1 <= len(ticket.producers) <= 25
     ):
         return False
+    ledger_only = all(change is Delta.KEEP for change in ticket.deltas)
     for producer, change in zip(ticket.producers, ticket.deltas, strict=True):
         if type(producer) is not Evidence or not _valid_evidence(producer):
             return False
-        # KEEP has no independent Discord receipt. Never infer one.
+        # Only the source-bound adapters below can prove an all-KEEP
+        # reservation which required no Discord write. Mixed batches stay held.
+        if ledger_only:
+            kind = producer.intent.source.kind
+            if kind is Kind.MENU and producer.intent.action in (
+                Action.GRANT,
+                Action.RELEASE,
+            ):
+                continue
+            if (
+                kind in (Kind.XP, Kind.TENURE)
+                and producer.intent.action is Action.GRANT
+            ):
+                continue
+            return False
         adding = producer.intent.action in (Action.GRANT, Action.RESTORE)
         if change is not (Delta.ADD if adding else Delta.REMOVE):
             return False
@@ -103,9 +118,14 @@ async def _recover(
         return "review"
     if await ledger.pending(ticket) is not True:
         return "review"
-    if not _attested(ticket, await verify()):
-        return "review"
-    expected = tuple(delta is Delta.ADD for delta in ticket.deltas)
+    if all(delta is Delta.KEEP for delta in ticket.deltas):
+        # The locked plan is the authority for a no-write reservation.
+        # Role presence alone cannot authorize settlement.
+        expected = (True,) * len(ticket.deltas)
+    else:
+        if not _attested(ticket, await verify()):
+            return "review"
+        expected = tuple(delta is Delta.ADD for delta in ticket.deltas)
     if await _observe_batch(ticket.producers, gateway, clock) != expected:
         return "review"
     # confirm checks every pending receipt again under the membership lock.

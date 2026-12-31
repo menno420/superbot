@@ -34,6 +34,7 @@ def _read():
         True,
         (_option(OLD, MENU), _option(NEW), _option(SIBLING)),
         frozenset({NEW}),
+        style="dropdown",
     )
     return MenuRead(selection, frozenset({OLD}), True)
 

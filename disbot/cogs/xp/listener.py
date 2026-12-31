@@ -120,6 +120,7 @@ async def handle_message(bot: commands.Bot, message: discord.Message) -> None:
             new_xp=result.new_xp,
             new_level=result.new_level,
             announce_channel=cfg.announce_channel,
+            previous_level=getattr(result, "previous_level", None),
             joined_at=joined_at,
         )
 
@@ -217,6 +218,7 @@ async def announce_level_up(
     new_xp: int,
     new_level: int,
     announce_channel: str,
+    previous_level: int | None = None,
 ) -> None:
     """Post ONE level-up embed and apply XP threshold roles."""
     from services import member_menu, score_service
@@ -237,7 +239,9 @@ async def announce_level_up(
     if hidden:
         if legacy_blocked(message.guild.id):
             return
-        await _apply_xp_threshold_roles(message, new_level, bot, joined_at)
+        await _apply_xp_threshold_roles(
+            message, new_level, bot, joined_at, previous_level
+        )
         return
     target = await _level_up_channel(message, announce_channel)
     embed = discord.Embed(
@@ -254,7 +258,9 @@ async def announce_level_up(
         logger.debug("xp: level-up announcement send failed", exc_info=True)
 
     if not legacy_blocked(message.guild.id):
-        await _apply_xp_threshold_roles(message, new_level, bot, joined_at)
+        await _apply_xp_threshold_roles(
+            message, new_level, bot, joined_at, previous_level
+        )
 
 
 async def _apply_xp_threshold_roles(
@@ -262,6 +268,7 @@ async def _apply_xp_threshold_roles(
     new_level: int,
     bot: commands.Bot,
     joined_at: datetime | None,
+    previous_level: int | None = None,
 ) -> None:
     """Grant XP-threshold roles whose level_required <= new_level.
 
@@ -285,4 +292,5 @@ async def _apply_xp_threshold_roles(
         new_level,
         client=bot,
         joined=joined_at,
+        previous_level=previous_level,
     )

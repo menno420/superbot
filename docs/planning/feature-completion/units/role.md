@@ -711,3 +711,8 @@ stops. The disposable tests use real service and PostgreSQL transactions
 with synthetic authority and Discord responses. No route is installed.
 Production authority, conversion, remaining writers, audit delivery,
 privacy integration, hold resolution and supervised QA33 acceptance are open.
+
+The QA39 challenge round adds synthetic coverage of source limits, stale
+menu styles, old membership timers, delayed stacked XP and restart when
+no Discord write was required. Recalculation with unresolved evidence
+still needs review. This does not satisfy live acceptance.

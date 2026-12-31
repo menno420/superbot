@@ -97,12 +97,23 @@ async def writable_intake(conn):
     )
 
 
+async def witnessed_tier(conn, enrollment, kind, chain_id, threshold_id):
+    return await conn.fetchval(
+        """SELECT true FROM grant_earned_crossing WHERE enrollment=$1
+           AND kind=$2 AND chain_id=$3 AND threshold_id=$4""",
+        enrollment,
+        kind,
+        chain_id,
+        threshold_id,
+    )
+
+
 async def insert_crossing(conn, *values):
     return await conn.fetchval(
         """INSERT INTO grant_earned_crossing
                (event,enrollment,target_id,revision,kind,chain_id,threshold_id,
-                threshold,previous_value,current_value,config_revision,actor_id,eligible)
-               VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+                threshold,previous_value,current_value,config_revision,actor_id,eligible,review_only)
+               VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
                ON CONFLICT (enrollment,kind,chain_id,threshold_id) DO NOTHING
                RETURNING eligible""",
         *values,
@@ -119,7 +130,8 @@ async def select_crossing(conn, event):
            JOIN grant_member m USING (guild_id,member_id,joined_at)
            WHERE c.event=$1 AND c.enrollment=m.enrollment AND c.eligible
              AND c.captured_in IS DISTINCT FROM pg_current_xact_id_if_assigned()
-             AND t.revision=c.revision AND NOT t.retired AND NOT t.revoked""",
+             AND NOT c.review_only AND t.revision=c.revision
+             AND NOT t.retired AND NOT t.revoked""",
         event,
     )
 
@@ -145,7 +157,7 @@ async def unsubmitted_crossings(conn, captured, *, after=None):
     if await _needs_review(conn, captured[:3]):
         return None
     rows = await conn.fetch(
-        """SELECT c.event, t.retired OR t.revoked OR c.revision<>t.revision AS stale
+        """SELECT c.event, c.review_only OR t.retired OR t.revoked OR c.revision<>t.revision AS stale
            FROM grant_earned_crossing c JOIN grant_target t USING (target_id)
            WHERE t.guild_id=$1 AND t.member_id=$2 AND t.joined_at=$3
              AND c.enrollment=$4 AND c.eligible
@@ -160,6 +172,36 @@ async def unsubmitted_crossings(conn, captured, *, after=None):
         after,
     )
     return tuple((r["event"], r["stale"]) for r in rows[:32]), (
+        rows[31]["event"] if len(rows) > 32 else None
+    )
+
+
+async def unresolved_earnings(conn, captured, *, after=None):
+    """Private review only, including refused or sealed keys. Never dispatch.
+
+    Return one bounded page under the original generation, even while staff
+    holds block dispatch. The caller must authorize the staff reader.
+    """
+    if (
+        not await writable_intake(conn)
+        or type(captured) is not tuple
+        or len(captured) != 4
+        or not _join(captured[:3])
+        or not isinstance(captured[3], UUID)
+        or not captured[3].int
+        or (after is not None and not isinstance(after, UUID))
+        or not await _lock_member(conn, captured)
+    ):
+        return None
+    rows = await conn.fetch(
+        """SELECT event, role_id, kind, threshold FROM grant_unrepresented_earnings
+           WHERE enrollment=$1 AND ($2::uuid IS NULL OR event>$2)
+             AND captured_in IS DISTINCT FROM pg_current_xact_id_if_assigned()
+           ORDER BY event LIMIT 33""",
+        captured[3],
+        after,
+    )
+    return tuple(tuple(r) for r in rows[:32]), (
         rows[31]["event"] if len(rows) > 32 else None
     )
 

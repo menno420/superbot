@@ -133,7 +133,7 @@ async def retire(conn, target):
             return "unchanged"
         await conn.execute(
             """UPDATE grant_target SET retired=true, revision=revision+1, source_witness='[]',
-                      state_witness=jsonb_build_array(role_id, revision+1, revoked, true)
+                      state_witness=jsonb_build_array(role_id, revision+1, revoked, true, last_revoke)
                WHERE target_id=$1""",
             row["target_id"]
         )
@@ -1824,7 +1824,7 @@ async def _menu_read(db, port, key, revision, owners, choose, *, event=None):
     sibling = Snapshot(Target(*ONE[:3], 14), 0, frozenset())
     port.selection = MenuSelection(
         event or uuid4(), ONE[4], ONE[1], Source(Kind.MENU, key), 1,
-        301, 400 + int(key), False, (first, sibling), frozenset({13} if choose else ())
+        301, 400 + int(key), False, (first, sibling), frozenset({13} if choose else ()), style="dropdown"
     )
     return await port.read(port.selection.event)
 
@@ -1833,12 +1833,12 @@ async def _menu_port(db):
     await db.execute("""
         CREATE TABLE role_menus (
             menu_id bigint PRIMARY KEY, guild_id bigint, channel_id bigint, message_id bigint,
-            mode text, max_roles int
+            mode text, max_roles int, style text DEFAULT 'dropdown'
         );
         CREATE TABLE role_menu_options (
             menu_id bigint REFERENCES role_menus, role_id bigint, position int
         );
-        INSERT INTO role_menus VALUES (1,11,301,401,'normal',0), (2,11,301,402,'normal',0);
+        INSERT INTO role_menus (menu_id,guild_id,channel_id,message_id,mode,max_roles) VALUES (1,11,301,401,'normal',0), (2,11,301,402,'normal',0);
         INSERT INTO role_menu_options VALUES (1,13,1),(1,14,2),(2,13,1),(2,14,2);
     """)
     await db.execute(
@@ -2970,6 +2970,8 @@ async def test_member_entrypoint_keeps_independent_menu_sources(database, monkey
     port = await _menu_port(database)
     guild = SimpleNamespace(id=11, unavailable=False)
     member = SimpleNamespace(id=12, joined_at=JOIN, guild=guild)
+    if button:
+        await database.execute("UPDATE role_menus SET style='button'")
     ingress = {}
     monkeypatch.setattr(role_cutover, "_ROUTES", {11: ingress.get})
     owners = set()
@@ -2978,6 +2980,10 @@ async def test_member_entrypoint_keeps_independent_menu_sources(database, monkey
         event = uuid5(NAMESPACE_URL, f"discord:menu:{interaction}")
         choose = key not in owners
         original = await _menu_read(database, port, key, revision, owners, choose, event=event)
+        if button:
+            from dataclasses import replace
+            port.selection = replace(original.selection, style="button")
+            original = await port.read(event)
         selected = (13,) if choose and not button else ()
         ingress[interaction] = role_cutover.MenuEnvelope(
             original, port, 13 if button else None, selected
@@ -3059,3 +3065,226 @@ async def test_producer_evidence_survives_driver_change(database, runtime_first)
     assert await second.confirm(ticket)
     assert not await first.pending(ticket)
     assert await sources(database) == {("staff", "42")}
+
+
+@pytest.mark.parametrize("verify", [False, True])
+async def test_existing_discord_roles_cannot_bypass_menu_cap(database, verify):
+    from dataclasses import replace
+    from services.role_menu_grants import submit_menu
+
+    port = await _menu_port(database)
+    grant = await _menu_read(database, port, "2", 0, (), True)
+    port.selection = replace(grant.selection, chosen=frozenset({13, 14}))
+    assert await submit_menu(await port.read(port.selection.event), port) == "confirmed"
+    await database.execute("UPDATE role_menus SET mode=$1,max_roles=1 WHERE menu_id=1",
+                           "verify" if verify else "normal")
+    candidate = await _menu_read(database, port, "1", 1, ("2",), True)
+    first, sibling = candidate.selection.options
+    port.selection = replace(
+        candidate.selection, max_roles=1, verify_only=verify, chosen=frozenset({13, 14}),
+        options=(first, replace(sibling, revision=1, sources=first.sources)),
+    )
+    bound = await port.read(port.selection.event)
+    assert await submit_menu(bound, port) == "invalid"
+    assert await submit_menu(bound, port) == "sealed"
+    assert await sources(database) == {("menu", "2")}
+    assert await sources(database, (*ONE[:3], 14, ONE[4])) == {("menu", "2")}
+    assert port.sent == [(13, Delta.ADD), (14, Delta.ADD)]
+
+
+async def test_changed_control_style_invalidates_same_post(database):
+    from services.role_menu_grants import submit_menu
+
+    port = await _menu_port(database)
+    original = await _menu_read(database, port, "1", 0, (), True)
+    await database.execute("UPDATE role_menus SET style='button' WHERE menu_id=1")
+    assert await submit_menu(original, port) == "blocked"
+    assert not port.sent and not await sources(database)
+
+
+async def _unresolved(db, member, after=None):
+    from utils.db.role_grant_enrollment import unresolved_earnings
+
+    async with db.acquire() as conn, conn.transaction():
+        return await unresolved_earnings(conn, member, after=after)
+
+
+@pytest.mark.parametrize("kind", [Kind.XP, Kind.TENURE])
+@pytest.mark.parametrize("grant,departure", [
+    (MENU, ("release", "menu", "1")),
+    (TIMER, ("expire", "timer", "1", DUE)),
+])
+async def test_unrepresented_earning_survives_revision_drift_and_refusal(database, kind, grant, departure):
+    from services.role_earned_intake import load_crossing
+
+    db, item = database, _earned_candidate(kind)
+    ledger = await _earned_ledger(db, item)
+    event = uuid4()
+    assert await reserve(db, ONE, event, 0, grant, held=False) == "reserved"
+    assert await complete(db, event) == "confirmed"
+    assert await load_crossing(db, item.event) is None
+    assert await ledger.reserve((item.evidence(),), (True,), JOIN) == "blocked"
+    assert await _seal(db, _membership(ONE)) == "sealed"
+    assert await reserve(db, ONE, uuid4(), 1, departure, held=True, clock=DUE) == "review"
+    assert await sources(db) == {grant[1:3]}
+    assert await _unresolved(db, _membership(ONE)) == (((item.event, 13, kind.value, 6),), None)
+    assert await _unresolved(db, _membership(OTHER)) == ((), None)
+    assert await _unresolved(db, (*ONE[:3], uuid4())) is None
+
+    # No member-wide pause. Another target can still be assigned and released.
+    other = (*ONE[:3], 14, ONE[4])
+    await db.execute(
+        "INSERT INTO grant_target (guild_id,member_id,joined_at,role_id) VALUES ($1,$2,$3,$4)",
+        *other[:4],
+    )
+    for revision, change in enumerate((grant, departure)):
+        event = uuid4()
+        assert await reserve(
+            db, other, event, revision, change, held=bool(revision),
+            clock=DUE if revision else JOIN,
+        ) == "reserved"
+        assert await complete(db, event, target=other) == "confirmed"
+
+    for revision, change in enumerate((REVOKE, RESTORE), start=1):
+        event = uuid4()
+        assert await reserve(db, ONE, event, revision, change, held=revision == 1) == "reserved"
+        assert await complete(db, event) == "confirmed"
+        assert await _seal(db, _membership(ONE)) == "sealed"
+        assert await _unresolved(db, _membership(ONE)) == ((), None)
+        assert await load_crossing(db, item.event) is None
+    assert await sources(db) == {RESTORE[1:3]}
+    assert await db.fetchval("SELECT last_revoke FROM grant_target WHERE guild_id=11 AND role_id=13") == 2
+
+
+async def test_crossing_after_reservation_stops_pending_remove_and_settlement(database):
+    from dataclasses import replace
+
+    db = database
+    event = uuid4()
+    assert await reserve(db, ONE, event, 0, TIMER, held=False) == "reserved"
+    assert await complete(db, event) == "confirmed"
+    ledger = GrantLedgerStore(db)
+    leave = _producer(END, 1, HOLDER)
+    ticket = await ledger.reserve((leave,), (True,), JOIN)
+    assert isinstance(ticket, Reservation) and ticket.deltas == (Delta.REMOVE,)
+    assert await ledger.pending(ticket)
+    assert await _commit_crossing(db, replace(_earned_candidate(), revision=1))
+    assert not await ledger.pending(ticket)
+    assert not await ledger.confirm(ticket)
+    assert await sources(db) == {TIMER[1:3]}
+    assert await db.fetchval("SELECT count(*) FROM grant_operation WHERE status='pending'") == 1
+
+
+async def test_stale_new_earning_aborts_real_xp_transaction_without_burning_tier(database, xp_intake):
+    from services import xp_service as xp
+
+    event = uuid4()
+    assert await reserve(database, ONE, event, 0, MENU, held=False) == "reserved"
+    assert await complete(database, event) == "confirmed"
+    with pytest.raises(RuntimeError, match="Stale earned-role target"):
+        await xp.award_message(
+            guild_id=11, user_id=12, amount=255, source="chat", now=1000,
+            cooldown=0, intake=xp_intake,
+        )
+    for table in ("xp", "spent_xp_event", "grant_earned_crossing", "score_days", "score_totals"):
+        assert not await database.fetchval(f"SELECT count(*) FROM {table}")
+
+
+async def test_review_only_crossings_are_retained_without_dispatch(database):
+    from dataclasses import replace
+    from services.role_earned_intake import load_crossing
+
+    db, item = database, _earned_candidate()
+    async with db.acquire() as conn, conn.transaction():
+        assert await _pause(conn, uuid4())
+    events = set()
+    for tier in range(1, 34):
+        crossing = replace(item, event=uuid4(), threshold_id=tier)
+        assert not await _commit_crossing(db, crossing)
+        assert await load_crossing(db, crossing.event) is None
+        events.add(crossing.event)
+    first, cursor = await _unresolved(db, _membership(ONE))
+    assert len(first) == 32 and first[-1][0] == cursor
+    last, end = await _unresolved(db, _membership(ONE), cursor)
+    assert len(last) == 1 and end is None
+    assert {row[0] for row in first + last} == events
+    assert await _erase(db, _membership(ONE))
+    assert await _unresolved(db, _membership(ONE)) is None
+
+
+async def test_represented_earning_and_explicit_exemption_do_not_create_review_debt(database):
+    from dataclasses import replace
+
+    db, item = database, _earned_candidate()
+    ledger = await _earned_ledger(db, item)
+    ticket = await ledger.reserve((item.evidence(),), (False,), JOIN)
+    assert isinstance(ticket, Reservation) and await ledger.confirm(ticket)
+    assert not await _commit_crossing(db, replace(item, event=uuid4()))
+    denied = replace(item, event=uuid4(), threshold_id=9, revision=1)
+    assert not await _commit_crossing(db, denied, exempt=True)
+    assert await _unresolved(db, _membership(ONE)) == ((), None)
+    assert await sources(db) == {("xp", "3:5")}
+
+
+async def test_committed_earning_prevents_last_menu_removal_after_dispatch_refusal(database):
+    from services.role_menu_grants import submit_menu
+
+    port = await _menu_port(database)
+    earned = _earned_candidate()
+    ledger = await _earned_ledger(database, earned)
+    pick = await _menu_read(database, port, "1", 0, (), True)
+    assert await submit_menu(pick, port) == "confirmed"
+    assert await ledger.reserve((earned.evidence(),), (True,), JOIN) == "blocked"
+    leave = await _menu_read(database, port, "1", 1, ("1",), False)
+    assert await submit_menu(leave, port) == "review"
+    assert port.sent == [(13, Delta.ADD)]
+    assert port.held == {13}
+    assert await sources(database) == {("menu", "1")}
+    assert await _unresolved(database, _membership(ONE)) == (((earned.event, 13, "xp", 6),), None)
+
+
+@pytest.mark.parametrize("damage", ["none", "gone", "hold", "exempt", "forged"])
+async def test_restart_after_no_discord_write_needs_exact_pending_plan(database, damage):
+    from dataclasses import replace
+    from services.role_earned_grants import EarnedRead, recover_earned
+
+    remote = _Discord()
+    assert await _run(database, remote, _producer(MENU, 0, HOLDER)) == "confirmed"
+    crossing = replace(_earned_candidate(), revision=1)
+    ledger = await _earned_ledger(database, crossing)
+    ticket = await ledger.reserve((crossing.evidence(),), (True,), JOIN)
+    assert ticket == Reservation((crossing.evidence(),), (Delta.KEEP,))
+    if damage == "hold":
+        async with database.acquire() as conn, conn.transaction():
+            assert await _pause(conn, uuid4())
+    if damage == "gone":
+        remote.held.clear()
+    if damage == "forged":
+        ticket = replace(ticket, deltas=(Delta.ADD,))
+
+    async def current(event):
+        assert event == crossing.event
+        return EarnedRead(crossing, True, True, False, damage == "exempt")
+
+    async def proof():
+        pytest.fail("No Discord call was reserved")
+
+    fresh = EarnedLedger(database, crossing, ledger.lock_eligibility)
+    result = await recover_earned(crossing, ticket, fresh, remote, proof, read_current=current)
+    assert result == ("confirmed" if damage == "none" else "review")
+    assert await sources(database) == ({("menu", "1"), ("xp", "3:5")} if damage == "none" else {("menu", "1")})
+    assert remote.sent == [(13, Delta.ADD)]
+
+
+async def test_recalculation_cannot_silently_discard_a_committed_earning(database):
+    crossing = _earned_candidate()
+    ledger = await _earned_ledger(database, crossing)
+    ticket = await ledger.reserve((crossing.evidence(),), (False,), JOIN)
+    assert await ledger.confirm(ticket)
+    menu = uuid4()
+    assert await reserve(database, ONE, menu, 1, MENU, held=True) == "reserved"
+    assert await complete(database, menu) == "confirmed"
+    assert await reserve(
+        database, ONE, uuid4(), 2, ("recalculate", "xp", "3:5"), held=True
+    ) == "review"
+    assert await sources(database) == {("xp", "3:5"), ("menu", "1")}

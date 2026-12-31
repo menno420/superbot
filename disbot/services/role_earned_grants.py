@@ -187,7 +187,7 @@ async def recover_earned(
 ) -> str:
     """Recover one attested add using the sealed crossing, never today's level.
 
-    A successful Discord receipt is necessary but insufficient. Revalidate
+    A Discord ADD requires an independent receipt. KEEP needs no write. Revalidate
     the original progression, enrollment, rule and current exemptions before
     settlement. This path never tries to grant, demote or undo a role.
     """
@@ -200,7 +200,7 @@ async def recover_earned(
     if (
         type(ticket) is not Reservation
         or ticket.producers != (producer,)
-        or ticket.deltas != (Delta.ADD,)
+        or ticket.deltas not in ((Delta.ADD,), (Delta.KEEP,))
     ):
         return "review"
     return await _recover_bound(

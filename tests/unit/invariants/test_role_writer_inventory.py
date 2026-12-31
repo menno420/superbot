@@ -49,6 +49,11 @@ def _writers(node, scope="<module>"):
         scope = node.name
     if isinstance(node, ast.Attribute) and node.attr in METHODS:
         yield scope, node.attr
+    if (
+        isinstance(node, ast.Attribute) and node.attr == "delete"
+        and isinstance(node.value, ast.Name) and node.value.id == "role"
+    ):
+        yield scope, "delete_role"
     if isinstance(node, ast.Call):
         func = node.func
         if isinstance(func, ast.Attribute) and func.attr == "edit" and _replacement(node):
@@ -67,7 +72,10 @@ def test_direct_assignment_inventory():
         for path in ROOT.rglob("*.py")
         for scope, operation in _writers(ast.parse(path.read_bytes(), filename=str(path)))
     )
-    assert found == EXPECTED, (found - EXPECTED, EXPECTED - found)
+    expected = EXPECTED + Counter({
+        ("services/role_lifecycle_service.py", "_apply_one", "delete_role"): 1
+    })
+    assert found == expected, (found - expected, expected - found)
 
 
 def _guarded(fn):
@@ -104,11 +112,12 @@ http.add_role(guild, member, role)
 http.remove_role(guild, member, role)
 http.edit_member(guild, member, **data)
 message.edit(**payload)
+role.delete()
 """
     assert list(_writers(ast.parse(source))) == [
         ("<module>", name) for name in (
             "add_roles", "replace", "replace", "replace", "remove_roles",
-            "add_role", "remove_role", "edit_member",
+            "add_role", "remove_role", "edit_member", "delete_role",
         )
     ]
 

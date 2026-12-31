@@ -41,30 +41,42 @@ async def capture(
         # Only the enrollment workflow can establish an empty baseline.
         raise RuntimeError("Missing authenticated earned-role target")
     eligible = (
-        not correction
-        and not exempt
-        and not row["revoked"]
-        and not row["retired"]
-        and row["revision"] == crossing.revision
-        and not await store._needs_review(conn, member)
+        not correction and not exempt and not row["revoked"] and not row["retired"]
     )
-    return bool(
-        await intake.insert_crossing(
+    if eligible and row["revision"] != crossing.revision:
+        # Never consume a new tier or rebase a stale award. A previously
+        # witnessed tier remains a no-op even if the role has since changed.
+        if await intake.witnessed_tier(
             conn,
-            crossing.event,
             crossing.enrollment,
-            row["target_id"],
-            crossing.revision,
             crossing.kind.value,
             crossing.chain_id,
             crossing.threshold_id,
-            crossing.threshold,
-            crossing.previous,
-            crossing.current,
-            crossing.config_revision,
-            crossing.actor_id,
-            eligible,
+        ):
+            return False
+        raise RuntimeError("Stale earned-role target revision")
+    review_only = eligible and await store._needs_review(conn, member)
+    return (
+        bool(
+            await intake.insert_crossing(
+                conn,
+                crossing.event,
+                crossing.enrollment,
+                row["target_id"],
+                crossing.revision,
+                crossing.kind.value,
+                crossing.chain_id,
+                crossing.threshold_id,
+                crossing.threshold,
+                crossing.previous,
+                crossing.current,
+                crossing.config_revision,
+                crossing.actor_id,
+                eligible,
+                review_only,
+            )
         )
+        and not review_only
     )
 
 

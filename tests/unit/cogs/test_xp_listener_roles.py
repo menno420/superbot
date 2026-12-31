@@ -126,7 +126,7 @@ async def test_xp_roles_stack_adds_all_qualifying():
 
 
 @pytest.mark.asyncio
-async def test_xp_roles_single_mode_keeps_highest_removes_lower():
+async def test_live_single_mode_adds_highest_without_demoting_unknown_lower():
     lvl5, lvl10 = _role(5, "Lvl5"), _role(10, "Lvl10")
     roles_by_id = {5: lvl5, 10: lvl10}
     msg, member = _message([lvl5])  # already holds the lower role
@@ -155,16 +155,15 @@ async def test_xp_roles_single_mode_keeps_highest_removes_lower():
         )
         await listener._apply_xp_threshold_roles(msg, 10, msg.bot, member.joined_at)
 
-    # Single-role mode: one audited assignment promotes the highest earned role
-    # and demotes the lower one — no direct member.add_roles/remove_roles.
+    # The lower tier may also be staff-granted. Its presence is not ownership.
     member.add_roles.assert_not_awaited()
     member.remove_roles.assert_not_awaited()
     apply_mock.assert_awaited_once()
     assignments = apply_mock.await_args.args[1]
     assert len(assignments) == 1
     assert assignments[0].add_role_id == 10
-    assert assignments[0].remove_role_ids == (5,)
-    assert assignments[0].keep_role_id == 10
+    assert assignments[0].remove_role_ids == ()
+    assert assignments[0].keep_role_id is None
     assert apply_mock.await_args.kwargs["actor_type"] == "system"
 
 
@@ -301,10 +300,11 @@ async def test_work_checks_exact_level_role_once_after_receipts(monkeypatch, cas
     panel.safe_edit.assert_awaited_once()
     panel.post_log_embed.assert_awaited_once()
     panel.safe_followup.assert_not_awaited()
-    if case in {"grant", "failed", "stack", "staff_down"}:
+    if case in {"grant", "failed", "stack", "staff_down", "lower"}:
         apply.assert_awaited_once()
         assert [c[0] for c in order.mock_calls] == ["receipt", "staff", "apply"]
         assert [a.add_role_id for a in apply.await_args.args[1]] == [10]
+        assert all(not a.remove_role_ids for a in apply.await_args.args[1])
     else:
         apply.assert_not_awaited()
     if case == "no_increase":
@@ -356,3 +356,123 @@ async def test_chat_carries_join_from_before_subscribers_and_announcement(monkey
     await listener.handle_message(msg.bot, msg)
     msg.channel.send.assert_awaited_once()
     assert apply.await_count == int(stage == "current")
+
+
+@pytest.mark.parametrize("work", [False, True])
+@pytest.mark.parametrize("stack", [False, True])
+@pytest.mark.parametrize("bad_id", [None, 88, False, "99"])
+async def test_unrelated_broken_rule_cannot_block_a_crossing(monkeypatch, work, stack, bad_id):
+    """Regression from #2971. Never adopt the uniquely matching namesake."""
+    from services import xp_role_sync as sync
+
+    msg, member = _message([_role(5, "Lvl5")])
+    msg.guild.roles = [_role(5, "Lvl5"), _role(10, "Renamed"), _role(77, "Old tier")]
+    rows = [*_XP_ROWS, {"role_id": bad_id, "role_name": "Old tier", "level_required": 50}]
+    monkeypatch.setattr(sync, "get_xp_threshold_roles", AsyncMock(return_value=rows))
+    monkeypatch.setattr(sync.db, "get_xp_threshold_roles", AsyncMock(return_value=rows))
+    monkeypatch.setattr(
+        "services.role_exemption_service.get_exempt_role_ids",
+        AsyncMock(return_value=ExemptRoleIds(frozenset(), frozenset())),
+    )
+    monkeypatch.setattr("services.role_exemption_service.xp_roles_stack", AsyncMock(return_value=stack))
+    apply = AsyncMock(return_value=_apply_result())
+    monkeypatch.setattr("services.role_automation.apply", apply)
+
+    await sync.sync_level_roles(
+        1, 51, msg.guild, 10, client=msg.bot, joined=member.joined_at,
+        work=work, previous_level=9 if work else None,
+    )
+    apply.assert_awaited_once()
+    plans = apply.await_args.args[1]
+    assert [plan.add_role_id for plan in plans] == [10]
+    assert all(not plan.remove_role_ids and not plan.remove_role_names for plan in plans)
+
+
+@pytest.mark.parametrize("stack", [False, True])
+@pytest.mark.parametrize("previous", [None, 9])
+def test_bad_current_tier_never_substitutes_an_older_or_ambiguous_role(stack, previous):
+    from services import xp_role_sync as sync
+
+    msg, _ = _message([])
+    msg.guild.roles = [_role(5, "Lvl5"), _role(77, "Lvl10")]
+    for invalid in (
+        [dict(_XP_ROWS[1], role_id=None)],
+        [dict(_XP_ROWS[1], role_id=88)],
+        [_XP_ROWS[1], _XP_ROWS[1]],
+        [dict(_XP_ROWS[1], level_required="10")],
+    ):
+        assert sync._live_tiers(msg.guild, [_XP_ROWS[0], *invalid], 10, previous, stack=stack) == []
+
+
+async def test_work_multiple_tiers_one_timer_does_not_lose_independent_add(monkeypatch):
+    from services import xp_role_sync as sync
+
+    msg, member = _message([])
+    monkeypatch.setattr(sync.db, "get_xp_threshold_roles", AsyncMock(return_value=_XP_ROWS))
+    monkeypatch.setattr(sync.role_grants, "timed_roles", AsyncMock(return_value={(51, 5)}))
+    monkeypatch.setattr(
+        "services.role_exemption_service.get_exempt_role_ids",
+        AsyncMock(return_value=ExemptRoleIds(frozenset(), frozenset())),
+    )
+    monkeypatch.setattr("services.role_exemption_service.xp_roles_stack", AsyncMock(return_value=True))
+    apply = AsyncMock(return_value=_apply_result())
+    monkeypatch.setattr("services.role_automation.apply", apply)
+    await sync.sync_level_roles(
+        1, 51, msg.guild, 10, client=msg.bot, joined=member.joined_at,
+        work=True, previous_level=4,
+    )
+    apply.assert_awaited_once()
+    assert [p.add_role_id for p in apply.await_args.args[1]] == [10]
+
+
+@pytest.mark.parametrize("work", [False, True])
+async def test_later_level_cannot_swallow_a_delayed_stack_crossing(monkeypatch, work):
+    from services import xp_role_sync as sync
+
+    msg, member = _message([])
+    monkeypatch.setattr(sync, "get_xp_threshold_roles", AsyncMock(return_value=_XP_ROWS))
+    monkeypatch.setattr(sync.db, "get_xp_threshold_roles", AsyncMock(return_value=_XP_ROWS))
+    monkeypatch.setattr(
+        "services.role_exemption_service.get_exempt_role_ids",
+        AsyncMock(return_value=ExemptRoleIds(frozenset(), frozenset())),
+    )
+    monkeypatch.setattr("services.role_exemption_service.xp_roles_stack", AsyncMock(return_value=True))
+    apply = AsyncMock(return_value=_apply_result())
+    monkeypatch.setattr("services.role_automation.apply", apply)
+    # Both awards already committed. Deliver the later crossing first.
+    for before, after in ((5, 10), (4, 5)):
+        await sync.sync_level_roles(
+            1, 51, msg.guild, after, client=msg.bot, joined=member.joined_at,
+            work=work, previous_level=before,
+        )
+    assert [[p.add_role_id for p in call.args[1]] for call in apply.await_args_list] == [[10], [5]]
+
+
+def test_replace_mode_never_uses_row_order_to_break_a_tie():
+    from services import xp_role_sync as sync
+
+    msg, _ = _message([])
+    rows = [dict(row, level_required=10) for row in _XP_ROWS]
+    for rules in (rows, rows[::-1]):
+        assert sync._live_tiers(msg.guild, rules, 10, 9, stack=False) == []
+
+
+async def test_edit_while_checking_chat_exemptions_refuses_the_original_award(monkeypatch):
+    from services import xp_role_sync as sync
+
+    msg, member = _message([])
+    rows = [dict(_XP_ROWS[1])]
+    monkeypatch.setattr(sync, "get_xp_threshold_roles", AsyncMock(return_value=rows))
+
+    async def change_rules(_guild_id):
+        rows[0]["role_id"] = 5
+        return ExemptRoleIds(frozenset(), frozenset())
+
+    monkeypatch.setattr("services.role_exemption_service.get_exempt_role_ids", change_rules)
+    monkeypatch.setattr("services.role_exemption_service.xp_roles_stack", AsyncMock(return_value=True))
+    apply = AsyncMock(return_value=_apply_result())
+    monkeypatch.setattr("services.role_automation.apply", apply)
+    await sync.sync_level_roles(
+        1, 51, msg.guild, 10, client=msg.bot, joined=member.joined_at, previous_level=9
+    )
+    apply.assert_not_awaited()

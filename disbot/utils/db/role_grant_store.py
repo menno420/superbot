@@ -57,7 +57,8 @@ async def _needs_review(conn, member):
                OR EXISTS (
                    SELECT FROM grant_target t
                    WHERE t.guild_id=$1 AND t.member_id=$2 AND t.joined_at=$3
-                     AND (t.state_witness <> jsonb_build_array(t.role_id, t.revision, t.revoked, t.retired)
+                     AND (t.state_witness <> jsonb_build_array(t.role_id, t.revision, t.revoked, t.retired, t.last_revoke)
+                          OR t.last_revoke>t.revision
                           OR t.source_witness <> coalesce((SELECT s.snapshot FROM grant_live_sources s WHERE s.target_id=t.target_id),'[]'::jsonb))
                )
                OR EXISTS (
@@ -285,6 +286,27 @@ async def _reserve(conn, request, steps, clock, decide):
             return refusal.args[0]
 
 
+async def _protected_removal(conn, key, action, delta, kind, source_key):
+    """Call under member and target locks, including on pending rechecks."""
+    # Recalculation has no durable, per-tier retirement witness yet. Removing
+    # a captured source would make its earning look unprocessed again.
+    if action == "recalculate" and await conn.fetchval(
+        """SELECT true FROM grant_earned_crossing WHERE target_id=$1
+           AND kind=$2 AND chain_id::text || ':' || threshold_id::text=$3
+           AND eligible LIMIT 1""",
+        key,
+        kind,
+        source_key,
+    ):
+        return True
+    if delta != "remove" or action == "revoke":
+        return False
+    return await conn.fetchval(
+        "SELECT EXISTS(SELECT FROM grant_unrepresented_earnings WHERE target_id=$1)",
+        key,
+    )
+
+
 async def _step(conn, request, step, decide, *, replay, clock):
     target, revision, change, held, exclusive = step
     row = await _lock(conn, target)
@@ -296,7 +318,7 @@ async def _step(conn, request, step, decide, *, replay, clock):
     action, kind, source_key, *times = change
     deadline = times[0] if times else None
     receipt = await conn.fetchrow(
-        """SELECT status, expected_revision, action, kind, source_key, exclusive_exit, deadline
+        """SELECT status, expected_revision, action, kind, source_key, exclusive_exit, deadline, discord_delta
            FROM grant_operation WHERE target_id=$1 AND request_id=$2""",
         key,
         request,
@@ -304,7 +326,7 @@ async def _step(conn, request, step, decide, *, replay, clock):
     if replay:
         if receipt is None:
             return "review"
-        if tuple(receipt)[1:] != (
+        if tuple(receipt)[1:-1] != (
             revision,
             action,
             kind,
@@ -313,6 +335,10 @@ async def _step(conn, request, step, decide, *, replay, clock):
             deadline,
         ):
             return "mismatch"
+        if receipt["status"] == "pending" and await _protected_removal(
+            conn, key, action, receipt["discord_delta"], kind, source_key
+        ):
+            return "review"
         return receipt["status"]
     renewing = False
     if action == "expire" or deadline is not None:
@@ -346,6 +372,8 @@ async def _step(conn, request, step, decide, *, replay, clock):
     delta = decide(step, row["revision"], row["revoked"], sources)
     if delta not in {"keep", "remove", "add"} or revision != row["revision"]:
         return "blocked"
+    if await _protected_removal(conn, key, action, delta, kind, source_key):
+        return "review"
     exists = (kind, source_key) in sources
     if (
         not renewing
@@ -390,6 +418,15 @@ async def _finish(conn, target, request, confirmed, *, producer=None):
     if row["retired"]:
         return "retired"
     key = row["target_id"]
+    if confirmed:
+        pending_op = await conn.fetchrow(
+            """SELECT action, discord_delta, kind, source_key FROM grant_operation
+               WHERE target_id=$1 AND request_id=$2 AND status='pending'""",
+            key,
+            request,
+        )
+        if pending_op and await _protected_removal(conn, key, *pending_op):
+            return "review"
     status = "confirmed" if confirmed else "aborted"
     operation = await conn.fetchrow(
         """UPDATE grant_operation SET status=$4
@@ -427,13 +464,16 @@ async def _finish(conn, target, request, confirmed, *, producer=None):
             await conn.execute("DELETE FROM grant_source WHERE target_id=$1", key)
     await conn.execute(
         """UPDATE grant_target SET revision=revision+1, revoked=$2,
-               state_witness=jsonb_build_array(role_id, revision+1, $2::boolean, retired),
+               last_revoke=CASE WHEN $3 THEN revision+1 ELSE last_revoke END,
+               state_witness=jsonb_build_array(role_id, revision+1, $2::boolean, retired,
+                   CASE WHEN $3 THEN revision+1 ELSE last_revoke END),
                source_witness=coalesce(
                    (SELECT snapshot FROM grant_live_sources WHERE target_id=$1),'[]'::jsonb
                )
            WHERE target_id=$1""",
         key,
         action == "revoke" if confirmed else row["revoked"],
+        confirmed and action == "revoke",
     )
     await _record_evidence(conn, target[:3], request)
     return status
@@ -662,7 +702,7 @@ async def publication_matches(conn, menu_id: int, expected):
     if not conn.is_in_transaction():
         return False
     row = await conn.fetchrow(
-        """SELECT guild_id, channel_id, message_id, mode, max_roles
+        """SELECT guild_id, channel_id, message_id, mode, max_roles, style
            FROM role_menus WHERE menu_id=$1 FOR UPDATE""",
         menu_id,
     )

@@ -445,7 +445,7 @@ A previously witnessed tier remains a no-op even if presented with a new ID.
 
 ## QA39 integration and release gates
 
-The first draft (#2966, 6e804ab6) builds on #2965 (0ef51cd6).
+The first draft (#2966, cea3aba6) builds on #2965 (0ef51cd6).
 The menu and intervention follow-up includes both. Use the final head and
 review receipts on #2838. All drafts are held. No guild is routed.
 
@@ -525,3 +525,20 @@ The runtime JSONB codec encodes Python values. Grant identities already
 contain serialized JSON. Bind through text at reserve, pending and finish
 so recovery connections see the same JSON array. Do not silently adopt
 a previously double-encoded string.
+
+### QA39 challenge round above #2970
+
+The cumulative chain above #2965 is #2966 (cea3aba6), #2968 (c54884f2),
+#2970 (02c85e5c), then the menu limits branch. Compare each against its
+predecessor. Include legacy XP and timer changes in runtime review even
+with routing disabled. Check exact crossings with a deleted rule and a
+delayed earlier stacked callback. Confirm a timer from a previous join
+cannot remove a current role. Review ambiguous legacy timers manually.
+
+For routed menus count source selections even when another source already
+supplies access. Refresh a panel after a style change. A committed earned
+crossing awaiting settlement blocks a conflicting drop. Review unresolved
+earnings before recalculation. Recovery of a grant requiring no Discord
+write checks the complete batch and original authorization. Mixed evidence
+still needs staff review. Never mark an uncertain mutation as delivered
+from role presence alone.

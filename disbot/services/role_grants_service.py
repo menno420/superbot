@@ -113,6 +113,9 @@ async def _grant(
         logger.exception("role_grants: cannot check existing grant")
         raise GrantUnavailableError("I could not check the timer. Try again.") from exc
     member, role = _current_target(guild, user_id, role_id, actor_id)
+    # Capture the timer origin before Discord I/O. A slow database write
+    # must not make an old assignment look newer than a subsequent rejoin.
+    observed_at = _utcnow()
     # A preceding self-pick can finish before its gateway event arrives.
     # Check Discord inside the member turn before attaching any timer.
     try:
@@ -122,7 +125,10 @@ async def _grant(
             "I could not verify the member’s roles. Try again."
         ) from exc
     member, role = _current_target(guild, user_id, role_id, actor_id)
-    if any(getattr(m, "joined_at", None) != joined_at for m in (member, current)):
+    if any(
+        m.id != user_id or getattr(m, "joined_at", None) != joined_at
+        for m in (member, current)
+    ):
         raise GrantUnavailableError("Membership changed. Choose the member again.")
     held = role in current.roles
     timer = next((row for row in rows if row["role_id"] == role_id), None)
@@ -130,15 +136,32 @@ async def _grant(
         raise GrantUnavailableError(
             "This member already has that role without a timer. I left it unchanged."
         )
-    if held and timer is not None and timer["expires_at"] <= joined_at:
+    if (
+        held
+        and timer is not None
+        and (
+            not isinstance(timer.get("created_at"), datetime)
+            or timer["created_at"].utcoffset() is None
+            or timer["created_at"] < joined_at
+            or timer["expires_at"] <= joined_at
+        )
+    ):
         raise GrantUnavailableError(
             "I couldn't match the timer to this membership. "
             "Check the member's roles and temporary roles before retrying."
         )
+    if observed_at < joined_at:
+        raise GrantUnavailableError("I couldn't verify the membership time. Try again.")
     expires_at = _utcnow() + timedelta(seconds=seconds)
     try:
         await grants_db.grant(
-            guild_id, user_id, role_id, expires_at, granted_by=actor_id
+            guild_id,
+            user_id,
+            role_id,
+            expires_at,
+            granted_by=actor_id,
+            observed_at=observed_at,
+            replace_before=None if held else joined_at,
         )
     except Exception as exc:
         logger.exception("role_grants: could not confirm timer")
@@ -266,6 +289,10 @@ async def list_active_grants(
     active: list[tuple[discord.Role, datetime]] = []
     for row in rows:
         expires_at = row["expires_at"]
+        joined = getattr(member, "joined_at", None)
+        if isinstance(joined, datetime) and joined.utcoffset() is not None:
+            if row["created_at"] < joined:
+                continue
         if not include_pending and expires_at <= now:
             continue
         role = resources.resolve_role(guild, role_id=int(row["role_id"]))
@@ -336,8 +363,16 @@ async def _expire(
     if legacy_blocked(guild_id):
         return False
 
-    deadline = await grants_db.still_expired(guild_id, grant_id, cutoff)
-    if not deadline:
+    scope = guild_id, grant_id, cutoff, user_id, role_id
+    timer = await grants_db.still_expired(*scope)
+    if (
+        type(timer) is not tuple
+        or len(timer) != 2
+        or any(not isinstance(t, datetime) or t.utcoffset() is None for t in timer)
+    ):
+        return False
+    created, deadline = timer
+    if deadline > cutoff or guild.id != guild_id:
         return False
     if guild.unavailable:
         return False
@@ -359,16 +394,36 @@ async def _expire(
             return False
         if guild.unavailable or resources.resolve_role(guild, role_id=role_id) is None:
             return False
+    if member is not None and member.id != user_id:
+        return False
     if member is None or role is None or role not in member.roles:
         return await grants_db.delete_grant(grant_id, deadline)
     joined = member.joined_at
-    if joined is None:
+    if not isinstance(joined, datetime) or joined.utcoffset() is None:
         return False
     # A timer already over at join cannot own this membership's role.
     # A deadline after join cannot establish historical ownership.
     if deadline <= joined:
         return await grants_db.delete_grant(grant_id, deadline)
-    if await grants_db.still_expired(guild_id, grant_id, cutoff) != deadline:
+    if created < joined:
+        # Legacy renewals preserved created_at. We cannot distinguish a
+        # manual re-grant from a later renewal, so never remove access.
+        logger.warning(
+            "Temporary role %s in guild %s predates the current membership. "
+            "Leaving access unchanged. Review this role before granting another timer.",
+            role_id,
+            guild_id,
+        )
+        return await grants_db.delete_grant(grant_id, deadline)
+    if created >= deadline or await grants_db.still_expired(*scope) != timer:
+        return False
+    cached = resources.resolve_member(guild, user_id)
+    if (
+        guild.unavailable
+        or member.joined_at != joined
+        or (cached is not None and getattr(cached, "joined_at", None) != joined)
+        or resources.resolve_role(guild, role_id=role_id) is not role
+    ):
         return False
     try:
         await member.remove_roles(role, reason="Temporary role expired")

@@ -686,8 +686,17 @@ async def test_timed_role_becoming_earned_survives_expiry(monkeypatch, engine, s
         assert (gid, uid, rid) == (1, 5, 42)
         timers.remove((uid, rid))
 
+    reads = []
+    started = asyncio.Event()
+    cutoff = grants._utcnow()
+
     async def expired(*args):
-        return bool(timers)
+        reads.append(bool(timers))
+        return (member.joined_at, cutoff) if timers else None
+
+    async def sweep_once():
+        started.set()
+        return await grants._expire(1, 5, guild, 42, 3, cutoff)
 
     member.add_roles.side_effect = assign
     monkeypatch.setattr(grants.grants_db, "timed_roles", AsyncMock(return_value=timers))
@@ -708,12 +717,14 @@ async def test_timed_role_becoming_earned_survives_expiry(monkeypatch, engine, s
     assert [plan.add_role_id for plan in plans] == [42]
     promote = asyncio.create_task(apply(guild, plans))
     await asyncio.wait_for(inside.wait(), timeout=3)
-    sweep = asyncio.create_task(grants._expire(1, 5, guild, 42, 3, grants._utcnow()))
-    await asyncio.sleep(0)
+    sweep = asyncio.create_task(sweep_once())
+    await asyncio.wait_for(started.wait(), timeout=3)
+    assert not reads
     assert not sweep.done()
     release.set()
     assert (await promote).succeeded == 1
-    assert not await sweep
+    assert not await asyncio.wait_for(sweep, timeout=3)
+    assert reads == [False]
     assert not timers
     member.remove_roles.assert_not_awaited()
 

@@ -311,6 +311,7 @@ class MenuLedger(GrantLedgerStore):
                 selection.exclusive,
                 selection.max_roles,
                 selection.verify_only,
+                selection.style,
                 options,
                 sorted(selection.chosen),
                 sorted(self.read.held),
@@ -366,6 +367,7 @@ class MenuLedger(GrantLedgerStore):
             menu.message_id,
             mode,
             menu.max_roles,
+            menu.style,
             tuple(s.target.role_id for s in menu.options),
         )
         if not await store.publication_matches(conn, int(key), publication):
