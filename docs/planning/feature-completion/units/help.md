@@ -60,8 +60,10 @@ English and Dutch requests for inventory, coins, jobs, games and personal roles 
 ### C. Convenience
 - [x] **Categories + typed jump** — mother-hub category index + `!help <hub|subsystem|command>` resolve
       to one destination (route dedup).
-- [ ] **Search across subsystems** — ❌ no full-text command/description search; browsing + single-name
-      routes only. → punch #1.
+- [ ] **Search across subsystems** — ⚠️ partial. **Find something** (`views/finder.py`,
+      `services/task_finder.py`) searches registered features, setting groups and curated tasks in
+      English and Dutch, filtered by access. It is not a search of every command name and
+      description. → punch #1.
 - [x] **Clear feedback** — editor shows override counts + orphan report + Q-0058 custom+default+key
       display; Home builder requires a preview before save (preview-is-exact).
 
@@ -100,8 +102,8 @@ English and Dutch requests for inventory, coins, jobs, games and personal roles 
 - [ ] **Owner ✔** — pending → punch #4.
 
 ## Punch-list (clear these to certify)
-1. **Search across subsystems** *(owner, deepening)* — full-text search of command names/descriptions
-   (today: category browse + single-name routes).
+1. **Search every command** *(owner, deepening)* — Find something already covers features, settings
+   and curated tasks; individual command names and descriptions are not indexed.
 2. **Subcommand-level help** *(owner, deepening)* — expose per-command groups/subcommands (today:
    top-level commands per subsystem).
 3. **Live walkthrough** *(owner / live-bot)* — `!help` across tiers → category → subsystem → back →
@@ -120,7 +122,7 @@ Help is one of the **most mature** server-fns assessed — five render paths on 
 governance-aware projection, a per-guild overlay through a single audited mutation seam (admin
 re-checked + cache + audit, presentation-only), an editor UI + Home customization, zero registry-drift
 pinned, and ~2,200 lines of tests. It is **not yet `✔ certified`** only because of convenience deepening
-(**search** #1, **subcommand help** #2) and the **live walkthrough/sign-off** (#3/#4). No safety/audit/
+(**command-level search** #1, **subcommand help** #2) and the **live walkthrough/sign-off** (#3/#4). No safety/audit/
 dead-end issues found.
 
 ## 29 December · [Cloud audit #2878](https://github.com/menno420/superbot/pull/2878)
