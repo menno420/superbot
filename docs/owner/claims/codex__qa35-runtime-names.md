@@ -1,0 +1,1 @@
+- `codex/qa35-runtime-names` · **#2955** — preserve private log failure status · `disbot/services/diagnostic_embeds.py` `tests/unit/views/test_platform_hub_view.py` `.sessions/2026-12-31-runtime-names.md` `telemetry/model-usage.jsonl` · 2026-12-31 · draft, coordinator handoff
