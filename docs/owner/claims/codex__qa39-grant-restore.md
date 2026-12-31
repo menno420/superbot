@@ -1,0 +1,1 @@
+- `codex/qa39-grant-restore` · **QA39 Q-0293 restore** — disposable populated restore and anti-replay · `tests/unit/db/test_grant_upgrade.py` `docs/planning/role-grants-2026-12-30.md` · 2026-12-31 · active
