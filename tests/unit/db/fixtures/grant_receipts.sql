@@ -8,6 +8,7 @@ CREATE TABLE grant_member (
     enrollment uuid NOT NULL UNIQUE,
     -- Independent witness for loss of both a manifest and all its receipts.
     request_count bigint NOT NULL DEFAULT 0 CHECK (request_count >= 0),
+    refused_count bigint NOT NULL DEFAULT 0 CHECK (refused_count >= 0),
     sealed_through bigint NOT NULL DEFAULT 0 CHECK (sealed_through BETWEEN 0 AND request_count),
     open_events uuid[] NOT NULL DEFAULT '{}',
     PRIMARY KEY (guild_id, member_id, joined_at),
@@ -21,7 +22,9 @@ CREATE TABLE grant_request (
     joined_at timestamptz NOT NULL,
     request_id uuid NOT NULL,
     role_ids bigint[] CHECK (cardinality(role_ids) BETWEEN 1 AND 25),
-    ordinal bigint NOT NULL CHECK (ordinal > 0),
+    -- No ordinal for a refused event. Keep only its immutable replay key.
+    ordinal bigint CHECK (ordinal > 0),
+    CHECK (ordinal IS NOT NULL OR role_ids IS NULL),
     evidence jsonb DEFAULT '[]',
     CHECK ((role_ids IS NULL) = (evidence IS NULL)),
     UNIQUE (guild_id, member_id, joined_at, ordinal),
@@ -148,3 +151,22 @@ CREATE VIEW grant_live_sources AS
         kind, source_key, expires_at AT TIME ZONE 'UTC'
     ) ORDER BY kind,source_key) AS snapshot
     FROM grant_source GROUP BY target_id;
+
+-- Cursor fence. Reservation and sealing already advance the two watermarks.
+-- Finishing, retiring and creating targets must invalidate private pages too.
+ALTER TABLE grant_member ADD COLUMN projection_revision bigint NOT NULL DEFAULT 0;
+CREATE FUNCTION advance_grant_projection() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE subject grant_target%ROWTYPE;
+BEGIN
+    IF TG_OP='DELETE' THEN subject := OLD; ELSE subject := NEW; END IF;
+    PERFORM 1 FROM grant_member WHERE guild_id=subject.guild_id AND member_id=subject.member_id
+        AND joined_at=subject.joined_at FOR UPDATE NOWAIT;
+    IF FOUND THEN
+        UPDATE grant_member SET projection_revision=projection_revision+1
+        WHERE guild_id=subject.guild_id AND member_id=subject.member_id AND joined_at=subject.joined_at;
+    END IF;
+    IF TG_OP='DELETE' THEN RETURN OLD; END IF;
+    RETURN NEW;
+END $$;
+CREATE TRIGGER grant_projection_changed BEFORE INSERT OR UPDATE OR DELETE ON grant_target
+    FOR EACH ROW EXECUTE FUNCTION advance_grant_projection();

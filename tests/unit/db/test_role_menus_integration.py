@@ -684,8 +684,10 @@ class _Draft(NamedTuple):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("blocked", [False, True])
-async def test_reserve_draft_before_creating_any_roles(postgres_pool, blocked):
+@pytest.mark.parametrize(
+    "fault", ["none", "blocked", "lost_pending", "lost_id", "changed_id", "lost_receipt"]
+)
+async def test_reserve_draft_before_creating_any_roles(postgres_pool, fault):
     """No menu row exists yet. The two editors must share a saved draft identity."""
     table = "qa_draft_" + uuid4().hex
     # The editor owns the revision. Every change, even an undo, advances it.
@@ -696,10 +698,18 @@ async def test_reserve_draft_before_creating_any_roles(postgres_pool, blocked):
             guild_id bigint NOT NULL, draft uuid NOT NULL, revision bigint NOT NULL,
             actor bigint NOT NULL, destination bigint NOT NULL, choices uuid[] NOT NULL,
             request uuid UNIQUE, pending uuid, created bigint[] NOT NULL DEFAULT '{{}}',
-            blocked boolean NOT NULL DEFAULT false, PRIMARY KEY (guild_id,draft))"""
+            blocked boolean NOT NULL DEFAULT false, PRIMARY KEY (guild_id,draft),
+            CHECK (cardinality(choices) BETWEEN 1 AND 25),
+            CHECK (array_position(created, NULL) IS NULL),
+            CHECK (cardinality(created) <= cardinality(choices)));
+            CREATE TABLE {table}_permits (
+                request uuid NOT NULL REFERENCES {table}(request),
+                position int NOT NULL CHECK (position BETWEEN 1 AND 25),
+                choice uuid NOT NULL, role_id bigint UNIQUE CHECK (role_id > 0),
+                PRIMARY KEY (request, position), UNIQUE (request, choice))"""
     )
     scope = """guild_id=$1 AND draft=$2 AND revision=$3 AND actor=$4
-               AND destination=$5 AND choices=$6 AND NOT blocked"""
+               AND destination=$5 AND choices=$6"""
 
     async def claim(editor, request):
         if request is None or not editor.choices or None in editor.choices:
@@ -709,39 +719,87 @@ async def test_reserve_draft_before_creating_any_roles(postgres_pool, blocked):
         async with pool.transaction() as conn:
             won = await conn.fetchval(
                 f"""UPDATE {table} SET request=$7
-                    WHERE {scope} AND request IS NULL RETURNING true""",
+                    WHERE {scope} AND request IS NULL AND NOT blocked RETURNING true""",
                 *editor, request,
             )
         return bool(won)
+
+    async def checked(conn, editor, request):
+        # The editor projection alone cannot distinguish a lost pending
+        # flag from a fresh choice, or a truncated list from earlier progress.
+        row = await conn.fetchrow(
+            f"""SELECT pending, created, blocked FROM {table}
+                WHERE {scope} AND request=$7 FOR UPDATE""", *editor, request
+        )
+        if row is None:
+            return None
+        permits = await conn.fetch(
+            f"""SELECT position, choice, role_id FROM {table}_permits
+                WHERE request=$1 ORDER BY position FOR UPDATE""", request
+        )
+        pending, created = row["pending"], row["created"]
+        position = len(created) + 1
+        expected = [(i, editor.choices[i - 1], role) for i, role in enumerate(created, 1)]
+        if pending is not None:
+            if position > len(editor.choices) or pending != editor.choices[position - 1]:
+                return None
+            expected.append((position, pending, None))
+        if [tuple(r) for r in permits] != expected:
+            return None
+        return pending, created, row["blocked"]
 
     async def advance(editor, request, choice, *, verified_id=None, interrupt=False):
         # A caller must check fresh permissions before consuming each permit.
         # Only an exact Discord receipt or verified operator decision can settle it.
         async with pool.transaction() as conn:
+            state = await checked(conn, editor, request)
+            if state is None:
+                return False
+            pending, created, blocked = state
+            if blocked:
+                return False
+            position = len(created) + 1
+            if position > len(editor.choices) or editor.choices[position - 1] != choice:
+                return False
             if verified_id is None:
-                won = await conn.fetchval(
-                    f"""UPDATE {table} SET pending=$8
-                        WHERE {scope} AND request=$7 AND pending IS NULL
-                          AND choices[cardinality(created)+1]=$8 RETURNING true""",
-                    *editor, request, choice,
+                if pending is not None:
+                    return False
+                await conn.execute(
+                    f"INSERT INTO {table}_permits VALUES ($1,$2,$3,NULL)",
+                    request, position, choice,
                 )
+                await conn.execute(f"UPDATE {table} SET pending=$2 WHERE request=$1", request, choice)
             else:
-                won = await conn.fetchval(
-                    f"""UPDATE {table} SET pending=NULL, created=array_append(created,$9::bigint)
-                        WHERE {scope} AND request=$7 AND pending=$8
-                          AND $9::bigint > 0 AND $9 <> ALL(created) RETURNING true""",
-                    *editor, request, choice, verified_id,
+                if (pending is None or not isinstance(verified_id, int)
+                        or isinstance(verified_id, bool) or not 0 < verified_id < 2**63):
+                    return False
+                if verified_id in created:
+                    return False
+                # A role cannot settle another draft. Keep the pending permit
+                # on collision, including two confirmations racing for one ID.
+                import asyncpg
+
+                try:
+                    async with conn.transaction():
+                        await conn.execute(
+                            f"""UPDATE {table}_permits SET role_id=$3
+                                WHERE request=$1 AND position=$2""",
+                            request, position, verified_id,
+                        )
+                except asyncpg.UniqueViolationError:
+                    return False
+                await conn.execute(
+                    f"""UPDATE {table} SET pending=NULL, created=array_append(created,$2::bigint)
+                        WHERE request=$1""", request, verified_id,
                 )
             if interrupt:
                 raise asyncio.CancelledError
-        return bool(won)
+        return True
 
     async def receipt():
-        row = await pool.fetchone(
-            f"SELECT request,pending,created FROM {table} WHERE guild_id=$1 AND draft=$2",
-            (preview.guild, preview.draft),
-        )
-        return row["request"], row["pending"], row["created"]
+        async with pool.transaction() as conn:
+            state = await checked(conn, preview, request)
+            return (request, *state[:2]) if state is not None else None
 
     try:
         await pool.execute(
@@ -775,6 +833,8 @@ async def test_reserve_draft_before_creating_any_roles(postgres_pool, blocked):
         assert not await advance(preview, request, second)
         for editor in changed:
             assert not await advance(editor, request, first)
+        with pytest.raises(asyncio.CancelledError):
+            await advance(preview, request, first, interrupt=True)
         permits = await asyncio.gather(*(advance(preview, request, first) for _ in range(2)))
         assert sorted(permits) == [False, True]
         # Role creation succeeded, then the worker lost the response. A fresh
@@ -785,15 +845,41 @@ async def test_reserve_draft_before_creating_any_roles(postgres_pool, blocked):
         assert not await advance(preview, request, first)
         assert not await advance(preview, request, second)
         assert not await advance(preview, request, second, verified_id=role)
+        for invalid in (True, 0, -1, 2**63, "namesake"):
+            assert not await advance(preview, request, first, verified_id=invalid)
+        if fault == "lost_pending":
+            await pool.execute(f"UPDATE {table} SET pending=NULL WHERE request=$1", (request,))
+            assert await receipt() is None
+            assert not await advance(preview, request, first)
+            assert not await advance(preview, request, first, verified_id=role)
+            return
         with pytest.raises(asyncio.CancelledError):
             await advance(preview, request, first, verified_id=role, interrupt=True)
         assert await receipt() == (request, first, [])
-        assert await advance(preview, request, first, verified_id=role)
+        # Race an exact reconciliation and the original worker, then lose
+        # both acknowledgements. Recover the ID without making another role.
+        settled = await asyncio.gather(*(
+            advance(preview, request, first, verified_id=role) for _ in range(2)
+        ))
+        assert sorted(settled) == [False, True]
+        assert await receipt() == (request, None, [role])
+        if fault in ("lost_id", "changed_id", "lost_receipt"):
+            if fault == "lost_receipt":
+                await pool.execute(f"DELETE FROM {table}_permits WHERE request=$1", (request,))
+            else:
+                damaged = [] if fault == "lost_id" else [role + 9]
+                await pool.execute(
+                    f"UPDATE {table} SET created=$2 WHERE request=$1", (request, damaged)
+                )
+            assert await receipt() is None
+            assert not await advance(preview, request, first)
+            assert not await advance(preview, request, second)
+            return
         assert not await advance(preview, request, first, verified_id=role + 1)
         assert not await advance(preview, request, first)
         assert await advance(preview, request, second)
         assert not await advance(preview, request, second, verified_id=role)
-        if blocked:
+        if fault == "blocked":
             # Staff intervention freezes the record for manual review.
             await pool.execute(f"UPDATE {table} SET blocked=true WHERE request=$1", (request,))
             assert not await advance(preview, request, second, verified_id=role + 1)
@@ -803,5 +889,12 @@ async def test_reserve_draft_before_creating_any_roles(postgres_pool, blocked):
             assert await receipt() == (request, None, [role, role + 1])
             assert not await advance(preview, request, second)
             assert not await claim(preview, uuid4())
+            other = preview._replace(draft=uuid4(), choices=(uuid4(),))
+            await pool.execute(f"INSERT INTO {table} VALUES ($1,$2,$3,$4,$5,$6)", tuple(other))
+            new_request = uuid4()
+            assert await claim(other, new_request)
+            assert await advance(other, new_request, other.choices[0])
+            assert not await advance(other, new_request, other.choices[0], verified_id=role)
+            assert not await advance(other, new_request, other.choices[0])
     finally:
-        await pool.execute(f"DROP TABLE {table}")
+        await pool.execute(f"DROP TABLE {table}_permits; DROP TABLE {table}")
