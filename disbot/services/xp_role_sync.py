@@ -10,7 +10,7 @@ planner shared by:
   member is granted exactly the level roles they would have earned live.
 
 Keeping one planner is the point: two copies of the stack/exempt logic would
-drift.  The planner is pure (no DB, no ``await``) — the caller fetches the
+drift.  The planner remains pure (no DB, no ``await``) — the caller fetches the
 guild's threshold list / stack flag / exempt set once and passes them in, so a
 batch import can plan every member off a single set of reads and apply them in
 one :func:`services.role_automation.apply` call.
@@ -18,10 +18,18 @@ one :func:`services.role_automation.apply` call.
 
 from __future__ import annotations
 
+import logging
+from datetime import datetime
 from typing import Any
 
 from core.runtime import resources
 from services.role_automation import Assignment
+from utils import db
+from utils.db import role_grants
+from utils.guild_config_accessors import get_xp_threshold_roles
+from utils.member_turns import one_at_a_time
+
+logger = logging.getLogger(__name__)
 
 
 def plan_level_role_assignments(
@@ -115,3 +123,106 @@ def plan_level_role_assignments(
             )
 
     return assignments
+
+
+@one_at_a_time
+async def sync_level_roles(
+    guild_id: int,
+    user_id: int,
+    guild: Any,
+    new_level: int,
+    *,
+    work_member: tuple[Any, datetime | None] | None = None,
+) -> None:
+    """Plan and apply inside the same turn as expiry and manual picks."""
+    try:
+        from services import role_automation, role_exemption_service
+        from services.role_automation import summarize_failures
+
+        # A Work interaction is the sole witness to the join at submission.
+        # Never substitute a later cache lookup for a missing original.
+        if work_member is not None:
+            joined = work_member[1]
+            if not isinstance(joined, datetime) or joined.utcoffset() is None:
+                return
+            xp_roles = await db.get_xp_threshold_roles(guild_id)
+        else:
+            xp_roles = await get_xp_threshold_roles(guild_id)
+        if not any(row["level_required"] <= new_level for row in xp_roles):
+            return
+        exempt = await role_exemption_service.get_exempt_role_ids(guild_id)
+        stack = await role_exemption_service.xp_roles_stack(guild_id)
+
+        # A completed expiry can leave the role on message.author until
+        # Discord delivers the gateway event. A delayed announcement can
+        # also outlive an XP reset or another level-up.
+        member = await guild.fetch_member(user_id)
+        timed = await role_grants.timed_roles(guild_id, user_id)
+        if (await db.get_xp(user_id, guild_id))["level"] != new_level:
+            return
+
+        if work_member is not None:
+            client, joined = work_member
+            if guild.id != guild_id or client.get_guild(guild_id) is not guild:
+                return
+            for witness in (member, guild.get_member(user_id)):
+                if (
+                    witness is None
+                    or witness.guild is not guild
+                    or witness.id != user_id
+                    or witness.joined_at != joined
+                ):
+                    return
+            # A missing higher tier must not silently select a lower tier.
+            if any(
+                type(row.get("role_id")) is not int
+                or getattr(guild.get_role(row["role_id"]), "id", None) != row["role_id"]
+                for row in xp_roles
+            ):
+                logger.warning(
+                    "Work XP roles need an exact role ID for guild %d", guild_id
+                )
+                return
+
+        assignments = plan_level_role_assignments(
+            guild,
+            member,
+            new_level,
+            stack=stack,
+            exempt_xp_ids=exempt.xp,
+            xp_roles=xp_roles,
+            timed=timed,
+            reason=f"XP level-up: reached level {new_level}",
+        )
+        if not assignments:
+            return
+
+        if work_member is not None and any(
+            plan.remove_role_ids or (user_id, plan.add_role_id) in timed
+            for plan in assignments
+        ):
+            # Discord presence cannot identify which source owns an old tier.
+            logger.warning("Work XP roles need ownership review for guild %d", guild_id)
+            return
+        member_display = getattr(member, "display_name", str(member.id))
+        result = await role_automation.apply(guild, assignments, actor_type="system")
+        if result.succeeded:
+            logger.info(
+                "XP roles applied for %s (level %d): %d change(s)",
+                member_display,
+                new_level,
+                result.succeeded,
+            )
+        if result.failed:
+            logger.warning(
+                "XP role application had %d failure(s) for %s: %s",
+                result.failed,
+                member_display,
+                summarize_failures(result),
+            )
+    except Exception:
+        logger.error(
+            "XP role assignment check failed for guild %d",
+            guild_id,
+            exc_info=True,
+        )

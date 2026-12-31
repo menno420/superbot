@@ -60,7 +60,7 @@ async def test_exempt_xp_member_gets_no_level_roles():
             new=AsyncMock(return_value=True),
         ),
         patch(
-            "cogs.xp.listener.get_xp_threshold_roles",
+            "services.xp_role_sync.get_xp_threshold_roles",
             new=AsyncMock(return_value=_XP_ROWS),
         ),
         patch("services.xp_role_sync.resources") as res_mock,
@@ -93,7 +93,7 @@ async def test_xp_roles_stack_adds_all_qualifying():
             new=AsyncMock(return_value=True),
         ),
         patch(
-            "cogs.xp.listener.get_xp_threshold_roles",
+            "services.xp_role_sync.get_xp_threshold_roles",
             new=AsyncMock(return_value=_XP_ROWS),
         ),
         patch("services.xp_role_sync.resources") as res_mock,
@@ -132,7 +132,7 @@ async def test_xp_roles_single_mode_keeps_highest_removes_lower():
             new=AsyncMock(return_value=False),
         ),
         patch(
-            "cogs.xp.listener.get_xp_threshold_roles",
+            "services.xp_role_sync.get_xp_threshold_roles",
             new=AsyncMock(return_value=_XP_ROWS),
         ),
         patch("services.xp_role_sync.resources") as res_mock,
@@ -175,7 +175,7 @@ async def test_live_level_roles_recheck_after_waiting_for_expiry(monkeypatch, ou
         msg.guild.fetch_member.side_effect = TimeoutError
     level = {"level": 5}
     monkeypatch.setattr(listener.db, "get_xp", AsyncMock(return_value=level))
-    monkeypatch.setattr(listener, "get_xp_threshold_roles", AsyncMock(return_value=_XP_ROWS[:1]))
+    monkeypatch.setattr("services.xp_role_sync.get_xp_threshold_roles", AsyncMock(return_value=_XP_ROWS[:1]))
     monkeypatch.setattr(
         "services.role_exemption_service.get_exempt_role_ids",
         AsyncMock(return_value=ExemptRoleIds(xp=frozenset({99}), time=frozenset())),
@@ -204,3 +204,91 @@ async def test_live_level_roles_recheck_after_waiting_for_expiry(monkeypatch, ou
         assert [p.add_role_id for p in apply.await_args.args[1]] == [5]
     else:
         apply.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("case", [
+    "grant", "already", "no_increase", "missing", "naive", "fresh_rejoin", "cache_rejoin",
+    "reset", "deleted", "legacy", "exempt", "timed", "lower", "failed", "timeout",
+])
+async def test_work_checks_exact_level_role_once_after_receipts(monkeypatch, case):
+    from datetime import datetime, timedelta, timezone
+
+    from services import xp_role_sync as sync
+    from services.earning_service import WorkDone
+    from views.economy import work_panel as panel
+
+    joined = datetime(2026, 12, 31, tzinfo=timezone.utc)
+    later = joined + timedelta(microseconds=1)
+    tier, lower = _role(10, "Renamed"), _role(5, "Lower")
+    guild = MagicMock(id=1)
+    guild.roles = [tier, lower, _role(11, "Original")]
+    guild.get_role.side_effect = {5: lower, 10: None if case == "deleted" else tier}.get
+    author = MagicMock(id=51, guild=guild, joined_at=joined)
+    current = MagicMock(id=51, guild=guild, joined_at=joined)
+    current.roles = {"already": [tier], "lower": [lower], "exempt": [_role(99, "Admin")]}.get(case, [])
+    guild.fetch_member = AsyncMock(return_value=current)
+    guild.get_member.return_value = author
+    press = MagicMock(user=author, guild=guild, guild_id=1)
+    press.client.get_guild.return_value = guild
+    if case == "missing":
+        author.joined_at = None
+    if case == "naive":
+        author.joined_at = joined.replace(tzinfo=None)
+    if case == "fresh_rejoin":
+        current.joined_at = later
+
+    done = WorkDone(pay=100, xp=10, times=1, level=10, leveled_up=case != "no_increase")
+
+    async def commit(*args):
+        if case == "cache_rejoin":
+            author.joined_at = current.joined_at = later
+        return done
+
+    monkeypatch.setattr(panel.earning_service, "work", AsyncMock(side_effect=commit))
+    monkeypatch.setattr(panel, "safe_defer", AsyncMock(return_value=True))
+    monkeypatch.setattr(panel, "safe_edit", AsyncMock(return_value=True))
+    monkeypatch.setattr(panel, "safe_followup", AsyncMock())
+    monkeypatch.setattr(panel, "post_log_embed", AsyncMock())
+    rows = [
+        {"role_id": 5, "role_name": "Lower", "level_required": 5},
+        {"role_id": None if case == "legacy" else 10, "role_name": "Original", "level_required": 10},
+    ]
+    monkeypatch.setattr(sync.db, "get_xp_threshold_roles", AsyncMock(return_value=rows))
+    monkeypatch.setattr(sync.db, "get_xp", AsyncMock(return_value={"level": 0 if case == "reset" else 10}))
+    timed = frozenset({(51, 10)}) if case == "timed" else frozenset()
+    monkeypatch.setattr(sync.role_grants, "timed_roles", AsyncMock(return_value=timed))
+    monkeypatch.setattr(
+        "services.role_exemption_service.get_exempt_role_ids",
+        AsyncMock(return_value=ExemptRoleIds(xp=frozenset({99}), time=frozenset())),
+    )
+    monkeypatch.setattr("services.role_exemption_service.xp_roles_stack", AsyncMock(return_value=False))
+    apply = AsyncMock(return_value=_apply_result())
+    if case == "failed":
+        apply.side_effect = RuntimeError("unavailable")
+    monkeypatch.setattr("services.role_automation.apply", apply)
+    order = MagicMock()
+    order.attach_mock(panel.safe_edit, "receipt")
+    order.attach_mock(panel.post_log_embed, "staff")
+    order.attach_mock(apply, "apply")
+    if case == "timeout":
+        monkeypatch.setattr(sync, "sync_level_roles", AsyncMock(side_effect=TimeoutError))
+
+    view = panel._WorkSubView(author, guild_id=1, available=["janitor"])
+    select = next(c for c in view.children if isinstance(c, panel._JobSelect))
+    select._values = ["janitor"]
+    await select.callback(press)
+    panel.earning_service.work.assert_awaited_once_with(51, 1, "janitor")
+    panel.safe_edit.assert_awaited_once()
+    panel.post_log_embed.assert_awaited_once()
+    panel.safe_followup.assert_not_awaited()
+    if case in {"grant", "failed"}:
+        apply.assert_awaited_once()
+        assert [c[0] for c in order.mock_calls] == ["receipt", "staff", "apply"]
+        assert [a.add_role_id for a in apply.await_args.args[1]] == [10]
+    else:
+        apply.assert_not_awaited()
+    if case == "no_increase":
+        sync.db.get_xp_threshold_roles.assert_not_awaited()
+    if case == "timeout":
+        sync.sync_level_roles.assert_awaited_once()

@@ -30,9 +30,8 @@ from core.runtime.message_pipeline import chat_xp_decided, is_bot_command
 from services import xp_service
 from utils import db
 from utils.cooldowns import check_cooldown
-from utils.db import role_grants
 from utils.discord_retry import DISCORD_ERRORS
-from utils.guild_config_accessors import XpConfig, get_xp_config, get_xp_threshold_roles
+from utils.guild_config_accessors import XpConfig, get_xp_config
 from utils.member_turns import one_at_a_time
 from utils.ui_constants import ECONOMY_COLOR
 
@@ -251,69 +250,8 @@ async def _apply_xp_threshold_roles(
     member-role mutation; fires ``audit.action_recorded`` and reuses the
     shared manage-roles / hierarchy preflight).
     """
-    await _sync_level_roles(
+    from services.xp_role_sync import sync_level_roles
+
+    await sync_level_roles(
         message.guild.id, message.author.id, message.guild, new_level
     )
-
-
-@one_at_a_time
-async def _sync_level_roles(
-    guild_id: int,
-    user_id: int,
-    guild: discord.Guild,
-    new_level: int,
-) -> None:
-    """Plan and apply inside the same turn as expiry and manual picks."""
-    try:
-        from services import role_automation, role_exemption_service, xp_role_sync
-        from services.role_automation import summarize_failures
-
-        xp_roles = await get_xp_threshold_roles(guild_id)
-        if not any(row["level_required"] <= new_level for row in xp_roles):
-            return
-        exempt = await role_exemption_service.get_exempt_role_ids(guild_id)
-        stack = await role_exemption_service.xp_roles_stack(guild_id)
-
-        # A completed expiry can leave the role on message.author until
-        # Discord delivers the gateway event. A delayed announcement can
-        # also outlive an XP reset or another level-up.
-        member = await guild.fetch_member(user_id)
-        timed = await role_grants.timed_roles(guild_id, user_id)
-        if (await db.get_xp(user_id, guild_id))["level"] != new_level:
-            return
-
-        assignments = xp_role_sync.plan_level_role_assignments(
-            guild,
-            member,
-            new_level,
-            stack=stack,
-            exempt_xp_ids=exempt.xp,
-            xp_roles=xp_roles,
-            timed=timed,
-            reason=f"XP level-up: reached level {new_level}",
-        )
-        if not assignments:
-            return
-
-        member_display = getattr(member, "display_name", str(member.id))
-        result = await role_automation.apply(guild, assignments, actor_type="system")
-        if result.succeeded:
-            logger.info(
-                "XP roles applied for %s (level %d): %d change(s)",
-                member_display,
-                new_level,
-                result.succeeded,
-            )
-        if result.failed:
-            logger.warning(
-                "XP role application had %d failure(s) for %s: %s",
-                result.failed,
-                member_display,
-                summarize_failures(result),
-            )
-    except Exception:
-        logger.error(
-            "XP role assignment check failed for guild %d",
-            guild_id,
-            exc_info=True,
-        )

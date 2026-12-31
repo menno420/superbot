@@ -1,11 +1,11 @@
-"""XP service - the single authority for XP awards and level-up events.
+"""XP service — the single authority for XP awards and level-up events.
 
 Mirrors :mod:`services.economy_service`: the service is the only path
 through which production code should grant XP, so every grant goes
 through one place that emits the catalogued ``EVT_XP_AWARDED`` and
 (when applicable) ``EVT_LEVEL_UP`` events.
 
-Subscribers - panel-refresh, future analytics, possible XP-audit log -
+Subscribers — panel-refresh, future analytics, possible XP-audit log —
 react to these events instead of polling the DB.
 
 Public API
@@ -16,7 +16,7 @@ Public API
   Emits ``EVT_XP_AWARDED`` always and ``EVT_LEVEL_UP`` on level boundary
   crossings.
 
-The existing ``db.add_xp`` remains the implementation primitive - the
+The existing ``db.add_xp`` remains the implementation primitive — the
 service wraps it.  ``db.add_xp`` is kept callable directly only for
 unit tests and the legacy on_message path in xp_cog; new code should
 go through this module.
@@ -286,7 +286,7 @@ async def reset(
     Emits ``EVT_XP_RESET`` after the row is cleared so panel-refresh and
     level-role subscribers can react, then publishes the generic
     ``audit.action_recorded`` event via :func:`emit_audit_action` so an
-    XP wipe - a sensitive, operator-initiated mutation - reaches the
+    XP wipe — a sensitive, operator-initiated mutation — reaches the
     shared audit stream that feeds server logging (it previously did
     not).
     """

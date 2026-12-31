@@ -89,9 +89,13 @@ def _guild(
         id=guild_id,
         roles=list(roles),
         members=list(members),
+        unavailable=False,
         me=me,
     )
     guild.get_member = lambda uid: next((m for m in guild.members if m.id == uid), None)
+    for member in members:
+        member.guild = guild
+    guild.fetch_member = AsyncMock(side_effect=lambda uid: guild.get_member(uid))
     return guild
 
 
@@ -763,6 +767,7 @@ async def test_tenure_plan_is_bound_to_the_same_membership(monkeypatch, stage):
     guild = _guild(roles=[lower, upper], members=[original])
     plans = compute_assignments(guild, [RoleThreshold("Crew", 1), RoleThreshold("Veteran", 60)])
     current = _member(mid=5, display="A", roles=[lower], joined_days_ago=0)
+    current.guild = guild
     if stage == "refresh":
         current.joined_at = original.joined_at
 
@@ -832,3 +837,80 @@ async def test_old_membership_plan_refused_before_batch(monkeypatch, planner):
     assert result.failure_counts() == {MEMBERSHIP_CHANGED: 1}
     member.add_roles.assert_not_awaited()
     retire.assert_not_awaited()
+
+
+@pytest.mark.parametrize("joined", [None, datetime(2026, 12, 31)])
+async def test_uncertain_join_is_never_an_assignment(monkeypatch, joined):
+    from services.role_automation import MEMBERSHIP_CHANGED, plan_role
+
+    role = _role(1, "Crew")
+    member = _member(mid=5, display="A")
+    member.joined_at = joined
+    guild = _guild(roles=[role], members=[member])
+    assert not compute_assignments(guild, [RoleThreshold("Crew", 1)])
+    audit = AsyncMock()
+    monkeypatch.setattr("services.role_automation.emit_audit_action", audit)
+    plan = plan_role(member, role, "Welcome")
+    result = await apply(guild, [plan])
+    assert result.failure_counts() == {MEMBERSHIP_CHANGED: 1}
+    guild.fetch_member.assert_not_awaited()
+    member.add_roles.assert_not_awaited()
+    audit.assert_not_awaited()
+
+
+@pytest.mark.parametrize("fault", [
+    "missing", "naive", "stale", "cache", "unavailable", "namesake",
+    "wrong_user", "wrong_guild", "during_add", "cleanup", "forbidden",
+])
+async def test_refresh_fences_each_promotion_step(monkeypatch, fault):
+    from services.role_automation import MEMBERSHIP_CHANGED
+
+    lower, upper = _role(1, "Crew"), _role(2, "Veteran")
+    cached = _member(mid=5, display="A", roles=[lower], joined_days_ago=90)
+    guild = _guild(roles=[lower, upper], members=[cached])
+    plans = compute_assignments(guild, [RoleThreshold("Crew", 1), RoleThreshold("Veteran", 60)])
+    fresh = _member(mid=5, display="A", roles=[lower])
+    fresh.guild = guild
+    fresh.joined_at = cached.joined_at
+    later = cached.joined_at + timedelta(microseconds=1)
+
+    async def fetch(uid):
+        assert uid == 5
+        if fault == "missing":
+            fresh.joined_at = None
+        elif fault == "naive":
+            fresh.joined_at = cached.joined_at.replace(tzinfo=None)
+        elif fault == "stale" or (fault == "cleanup" and fresh.add_roles.await_count):
+            fresh.joined_at = later
+        elif fault == "cache":
+            cached.joined_at = later
+        elif fault == "unavailable":
+            guild.unavailable = True
+        elif fault == "namesake":
+            guild.roles[:] = [lower, _role(3, upper.name)]
+        elif fault == "wrong_user":
+            fresh.id += 1
+        elif fault == "wrong_guild":
+            fresh.guild = _guild(guild_id=2)
+        elif fault == "forbidden":
+            raise _forbidden()
+        return fresh
+
+    async def add(role, **kwargs):
+        assert role is upper
+        if fault == "during_add":
+            cached.joined_at = later
+
+    fresh.add_roles.side_effect = add
+    guild.fetch_member.side_effect = fetch
+    audit, retire = AsyncMock(), AsyncMock()
+    monkeypatch.setattr("services.role_automation.emit_audit_action", audit)
+    monkeypatch.setattr("services.role_grants_service.retire_timer", retire)
+    result = await apply(guild, plans)
+    code = {"namesake": NOT_FOUND, "forbidden": FORBIDDEN}.get(fault, MEMBERSHIP_CHANGED)
+    assert result.failure_counts() == {code: 1}
+    assert fresh.add_roles.await_count == audit.await_count == int(fault in {"during_add", "cleanup"})
+    assert retire.await_count == int(fault == "cleanup")
+    cached.add_roles.assert_not_awaited()
+    cached.remove_roles.assert_not_awaited()
+    fresh.remove_roles.assert_not_awaited()

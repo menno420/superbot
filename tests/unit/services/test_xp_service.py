@@ -41,7 +41,7 @@ async def test_award_emits_xp_awarded_without_level_up():
         assert result.new_xp == 150
         assert result.new_level == 2
         assert result.leveled_up is False
-        # Exactly one emit - xp.awarded; no xp.level_up.
+        # Exactly one emit — xp.awarded; no xp.level_up.
         assert emit.await_count == 1
         emit.assert_awaited_with(
             EVT_XP_AWARDED,
@@ -127,7 +127,7 @@ async def test_reset_clears_xp_and_emits_event(xp_transaction):
 
 @pytest.mark.asyncio
 async def test_reset_actor_defaults_to_none():
-    """actor_id is optional - non-admin reset paths shouldn't need to lie."""
+    """actor_id is optional — non-admin reset paths shouldn't need to lie."""
     with (
         patch("services.xp_service.db.clear_xp", new_callable=AsyncMock),
         patch("services.xp_service.bus.emit", new_callable=AsyncMock) as emit,

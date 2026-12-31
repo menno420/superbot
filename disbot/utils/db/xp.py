@@ -1,6 +1,6 @@
 """XP table CRUD + level math.
 
-Atomic ``add_xp`` is the primary mutation primitive - wrap it through
+Atomic ``add_xp`` is the primary mutation primitive — wrap it through
 ``services.xp_service.award`` for new code so EVT_XP_AWARDED /
 EVT_LEVEL_UP fire and audit attribution is recorded.  Direct callers
 still exist (e.g. xp_cog.on_message) and the function remains supported
@@ -32,7 +32,7 @@ def level_progress(total_xp: int) -> tuple[int, int, int]:
 
 
 def total_xp_for_level(level: int) -> int:
-    """Cumulative XP required to *reach* ``level`` - the inverse of
+    """Cumulative XP required to *reach* ``level`` — the inverse of
     :func:`level_progress`.
 
     ``level_progress(total_xp_for_level(L)) == (L, 0, xp_for_level(L))`` for
@@ -165,7 +165,7 @@ async def set_imported_xp(
 
     Unlike :func:`add_xp` this does **not** touch ``messages`` (an imported
     member has not messaged in this guild) or ``last_xp``/``coins`` on an
-    existing row, and it is idempotent - re-running the same import is a
+    existing row, and it is idempotent — re-running the same import is a
     no-op.  Routed exclusively through ``services.xp_service.import_level``
     (INV-G); the whole operation is a single atomic statement so it is safe
     to fan a batch import across it.

@@ -1,13 +1,13 @@
-"""Disposable producer preflight. Trusted readers supply fresh evidence under lock."""
+"""Producer preflight. Trusted readers supply fresh evidence under lock."""
 
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
-from enum import Enum
 from uuid import UUID
 
 import pytest
 
 from services.role_grant_policy import (
+    ALLOWED, HOLDER, STAFF, SYSTEM, Authority, Evidence, menu_changes, preflight as _preflight,
     Action, Delta, GrantRequest, Intent, Kind, Plan, Refusal, Snapshot, Source, Target, plan,
 )
 
@@ -15,69 +15,6 @@ JOIN = datetime(2026, 12, 31, tzinfo=timezone.utc)
 TARGET = Target(10, 20, JOIN, 30)
 END = JOIN + timedelta(hours=1)
 MENU = Source(Kind.MENU, "17")
-
-
-class Authority(Enum):
-    HOLDER = "holder"
-    STAFF = "staff"
-    SYSTEM = "system"
-
-
-@dataclass(frozen=True)
-class Evidence:
-    event: UUID
-    intent: Intent
-    config_revision: int
-    authority: Authority
-    actor_id: int
-
-
-HOLDER, STAFF, SYSTEM = Authority.HOLDER, Authority.STAFF, Authority.SYSTEM
-# Absence means deny. Retirement of permanent entitlements needs separate review.
-ALLOWED = {
-    Kind.MENU: {Action.GRANT: HOLDER, Action.RELEASE: HOLDER},
-    Kind.REACTION: {Action.GRANT: HOLDER, Action.RELEASE: HOLDER},
-    Kind.TIMER: {Action.GRANT: STAFF, Action.RELEASE: SYSTEM},
-    Kind.XP: {Action.GRANT: SYSTEM, Action.RECALCULATE: STAFF},
-    Kind.TENURE: {Action.GRANT: SYSTEM, Action.RECALCULATE: STAFF},
-    Kind.STAFF: {Action.GRANT: STAFF, Action.REVOKE: STAFF, Action.RESTORE: STAFF},
-    Kind.WELCOME: {Action.GRANT: SYSTEM},
-    Kind.ADVENTURE: {Action.GRANT: SYSTEM},
-    Kind.RULE: {Action.GRANT: SYSTEM, Action.RELEASE: SYSTEM},
-}
-
-
-def _preflight(original, current, *, authorized, held, now):
-    """Rebuild current independently from resolved IDs, eligibility and permissions."""
-    if not isinstance(original, Evidence) or not isinstance(current, Evidence):
-        return None
-    if authorized is not True or type(held) is not bool or original != current:
-        return None
-    for evidence in (original, current):
-        for value in (evidence.actor_id, evidence.config_revision):
-            if type(value) is not int or value < 1:
-                return None
-        if not isinstance(evidence.intent, Intent) or not isinstance(evidence.event, UUID) or not evidence.event.int:
-            return None
-    step = current.intent
-    kind = step.source.kind
-    required = ALLOWED[kind].get(step.action)
-    if step.exclusive_exit and kind is not Kind.MENU:
-        return None
-    if kind is Kind.TIMER:
-        if step.deadline is None:
-            if step.action is not Action.RELEASE:
-                return None
-            required = HOLDER  # explicit early exit, never a sweep
-        elif not isinstance(now, datetime) or now.utcoffset() is None or now < step.target.joined_at:
-            return None
-        elif step.deadline <= step.target.joined_at or (step.action is Action.RELEASE) != (now >= step.deadline):
-            return None
-    if required is None or current.authority is not required:
-        return None
-    if required is HOLDER and current.actor_id != step.target.member_id:
-        return None
-    return GrantRequest(current.event, (step,))
 
 
 def _evidence(kind, action=Action.GRANT, *, authority=None):
@@ -156,3 +93,16 @@ def test_sweep_cannot_be_reinterpreted_as_early_exit():
 def test_automation_cannot_claim_staff_authority(kind, action):
     event = _evidence(kind, action, authority=SYSTEM)
     assert _preflight(event, event, authorized=True, held=True, now=JOIN) is None
+
+
+def test_second_menu_selects_by_source_and_never_adopts_an_unknown_role():
+    second = Source(Kind.MENU, "222")
+    state = Snapshot(TARGET, 7, frozenset({MENU}))
+    assert menu_changes(second, (state,), frozenset({30}), exclusive=False) == ((state, Action.GRANT),)
+    assert menu_changes(second, (state,), frozenset(), exclusive=False) == ()
+    assert menu_changes(second, (state,), frozenset(), exclusive=True) is Refusal.EXCLUSIVE
+    assert menu_changes(second, (state,), frozenset({31}), exclusive=False) is Refusal.INVALID
+    assert menu_changes(second, (replace(state, pending=True),), frozenset(), exclusive=False) is Refusal.PENDING
+    unknown = replace(state, sources=frozenset())
+    assert plan(unknown, target=TARGET, expected_revision=7, held=True,
+                action=Action.GRANT, source=second) is Refusal.REVIEW

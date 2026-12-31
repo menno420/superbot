@@ -335,7 +335,7 @@ def compute_assignments(
         ):
             continue
         joined_at = getattr(member, "joined_at", None)
-        if joined_at is None:
+        if not isinstance(joined_at, datetime) or joined_at.utcoffset() is None:
             continue
 
         days = (now - joined_at).days
@@ -727,7 +727,14 @@ def _current_member(guild: Any, plan: Assignment) -> discord.Member | ApplyError
             code=MEMBER_NOT_CACHED,
             detail="member not in guild cache",
         )
-    if getattr(member, "joined_at", None) != plan.joined_at:
+    if (
+        guild.unavailable
+        or member.id != plan.member_id
+        or member.guild is not guild
+        or not isinstance(plan.joined_at, datetime)
+        or plan.joined_at.utcoffset() is None
+        or member.joined_at != plan.joined_at
+    ):
         return ApplyError(
             member_id=plan.member_id,
             phase="lookup",
@@ -740,6 +747,29 @@ def _current_member(guild: Any, plan: Assignment) -> discord.Member | ApplyError
     return member
 
 
+async def _verified_member(guild: Any, plan: Assignment) -> discord.Member | ApplyError:
+    """Check the cached join and role IDs on both sides of the Discord read."""
+    cached = _current_member(guild, plan)
+    if isinstance(cached, ApplyError):
+        return cached
+    fresh: discord.Member = await guild.fetch_member(plan.member_id)
+    cached = _current_member(guild, plan)
+    if isinstance(cached, ApplyError):
+        return cached
+    if (
+        fresh.id != plan.member_id
+        or fresh.guild is not guild
+        or fresh.joined_at != plan.joined_at
+    ):
+        return ApplyError(
+            member_id=plan.member_id,
+            phase="lookup",
+            code=MEMBERSHIP_CHANGED,
+            detail="Discord could not confirm the planned membership",
+        )
+    return fresh
+
+
 @one_at_a_time
 async def _apply_single(
     guild_id: int,
@@ -750,14 +780,14 @@ async def _apply_single(
     actor_type: str,
 ) -> ApplyError | None:
     """Share the member's turn with menus, reactions and temporary grants."""
-    member = _current_member(guild, plan)
-    if isinstance(member, ApplyError):
-        return member
     occurred_at = datetime.now(tz=timezone.utc)
 
     # Keep the previous tier if Discord rejects the promotion. An interrupted
     # cleanup can be reconciled by the next pass while both tiers are held.
     if plan.add_role_id is not None:
+        member = await _verified_member(guild, plan)
+        if isinstance(member, ApplyError):
+            return member
         target = next(
             (r for r in getattr(guild, "roles", ()) or () if r.id == plan.add_role_id),
             None,
@@ -772,6 +802,11 @@ async def _apply_single(
             from services import role_grants_service
 
             try:
+                # A replacement membership must not lose its timer while the
+                # original promotion is in flight. Still audit the accepted add.
+                current = _current_member(guild, plan)
+                if isinstance(current, ApplyError):
+                    return current
                 await role_grants_service.retire_timer(guild_id, user_id, target.id)
             finally:
                 await emit_audit_action(
@@ -793,7 +828,7 @@ async def _apply_single(
         from utils.db import role_grants
 
         timed = await role_grants.timed_roles(guild_id, user_id)
-        member = _current_member(guild, plan)
+        member = await _verified_member(guild, plan)
         if isinstance(member, ApplyError):
             return member
         roles_to_remove = [
