@@ -59,6 +59,8 @@ def xp_envelope(
     ):
         return None
     original = reader(discord_id)
+    if isinstance(original, MenuEnvelope):
+        return None
     if (
         type(original) is not XpIntake
         or type(original.discord_id) is not int
