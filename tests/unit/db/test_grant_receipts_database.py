@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+from itertools import permutations
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from uuid import UUID, uuid4
@@ -3344,3 +3345,116 @@ async def test_exact_earned_replay_is_a_receipt_only(database, kind, change):
     assert (status == "confirmed") is (change == "none")
     assert await db.fetch("SELECT * FROM grant_request ORDER BY ordinal") == before
     assert remote.sent == [(13, Delta.ADD)]
+
+
+@pytest.mark.parametrize(
+    "order",
+    [*permutations(("timer", "menu", "xp", "tenure")), ("timer", "menu"), ("menu", "timer")],
+)
+@pytest.mark.parametrize("leave_first", [True, False])
+async def test_linked_menu_timer_and_earned_orderings(database, order, leave_first):
+    """Use a fresh authorization per step after the previous commit, never rebase one."""
+    from dataclasses import replace
+    from services.role_menu_grants import submit_menu
+    from services.role_earned_grants import EarnedRead, grant_earned
+    from services.role_timer_grants import TimerExpiry, expire_timer
+
+    db = database
+    port = await _menu_port(db)
+    remote = _Discord()
+    # Share a single Discord role set and write history between the real adapters.
+    remote.held = port.held
+    remote.sent = port.sent
+    expected = set()
+    departures = ("drop", "expire") if leave_first else ("expire", "drop")
+    for revision, step in enumerate((*order, *departures)):
+        if step in ("menu", "drop"):
+            read = await _menu_read(db, port, "1", revision, (), step == "menu")
+            first, second = read.selection.options
+            owners = frozenset(Source(Kind(kind), key) for kind, key in expected)
+            port.selection = replace(read.selection, options=(replace(first, sources=owners), second))
+            status = await submit_menu(await port.read(port.selection.event), port)
+            expected.symmetric_difference_update({("menu", "1")})
+        elif step in ("xp", "tenure"):
+            earned = replace(_earned_candidate(Kind(step)), revision=revision)
+            ledger = await _earned_ledger(db, earned)
+
+            async def current(event, original=earned):
+                assert event == original.event
+                return EarnedRead(original, True, True, False, False)
+
+            status = await grant_earned(earned, ledger, remote, read_current=current)
+            expected.add((step, "3:5"))
+        elif step == "timer":
+            producer = _producer(TIMER, revision, STAFF)
+            status = await coordinate_grants((producer,), GrantLedgerStore(db), remote, clock=lambda: JOIN)
+            expected.add(("timer", "1"))
+        else:
+            task = TimerExpiry(
+                uuid4(), Target(*ONE[:4]), ONE[4], revision, Source(Kind.TIMER, "1"), DUE, 1, 77
+            )
+
+            async def timer(target, source, original=task):
+                assert (target, source) == (original.target, original.source)
+                return original
+
+            status = await expire_timer(
+                task, GrantLedgerStore(db), remote, read_current=timer, clock=lambda: DUE
+            )
+            expected.remove(("timer", "1"))
+        assert status == "confirmed", (step, revision, status)
+        assert await sources(db) == expected
+        assert remote.held == ({13} if expected else set())
+    assert remote.sent == [(13, Delta.ADD)] + ([] if expected else [(13, Delta.REMOVE)])
+
+
+@pytest.mark.parametrize("reverse", [True, False])
+@pytest.mark.parametrize("first", [XP, MENU, ("add", "tenure", "2")])
+@pytest.mark.parametrize("early", [True, False])
+async def test_contested_timer_preserves_independent_source(database, reverse, first, early):
+    """Force the second connection to wait on the first before either can finish."""
+    db = database
+    for revision, change in enumerate((first, TIMER)):
+        event = uuid4()
+        assert await reserve(db, ONE, event, revision, change, held=bool(revision)) == "reserved"
+        assert await complete(db, event) == "confirmed"
+    if early:
+        left, right = END, ("add", "timer", "1", DUE + timedelta(days=1))
+    else:
+        left, right = ("expire", "timer", "1", DUE), ("add", "menu", "3")
+    if reverse:
+        left, right = right, left
+    when = JOIN + timedelta(minutes=10) if early else DUE
+    winner, loser = uuid4(), uuid4()
+    async with db.acquire() as a, db.acquire() as b:
+
+        async def competitor():
+            async with b.transaction():
+                return await _reserve(b, ONE, loser, 2, right, held=True, clock=when)
+
+        async with asyncio.TaskGroup() as tasks:
+            async with a.transaction():
+                assert await _reserve(a, ONE, winner, 2, left, held=True, clock=when) == "reserved"
+                task = tasks.create_task(competitor())
+                async with asyncio.timeout(10):
+                    while not await a.fetchval(
+                        "SELECT $1::integer=ANY(pg_blocking_pids($2::integer))",
+                        a.get_server_pid(),
+                        b.get_server_pid(),
+                    ):
+                        assert not task.done(), "second reservation bypassed the member lock"
+        assert task.result() == "busy"
+    assert await complete(db, winner) == "confirmed"
+    assert await reserve(db, ONE, loser, 2, right, held=True, clock=when) == "sealed"
+    expected = {first[1:3]}
+    if reverse:
+        expected.add(("timer", "1"))
+        if not early:
+            expected.add(("menu", "3"))
+    assert await sources(db) == expected
+    deadline = await db.fetchval("SELECT expires_at FROM grant_source WHERE kind='timer'")
+    assert deadline == ((DUE + timedelta(days=1) if early else DUE) if reverse else None)
+    assert (
+        await db.fetchval("SELECT discord_delta FROM grant_operation WHERE request_id=$1", winner) == "keep"
+    )
+    assert not await db.fetchval("SELECT true FROM grant_operation WHERE status='pending'")
