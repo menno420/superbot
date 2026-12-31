@@ -1,0 +1,1 @@
+- `codex/qa39-earned-receipt` · **QA39 Q-0293 confirmed replay** — exact read-only status after settlement, #2971 · `disbot/services/role_grant_ledger.py` `disbot/utils/db/role_grant_store.py` `tests/unit/db/test_grant_receipts_database.py` · 2026-12-31 · active
