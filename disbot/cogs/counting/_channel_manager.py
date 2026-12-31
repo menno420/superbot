@@ -81,6 +81,7 @@ async def enable_channel(cog, guild_id: str, channel_id: str, mode: str) -> bool
     """
     if mode not in NO_ARG_MODES:
         return False
+    await cog.ensure_loaded(guild_id)
     async with cog.lock:
         cog.count_data.setdefault(guild_id, {}).setdefault("channels", {})
         if channel_id in cog.count_data[guild_id]["channels"]:

@@ -89,10 +89,29 @@ class CountingCog(commands.Cog):
             dropped += 1
         return dropped
 
+    async def ensure_loaded(self, guild_id_str: str) -> None:
+        """Read one guild's saved counting state, once.
+
+        Every path that changes the state calls this first: saving writes the
+        guild's whole state, so starting a game on top of an unread one would
+        erase the games already saved.  A failed read raises.
+        """
+        if guild_id_str in self.count_data:
+            return
+        state = await db.get_counting_state(int(guild_id_str))
+        # Another caller may have loaded (and changed) it while this one read.
+        self.count_data.setdefault(guild_id_str, state)
+
     async def _load_when_ready(self):
         await self.bot.wait_until_ready()
         for guild in self.bot.guilds:
-            self.count_data[str(guild.id)] = await db.get_counting_state(guild.id)
+            try:
+                await self.ensure_loaded(str(guild.id))
+            except Exception:  # noqa: BLE001 — one guild must not stop the rest
+                logger.exception(
+                    "counting: could not load guild=%s; retried on next use",
+                    guild.id,
+                )
 
     async def _save_guild(self, guild_id_str: str):
         """Persist one guild's counting state.
@@ -194,6 +213,7 @@ class CountingCog(commands.Cog):
     ) -> tuple[discord.Embed, discord.ui.View]:
         """Help-menu direct-navigation hook (returns the counting hub panel)."""
         ctx = help_ctx_shim(interaction)
+        await self.ensure_loaded(str(ctx.guild.id))
         view = _CountingHubView(
             ctx,
             self,
@@ -288,6 +308,8 @@ class CountingCog(commands.Cog):
                 return
 
         jump = skip_step if mode in ("skip", "multiples") else None
+        # Before a channel is made: a failed read must leave no empty channel.
+        await self.ensure_loaded(guild_id)
         async with self.lock:
             base_name = game_logic.channel_name_for(mode, jump=jump)
             channel_name = base_name
@@ -713,6 +735,8 @@ class CountingCog(commands.Cog):
         # channel mid-flight the mutation is harmless: channel_data is
         # mutated in place but the next save_guild serialises whatever
         # the parent dict holds at that moment.
+        if guild_id not in self.count_data:
+            await self.ensure_loaded(guild_id)
         channel_data = (
             self.count_data.get(guild_id, {}).get("channels", {}).get(channel_id)
         )
