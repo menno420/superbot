@@ -1,1 +1,0 @@
-- `codex/dec31-rule-membership` · **Q-0293** — guard both automation rule writes · `disbot/services/automation_executor.py` `tests/unit/services/test_automation_executor.py` `tests/unit/invariants/test_role_writer_inventory.py` · 2026-12-31 · held

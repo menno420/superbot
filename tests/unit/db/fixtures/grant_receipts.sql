@@ -40,6 +40,8 @@ CREATE TABLE grant_target (
     role_id bigint NOT NULL CHECK (role_id > 0),
     revision bigint NOT NULL DEFAULT 0 CHECK (revision >= 0),
     revoked boolean NOT NULL DEFAULT false,
+    -- Separate from live sources, which are empty after a revocation.
+    state_witness jsonb NOT NULL,
     source_witness jsonb NOT NULL DEFAULT '[]',
     -- A deleted Discord ID retains its receipts until membership erasure.
     retired boolean NOT NULL DEFAULT false,
@@ -158,6 +160,9 @@ ALTER TABLE grant_member ADD COLUMN projection_revision bigint NOT NULL DEFAULT 
 CREATE FUNCTION advance_grant_projection() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE subject grant_target%ROWTYPE;
 BEGIN
+    IF TG_OP='INSERT' THEN
+        NEW.state_witness := jsonb_build_array(NEW.role_id, NEW.revision, NEW.revoked, NEW.retired);
+    END IF;
     IF TG_OP='DELETE' THEN subject := OLD; ELSE subject := NEW; END IF;
     PERFORM 1 FROM grant_member WHERE guild_id=subject.guild_id AND member_id=subject.member_id
         AND joined_at=subject.joined_at FOR UPDATE NOWAIT;

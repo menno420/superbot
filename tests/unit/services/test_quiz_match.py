@@ -253,3 +253,57 @@ def test_classic_still_accepts_multiple_correct_answers():
     assert match.may_answer(B)
     assert match.submit(B, 1, RIGHT) is Submit.ACCEPTED
     assert match.close_round().right == (A, B)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mode, expected", [
+    ("fastest", [(A, 4)]),
+    ("classic", [(A, 5), (B, 6)]),
+])
+async def test_individual_quiz_xp_at_settlement_and_replay(monkeypatch, mode, expected):
+    """QA35 scores, plus a third player below the three-answer threshold."""
+    from contextlib import asynccontextmanager
+    from unittest.mock import AsyncMock, Mock, call
+
+    from services import game_xp_service as xp
+    from services import quiz_service as quiz
+
+    match = _match(mode, players=(C, B, A), length=5)
+    if mode == "fastest":
+        for _ in range(3):
+            _round(match, b=WRONG, a=RIGHT)
+        for _ in range(2):
+            _round(match, a=WRONG, b=WRONG, c=RIGHT)
+    else:
+        for i in range(5):
+            _round(match, a=RIGHT if i < 4 else WRONG, b=RIGHT, c=RIGHT if i < 2 else WRONG)
+    assert match.open_round() is None
+
+    conn = object()
+
+    @asynccontextmanager
+    async def transaction():
+        yield conn
+
+    monkeypatch.setattr(quiz.pool, "transaction", transaction)
+    monkeypatch.setattr(quiz.db, "finish", AsyncMock(side_effect=[True, False]))
+    monkeypatch.setattr(quiz.db, "add_result", AsyncMock())
+    monkeypatch.setattr(quiz.db, "add_score", AsyncMock())
+    monkeypatch.setattr(quiz.usage, "committed", Mock())
+    monkeypatch.setattr(xp.score_service, "add", AsyncMock())
+    monkeypatch.setattr(xp.character_service, "train", AsyncMock())
+    monkeypatch.setattr(xp.db, "lock_game_xp", AsyncMock())
+    monkeypatch.setattr(xp.db, "get_game_xp_row", AsyncMock(return_value={"day": None}))
+    monkeypatch.setattr(xp.db, "get_total_xp", AsyncMock(return_value=43))
+    monkeypatch.setattr(xp.db, "add_game_xp", AsyncMock(return_value=10))
+    monkeypatch.setattr(xp, "emit_award_events", AsyncMock())
+    day = xp.score_service.score_day()
+    monkeypatch.setattr(xp.score_service, "score_day", lambda: day)
+
+    awards = await quiz.record_group(77, 42, match)
+    assert await quiz.record_group(77, 42, match) == []
+    assert [(a.user_id, a.amount) for a in awards] == expected
+    assert xp.db.add_game_xp.await_args_list == [
+        call(uid, 42, xp.GAME_QUIZ, amount, day=day, conn=conn) for uid, amount in expected
+    ]
+    assert xp.emit_award_events.await_args_list == [call(a) for a in awards]

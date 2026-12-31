@@ -1,6 +1,6 @@
 # 2026-12-31 — Automation rule membership checks
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **📊 Model:** gpt-6
 
 ## Context delta
@@ -14,4 +14,9 @@
 
 ## 📤 Run report
 
-Held worker candidate. Verify the exact PR head in Actions.
+#2960. Reviewed both directions, including delayed dispatch, rejoin during
+a wait, detached guild, rule changes and identity replacement. A second
+review covered the scheduler cutoff and corrected staff guidance. Separate
+Codex receipts on cf6a8835 and 1dafd766. Verify final head in Actions.
+Hold the worker until fresh release approval. A cutoff cannot establish
+independent ownership, earlier eligibility or a durable generation.

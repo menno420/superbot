@@ -69,7 +69,7 @@ must carry fresh authority and a separate recorded request.
 | role_automation.compute_assignments → _apply_single, turn per assignment. XP listener, xp_role_sync, xp_migration, setup operations and diagnostics feed this path. | Immutable threshold ID and chain for XP or tenure. Verify qualification and current rule version. | Record already-held access. Grant the higher tier first. Preserve other chains, namesakes and unrelated grants through failure. |
 | Administrative XP changes and threshold deletion, score/config writes separate from role application | Preserve original earned source. Only an authorized explicit recalculation releases it. | Reduce XP, import, clear the rule and check retention. Test recalculation separately. |
 | welcome_service and adventurer_start._give_role plus existing-player bulk apply, via role_automation turn | Entry rule ID or adventure entitlement ID. Verify active configuration and current eligibility. | Duplicate join or setup retries converge. Re-evaluate returning players without copying old grants or changing saves. |
-| automation_executor._handle_assign_role and _handle_remove_role, direct HTTP outside member turn | Stable rule and action IDs. Require authorized rule, current scope and hierarchy. Bind release to the originating grant. | Move both through the turn together. Disable an old rule during pending execution. A removal cannot clear a manual grant. |
+| automation_executor._apply_rule_role, both directions in the member turn | Stable rule and action IDs. Require authorized rule, current scope and hierarchy. Bind release to the originating grant. | Recheck the original scheduled instant, exact join, rule revision and active guild after waiting. Test disabling the rule during execution. A removal cannot clear a manual grant. |
 | role_cog and management callers via role_automation.apply, per-member turn. External moderator edits have no shared lock. | Staff grant ID. Recheck Manage Roles, hierarchy and exact member. Use a distinct authorized revoke or restore. | Revoke even if absent. Block automation until explicit restoration. An unexplained external delta requires staff review. |
 | role_lifecycle_service deletion and menu unlink, separate configuration cleanup | Retire exact role or binding ID with deletion authority. | Preserve outstanding evidence. Same-name recreation never inherits grants. Review orphaned sources before removing them. |
 
@@ -141,8 +141,9 @@ for different roles. Read its outcome by exact target and request together.
 The fixture takes an explicit held observation. It neither authorizes callers
 nor performs HTTP. The [timer extension](https://github.com/menno420/superbot/pull/2924)
 stores the absolute expiry on the source. Its operation deadline means
-the requested new expiry for an add and the trusted sweep cutoff for
-an expiry. The test clock is synthetic. The service must validate UTC
+the requested new expiry for an add and the exact stored deadline for
+an expiry. The synthetic clock defaults to the fixture join, so the sweep
+must supply its own observation at or after the captured deadline. The service must validate UTC
 instants and caller intent. A pending removal prevents renewal. If removal
 wins, require a new authorized request with fresh membership evidence.
 Never resubmit a blocked renewal automatically. A member can still
@@ -300,3 +301,26 @@ the new role. Check the server audit log for the role ID. Don't create
 another copy.” The test generation sequence and parent-first protocol
 must cover both editors, deletion, cosmetic refresh and background writers
 before activation. The location check in #2942 alone cannot provide this.
+
+## Writer and recovery rehearsal · #2959
+
+[Producer checks](../../tests/unit/services/test_grant_writer_contract.py)
+compare the original event, actor, authority, configuration revision and
+intent with independently refreshed evidence for all nine source kinds.
+The test supplies authorization and current eligibility. A real adapter
+must obtain them again under the member guard. An automation removal can
+release only its own rule source. It cannot revoke, restore or recalculate.
+Do not promote a gateway observation to an authenticated producer event.
+
+[Disposable PostgreSQL](../../tests/unit/db/test_grant_receipts_database.py)
+also checks the role ID, revision, revocation and retirement flags against
+a separate snapshot of the role ID and state. A single changed flag must
+block new reservations and sealing even after all sources are gone.
+Coordinated damage to both copies still requires external evidence.
+
+A lost add or remove response stays pending unless a trusted verifier can
+correlate successful delivery with the exact pending event, intent, delta
+and a fresh observation in the same enrollment. The rehearsal supplies
+synthetic proof. A Discord role list alone cannot provide it. Missing
+proof, a different join, mixed delivery or a no-change operation needs a
+separate recovery decision. No retries issue a second Discord write.
