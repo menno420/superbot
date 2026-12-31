@@ -7,7 +7,9 @@ instead of going straight to the DB layer from the cog.
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, patch
+from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
 
@@ -111,18 +113,27 @@ class _Role:
         self.id = rid
 
 
+_JOIN = datetime(2026, 12, 30, tzinfo=timezone.utc)
+
+
 class _Member:
     def __init__(self, role_ids: list[int]) -> None:
         self.id = 5
+        self.joined_at = _JOIN
         self.roles = [_Role(r) for r in role_ids]
 
 
 class _Guild:
     def __init__(self, gid: int = 1, *, live_roles: set[int] | None = None) -> None:
         self.id = gid
+        self.cached = _Member([])
+        self.fetch_member = AsyncMock(return_value=self.cached)
         # ``None`` → every role resolves (the default for the assignment tests, so
         # the dead-binding self-heal never fires); a set → only those ids resolve.
         self._live_roles = live_roles
+
+    def get_member(self, uid: int) -> _Member | None:
+        return self.cached
 
     def get_role(self, rid: int) -> _Role | None:
         if self._live_roles is None or rid in self._live_roles:
@@ -511,3 +522,115 @@ async def test_stale_cleanup_and_picker_do_not_claim_success_or_audit_a_removal(
         assert call.args == (1, 555, "💀", 42)
     read.assert_not_awaited()
     audit.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("adding,mode", [
+    (True, "normal"), (True, "verify"), (True, "unique"),
+    (False, "normal"), (False, "unique"),
+])
+@pytest.mark.parametrize("case", [
+    "missing", "naive", "rejoin", "queued", "denied", "left", "missing_live", "ok",
+])
+async def test_bound_reaction_requires_same_membership(monkeypatch, adding, mode, case):
+    import discord
+
+    guild = _Guild()
+    member = guild.cached
+    live = _Member([10, 42])
+    guild.fetch_member.return_value = live
+    if case == "missing":
+        member.joined_at = live.joined_at = None
+    if case == "naive":
+        member.joined_at = live.joined_at = _JOIN.replace(tzinfo=None)
+    if case == "rejoin":
+        live.joined_at += timedelta(seconds=1)
+    if case == "missing_live":
+        live.joined_at = None
+    if case == "denied":
+        guild.fetch_member.side_effect = discord.Forbidden(Mock(status=403), "denied")
+
+    async def lookup(*args):
+        if case == "queued":
+            member.joined_at = live.joined_at = _JOIN + timedelta(seconds=1)
+        if case == "left":
+            guild.cached = None
+        return 42
+
+    monkeypatch.setattr(rrs.db, "get_reaction_role", lookup)
+    monkeypatch.setattr(rrs, "reaction_roles_enabled", _enabled())
+    monkeypatch.setattr(rrs.db, "get_reaction_message_mode", AsyncMock(return_value=mode))
+    monkeypatch.setattr(rrs.db, "get_reaction_roles_for_message", AsyncMock(return_value=[]))
+    apply = AsyncMock(return_value=rrs.RoleMenuOutcome())
+    monkeypatch.setattr(rrs, "_apply", apply)
+    if adding:
+        _, strip = await rrs.handle_reaction_add(guild, member, 555, "x")
+        assert strip == (case == "ok" and mode == "verify")
+    else:
+        await rrs.handle_reaction_remove(guild, member, 555, "x")
+    if case == "ok":
+        guild.fetch_member.assert_awaited_once_with(member.id)
+        assert apply.await_args.args[0] is live
+    else:
+        apply.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_raw_add_from_previous_join_cannot_use_new_cache(monkeypatch):
+    from cogs.role_cog import RoleCog
+
+    guild = _Guild()
+    guild.cached.bot = False
+    sender = _Member([])
+    sender.joined_at -= timedelta(seconds=1)
+    payload = SimpleNamespace(
+        guild_id=guild.id, user_id=sender.id, member=sender, message_id=555, emoji="x"
+    )
+    cog = SimpleNamespace(bot=SimpleNamespace(user=SimpleNamespace(id=1), get_guild=lambda _: guild))
+    handler = AsyncMock(return_value=(None, False))
+    monkeypatch.setattr(rrs, "handle_reaction_add", handler)
+    await RoleCog.on_raw_reaction_add(cog, payload)
+    handler.assert_not_awaited()
+    sender.joined_at = _JOIN
+    await RoleCog.on_raw_reaction_add(cog, payload)
+    handler.assert_awaited_once()
+    payload.member = None
+    await RoleCog.on_raw_reaction_add(cog, payload)
+    handler.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_verify_cannot_strip_a_new_members_reaction(monkeypatch):
+    from cogs.role_cog import RoleCog
+
+    guild = _Guild()
+    guild.cached.bot = False
+    sender = _Member([])
+    payload = SimpleNamespace(
+        guild_id=guild.id, user_id=sender.id, member=sender, message_id=555, emoji="x"
+    )
+    cog = SimpleNamespace(
+        bot=SimpleNamespace(user=SimpleNamespace(id=1), get_guild=lambda _: guild),
+        _strip_reaction=AsyncMock(),
+    )
+
+    async def verify(*args):
+        guild.cached.joined_at += timedelta(seconds=1)
+        return None, True
+
+    monkeypatch.setattr(rrs, "handle_reaction_add", verify)
+    await RoleCog.on_raw_reaction_add(cog, payload)
+    cog._strip_reaction.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_reaction_removal_rechecks_verify_mode_after_member_read(monkeypatch):
+    guild = _Guild()
+    monkeypatch.setattr(rrs.db, "get_reaction_role", AsyncMock(return_value=42))
+    monkeypatch.setattr(rrs, "reaction_roles_enabled", _enabled())
+    mode = AsyncMock(side_effect=["normal", "verify"])
+    monkeypatch.setattr(rrs.db, "get_reaction_message_mode", mode)
+    apply = AsyncMock()
+    monkeypatch.setattr(rrs, "_apply", apply)
+    assert await rrs.handle_reaction_remove(guild, guild.cached, 555, "x") is None
+    apply.assert_not_awaited()

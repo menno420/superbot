@@ -446,6 +446,10 @@ class RoleCog(commands.Cog):
         member = resources.resolve_member(guild, payload.user_id)
         if not member or member.bot:
             return
+        # An old add can reach the listener after the cache already changed.
+        if payload.member is None or payload.member.joined_at != member.joined_at:
+            return
+        joined_at = member.joined_at
         # The audited service owns mode enforcement (normal/unique/verify) and
         # the per-guild reaction_roles_enabled gate; the cog only strips the
         # reaction afterward for verify mode (so the message stays clean).
@@ -455,8 +459,10 @@ class RoleCog(commands.Cog):
             payload.message_id,
             str(payload.emoji),
         )
-        if strip_reaction:
-            await self._strip_reaction(payload, member)
+        if strip_reaction and joined_at is not None:
+            current = resources.resolve_member(guild, payload.user_id)
+            if current is not None and current.joined_at == joined_at:
+                await self._strip_reaction(payload, current)
 
     @commands.Cog.listener()
     async def on_raw_reaction_remove(

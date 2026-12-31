@@ -38,7 +38,7 @@ def _forbidden() -> discord.Forbidden:
 @pytest.mark.asyncio
 async def test_grant_temp_role_adds_persists_and_audits():
     role = SimpleNamespace(id=42, name="VIP")
-    member = SimpleNamespace(id=5, roles=[], add_roles=AsyncMock())
+    member = SimpleNamespace(id=5, joined_at=_JOIN, roles=[], add_roles=AsyncMock())
     guild = _guild(member, role)
     with (
         patch.object(svc.grants_db, "list_for_member", AsyncMock(return_value=[])),
@@ -63,6 +63,24 @@ async def test_grant_temp_role_adds_persists_and_audits():
     assert args.kwargs["granted_by"] == 99
     assert audit_mock.await_args.kwargs["mutation_type"] == "grant_temp_role"
     assert audit_mock.await_args.kwargs["actor_type"] == "admin"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("joined", [None, _JOIN.replace(tzinfo=None)])
+async def test_unheld_role_requires_exact_membership_before_timer_write(joined):
+    role = SimpleNamespace(id=42, name="VIP")
+    member = SimpleNamespace(id=5, roles=[], joined_at=joined, add_roles=AsyncMock())
+    guild = _guild(member, role)
+    with (
+        patch.object(svc.grants_db, "list_for_member", AsyncMock(return_value=[])),
+        patch.object(svc.grants_db, "grant", AsyncMock()) as write,
+        patch.object(svc, "_emit", AsyncMock()) as audit,
+        pytest.raises(svc.GrantUnavailableError, match="membership"),
+    ):
+        await svc.grant_temp_role(guild, member, role, seconds=90, actor_id=2)
+    write.assert_not_awaited()
+    member.add_roles.assert_not_awaited()
+    audit.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -357,7 +375,9 @@ async def test_self_pick_holds_member_turn_through_grant_retirement():
 @pytest.mark.parametrize("reason", ["permanent", "revoked", "hierarchy", "left", "write", "denied", "timeout"])
 async def test_grant_cannot_convert_permanent_access_or_leave_an_untracked_add(monkeypatch, reason):
     role = SimpleNamespace(id=42, name="VIP", position=1)
-    member = SimpleNamespace(id=5, roles=[role] if reason == "permanent" else [], add_roles=AsyncMock())
+    member = SimpleNamespace(
+        id=5, joined_at=_JOIN, roles=[role] if reason == "permanent" else [], add_roles=AsyncMock()
+    )
     guild = _guild(member, role)
     writes = []
 
@@ -460,9 +480,9 @@ async def test_permanent_pick_before_gateway_event_cannot_acquire_a_timer(monkey
     from services import reaction_role_service
 
     role = SimpleNamespace(id=42, name="VIP")
-    member = SimpleNamespace(id=5, roles=[], add_roles=AsyncMock())
+    member = SimpleNamespace(id=5, joined_at=_JOIN, roles=[], add_roles=AsyncMock())
     guild = _guild(member, role)
-    live = SimpleNamespace(id=5, roles=[role])
+    live = SimpleNamespace(id=5, joined_at=_JOIN, roles=[role])
     guild.fetch_member.return_value = live
     write = AsyncMock()
     monkeypatch.setattr(svc.grants_db, "grant", write)
