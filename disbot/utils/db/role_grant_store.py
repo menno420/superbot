@@ -830,3 +830,37 @@ async def review_holds(conn, captured, *, authenticated_scope, authorized_subjec
     if len(rows) > 8:
         lines.append("Additional holds require review.")
     return tuple(lines)
+
+
+async def latest_earned_receipt(conn, target, event, revision, identity, kind, key):
+    """Read only. Do not make a settled crossing loadable for dispatch again."""
+    return await conn.fetchval(
+        """SELECT true FROM grant_target t
+           JOIN grant_earned_crossing c USING(target_id)
+           JOIN grant_operation o USING(target_id)
+           JOIN grant_source s ON s.target_id=t.target_id AND s.kind=c.kind
+             AND s.source_key=o.source_key
+           WHERE (t.guild_id,t.member_id,t.joined_at,t.role_id)=($1,$2,$3,$4)
+             AND c.enrollment=$5 AND c.event=$6 AND c.revision=$7
+             AND c.eligible AND NOT c.review_only
+             AND c.captured_in IS DISTINCT FROM pg_current_xact_id_if_assigned()
+             AND t.revision-1=c.revision AND NOT t.revoked AND NOT t.retired
+             AND o.request_id=c.event AND o.expected_revision=c.revision
+             AND o.status='confirmed' AND o.action='add' AND o.kind=c.kind
+             AND o.source_key=c.chain_id::text || ':' || c.threshold_id::text
+             AND o.discord_delta IN ('add','keep') AND NOT o.exclusive_exit
+             AND current_setting('transaction_isolation')='read committed'
+             AND c.kind=$9 AND o.source_key=$10 AND o.producer=$8::text::jsonb
+             AND o.producer=jsonb_build_array(
+                 jsonb_build_array(c.actor_id,'system',c.config_revision,c.enrollment),
+                 c.previous_value,c.current_value,c.threshold)
+             AND EXISTS (SELECT FROM grant_request r
+                 WHERE (r.guild_id,r.member_id,r.joined_at,r.request_id)=($1,$2,$3,$6)
+                   AND r.role_ids=ARRAY[t.role_id])""",
+        *target,
+        event,
+        revision,
+        identity,
+        kind,
+        key,
+    )

@@ -142,6 +142,11 @@ class GrantLedgerStore:
             for p in producers
         )
 
+    async def _confirmed_replay(
+        self, conn: asyncpg.Connection, producer: Evidence
+    ) -> bool:
+        return False
+
     async def reserve(
         self,
         producers: tuple[Evidence, ...],
@@ -166,6 +171,8 @@ class GrantLedgerStore:
         ):
             held = None
         async with self.db.acquire() as conn, conn.transaction():
+            if held == (True,) and await self._confirmed_replay(conn, producers[0]):
+                return "confirmed"
             if await self.guard(conn, producers) is not True:
                 held = None
             steps = tuple(
@@ -248,6 +255,40 @@ class EarnedLedger(GrantLedgerStore):
             return '"invalid"'
         return json.dumps(
             [json.loads(_identity(p)), c.previous, c.current, c.threshold]
+        )
+
+    async def _confirmed_replay(
+        self, conn: asyncpg.Connection, producer: Evidence
+    ) -> bool:
+        """Only report the last exact receipt. Never issue another permit."""
+        c = self.crossing
+        if not c.crossed():
+            return False
+        try:
+            expected = c.evidence()
+        except (ValueError, OverflowError):
+            return False
+        if not _valid_evidence(expected) or producer != expected:
+            return False
+        target = _original(producer)
+        receipt = (
+            target,
+            c.event,
+            c.revision,
+            self.identity(producer),
+            c.kind.value,
+            producer.intent.source.key,
+        )
+        if not await store.latest_earned_receipt(conn, *receipt):
+            return False
+        if await self.lock_eligibility(conn, c) is not True:
+            return False
+        if not await store._lock_member(conn, store._membership(target)):
+            return False
+        return (
+            not await store._needs_review(conn, target[:3])
+            and not await store._pending(conn, target[:3])
+            and await store.latest_earned_receipt(conn, *receipt) is True
         )
 
     async def guard(

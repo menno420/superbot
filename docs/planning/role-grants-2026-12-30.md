@@ -549,3 +549,19 @@ the row and access. Use the grant ID in the warning to inspect the original
 decision and renewal history privately. Absence from the active list
 does not authorize removal. A delayed single-tier XP callback can supply
 its original tier if no higher verified tier supersedes it.
+
+### QA39 confirmed earned receipts
+
+The follow-up above #2972 (131d56f9) can report the latest unchanged
+XP or tenure receipt after settlement. It checks the original producer,
+source, membership, access and eligibility. A receipt lookup cannot issue
+another write. Later revisions, compaction, damage or staff intervention
+can prevent confirmation. Review those cases privately. Do not retry
+with a new event or attach an earlier crossing to a later revision.
+
+In #2971 two probes require unique-name adoption, which conflicts with
+exact IDs. A stale new crossing aborts its producer transaction. Two
+scenarios involving a newer settled source retain an unresolved earning
+for review. A staff stop during an uncertain operation freezes the member.
+It does not prove revocation, and another timer cannot expire through that
+hold. Those cases block activation until staff can resolve the evidence.

@@ -3288,3 +3288,59 @@ async def test_recalculation_cannot_silently_discard_a_committed_earning(databas
         database, ONE, uuid4(), 2, ("recalculate", "xp", "3:5"), held=True
     ) == "review"
     assert await sources(database) == {("xp", "3:5"), ("menu", "1")}
+
+
+@pytest.mark.parametrize("kind", [Kind.XP, Kind.TENURE])
+@pytest.mark.parametrize("change", ["none", "actor", "progress", "eligibility", "absent", "pending", "hold", "revision", "damage", "kind", "rule", "race", "lost", "sealed"])
+async def test_exact_earned_replay_is_a_receipt_only(database, kind, change):
+    from dataclasses import replace
+    from services.role_earned_grants import EarnedRead, grant_earned
+    from services.role_earned_intake import load_crossing
+
+    db, item, remote = database, _earned_candidate(kind), _Discord()
+    ledger = await _earned_ledger(db, item)
+
+    async def read(event):
+        assert event == item.event
+        return EarnedRead(item, True, True, False, False)
+
+    assert await grant_earned(item, ledger, remote, read_current=read) == "confirmed"
+    assert await load_crossing(db, item.event) is None
+    if change == "actor":
+        item = replace(item, actor_id=22)
+    if change == "progress":
+        item = replace(item, current=8)
+    if change == "absent":
+        remote.held.clear()
+    if change in ("pending", "revision"):
+        other = uuid4()
+        assert await reserve(db, ONE, other, 1, MENU, held=True) == "reserved"
+        if change == "revision":
+            assert await complete(db, other) == "confirmed"
+    if change == "damage":
+        await db.execute("UPDATE grant_operation SET producer='[]'::jsonb")
+    if change == "kind":
+        item = replace(item, kind=Kind.TENURE if kind is Kind.XP else Kind.XP)
+    if change == "rule":
+        item = replace(item, threshold_id=7)
+    if change == "sealed":
+        assert await _seal(db, _membership(ONE)) == "sealed"
+    if change == "lost":
+        await db.execute("UPDATE grant_member SET open_events='{}'")
+    if change == "hold":
+        async with db.acquire() as conn, conn.transaction():
+            assert await _pause(conn, uuid4())
+
+    async def eligible(conn, candidate):
+        assert candidate == item and conn.is_in_transaction()
+        if change == "race":
+            async with db.acquire() as other, other.transaction():
+                assert await _pause(other, uuid4())
+        return change != "eligibility"
+
+    ledger = EarnedLedger(db, item, eligible)
+    before = await db.fetch("SELECT * FROM grant_request ORDER BY ordinal")
+    status = await grant_earned(item, ledger, remote, read_current=read)
+    assert (status == "confirmed") is (change == "none")
+    assert await db.fetch("SELECT * FROM grant_request ORDER BY ordinal") == before
+    assert remote.sent == [(13, Delta.ADD)]
