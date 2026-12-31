@@ -57,6 +57,8 @@ def _preflight(original, current, *, authorized, held, now):
         for value in (evidence.actor_id, evidence.config_revision):
             if type(value) is not int or value < 1:
                 return None
+        if not isinstance(evidence.intent, Intent) or not isinstance(evidence.event, UUID) or not evidence.event.int:
+            return None
     step = current.intent
     kind = step.source.kind
     required = ALLOWED[kind].get(step.action)
@@ -67,9 +69,9 @@ def _preflight(original, current, *, authorized, held, now):
             if step.action is not Action.RELEASE:
                 return None
             required = HOLDER  # explicit early exit, never a sweep
-        elif not isinstance(now, datetime) or now.utcoffset() is None:
+        elif not isinstance(now, datetime) or now.utcoffset() is None or now < step.target.joined_at:
             return None
-        elif (step.action is Action.RELEASE) != (now >= step.deadline):
+        elif step.deadline <= step.target.joined_at or (step.action is Action.RELEASE) != (now >= step.deadline):
             return None
     if required is None or current.authority is not required:
         return None
@@ -145,3 +147,12 @@ def test_sweep_cannot_be_reinterpreted_as_early_exit():
     assert _preflight(early, early, **args) is None
     assert _preflight(sweep, owner, **args) is None
     assert _preflight(owner, owner, **args) is not None
+
+
+@pytest.mark.parametrize("kind,action", [
+    (Kind.STAFF, Action.RESTORE), (Kind.STAFF, Action.REVOKE),
+    (Kind.XP, Action.RECALCULATE), (Kind.TENURE, Action.RECALCULATE),
+])
+def test_automation_cannot_claim_staff_authority(kind, action):
+    event = _evidence(kind, action, authority=SYSTEM)
+    assert _preflight(event, event, authorized=True, held=True, now=JOIN) is None

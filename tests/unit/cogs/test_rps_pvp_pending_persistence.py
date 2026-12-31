@@ -471,3 +471,54 @@ async def test_accept_allocates_a_fresh_pending_id(monkeypatch):
     await view._checkpoint(MagicMock(channel_id=999))
     save.assert_awaited_once()
     assert save.await_args.kwargs["fresh_id"] is True
+
+
+@pytest.mark.asyncio
+async def test_free_private_picker_race_with_two_screens_and_opponent():
+    """All three buttons acknowledge before any callback can record its move."""
+    from views.rps import pvp_play as play
+    from views.rps.move_picker import _RpsMovePickerView
+
+    channel = MagicMock(id=999, send=AsyncMock())
+    match = play._RpsPvpPlayView(MagicMock(id=100), MagicMock(id=200), 111, 0, channel)
+    match.message = MagicMock(edit=AsyncMock())
+    ready = asyncio.Event()
+    entered = 0
+
+    async def acknowledge(**kwargs):
+        nonlocal entered
+        assert kwargs["view"] is None
+        entered += 1
+        if entered == 3:
+            ready.set()
+        await ready.wait()
+
+    clicks = []
+    calls = []
+    for user, move in ((100, "rock"), (100, "scissors"), (200, "paper")):
+        picker = _RpsMovePickerView(user, match)
+        button = next(item for item in picker.children if item.move == move)
+        interaction = MagicMock(edit_original_response=AsyncMock())
+        interaction.response.edit_message = AsyncMock(side_effect=acknowledge)
+        clicks.append(interaction)
+        calls.append(button.callback(interaction))
+
+    with (
+        patch.object(play.game_state_service, "save", AsyncMock()) as save,
+        patch.object(play.game_state_service, "clear", AsyncMock()) as clear,
+        patch.object(play.usage, "committed") as committed,
+    ):
+        await asyncio.wait_for(asyncio.gather(*calls), 3)
+
+    accepted = match.choices[100]
+    assert accepted in {"rock", "scissors"}
+    assert match.choices[200] == "paper"
+    winner, duplicate = (0, 1) if accepted == "rock" else (1, 0)
+    clicks[winner].edit_original_response.assert_not_awaited()
+    clicks[duplicate].edit_original_response.assert_awaited_once_with(content="You already picked!")
+    clicks[2].edit_original_response.assert_not_awaited()
+    assert save.await_count == 2
+    assert save.await_args.kwargs["state"]["choices"] == {"100": accepted, "200": "paper"}
+    clear.assert_awaited_once()
+    channel.send.assert_awaited_once()
+    committed.assert_called_once_with(111, "game.rps.pvp")

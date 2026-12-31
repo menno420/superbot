@@ -1464,3 +1464,36 @@ async def test_failed_first_post_cannot_clean_up_a_competing_link(world, stage):
     world.service.delete_menu.assert_awaited_once_with(
         menu_id=50, guild_id=5, actor_id=42, unpublished_channel_id=9
     )
+
+
+@pytest.mark.asyncio
+async def test_recovered_link_with_denied_history_rejects_stale_retry(world, monkeypatch):
+    """A lost reply and denied old-message lookup must not lead to another post."""
+    monkeypatch.setattr(rmb.resources, "resolve_channel", lambda *_a, **_k: world.channel)
+    options = [RoleOption(1, None, "Regular")]
+    menu = world.saved[6] = _saved_menu(options=options)
+    revision = rmb.publishing.menu_revision(menu, options)
+    bot = MagicMock()
+    old = AsyncMock()
+    world.channel.fetch_message = AsyncMock(
+        return_value=old, side_effect=discord.Forbidden(MagicMock(status=403), "denied")
+    )
+
+    async def lost_reply(menu_id, channel_id, message_id, **_guard):
+        world.saved[menu_id] = dict(menu, channel_id=channel_id, message_id=message_id)
+        raise TimeoutError
+
+    world.service.set_menu_location.side_effect = lost_reply
+    args = (bot, world.guild, _press().user, 6, revision)
+    result = await rmb.publishing.act_on_preview(*args, delete=False, require_admin=True)
+    assert result.kind == "posted" and world.saved[6]["message_id"] == 777
+    assert "old message 70" in result.words and "do not repost" in result.words.lower()
+    world.channel.fetch_message.side_effect = None
+    retry = await rmb.publishing.act_on_preview(*args, delete=False, require_admin=True)
+    assert retry.kind == "refused" and "changed" in retry.words
+    world.channel.send.assert_awaited_once()
+    world.service.set_menu_location.assert_awaited_once()
+    world.channel.fetch_message.assert_awaited_once_with(70)
+    bot.add_view.assert_called_once()
+    old.delete.assert_not_awaited()
+    world.service.delete_menu.assert_not_awaited()

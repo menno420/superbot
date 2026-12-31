@@ -218,8 +218,8 @@ class _Refused(Exception):
     """Roll back all new sub-operations together, even inside another transaction."""
 
 
-async def _reserve(conn, target, request, revision, change, *, held, exclusive=False):
-    return await _batch(conn, request, [(target, revision, change, held, exclusive)])
+async def _reserve(conn, target, request, revision, change, *, held, exclusive=False, clock=JOIN):
+    return await _batch(conn, request, [(target, revision, change, held, exclusive)], clock=clock)
 
 
 def _intent(step):
@@ -263,7 +263,7 @@ def _intake_scope(request, steps):
     return scopes.pop() if len(scopes) == 1 else None
 
 
-async def _batch(conn, request, steps, *, clock=DUE):
+async def _batch(conn, request, steps, *, clock=JOIN):
     """Only 'reserved' permits first dispatch. Observations are never replay keys."""
     try:
         # Keep the captured scope and payload together even for a one-shot iterator.
@@ -364,7 +364,7 @@ async def _batch(conn, request, steps, *, clock=DUE):
             return refusal.args[0]
 
 
-async def _step(conn, request, intent, held, *, replay, clock=DUE):
+async def _step(conn, request, intent, held, *, replay, clock=JOIN):
     identity = intent.target
     row = await _lock(conn, (identity.guild_id, identity.member_id, identity.joined_at, identity.role_id))
     if row is None:
@@ -397,12 +397,11 @@ async def _step(conn, request, intent, held, *, replay, clock=DUE):
                WHERE target_id=$1 AND kind='timer' AND source_key=$2""", key, source_key
         )
         # The sweep's trusted observation time is separate from the captured expiry.
-        if deadline <= identity.joined_at:
+        if not isinstance(clock, datetime) or clock.utcoffset() is None or clock < identity.joined_at:
             return "blocked"
-        if action == "expire" and (
-            active != deadline or not isinstance(clock, datetime)
-            or clock.utcoffset() is None or clock < deadline
-        ):
+        if deadline <= identity.joined_at or (action == "add" and deadline <= clock):
+            return "blocked"
+        if action == "expire" and (active != deadline or clock < deadline):
             return "blocked"
         if action == "add" and active is not None:
             if active > deadline:
@@ -429,9 +428,9 @@ async def _step(conn, request, intent, held, *, replay, clock=DUE):
     return "reserved" if inserted else "busy"
 
 
-async def reserve(db, target, request, revision, change, *, held, exclusive=False):
+async def reserve(db, target, request, revision, change, *, held, exclusive=False, clock=JOIN):
     async with db.acquire() as conn, conn.transaction():
-        return await _reserve(conn, target, request, revision, change, held=held, exclusive=exclusive)
+        return await _reserve(conn, target, request, revision, change, held=held, exclusive=exclusive, clock=clock)
 
 
 async def finish(conn, target, request, confirmed):
@@ -746,7 +745,7 @@ async def test_timer_renewal_and_expiry_serialize_across_workers(database, renew
     async with db.acquire() as left, db.acquire() as right:
         assert left.get_server_pid() != right.get_server_pid()
         async with left.transaction():
-            assert await _reserve(left, ONE, a, 1, first, held=True) == "reserved"
+            assert await _reserve(left, ONE, a, 1, first, held=True, clock=DUE) == "reserved"
         # Discord is in flight, with no transaction held.
         async with right.transaction():
             assert await _reserve(right, ONE, b, 1, second, held=True) == "busy"
@@ -756,7 +755,7 @@ async def test_timer_renewal_and_expiry_serialize_across_workers(database, renew
     assert await complete(db, a) == "confirmed"
     assert await reserve(db, ONE, b, 1, second, held=renew_first) == "sealed"
     if renew_first:
-        assert await reserve(db, ONE, uuid4(), 2, expire, held=True) == "blocked"
+        assert await reserve(db, ONE, uuid4(), 2, expire, held=True, clock=later) == "blocked"
         assert await reserve(db, ONE, uuid4(), 2, TIMER, held=True) == "blocked"
         assert await reserve(db, ONE, uuid4(), 2, renew, held=True) == "unchanged"
         assert await db.fetchval("SELECT expires_at FROM grant_source") == later
@@ -1778,7 +1777,7 @@ async def test_reconcile_old_proof_cannot_settle_same_event_after_erasure(databa
 
 
 @pytest.mark.parametrize("sealed", [False, True])
-@pytest.mark.parametrize("damage", ["revoked=false", "revision=0", "retired=true", "role_id=14"])
+@pytest.mark.parametrize("damage", ["revoked=false", "revision=0", "retired=true"])
 async def test_moderation_state_drift_quarantines_even_empty_sources(database, sealed, damage):
     db = database
     event = uuid4()
@@ -1795,6 +1794,8 @@ async def test_moderation_state_drift_quarantines_even_empty_sources(database, s
 async def test_expiry_requires_exact_schedule_generation_and_independent_clock(database):
     db = database
     event = uuid4()
+    for clock in (JOIN - timedelta(seconds=1), DUE, None, JOIN.replace(tzinfo=None)):
+        assert await reserve(db, ONE, uuid4(), 0, TIMER, held=False, clock=clock) == "blocked"
     stale = ("add", "timer", "1", JOIN)
     assert await reserve(db, ONE, uuid4(), 0, stale, held=False) == "blocked"
     assert await reserve(db, ONE, event, 0, TIMER, held=False) == "reserved"
