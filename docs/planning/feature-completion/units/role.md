@@ -636,3 +636,23 @@ private handoff and per-choice publication permits. Disposable checks
 do not establish live ownership or prevent duplicate production sends.
 QA33 still requires two-menu acceptance after a coordinated cutover.
 Do not reuse or delete the preserved QA29 fixtures.
+
+## 31 December · Supervised QA35 on worker d5f16a87
+
+**PARTIAL.** After [#2947](https://github.com/menno420/superbot/pull/2947),
+the worker restored 42 anchors, rebound 16 menus and reported 116 commands
+in sync. See the [supervised handoff](https://github.com/menno420/superbot/issues/2838#issuecomment-8257403937).
+
+On a fresh disposable menu, the dashboard and Discord agreed on the exact
+published message. The ordinary member's private **Choose roles** link
+opened that same QA35 post. The editor refused a different author. The
+member picked and released a role privately. After a dashboard title edit,
+the stale Discord editor refused Save. The original QA29 menus were preserved.
+
+Interrupted sends, an inaccessible original and competing location updates
+still need evidence. Recheck delegated access, revocation and missing channel
+permissions on the candidate. Keep unknown sends on hold for staff review.
+The QA33 overlap defect remains open. The disposable ledger in #2953 does
+not convert any live writer or establish ownership. No migration or backfill
+was performed. The pending membership checks require separate release and
+supervised verification.

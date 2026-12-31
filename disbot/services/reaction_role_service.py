@@ -240,6 +240,7 @@ async def handle_reaction_add(
     emoji isn't bound to a role; ``remove_reaction`` is ``True`` for ``verify``
     mode so the caller strips the member's reaction (the message stays clean).
     """
+    joined_at = member.joined_at
     role_id = await db.get_reaction_role(guild.id, message_id, emoji)
     if role_id is None:
         return None, False
@@ -248,7 +249,14 @@ async def handle_reaction_add(
     if await _self_heal_dead_binding(guild, message_id, emoji, role_id):
         return None, False
     return await _reaction(
-        guild.id, member.id, guild, member, message_id, emoji, role_id, adding=True
+        guild.id,
+        member.id,
+        guild,
+        joined_at,
+        message_id,
+        emoji,
+        role_id,
+        adding=True,
     )
 
 
@@ -263,6 +271,7 @@ async def handle_reaction_remove(
     ``normal`` / ``unique`` strip the role on un-react; ``verify`` never does
     (it is add-only), so this is a no-op there.
     """
+    joined_at = member.joined_at
     role_id = await db.get_reaction_role(guild.id, message_id, emoji)
     if role_id is None:
         return None
@@ -271,7 +280,14 @@ async def handle_reaction_remove(
     if await _self_heal_dead_binding(guild, message_id, emoji, role_id):
         return None
     result, _ = await _reaction(
-        guild.id, member.id, guild, member, message_id, emoji, role_id, adding=False
+        guild.id,
+        member.id,
+        guild,
+        joined_at,
+        message_id,
+        emoji,
+        role_id,
+        adding=False,
     )
     return result
 
@@ -312,7 +328,7 @@ async def _reaction(
     guild_id: int,
     user_id: int,
     guild: discord.Guild,
-    member: discord.Member,
+    joined_at: datetime | None,
     message_id: int,
     emoji: str,
     role_id: int,
@@ -322,23 +338,33 @@ async def _reaction(
     mode = await db.get_reaction_message_mode(guild_id, message_id)
     if not adding and mode == "verify":
         return None, False
+    from core.runtime import resources
+
+    # The raw listeners start with a cached member. Never substitute a later
+    # membership for this event, even when both join times were unavailable.
+    if joined_at is None or joined_at.utcoffset() is None:
+        return None, False
+    try:
+        member = await guild.fetch_member(user_id)
+    except (discord.HTTPException, OSError, ClientError):
+        return RoleMenuOutcome(
+            note="I couldn't check your current roles. Try again."
+        ), False
+    if member.joined_at != joined_at:
+        return None, False
     siblings: tuple[int, ...] = ()
     if adding and mode == "unique":
-        try:
-            member = await guild.fetch_member(user_id)
-        except (discord.HTTPException, OSError, ClientError):
-            return RoleMenuOutcome(
-                note="I couldn't check your current roles. Try again."
-            ), False
         siblings = await _held_sibling_reaction_roles(
             guild, member, message_id, keep=role_id
         )
-        if await db.get_reaction_message_mode(guild_id, message_id) != mode:
-            return None, False
     if (
-        not await reaction_roles_enabled(guild_id)
+        await db.get_reaction_message_mode(guild_id, message_id) != mode
+        or not await reaction_roles_enabled(guild_id)
         or await db.get_reaction_role(guild_id, message_id, emoji) != role_id
     ):
+        return None, False
+    cached = resources.resolve_member(guild, user_id)
+    if cached is None or cached.joined_at != joined_at or member.joined_at != joined_at:
         return None, False
     result = await _apply(
         member,
@@ -868,6 +894,11 @@ async def _select(
     joined_at: datetime | None,
 ) -> RoleMenuOutcome:
     """Read membership after waiting. Gateway events can lag the previous write."""
+    # A fresh lookup cannot establish which membership made an undated choice.
+    if joined_at is None or joined_at.utcoffset() is None:
+        return RoleMenuOutcome(
+            note="I couldn't verify your membership. Choose your roles again."
+        )
     try:
         member = await guild.fetch_member(user_id)
     except (discord.HTTPException, OSError, ClientError):

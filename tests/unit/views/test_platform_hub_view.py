@@ -514,3 +514,48 @@ async def test_invoker_check_accepts_author():
     interaction.user.id = 42
     result = await view.interaction_check(interaction)
     assert result is True
+
+
+def test_private_runtime_names_survive_field_limit_without_exposing_logs():
+    from services.diagnostic_embeds import build_runtime_embed
+
+    sample = {f"worker_{i:02}": {"ok": True} for i in range(32)}
+    sample["worker_31"] = {"_error": "private trace"}
+    with patch(
+        "services.diagnostics_service.snapshot_all",
+        return_value={**sample, "recent_errors": {"detail": "private trace"}},
+    ):
+        embed = build_runtime_embed()
+    assert len(embed.fields) == 25
+    assert all(name in embed.fields[-1].value for name in sorted(sample)[24:])
+    assert "33 provider" in embed.description
+    assert "worker_31 (failed)" in embed.fields[-1].value
+    assert "private trace" not in str(embed.to_dict())
+    assert "name filter" not in str(embed.to_dict())
+
+
+def test_large_runtime_report_preserves_names_and_respects_embed_budget():
+    from services.diagnostic_embeds import build_runtime_embed
+
+    sample = {f"worker_{i:02}": {"sample": "x" * 1000} for i in range(40)}
+    with patch("services.diagnostics_service.snapshot_all", return_value=sample):
+        embed = build_runtime_embed()
+    assert len(embed) <= 5800
+    assert all(len(field.value) <= 1024 for field in embed.fields)
+    assert all(name in str(embed.to_dict()) for name in sample)
+
+
+@pytest.mark.parametrize("overflow", [False, True])
+def test_runtime_log_failure_is_visible_without_exception_details(overflow):
+    from services.diagnostic_embeds import build_runtime_embed
+
+    sample = {f"check_{i:02}": {"ok": True} for i in range(24 if overflow else 0)}
+    sample["recent_errors"] = {"_error": "private trace"}
+    with patch("services.diagnostics_service.snapshot_all", return_value=sample):
+        embed = build_runtime_embed()
+    if overflow:
+        assert "recent_errors (failed)" in embed.fields[-1].value
+    else:
+        assert embed.fields[0].name == "recent_errors"
+        assert embed.fields[0].value == "Provider failed"
+    assert "private trace" not in str(embed.to_dict())
