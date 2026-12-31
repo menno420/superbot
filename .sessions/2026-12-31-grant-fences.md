@@ -1,6 +1,6 @@
 # 2026-12-31 — Grant writer and expiry evidence
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **📊 Model:** gpt-6
 
 ## Context delta
@@ -14,4 +14,9 @@
 
 ## 📤 Run report
 
-Disposable checks only. Verify the exact PR head in Actions.
+#2959. Independent review caught the impossible role ID damage case.
+The first PostgreSQL run rejected exactly those two updates at the immutable
+identity trigger. Use the existing rejection test and check flag damage
+separately. All 59 producer scenarios passed in memory. The final Actions
+run owns the PostgreSQL, publication, staff delivery, quiz and free RPS
+results. No live acceptance or change to Work and chat XP semantics.

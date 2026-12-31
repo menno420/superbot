@@ -656,3 +656,16 @@ The QA33 overlap defect remains open. The disposable ledger in #2953 does
 not convert any live writer or establish ownership. No migration or backfill
 was performed. The pending membership checks require separate release and
 supervised verification.
+
+## 31 December · QA35 close and #2959 · PARTIAL
+
+[Supervised close](https://github.com/menno420/superbot/issues/2838#issuecomment-8258340806)
+supersedes the pending release note above. On worker 4b62e7cd the restored
+menu accepted a selection and refused a duplicate after reload. A one-minute
+grant expired. The disposable setup was removed. No repeat cleanup.
+
+[Rehearsal](../../role-grants-2026-12-30.md#writer-and-recovery-rehearsal--2959)
+covers source overlap, expiry, revocation drift and ambiguous delivery.
+The editor test simulates a saved link with a lost reply and denied access
+to the old post. Real same-location races and lost sends remain open.
+QA33 still blocks READY. No live conversion, migration or backfill.

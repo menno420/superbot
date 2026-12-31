@@ -141,8 +141,9 @@ for different roles. Read its outcome by exact target and request together.
 The fixture takes an explicit held observation. It neither authorizes callers
 nor performs HTTP. The [timer extension](https://github.com/menno420/superbot/pull/2924)
 stores the absolute expiry on the source. Its operation deadline means
-the requested new expiry for an add and the trusted sweep cutoff for
-an expiry. The test clock is synthetic. The service must validate UTC
+the requested new expiry for an add and the exact stored deadline for
+an expiry. The synthetic clock defaults to the fixture join, so the sweep
+must supply its own observation at or after the captured deadline. The service must validate UTC
 instants and caller intent. A pending removal prevents renewal. If removal
 wins, require a new authorized request with fresh membership evidence.
 Never resubmit a blocked renewal automatically. A member can still
@@ -300,3 +301,26 @@ the new role. Check the server audit log for the role ID. Don't create
 another copy.” The test generation sequence and parent-first protocol
 must cover both editors, deletion, cosmetic refresh and background writers
 before activation. The location check in #2942 alone cannot provide this.
+
+## Writer and recovery rehearsal · #2959
+
+[Producer checks](../../tests/unit/services/test_grant_writer_contract.py)
+compare the original event, actor, authority, configuration revision and
+intent with independently refreshed evidence for all nine source kinds.
+The test supplies authorization and current eligibility. A real adapter
+must obtain them again under the member guard. An automation removal can
+release only its own rule source. It cannot revoke, restore or recalculate.
+Do not promote a gateway observation to an authenticated producer event.
+
+[Disposable PostgreSQL](../../tests/unit/db/test_grant_receipts_database.py)
+also checks the role ID, revision, revocation and retirement flags against
+a separate snapshot of the role ID and state. A single changed flag must
+block new reservations and sealing even after all sources are gone.
+Coordinated damage to both copies still requires external evidence.
+
+A lost add or remove response stays pending unless a trusted verifier can
+correlate successful delivery with the exact pending event, intent, delta
+and a fresh observation in the same enrollment. The rehearsal supplies
+synthetic proof. A Discord role list alone cannot provide it. Missing
+proof, a different join, mixed delivery or a no-change operation needs a
+separate recovery decision. No retries issue a second Discord write.
