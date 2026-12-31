@@ -489,3 +489,57 @@ def test_consistency_subsystem_all_skipped_has_no_findings() -> None:
     assert sub.findings == ()
     assert sub.facts["blocking_sections"] == 0
     assert sub.facts["skipped_sections"] == 1
+
+
+def test_empty_diagnostics_registry_cannot_certify_health(monkeypatch):
+    monkeypatch.setattr(diagnostics_service, "_PROVIDERS", {})
+    empty = hss._diagnostics_subsystem()
+    assert empty.required and empty.status is SnapshotStatus.UNKNOWN
+    assert empty.facts == {"provider_count": 0, "failed_count": 0}
+    assert "startup" in empty.summary
+    assert derive_overall_status(
+        (_sub("other", SnapshotStatus.HEALTHY), empty), partial=False
+    ) is SnapshotStatus.DEGRADED
+
+
+def test_lazy_diagnostics_reports_only_providers_actually_sampled(monkeypatch):
+    monkeypatch.setattr(diagnostics_service, "_PROVIDERS", {})
+
+    def first():
+        diagnostics_service.register("private-second", lambda: {})
+        return {}
+
+    diagnostics_service.register("private-first", first)
+    for count in (1, 2, 2):
+        sample = hss._diagnostics_subsystem()
+        assert sample.status is SnapshotStatus.HEALTHY
+        assert sample.facts["provider_count"] == count
+        assert sample.summary.startswith(f"{count} registered provider")
+        assert "first used" in sample.summary and "private-" not in sample.summary
+
+    diagnostics_service.register("private-failure", lambda: {"_error": "secret"})
+    failed = hss._diagnostics_subsystem()
+    assert failed.status is SnapshotStatus.DEGRADED
+    assert failed.summary == "1 of 3 registered providers failing"
+    assert failed.findings[0].related_provider == "private-failure"
+
+
+def test_admin_payload_omits_provider_identity_even_in_fingerprints(monkeypatch):
+    import json
+
+    name = "owner-only-provider"
+    monkeypatch.setattr(diagnostics_service, "_PROVIDERS", {name: lambda: {"_error": "private-detail"}})
+    sample = hss._diagnostics_subsystem()
+    raw = hss._finalize([sample], purpose="summary", partial=False)
+    admin = hss.project_for_audience(raw, HealthAudience.GUILD_ADMIN)
+    public = hss.project_for_audience(raw, HealthAudience.PUBLIC)
+    for projected in (admin, public):
+        payload = json.dumps(hss.snapshot_to_payload(projected))
+        assert name not in payload and "private-detail" not in payload
+    for findings in (admin.findings, admin.subsystems[0].findings):
+        assert len(findings) == 1
+        assert findings[0].fingerprint == "diagnostics.provider_failed"
+        assert findings[0].severity is FindingSeverity.ERROR
+    owner = hss.project_for_audience(raw, HealthAudience.PLATFORM_OWNER)
+    assert name in owner.findings[0].fingerprint
+    assert owner.subsystems[0].findings[0].related_provider == name

@@ -104,6 +104,7 @@ async def test_record_choice_updates_persisted_state():
         await view.record_choice(100, "rock")
         # First save: one choice recorded.
         first = mock_save.await_args_list[0].kwargs
+        assert first["fresh_id"] is True
         assert first["state"]["choices"] == {"100": "rock"}
         # No resolve yet — second player hasn't picked.
         await view.record_choice(200, "paper")
@@ -437,3 +438,36 @@ async def test_cancelled_pending_cleanup_can_retry_before_result_failure():
         await view.on_timeout()
     assert clear.await_count == 2
     channel.send.assert_awaited_once()
+
+
+async def test_released_view_cannot_save_over_or_clear_a_rematch(monkeypatch):
+    from views.rps import pvp_play as play
+    from views.rps._helpers import PendingMatch
+
+    save, clear = AsyncMock(), AsyncMock()
+    monkeypatch.setattr(play.game_state_service, "save", save)
+    monkeypatch.setattr(play.game_state_service, "clear", clear)
+    prior = play._RpsPvpPlayView(MagicMock(id=101), MagicMock(id=202), 111, 0, MagicMock(id=999))
+    prior.pending = PendingMatch(111, 999, 101, 202)
+    assert prior.pending.acquire()
+    prior.pending.release()
+    rematch = PendingMatch(111, 999, 101, 303)
+    assert rematch.acquire()
+    try:
+        await prior._save_choices()
+        await prior._clear_pending()
+        save.assert_not_awaited()
+        clear.assert_not_awaited()
+    finally:
+        rematch.release()
+
+
+async def test_accept_allocates_a_fresh_pending_id(monkeypatch):
+    from views.rps import pvp_challenge as challenge
+
+    save = AsyncMock()
+    monkeypatch.setattr(challenge.game_state_service, "save", save)
+    view = challenge._RpsPvpChallengeView(MagicMock(id=101), MagicMock(id=202), 111, 0)
+    await view._checkpoint(MagicMock(channel_id=999))
+    save.assert_awaited_once()
+    assert save.await_args.kwargs["fresh_id"] is True

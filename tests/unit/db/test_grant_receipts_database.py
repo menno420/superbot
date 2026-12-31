@@ -20,6 +20,8 @@ import pytest_asyncio
 from services.role_grant_policy import (
     Action,
     Delta,
+    GrantRequest,
+    Intent,
     Kind,
     Refusal,
     Snapshot,
@@ -97,27 +99,91 @@ async def _lock(conn, target):
     )
 
 
+# The producer must supply a durable event UUID at first intake, scoped to
+# the captured enrollment. Never mint a new UUID on retry or re-enqueue.
+WINDOW = 32
+
+
 async def _needs_review(conn, member):
-    """Under the member lock, compare full identities, including missing requests."""
+    """Check all open events and both directions of the receipt join. No LIMIT."""
     return await conn.fetchval(
         """WITH expected AS (
-               SELECT request_id, role_ids FROM grant_request
-               WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3
+               SELECT ordinal, request_id, role_ids, evidence FROM grant_request
+               WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3 AND role_ids IS NOT NULL
            ), actual AS (
-               SELECT request_id, array_agg(role_id ORDER BY role_id) AS recorded,
-                      bool_or(status='confirmed') AND bool_or(status='aborted') AS mixed,
-                      bool_or(retired AND status='pending') AS uncertain
-               FROM grant_operation JOIN grant_target USING(target_id)
-               WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3
-               GROUP BY request_id
+               SELECT * FROM grant_evidence WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3
            )
-           SELECT (SELECT count(*) FROM expected) <> (
-               SELECT request_count FROM grant_member
-               WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3
-           ) OR EXISTS (
-               SELECT FROM expected FULL JOIN actual USING(request_id)
-               WHERE role_ids IS DISTINCT FROM recorded OR mixed OR uncertain
-           )""",
+           SELECT request_count-sealed_through > $4
+               OR cardinality(open_events) <> request_count-sealed_through
+               OR open_events <> ARRAY(SELECT request_id FROM expected ORDER BY ordinal)
+               OR EXISTS (
+                   SELECT FROM grant_target t
+                   WHERE t.guild_id=$1 AND t.member_id=$2 AND t.joined_at=$3
+                     AND t.source_witness <> coalesce((SELECT s.snapshot FROM grant_live_sources s WHERE s.target_id=t.target_id),'[]'::jsonb)
+               )
+               OR EXISTS (
+                   SELECT FROM expected FULL JOIN actual USING(request_id)
+                   WHERE ordinal <= sealed_through OR ordinal > request_count
+                      OR role_ids IS DISTINCT FROM recorded OR mixed OR uncertain
+                      OR evidence IS DISTINCT FROM snapshot
+               )
+           FROM grant_member WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3""",
+        *member, WINDOW
+    )
+
+
+async def _record_evidence(conn, member, request):
+    """Bind the plan and settlement under the same member lock as the write."""
+    changed = await conn.fetchval(
+        """UPDATE grant_request r SET evidence=e.snapshot FROM grant_evidence e
+           WHERE (r.guild_id,r.member_id,r.joined_at,r.request_id)=($1,$2,$3,$4)
+             AND (r.guild_id,r.member_id,r.joined_at,r.request_id)=
+                 (e.guild_id,e.member_id,e.joined_at,e.request_id)
+             AND r.role_ids=e.recorded RETURNING true""",
+        *member, request
+    )
+    if not changed:
+        raise RuntimeError("Incomplete grant evidence")
+
+
+async def _seal(db, enrollment):
+    async with db.acquire() as conn, conn.transaction():
+        return await _seal_locked(conn, enrollment)
+
+
+async def _seal_locked(conn, enrollment):
+    """Discard terminal detail only. No pending, mixed or damaged window can seal."""
+    if not conn.is_in_transaction() or await conn.fetchval("SHOW transaction_isolation") != "read committed":
+        return "blocked"
+    if not await _lock_member(conn, enrollment):
+        return "missing"
+    member = enrollment[:3]
+    if await _needs_review(conn, member):
+        return "review"
+    if await _pending(conn, member):
+        return "busy"
+    await conn.execute(
+        """DELETE FROM grant_operation o USING grant_target t
+           WHERE o.target_id=t.target_id AND t.guild_id=$1 AND t.member_id=$2 AND t.joined_at=$3""",
+        *member
+    )
+    await conn.execute(
+        """UPDATE grant_request SET role_ids=NULL,evidence=NULL
+           WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3 AND role_ids IS NOT NULL""",
+        *member
+    )
+    await conn.execute(
+        """UPDATE grant_member SET sealed_through=request_count, open_events='{}'
+           WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3""",
+        *member
+    )
+    return "sealed"
+
+
+async def _pending(conn, member):
+    return await conn.fetchval(
+        """SELECT true FROM grant_operation JOIN grant_target USING(target_id)
+           WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3 AND status='pending'""",
         *member
     )
 
@@ -129,13 +195,15 @@ async def retire(conn, target):
             return "blocked"
         if not await _lock_member(conn, _membership(target)):
             return "missing"
+        if await _needs_review(conn, target[:3]):
+            return "review"
         row = await _lock(conn, target)
         if row is None:
             return "missing"
         if row["retired"]:
             return "unchanged"
         await conn.execute(
-            "UPDATE grant_target SET retired=true, revision=revision+1 WHERE target_id=$1",
+            "UPDATE grant_target SET retired=true, revision=revision+1, source_witness='[]' WHERE target_id=$1",
             row["target_id"]
         )
         await conn.execute("DELETE FROM grant_source WHERE target_id=$1", row["target_id"])
@@ -150,76 +218,116 @@ async def _reserve(conn, target, request, revision, change, *, held, exclusive=F
     return await _batch(conn, request, [(target, revision, change, held, exclusive)])
 
 
+def _intent(step):
+    target, revision, change, held, exclusive = step
+    if type(held) is not bool:
+        raise ValueError("Current role membership is unknown")
+    action, kind, key, *times = change
+    if action not in {"add", "release", "expire", "recalculate", "revoke", "restore"}:
+        raise ValueError("Invalid producer verb")
+    if len(times) > 1 or (action == "expire" and not times) or (times and times[0] is None):
+        raise ValueError("Invalid deadline")
+    if times and action not in ("add", "expire"):
+        raise ValueError("Unexpected deadline")
+    return Intent(
+        Target(*target[:4]), target[4], revision,
+        Action({"add": "grant", "expire": "release"}.get(action, action)),
+        Source(Kind(kind), key), exclusive, times[0] if times else None,
+    )
+
+
 async def _batch(conn, request, steps):
-    """Reserve the complete request. Only 'reserved' permits first dispatch."""
-    if not steps:
-        return "blocked"
-    member = steps[0][0][:3]
-    enrollment = _membership(steps[0][0])
-    steps = sorted(steps, key=lambda step: step[0][3])
-    roles = [step[0][3] for step in steps]
-    if len(set(roles)) != len(roles) or any(
-        _membership(step[0]) != enrollment for step in steps
-    ):
-        return "blocked"
+    """Only 'reserved' permits first dispatch. Observations are never replay keys."""
     try:
-        async with conn.transaction():
-            if await conn.fetchval("SHOW transaction_isolation") != "read committed":
-                return "blocked"
-            if not await _lock_member(conn, enrollment):
-                return "missing"
-            manifest = await conn.fetchval(
-                """SELECT role_ids FROM grant_request
-                   WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3 AND request_id=$4""",
-                *member, request
-            )
-            if manifest is not None and manifest != roles:
-                return "mismatch"
-            if await _needs_review(conn, member):
-                return "review"
-            if manifest is None:
-                if await conn.fetchval(
-                    """SELECT true FROM grant_operation JOIN grant_target USING(target_id)
-                       WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3 AND status='pending'""",
-                    *member
-                ):
-                    return "busy"
+        batch = GrantRequest(request, tuple(map(_intent, steps)))
+    except ValueError:
+        return "blocked"
+    observations = {step[0][3]: step[3] for step in steps}
+    first = batch.intents[0]
+    member = (first.target.guild_id, first.target.member_id, first.target.joined_at)
+    enrollment = (*member, first.enrollment)
+    roles = list(batch.role_ids)
+    async with conn.transaction():
+        if await conn.fetchval("SHOW transaction_isolation") != "read committed":
+            return "blocked"
+        if not await _lock_member(conn, enrollment):
+            return "missing"
+        event = await conn.fetchrow(
+            """SELECT role_ids FROM grant_request
+               WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3 AND request_id=$4""",
+            *member, request
+        )
+        if await _needs_review(conn, member):
+            return "review"
+        try:
+            async with conn.transaction():
+                if event is not None:
+                    if event["role_ids"] is None:
+                        return "sealed"
+                    if event["role_ids"] != roles:
+                        return "mismatch"
+                else:
+                    if await _pending(conn, member):
+                        raise _Refused("busy")
+                    ordinal = await conn.fetchval(
+                        """UPDATE grant_member SET request_count=request_count+1,
+                                  open_events=array_append(open_events,$4)
+                           WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3
+                             AND request_count-sealed_through < $5
+                             AND request_count < 9223372036854775807 RETURNING request_count""",
+                        *member, request, WINDOW
+                    )
+                    if ordinal is None:
+                        raise _Refused("review")
+                    await conn.execute(
+                        "INSERT INTO grant_request VALUES ($1,$2,$3,$4,$5,$6)",
+                        *member, request, roles, ordinal
+                    )
+                statuses = set()
+                for intent in batch.intents:
+                    result = await _step(
+                        conn, batch.event_id, intent, observations[intent.target.role_id],
+                        replay=event is not None,
+                    )
+                    if result == "unchanged" and len(steps) > 1:
+                        raise _Refused("blocked")
+                    if result not in {"reserved", "pending", "confirmed", "aborted"}:
+                        raise _Refused(result)
+                    statuses.add(result)
+                if event is None:
+                    await _record_evidence(conn, member, request)
+                if "pending" in statuses:
+                    return "pending"
+                return statuses.pop() if len(statuses) == 1 else "review"
+        except _Refused as refusal:
+            # Roll back the entire plan, then burn the original event under
+            # the same member lock. Never overwrite an earlier receipt.
+            if event is None and refusal.args[0] in ("blocked", "unchanged", "busy", "retired", "missing", "review"):
                 await conn.execute(
-                    "INSERT INTO grant_request VALUES ($1,$2,$3,$4,$5)", *member, request, roles
+                    "INSERT INTO grant_request VALUES ($1,$2,$3,$4,NULL,NULL,NULL)",
+                    *member, request,
                 )
                 await conn.execute(
-                    """UPDATE grant_member SET request_count=request_count+1
-                       WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3""",
-                    *member
+                    """UPDATE grant_member SET refused_count=refused_count+1
+                       WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3""", *member
                 )
-            statuses = set()
-            for step in steps:
-                result = await _step(conn, request, *step, replay=manifest is not None)
-                if result == "unchanged" and len(steps) > 1:
-                    raise _Refused("blocked")
-                if result not in {"reserved", "pending", "confirmed", "aborted"}:
-                    raise _Refused(result)
-                statuses.add(result)
-            if "pending" in statuses:
-                return "pending"
-            return statuses.pop() if len(statuses) == 1 else "review"
-    except _Refused as refusal:
-        return refusal.args[0]
+            return refusal.args[0]
 
 
-async def _step(conn, request, target, revision, change, held, exclusive, *, replay):
-    row = await _lock(conn, target)
+async def _step(conn, request, intent, held, *, replay):
+    identity = intent.target
+    row = await _lock(conn, (identity.guild_id, identity.member_id, identity.joined_at, identity.role_id))
     if row is None:
         return "missing"
     if row["retired"]:
         return "retired"
     key = row["target_id"]
-    action, kind, source_key, *times = change
-    if len(times) > 1:
-        return "blocked"
-    deadline = times[0] if times else None
-    if (kind == "timer" and action in ("add", "expire")) != (deadline is not None):
-        return "blocked"
+    revision, exclusive = intent.expected_revision, intent.exclusive_exit
+    deadline = intent.deadline
+    kind, source_key = intent.source.kind.value, intent.source.key
+    action = "add" if intent.action is Action.GRANT else intent.action.value
+    if intent.action is Action.RELEASE and deadline is not None:
+        action = "expire"
     receipt = await conn.fetchrow(
         """SELECT status, expected_revision, action, kind, source_key, exclusive_exit, deadline
            FROM grant_operation WHERE target_id=$1 AND request_id=$2""", key, request
@@ -230,10 +338,6 @@ async def _step(conn, request, target, revision, change, held, exclusive, *, rep
         if tuple(receipt)[1:] != (revision, action, kind, source_key, exclusive, deadline):
             return "mismatch"
         return receipt["status"]
-    if action not in {"add", "expire", "release", "recalculate", "revoke", "restore"}:
-        return "blocked"
-    if action == "revoke" and kind != "staff":
-        return "blocked"
     renewing = False
     if action == "expire" or deadline is not None:
         if kind != "timer" or deadline is None:
@@ -250,12 +354,10 @@ async def _step(conn, request, target, revision, change, held, exclusive, *, rep
             renewing = active < deadline
     current = await conn.fetch("SELECT kind, source_key FROM grant_source WHERE target_id=$1", key)
     before = frozenset(Source(Kind(k), v) for k, v in current)
-    identity = Target(*target[:4])
     decision = plan(
         Snapshot(identity, row["revision"], before, row["revoked"]),
         target=identity, expected_revision=revision, held=held,
-        action=Action({"add": "grant", "expire": "release"}.get(action, action)),
-        source=Source(Kind(kind), source_key), exclusive_exit=exclusive,
+        action=intent.action, source=intent.source, exclusive_exit=exclusive,
     )
     if isinstance(decision, Refusal):
         return "blocked"
@@ -278,7 +380,7 @@ async def reserve(db, target, request, revision, change, *, held, exclusive=Fals
 
 async def finish(conn, target, request, confirmed):
     """Use the same member-before-target lock order as reservation."""
-    if not conn.is_in_transaction():
+    if type(confirmed) is not bool or not conn.is_in_transaction():
         return "blocked"
     if await conn.fetchval("SHOW transaction_isolation") != "read committed":
         return "blocked"
@@ -318,9 +420,13 @@ async def finish(conn, target, request, confirmed):
         else:
             await conn.execute("DELETE FROM grant_source WHERE target_id=$1", key)
     await conn.execute(
-        """UPDATE grant_target SET revision=revision+1, revoked=$2
+        """UPDATE grant_target SET revision=revision+1, revoked=$2,
+               source_witness=coalesce(
+                   (SELECT snapshot FROM grant_live_sources WHERE target_id=$1),'[]'::jsonb
+               )
            WHERE target_id=$1""", key, action == "revoke" if confirmed else row["revoked"]
     )
+    await _record_evidence(conn, target[:3], request)
     return status
 
 
@@ -356,7 +462,7 @@ async def test_two_workers_and_ambiguous_acknowledgement(database):
     assert await complete(db, winner) == "confirmed"
     assert await complete(db, winner, False) == "unchanged"
     assert await reserve(db, ONE, winner, 0, MENU, held=False) == "confirmed"
-    assert await reserve(db, ONE, loser, 0, XP, held=False) == "blocked"
+    assert await reserve(db, ONE, loser, 0, XP, held=False) == "sealed"
     assert await sources(db) == {("menu", "1")}
     assert not await sources(db, OTHER)
 
@@ -426,9 +532,10 @@ async def test_batch_refusal_rolls_back_first_reservation(database):
     steps = [(ONE, 0, MENU, False, False), (second, 0, XP, True, False)]
     async with db.acquire() as conn, conn.transaction():
         assert await _batch(conn, batch, steps) == "blocked"
-        assert not await conn.fetchval("SELECT count(*) FROM grant_request")
+        assert not await conn.fetchval("SELECT count(ordinal) FROM grant_request")
         assert not await conn.fetchval("SELECT count(*) FROM grant_operation")
-    assert await reserve(db, ONE, batch, 0, MENU, held=False) == "reserved"
+    assert await reserve(db, ONE, batch, 0, MENU, held=False) == "sealed"
+    assert await reserve(db, ONE, uuid4(), 0, MENU, held=False) == "reserved"
 
 
 async def test_two_reactions_on_one_message_are_independent(database):
@@ -509,6 +616,8 @@ async def test_exclusive_exit_and_shared_menu_release(database, other, menu_firs
     assert await reserve(db, ONE, request, 2, exit_menu, held=True, exclusive=True) == "blocked"
     assert await delta(db, request) is None
     assert await reserve(db, ONE, uuid4(), 2, MENU, held=True) == "unchanged"
+    assert await reserve(db, ONE, request, 2, exit_menu, held=True) == "sealed"
+    request = uuid4()  # A separate, non-exclusive action.
     assert await reserve(db, ONE, request, 2, exit_menu, held=True) == "reserved"
     assert await delta(db, request) == "keep"
     assert await reserve(db, ONE, request, 2, exit_menu, held=True, exclusive=True) == "mismatch"
@@ -588,11 +697,11 @@ async def test_timer_renewal_and_expiry_serialize_across_workers(database, renew
     assert await reserve(db, ONE, a, 1, first, held=True) == "pending"
     assert await reserve(db, ONE, a, 1, (*first[:3], JOIN), held=True) == "mismatch"
     assert await complete(db, a) == "confirmed"
-    assert await reserve(db, ONE, b, 1, second, held=renew_first) == "blocked"
+    assert await reserve(db, ONE, b, 1, second, held=renew_first) == "sealed"
     if renew_first:
-        assert await reserve(db, ONE, b, 2, expire, held=True) == "blocked"
-        assert await reserve(db, ONE, b, 2, TIMER, held=True) == "blocked"
-        assert await reserve(db, ONE, b, 2, renew, held=True) == "unchanged"
+        assert await reserve(db, ONE, uuid4(), 2, expire, held=True) == "blocked"
+        assert await reserve(db, ONE, uuid4(), 2, TIMER, held=True) == "blocked"
+        assert await reserve(db, ONE, uuid4(), 2, renew, held=True) == "unchanged"
         assert await db.fetchval("SELECT expires_at FROM grant_source") == later
     else:
         assert not await sources(db)
@@ -658,7 +767,7 @@ async def test_two_workers_reserve_disjoint_roles_for_one_member(database, same_
             _reserve(right, second, b, 0, XP, held=False),
         )
     assert sorted(results) == ["mismatch" if same_request else "busy", "reserved"]
-    assert await db.fetchval("SELECT count(*) FROM grant_request") == 1
+    assert await db.fetchval("SELECT count(ordinal) FROM grant_request") == 1
     assert await db.fetchval("SELECT count(*) FROM grant_operation") == 1
     assert await reserve(db, OTHER, a, 0, MENU, held=False) == "reserved"
 
@@ -690,7 +799,7 @@ async def test_mixed_noop_cannot_report_success_or_keep_partial_work(database):
     async with db.acquire() as conn:
         assert await _batch(conn, uuid4(), steps) == "blocked"
     assert await db.fetchval("SELECT count(*) FROM grant_operation") == 1
-    assert await db.fetchval("SELECT count(*) FROM grant_request") == 1
+    assert await db.fetchval("SELECT count(ordinal) FROM grant_request") == 1
 
 
 @pytest.mark.parametrize("incoming_first", [False, True])
@@ -870,42 +979,89 @@ async def test_unprotected_completion_cannot_commit_a_partial_receipt(database):
     assert await sources(db) == {("menu", "1")}
 
 
-async def _snapshot(db, member):
-    """Single statement projection for private delivery. No raw ledger fields."""
-    return await db.fetchval(
+class _ExportTooLarge(Exception):
+    """Stop instead of sending a partial export as if it were complete."""
+
+
+async def _snapshot(db, member, *, after=0):
+    """Read one bounded page plus overflow sentinels. Serialize no internal keys."""
+    value = await db.fetchval(
         """SELECT jsonb_build_object(
                'guild_id', m.guild_id::text, 'member_id', m.member_id::text, 'joined_at', m.joined_at,
                'roles', ARRAY(SELECT jsonb_build_object(
                    'role_id', t.role_id::text, 'revoked', t.revoked, 'retired', t.retired,
                    'sources', ARRAY(SELECT jsonb_build_object(
                        'kind', s.kind, 'expires_at', s.expires_at) FROM grant_source s
-                       WHERE s.target_id=t.target_id ORDER BY kind,source_key),
+                       WHERE s.target_id=t.target_id ORDER BY kind,source_key LIMIT 33),
                    'operations', ARRAY(SELECT jsonb_build_object(
                        'action', o.action, 'kind', o.kind, 'status', o.status,
                        'deadline', o.deadline) FROM grant_operation o
-                       WHERE o.target_id=t.target_id ORDER BY request_id))
+                       WHERE o.target_id=t.target_id ORDER BY request_id LIMIT 33))
                    FROM grant_target t
                    WHERE (t.guild_id,t.member_id,t.joined_at)=(m.guild_id,m.member_id,m.joined_at)
-                   ORDER BY role_id))
+                     AND t.role_id>$5 ORDER BY role_id LIMIT 9))
            FROM grant_member m
            WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3 AND enrollment=$4""",
-        *member
+        *member, after
     )
+    return value
 
 
-async def _private_handoff(conn, member, *, authenticated_scope):
-    """Caller owns the private sink and its short transaction. No HTTP under lock.
+async def _private_handoff(conn, member, *, authenticated_scope, cursor=None):
+    """Queue only a server-side cursor, never a payload. Reauthorize at each handoff.
 
-    The scope comes from the authenticated guild and recipient, never callback
-    parameters. Resolve at handoff, never cache a snapshot in a queue.
+    Return (private JSON, next cursor or None). No HTTP under lock. A response
+    already in flight cannot be recalled. The cursor never goes to Discord.
     """
     if not conn.is_in_transaction() or authenticated_scope != member[:2]:
         return None
     if await conn.fetchval("SHOW transaction_isolation") != "read committed":
         return None
-    if not await _lock_member(conn, member):
+    if not await _lock_member(conn, member) or await _needs_review(conn, member[:3]):
         return None
-    return await _snapshot(conn, member)
+    version = await conn.fetchrow(
+        """SELECT request_count,sealed_through,projection_revision FROM grant_member
+           WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3 AND enrollment=$4""", *member
+    )
+    fence = (member, tuple(version))
+    if cursor is not None and cursor[:2] != fence:
+        return None
+    page = json.loads(await _snapshot(conn, member, after=cursor[2] if cursor else 0))
+    roles = page["roles"]
+    more = len(roles) > 8
+    if more:
+        roles.pop()
+    if any(len(r["sources"]) > 32 or len(r["operations"]) > WINDOW for r in roles):
+        raise _ExportTooLarge
+    payload = json.dumps(page)
+    if len(payload.encode()) > 65536:
+        raise _ExportTooLarge
+    return payload, (*fence, int(roles[-1]["role_id"])) if more else None
+
+
+async def _private_diagnosis(conn, target, *, authenticated_scope, authorized_subject):
+    """Trusted verifier supplies the fresh staff scope and exact Manage Roles subject."""
+    guild, actor = authenticated_scope
+    if guild != target[0] or actor <= 0 or authorized_subject != (actor, target):
+        return None
+    if not conn.is_in_transaction() or await conn.fetchval("SHOW transaction_isolation") != "read committed":
+        return None
+    if not await _lock_member(conn, _membership(target)):
+        return None
+    if await _needs_review(conn, target[:3]):
+        return "Grant records disagree. Check the original request and current roles. Do not retry."
+    operation = await conn.fetchrow(
+        """SELECT action, discord_delta FROM grant_operation JOIN grant_target USING(target_id)
+           WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3 AND role_id=$4 AND status='pending'""",
+        *target[:4]
+    )
+    if not operation:
+        return None
+    return (
+        f"Member {target[1]}, role {target[3]}. Recorded {operation['action']} "
+        f"(planned change: {operation['discord_delta']}). Discord outcome unknown. "
+        "Check the member's roles and audit log for staff changes before deciding. Do not retry."
+    )
 
 
 async def test_snapshot_during_completion_and_after_erasure(database):
@@ -986,7 +1142,8 @@ async def test_private_export_rechecks_recipient_and_serializes_erasure(database
         async with left.transaction():
             for wrong in [(11, 15), OTHER[:2]]:
                 assert await _private_handoff(left, member, authenticated_scope=wrong) is None
-            value = await _private_handoff(left, member, authenticated_scope=ONE[:2])
+            value, cursor = await _private_handoff(left, member, authenticated_scope=ONE[:2])
+            assert cursor is None
             assert all(key not in value for key in ("internal-key", str(request), str(ONE[4])))
             result = json.loads(value)
             assert set(result) == {"guild_id", "member_id", "joined_at", "roles"}
@@ -1004,3 +1161,365 @@ async def test_private_export_rechecks_recipient_and_serializes_erasure(database
         assert await _erase(right, member)
         async with left.transaction():
             assert await _private_handoff(left, member, authenticated_scope=ONE[:2]) is None
+
+
+@pytest.mark.parametrize("damage", ["key", "delta", "deadline", "target", "status"])
+async def test_same_count_substitution_blocks_settlement_and_private_delivery(database, damage):
+    db = database
+    request = uuid4()
+    assert await reserve(db, ONE, request, 0, TIMER, held=False) == "reserved"
+    target = ONE
+    if damage == "target":
+        # Both sets of role IDs still agree after a coordinated replacement.
+        await db.execute("UPDATE grant_request SET role_ids='{14}' WHERE guild_id=11")
+        key = await db.fetchval(
+            """INSERT INTO grant_target (guild_id, member_id, joined_at, role_id)
+               VALUES (11,12,$1,14) RETURNING target_id""", JOIN
+        )
+        await db.execute("UPDATE grant_operation SET target_id=$1", key)
+        target = (*ONE[:3], 14, ONE[4])
+    else:
+        await db.execute({
+            "key": "UPDATE grant_operation SET source_key='different'",
+            "delta": "UPDATE grant_operation SET discord_delta='keep'",
+            "deadline": "UPDATE grant_operation SET deadline=deadline+interval '1 second'",
+            "status": "UPDATE grant_operation SET status='aborted'",
+        }[damage])
+    assert await complete(db, request, target=target) == "review"
+    assert await reserve(db, target, uuid4(), 0, MENU, held=False) == "review"
+    async with db.acquire() as conn, conn.transaction():
+        assert await _private_handoff(conn, _membership(ONE), authenticated_scope=ONE[:2]) is None
+    assert not await sources(db, target)
+
+
+async def test_seal_never_reissues_an_old_callback_or_crosses_memberships(database):
+    db = database
+    request = uuid4()
+    assert await reserve(db, ONE, request, 0, MENU, held=False) == "reserved"
+    assert await reserve(db, OTHER, request, 0, XP, held=False) == "reserved"
+    assert await _seal(db, _membership(ONE)) == "busy"
+    assert await complete(db, request, False) == "aborted"
+    async with db.acquire() as conn, conn.transaction():
+        with pytest.raises(asyncio.CancelledError):
+            async with conn.transaction():
+                assert await _seal_locked(conn, _membership(ONE)) == "sealed"
+                raise asyncio.CancelledError
+    assert await reserve(db, ONE, request, 0, MENU, held=False) == "aborted"
+    assert await _seal(db, _membership(ONE)) == "sealed"
+    assert await db.fetchval("SELECT count(*) FROM grant_operation") == 1
+    assert await reserve(db, ONE, request, 1, XP, held=False) == "sealed"
+    assert await complete(db, request) == "unchanged"
+    assert await reserve(db, OTHER, request, 0, XP, held=False) == "pending"
+    with pytest.raises(asyncpg.CheckViolationError):
+        await db.execute("DELETE FROM grant_request WHERE guild_id=11")
+    with pytest.raises(asyncpg.CheckViolationError):
+        await db.execute("UPDATE grant_request SET request_id=$1 WHERE guild_id=11", uuid4())
+    assert await reserve(db, ONE, uuid4(), 1, XP, held=False) == "reserved"
+    assert await _erase(db, _membership(ONE))
+    assert await db.fetchval("SELECT count(*) FROM grant_request") == 1
+    assert await reserve(db, ONE, request, 1, MENU, held=False) == "missing"
+
+
+async def test_full_window_allows_completion_but_not_overflow(database):
+    db = database
+    for revision in range(WINDOW):
+        event = uuid4()
+        assert await reserve(db, ONE, event, revision, MENU, held=False) == "reserved"
+        assert await complete(db, event, False) == "aborted"
+    overflow = uuid4()
+    assert await reserve(db, ONE, overflow, WINDOW, MENU, held=False) == "review"
+    assert await _seal(db, _membership(ONE)) == "sealed"
+    assert await reserve(db, ONE, overflow, WINDOW, XP, held=False) == "sealed"
+    assert await reserve(db, ONE, uuid4(), WINDOW, MENU, held=False) == "reserved"
+    # A missing watermark cannot make the suffix look complete.
+    await db.execute("UPDATE grant_member SET sealed_through=0 WHERE guild_id=11")
+    assert await _seal(db, _membership(ONE)) == "review"
+    assert await complete(db, event) == "review"
+
+
+async def _audit_history(conn, enrollment):
+    """Offline restore check. Still requires an independent erasure log before serving."""
+    async with conn.transaction():
+        if await conn.fetchval("SHOW transaction_isolation") != "read committed":
+            return "blocked"
+        if not await _lock_member(conn, enrollment):
+            return "missing"
+        member = enrollment[:3]
+        if await _needs_review(conn, member):
+            return "review"
+        # Unique positive ordinals, count and upper bound prove contiguity.
+        intact = await conn.fetchval(
+            """SELECT count(r.ordinal)=m.request_count AND
+                      count(r.request_id)-count(r.ordinal)=m.refused_count AND
+                      coalesce(max(r.ordinal),0)=m.request_count AND
+                      count(r.ordinal) FILTER (WHERE r.role_ids IS NULL)=m.sealed_through
+               FROM grant_member m LEFT JOIN grant_request r USING(guild_id,member_id,joined_at)
+               WHERE m.guild_id=$1 AND m.member_id=$2 AND m.joined_at=$3
+               GROUP BY m.request_count,m.sealed_through,m.refused_count""",
+            *member
+        )
+        return "intact" if intact else "review"
+
+
+async def test_restored_history_requires_offline_witness_check(database):
+    db = database
+    member = _membership(ONE)
+    async with db.acquire() as conn:
+        await conn.execute(
+            """INSERT INTO grant_request
+               SELECT 11,12,$1,gen_random_uuid(),NULL,n,NULL
+               FROM generate_series(1,10000) AS n""", JOIN
+        )
+        await conn.execute(
+            "UPDATE grant_member SET sealed_through=10000, request_count=10000 WHERE guild_id=11"
+        )
+        await conn.execute("ANALYZE grant_request")
+        plan_json = await conn.fetchval(
+            """EXPLAIN (ANALYZE, FORMAT JSON)
+               SELECT request_id FROM grant_request
+               WHERE guild_id=11 AND member_id=12 AND joined_at=$1 AND role_ids IS NOT NULL
+               ORDER BY ordinal""", JOIN
+        )
+        assert "grant_open_events" in plan_json
+        assert await _audit_history(conn, member) == "intact"
+        event = await conn.fetchval("SELECT request_id FROM grant_request WHERE ordinal=5000")
+        assert await reserve(db, ONE, event, 0, MENU, held=False) == "sealed"
+        # Restore lost one sealed receipt before trigger installation.
+        async with conn.transaction():
+            await conn.execute("ALTER TABLE grant_request DISABLE TRIGGER immutable_grant_event")
+            await conn.execute("DELETE FROM grant_request WHERE ordinal=5000")
+            await conn.execute("ALTER TABLE grant_request ENABLE TRIGGER immutable_grant_event")
+        assert await _audit_history(conn, member) == "review"
+        assert await _erase(conn, member)
+        assert await _audit_history(conn, member) == "missing"
+
+
+async def test_sealing_cannot_transfer_live_grants(database):
+    db = database
+    event = uuid4()
+    assert await reserve(db, ONE, event, 0, XP, held=False) == "reserved"
+    assert await complete(db, event) == "confirmed"
+    assert await _seal(db, _membership(ONE)) == "sealed"
+    with pytest.raises(asyncpg.CheckViolationError):
+        await db.execute("UPDATE grant_target SET role_id=14 WHERE guild_id=11")
+    with pytest.raises(asyncpg.CheckViolationError):
+        await db.execute("UPDATE grant_member SET enrollment=$1 WHERE guild_id=11", uuid4())
+    with pytest.raises(asyncpg.CheckViolationError):
+        await db.execute(
+            "UPDATE grant_source SET target_id=(SELECT target_id FROM grant_target WHERE guild_id=21)"
+        )
+    assert not await sources(db, OTHER)
+    assert await sources(db) == {("xp", "1")}
+    assert await reserve(db, ONE, uuid4(), 1, MENU, held=True) == "reserved"
+
+
+@pytest.mark.parametrize("stage", ["open", "sealed", "pending"])
+async def test_lost_earned_source_cannot_authorize_menu_removal(database, stage):
+    db = database
+    for revision, change in enumerate((XP, MENU)):
+        event = uuid4()
+        assert await reserve(db, ONE, event, revision, change, held=bool(revision)) == "reserved"
+        assert await complete(db, event) == "confirmed"
+    if stage == "sealed":
+        assert await _seal(db, _membership(ONE)) == "sealed"
+    release = ("release", "menu", "1")
+    event = uuid4()
+    if stage == "pending":
+        assert await reserve(db, ONE, event, 2, release, held=True) == "reserved"
+        assert await delta(db, event) == "keep"
+    await db.execute("DELETE FROM grant_source WHERE kind='xp'")
+    assert await reserve(db, ONE, event, 2, release, held=True) == "review"
+    assert await complete(db, event) == "review"
+    assert await _seal(db, _membership(ONE)) == "review"
+    async with db.acquire() as conn, conn.transaction():
+        assert await retire(conn, ONE) == "review"
+        assert await _private_handoff(conn, _membership(ONE), authenticated_scope=ONE[:2]) is None
+    assert await sources(db) == {("menu", "1")}
+
+
+@pytest.mark.parametrize("change", ["erasure", "settlement", "reservation", "retirement", "none"])
+async def test_export_pages_refuse_stale_queue_work(database, change):
+    db = database
+    member = _membership(ONE)
+    await db.executemany(
+        """INSERT INTO grant_target (guild_id, member_id, joined_at, role_id)
+           VALUES ($1,$2,$3,$4)""", [(*ONE[:3], role) for role in range(14, 23)]
+    )
+    event = uuid4()
+    if change == "settlement":
+        assert await reserve(db, ONE, event, 0, MENU, held=False) == "reserved"
+    async with db.acquire() as conn, conn.transaction():
+        first, cursor = await _private_handoff(conn, member, authenticated_scope=ONE[:2])
+        assert [r["role_id"] for r in json.loads(first)["roles"]] == list(map(str, range(13, 21)))
+        assert cursor and str(ONE[4]) not in first
+    if change == "erasure":
+        assert await _erase(db, member)
+        fresh = (*member[:3], uuid4())
+        await db.execute("INSERT INTO grant_member VALUES ($1,$2,$3,$4)", *fresh)
+        async with db.acquire() as conn, conn.transaction():
+            assert await _private_handoff(conn, fresh, authenticated_scope=ONE[:2], cursor=cursor) is None
+    elif change == "settlement":
+        assert await complete(db, event) == "confirmed"
+    elif change == "reservation":
+        assert await reserve(db, ONE, event, 0, XP, held=False) == "reserved"
+    elif change == "retirement":
+        async with db.acquire() as conn:
+            assert await retire(conn, ONE) == "retired"
+    async with db.acquire() as conn, conn.transaction():
+        assert await _private_handoff(conn, member, authenticated_scope=OTHER[:2], cursor=cursor) is None
+        page = await _private_handoff(conn, member, authenticated_scope=ONE[:2], cursor=cursor)
+        if change == "none":
+            last, end = page
+            assert end is None
+            assert [r["role_id"] for r in json.loads(last)["roles"]] == ["21", "22"]
+        else:
+            assert page is None
+
+
+async def test_pending_staff_diagnosis_rechecks_exact_subject_and_actor(database):
+    db = database
+    event = uuid4()
+    assert await reserve(db, ONE, event, 0, ("add", "menu", "secret"), held=False) == "reserved"
+    async with db.acquire() as conn, conn.transaction():
+        for scope, grant in [((11, 42), None), ((21, 42), (42, ONE)),
+                             ((11, 43), (42, ONE)), ((11, 42), (42, OTHER))]:
+            assert await _private_diagnosis(
+                conn, ONE, authenticated_scope=scope, authorized_subject=grant
+            ) is None
+        value = await _private_diagnosis(
+            conn, ONE, authenticated_scope=(11, 42), authorized_subject=(42, ONE)
+        )
+        assert "Member 12, role 13" in value and "Do not retry" in value
+        assert all(key not in value for key in ("secret", str(event), str(ONE[4])))
+    assert await _erase(db, _membership(ONE))
+    async with db.acquire() as conn, conn.transaction():
+        assert await _private_diagnosis(
+            conn, ONE, authenticated_scope=(11, 42), authorized_subject=(42, ONE)
+        ) is None
+
+
+async def test_malformed_expiry_is_never_an_early_release(database):
+    event = uuid4()
+    assert await reserve(database, ONE, event, 0, TIMER, held=False) == "reserved"
+    assert await complete(database, event) == "confirmed"
+    for damage in (("expire", "timer", "1", None), ("grant", "menu", "1")):
+        assert await reserve(database, ONE, uuid4(), 1, damage, held=True) == "blocked"
+    assert await sources(database) == {("timer", "1")}
+
+
+async def test_uncertain_evidence_cannot_be_coerced_to_a_boolean(database):
+    db = database
+    event = uuid4()
+    for unknown in (None, 0, "unknown"):
+        assert await reserve(db, ONE, event, 0, REVOKE, held=unknown) == "blocked"
+    assert await reserve(db, ONE, event, 0, MENU, held=False) == "reserved"
+    for unknown in (None, 0, "unknown"):
+        assert await complete(db, event, unknown) == "blocked"
+        assert await reserve(db, ONE, event, 0, MENU, held=False) == "pending"
+        assert not await sources(db)
+    assert await complete(db, event) == "confirmed"
+
+
+class _CancelAfterStatement:
+    """Let PostgreSQL finish statement N, then lose the handler before its next await."""
+
+    def __init__(self, conn, stop):
+        self.conn = conn
+        self.stop = stop
+        self.count = 0
+
+    def __getattr__(self, name):
+        method = getattr(self.conn, name)
+        if name not in ("fetch", "fetchval", "fetchrow", "execute"):
+            return method
+
+        async def run(*args, **kwargs):
+            result = await method(*args, **kwargs)
+            self.count += 1
+            if self.count == self.stop:
+                raise asyncio.CancelledError
+            return result
+        return run
+
+
+async def test_cancellation_after_each_statement_in_reserve_finish_and_seal(database):
+    db = database
+    event = uuid4()
+    member = _membership(ONE)
+    async with db.acquire() as conn:
+        for phase in ("reserve", "finish", "seal"):
+            for stop in range(1, 40):
+                probe = _CancelAfterStatement(conn, stop)
+                try:
+                    async with conn.transaction():
+                        if phase == "reserve":
+                            result = await _reserve(probe, ONE, event, 0, MENU, held=False)
+                            assert result == "reserved"
+                        elif phase == "finish":
+                            assert await finish(probe, ONE, event, True) == "confirmed"
+                        else:
+                            assert await _seal_locked(probe, member) == "sealed"
+                except asyncio.CancelledError:
+                    assert probe.count == stop
+                    # A different connection must see the precise previous phase.
+                    assert await db.fetchval("SELECT count(*) FROM grant_request") == int(phase != "reserve")
+                    assert await db.fetchval("SELECT status FROM grant_operation") == {
+                        "reserve": None, "finish": "pending", "seal": "confirmed"
+                    }[phase]
+                    assert bool(await sources(db)) == (phase == "seal")
+                    continue
+                assert stop == probe.count + 1 and probe.count > 1
+                break
+            else:
+                pytest.fail("No complete attempt within statement budget")
+    assert await reserve(db, ONE, event, 1, MENU, held=True) == "sealed"
+
+
+async def test_conflicting_completions_only_advance_once(database):
+    event = uuid4()
+    assert await reserve(database, ONE, event, 0, XP, held=False) == "reserved"
+    outcomes = await asyncio.gather(complete(database, event, True), complete(database, event, False))
+    assert outcomes in (["confirmed", "unchanged"], ["unchanged", "aborted"])
+    assert await database.fetchval("SELECT revision FROM grant_target WHERE guild_id=11") == 1
+    assert bool(await sources(database)) == ("confirmed" in outcomes)
+
+
+async def test_export_overflow_refuses_partial_results(database):
+    db = database
+    for revision in range(33):
+        if revision == WINDOW:
+            assert await _seal(db, _membership(ONE)) == "sealed"
+        event = uuid4()
+        assert await reserve(
+            db, ONE, event, revision, ("add", "menu", str(revision)), held=bool(revision)
+        ) == "reserved"
+        assert await complete(db, event) == "confirmed"
+    async with db.acquire() as conn, conn.transaction():
+        with pytest.raises(_ExportTooLarge):
+            await _private_handoff(conn, _membership(ONE), authenticated_scope=ONE[:2])
+
+
+async def test_noop_event_cannot_be_rewritten_after_compaction(database):
+    event = uuid4()
+    member = _membership(ONE)
+    assert await reserve(database, ONE, event, 0, ("release", "menu", "1"), held=False) == "unchanged"
+    assert await _seal(database, member) == "sealed"
+    assert await reserve(database, ONE, event, 0, XP, held=False) == "sealed"
+    async with database.acquire() as conn:
+        assert await _audit_history(conn, member) == "intact"
+    assert not await sources(database)
+    assert await _erase(database, member)
+    assert not await database.fetchval("SELECT count(*) FROM grant_request")
+
+
+async def test_sealed_moderation_fence_survives_target_cleanup(database):
+    event = uuid4()
+    member = _membership(ONE)
+    assert await reserve(database, ONE, event, 0, REVOKE, held=False) == "reserved"
+    assert await complete(database, event) == "confirmed"
+    assert await _seal(database, member) == "sealed"
+    with pytest.raises(asyncpg.CheckViolationError):
+        await database.execute("DELETE FROM grant_target WHERE guild_id=11")
+    assert await reserve(database, ONE, uuid4(), 1, XP, held=False) == "blocked"
+    assert await _erase(database, member)
+    assert not await database.fetchval("SELECT count(*) FROM grant_target WHERE guild_id=11")

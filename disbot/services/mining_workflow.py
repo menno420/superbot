@@ -63,7 +63,7 @@ from utils.skill_trees import EXPLORE, FREE_DIG, WEAR, WOOD
 
 if TYPE_CHECKING:
     import asyncpg
-from utils.member_turns import one_at_a_time
+from utils.member_turns import after_turn, one_at_a_time
 
 logger = logging.getLogger("bot.mining_workflow")
 
@@ -281,7 +281,10 @@ async def repair(user_id: int, guild_id: int, item: str) -> TradeResult:
             f"Repairing **{item}** costs **{cost}** 🪙 — not enough coins.",
         )
     usage.committed(guild_id, "economy.mining.repair")
-    await bus.emit(
+    await after_turn(
+        guild_id,
+        user_id,
+        bus.emit,
         economy_service.EVT_BALANCE_CHANGED,
         guild_id=guild_id,
         user_id=user_id,
@@ -291,7 +294,7 @@ async def repair(user_id: int, guild_id: int, item: str) -> TradeResult:
     )
     message = f"Repaired **{item}** to full durability for **{cost}** 🪙."
     if xp is not None:
-        await game_xp_service.emit_award_events(xp)
+        await after_turn(guild_id, user_id, game_xp_service.emit_award_events, xp)
         if xp.leveled_up:
             message += "\n" + xp.note
     return TradeResult(True, message, -cost, new_balance)
@@ -385,7 +388,7 @@ async def craft(user_id: int, guild_id: int, item: str) -> TradeResult:
     usage.committed(guild_id, "game.mining.craft")
     message = f"Crafted **{item}**!"
     if xp is not None:
-        await game_xp_service.emit_award_events(xp)
+        await after_turn(guild_id, user_id, game_xp_service.emit_award_events, xp)
         if xp.leveled_up:
             message += "\n" + xp.note
     return TradeResult(True, message)
@@ -437,7 +440,7 @@ async def quick_craft(user_id: int, guild_id: int) -> TradeResult:
         )
     usage.committed(guild_id, "game.mining.quick_craft")
     if xp is not None:
-        await game_xp_service.emit_award_events(xp)
+        await after_turn(guild_id, user_id, game_xp_service.emit_award_events, xp)
         if xp.leveled_up:
             message += "\n" + xp.note
     return TradeResult(True, message)
@@ -561,7 +564,10 @@ async def _emit_balance(
     reason: str,
 ) -> None:
     """EVT_BALANCE_CHANGED, after the owning transaction committed."""
-    await bus.emit(
+    await after_turn(
+        guild_id,
+        user_id,
+        bus.emit,
         economy_service.EVT_BALANCE_CHANGED,
         guild_id=guild_id,
         user_id=user_id,
@@ -890,7 +896,7 @@ async def mine(user_id: int, guild_id: int) -> MineResult:
         )
     usage.committed(guild_id, "game.mining.mine")
     if xp is not None:
-        await game_xp_service.emit_award_events(xp)
+        await after_turn(guild_id, user_id, game_xp_service.emit_award_events, xp)
     return MineResult(
         found=found,
         amount=amount,
@@ -920,7 +926,7 @@ async def harvest(user_id: int, guild_id: int) -> HarvestResult:
         )
     usage.committed(guild_id, "game.mining.harvest")
     if xp is not None:
-        await game_xp_service.emit_award_events(xp)
+        await after_turn(guild_id, user_id, game_xp_service.emit_award_events, xp)
     return HarvestResult(
         amount=amount,
         xp_note=xp.note if xp is not None and xp.leveled_up else None,
@@ -965,7 +971,7 @@ async def explore(user_id: int, guild_id: int) -> ExploreActionResult:
         )
     usage.committed(guild_id, "game.mining.explore")
     if xp is not None:
-        await game_xp_service.emit_award_events(xp)
+        await after_turn(guild_id, user_id, game_xp_service.emit_award_events, xp)
     return ExploreActionResult(
         text=text,
         item=item,
@@ -1255,7 +1261,7 @@ async def descend(user_id: int, guild_id: int) -> DescentResult:
             )
     usage.committed(guild_id, "game.mining.descend")
     if xp is not None:
-        await game_xp_service.emit_award_events(xp)
+        await after_turn(guild_id, user_id, game_xp_service.emit_award_events, xp)
     return DescentResult(
         moved=True,
         depth=new_depth,
@@ -1447,7 +1453,7 @@ async def dig(user_id: int, guild_id: int, direction: str) -> DigResult:
             awards.append(mined)
     usage.committed(guild_id, "game.mining.dig")
     for award in awards:
-        await game_xp_service.emit_award_events(award)
+        await after_turn(guild_id, user_id, game_xp_service.emit_award_events, award)
     xp_note = next((a.note for a in awards if a.leveled_up), None)
     return DigResult(
         moved=True,

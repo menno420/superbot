@@ -45,7 +45,7 @@ from utils.fishing import rewards as rewards_mod
 from utils.fishing import rods as rods_mod
 from utils.fishing import venue as venue_mod
 from utils.fishing import weather as weather_mod
-from utils.member_turns import one_at_a_time
+from utils.member_turns import after_turn, one_at_a_time
 from utils.mining import character
 from utils.mining import structures as structures_mod
 
@@ -271,7 +271,7 @@ async def commit_catch(
         )
     usage.committed(guild_id, "game.fishing.catch")
     if award is not None:
-        await game_xp_service.emit_award_events(award)
+        await after_turn(guild_id, user_id, game_xp_service.emit_award_events, award)
         level_after = fishing_level_from_xp(award.game_total)
     else:
         level_after = level_before
@@ -671,7 +671,10 @@ async def buy_rod(user_id: int, guild_id: int) -> RodPurchaseResult:
         )
 
     usage.committed(guild_id, "economy.fishing.rod")
-    await bus.emit(
+    await after_turn(
+        guild_id,
+        user_id,
+        bus.emit,
         economy_service.EVT_BALANCE_CHANGED,
         guild_id=guild_id,
         user_id=user_id,
@@ -750,7 +753,10 @@ async def buy_bait(
         )
 
     usage.committed(guild_id, "economy.fishing.bait")
-    await bus.emit(
+    await after_turn(
+        guild_id,
+        user_id,
+        bus.emit,
         economy_service.EVT_BALANCE_CHANGED,
         guild_id=guild_id,
         user_id=user_id,

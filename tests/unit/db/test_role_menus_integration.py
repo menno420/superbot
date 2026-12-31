@@ -450,26 +450,21 @@ class _Intent(NamedTuple):
 
 
 async def _snapshot(conn, guild, menu):
-    # Rehearsal only. Lock the parent first (also fences FK inserts), then
-    # options in stable order. Read both AFTER any wait on another writer.
+    # All participating writers own the parent before touching options.
+    # Take a fresh statement snapshot after waiting. Never wait for a child
+    # here: a legacy standalone replacement could already hold that child.
     if not await conn.fetchval(
         "SELECT true FROM role_menus WHERE guild_id=$1 AND menu_id=$2 FOR UPDATE",
         guild, menu,
     ):
         return None
-    await conn.fetch(
-        "SELECT role_id FROM role_menu_options WHERE menu_id=$1 ORDER BY role_id FOR UPDATE",
-        menu,
-    )
-    # xmin detects edit-and-restore in this short experiment. A real rollout
-    # needs a durable generation advanced by ALL writers, never a wrapping xid.
     return await conn.fetchrow(
         """SELECT channel_id, message_id,
-                  jsonb_build_array(m.xmin::text, to_jsonb(m),
-                      (SELECT jsonb_agg(jsonb_build_array(o.xmin::text, to_jsonb(o))
-                                        ORDER BY o.position, o.role_id)
+                  jsonb_build_array(r.generation, to_jsonb(m),
+                      (SELECT jsonb_agg(to_jsonb(o) ORDER BY o.position, o.role_id)
                        FROM role_menu_options o WHERE o.menu_id=m.menu_id))::text AS revision
-             FROM role_menus m WHERE m.guild_id=$1 AND m.menu_id=$2""",
+             FROM role_menus m JOIN qa_role_revisions r USING (menu_id)
+             WHERE m.guild_id=$1 AND m.menu_id=$2""",
         guild, menu,
     )
 
@@ -484,7 +479,70 @@ async def _preview(menu):
 
 
 @pytest_asyncio.fixture
-async def publication(postgres_pool):
+async def menu_revisions(postgres_pool):
+    """Instrument only the disposable guild. No production migration.
+
+    A sequence keeps a deleted and recreated key distinct. Never reset it
+    on a restore. Gaps after cancellations are intentional. The parent
+    serializes writes. A child-first legacy writer must fail on contention
+    rather than wait behind a parent that might need its child lock.
+    """
+    await pool.execute(
+        f"""
+        CREATE SEQUENCE qa_role_generation AS bigint NO CYCLE;
+        CREATE TABLE qa_role_revisions (
+          menu_id bigint PRIMARY KEY REFERENCES role_menus(menu_id) ON DELETE CASCADE,
+          generation bigint NOT NULL DEFAULT nextval('qa_role_generation')
+        );
+        CREATE FUNCTION qa_role_changed() RETURNS trigger LANGUAGE plpgsql AS $$
+        DECLARE target bigint;
+        BEGIN
+          IF TG_TABLE_NAME = 'role_menus' THEN
+            IF TG_OP = 'INSERT' THEN
+              INSERT INTO qa_role_revisions (menu_id) VALUES (NEW.menu_id);
+              RETURN NULL;
+            END IF;
+            target := NEW.menu_id;
+          ELSE
+            IF TG_OP = 'UPDATE' AND NEW.menu_id <> OLD.menu_id THEN
+              RAISE EXCEPTION 'Cannot move a choice between menus';
+            END IF;
+            target := CASE WHEN TG_OP = 'DELETE' THEN OLD.menu_id ELSE NEW.menu_id END;
+            PERFORM 1 FROM role_menus WHERE menu_id=target AND guild_id={_TEST_GUILD}
+              FOR UPDATE NOWAIT;
+            IF NOT FOUND THEN
+              IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+              RETURN NEW;
+            END IF;
+          END IF;
+          UPDATE qa_role_revisions SET generation=nextval('qa_role_generation')
+            WHERE menu_id=target;
+          IF NOT FOUND THEN RAISE EXCEPTION 'Missing menu generation'; END IF;
+          IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+          RETURN NEW;
+        END; $$;
+        CREATE TRIGGER qa_header AFTER INSERT OR UPDATE ON role_menus
+          FOR EACH ROW WHEN (NEW.guild_id={_TEST_GUILD}) EXECUTE FUNCTION qa_role_changed();
+        -- Fence even an empty-list replacement before the foreign key check
+        -- can wait on a parent whose editor is inserting the very same key.
+        CREATE TRIGGER qa_choices BEFORE INSERT OR UPDATE OR DELETE ON role_menu_options
+          FOR EACH ROW EXECUTE FUNCTION qa_role_changed();
+        """
+    )
+    try:
+        yield
+    finally:
+        await pool.execute(
+            """DROP TRIGGER qa_choices ON role_menu_options;
+               DROP TRIGGER qa_header ON role_menus;
+               DROP FUNCTION qa_role_changed();
+               DROP TABLE qa_role_revisions;
+               DROP SEQUENCE qa_role_generation"""
+        )
+
+
+@pytest_asyncio.fixture
+async def publication(menu_revisions):
     """Test-only reservation shared by independent connections, no HTTP in a transaction."""
     table = "qa_publish_" + uuid4().hex
     await pool.execute(
@@ -525,7 +583,11 @@ async def publication(postgres_pool):
                     *intent,
                 )
             else:
-                assert step == "link" and posted and posted != intent.original
+                assert step == "link"
+                if not isinstance(posted, int) or isinstance(posted, bool):
+                    return False
+                if posted <= 0 or posted == intent.original:
+                    return False
                 won = await conn.fetchval(
                     f"""UPDATE {table} SET posted_id=$9 WHERE {match}
                         AND dispatched AND posted_id IS NULL RETURNING true""",
@@ -644,6 +706,69 @@ async def test_changed_menu_blocks_dispatch_and_settlement(publication, change, 
     assert await menus.get_menu(menu) == before
 
 
+@pytest.mark.asyncio
+async def test_generation_distinguishes_undo_even_inside_one_transaction(publication):
+    menu = await _new_menu()
+    await menus.replace_options(menu, [(51, None, "Blue")])
+    intent = await _preview(menu)
+    assert await publication(intent, "reserve")
+    async with pool.transaction() as conn:
+        original = await _snapshot(conn, _TEST_GUILD, menu)
+        await conn.execute("UPDATE role_menus SET title='B' WHERE menu_id=$1", menu)
+        await conn.execute("UPDATE role_menus SET title='A' WHERE menu_id=$1", menu)
+        first = await _snapshot(conn, _TEST_GUILD, menu)
+        await conn.execute("UPDATE role_menus SET title='C' WHERE menu_id=$1", menu)
+        await conn.execute("UPDATE role_menus SET title='A' WHERE menu_id=$1", menu)
+        second = await _snapshot(conn, _TEST_GUILD, menu)
+        await menus.replace_options(menu, [(51, None, "Blue")], conn=conn)
+        third = await _snapshot(conn, _TEST_GUILD, menu)
+        await menus.replace_options(menu, [(51, None, "Blue")], conn=conn)
+        fourth = await _snapshot(conn, _TEST_GUILD, menu)
+        assert len({r["revision"] for r in (original, first, second, third, fourth)}) == 5
+    assert not await publication(intent, "dispatch")
+    assert not await publication(await _preview(menu), "reserve")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("populated", [False, True])
+async def test_standalone_option_writer_cannot_invert_parent_lock(publication, populated):
+    import asyncpg
+
+    menu = await _new_menu()
+    if populated:
+        await menus.replace_options(menu, [(51, None, "Blue")])
+    intent = await _preview(menu)
+    async with pool.transaction() as owner:
+        await _snapshot(owner, _TEST_GUILD, menu)
+        async with pool.transaction() as writer:
+            assert owner.get_server_pid() != writer.get_server_pid()
+            await writer.execute("SET LOCAL statement_timeout = '3s'")
+            with pytest.raises(asyncpg.LockNotAvailableError):
+                async with writer.transaction():
+                    await menus.replace_options(menu, [(52, None, "Red")], conn=writer)
+        assert (await _snapshot(owner, _TEST_GUILD, menu))["revision"] == intent.revision
+    # Parent-first retry after contention succeeds, invalidating the old preview.
+    async with pool.transaction() as writer:
+        await _snapshot(writer, _TEST_GUILD, menu)
+        await menus.replace_options(menu, [(52, None, "Red")], conn=writer)
+    assert not await publication(intent, "reserve")
+    assert await publication(await _preview(menu), "reserve")
+
+
+@pytest.mark.asyncio
+async def test_missing_revision_and_invalid_receipts_never_authorize_a_link(publication):
+    menu = await _new_menu()
+    intent = await _preview(menu)
+    assert await publication(intent, "reserve")
+    assert await publication(intent, "dispatch")
+    for invalid in (None, False, 0, -1):
+        assert not await publication(intent, "link", posted=invalid)
+    await pool.execute("DELETE FROM qa_role_revisions WHERE menu_id=$1", (menu,))
+    assert not await publication(intent, "link", posted=11)
+    assert await publication(intent, "receipt") is None
+    assert (await menus.get_menu(menu))["message_id"] is None
+
+
 class _Draft(NamedTuple):
     guild: int
     draft: UUID
@@ -654,8 +779,10 @@ class _Draft(NamedTuple):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("blocked", [False, True])
-async def test_reserve_draft_before_creating_any_roles(postgres_pool, blocked):
+@pytest.mark.parametrize(
+    "fault", ["none", "blocked", "lost_pending", "lost_id", "changed_id", "lost_receipt"]
+)
+async def test_reserve_draft_before_creating_any_roles(postgres_pool, fault):
     """No menu row exists yet. The two editors must share a saved draft identity."""
     table = "qa_draft_" + uuid4().hex
     # The editor owns the revision. Every change, even an undo, advances it.
@@ -666,10 +793,18 @@ async def test_reserve_draft_before_creating_any_roles(postgres_pool, blocked):
             guild_id bigint NOT NULL, draft uuid NOT NULL, revision bigint NOT NULL,
             actor bigint NOT NULL, destination bigint NOT NULL, choices uuid[] NOT NULL,
             request uuid UNIQUE, pending uuid, created bigint[] NOT NULL DEFAULT '{{}}',
-            blocked boolean NOT NULL DEFAULT false, PRIMARY KEY (guild_id,draft))"""
+            blocked boolean NOT NULL DEFAULT false, PRIMARY KEY (guild_id,draft),
+            CHECK (cardinality(choices) BETWEEN 1 AND 25),
+            CHECK (array_position(created, NULL) IS NULL),
+            CHECK (cardinality(created) <= cardinality(choices)));
+            CREATE TABLE {table}_permits (
+                request uuid NOT NULL REFERENCES {table}(request),
+                position int NOT NULL CHECK (position BETWEEN 1 AND 25),
+                choice uuid NOT NULL, role_id bigint UNIQUE CHECK (role_id > 0),
+                PRIMARY KEY (request, position), UNIQUE (request, choice))"""
     )
     scope = """guild_id=$1 AND draft=$2 AND revision=$3 AND actor=$4
-               AND destination=$5 AND choices=$6 AND NOT blocked"""
+               AND destination=$5 AND choices=$6"""
 
     async def claim(editor, request):
         if request is None or not editor.choices or None in editor.choices:
@@ -679,39 +814,87 @@ async def test_reserve_draft_before_creating_any_roles(postgres_pool, blocked):
         async with pool.transaction() as conn:
             won = await conn.fetchval(
                 f"""UPDATE {table} SET request=$7
-                    WHERE {scope} AND request IS NULL RETURNING true""",
+                    WHERE {scope} AND request IS NULL AND NOT blocked RETURNING true""",
                 *editor, request,
             )
         return bool(won)
+
+    async def checked(conn, editor, request):
+        # The editor projection alone cannot distinguish a lost pending
+        # flag from a fresh choice, or a truncated list from earlier progress.
+        row = await conn.fetchrow(
+            f"""SELECT pending, created, blocked FROM {table}
+                WHERE {scope} AND request=$7 FOR UPDATE""", *editor, request
+        )
+        if row is None:
+            return None
+        permits = await conn.fetch(
+            f"""SELECT position, choice, role_id FROM {table}_permits
+                WHERE request=$1 ORDER BY position FOR UPDATE""", request
+        )
+        pending, created = row["pending"], row["created"]
+        position = len(created) + 1
+        expected = [(i, editor.choices[i - 1], role) for i, role in enumerate(created, 1)]
+        if pending is not None:
+            if position > len(editor.choices) or pending != editor.choices[position - 1]:
+                return None
+            expected.append((position, pending, None))
+        if [tuple(r) for r in permits] != expected:
+            return None
+        return pending, created, row["blocked"]
 
     async def advance(editor, request, choice, *, verified_id=None, interrupt=False):
         # A caller must check fresh permissions before consuming each permit.
         # Only an exact Discord receipt or verified operator decision can settle it.
         async with pool.transaction() as conn:
+            state = await checked(conn, editor, request)
+            if state is None:
+                return False
+            pending, created, blocked = state
+            if blocked:
+                return False
+            position = len(created) + 1
+            if position > len(editor.choices) or editor.choices[position - 1] != choice:
+                return False
             if verified_id is None:
-                won = await conn.fetchval(
-                    f"""UPDATE {table} SET pending=$8
-                        WHERE {scope} AND request=$7 AND pending IS NULL
-                          AND choices[cardinality(created)+1]=$8 RETURNING true""",
-                    *editor, request, choice,
+                if pending is not None:
+                    return False
+                await conn.execute(
+                    f"INSERT INTO {table}_permits VALUES ($1,$2,$3,NULL)",
+                    request, position, choice,
                 )
+                await conn.execute(f"UPDATE {table} SET pending=$2 WHERE request=$1", request, choice)
             else:
-                won = await conn.fetchval(
-                    f"""UPDATE {table} SET pending=NULL, created=array_append(created,$9::bigint)
-                        WHERE {scope} AND request=$7 AND pending=$8
-                          AND $9::bigint > 0 AND $9 <> ALL(created) RETURNING true""",
-                    *editor, request, choice, verified_id,
+                if (pending is None or not isinstance(verified_id, int)
+                        or isinstance(verified_id, bool) or not 0 < verified_id < 2**63):
+                    return False
+                if verified_id in created:
+                    return False
+                # A role cannot settle another draft. Keep the pending permit
+                # on collision, including two confirmations racing for one ID.
+                import asyncpg
+
+                try:
+                    async with conn.transaction():
+                        await conn.execute(
+                            f"""UPDATE {table}_permits SET role_id=$3
+                                WHERE request=$1 AND position=$2""",
+                            request, position, verified_id,
+                        )
+                except asyncpg.UniqueViolationError:
+                    return False
+                await conn.execute(
+                    f"""UPDATE {table} SET pending=NULL, created=array_append(created,$2::bigint)
+                        WHERE request=$1""", request, verified_id,
                 )
             if interrupt:
                 raise asyncio.CancelledError
-        return bool(won)
+        return True
 
     async def receipt():
-        row = await pool.fetchone(
-            f"SELECT request,pending,created FROM {table} WHERE guild_id=$1 AND draft=$2",
-            (preview.guild, preview.draft),
-        )
-        return row["request"], row["pending"], row["created"]
+        async with pool.transaction() as conn:
+            state = await checked(conn, preview, request)
+            return (request, *state[:2]) if state is not None else None
 
     try:
         await pool.execute(
@@ -745,6 +928,8 @@ async def test_reserve_draft_before_creating_any_roles(postgres_pool, blocked):
         assert not await advance(preview, request, second)
         for editor in changed:
             assert not await advance(editor, request, first)
+        with pytest.raises(asyncio.CancelledError):
+            await advance(preview, request, first, interrupt=True)
         permits = await asyncio.gather(*(advance(preview, request, first) for _ in range(2)))
         assert sorted(permits) == [False, True]
         # Role creation succeeded, then the worker lost the response. A fresh
@@ -755,15 +940,41 @@ async def test_reserve_draft_before_creating_any_roles(postgres_pool, blocked):
         assert not await advance(preview, request, first)
         assert not await advance(preview, request, second)
         assert not await advance(preview, request, second, verified_id=role)
+        for invalid in (True, 0, -1, 2**63, "namesake"):
+            assert not await advance(preview, request, first, verified_id=invalid)
+        if fault == "lost_pending":
+            await pool.execute(f"UPDATE {table} SET pending=NULL WHERE request=$1", (request,))
+            assert await receipt() is None
+            assert not await advance(preview, request, first)
+            assert not await advance(preview, request, first, verified_id=role)
+            return
         with pytest.raises(asyncio.CancelledError):
             await advance(preview, request, first, verified_id=role, interrupt=True)
         assert await receipt() == (request, first, [])
-        assert await advance(preview, request, first, verified_id=role)
+        # Race an exact reconciliation and the original worker, then lose
+        # both acknowledgements. Recover the ID without making another role.
+        settled = await asyncio.gather(*(
+            advance(preview, request, first, verified_id=role) for _ in range(2)
+        ))
+        assert sorted(settled) == [False, True]
+        assert await receipt() == (request, None, [role])
+        if fault in ("lost_id", "changed_id", "lost_receipt"):
+            if fault == "lost_receipt":
+                await pool.execute(f"DELETE FROM {table}_permits WHERE request=$1", (request,))
+            else:
+                damaged = [] if fault == "lost_id" else [role + 9]
+                await pool.execute(
+                    f"UPDATE {table} SET created=$2 WHERE request=$1", (request, damaged)
+                )
+            assert await receipt() is None
+            assert not await advance(preview, request, first)
+            assert not await advance(preview, request, second)
+            return
         assert not await advance(preview, request, first, verified_id=role + 1)
         assert not await advance(preview, request, first)
         assert await advance(preview, request, second)
         assert not await advance(preview, request, second, verified_id=role)
-        if blocked:
+        if fault == "blocked":
             # Staff intervention freezes the record for manual review.
             await pool.execute(f"UPDATE {table} SET blocked=true WHERE request=$1", (request,))
             assert not await advance(preview, request, second, verified_id=role + 1)
@@ -773,5 +984,12 @@ async def test_reserve_draft_before_creating_any_roles(postgres_pool, blocked):
             assert await receipt() == (request, None, [role, role + 1])
             assert not await advance(preview, request, second)
             assert not await claim(preview, uuid4())
+            other = preview._replace(draft=uuid4(), choices=(uuid4(),))
+            await pool.execute(f"INSERT INTO {table} VALUES ($1,$2,$3,$4,$5,$6)", tuple(other))
+            new_request = uuid4()
+            assert await claim(other, new_request)
+            assert await advance(other, new_request, other.choices[0])
+            assert not await advance(other, new_request, other.choices[0], verified_id=role)
+            assert not await advance(other, new_request, other.choices[0])
     finally:
-        await pool.execute(f"DROP TABLE {table}")
+        await pool.execute(f"DROP TABLE {table}_permits; DROP TABLE {table}")

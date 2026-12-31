@@ -3,7 +3,7 @@
 Each function corresponds to one of the two persisted RPS subsystems:
 
   rps_pvp_pending     — pending PvP-challenge match state (cleared
-                        on recovery, no refund — match never pre-debits)
+                        on recovery, independent of separate wager escrow)
   rps_tournament      — per-player tournament entry rows (refund on
                         recovery, entries are pre-debited at registration)
 
@@ -95,8 +95,8 @@ async def recover_rps_pvp_pending() -> None:
     """Drop every stranded rps_pvp_pending row.
 
     Live views cannot be re-attached after a process bounce, so the
-    only safe action is to clear.  No coins are refunded — RPS PvP
-    does not pre-debit (the bet is exchanged at resolve time).
+    only safe action is to clear the listed telemetry. A new match
+    or pick gets a different ID. Escrow recovery is separate.
 
     The 24 h GC sweep would handle this anyway; acting at cog_load
     is just faster recovery.
@@ -115,7 +115,7 @@ async def recover_rps_pvp_pending() -> None:
         return
     if not rows:
         return
-    cleared = 0
+    processed = 0
     for row in rows:
         try:
             # Drop both up-to-date and version-mismatched payloads.
@@ -130,17 +130,17 @@ async def recover_rps_pvp_pending() -> None:
                     RPS_PVP_PENDING_VERSION,
                 )
             await game_state_service.clear_by_id(row["id"])
-            cleared += 1
+            processed += 1
         except Exception as exc:
             logger.warning(
                 "rps_pvp_pending recovery: clear failed for id=%s: %s",
                 row.get("id"),
                 exc,
             )
-    if cleared:
+    if processed:
         logger.info(
-            "rps_pvp_pending recovery: cleared %d stranded match(es)",
-            cleared,
+            "rps_pvp_pending recovery: processed %d pending checkpoint(s)",
+            processed,
         )
 
 
@@ -152,12 +152,12 @@ async def recover_rps_pvp_pending() -> None:
 async def on_guild_remove_rps(guild_id: int) -> None:
     """Wipe rps subsystem rows for a departed guild.
 
-    rps_pvp_pending rows clear without refund (no pre-debit).
+    rps_pvp_pending rows are telemetry only.
     rps_tournament rows trigger refunds — guild removal mid-
     tournament is equivalent to a crash from the player's
     perspective.
     """
-    # rps_pvp_pending — clear, no refund.
+    # rps_pvp_pending has no escrow.
     try:
         from views.rps._helpers import RPS_PVP_PENDING_SUBSYSTEM
 

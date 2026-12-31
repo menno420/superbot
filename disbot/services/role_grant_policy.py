@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from enum import Enum
+from uuid import UUID
 
 
 class Kind(Enum):
@@ -29,7 +30,13 @@ class Source:
     key: str
 
     def __post_init__(self) -> None:
-        if not isinstance(self.kind, Kind) or not self.key.strip():
+        if (
+            not isinstance(self.kind, Kind)
+            or not isinstance(self.key, str)
+            or not self.key.strip()
+            or len(self.key) > 160
+            or "\x00" in self.key
+        ):
             raise ValueError("A grant needs a known kind and stable key.")
 
 
@@ -41,9 +48,13 @@ class Target:
     role_id: int
 
     def __post_init__(self) -> None:
-        if min(self.guild_id, self.member_id, self.role_id) <= 0:
+        ids = (self.guild_id, self.member_id, self.role_id)
+        if any(type(value) is not int or not 0 < value < 2**63 for value in ids):
             raise ValueError("Invalid grant target.")
-        if self.joined_at.utcoffset() is None:
+        if (
+            not isinstance(self.joined_at, datetime)
+            or self.joined_at.utcoffset() is None
+        ):
             raise ValueError("An exact membership instant is required.")
         object.__setattr__(self, "joined_at", self.joined_at.astimezone(timezone.utc))
 
@@ -63,6 +74,76 @@ class Action(Enum):
     RECALCULATE = "recalculate"
     REVOKE = "revoke"
     RESTORE = "restore"
+
+
+@dataclass(frozen=True)
+class Intent:
+    """One immutable producer instruction. Live Discord observations stay outside."""
+
+    target: Target
+    enrollment: UUID
+    expected_revision: int
+    action: Action
+    source: Source
+    exclusive_exit: bool = False
+    deadline: datetime | None = None
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.enrollment, UUID) or not self.enrollment.int:
+            raise ValueError("Missing membership generation.")
+        if not isinstance(self.target, Target) or not isinstance(self.source, Source):
+            raise ValueError("Invalid source or target.")
+        if not isinstance(self.action, Action) or type(self.exclusive_exit) is not bool:
+            raise ValueError("Invalid instruction.")
+        if type(self.expected_revision) is not int or not (
+            0 <= self.expected_revision < 2**63 - 1
+        ):
+            raise ValueError("Invalid or exhausted revision.")
+        if self.action in (Action.REVOKE, Action.RESTORE):
+            if self.source.kind is not Kind.STAFF:
+                raise ValueError("Staff intervention requires a staff source.")
+        if self.exclusive_exit and self.action is not Action.RELEASE:
+            raise ValueError("An exclusive exit must release its own source.")
+        timer = self.source.kind is Kind.TIMER
+        if timer and self.action is Action.GRANT and self.deadline is None:
+            raise ValueError("A timer needs an expiry.")
+        if self.deadline is not None:
+            if not timer or self.action not in (Action.GRANT, Action.RELEASE):
+                raise ValueError("Unexpected timer evidence.")
+            if (
+                not isinstance(self.deadline, datetime)
+                or self.deadline.utcoffset() is None
+            ):
+                raise ValueError("A timer needs an exact instant.")
+            object.__setattr__(self, "deadline", self.deadline.astimezone(timezone.utc))
+
+
+@dataclass(frozen=True)
+class GrantRequest:
+    """Canonical manifest. Reuse the producer event ID across retries and sealing."""
+
+    event_id: UUID
+    intents: tuple[Intent, ...]
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.event_id, UUID) or not self.event_id.int:
+            raise ValueError("Missing event identity.")
+        if type(self.intents) is not tuple or not 1 <= len(self.intents) <= 25:
+            raise ValueError("Expected one to 25 immutable intents.")
+        if any(not isinstance(i, Intent) for i in self.intents):
+            raise ValueError("Invalid intent.")
+        members = {
+            (i.target.guild_id, i.target.member_id, i.target.joined_at, i.enrollment)
+            for i in self.intents
+        }
+        if len(members) != 1 or len(set(self.role_ids)) != len(self.intents):
+            raise ValueError("Expected distinct roles within one enrollment.")
+        ordered = tuple(sorted(self.intents, key=lambda i: i.target.role_id))
+        object.__setattr__(self, "intents", ordered)
+
+    @property
+    def role_ids(self) -> tuple[int, ...]:
+        return tuple(i.target.role_id for i in self.intents)
 
 
 class Refusal(Enum):

@@ -496,3 +496,51 @@ async def test_reentry_does_not_wait_on_settlement_with_wallet_locked():
     assert await db.get_coins(USER, GUILD) == 60
     assert await restart() == 1
     assert await db.get_coins(USER, GUILD) == 100
+
+
+async def test_stale_rps_sweep_cannot_clear_a_rematch_with_identical_state(monkeypatch):
+    from unittest.mock import MagicMock
+
+    from cogs.rps_tournament import _persistence
+    from views.rps._helpers import RPS_PVP_PENDING_SUBSYSTEM as pending
+    from views.rps.pvp_challenge import _RpsPvpChallengeView
+    from views.rps.pvp_play import _RpsPvpPlayView
+
+    # No foreign key can refer to these disposable checkpoint identities.
+    assert not await pool.fetchone(
+        "SELECT 1 FROM pg_constraint WHERE contype='f' AND confrelid='game_state'::regclass",
+        (),
+    )
+    a, b = MagicMock(id=USER), MagicMock(id=USER + 1)
+    channel = MagicMock(id=CHANNEL)
+    press = MagicMock(channel_id=CHANNEL)
+    challenge = _RpsPvpChallengeView(a, b, GUILD, 0)
+    play = _RpsPvpPlayView(a, b, GUILD, 0, channel)
+    listed = game_state_service.list_active_for_subsystem
+
+    for save in (lambda: challenge._checkpoint(press), play._save_choices):
+        await save()
+        old, = await listed(pending, guild_id=GUILD)
+        await save()
+        # Force equal times. Payload, channel, players and version are identical.
+        await pool.execute(
+            "UPDATE game_state SET updated_at=$1 WHERE guild_id=$2 AND subsystem=$3",
+            (old["updated_at"], GUILD, pending),
+        )
+        with monkeypatch.context() as patch:
+            patch.setattr(game_state_service, "list_active_for_subsystem", AsyncMock(return_value=[old]))
+            await _persistence.recover_rps_pvp_pending()
+        current, = await listed(pending, guild_id=GUILD)
+        assert current["id"] != old["id"]
+        assert current["updated_at"] == old["updated_at"]
+        assert current["state"] == old["state"]
+        await game_state_service.clear_by_id(current["id"])
+        assert not await listed(pending, guild_id=GUILD)
+
+    # The default path preserves row identity and opaque payload semantics.
+    for value in (1, 2):
+        await game_state_service.save(**HAND, state={"opaque": [value]})
+        row, = await listed(HAND["subsystem"], guild_id=GUILD)
+        if value == 1:
+            first = row["id"]
+        assert row["id"] == first and row["state"] == {"opaque": [value]}
