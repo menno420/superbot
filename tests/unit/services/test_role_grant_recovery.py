@@ -10,17 +10,17 @@ from uuid import UUID
 import pytest
 
 from services.role_grant_policy import (
-    HOLDER, STAFF, Action, Delta, Evidence, Intent, Kind, Source, Target,
+    SYSTEM, STAFF, Action, Delta, Evidence, Intent, Kind, Source, Target,
 )
 from services.role_grant_recovery import DeliveryProof, recover_grants
 from services.role_grants_service import Observation, Reservation
 
 JOIN = datetime(2026, 12, 31, tzinfo=timezone.utc)
 TARGET = Target(10, 20, JOIN, 30)
-SOURCE = Source(Kind.MENU, "17")
+SOURCE = Source(Kind.RULE, "17")
 OLD = Evidence(
-    UUID(int=1), Intent(TARGET, UUID(int=2), 3, Action.RELEASE, SOURCE, True),
-    1, HOLDER, 20,
+    UUID(int=1), Intent(TARGET, UUID(int=2), 3, Action.RELEASE, SOURCE),
+    1, SYSTEM, 20,
 )
 NEW = replace(OLD, intent=Intent(
     replace(TARGET, role_id=31), UUID(int=2), 0, Action.GRANT, SOURCE
@@ -62,7 +62,7 @@ async def test_partial_or_uncorrelated_delivery_cannot_confirm(world, proofs):
     replace(NEW, config_revision=2),
     replace(NEW, config_revision=True),
     replace(NEW, intent=replace(NEW.intent, enrollment=UUID(int=4))),
-    replace(NEW, intent=replace(NEW.intent, source=Source(Kind.MENU, "18"))),
+    replace(NEW, intent=replace(NEW.intent, source=Source(Kind.RULE, "18"))),
     replace(NEW, intent=replace(NEW.intent, expected_revision=1)),
     replace(NEW, intent=replace(NEW.intent, target=replace(NEW.intent.target, role_id=32))),
     replace(NEW, intent=replace(NEW.intent, target=replace(

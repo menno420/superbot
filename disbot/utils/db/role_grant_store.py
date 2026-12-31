@@ -70,7 +70,7 @@ async def _needs_review(conn, member):
     )
 
 
-async def record_evidence(conn, member, request):
+async def _record_evidence(conn, member, request):
     """Bind the plan and settlement under the same member lock as the write."""
     changed = await conn.fetchval(
         """UPDATE grant_request r SET evidence=e.snapshot FROM grant_evidence e
@@ -161,7 +161,7 @@ def _freeze(step):
     return (tuple(target), revision, tuple(change), held, exclusive)
 
 
-async def reserve(conn, request, steps, clock, decide):
+async def _reserve(conn, request, steps, clock, decide):
     """Only 'reserved' permits first dispatch. Observations are never replay keys."""
     try:
         # Keep the captured scope and payload together even for a one-shot iterator.
@@ -255,7 +255,7 @@ async def reserve(conn, request, steps, clock, decide):
                         raise _RefusedError(result)
                     statuses.add(result)
                 if event is None:
-                    await record_evidence(conn, member, request)
+                    await _record_evidence(conn, member, request)
                 if "pending" in statuses:
                     return "pending"
                 return statuses.pop() if len(statuses) == 1 else "review"
@@ -433,11 +433,11 @@ async def _finish(conn, target, request, confirmed, *, producer=None):
         key,
         action == "revoke" if confirmed else row["revoked"],
     )
-    await record_evidence(conn, target[:3], request)
+    await _record_evidence(conn, target[:3], request)
     return status
 
 
-async def bind(conn, target, event, identity):
+async def _bind(conn, target, event, identity):
     """Attach the producer in the same transaction that reserved the batch."""
     row = await _lock(conn, target)
     value = await conn.fetchval(
@@ -453,7 +453,7 @@ async def bind(conn, target, event, identity):
     return value
 
 
-async def matches(conn, target, event, identity, delta):
+async def _matches(conn, target, event, identity, delta):
     row = await _lock(conn, target)
     if row is None:
         return False
@@ -497,7 +497,64 @@ async def pending(conn, enrollment, event, steps):
     return True
 
 
-async def finish(conn, target, event, identity):
-    if not identity:
+async def reserve_batch(conn, event, steps, clock, decide, identities):
+    """The producer cannot commit an unbound reservation."""
+    if (
+        not conn.is_in_transaction()
+        or await conn.fetchval("SHOW transaction_isolation") != "read committed"
+    ):
         return "blocked"
-    return await _finish(conn, target, event, True, producer=identity)
+    steps = tuple(steps)
+    if (
+        type(identities) is not tuple
+        or len(identities) != len(steps)
+        or not all(identities)
+    ):
+        return "blocked"
+    async with conn.transaction():
+        status = await _reserve(conn, event, steps, clock, decide)
+        if status in {"pending", "confirmed", "aborted"}:
+            for step, identity in zip(steps, identities, strict=True):
+                if await _matches(conn, step[0], event, identity, None) is not True:
+                    return "mismatch"
+        if status != "reserved":
+            return status
+        values = []
+        for step, identity in zip(steps, identities, strict=True):
+            values.append(await _bind(conn, step[0], event, identity))
+        await _record_evidence(conn, steps[0][0][:3], event)
+        return tuple(values)
+
+
+async def check_batch(conn, enrollment, event, steps, identities, deltas):
+    if (
+        len(steps) != len(identities)
+        or len(steps) != len(deltas)
+        or not all(identities)
+        or any(d not in {"keep", "add", "remove"} for d in deltas)
+    ):
+        return False
+    if not await pending(conn, enrollment, event, steps):
+        return False
+    for step, identity, delta in zip(steps, identities, deltas, strict=True):
+        if await _matches(conn, step[0], event, identity, delta) is not True:
+            return False
+    return True
+
+
+async def finish_batch(conn, enrollment, event, steps, identities, deltas):
+    """Never expose single-step settlement to a producer."""
+    if not conn.is_in_transaction():
+        return False
+    steps = tuple(_freeze(step) for step in steps)
+    identities, deltas = tuple(identities), tuple(deltas)
+    async with conn.transaction():
+        if not await check_batch(conn, enrollment, event, steps, identities, deltas):
+            return False
+        for step, identity in zip(steps, identities, strict=True):
+            if (
+                await _finish(conn, step[0], event, True, producer=identity)
+                != "confirmed"
+            ):
+                raise RuntimeError("Cannot settle only part of a role change")
+        return True

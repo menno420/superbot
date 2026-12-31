@@ -129,7 +129,7 @@ class GrantLedgerStore:
         self, conn: asyncpg.Connection, producers: tuple[Evidence, ...]
     ) -> bool:
         """Specialized adapters can lock additional source witnesses here."""
-        return True
+        return all(p.intent.source.kind is not Kind.MENU for p in producers)
 
     async def reserve(
         self,
@@ -145,7 +145,7 @@ class GrantLedgerStore:
             or len(held) != len(producers)
             or any(type(value) is not bool for value in held)
         ):
-            return "blocked"
+            held = None
         event = producers[0].event
         # The coordinator has already checked independent observations. Repeat
         # the policy and clock check so a deadline passing before intake fails.
@@ -161,28 +161,23 @@ class GrantLedgerStore:
                 _wire(p, None if held is None else held[i])
                 for i, p in enumerate(producers)
             ]
-            status = await store.reserve(conn, event, steps, now, decide)
-            if status in {"pending", "confirmed", "aborted"}:
-                for p in producers:
-                    if (
-                        await store.matches(
-                            conn, _original(p), event, self.identity(p), None
-                        )
-                        is not True
-                    ):
-                        return "mismatch"
-            if status != "reserved":
+            status = await store.reserve_batch(
+                conn,
+                event,
+                steps,
+                now,
+                decide,
+                tuple(self.identity(p) for p in producers),
+            )
+            if isinstance(status, str):
                 return status
-            if held is None:
-                raise RuntimeError("Cannot reserve without authenticated observations")
-            deltas = []
-            for p in producers:
-                change = await store.bind(conn, _original(p), event, self.identity(p))
-                deltas.append(Delta(change))
-            await store.record_evidence(conn, _original(producers[0])[:3], event)
-            return Reservation(producers, tuple(deltas))
+            if held is None or len(status) != len(producers):
+                raise RuntimeError("Invalid grant reservation")
+            return Reservation(producers, tuple(Delta(change) for change in status))
 
-    async def _check(self, conn: asyncpg.Connection, ticket: Reservation) -> bool:
+    async def _check(
+        self, conn: asyncpg.Connection, ticket: Reservation, *, settle: bool = False
+    ) -> bool:
         if (
             type(ticket) is not Reservation
             or not _canonical(ticket.producers)
@@ -194,24 +189,17 @@ class GrantLedgerStore:
         first = ticket.producers[0]
         guild, member, joined, _, generation = _original(first)
         steps = [_wire(p, False) for p in ticket.producers]
-        if (
-            await store.pending(
-                conn, (guild, member, joined, generation), first.event, steps
-            )
-            is not True
-        ):
-            return False
         if await self.guard(conn, ticket.producers) is not True:
             return False
-        for p, change in zip(ticket.producers, ticket.deltas, strict=True):
-            if (
-                await store.matches(
-                    conn, _original(p), p.event, self.identity(p), change.value
-                )
-                is not True
-            ):
-                return False
-        return True
+        check = store.finish_batch if settle else store.check_batch
+        return await check(
+            conn,
+            (guild, member, joined, generation),
+            first.event,
+            steps,
+            tuple(self.identity(p) for p in ticket.producers),
+            tuple(delta.value for delta in ticket.deltas),
+        )
 
     async def pending(self, reservation: Reservation) -> bool:
         """Recheck the complete manifest before dispatch."""
@@ -221,12 +209,4 @@ class GrantLedgerStore:
     async def confirm(self, reservation: Reservation) -> bool:
         """Roll back every edit if a single step cannot settle."""
         async with self.db.acquire() as conn, conn.transaction():
-            if not await self._check(conn, reservation):
-                return False
-            for p in reservation.producers:
-                status = await store.finish(
-                    conn, _original(p), p.event, self.identity(p)
-                )
-                if status != "confirmed":
-                    raise RuntimeError("Cannot settle only part of a role change")
-            return True
+            return await self._check(conn, reservation, settle=True)

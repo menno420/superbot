@@ -25,7 +25,7 @@ from services.role_grant_policy import (
     menu_changes,
     plan,
 )
-from services.role_grant_recovery import DeliveryProof, recover_grants
+from services.role_grant_recovery import DeliveryProof, _recover_bound
 from services.role_grants_service import (
     GrantLedger,
     Observation,
@@ -264,4 +264,4 @@ async def recover_menu(
             # KEEP has no independent delivery proof.
             return "review"
     gateway = _MenuGateway(port, original.selection, frozenset(expected))
-    return await recover_grants(ticket, port.bind(original), gateway, verify)
+    return await _recover_bound(ticket, port.bind(original), gateway, verify)

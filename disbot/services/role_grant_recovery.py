@@ -10,7 +10,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import datetime
 
-from services.role_grant_policy import Action, Delta, Evidence, _valid_evidence
+from services.role_grant_policy import Action, Delta, Evidence, Kind, _valid_evidence
 from services.role_grants_service import (
     GrantGateway,
     GrantLedger,
@@ -89,6 +89,22 @@ async def recover_grants(
     A reader without positive proof returns None. Cancellation and adapter
     errors propagate, including ambiguous commit acknowledgements.
     """
+    if not _recoverable(ticket) or any(
+        p.intent.source.kind in (Kind.MENU, Kind.TIMER) for p in ticket.producers
+    ):
+        return "review"
+    return await _recover_bound(ticket, ledger, gateway, verify, clock=clock)
+
+
+async def _recover_bound(
+    ticket: Reservation,
+    ledger: GrantLedger,
+    gateway: GrantGateway,
+    verify: _Reader,
+    *,
+    clock: Callable[[], datetime] = _utcnow,
+) -> str:
+    """Only trusted source adapters may attest a complete producer scope."""
     if not _recoverable(ticket):
         return "review"
     target = ticket.producers[0].intent.target

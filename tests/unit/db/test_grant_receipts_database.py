@@ -17,7 +17,7 @@ import asyncpg
 import pytest
 import pytest_asyncio
 
-from services.role_grant_ledger import GrantLedgerStore as _Ledger, _identity, _wire, decide
+from services.role_grant_ledger import GrantLedgerStore, _identity, _wire, decide
 from utils.db import role_grant_store as store
 from utils.db.role_grant_store import (
     WINDOW, _finish as finish, _lock, _lock_member, _membership, _needs_review, _pending,
@@ -27,14 +27,12 @@ from services.role_grant_policy import (
     Evidence, HOLDER, STAFF, SYSTEM,
     Action,
     Delta,
-    GrantRequest,
     Intent,
     Kind,
     Refusal,
     Snapshot,
     Source,
     Target,
-    plan,
 )
 
 JOIN = datetime(2026, 12, 30, tzinfo=timezone.utc)
@@ -168,7 +166,7 @@ def _intent(step):
 
 
 async def _batch(conn, request, steps, *, clock=JOIN):
-    return await store.reserve(conn, request, steps, clock, decide)
+    return await store._reserve(conn, request, steps, clock, decide)
 
 
 async def reserve(db, target, request, revision, change, *, held, exclusive=False, clock=JOIN):
@@ -1516,6 +1514,13 @@ async def test_expiry_requires_exact_schedule_generation_and_independent_clock(d
     assert await sources(db, new) == {("timer", "1")}
 
 
+class _Ledger(GrantLedgerStore):
+    """Policy-only events use a synthetic witness. Linked posts require _MenuLedger."""
+
+    async def guard(self, conn, producers):
+        return True
+
+
 class _Discord:
     def __init__(self):
         self.held = set()
@@ -1687,10 +1692,10 @@ async def test_recover_lost_batch_with_independent_proof_only(database, damage):
         """INSERT INTO grant_target (guild_id, member_id, joined_at, role_id)
            VALUES ($1,$2,$3,$4)""", *other[:4]
     )
-    assert await _run(db, remote, _producer(MENU, 0, HOLDER)) == "confirmed"
+    assert await _run(db, remote, _producer(("add", "rule", "1"), 0, SYSTEM)) == "confirmed"
     event = uuid4()
-    remove = _producer(("release", "menu", "1"), 1, HOLDER, event=event, exclusive=True)
-    add = _producer(MENU, 0, HOLDER, event=event, target=other)
+    remove = _producer(("release", "rule", "1"), 1, SYSTEM, event=event)
+    add = _producer(("add", "rule", "1"), 0, SYSTEM, event=event, target=other)
     ticket = Reservation((remove, add), (Delta.REMOVE, Delta.ADD))
 
     async def lose_last_reply():
@@ -1720,10 +1725,10 @@ async def test_recover_lost_batch_with_independent_proof_only(database, damage):
     if damage == "none":
         assert await recover() == "review"
         assert await _run(db, remote, remove, add) == "confirmed"
-        assert await sources(db, other) == {("menu", "1")}
+        assert await sources(db, other) == {("rule", "1")}
         assert not await sources(db)
     elif damage != "rejoin":
-        assert await sources(db) == {("menu", "1")}
+        assert await sources(db) == {("rule", "1")}
         assert not await sources(db, other)
         assert await _Ledger(db).pending(ticket)
     assert remote.sent == writes
@@ -1775,7 +1780,7 @@ async def test_expiry_adapter_rechecks_after_wait_and_never_redispatches(databas
     assert remote.sent == [(13, Delta.ADD)] + ([(13, Delta.REMOVE)] if change == "expired" else [])
 
 
-class _MenuLedger(_Ledger):
+class _MenuLedger(GrantLedgerStore):
     """Lock unchanged options too. A changed-only replay cannot substitute the post."""
 
     def __init__(self, db, read):
@@ -2007,7 +2012,9 @@ async def test_lost_menu_response_recovery_checks_whole_post(database, damage):
     async def verify():
         return (DeliveryProof(item, Delta.ADD),)
 
-    assert await recover_grants(ticket, ledger, port, verify) == "review"
+    changed_only = _Discord()
+    changed_only.held.add(13)
+    assert await recover_grants(ticket, ledger, changed_only, verify) == "review"
     if damage == "moved":
         port.selection = replace(menu, message_id=999)
     if damage == "sibling":
@@ -2033,3 +2040,40 @@ async def test_retired_sibling_prevents_false_unchanged_response(database):
     assert await submit_menu(original, port) == "review"
     assert await submit_menu(original, port) == "sealed"
     assert not port.sent
+
+
+@pytest.mark.parametrize("bad", [(1,), (None,), (), (True, False), [False]])
+async def test_bad_observations_seal_authenticated_events(database, bad):
+    ledger = GrantLedgerStore(database)
+    p = _producer(XP, 0, SYSTEM)
+    assert await ledger.reserve((p,), bad, JOIN) == "blocked"
+    assert await ledger.reserve((p,), (False,), JOIN) == "sealed"
+    assert not await sources(database)
+
+
+async def test_standalone_store_and_partial_settlement_cannot_commit(database):
+    db = database
+    other = (*ONE[:3], 14, ONE[4])
+    await db.execute(
+        """INSERT INTO grant_target (guild_id, member_id, joined_at, role_id)
+           VALUES ($1,$2,$3,14)""", *ONE[:3]
+    )
+    ledger = GrantLedgerStore(db)
+    p = _producer(XP, 0, SYSTEM)
+    q = _producer(XP, 0, SYSTEM, event=p.event, target=other)
+    steps = (_wire(p, False), _wire(q, False))
+    identities = (_identity(p), _identity(q))
+    async with db.acquire() as conn:
+        assert await store.reserve_batch(conn, p.event, steps, JOIN, decide, identities) == "blocked"
+    assert not await db.fetchval("SELECT count(*) FROM grant_request")
+    ticket = await ledger.reserve((p, q), (False, False), JOIN)
+    assert ticket == Reservation((p, q), (Delta.ADD, Delta.ADD))
+    async with db.acquire() as conn, conn.transaction():
+        args = conn, _membership(ONE), p.event
+        assert not await store.finish_batch(*args, steps[:1], identities[:1], ("add",))
+        assert not await store.finish_batch(*args, steps, identities, ("add", "remove"))
+        assert not await store.finish_batch(*args, steps, (identities[0], "[]"), ("add", "add"))
+    assert not await sources(db)
+    assert not await sources(db, other)
+    assert await ledger.confirm(ticket)
+    assert await sources(db) == await sources(db, other) == {("xp", "1")}
