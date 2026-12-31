@@ -659,12 +659,14 @@ async def publication_matches(conn, menu_id: int, expected):
         return False
     row = await conn.fetchrow(
         """SELECT guild_id, channel_id, message_id, mode, max_roles
-           FROM role_menus WHERE menu_id=$1 FOR UPDATE""", menu_id
+           FROM role_menus WHERE menu_id=$1 FOR UPDATE""",
+        menu_id,
     )
     if row is None or tuple(row) != expected[:-1]:
         return False
     roles = await conn.fetch(
         """SELECT role_id FROM role_menu_options WHERE menu_id=$1
-           ORDER BY position, role_id FOR UPDATE""", menu_id
+           ORDER BY position, role_id FOR UPDATE""",
+        menu_id,
     )
     return tuple(r["role_id"] for r in roles) == expected[-1]
