@@ -30,6 +30,8 @@ from services.role_grant_recovery import DeliveryProof, _recover_bound
 from services.role_grants_service import (
     GrantLedger,
     Observation,
+    PendingCheck,
+    RecheckingGateway,
     Reservation,
     coordinate_grants,
 )
@@ -166,7 +168,7 @@ def _evidence(event: GrantEvent) -> Evidence | None:
 
 
 @dataclass(frozen=True)
-class _EventGateway:
+class _EventGateway(RecheckingGateway):
     port: EventPort
 
     async def observe(self, original: Evidence) -> Observation | None:
@@ -188,13 +190,17 @@ class _EventGateway:
             return None
         return Observation(original, True, current.held)
 
-    async def apply(self, original: Evidence, delta: Delta) -> bool:
+    async def apply(
+        self, original: Evidence, delta: Delta, *, pending: PendingCheck | None = None
+    ) -> bool:
         adding = original.intent.action in (Action.GRANT, Action.RESTORE)
         if delta is not (Delta.ADD if adding else Delta.REMOVE):
             return False
         # Re-read after the final pending check, which can wait on a lock.
         current = await self.observe(original)
         if current is None or current.held is adding:
+            return False
+        if pending is not None and await pending() is not True:
             return False
         return await self.port.apply(original, delta)
 

@@ -2819,3 +2819,214 @@ async def test_pending_privacy_cancellation_and_decision_replay(database):
         from utils.db.role_grant_enrollment import purge_expired_approvals
         assert await purge_expired_approvals(conn) == 1
         assert await conn.fetchval("SELECT count(*) FROM grant_approval_replay") == 1
+
+
+async def _pause(conn, event, *, target=ONE, reason="staff_revoke", actor=77):
+    return await store.hold_for_review(
+        conn, target, event, reason=reason, actor_id=actor,
+        authorized=(actor, target, event, reason),
+    )
+
+
+async def _staff_preview(conn, member, *, scope=(11, 42)):
+    return await store.review_holds(
+        conn, member, authenticated_scope=scope, authorized_subject=(42, member)
+    )
+
+
+@pytest.mark.parametrize("when", ["before_send", "after_send"])
+async def test_staff_hold_inside_coordinator_stops_dispatch_or_ack(database, when):
+    """The staff transaction is independent of the worker's member turn."""
+    event = uuid4()
+    member = _membership(ONE)
+    item = _producer(MENU, 0, HOLDER)
+
+    class Interrupt(_Discord):
+        reads = 0
+
+        async def observe(self, original):
+            self.reads += 1
+            if self.reads == 2 and when == "before_send":
+                await pause()
+            return await super().observe(original)
+
+    async def pause():
+        async with database.acquire() as conn, conn.transaction():
+            assert await _pause(conn, event)
+        return True
+
+    remote = Interrupt()
+    if when == "after_send":
+        remote.fault = pause
+    assert await _run(database, remote, item) == "review"
+    assert await _run(database, remote, item) == "review"
+    assert await _run(database, remote, _producer(RESTORE, 0, STAFF)) == "review"
+    assert remote.sent == ([(13, Delta.ADD)] if when == "after_send" else [])
+    assert not await sources(database)
+    async with database.acquire() as conn, conn.transaction():
+        assert await _pending(conn, ONE[:3])
+        assert await _pause(conn, event)
+        assert not await _pause(conn, event, actor=78)
+        assert await conn.fetchval("SELECT count(*) FROM grant_review_hold") == 1
+        assert await _staff_preview(conn, member, scope=(21, 42)) is None
+        assert await _staff_preview(conn, member, scope=(11, 43)) is None
+        report = " ".join(await _staff_preview(conn, member))
+        assert "revocation" in report and "Do not retry" in report
+        assert str(event) not in report and str(ONE[4]) not in report
+
+
+async def test_external_removal_freezes_whole_member_and_preserves_history(database):
+    member = _membership(ONE)
+    remote = _Discord()
+    assert await _run(database, remote, _producer(MENU, 0, HOLDER)) == "confirmed"
+    remote.held.clear()
+    async with database.acquire() as conn, conn.transaction():
+        revision = await conn.fetchval("SELECT projection_revision FROM grant_member WHERE guild_id=11")
+        for _ in range(9):
+            assert await _pause(conn, uuid4(), reason="external_removal", actor=None)
+        report = await _staff_preview(conn, member)
+        assert len(report) == 10 and "Additional" in report[-1]
+        assert "Removal observed" in report[1]
+        assert await conn.fetchval("SELECT projection_revision FROM grant_member WHERE guild_id=11") == revision + 9
+        for query in (
+            "UPDATE grant_review_hold SET reason=reason",
+            "DELETE FROM grant_review_hold",
+        ):
+            with pytest.raises(asyncpg.CheckViolationError):
+                async with conn.transaction():
+                    await conn.execute(query)
+    assert await _run(database, remote, _producer(TIMER, 1, STAFF)) == "review"
+    assert await sources(database) == {MENU[1:]}
+    assert remote.sent == [(13, Delta.ADD)]
+    assert await reserve(database, OTHER, uuid4(), 0, TIMER, held=False) == "reserved"
+    assert await _erase(database, member)
+    assert not await database.fetchval("SELECT true FROM grant_review_hold")
+    fresh = (*ONE[:4], uuid4())
+    await database.execute("INSERT INTO grant_member VALUES ($1,$2,$3,$4)", *_membership(fresh))
+    await database.execute(
+        "INSERT INTO grant_target (guild_id,member_id,joined_at,role_id) VALUES ($1,$2,$3,$4)",
+        *fresh[:4],
+    )
+    async with database.acquire() as conn, conn.transaction():
+        assert not await _pause(conn, uuid4())
+        assert await _staff_preview(conn, member) is None
+        assert await _staff_preview(conn, _membership(fresh)) == ()
+
+
+async def test_hold_requires_exact_authority_and_rolls_back(database):
+    event = uuid4()
+    async with database.acquire() as conn:
+        assert not await _pause(conn, event)
+        async with conn.transaction():
+            for auth in (
+                None, True, (78, ONE, event, "staff_revoke"),
+                (77, OTHER, event, "staff_revoke"), (77, ONE, uuid4(), "staff_revoke"),
+                (77, ONE, event, "external_removal"),
+            ):
+                assert not await store.hold_for_review(
+                    conn, ONE, event, reason="staff_revoke", actor_id=77, authorized=auth,
+                )
+            assert not await _pause(conn, event, target=(*ONE[:3], 14, ONE[4]))
+            assert not await _pause(conn, event, actor=True)
+            assert not await _pause(conn, event, actor=None)
+            assert not await _pause(conn, event, reason="external_removal")
+            assert not await _pause(conn, event, reason="restore")
+            with pytest.raises(asyncpg.CheckViolationError):
+                async with conn.transaction():
+                    await conn.execute(
+                        """INSERT INTO grant_review_hold (enrollment,target_id,event,reason)
+                           SELECT $1,target_id,$2,'external_removal' FROM grant_target WHERE guild_id=21""",
+                        ONE[4], event,
+                    )
+            with pytest.raises(RuntimeError, match="abort"):
+                async with conn.transaction():
+                    assert await _pause(conn, event)
+                    raise RuntimeError("abort")
+            assert not await _needs_review(conn, ONE[:3])
+            assert await _staff_preview(conn, _membership(ONE)) == ()
+
+
+async def test_staff_hold_accepts_enrollment_and_event_read_from_postgres(database):
+    """The driver can return UUID subclasses after restart or handoff."""
+    from utils.db.role_grant_enrollment import read_active
+
+    async with database.acquire() as conn, conn.transaction():
+        member = await read_active(conn, 11, 12)
+        event = await conn.fetchval("SELECT $1::uuid", uuid4())
+        target = (*member[:3], 13, member[3])
+        assert member == _membership(ONE)
+        assert await _pause(conn, event, target=target)
+        assert await _needs_review(conn, member[:3])
+        assert "revocation" in " ".join(await _staff_preview(conn, member))
+
+
+@pytest.mark.parametrize("departures", [("1", "2"), ("2", "1")])
+@pytest.mark.parametrize("button", [True, False])
+async def test_member_entrypoint_keeps_independent_menu_sources(database, monkeypatch, departures, button):
+    from types import SimpleNamespace
+    from uuid import uuid5, NAMESPACE_URL
+    from services import role_cutover, reaction_role_service as service
+
+    port = await _menu_port(database)
+    guild = SimpleNamespace(id=11, unavailable=False)
+    member = SimpleNamespace(id=12, joined_at=JOIN, guild=guild)
+    ingress = {}
+    monkeypatch.setattr(role_cutover, "_ROUTES", {11: ingress.get})
+    owners = set()
+    for revision, key in enumerate(("1", "2", *departures)):
+        interaction = 1000 + revision
+        event = uuid5(NAMESPACE_URL, f"discord:menu:{interaction}")
+        choose = key not in owners
+        original = await _menu_read(database, port, key, revision, owners, choose, event=event)
+        selected = (13,) if choose and not button else ()
+        ingress[interaction] = role_cutover.MenuEnvelope(
+            original, port, 13 if button else None, selected
+        )
+        args = dict(
+            menu_id=int(key), member=member, guild=guild, channel_id=301,
+            message_id=400 + int(key), interaction_id=interaction,
+        )
+        if button:
+            submit = service.toggle_role
+            args["clicked_role_id"] = 13
+        else:
+            submit = service.apply_selection
+            args["selected_ids"] = list(selected)
+        for mismatch in (
+            dict(interaction_id=None), dict(channel_id=300), dict(message_id=500),
+            dict(menu_id=3), dict(member=SimpleNamespace(id=12, joined_at=DUE, guild=guild)),
+            dict(member=SimpleNamespace(id=12, joined_at=JOIN, guild=SimpleNamespace(id=11))),
+            dict(member=SimpleNamespace(id=13, joined_at=JOIN, guild=guild)),
+            dict(clicked_role_id=14) if button else dict(selected_ids=[14]),
+        ):
+            assert (await submit(**(args | mismatch))).note
+        assert await sources(database) == {("menu", k) for k in owners}
+        result = await submit(**args)
+        assert result.receipt and not result.note and result.refresh_ids == (13, 14)
+        owners.symmetric_difference_update({key})
+        assert await sources(database) == {("menu", k) for k in owners}
+        assert port.held == ({13} if owners else set())
+        assert (await submit(**args)).note
+    assert port.sent == [(13, Delta.ADD), (13, Delta.REMOVE)]
+
+
+async def test_staff_pause_during_last_menu_observation_prevents_send(database):
+    from services.role_menu_grants import submit_menu
+
+    port = await _menu_port(database)
+    original = await _menu_read(database, port, "1", 0, (), True)
+    read = port.read
+    reads = 0
+
+    async def interrupt(event):
+        nonlocal reads
+        reads += 1
+        if reads == 3:
+            async with database.acquire() as conn, conn.transaction():
+                assert await _pause(conn, uuid4())
+        return await read(event)
+
+    port.read = interrupt
+    assert await submit_menu(original, port) == "review"
+    assert reads == 3
+    assert not port.sent and not await sources(database)

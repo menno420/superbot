@@ -24,7 +24,14 @@ from services.role_grant_policy import (
     _valid_evidence,
     preflight,
 )
-from services.role_grants_service import GrantGateway, Observation, _utcnow
+from services.role_grants_service import (
+    GrantGateway,
+    Observation,
+    PendingCheck,
+    RecheckingGateway,
+    _utcnow,
+    dispatch_once,
+)
 from utils.discord_retry import DISCORD_ERRORS
 from utils.role_feasibility import evaluate_role
 
@@ -49,7 +56,7 @@ def _same_join(value: object, expected: datetime) -> bool:
 
 
 @dataclass(frozen=True)
-class MembershipGateway:
+class MembershipGateway(RecheckingGateway):
     """Wrap a trusted writer; retain its independent source and actor checks."""
 
     gateway: GrantGateway
@@ -163,7 +170,9 @@ class MembershipGateway:
             return None
         return current
 
-    async def apply(self, original: Evidence, delta: Delta) -> bool:
+    async def apply(
+        self, original: Evidence, delta: Delta, *, pending: PendingCheck | None = None
+    ) -> bool:
         """Repeat the evidence check after any wait for a pending receipt."""
         if delta is not Delta.ADD and delta is not Delta.REMOVE:
             return False
@@ -173,4 +182,4 @@ class MembershipGateway:
         adding = original.intent.action in (Action.GRANT, Action.RESTORE)
         if adding is not (delta is Delta.ADD) or current.held is adding:
             return False
-        return await self.gateway.apply(original, delta) is True
+        return await dispatch_once(self.gateway, original, delta, pending) is True

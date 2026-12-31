@@ -28,8 +28,11 @@ from services.role_grants_service import (
     GrantGateway,
     GrantLedger,
     Observation,
+    PendingCheck,
+    RecheckingGateway,
     Reservation,
     coordinate_grants,
+    dispatch_once,
 )
 
 
@@ -77,7 +80,7 @@ _ReadTimer = Callable[[Target, Source], Awaitable[TimerExpiry | None]]
 
 
 @dataclass(frozen=True)
-class _ExpiryGateway:
+class _ExpiryGateway(RecheckingGateway):
     gateway: GrantGateway
     read_current: _ReadTimer
     clock: Callable[[], datetime]
@@ -98,7 +101,9 @@ class _ExpiryGateway:
             return None
         return await self.gateway.observe(original)
 
-    async def apply(self, original: Evidence, delta: Delta) -> bool:
+    async def apply(
+        self, original: Evidence, delta: Delta, *, pending: PendingCheck | None = None
+    ) -> bool:
         """The underlying writer must check Discord authority at dispatch."""
         if delta is not Delta.REMOVE:
             return False
@@ -116,7 +121,7 @@ class _ExpiryGateway:
             is None
         ):
             return False
-        return await self.gateway.apply(original, delta)
+        return await dispatch_once(self.gateway, original, delta, pending)
 
 
 async def expire_timer(

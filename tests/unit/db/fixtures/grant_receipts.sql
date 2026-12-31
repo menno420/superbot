@@ -209,34 +209,34 @@ CREATE TABLE grant_earned_crossing (
     UNIQUE (enrollment, kind, chain_id, threshold_id)
 );
 
-CREATE FUNCTION protect_earned_crossing() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE FUNCTION protect_grant_evidence() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     IF TG_OP='UPDATE' OR EXISTS (
         SELECT FROM grant_member WHERE enrollment=OLD.enrollment
     ) THEN
-        RAISE EXCEPTION 'immutable earned crossing' USING ERRCODE='23514';
+        RAISE EXCEPTION 'immutable grant evidence' USING ERRCODE='23514';
     END IF;
     RETURN OLD;
 END $$;
 CREATE TRIGGER immutable_earned_crossing BEFORE UPDATE OR DELETE ON grant_earned_crossing
-    FOR EACH ROW EXECUTE FUNCTION protect_earned_crossing();
+    FOR EACH ROW EXECUTE FUNCTION protect_grant_evidence();
 
 
 -- Reject cross-member links even from malformed fixture writers. A new
 -- crossing invalidates any queued private page, including a refused tier.
-CREATE FUNCTION check_crossing_scope() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE FUNCTION check_grant_evidence_scope() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     UPDATE grant_member m SET projection_revision=m.projection_revision+1
     FROM grant_target t
     WHERE t.target_id=NEW.target_id AND m.enrollment=NEW.enrollment
       AND (t.guild_id,t.member_id,t.joined_at)=(m.guild_id,m.member_id,m.joined_at);
     IF NOT FOUND THEN
-        RAISE EXCEPTION 'crossing enrollment mismatch' USING ERRCODE='23514';
+        RAISE EXCEPTION 'grant evidence enrollment mismatch' USING ERRCODE='23514';
     END IF;
     RETURN NEW;
 END $$;
 CREATE TRIGGER earned_projection_changed AFTER INSERT ON grant_earned_crossing
-    FOR EACH ROW EXECUTE FUNCTION check_crossing_scope();
+    FOR EACH ROW EXECUTE FUNCTION check_grant_evidence_scope();
 
 CREATE INDEX grant_earned_unsubmitted ON grant_earned_crossing (enrollment,event)
     WHERE eligible;
@@ -272,3 +272,22 @@ CREATE TABLE grant_approval_replay (
 CREATE TRIGGER immutable_approval_replay BEFORE UPDATE ON grant_approval_replay
     FOR EACH ROW EXECUTE FUNCTION reject_grant_rebinding();
 CREATE INDEX grant_replay_expiry ON grant_approval_replay (expires_at, decision);
+
+-- Never infer a grant, removal or completed revocation from an external
+-- observation. Keep the whole membership paused, including pending batches.
+CREATE TABLE grant_review_hold (
+    enrollment uuid NOT NULL REFERENCES grant_member(enrollment) ON DELETE CASCADE,
+    target_id bigint NOT NULL REFERENCES grant_target(target_id)
+        DEFERRABLE INITIALLY DEFERRED,
+    event uuid NOT NULL,
+    reason text NOT NULL CHECK (reason IN ('staff_revoke','external_removal')),
+    actor_id bigint CHECK (actor_id > 0),
+    recorded_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    CHECK ((reason='staff_revoke') = (actor_id IS NOT NULL)),
+    PRIMARY KEY (enrollment,event)
+);
+CREATE INDEX grant_review_target ON grant_review_hold (target_id);
+CREATE TRIGGER immutable_grant_review BEFORE UPDATE OR DELETE ON grant_review_hold
+    FOR EACH ROW EXECUTE FUNCTION protect_grant_evidence();
+CREATE TRIGGER grant_review_projection AFTER INSERT ON grant_review_hold
+    FOR EACH ROW EXECUTE FUNCTION check_grant_evidence_scope();

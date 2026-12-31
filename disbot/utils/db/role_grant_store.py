@@ -49,7 +49,9 @@ async def _needs_review(conn, member):
            ), actual AS (
                SELECT * FROM grant_evidence WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3
            )
-           SELECT request_count-sealed_through > $4
+           SELECT EXISTS (
+                   SELECT FROM grant_review_hold h WHERE h.enrollment=grant_member.enrollment
+               ) OR request_count-sealed_through > $4
                OR cardinality(open_events) <> request_count-sealed_through
                OR open_events <> ARRAY(SELECT request_id FROM expected ORDER BY ordinal)
                OR EXISTS (
@@ -670,3 +672,119 @@ async def publication_matches(conn, menu_id: int, expected):
         menu_id,
     )
     return tuple(r["role_id"] for r in roles) == expected[-1]
+
+
+def _review_id(value):
+    return type(value) is int and 0 < value < 2**63
+
+
+def _review_member(member):
+    return (
+        type(member) is tuple
+        and len(member) == 4
+        and _review_id(member[0])
+        and _review_id(member[1])
+        and type(member[2]) is datetime
+        and member[2].tzinfo is timezone.utc
+        and member[2].fold == 0
+        and isinstance(member[3], UUID)
+        and member[3].int != 0
+    )
+
+
+def _review_evidence(value):
+    if type(value) is not tuple or len(value) != 4:
+        return False
+    actor, target, event, reason = value
+    return (
+        type(target) is tuple
+        and len(target) == 5
+        and _review_member(_membership(target))
+        and _review_id(target[3])
+        and isinstance(event, UUID)
+        and event.int != 0
+        and type(reason) is str
+        and (
+            (reason == "staff_revoke" and _review_id(actor))
+            or (reason == "external_removal" and actor is None)
+        )
+    )
+
+
+async def hold_for_review(conn, target, event, *, reason, actor_id, authorized):
+    """Stop delivery even during a pending mutation. Never touch Discord.
+
+    Pass an independently authenticated (actor, target, event, reason) from
+    trusted intake. External removal requires a verified observation, not an
+    inference about who removed the role. True confirms a hold, never removal.
+    Commit outside any queued member turn so in-flight work sees the fence.
+    """
+    evidence = actor_id, target, event, reason
+    if (
+        not _review_evidence(evidence)
+        or not _review_evidence(authorized)
+        or authorized != evidence
+        or not conn.is_in_transaction()
+        or await conn.fetchval("SHOW transaction_isolation") != "read committed"
+        or not await _lock_member(conn, _membership(target))
+    ):
+        return False
+    row = await _lock(conn, target)
+    if row is None:
+        return False
+    params = target[4], event, row["target_id"], reason, actor_id
+    inserted = await conn.fetchval(
+        """INSERT INTO grant_review_hold (enrollment,event,target_id,reason,actor_id)
+           VALUES ($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING RETURNING true""",
+        *params,
+    )
+    return bool(
+        inserted
+        or await conn.fetchval(
+            """SELECT true FROM grant_review_hold
+           WHERE enrollment=$1 AND event=$2 AND target_id=$3 AND reason=$4
+             AND actor_id IS NOT DISTINCT FROM $5""",
+            *params,
+        )
+    )
+
+
+async def review_holds(conn, captured, *, authenticated_scope, authorized_subject):
+    """Private staff preview. Authorize the exact member again before delivery."""
+    if (
+        not _review_member(captured)
+        or type(authenticated_scope) is not tuple
+        or len(authenticated_scope) != 2
+        or not all(map(_review_id, authenticated_scope))
+        or authenticated_scope[0] != captured[0]
+        or type(authorized_subject) is not tuple
+        or len(authorized_subject) != 2
+        or not _review_id(authorized_subject[0])
+        or not _review_member(authorized_subject[1])
+        or authorized_subject != (authenticated_scope[1], captured)
+        or not conn.is_in_transaction()
+        or await conn.fetchval("SHOW transaction_isolation") != "read committed"
+        or not await _lock_member(conn, captured)
+    ):
+        return None
+    rows = await conn.fetch(
+        """SELECT t.role_id,h.reason FROM grant_review_hold h
+           JOIN grant_target t USING(target_id)
+           WHERE h.enrollment=$1 ORDER BY h.event LIMIT 9""",
+        captured[3],
+    )
+    if not rows:
+        return ()
+    lines = [
+        f"Member {captured[1]} is paused. A role change may already have reached Discord. "
+        "Check the exact role IDs and audit log before deciding. Do not retry or undo."
+    ]
+    reasons = {
+        "staff_revoke": "Staff requested revocation. Check that access was removed.",
+        "external_removal": "Removal observed. Do not automatically restore access.",
+    }
+    for role, reason in rows[:8]:
+        lines.append(f"Role {role} — {reasons[reason]}")
+    if len(rows) > 8:
+        lines.append("Additional holds require review.")
+    return tuple(lines)

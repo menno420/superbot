@@ -29,8 +29,11 @@ from services.role_grants_service import (
     GrantGateway,
     GrantLedger,
     Observation,
+    PendingCheck,
+    RecheckingGateway,
     Reservation,
     coordinate_grants,
+    dispatch_once,
 )
 
 
@@ -98,7 +101,7 @@ _ReadEarned = Callable[[UUID], Awaitable[EarnedRead | None]]
 
 
 @dataclass(frozen=True)
-class _EarnedGateway:
+class _EarnedGateway(RecheckingGateway):
     crossing: EarnedCrossing
     gateway: GrantGateway
     read_current: _ReadEarned
@@ -126,7 +129,9 @@ class _EarnedGateway:
             return None
         return await self.gateway.observe(original)
 
-    async def apply(self, original: Evidence, delta: Delta) -> bool:
+    async def apply(
+        self, original: Evidence, delta: Delta, *, pending: PendingCheck | None = None
+    ) -> bool:
         """Recheck after the last pending-receipt wait. Never demote here."""
         if delta is not Delta.ADD:
             return False
@@ -144,7 +149,7 @@ class _EarnedGateway:
             is None
         ):
             return False
-        return await self.gateway.apply(original, delta)
+        return await dispatch_once(self.gateway, original, delta, pending)
 
 
 async def grant_earned(

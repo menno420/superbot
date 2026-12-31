@@ -702,3 +702,12 @@ and record a first XP or tenure crossing in the producer transaction.
 The earned ledger checks the committed change again during settlement.
 Approval consumption and locked eligibility are test doubles. Live producers,
 privacy coverage, staff reconciliation and supervised acceptance remain open.
+
+### QA39 writer integration (PARTIAL)
+
+The [release gates](../../role-grants-2026-12-30.md#qa39-integration-and-release-gates)
+describe the held XP and menu entry points, one-use enrollment and staff
+stops. The disposable tests use real service and PostgreSQL transactions
+with synthetic authority and Discord responses. No route is installed.
+Production authority, conversion, remaining writers, audit delivery,
+privacy integration, hold resolution and supervised QA33 acceptance are open.

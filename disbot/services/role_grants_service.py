@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import logging
 import uuid
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Protocol
@@ -479,6 +479,36 @@ class GrantGateway(Protocol):
         ...
 
 
+PendingCheck = Callable[[], Awaitable[bool]]
+
+
+class RecheckingGateway:
+    """Adapters with further asynchronous reads must propagate the final check."""
+
+    async def apply(
+        self, original: Evidence, delta: Delta, *, pending: PendingCheck | None = None
+    ) -> bool:
+        raise NotImplementedError
+
+
+async def dispatch_once(
+    gateway: GrantGateway,
+    original: Evidence,
+    delta: Delta,
+    pending: PendingCheck | None,
+) -> bool:
+    """Check durable holds after the innermost read and before starting I/O.
+
+    Terminal writers must check local authority synchronously. A hold arriving
+    once their call starts can prevent settlement but cannot recall a request.
+    """
+    if isinstance(gateway, RecheckingGateway):
+        return await gateway.apply(original, delta, pending=pending)
+    if pending is not None and await pending() is not True:
+        return False
+    return await gateway.apply(original, delta)
+
+
 def _manifest(producers: tuple[Evidence, ...]) -> GrantRequest:
     if type(producers) is not tuple or not 1 <= len(producers) <= 25:
         raise ValueError("Invalid producer count.")
@@ -598,7 +628,13 @@ async def _dispatch(
             return "review"
         if await ledger.pending(reservation) is not True:
             return "review"
-        if await gateway.apply(producers[index], delta) is not True:
+        if isinstance(gateway, RecheckingGateway):
+            accepted = await gateway.apply(
+                producers[index], delta, pending=lambda: ledger.pending(reservation)
+            )
+        else:
+            accepted = await gateway.apply(producers[index], delta)
+        if accepted is not True:
             return "review"
         expected[index] = delta is Delta.ADD
     if await _observe_batch(producers, gateway, clock) != tuple(expected):

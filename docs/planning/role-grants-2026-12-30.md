@@ -442,3 +442,58 @@ authorizes a Discord call. Recheck all producer and ledger gates.
 Allocate one durable event ID per crossed tier in a multi-level award.
 Reusing the same ID for another tier aborts the whole producer transaction.
 A previously witnessed tier remains a no-op even if presented with a new ID.
+
+## QA39 integration and release gates
+
+The first draft (#2966, 6e804ab6) builds on #2965 (0ef51cd6).
+The menu and intervention follow-up includes both. Use the final head and
+review receipts on #2838. All drafts are held. No guild is routed.
+
+1. Recheck main, CI, exact review receipts, service watch paths, staged
+   settings, games and both paused save formats. If only runtime fixes
+   are approved, review #2961 (259a2861, includes #2960) separately.
+   Carry forward the low stored-level repair and Work log failure fix
+   from #2966 before calling that scope complete. Recheck the new diff.
+2. With explicit combined approval, prefer one worker restart for the
+   reviewed cumulative candidate with an empty route map. Do not merge
+   constituent branches again. No schema, settings, dashboard or site
+   release is implied. Check old servers, chat, commands, Work, menu
+   actions and timers. Stop on duplicate awards or unexpected grant SQL.
+3. Storage preparation needs its own migration claim and review. The SQL
+   fixture has no startup registration. Define least privilege for ticket
+   issuance, evidence writes and erasure. Test backup and restore with
+   real populated shapes using synthetic data, including unexpired
+   decisions and transaction identity across restore. Invalidate old
+   authorizations on restore. Check retention, staff export, deletion,
+   indexes and lock pressure. Obtain separate migration approval.
+4. Before activation, install a trusted ingress and durable authorization
+   store. The reader must return the same frozen object for an event in
+   one worker. Never reconstruct it from current state. Lock source
+   revisions, publication style, eligibility and exemptions. Finish all
+   nine adapters, tenure progression, audit delivery, private erasure and
+   hold resolution. The final writer must check local authority before
+   sending. No transaction spans Discord I/O.
+5. Drain all old writers including sweeps and queued jobs before routing
+   a guild. Fence that whole guild across restart. A missing route means
+   legacy operation, so never roll back to an empty map for enrolled
+   guilds. A paused route also stops Work and chat awards. Monitor blocked
+   awards, pending age, unresolved holds and receipt failures. Disable
+   new intake and preserve evidence on anomalies. Do not retry an
+   uncertain write or remove another source to compensate.
+6. Obtain separate enrollment and conversion approval. Recheck the exact
+   join, current staff authority and the full managed role set. Only
+   provision empty targets with a committed single-use decision. Send
+   held or unknown roles to review. Never infer ownership or adopt names.
+   Reconcile pending approvals before erasure. Opaque replay records
+   expire with their original five-minute decision.
+7. Supervise two linked menus in both departure orders, timers, earned
+   access, revocation, stale controls, permissions and rejoin separately.
+   A staff stop pauses the entire generation, including settlement. It
+   cannot recall an in-flight call or prove removal. Review suppressed
+   crossings too. No automatic release. Inspect private diagnostics again
+   under current staff authority. Keep QA29 and paused games intact.
+
+Before any activation an approved revert can use a freshly verified
+compatible worker after game checks. After enrollment retain the fence
+and roll forward under review. Never undo evidence or restore a legacy
+writer as an emergency fallback.

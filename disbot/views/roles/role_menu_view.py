@@ -94,7 +94,13 @@ def build_menu_embed(
         "verify": "Tap to claim — this menu only ever adds a role.",
     }.get(mode)
     if mode == "normal" and menu.get("style", "dropdown") != "button":
-        hint = "Select every role you want to keep. Unselected roles on this menu are removed."
+        from services.role_cutover import legacy_blocked
+
+        hint = (
+            "Select roles to keep from this menu. Other grants stay active."
+            if legacy_blocked(guild.id)
+            else "Select every role you want to keep. Unselected roles on this menu are removed."
+        )
         if max_roles:
             hint += f" Choose up to {max_roles}."
     elif not hint and max_roles:
@@ -212,7 +218,24 @@ class _RoleSelect(discord.ui.Select):
         self._menu_id = menu_id
 
     async def callback(self, interaction: discord.Interaction) -> None:
-        selected = [int(v) for v in self.values if v != "0"]
+        values = tuple(self.values)
+        if any(
+            type(v) is not str
+            or not v.isascii()
+            or not v.isdecimal()
+            or len(v) > 19
+            or v.startswith("0")
+            or int(v) >= 2**63
+            for v in values
+        ) or len(set(values)) != len(values):
+            if await safe_defer(interaction, ephemeral=True, thinking=True):
+                await safe_followup(
+                    interaction,
+                    "Invalid role choice. Reopen the current menu.",
+                    ephemeral=True,
+                )
+            return
+        selected = [int(v) for v in values]
         await _handle_selection(
             interaction,
             self._menu_id,
@@ -359,10 +382,15 @@ async def _handle_toggle(
         guild=guild,
         channel_id=interaction.channel_id,
         message_id=interaction.message.id,
+        interaction_id=getattr(interaction, "id", None),
         clicked_role_id=role_id,
     )
+    refresh = getattr(outcome, "refresh_ids", ())
     role_menu_counter.schedule_count_refresh(
-        interaction.message, (*outcome.added, *outcome.removed)
+        interaction.message,
+        refresh
+        if isinstance(refresh, tuple) and refresh
+        else (*outcome.added, *outcome.removed),
     )
     message = await safe_followup(
         interaction, _format_outcome(guild, outcome), ephemeral=True
@@ -392,10 +420,15 @@ async def _handle_selection(
         guild=guild,
         channel_id=interaction.channel_id,
         message_id=interaction.message.id,
+        interaction_id=getattr(interaction, "id", None),
         selected_ids=selected_ids,
     )
+    refresh = getattr(outcome, "refresh_ids", ())
     role_menu_counter.schedule_count_refresh(
-        interaction.message, (*outcome.added, *outcome.removed)
+        interaction.message,
+        refresh
+        if isinstance(refresh, tuple) and refresh
+        else (*outcome.added, *outcome.removed),
     )
     message = await safe_followup(
         interaction, _format_outcome(guild, outcome), ephemeral=True
@@ -468,6 +501,9 @@ def _format_outcome(guild: discord.Guild, outcome) -> str:  # type: ignore[no-un
         parts.append(f"✅ Added {names(outcome.added)}")
     if outcome.removed:
         parts.append(f"➖ Removed {names(outcome.removed)}")
+    receipt = getattr(outcome, "receipt", "")
+    if isinstance(receipt, str) and receipt:
+        parts.append(receipt)
     if outcome.note:
         parts.append(f"⚠️ {outcome.note}")
     if not parts:

@@ -29,6 +29,8 @@ from services.role_grant_recovery import DeliveryProof, _recover_bound
 from services.role_grants_service import (
     GrantLedger,
     Observation,
+    PendingCheck,
+    RecheckingGateway,
     Reservation,
     coordinate_grants,
 )
@@ -140,7 +142,7 @@ def _valid(read: MenuRead) -> bool:
 
 
 @dataclass
-class _MenuGateway:
+class _MenuGateway(RecheckingGateway):
     port: MenuPort
     selection: MenuSelection
     expected: frozenset[int]
@@ -161,8 +163,12 @@ class _MenuGateway:
             original, True, original.intent.target.role_id in self.expected
         )
 
-    async def apply(self, original: Evidence, delta: Delta) -> bool:
+    async def apply(
+        self, original: Evidence, delta: Delta, *, pending: PendingCheck | None = None
+    ) -> bool:
         if not await self.matches():
+            return False
+        if pending is not None and await pending() is not True:
             return False
         if await self.port.apply(original, delta) is not True:
             return False
