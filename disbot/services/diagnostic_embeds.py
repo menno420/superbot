@@ -1188,17 +1188,22 @@ def build_runtime_embed() -> discord.Embed:
 
     snap = diagnostics_service.snapshot_all()
     # Raw logs have their own bounded, owner-only reader.
-    snap.pop("recent_errors", None)
+    if "recent_errors" in snap:
+        snap["recent_errors"] = "See the private error log."
     embed = discord.Embed(
         title="🛰 Runtime snapshot",
         description=f"{len(snap)} provider(s) registered.",
         color=discord.Color.blurple(),
     )
+    def failed(name: str) -> bool:
+        result = snap[name]
+        return isinstance(result, dict) and "_error" in result
+
     names = sorted(snap)
     # Reserve room for a bounded index even when individual snapshots are large.
     shown = 0
     for name in names[:_EMBED_FIELD_CAP]:
-        value = _fmt_snapshot_value(snap[name]) or "*(empty)*"
+        value = "Provider failed" if failed(name) else (_fmt_snapshot_value(snap[name]) or "*(empty)*")
         if len(embed) + len(name) + len(value) > _EMBED_SOFT_CAP - 1100:
             break
         embed.add_field(name=name, value=value, inline=False)
@@ -1208,11 +1213,12 @@ def build_runtime_embed() -> discord.Embed:
         lines: list[str] = []
         used = 0
         for name in extra:
-            if used + len(name) + 1 > 960:
+            label = f"{name} (failed)" if failed(name) else name
+            if used + len(label) + 1 > 960:
                 lines.append(f"… {len(extra) - len(lines)} more names omitted")
                 break
-            lines.append(name)
-            used += len(name) + 1
+            lines.append(label)
+            used += len(label) + 1
         embed.add_field(
             name=f"Additional providers ({len(extra)}) · names only",
             value="\n".join(lines),
