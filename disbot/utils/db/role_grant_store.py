@@ -573,3 +573,98 @@ async def finish_batch(conn, enrollment, event, steps, identities, deltas):
             ):
                 raise RuntimeError("Cannot settle only part of a role change")
         return True
+
+
+async def active_enrollment(db, guild_id: int, member_id: int):
+    """Lookup only. Absence or a new join never creates an enrollment."""
+    return await db.fetchrow(
+        """SELECT guild_id, member_id, joined_at, enrollment FROM grant_member
+           WHERE guild_id=$1 AND member_id=$2""",
+        guild_id,
+        member_id,
+    )
+
+
+async def menu_scope(conn, enrollment, event):
+    """Acquire the member before any producer-specific or role locks."""
+    if (
+        not conn.is_in_transaction()
+        or await conn.fetchval("SHOW transaction_isolation") != "read committed"
+    ):
+        return "blocked"
+    if not await _lock_member(conn, enrollment):
+        return "missing"
+    member = enrollment[:3]
+    if await _needs_review(conn, member):
+        return "review"
+    if await conn.fetchval(
+        """SELECT true FROM grant_request WHERE guild_id=$1 AND member_id=$2
+           AND joined_at=$3 AND request_id=$4""",
+        *member,
+        event,
+    ):
+        return "known"
+    return "busy" if await _pending(conn, member) else "new"
+
+
+async def menu_options_match(conn, enrollment, expected):
+    """Lock the entire option set and compare even unchanged source sets."""
+    if not conn.is_in_transaction() or not await _lock_member(conn, enrollment):
+        return False
+    rows = await conn.fetch(
+        """SELECT role_id, revision, revoked, retired, target_id FROM grant_target
+           WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3 AND role_id=ANY($4::bigint[])
+           ORDER BY role_id FOR UPDATE""",
+        *enrollment[:3],
+        list(expected),
+    )
+    if len(rows) != len(expected):
+        return False
+    by_id = {row["target_id"]: set() for row in rows}
+    for target_id, kind, key in await conn.fetch(
+        "SELECT target_id, kind, source_key FROM grant_source WHERE target_id=ANY($1::bigint[])",
+        list(by_id),
+    ):
+        by_id[target_id].add((kind, key))
+    return all(
+        not row["retired"]
+        and expected[row["role_id"]]
+        == (row["revision"], row["revoked"], by_id[row["target_id"]])
+        for row in rows
+    )
+
+
+async def seal_menu(conn, enrollment, event):
+    """Persist just the replay key for a refused event or unchanged selection."""
+    status = await menu_scope(conn, enrollment, event)
+    if status not in {"new", "busy"}:
+        return False
+    await conn.execute(
+        """INSERT INTO grant_request (guild_id, member_id, joined_at, request_id, evidence)
+           VALUES ($1,$2,$3,$4,NULL)""",
+        *enrollment[:3],
+        event,
+    )
+    await conn.execute(
+        """UPDATE grant_member SET refused_count=refused_count+1
+           WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3""",
+        *enrollment[:3],
+    )
+    return True
+
+
+async def publication_matches(conn, menu_id: int, expected):
+    """Lock the parent before reading options to avoid mixed publication versions."""
+    if not conn.is_in_transaction():
+        return False
+    row = await conn.fetchrow(
+        """SELECT guild_id, channel_id, message_id, mode, max_roles
+           FROM role_menus WHERE menu_id=$1 FOR UPDATE""", menu_id
+    )
+    if row is None or tuple(row) != expected[:-1]:
+        return False
+    roles = await conn.fetch(
+        """SELECT role_id FROM role_menu_options WHERE menu_id=$1
+           ORDER BY position, role_id FOR UPDATE""", menu_id
+    )
+    return tuple(r["role_id"] for r in roles) == expected[-1]

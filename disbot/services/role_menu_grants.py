@@ -48,6 +48,8 @@ class MenuSelection:
     exclusive: bool
     options: tuple[Snapshot, ...]
     chosen: frozenset[int]
+    max_roles: int = 0
+    verify_only: bool = False
 
 
 @dataclass(frozen=True)
@@ -94,6 +96,10 @@ def _valid(read: MenuRead) -> bool:
         and type(read.held) is frozenset
         and type(selected.chosen) is frozenset
         and type(selected.exclusive) is bool
+        and type(selected.verify_only) is bool
+        and not (selected.verify_only and selected.exclusive)
+        and type(selected.max_roles) is int
+        and 0 <= selected.max_roles <= 25
         and type(selected.options) is tuple
         and 1 <= len(selected.options) <= 25
         and isinstance(selected.source, Source)
@@ -169,10 +175,17 @@ class _MenuGateway:
 def _producers(original: MenuRead) -> tuple[Evidence, ...] | Refusal:
     """Recreate the same canonical requests for intake and receipt recovery."""
     selected = original.selection
+    chosen = selected.chosen
+    if selected.verify_only:
+        chosen = chosen.union(
+            s.target.role_id for s in selected.options if selected.source in s.sources
+        )
+    if selected.max_roles and len(chosen) > selected.max_roles:
+        return Refusal.INVALID
     changes = menu_changes(
         selected.source,
         selected.options,
-        selected.chosen,
+        chosen,
         exclusive=selected.exclusive,
         held=original.held,
     )

@@ -8,7 +8,7 @@ No startup registration, legacy timer interpretation or production conversion.
 from __future__ import annotations
 
 import json
-from collections.abc import Iterable
+from collections.abc import Awaitable, Callable, Iterable
 from datetime import datetime
 from typing import TYPE_CHECKING
 from uuid import UUID
@@ -28,6 +28,7 @@ from services.role_grant_policy import (
     preflight,
 )
 from services.role_grants_service import Reservation, _manifest
+from services.role_menu_grants import MenuRead, _producers, _valid
 from utils.db import role_grant_store as store
 
 if TYPE_CHECKING:
@@ -120,7 +121,8 @@ def decide(
 class GrantLedgerStore:
     """Implement GrantLedger over an explicitly supplied pool."""
 
-    identity = staticmethod(_identity)
+    def identity(self, p: Evidence) -> str:
+        return _identity(p)
 
     def __init__(self, db: asyncpg.Pool) -> None:
         self.db = db
@@ -210,3 +212,131 @@ class GrantLedgerStore:
         """Roll back every edit if a single step cannot settle."""
         async with self.db.acquire() as conn, conn.transaction():
             return await self._check(conn, reservation, settle=True)
+
+
+class MenuLedger(GrantLedgerStore):
+    """Bind the full authenticated submission and lock its publication revision.
+
+    lock_post is a database-only reader on this same transaction. It must
+    compare the post, menu configuration, complete option set and sealed
+    submission. No Discord request belongs inside it.
+    """
+
+    def __init__(
+        self,
+        db: asyncpg.Pool,
+        read: MenuRead,
+        lock_post: Callable[[asyncpg.Connection, MenuRead], Awaitable[bool]],
+    ) -> None:
+        super().__init__(db)
+        self.read = read
+        self.lock_post = lock_post
+
+    def identity(self, p: Evidence) -> str:
+        selection = self.read.selection
+        options = [
+            [
+                s.target.role_id,
+                s.revision,
+                s.revoked,
+                sorted((source.kind.value, source.key) for source in s.sources),
+            ]
+            for s in selection.options
+        ]
+        return json.dumps(
+            [
+                json.loads(_identity(p)),
+                selection.channel_id,
+                selection.message_id,
+                selection.exclusive,
+                selection.max_roles,
+                selection.verify_only,
+                options,
+                sorted(selection.chosen),
+                sorted(self.read.held),
+            ]
+        )
+
+    def _scope(self):
+        menu = self.read.selection
+        if (
+            type(menu.options) is not tuple
+            or not 1 <= len(menu.options) <= 25
+            or type(menu.actor_id) is not int
+            or not isinstance(menu.event, UUID)
+            or not menu.event.int
+            or not isinstance(menu.enrollment, UUID)
+            or not menu.enrollment.int
+            or any(
+                not isinstance(s, Snapshot)
+                or not isinstance(s.target, Target)
+                or s.target.member_id != menu.actor_id
+                for s in menu.options
+            )
+            or len({(s.target.guild_id, s.target.joined_at) for s in menu.options}) != 1
+        ):
+            return None
+        target = menu.options[0].target
+        return target.guild_id, target.member_id, target.joined_at, menu.enrollment
+
+    async def guard(
+        self, conn: asyncpg.Connection, producers: tuple[Evidence, ...]
+    ) -> bool:
+        scope = self._scope()
+        if scope is None or not _valid(self.read) or _producers(self.read) != producers:
+            return False
+        menu = self.read.selection
+        if await store.menu_scope(conn, scope, menu.event) not in {"known", "new"}:
+            return False
+        key = menu.source.key
+        if (
+            not key.isascii()
+            or not key.isdecimal()
+            or len(key) > 19
+            or not 0 < int(key) < 2**63
+            or key != str(int(key))
+        ):
+            return False
+        mode = (
+            "unique" if menu.exclusive else "verify" if menu.verify_only else "normal"
+        )
+        publication = (
+            scope[0],
+            menu.channel_id,
+            menu.message_id,
+            mode,
+            menu.max_roles,
+            tuple(s.target.role_id for s in menu.options),
+        )
+        if not await store.publication_matches(conn, int(key), publication):
+            return False
+        if await self.lock_post(conn, self.read) is not True:
+            return False
+        expected = {
+            s.target.role_id: (
+                s.revision,
+                s.revoked,
+                {(v.kind.value, v.key) for v in s.sources},
+            )
+            for s in menu.options
+        }
+        return await store.menu_options_match(conn, scope, expected)
+
+    async def close(self, outcome: str) -> str:
+        """A no-op must still be valid at commit. Refusals never create grants."""
+        scope = self._scope()
+        if scope is None:
+            return "blocked"
+        event = self.read.selection.event
+        async with self.db.acquire() as conn, conn.transaction():
+            status = await store.menu_scope(conn, scope, event)
+            if status == "known":
+                return "sealed"
+            if status not in {"new", "busy"}:
+                return status
+            if outcome == "unchanged" and not await self.guard(conn, ()):
+                outcome = "review"
+            if not await store.seal_menu(conn, scope, event):
+                return "review"
+            allowed = {"blocked", "unchanged", *(r.value for r in Refusal)}
+            return outcome if outcome in allowed else "blocked"
