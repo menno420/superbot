@@ -694,3 +694,11 @@ The dormant adapters exercise new earned crossings, explicit staff actions,
 reaction and rule identities, exact menu publication, and timer recovery
 on disposable data. They do not install a production writer. Keep QA33
 open until live conversion and supervised acceptance. No rollout approval.
+
+### Enrollment and earned-role intake (PARTIAL)
+
+The disposable database can enroll an exact join, retire that generation,
+and record a first XP or tenure crossing in the producer transaction.
+The earned ledger checks the committed change again during settlement.
+Approval consumption and locked eligibility are test doubles. Live producers,
+privacy coverage, staff reconciliation and supervised acceptance remain open.

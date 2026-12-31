@@ -404,3 +404,24 @@ atomic captures at every writer, durable staff decisions and audit delivery,
 explicit membership lifecycle, erasure and retention, source-specific
 authorization and an independently reviewed storage rollout. Avoid overlapping
 legacy and new sweeps. The earlier rehearsal sections describe their own heads.
+
+### Enrollment and first crossings · QA38
+
+Only a separately authorized enrollment can create a generation. Fetch the
+member before opening the transaction. Spend the approval for that exact
+join once, in the same transaction. An old callback cannot erase a later
+enrollment even if both join instants are equal. Never enroll on lookup.
+
+Record the first XP or tenure crossing inside the progression transaction.
+An ineligible crossing consumes its tier too. A correction, new event ID,
+staff restore or rule edit cannot turn it into a fresh reward. Dispatch
+after commit. The earned ledger checks the sealed transition, request,
+active generation and current eligibility at reservation, before dispatch
+and at settlement. Generic grants cannot substitute for this path.
+
+If a competing operation advances the revision or the request is sealed,
+send the original evidence for staff review. Never refresh the revision
+or infer delivery from role presence. A trusted approval store, actual
+producer locks, a durable dispatch queue, review delivery, complete private
+export, retention and an all-writer cutover still require separate review.
+The fixture is disposable. Do not register it at startup or backfill it.

@@ -186,3 +186,38 @@ BEGIN
 END $$;
 CREATE TRIGGER grant_projection_changed BEFORE INSERT OR UPDATE OR DELETE ON grant_target
     FOR EACH ROW EXECUTE FUNCTION advance_grant_projection();
+
+-- Keep even an ineligible first crossing until enrollment erasure. A later
+-- correction or role edit must not manufacture a new first crossing.
+CREATE TABLE grant_earned_crossing (
+    event uuid PRIMARY KEY,
+    enrollment uuid NOT NULL REFERENCES grant_member(enrollment) ON DELETE CASCADE,
+    target_id bigint NOT NULL REFERENCES grant_target(target_id)
+        DEFERRABLE INITIALLY DEFERRED,
+    revision bigint NOT NULL CHECK (revision >= 0),
+    kind text NOT NULL CHECK (kind IN ('xp','tenure')),
+    chain_id bigint NOT NULL CHECK (chain_id > 0),
+    threshold_id bigint NOT NULL CHECK (threshold_id > 0),
+    threshold bigint NOT NULL,
+    previous_value bigint NOT NULL,
+    current_value bigint NOT NULL,
+    config_revision bigint NOT NULL CHECK (config_revision > 0),
+    actor_id bigint NOT NULL CHECK (actor_id > 0),
+    eligible boolean NOT NULL,
+    captured_in xid8 NOT NULL DEFAULT pg_current_xact_id(),
+    CHECK (0 <= previous_value AND previous_value < threshold AND threshold <= current_value),
+    UNIQUE (enrollment, kind, chain_id, threshold_id)
+);
+
+CREATE FUNCTION protect_earned_crossing() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF TG_OP='UPDATE' OR EXISTS (
+        SELECT FROM grant_member WHERE enrollment=OLD.enrollment
+    ) THEN
+        RAISE EXCEPTION 'immutable earned crossing' USING ERRCODE='23514';
+    END IF;
+    RETURN OLD;
+END $$;
+CREATE TRIGGER immutable_earned_crossing BEFORE UPDATE OR DELETE ON grant_earned_crossing
+    FOR EACH ROW EXECUTE FUNCTION protect_earned_crossing();
+

@@ -17,7 +17,7 @@ import asyncpg
 import pytest
 import pytest_asyncio
 
-from services.role_grant_ledger import GrantLedgerStore, _identity, _wire, decide
+from services.role_grant_ledger import EarnedLedger, GrantLedgerStore, _identity, _wire, decide
 from utils.db import role_grant_store as store
 from utils.db.role_grant_store import (
     WINDOW, _finish as finish, _lock, _lock_member, _membership, _needs_review, _pending,
@@ -1983,7 +1983,8 @@ async def test_standalone_store_and_partial_settlement_cannot_commit(database):
         """INSERT INTO grant_target (guild_id, member_id, joined_at, role_id)
            VALUES ($1,$2,$3,14)""", *ONE[:3]
     )
-    ledger = GrantLedgerStore(db)
+    # This batch exercises storage independently of the single-tier intake.
+    ledger = _Ledger(db)
     p = _producer(XP, 0, SYSTEM)
     q = _producer(XP, 0, SYSTEM, event=p.event, target=other)
     steps = (_wire(p, False), _wire(q, False))
@@ -2048,13 +2049,15 @@ async def test_earned_crossing_records_second_source_before_role_filtering(datab
     from services.role_earned_grants import EarnedCrossing, EarnedRead, grant_earned
     from services.role_menu_grants import submit_menu
 
-    db, ledger = database, GrantLedgerStore(database)
+    db = database
     port = await _menu_port(db)
     read = await _menu_read(db, port, "1", 0, (), True)
     assert await submit_menu(read, port) == "confirmed"
     remote = _Discord()
     remote.held = port.held
     crossing = EarnedCrossing(uuid4(), Target(*ONE[:4]), ONE[4], 1, kind, 2, 33, 5, 4, 5, 1, 77)
+
+    ledger = await _earned_ledger(db, crossing)
 
     async def current(event):
         assert event == crossing.event
@@ -2182,7 +2185,8 @@ async def test_earned_gateway_uses_the_active_generation_on_both_sides_of_source
     crossing = EarnedCrossing(uuid4(), Target(*ONE[:4]), ONE[4], 0, Kind.XP, 2, 33, 5, 4, 5, 1, 77)
 
     async def active(gid, uid):
-        row = await store.active_enrollment(db, gid, uid)
+        from utils.db.role_grant_enrollment import read_active
+        row = await read_active(db, gid, uid)
         return ActiveMembership(*row) if row else None
 
     class Remote(_Discord):
@@ -2203,6 +2207,203 @@ async def test_earned_gateway_uses_the_active_generation_on_both_sides_of_source
                 await db.execute("INSERT INTO grant_member VALUES ($1,$2,$3,$4)", *ONE[:3], uuid4())
         return EarnedRead(crossing, True, True, False, calls == 3 and damage == "exempt")
 
-    result = await grant_earned(crossing, GrantLedgerStore(db), gateway, read_current=read)
+    ledger = await _earned_ledger(db, crossing)
+    result = await grant_earned(crossing, ledger, gateway, read_current=read)
     assert result == ("confirmed" if damage == "none" else "review")
     assert remote.sent == ([(13, Delta.ADD)] if damage == "none" else [])
+
+
+async def _earned_ledger(db, crossing):
+    from services.role_earned_intake import capture
+
+    async with db.acquire() as conn, conn.transaction():
+        assert await capture(conn, crossing, correction=False, exempt=False)
+
+    async def eligible(conn, item):
+        assert item == crossing and conn.is_in_transaction()
+        return True
+
+    return EarnedLedger(db, crossing, eligible)
+
+
+@pytest.mark.parametrize("kind", [Kind.XP, Kind.TENURE])
+async def test_earned_settlement_rechecks_the_committed_witness(database, kind):
+    from dataclasses import replace
+    from services.role_earned_grants import EarnedCrossing
+    from services.role_earned_intake import load_crossing
+    from utils.db.role_grant_enrollment import erase
+
+    db = database
+    c = EarnedCrossing(uuid4(), Target(*ONE[:4]), ONE[4], 0, kind, 2, 33, 5, 4, 5, 1, 77)
+    ledger = await _earned_ledger(db, c)
+    ticket = await ledger.reserve((c.evidence(),), (False,), JOIN)
+    assert ticket == Reservation((c.evidence(),), (Delta.ADD,))
+    assert await ledger.pending(ticket)
+    assert not await GrantLedgerStore(db).confirm(ticket)
+    for forged in (replace(c, previous=3), replace(c, current=6)):
+        other = EarnedLedger(db, forged, ledger.lock_eligibility)
+        assert not await other.pending(ticket)
+        assert not await other.confirm(ticket)
+
+    async def lost_eligibility(conn, item):
+        return False
+
+    stale = EarnedLedger(db, c, lost_eligibility)
+    assert not await stale.pending(ticket)
+    assert not await stale.confirm(ticket)
+    assert not await sources(db)
+    async with db.acquire() as conn, conn.transaction():
+        assert await erase(conn, _membership(ONE))
+    assert await load_crossing(db, c.event) is None
+    assert not await ledger.confirm(ticket)
+
+
+async def test_generic_ledger_cannot_mint_an_earned_role(database):
+    p = _producer(XP, 0, SYSTEM)
+    ledger = GrantLedgerStore(database)
+    assert await ledger.reserve((p,), (False,), JOIN) == "blocked"
+    assert not await sources(database)
+
+
+async def test_enrollment_matches_fresh_join_and_spends_one_approval(database):
+    from utils.db.role_grant_enrollment import enroll, erase, read_active
+
+    requested = (31, 12, JOIN)
+    async with database.acquire() as conn:
+        await conn.execute("CREATE TEMP TABLE join_decision (approved boolean)")
+        await conn.execute("INSERT INTO join_decision VALUES (true)")
+
+        async def consume(tx, identity):
+            assert tx is conn and identity == requested
+            return await tx.fetchval("DELETE FROM join_decision RETURNING approved")
+
+        async def attempt(observed):
+            return await enroll(conn, requested, observed, consume_approval=consume)
+
+        assert await attempt(requested) is None
+        async with conn.transaction():
+            for wrong in (
+                None, ONE[:3], (31, 13, JOIN), (31, 12, JOIN.replace(tzinfo=None)),
+                (31, 12, JOIN + timedelta(microseconds=1)), (31.0, 12, JOIN),
+            ):
+                assert await attempt(wrong) is None
+            assert await read_active(conn, 31, 12) is None
+            original = await attempt(requested)
+            assert original and await read_active(conn, 31, 12) == original
+        assert not await erase(conn, original)
+        async with conn.transaction():
+            assert await erase(conn, original)
+            assert await attempt(requested) is None
+            assert await read_active(conn, 31, 12) is None
+
+
+async def test_enrollment_never_adopts_an_existing_generation(database):
+    from utils.db.role_grant_enrollment import enroll, erase, read_active
+
+    old = _membership(ONE)
+    request = uuid4()
+    assert await reserve(database, ONE, request, 0, XP, held=False) == "reserved"
+    assert await complete(database, request) == "confirmed"
+
+    async def approve(tx, identity):
+        return True
+
+    async def register(join):
+        async with database.acquire() as conn, conn.transaction():
+            return await enroll(conn, join, join, consume_approval=approve)
+
+    assert await register(ONE[:3]) is None
+    assert await register((11, 12, JOIN + timedelta(seconds=1))) is None
+    assert await sources(database)
+    async with database.acquire() as conn, conn.transaction():
+        assert await erase(conn, old)
+    winners = await asyncio.gather(register(ONE[:3]), register(ONE[:3]))
+    assert winners.count(None) == 1
+    fresh = next(item for item in winners if item)
+    assert fresh[:3] == old[:3] and fresh[3] != old[3]
+    async with database.acquire() as conn, conn.transaction():
+        assert not await erase(conn, old)
+        assert not await _lock_member(conn, old)
+        assert await read_active(conn, 11, 12) == fresh
+        assert await read_active(conn, 21, 12) == _membership(OTHER)
+        assert not await conn.fetchval("SELECT true FROM grant_target WHERE guild_id=11")
+        assert not await conn.fetchval("SELECT true FROM grant_request WHERE guild_id=11")
+        assert not await conn.fetchval("SELECT true FROM grant_source")
+
+
+
+def _earned_candidate(kind=Kind.XP):
+    from services.role_earned_grants import EarnedCrossing
+
+    return EarnedCrossing(uuid4(), Target(*ONE[:4]), ONE[4], 0, kind, 3, 5, 6, 4, 7, 1, 21)
+
+
+async def _commit_crossing(db, item, *, correction=False, exempt=False):
+    from services.role_earned_intake import capture
+
+    async with db.acquire() as conn, conn.transaction():
+        return await capture(conn, item, correction=correction, exempt=exempt)
+
+
+@pytest.mark.parametrize("kind", [Kind.XP, Kind.TENURE])
+async def test_crossing_atomic_commit_and_first_tier_race(database, kind):
+    from dataclasses import replace
+    from services.role_earned_intake import capture, load_crossing
+
+    db, item = database, _earned_candidate(kind)
+    async with db.acquire() as conn:
+        assert not await capture(conn, item, correction=False, exempt=False)
+        with pytest.raises(RuntimeError, match="producer rollback"):
+            async with conn.transaction():
+                assert await capture(conn, item, correction=False, exempt=False)
+                assert await load_crossing(conn, item.event) is None
+                assert await load_crossing(db, item.event) is None
+                raise RuntimeError("producer rollback")
+    assert await load_crossing(db, item.event) is None
+    race = (item, replace(item, event=uuid4(), current=8))
+    inserted = await asyncio.gather(*(_commit_crossing(db, c) for c in race))
+    assert sorted(inserted) == [False, True]
+    winner = race[inserted.index(True)]
+    assert await load_crossing(db, winner.event) == winner
+    assert not await _commit_crossing(db, replace(winner, threshold_id=9))
+    assert not await _commit_crossing(db, replace(winner, event=uuid4(), config_revision=2))
+    assert await load_crossing(db, winner.event) == winner
+    with pytest.raises(asyncpg.CheckViolationError):
+        await db.execute("UPDATE grant_earned_crossing SET threshold_id=9")
+    with pytest.raises(asyncpg.CheckViolationError):
+        await db.execute("DELETE FROM grant_earned_crossing")
+    assert await _erase(db, _membership(ONE))
+    assert await load_crossing(db, winner.event) is None
+    await db.execute("INSERT INTO grant_member VALUES ($1,$2,$3,$4)", *ONE[:3], uuid4())
+    await db.execute(
+        "INSERT INTO grant_target (guild_id,member_id,joined_at,role_id) VALUES ($1,$2,$3,$4)",
+        *ONE[:4],
+    )
+    assert not await _commit_crossing(db, winner)
+
+
+@pytest.mark.parametrize("flags", [{"correction": True}, {"exempt": True}])
+async def test_crossing_denial_cannot_be_replayed_as_new_earning(database, flags):
+    from dataclasses import replace
+    from services.role_earned_intake import load_crossing
+
+    item = _earned_candidate()
+    assert not await _commit_crossing(database, item, **flags)
+    assert not await _commit_crossing(database, item)
+    assert not await _commit_crossing(database, replace(item, event=uuid4()))
+    assert await load_crossing(database, item.event) is None
+
+
+async def test_earned_capture_loses_authority_after_staff_intervention(database):
+    from dataclasses import replace
+    from services.role_earned_intake import load_crossing
+
+    item = _earned_candidate()
+    assert await _commit_crossing(database, item)
+    for revision, change in enumerate((REVOKE, RESTORE)):
+        event = uuid4()
+        assert await reserve(database, ONE, event, revision, change, held=False) == "reserved"
+        assert await complete(database, event) == "confirmed"
+        assert await load_crossing(database, item.event) is None
+    assert not await _commit_crossing(database, replace(item, event=uuid4(), revision=2))
+

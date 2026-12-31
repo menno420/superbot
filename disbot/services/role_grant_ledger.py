@@ -13,6 +13,8 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 from uuid import UUID
 
+from services.role_earned_grants import EarnedCrossing
+from services.role_earned_intake import load_crossing
 from services.role_grant_policy import (
     Action,
     Delta,
@@ -131,7 +133,14 @@ class GrantLedgerStore:
         self, conn: asyncpg.Connection, producers: tuple[Evidence, ...]
     ) -> bool:
         """Specialized adapters can lock additional source witnesses here."""
-        return all(p.intent.source.kind is not Kind.MENU for p in producers)
+        return all(
+            p.intent.source.kind is not Kind.MENU
+            and not (
+                p.intent.source.kind in (Kind.XP, Kind.TENURE)
+                and p.intent.action is Action.GRANT
+            )
+            for p in producers
+        )
 
     async def reserve(
         self,
@@ -212,6 +221,53 @@ class GrantLedgerStore:
         """Roll back every edit if a single step cannot settle."""
         async with self.db.acquire() as conn, conn.transaction():
             return await self._check(conn, reservation, settle=True)
+
+
+class EarnedLedger(GrantLedgerStore):
+    """Lock a committed crossing and current eligibility at every ledger boundary.
+
+    The reader locks the current configuration, exemption and progress rows
+    on this connection. It never consults Discord or creates a crossing.
+    """
+
+    def __init__(
+        self,
+        db: asyncpg.Pool,
+        crossing: EarnedCrossing,
+        lock_eligibility: Callable[
+            [asyncpg.Connection, EarnedCrossing], Awaitable[bool]
+        ],
+    ) -> None:
+        super().__init__(db)
+        self.crossing = crossing
+        self.lock_eligibility = lock_eligibility
+
+    def identity(self, p: Evidence) -> str:
+        c = self.crossing
+        if not c.crossed():
+            return '"invalid"'
+        return json.dumps(
+            [json.loads(_identity(p)), c.previous, c.current, c.threshold]
+        )
+
+    async def guard(
+        self, conn: asyncpg.Connection, producers: tuple[Evidence, ...]
+    ) -> bool:
+        c = self.crossing
+        if len(producers) != 1 or not c.crossed():
+            return False
+        try:
+            expected = c.evidence()
+        except (ValueError, OverflowError):
+            return False
+        if not _valid_evidence(expected) or producers != (expected,):
+            return False
+        scope = store._membership(_original(expected))
+        if not await store._lock_member(conn, scope):
+            return False
+        if await load_crossing(conn, c.event) != c:
+            return False
+        return await self.lock_eligibility(conn, c) is True
 
 
 class MenuLedger(GrantLedgerStore):
