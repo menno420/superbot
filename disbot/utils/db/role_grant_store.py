@@ -620,7 +620,7 @@ async def menu_options_match(conn, enrollment, expected):
     )
     if len(rows) != len(expected):
         return False
-    by_id = {row["target_id"]: set() for row in rows}
+    by_id: dict[int, set[tuple[str, str]]] = {row["target_id"]: set() for row in rows}
     for target_id, kind, key in await conn.fetch(
         "SELECT target_id, kind, source_key FROM grant_source WHERE target_id=ANY($1::bigint[])",
         list(by_id),
