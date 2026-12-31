@@ -54,6 +54,7 @@ class XpAward:
     leveled_up: bool
     delta: int
     source: str
+    previous_level: int | None = None
 
 
 @dataclass(frozen=True)
@@ -82,10 +83,8 @@ async def get_user_record(
     """Return the typed XP record for ``user_id`` in ``guild_id``.
 
     ``utils.db.xp.get_xp`` synthesises an all-zeros dict when no row
-    exists; ``add_xp`` always inserts ``messages=1`` on first grant, so
-    ``messages == 0`` distinguishes the synthesised sentinel from any
-    real row. Returns ``None`` for that sentinel so callers can branch
-    on "no row yet" without inspecting fields.
+    exists. Only an all-zero progression is empty. Work and commands can
+    establish real XP before the first chat award.
     """
     row = await db.get_xp(user_id, guild_id)
     messages = int(row.get("messages", 0) or 0)
@@ -137,9 +136,9 @@ async def award(
         guild_id: discord guild.
         user_id: target member.
         amount: XP to grant.  Must be > 0.
-        source: short label for the grant ("message", "work:carpenter",
-            "daily", …).  Surfaces in the event payload and aids
-            downstream attribution.
+        source: only "chat" increases Messages. "chat" and "command"
+            share the message cooldown. Other awards, including Work and
+            staff gifts, leave both fields alone. Preserve historical totals.
         now: optional Unix timestamp for the cooldown column.  Defaults
             to ``int(time.time())``.
 
@@ -156,24 +155,37 @@ async def award(
         msg = f"award amount must be positive, got {amount}"
         raise ValueError(msg)
     ts = now if now is not None else int(time.time())
+    count_message = source == "chat"
     # Keep the member row locked until both scorebook entries are durable.
     # A caller such as Work owns its transaction and publishes after commit.
     async with db.transaction() if conn is None else nullcontext(conn) as tx:
         new_xp, new_level, leveled_up = await db.add_xp(
-            user_id, guild_id, amount, ts, conn=tx
+            user_id,
+            guild_id,
+            amount,
+            ts,
+            conn=tx,
+            count_message=count_message,
+            update_cooldown=count_message or source == "command",
         )
+        # Derive the earned boundary from this exact locked increment. A later
+        # read could include another award. Repairing a low stored level alone
+        # must not make an old threshold count as newly earned.
+        previous_level = db.level_progress(new_xp - amount)[0] if leveled_up else None
         # A chat award can straddle a UTC week boundary between writes.
         day = score_service.score_day()
         if not source.startswith("admin:"):  # staff gifts are not an achievement
             await score_service.add(
                 guild_id, user_id, score_service.XP, amount, day=day, conn=tx
             )
-        if source == "chat":
+        if count_message:
             await score_service.add(
                 guild_id, user_id, score_service.MESSAGES, day=day, conn=tx
             )
 
-    result = XpAward(new_xp, new_level, leveled_up, amount, source)
+    result = XpAward(
+        new_xp, new_level, leveled_up, amount, source, previous_level=previous_level
+    )
     if conn is None:
         await emit_award_events(guild_id, user_id, result)
     return result

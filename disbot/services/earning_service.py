@@ -51,6 +51,7 @@ class WorkDone:
     level: int = 0
     leveled_up: bool = False
     unavailable: bool = False
+    previous_level: int | None = None
 
 
 async def claim_daily(user_id: int, guild_id: int) -> DailyClaim:
@@ -164,6 +165,7 @@ async def _commit_work(
         times=times,
         level=award.new_level,
         leveled_up=award.leveled_up,
+        previous_level=award.previous_level,
     )
     return result, award
 

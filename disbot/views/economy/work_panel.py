@@ -15,6 +15,7 @@ dropdown.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 
 import discord
@@ -91,6 +92,9 @@ class _JobSelect(discord.ui.Select):
     async def callback(self, interaction: discord.Interaction):
         job_name = self.values[0]
         uid, gid = self._user_id, self._guild_id
+
+        guild = interaction.guild
+        joined = getattr(interaction.user, "joined_at", None)
 
         # Defer before any I/O: this handler does 4 DB ops + 2 service
         # calls (credit, award) + a webhook post before the final edit.
@@ -181,6 +185,30 @@ class _JobSelect(discord.ui.Select):
             color=SUCCESS_COLOR,
         )
         await post_log_embed(interaction.client, gid, log_embed)
+
+        # Both entry points submit here. Payment, receipt and staff delivery
+        # are independent of this one post-commit check. No second announcement.
+        if done.leveled_up and guild is not None and interaction.user.id == uid:
+            try:
+                from services.xp_role_sync import sync_level_roles
+
+                await asyncio.wait_for(
+                    sync_level_roles(
+                        gid,
+                        uid,
+                        guild,
+                        done.level,
+                        client=interaction.client,
+                        joined=joined,
+                        work=True,
+                        previous_level=done.previous_level,
+                    ),
+                    timeout=10,
+                )
+            except Exception:
+                logger.warning(
+                    "Work XP role check incomplete for guild %d", gid, exc_info=True
+                )
 
 
 class _WorkSubView(_WorkView):
