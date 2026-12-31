@@ -21,6 +21,7 @@ from services.role_grant_policy import (
     Kind,
     Source,
     Target,
+    preflight,
 )
 from services.role_grant_recovery import DeliveryProof, _recover_bound
 from services.role_grants_service import (
@@ -79,6 +80,7 @@ _ReadTimer = Callable[[Target, Source], Awaitable[TimerExpiry | None]]
 class _ExpiryGateway:
     gateway: GrantGateway
     read_current: _ReadTimer
+    clock: Callable[[], datetime]
 
     async def _matches(self, original: Evidence) -> bool:
         step = original.intent
@@ -100,6 +102,20 @@ class _ExpiryGateway:
         """The underlying writer must check Discord authority at dispatch."""
         if delta is not Delta.REMOVE:
             return False
+        current = await self.observe(original)
+        if (
+            current is None
+            or current.held is not True
+            or preflight(
+                original,
+                current.evidence,
+                authorized=current.authorized,
+                held=current.held,
+                now=self.clock(),
+            )
+            is None
+        ):
+            return False
         return await self.gateway.apply(original, delta)
 
 
@@ -119,7 +135,7 @@ async def expire_timer(
     except (ValueError, OverflowError):
         return "blocked"
     return await coordinate_grants(
-        (producer,), ledger, _ExpiryGateway(gateway, read_current), clock=clock
+        (producer,), ledger, _ExpiryGateway(gateway, read_current, clock), clock=clock
     )
 
 
@@ -143,5 +159,9 @@ async def recover_expiry(
     if ticket.producers != (producer,) or ticket.deltas != (Delta.REMOVE,):
         return "review"
     return await _recover_bound(
-        ticket, ledger, _ExpiryGateway(gateway, read_current), verify, clock=clock
+        ticket,
+        ledger,
+        _ExpiryGateway(gateway, read_current, clock),
+        verify,
+        clock=clock,
     )

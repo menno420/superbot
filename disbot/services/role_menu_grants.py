@@ -162,6 +162,8 @@ class _MenuGateway:
         )
 
     async def apply(self, original: Evidence, delta: Delta) -> bool:
+        if not await self.matches():
+            return False
         if await self.port.apply(original, delta) is not True:
             return False
         role_id = original.intent.target.role_id

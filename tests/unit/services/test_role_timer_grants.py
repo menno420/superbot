@@ -152,3 +152,25 @@ async def test_timer_stops_at_each_dispatch_boundary(stage):
     assert status == ("blocked" if stage in {"early", "changed_join"} else "review")
     assert remote.apply.await_count == int(stage == "lost")
     ledger.confirm.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("damage", ["renewal", "permission", "missing"])
+async def test_last_pending_wait_can_invalidate_expiry(damage):
+    ledger, remote, read = _ports()
+
+    async def pending(ticket):
+        if ledger.pending.await_count == 2:
+            if damage == "renewal":
+                read.return_value = replace(TASK, revision=4, deadline=DUE + TICK)
+            else:
+                remote.observe.side_effect = None
+                remote.observe.return_value = Observation(
+                    TASK.evidence(), damage != "permission", damage != "missing"
+                )
+        return True
+
+    ledger.pending.side_effect = pending
+    assert await expire_timer(TASK, ledger, remote, read_current=read, clock=lambda: DUE) == "review"
+    remote.apply.assert_not_awaited()
+    ledger.confirm.assert_not_awaited()

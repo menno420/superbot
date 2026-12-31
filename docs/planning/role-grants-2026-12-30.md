@@ -377,3 +377,30 @@ conversion, startup hook or live writer is included. The test-specific
 menu ledger and synthetic permission and receipt readers are not launch
 implementations. Require a reviewed storage rollout and an all-writer
 cutover with the gates above.
+
+### Producer contracts and publication locks · #2964
+
+The menu ledger now locks the linked post and exact ordered options. It
+also requires an independent sealed revision reader in that transaction.
+A published message ID does not prove a revision. Verify-only menus count
+already held options toward their cap without claiming them. The linked
+menu fixture supplies synthetic revision evidence against the menu columns.
+
+- [Membership](../../disbot/services/role_grant_membership.py) requires a
+  separately recorded enrollment, exact join, fresh member and current
+  hierarchy. It never enrolls a member on read.
+- [Earned tiers](../../disbot/services/role_earned_grants.py) require a
+  committed first crossing before any held-role filter, even if a menu
+  already supplies access. An XP correction cannot mint another crossing.
+- [Events](../../disbot/services/role_grant_events.py) bind an exact reaction
+  generation, paired rule action, staff decision or entry entitlement.
+  Explicit staff revocation fences subsequent grants until deliberate restore.
+- Recovery is private to the corresponding adapter. Timer removal requires
+  the original deadline, active generation, trusted clock and positive
+  delivery proof. A later renewal invalidates the earlier callback.
+
+These are uninstalled adapters. Production still needs first-intake records,
+atomic captures at every writer, durable staff decisions and audit delivery,
+explicit membership lifecycle, erasure and retention, source-specific
+authorization and an independently reviewed storage rollout. Avoid overlapping
+legacy and new sweeps. The earlier rehearsal sections describe their own heads.

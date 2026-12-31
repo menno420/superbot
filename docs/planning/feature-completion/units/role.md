@@ -687,3 +687,10 @@ release it in either order. The shared store now checks the entire pending
 batch. Recovery checks the original publication and unchanged siblings.
 Permission and delivery evidence in these checks is synthetic. No live
 writer uses the store. Repeat the two-post journey after approved cutover.
+
+### Producer checks (#2964, PARTIAL)
+
+The dormant adapters exercise new earned crossings, explicit staff actions,
+reaction and rule identities, exact menu publication, and timer recovery
+on disposable data. They do not install a production writer. Keep QA33
+open until live conversion and supervised acceptance. No rollout approval.

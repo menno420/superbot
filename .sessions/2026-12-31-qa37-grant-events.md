@@ -1,6 +1,6 @@
 # 2026-12-31 — Bind grant producers before role filtering
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **📊 Model:** gpt-6
 
 ## Context delta
@@ -14,4 +14,8 @@
 
 ## 📤 Run report
 
-Held for CI, independent review and separate rollout approval.
+#2964 on #2963. Peer review caught verify-mode capacity, lost permissions
+during a receipt wait, and an unbound recovery reader. Added explicit source
+recovery and rechecked the whole menu, reaction and timer at dispatch.
+262 isolated checks passed with a synthetic owner configuration. See #2838
+for integration results. No migration, backfill, live producer or activation.

@@ -282,3 +282,24 @@ async def test_shared_source_cannot_be_substituted_with_a_delivery_receipt():
     verify.assert_not_awaited()
     menu.bound.confirm.assert_awaited_once()
     assert not menu.writes
+
+
+@pytest.mark.parametrize("damage", ["permission", "sibling", "post"])
+async def test_sibling_or_authority_changes_during_last_pending_wait(damage):
+    original = _read()
+    menu = Menu(original)
+
+    async def pending(ticket):
+        if menu.bound.pending.await_count == 2:
+            if damage == "permission":
+                menu.current = replace(original, authorized=False)
+            elif damage == "sibling":
+                menu.current = replace(original, held=original.held | {SIBLING})
+            else:
+                menu.current = replace(original, selection=replace(original.selection, message_id=999))
+        return True
+
+    menu.bound.pending.side_effect = pending
+    assert await submit_menu(original, menu) == "review"
+    assert not menu.writes
+    menu.bound.confirm.assert_not_awaited()
