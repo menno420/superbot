@@ -324,3 +324,26 @@ and a fresh observation in the same enrollment. The rehearsal supplies
 synthetic proof. A Discord role list alone cannot provide it. Missing
 proof, a different join, mixed delivery or a no-change operation needs a
 separate recovery decision. No retries issue a second Discord write.
+
+## Coordinated dispatch and recovery · #2961
+
+Only a newly reserved batch can dispatch. Check the pending receipt before
+and after refreshing the full batch. Add before removing. A timeout,
+cancellation, changed permission or missing enrollment leaves the batch
+for review. A database guard cannot prevent a Discord change during HTTP.
+
+- [Menu intake](../../disbot/services/role_menu_grants.py) binds every option,
+  the exact post and original selection, including unchanged siblings.
+  Production needs a durable full-selection ledger and atomic refusal path.
+- [Timer intake](../../disbot/services/role_timer_grants.py) requires a stable
+  scheduler event, deadline and revision. A stale renewal, missing record or
+  replacement membership gives no authority to remove a role.
+- [Recovery](../../disbot/services/role_grant_recovery.py) accepts only a
+  fully witnessed pending batch through the original producer checks. Never
+  replay an HTTP call or infer proof from role presence. Missing independent
+  proof, mixed outcomes and KEEP deltas require staff review.
+
+The ledger under test is disposable. Production still requires authenticated
+adapters for every writer in the conversion map, external revocation handling,
+privacy and retention review, bounded remote reads and an approved cutover.
+No runtime flag or startup migration enables this protocol.

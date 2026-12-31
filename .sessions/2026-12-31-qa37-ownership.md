@@ -19,3 +19,7 @@ delayed promotions and the Work/chat award path. Fixed stale mock witnesses
 and blocked cleanup when a retained tier becomes temporary. Check Actions
 and review receipts before merge. No production ownership storage or
 conversion. Keep both drafts held pending a fresh release decision.
+
+Follow-up peer checks covered malformed siblings, a renewed timer, permission
+loss during the pending check and full-batch proof. Rehearsal only. No live
+writer uses these adapters. See #2838 for final results.

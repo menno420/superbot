@@ -575,6 +575,10 @@ async def _dispatch(
         delta = reservation.deltas[index]
         if delta is Delta.KEEP:
             continue
+        # Bracket the final external reads. The enrollment may have been
+        # erased while checking an unchanged sibling or a renewed timer.
+        if await ledger.pending(reservation) is not True:
+            return "review"
         if await _observe_batch(producers, gateway, clock) != tuple(expected):
             return "review"
         if await ledger.pending(reservation) is not True:

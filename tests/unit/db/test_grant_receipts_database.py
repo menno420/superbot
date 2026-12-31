@@ -2079,3 +2079,102 @@ async def test_coordinator_erasure_during_last_read_prevents_write(database):
     remote = EraseOnRefresh()
     assert await _run(database, remote, _producer(XP, 0, SYSTEM)) == "review"
     assert not remote.sent
+
+
+@pytest.mark.parametrize("damage", ["none", "partial", "actor", "rejoin", "revoked", "delivery"])
+async def test_recover_lost_batch_with_independent_proof_only(database, damage):
+    from dataclasses import replace
+    from services.role_grant_recovery import DeliveryProof, recover_grants
+
+    db, remote = database, _Discord()
+    other = (*ONE[:3], 14, ONE[4])
+    await db.execute(
+        """INSERT INTO grant_target (guild_id, member_id, joined_at, role_id)
+           VALUES ($1,$2,$3,$4)""", *other[:4]
+    )
+    assert await _run(db, remote, _producer(MENU, 0, HOLDER)) == "confirmed"
+    event = uuid4()
+    remove = _producer(("release", "menu", "1"), 1, HOLDER, event=event, exclusive=True)
+    add = _producer(MENU, 0, HOLDER, event=event, target=other)
+    ticket = Reservation((remove, add), (Delta.REMOVE, Delta.ADD))
+
+    async def lose_last_reply():
+        return len(remote.sent) < 3
+
+    remote.fault = lose_last_reply
+    assert await _run(db, remote, remove, add) == "review"
+    writes = [(13, Delta.ADD), (14, Delta.ADD), (13, Delta.REMOVE)]
+    assert remote.sent == writes
+    assert await _run(db, remote, remove, add) == "pending"
+
+    async def verify():
+        if damage == "rejoin":
+            assert await _erase(db, _membership(ONE))
+        if damage == "revoked":
+            remote.authorized = False
+        if damage == "delivery":
+            remote.held.clear()
+        witness = replace(remove, actor_id=78) if damage == "actor" else remove
+        proofs = (DeliveryProof(witness, Delta.REMOVE), DeliveryProof(add, Delta.ADD))
+        return proofs[:1] if damage == "partial" else proofs
+
+    async def recover():
+        return await recover_grants(ticket, _Ledger(db), remote, verify, clock=lambda: JOIN)
+
+    assert await recover() == ("confirmed" if damage == "none" else "review")
+    if damage == "none":
+        assert await recover() == "review"
+        assert await _run(db, remote, remove, add) == "confirmed"
+        assert await sources(db, other) == {("menu", "1")}
+        assert not await sources(db)
+    elif damage != "rejoin":
+        assert await sources(db) == {("menu", "1")}
+        assert not await sources(db, other)
+        assert await _Ledger(db).pending(ticket)
+    assert remote.sent == writes
+
+
+@pytest.mark.parametrize("change", ["expired", "renewed", "erased", "denied", "earned"])
+async def test_expiry_adapter_rechecks_after_wait_and_never_redispatches(database, change):
+    from services.role_timer_grants import TimerExpiry, expire_timer
+
+    db, remote = database, _Discord()
+    assert await _run(db, remote, _producer(TIMER, 0, STAFF)) == "confirmed"
+    if change == "earned":
+        assert await _run(db, remote, _producer(XP, 1, SYSTEM)) == "confirmed"
+    if change == "renewed":
+        later = (*TIMER[:3], DUE + timedelta(hours=1))
+        assert await _run(db, remote, _producer(later, 1, STAFF)) == "confirmed"
+    task = TimerExpiry(
+        uuid4(), Target(*ONE[:4]), ONE[4], 2 if change == "earned" else 1,
+        Source(Kind.TIMER, "1"), DUE, 1, 77
+    )
+    reads = 0
+
+    async def current(target, source):
+        nonlocal reads
+        reads += 1
+        if reads == 2:
+            if change == "denied":
+                remote.authorized = False
+            if change == "erased":
+                assert await _erase(db, _membership(ONE))
+        # Deliberately stale on renewal. Storage must still refuse it.
+        return task
+
+    ledger = _Ledger(db)
+    result = await expire_timer(task, ledger, remote, read_current=current, clock=lambda: DUE)
+    if change in {"expired", "earned"}:
+        assert result == "confirmed"
+        assert await sources(db) == ({("xp", "1")} if change == "earned" else set())
+
+        async def gone(target, source):
+            return None
+
+        assert await expire_timer(task, ledger, remote, read_current=gone, clock=lambda: DUE) == "blocked"
+    elif change == "renewed":
+        assert result == "blocked"
+        assert await sources(db) == {("timer", "1")}
+    else:
+        assert result == "review"
+    assert remote.sent == [(13, Delta.ADD)] + ([(13, Delta.REMOVE)] if change == "expired" else [])
