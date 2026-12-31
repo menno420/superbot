@@ -1,0 +1,1 @@
+- `codex/qa35-combined` · **QA35 combined rehearsal** — integrate #2952 #2954 #2955 #2956 once, certify supervised evidence · `docs/planning/feature-completion/units/role.md` `.sessions/2026-12-31-qa35-combined.md` `telemetry/model-usage.jsonl` `disbot/services/reaction_role_service.py` · 2026-12-31 · held draft
