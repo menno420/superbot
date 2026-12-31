@@ -1684,7 +1684,7 @@ async def test_coordinator_erasure_during_last_read_prevents_write(database):
 @pytest.mark.parametrize("damage", ["none", "partial", "actor", "rejoin", "revoked", "delivery"])
 async def test_recover_lost_batch_with_independent_proof_only(database, damage):
     from dataclasses import replace
-    from services.role_grant_recovery import DeliveryProof, recover_grants
+    from services.role_grant_recovery import DeliveryProof, _recover_bound
 
     db, remote = database, _Discord()
     other = (*ONE[:3], 14, ONE[4])
@@ -1719,7 +1719,7 @@ async def test_recover_lost_batch_with_independent_proof_only(database, damage):
         return proofs[:1] if damage == "partial" else proofs
 
     async def recover():
-        return await recover_grants(ticket, _Ledger(db), remote, verify, clock=lambda: JOIN)
+        return await _recover_bound(ticket, _Ledger(db), remote, verify, clock=lambda: JOIN)
 
     assert await recover() == ("confirmed" if damage == "none" else "review")
     if damage == "none":
@@ -1922,7 +1922,7 @@ async def test_malformed_menu_scope_cannot_consume_someone_elses_event(database)
 @pytest.mark.parametrize("damage", ["none", "moved", "sibling", "authority", "retired"])
 async def test_lost_menu_response_recovery_checks_whole_post(database, damage):
     from dataclasses import replace
-    from services.role_grant_recovery import DeliveryProof, recover_grants
+    from services.role_grant_recovery import DeliveryProof
     from services.role_menu_grants import recover_menu, submit_menu
 
     port = await _menu_port(database)
@@ -1936,14 +1936,10 @@ async def test_lost_menu_response_recovery_checks_whole_post(database, damage):
     assert await submit_menu(original, port) == "review"
     item = _producer(MENU, 0, HOLDER, event=menu.event)
     ticket = Reservation((item,), (Delta.ADD,))
-    ledger = port.bind(original)
 
     async def verify():
         return (DeliveryProof(item, Delta.ADD),)
 
-    changed_only = _Discord()
-    changed_only.held.add(13)
-    assert await recover_grants(ticket, ledger, changed_only, verify) == "review"
     if damage == "moved":
         port.selection = replace(menu, message_id=999)
     if damage == "sibling":
@@ -2102,3 +2098,111 @@ async def test_staff_revocation_blocks_new_source_events_until_explicit_restore(
         assert await submit_event(item, ledger, port) == expected
     assert await sources(database) == {("staff", "99")}
     assert port.sent == [(13, Delta.ADD), (13, Delta.REMOVE), (13, Delta.ADD)]
+
+
+async def test_verify_limit_counts_other_sources_without_adopting_them(database):
+    from dataclasses import replace
+    from services.role_menu_grants import submit_menu
+
+    port = await _menu_port(database)
+    remote = _Discord()
+    assert await _run(database, remote, _producer(XP, 0, SYSTEM)) == "confirmed"
+    port.held = remote.held
+    await database.execute("UPDATE role_menus SET mode='verify',max_roles=1 WHERE menu_id=1")
+    original = await _menu_read(database, port, "1", 1, (), False)
+    first, second = original.selection.options
+    port.selection = replace(
+        original.selection, verify_only=True, max_roles=1, chosen=frozenset({14}),
+        options=(replace(first, sources=frozenset({Source(Kind.XP, "1")})), second)
+    )
+    assert await submit_menu(await port.read(port.selection.event), port) == "invalid"
+    assert not port.sent and await sources(database) == {("xp", "1")}
+
+
+@pytest.mark.parametrize("damage", ["none", "expired_early", "renewal", "membership", "gone"])
+async def test_timer_acknowledgement_recovery_needs_same_enrollment_and_schedule(database, damage):
+    from dataclasses import replace
+    from services.role_grant_recovery import DeliveryProof
+    from services.role_timer_grants import TimerExpiry, expire_timer, recover_expiry
+
+    db, ledger, remote = database, GrantLedgerStore(database), _Discord()
+    p = _producer(TIMER, 0, STAFF)
+    assert await coordinate_grants((p,), ledger, remote, clock=lambda: JOIN) == "confirmed"
+    task = TimerExpiry(uuid4(), Target(*ONE[:4]), ONE[4], 1, Source(Kind.TIMER, "1"), DUE, 1, 77)
+    current = task
+
+    async def lookup(target, source):
+        return current
+
+    async def lose():
+        return False
+
+    remote.fault = lose
+    assert await expire_timer(task, ledger, remote, read_current=lookup, clock=lambda: DUE) == "review"
+    ticket = Reservation((task.evidence(),), (Delta.REMOVE,))
+
+    async def verify():
+        nonlocal current
+        if damage == "membership":
+            assert await _erase(db, _membership(ONE))
+        if damage == "renewal":
+            current = replace(task, deadline=DUE + timedelta(hours=1))
+        if damage == "gone":
+            current = None
+        return (DeliveryProof(task.evidence(), Delta.REMOVE),)
+
+    status = await recover_expiry(
+        task, ticket, ledger, remote, verify, read_current=lookup,
+        clock=lambda: JOIN if damage == "expired_early" else DUE
+    )
+    assert status == ("confirmed" if damage == "none" else "review")
+    if damage != "membership":
+        assert await sources(db) == (set() if damage == "none" else {("timer", "1")})
+    assert remote.sent == [(13, Delta.ADD), (13, Delta.REMOVE)]
+
+
+@pytest.mark.parametrize("damage", ["none", "lost", "reenrolled", "exempt"])
+async def test_earned_gateway_uses_the_active_generation_on_both_sides_of_source_read(database, damage):
+    from types import SimpleNamespace as NS
+    from unittest.mock import AsyncMock
+    import discord
+    from services.role_earned_grants import EarnedCrossing, EarnedRead, grant_earned
+    from services.role_grant_membership import ActiveMembership, MembershipGateway
+
+    db = database
+    guild = NS(id=11, unavailable=False, owner_id=99)
+    member = NS(id=12, joined_at=JOIN, guild=guild, roles=[])
+    guild.me = NS(id=77, guild=guild, top_role=NS(id=88, position=4, guild=guild),
+                  guild_permissions=discord.Permissions(manage_roles=True))
+    role = NS(id=13, guild=guild, name="Crew", position=2, managed=False, is_default=lambda: False)
+    guild.get_role = lambda rid: role if rid == 13 else None
+    guild.get_member = lambda uid: member if uid == 12 else None
+    guild.fetch_member = AsyncMock(return_value=member)
+    client = NS(get_guild=lambda gid: guild if gid == 11 else None, user=NS(id=77))
+    crossing = EarnedCrossing(uuid4(), Target(*ONE[:4]), ONE[4], 0, Kind.XP, 2, 33, 5, 4, 5, 1, 77)
+
+    async def active(gid, uid):
+        row = await store.active_enrollment(db, gid, uid)
+        return ActiveMembership(*row) if row else None
+
+    class Remote(_Discord):
+        async def apply(self, p, change):
+            member.roles = [role]
+            return await super().apply(p, change)
+
+    remote = Remote()
+    gateway = MembershipGateway(remote, client, active, clock=lambda: JOIN)
+    calls = 0
+
+    async def read(event):
+        nonlocal calls
+        calls += 1
+        if calls == 3 and damage in ("lost", "reenrolled"):
+            assert await _erase(db, _membership(ONE))
+            if damage == "reenrolled":
+                await db.execute("INSERT INTO grant_member VALUES ($1,$2,$3,$4)", *ONE[:3], uuid4())
+        return EarnedRead(crossing, True, True, False, calls == 3 and damage == "exempt")
+
+    result = await grant_earned(crossing, GrantLedgerStore(db), gateway, read_current=read)
+    assert result == ("confirmed" if damage == "none" else "review")
+    assert remote.sent == ([(13, Delta.ADD)] if damage == "none" else [])

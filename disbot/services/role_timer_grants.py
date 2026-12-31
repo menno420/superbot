@@ -22,10 +22,12 @@ from services.role_grant_policy import (
     Source,
     Target,
 )
+from services.role_grant_recovery import DeliveryProof, _recover_bound
 from services.role_grants_service import (
     GrantGateway,
     GrantLedger,
     Observation,
+    Reservation,
     coordinate_grants,
 )
 
@@ -118,4 +120,28 @@ async def expire_timer(
         return "blocked"
     return await coordinate_grants(
         (producer,), ledger, _ExpiryGateway(gateway, read_current), clock=clock
+    )
+
+
+async def recover_expiry(
+    expiry: TimerExpiry,
+    ticket: Reservation,
+    ledger: GrantLedger,
+    gateway: GrantGateway,
+    verify: Callable[[], Awaitable[tuple[DeliveryProof, ...] | None]],
+    *,
+    read_current: _ReadTimer,
+    clock: Callable[[], datetime],
+) -> str:
+    """A missing timer or a later renewal cannot prove an earlier delivery."""
+    if type(expiry) is not TimerExpiry or type(ticket) is not Reservation:
+        return "review"
+    try:
+        producer = expiry.evidence()
+    except (ValueError, OverflowError):
+        return "review"
+    if ticket.producers != (producer,) or ticket.deltas != (Delta.REMOVE,):
+        return "review"
+    return await _recover_bound(
+        ticket, ledger, _ExpiryGateway(gateway, read_current), verify, clock=clock
     )

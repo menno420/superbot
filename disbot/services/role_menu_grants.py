@@ -180,7 +180,14 @@ def _producers(original: MenuRead) -> tuple[Evidence, ...] | Refusal:
         chosen = chosen.union(
             s.target.role_id for s in selected.options if selected.source in s.sources
         )
-    if selected.max_roles and len(chosen) > selected.max_roles:
+    # Other sources still consume capacity on add-only menus. They
+    # never become menu selections simply because they are present.
+    occupied = chosen | original.held if selected.verify_only else chosen
+    if (
+        selected.max_roles
+        and len(occupied) > selected.max_roles
+        and chosen - original.held
+    ):
         return Refusal.INVALID
     changes = menu_changes(
         selected.source,

@@ -24,10 +24,12 @@ from services.role_grant_policy import (
     Target,
     preflight,
 )
+from services.role_grant_recovery import DeliveryProof, _recover_bound
 from services.role_grants_service import (
     GrantGateway,
     GrantLedger,
     Observation,
+    Reservation,
     coordinate_grants,
 )
 
@@ -166,4 +168,36 @@ async def grant_earned(
         return "blocked"
     return await coordinate_grants(
         (producer,), ledger, _EarnedGateway(crossing, gateway, read_current)
+    )
+
+
+async def recover_earned(
+    crossing: EarnedCrossing,
+    ticket: Reservation,
+    ledger: GrantLedger,
+    gateway: GrantGateway,
+    verify: Callable[[], Awaitable[tuple[DeliveryProof, ...] | None]],
+    *,
+    read_current: _ReadEarned,
+) -> str:
+    """Recover one attested add using the sealed crossing, never today's level.
+
+    A successful Discord receipt is necessary but insufficient. Revalidate
+    the original progression, enrollment, rule and current exemptions before
+    settlement. This path never tries to grant, demote or undo a role.
+    """
+    if type(crossing) is not EarnedCrossing or not crossing.crossed():
+        return "review"
+    try:
+        producer = crossing.evidence()
+    except (ValueError, OverflowError):
+        return "review"
+    if (
+        type(ticket) is not Reservation
+        or ticket.producers != (producer,)
+        or ticket.deltas != (Delta.ADD,)
+    ):
+        return "review"
+    return await _recover_bound(
+        ticket, ledger, _EarnedGateway(crossing, gateway, read_current), verify
     )

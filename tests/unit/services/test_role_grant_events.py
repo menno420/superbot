@@ -86,6 +86,8 @@ def ports(original, authority, delta):
         (REACTION, HOLDER, Delta.ADD, "4:42:⚓"),
         (replace(REACTION, action=Action.RELEASE), HOLDER, Delta.REMOVE, "4:42:⚓"),
         (replace(REACTION, emoji="custom/7"), HOLDER, Delta.ADD, "4:42:custom/7"),
+        (replace(REACTION, emoji="🇳🇱"), HOLDER, Delta.ADD, "4:42:🇳🇱"),
+        (replace(REACTION, emoji="1️⃣"), HOLDER, Delta.ADD, "4:42:1️⃣"),
         (RULE, SYSTEM, Delta.ADD, "4:11"),
         (replace(RULE, action=Action.RELEASE), SYSTEM, Delta.REMOVE, "4:11"),
         (STAFF_EVENT, STAFF, Delta.ADD, "4"),
@@ -115,6 +117,9 @@ async def test_exact_writer_and_receipt_replay(event, authority, delta, key):
         replace(REACTION, message_id=True),
         replace(REACTION, emoji="custom/07"),
         replace(REACTION, emoji=":anchor:"),
+        replace(REACTION, emoji="café"),
+        replace(REACTION, emoji="⚓⚓"),
+        replace(REACTION, emoji="⚓abc"),
         replace(REACTION, emoji="<:renamed:123>"),
         replace(REACTION, action_id=5),
         replace(RULE, action_id=None),
@@ -204,3 +209,32 @@ async def test_recovery_requires_original_eligibility_and_independent_delivery(c
     assert ledger.confirm.await_count == int(changed is None)
     ledger.reserve.assert_awaited_once()
     port.apply.assert_awaited_once()
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        dict(authority=STAFF),
+        dict(authorized=False),
+        dict(eligible=False),
+        dict(held=False),
+        dict(reaction_present=True),
+        dict(original=replace(REACTION, enrollment=UUID(int=42))),
+    ],
+)
+async def test_release_rechecks_source_after_last_pending_wait(fields):
+    event = replace(REACTION, action=Action.RELEASE)
+    port, ledger, reading, ticket = ports(event, HOLDER, Delta.REMOVE)
+
+    async def pending(reservation):
+        assert reservation == ticket
+        if ledger.pending.await_count == 2:
+            port.read.side_effect = None
+            port.read.return_value = replace(reading, **fields)
+        return True
+
+    ledger.pending.side_effect = pending
+    assert await submit_event(event, ledger, port) == "review"
+    assert ledger.pending.await_count == 2
+    port.apply.assert_not_awaited()
+    ledger.confirm.assert_not_awaited()

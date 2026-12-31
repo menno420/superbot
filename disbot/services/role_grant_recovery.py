@@ -10,7 +10,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import datetime
 
-from services.role_grant_policy import Action, Delta, Evidence, Kind, _valid_evidence
+from services.role_grant_policy import Action, Delta, Evidence, _valid_evidence
 from services.role_grants_service import (
     GrantGateway,
     GrantLedger,
@@ -69,31 +69,6 @@ def _attested(ticket: Reservation, proofs: tuple[DeliveryProof, ...] | None) -> 
             proofs, ticket.producers, ticket.deltas, strict=True
         )
     )
-
-
-async def recover_grants(
-    ticket: Reservation,
-    ledger: GrantLedger,
-    gateway: GrantGateway,
-    verify: _Reader,
-    *,
-    clock: Callable[[], datetime] = _utcnow,
-) -> str:
-    """Confirm only a fully witnessed pending batch, never dispatch or reserve.
-
-    Bind the gateway and ledger to the same complete producer checks as
-    intake, including unchanged menu options and the exact timer schedule.
-    Never pass a generic Discord role reader as the recovery gateway.
-    Bind verify to independent receipts for this event in ascending role ID
-    order. It must not synthesize evidence from the ticket or current roles.
-    A reader without positive proof returns None. Cancellation and adapter
-    errors propagate, including ambiguous commit acknowledgements.
-    """
-    if not _recoverable(ticket) or any(
-        p.intent.source.kind in (Kind.MENU, Kind.TIMER) for p in ticket.producers
-    ):
-        return "review"
-    return await _recover_bound(ticket, ledger, gateway, verify, clock=clock)
 
 
 async def _recover_bound(

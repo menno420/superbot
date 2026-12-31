@@ -6,6 +6,7 @@ and migration are deliberately absent. No role list can establish provenance.
 
 from __future__ import annotations
 
+import re
 import unicodedata
 from collections.abc import Awaitable, Callable
 from dataclasses import KW_ONLY, dataclass
@@ -32,6 +33,7 @@ from services.role_grants_service import (
     Reservation,
     coordinate_grants,
 )
+from utils.emoji_tokens import _CLUSTER
 
 
 def _identifier(value: int | None) -> str:
@@ -53,7 +55,10 @@ def _emoji(value: str | None) -> str:
         key = value.removeprefix("custom/")
         if not key.isdecimal() or key != _identifier(int(key)):
             raise ValueError("Invalid custom emoji ID.")
-    elif value.isascii():
+    elif not (
+        _CLUSTER.fullmatch(value)
+        or re.fullmatch(r"[\U0001f1e6-\U0001f1ff]{2}|[0-9#*]\ufe0f?\u20e3", value)
+    ):
         raise ValueError("A reaction needs a Unicode emoji or custom ID.")
     return value
 
@@ -186,6 +191,10 @@ class _EventGateway:
     async def apply(self, original: Evidence, delta: Delta) -> bool:
         adding = original.intent.action in (Action.GRANT, Action.RESTORE)
         if delta is not (Delta.ADD if adding else Delta.REMOVE):
+            return False
+        # Re-read after the final pending check, which can wait on a lock.
+        current = await self.observe(original)
+        if current is None or current.held is adding:
             return False
         return await self.port.apply(original, delta)
 

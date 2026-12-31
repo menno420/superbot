@@ -12,7 +12,7 @@ import pytest
 from services.role_grant_policy import (
     SYSTEM, STAFF, Action, Delta, Evidence, Intent, Kind, Source, Target,
 )
-from services.role_grant_recovery import DeliveryProof, recover_grants
+from services.role_grant_recovery import DeliveryProof, _recover_bound
 from services.role_grants_service import Observation, Reservation
 
 JOIN = datetime(2026, 12, 31, tzinfo=timezone.utc)
@@ -51,7 +51,7 @@ def world():
 async def test_partial_or_uncorrelated_delivery_cannot_confirm(world, proofs):
     ledger, gateway, verify = world
     verify.return_value = proofs
-    assert await recover_grants(TICKET, ledger, gateway, verify) == "review"
+    assert await _recover_bound(TICKET, ledger, gateway, verify) == "review"
     ledger.confirm.assert_not_awaited()
 
 
@@ -71,7 +71,7 @@ async def test_partial_or_uncorrelated_delivery_cannot_confirm(world, proofs):
 async def test_one_substitution_refuses_the_whole_batch(world, changed):
     ledger, gateway, verify = world
     verify.return_value = (PROOFS[0], DeliveryProof(changed, Delta.ADD))
-    assert await recover_grants(TICKET, ledger, gateway, verify) == "review"
+    assert await _recover_bound(TICKET, ledger, gateway, verify) == "review"
     ledger.confirm.assert_not_awaited()
 
 
@@ -86,7 +86,7 @@ async def test_one_substitution_refuses_the_whole_batch(world, changed):
 ])
 async def test_unrecoverable_ticket_skips_external_reads(world, ticket):
     ledger, gateway, verify = world
-    assert await recover_grants(ticket, ledger, gateway, verify) == "review"
+    assert await _recover_bound(ticket, ledger, gateway, verify) == "review"
     ledger.pending.assert_not_awaited()
     ledger.confirm.assert_not_awaited()
     verify.assert_not_awaited()
@@ -101,7 +101,7 @@ async def test_unrecoverable_ticket_skips_external_reads(world, ticket):
 async def test_live_checks_follow_proof_without_reissuing(world, reading):
     ledger, gateway, verify = world
     gateway.observe.side_effect = [Observation(OLD, True, False), reading]
-    assert await recover_grants(TICKET, ledger, gateway, verify) == "review"
+    assert await _recover_bound(TICKET, ledger, gateway, verify) == "review"
     ledger.confirm.assert_not_awaited()
 
 
@@ -109,12 +109,12 @@ async def test_cancelled_and_racing_recovery(world):
     ledger, gateway, verify = world
     verify.side_effect = asyncio.CancelledError
     with pytest.raises(asyncio.CancelledError):
-        await recover_grants(TICKET, ledger, gateway, verify)
+        await _recover_bound(TICKET, ledger, gateway, verify)
     ledger.confirm.assert_not_awaited()
 
     verify.side_effect = None
     ledger.pending.side_effect = [True, False]
-    results = await asyncio.gather(*(recover_grants(TICKET, ledger, gateway, verify) for _ in range(2)))
+    results = await asyncio.gather(*(_recover_bound(TICKET, ledger, gateway, verify) for _ in range(2)))
     assert sorted(results) == ["confirmed", "review"]
     ledger.confirm.assert_awaited_once_with(TICKET)
 
@@ -122,5 +122,5 @@ async def test_cancelled_and_racing_recovery(world):
 async def test_changed_ledger_at_confirmation_is_not_success(world):
     ledger, gateway, verify = world
     ledger.confirm.return_value = False
-    assert await recover_grants(TICKET, ledger, gateway, verify) == "review"
+    assert await _recover_bound(TICKET, ledger, gateway, verify) == "review"
     ledger.confirm.assert_awaited_once_with(TICKET)

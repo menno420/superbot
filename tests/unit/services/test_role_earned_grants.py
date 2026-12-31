@@ -7,7 +7,12 @@ from uuid import UUID
 
 import pytest
 
-from services.role_earned_grants import EarnedCrossing, EarnedRead, grant_earned
+from services.role_earned_grants import (
+    EarnedCrossing,
+    EarnedRead,
+    grant_earned,
+    recover_earned,
+)
 from services.role_grant_policy import (
     Action,
     Authority,
@@ -19,6 +24,7 @@ from services.role_grant_policy import (
     Target,
     plan,
 )
+from services.role_grant_recovery import DeliveryProof
 from services.role_grants_service import Observation, Reservation
 
 JOIN = datetime(2026, 12, 31, tzinfo=timezone.utc)
@@ -229,3 +235,94 @@ async def test_change_during_final_check_never_dispatches_or_blindly_settles(sta
     assert await grant_earned(EVENT, ledger, remote, read_current=read) == "review"
     assert remote.apply.await_count == int(stage in {"lost", "after_add"})
     ledger.confirm.assert_not_awaited()
+
+
+@pytest.mark.parametrize("kind", [Kind.XP, Kind.TENURE])
+@pytest.mark.parametrize(
+    "stage",
+    [
+        "valid",
+        "exempt",
+        "correction",
+        "history",
+        "uncommitted",
+        "stale",
+        "rejoin",
+        "permission",
+        "missing",
+        "no_proof",
+        "amount",
+        "threshold",
+    ],
+)
+async def test_recover_only_the_exact_earned_crossing_after_lost_reply(kind, stage):
+    event = replace(EVENT, kind=kind)
+    ledger, remote, read = _ports(event)
+    remote.apply.return_value = False
+    assert await grant_earned(event, ledger, remote, read_current=read) == "review"
+    ticket = ledger.pending.await_args.args[0]
+    producer = event.evidence()
+    assert ticket == Reservation((producer,), (Delta.ADD,))
+
+    async def verify():
+        # Drift while waiting for proof must be checked after the wait.
+        if stage == "no_proof":
+            return None
+        if stage == "missing":
+            read.return_value = None
+        if stage == "permission":
+            remote.observe.side_effect = None
+            remote.observe.return_value = Observation(producer, False, True)
+        status = {
+            "exempt": dict(exempt=True),
+            "correction": dict(correction=True),
+            "history": dict(first_crossing=False),
+            "uncommitted": dict(committed=False),
+        }
+        if stage in status:
+            read.return_value = replace(read.return_value, **status[stage])
+        changed = {
+            "rejoin": dict(enrollment=UUID(int=77)),
+            "stale": dict(config_revision=5),
+            "amount": dict(current=7),
+            "threshold": dict(threshold=6),
+        }
+        if stage in changed:
+            read.return_value = replace(
+                read.return_value, crossing=replace(event, **changed[stage])
+            )
+        return (DeliveryProof(producer, Delta.ADD),)
+
+    status = await recover_earned(
+        event, ticket, ledger, remote, verify, read_current=read
+    )
+    assert status == ("confirmed" if stage == "valid" else "review")
+    assert ledger.confirm.await_count == int(stage == "valid")
+    ledger.reserve.assert_awaited_once()
+    remote.apply.assert_awaited_once_with(producer, Delta.ADD)
+
+
+@pytest.mark.parametrize("case", ["changed", "keep", "remove", "invalid", "not_new"])
+async def test_substituted_earning_cannot_trigger_recovery(case):
+    ledger, remote, read = _ports()
+    verify = AsyncMock()
+    producer = EVENT.evidence()
+    event = EVENT
+    if case == "changed":
+        producer = replace(EVENT, chain_id=99).evidence()
+    if case == "invalid":
+        event = replace(EVENT, enrollment=None)
+    if case == "not_new":
+        event = replace(EVENT, previous=5)
+    delta = {"keep": Delta.KEEP, "remove": Delta.REMOVE}.get(case, Delta.ADD)
+    ticket = Reservation((producer,), (delta,))
+    assert (
+        await recover_earned(event, ticket, ledger, remote, verify, read_current=read)
+        == "review"
+    )
+    verify.assert_not_awaited()
+    ledger.pending.assert_not_awaited()
+    ledger.confirm.assert_not_awaited()
+    ledger.reserve.assert_not_awaited()
+    remote.apply.assert_not_awaited()
+    read.assert_not_awaited()
