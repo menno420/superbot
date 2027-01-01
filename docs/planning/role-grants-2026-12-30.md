@@ -2,8 +2,8 @@
 
 > **Status:** `reference` · [Q-0293](../owner/maintainer-question-router.md#q-0293--preserve-independent-role-grants-2026-12-30) · [role acceptance](feature-completion/units/role.md)
 >
-> Stage 1 is an executable decision contract. No production caller, migration,
-> automatic reassignment, data collection or change to role behavior yet.
+> Independent ownership remains dormant. For the held legacy worker,
+> [QA43](#qa43-held-worker-and-recovery) supersedes QA39 expiry guidance.
 
 ## Invariants before changing writers
 
@@ -64,12 +64,12 @@ must carry fresh authority and a separate recorded request.
 |---|---|---|
 | reaction_role_service._select → _apply_in_turn, buttons and dropdowns, turn | Menu ID within role target. Verify current linked post, revision, eligibility and actor. | Read selections by source. Add the same role from two menus and release either. The other survives. |
 | Exclusive selection and rollback in _apply_in_turn, turn around separate calls | Same menu ID. Validate the entire outgoing set and new role before dispatch. | Block an earned exit. Interrupt after the first call and verify no blind undo, even after restart. |
-| _reaction → _apply_in_turn, turn | Binding generation, message ID and normalized emoji. Verify fresh reaction presence and current binding. | Coalesce duplicate events. Deliver a delayed removal after rebind and verify no other grant changes. |
+| _reaction → _apply_in_turn, turn | Binding generation, message ID and normalized emoji. Verify fresh reaction presence and current binding. QA43 reads both reaction types in rehearsal only. | Coalesce duplicate events. Deliver a delayed removal after rebind and verify no other grant changes. |
 | role_grants_service._grant, _expire, retire_timer and _supersede, turn plus migration 080 writes | Stable timer ID with deadline revision. Check staff delegation, trusted sweep cutoff or explicit early exit by holder. | Keep timer when another source arrives. Race renewal with expiry and reject old callbacks after rejoin. Retire legacy supersession at cutover. |
 | role_automation.compute_assignments → _apply_single, turn per assignment. XP listener, xp_role_sync, xp_migration, setup operations and diagnostics feed this path. | Immutable threshold ID and chain for XP or tenure. Verify qualification and current rule version. | Record already-held access. Grant the higher tier first. Preserve other chains, namesakes and unrelated grants through failure. |
 | Administrative XP changes and threshold deletion, score/config writes separate from role application | Preserve original earned source. Only an authorized explicit recalculation releases it. | Reduce XP, import, clear the rule and check retention. Test recalculation separately. |
 | welcome_service and adventurer_start._give_role plus existing-player bulk apply, via role_automation turn | Entry rule ID or adventure entitlement ID. Verify active configuration and current eligibility. | Duplicate join or setup retries converge. Re-evaluate returning players without copying old grants or changing saves. |
-| automation_executor._handle_assign_role and _handle_remove_role, direct HTTP outside member turn | Stable rule and action IDs. Require authorized rule, current scope and hierarchy. Bind release to the originating grant. | Move both through the turn together. Disable an old rule during pending execution. A removal cannot clear a manual grant. |
+| automation_executor._apply_rule_role, both directions in the member turn | Stable rule and action IDs. Require authorized rule, current scope and hierarchy. Bind release to the originating grant. | Recheck the original scheduled instant, exact join, rule revision and active guild after waiting. Test disabling the rule during execution. A removal cannot clear a manual grant. |
 | role_cog and management callers via role_automation.apply, per-member turn. External moderator edits have no shared lock. | Staff grant ID. Recheck Manage Roles, hierarchy and exact member. Use a distinct authorized revoke or restore. | Revoke even if absent. Block automation until explicit restoration. An unexplained external delta requires staff review. |
 | role_lifecycle_service deletion and menu unlink, separate configuration cleanup | Retire exact role or binding ID with deletion authority. | Preserve outstanding evidence. Same-name recreation never inherits grants. Review orphaned sources before removing them. |
 
@@ -324,3 +324,319 @@ and a fresh observation in the same enrollment. The rehearsal supplies
 synthetic proof. A Discord role list alone cannot provide it. Missing
 proof, a different join, mixed delivery or a no-change operation needs a
 separate recovery decision. No retries issue a second Discord write.
+
+## Coordinated dispatch and recovery · #2961
+
+Only a newly reserved batch can dispatch. Check the pending receipt before
+and after refreshing the full batch. Add before removing. A timeout,
+cancellation, changed permission or missing enrollment leaves the batch
+for review. A database guard cannot prevent a Discord change during HTTP.
+
+- [Menu intake](../../disbot/services/role_menu_grants.py) binds every option,
+  the exact post and original selection, including unchanged siblings.
+  Production needs a durable full-selection ledger and atomic refusal path.
+- [Timer intake](../../disbot/services/role_timer_grants.py) requires a stable
+  scheduler event, deadline and revision. A stale renewal, missing record or
+  replacement membership gives no authority to remove a role.
+- [Recovery](../../disbot/services/role_grant_recovery.py) accepts only a
+  fully witnessed pending batch through the original producer checks. Never
+  replay an HTTP call or infer proof from role presence. Missing independent
+  proof, mixed outcomes and KEEP deltas require staff review.
+
+The ledger under test is disposable. Production still requires authenticated
+adapters for every writer in the conversion map, external revocation handling,
+privacy and retention review, bounded remote reads and an approved cutover.
+No runtime flag or startup migration enables this protocol.
+
+### Linked menu ledger rehearsal · #2962
+
+The PostgreSQL test binds both linked post IDs and every sibling revision
+to the request, then releases the two sources in either order. The last
+source alone authorizes removal. A retired sibling stops even an unchanged
+selection. Recovery must re-read the full publication. A changed-only
+reader cannot settle the batch. The fake publication reader and synthetic
+delivery receipts remain test doubles. Real durable intake, deleted post
+handling, authorization and exact membership verification still gate rollout.
+
+### Inert transaction store · #2963
+
+The [ledger](../../disbot/services/role_grant_ledger.py) injects a pool
+into the [transaction layer](../../disbot/utils/db/role_grant_store.py).
+Only disposable tests construct it. Producer binding and reservation
+share a transaction. Confirm the full pending manifest in one transaction
+after external verification. The service refuses generic menu submissions.
+A menu adapter must lock the publication and all option witnesses.
+
+For recovery, load the sealed selection once and derive both the ledger
+and gateway from it. Check the exact projected menu and unchanged siblings
+against independent receipts. Never call generic recovery for menus or
+timers. Timers still require a separately reviewed recovery path.
+
+The fixture DDL stays in tests. No production table, migration, membership
+conversion, startup hook or live writer is included. The test-specific
+menu ledger and synthetic permission and receipt readers are not launch
+implementations. Require a reviewed storage rollout and an all-writer
+cutover with the gates above.
+
+### Producer contracts and publication locks · #2964
+
+The menu ledger now locks the linked post and exact ordered options. It
+also requires an independent sealed revision reader in that transaction.
+A published message ID does not prove a revision. Verify-only menus count
+already held options toward their cap without claiming them. The linked
+menu fixture supplies synthetic revision evidence against the menu columns.
+
+- [Membership](../../disbot/services/role_grant_membership.py) requires a
+  separately recorded enrollment, exact join, fresh member and current
+  hierarchy. It never enrolls a member on read.
+- [Earned tiers](../../disbot/services/role_earned_grants.py) require a
+  committed first crossing before any held-role filter, even if a menu
+  already supplies access. An XP correction cannot mint another crossing.
+- [Events](../../disbot/services/role_grant_events.py) bind an exact reaction
+  generation, paired rule action, staff decision or entry entitlement.
+  Explicit staff revocation fences subsequent grants until deliberate restore.
+- Recovery is private to the corresponding adapter. Timer removal requires
+  the original deadline, active generation, trusted clock and positive
+  delivery proof. A later renewal invalidates the earlier callback.
+
+These are uninstalled adapters. Production still needs first-intake records,
+atomic captures at every writer, durable staff decisions and audit delivery,
+explicit membership lifecycle, erasure and retention, source-specific
+authorization and an independently reviewed storage rollout. Avoid overlapping
+legacy and new sweeps. The earlier rehearsal sections describe their own heads.
+
+### Enrollment and first crossings · QA38
+
+Only a separately authorized enrollment can create a generation. Fetch the
+member before opening the transaction. Spend the approval for that exact
+join once, in the same transaction. An old callback cannot erase a later
+enrollment even if both join instants are equal. Never enroll on lookup.
+
+Record the first XP or tenure crossing inside the progression transaction.
+An ineligible crossing consumes its tier too. A correction, new event ID,
+staff restore or rule edit cannot turn it into a fresh reward. Dispatch
+after commit. The earned ledger checks the sealed transition, request,
+active generation and current eligibility at reservation, before dispatch
+and at settlement. Generic grants cannot substitute for this path.
+
+If a competing operation advances the revision or the request is sealed,
+send the original evidence for staff review. Never refresh the revision
+or infer delivery from role presence. A trusted approval store, actual
+producer locks, a durable dispatch queue, review delivery, complete private
+export, retention and an all-writer cutover still require separate review.
+The fixture is disposable. Do not register it at startup or backfill it.
+
+Acquire progression, configuration and exemption locks in the same order
+for capture and settlement, before the member and target. Missing target
+setup for an enrolled earner aborts the disposable transaction. Provision
+exact targets explicitly before cutover. The private export rehearsal
+includes crossing values without internal tokens. Invalidate queued pages
+on insert, and refuse partial delivery if a role exceeds the bounded page.
+
+On restart, discover committed unsubmitted crossings in pages of 32 for
+one exact generation. Suppress every existing receipt, including refusal
+and sealed keys. Restart pagination from the beginning after a pass for
+concurrent inserts. A stale target needs staff review. Discovery never
+authorizes a Discord call. Recheck all producer and ledger gates.
+
+Allocate one durable event ID per crossed tier in a multi-level award.
+Reusing the same ID for another tier aborts the whole producer transaction.
+A previously witnessed tier remains a no-op even if presented with a new ID.
+
+## QA39 integration and release gates
+
+The first draft (#2966, cea3aba6) builds on #2965 (0ef51cd6).
+The menu and intervention follow-up includes both. Use the final head and
+review receipts on #2838. All drafts are held. No guild is routed.
+
+1. Recheck main, CI, exact review receipts, service watch paths, staged
+   settings, games and both paused save formats. If only runtime fixes
+   are approved, review #2961 (259a2861, includes #2960) separately.
+   Carry forward the low stored-level repair and Work log failure fix
+   from #2966 before calling that scope complete. Recheck the new diff.
+2. With explicit combined approval, prefer one worker restart for the
+   reviewed cumulative candidate with an empty route map. Do not merge
+   constituent branches again. No schema, settings, dashboard or site
+   release is implied. Check old servers, chat, commands, Work, menu
+   actions and timers. Stop on duplicate awards or unexpected grant SQL.
+3. Storage preparation needs its own migration claim and review. The SQL
+   fixture has no startup registration. Define least privilege for ticket
+   issuance, evidence writes and erasure. Test backup and restore with
+   real populated shapes using synthetic data, including unexpired
+   decisions and transaction identity across restore. Invalidate old
+   authorizations on restore. Check retention, staff export, deletion,
+   indexes and lock pressure. Obtain separate migration approval.
+4. Before activation, install a trusted ingress and durable authorization
+   store. The reader must return the same frozen object for an event in
+   one worker. Never reconstruct it from current state. Lock source
+   revisions, publication style, eligibility and exemptions. Finish all
+   nine adapters, tenure progression, audit delivery, private erasure and
+   hold resolution. The final writer must check local authority before
+   sending. No transaction spans Discord I/O.
+5. Drain all old writers including sweeps and queued jobs before routing
+   a guild. Fence that whole guild across restart. A missing route means
+   legacy operation, so never roll back to an empty map for enrolled
+   guilds. A paused route also stops Work and chat awards. Monitor blocked
+   awards, pending age, unresolved holds and receipt failures. Disable
+   new intake and preserve evidence on anomalies. Do not retry an
+   uncertain write or remove another source to compensate.
+6. Obtain separate enrollment and conversion approval. Recheck the exact
+   join, current staff authority and the full managed role set. Only
+   provision empty targets with a committed single-use decision. Send
+   held or unknown roles to review. Never infer ownership or adopt names.
+   Reconcile pending approvals before erasure. Opaque replay records
+   expire with their original five-minute decision.
+7. Supervise two linked menus in both departure orders, timers, earned
+   access, revocation, stale controls, permissions and rejoin separately.
+   A staff stop pauses the entire generation, including settlement. It
+   cannot recall an in-flight call or prove removal. Review suppressed
+   crossings too. No automatic release. Inspect private diagnostics again
+   under current staff authority. Keep QA29 and paused games intact.
+
+Before any activation an approved revert can use a freshly verified
+compatible worker after game checks. After enrollment retain the fence
+and roll forward under review. Never undo evidence or restore a legacy
+writer as an emergency fallback.
+
+### QA39 populated restore boundary
+
+A disposable full backup reproduced a revoked or spent approval becoming
+usable again after a restore. The rehearsal now excludes the data of
+`public.grant_enrollment_approval`, retaining the empty schema and opaque
+replay keys. Verify zero tickets on the destination. A physical backup
+or another export tool cannot assume that filter. Keep all writers and
+approval intake offline until tickets are invalidated, old decisions are
+rejected and the full approval lifetime has elapsed on a trusted clock.
+
+The backup can also predate member erasure, moderator intervention,
+a payment or a Discord write. Compare independent evidence since the
+snapshot before serving any member. Freeze unresolved generations.
+Neither a restored hold nor its absence proves current Discord access.
+Keep restore tests synthetic and use an isolated destination.
+
+Transaction IDs on different clusters can coincide. A restored
+`captured_in` may hide an already committed crossing during a matching
+transaction. Never discard such a row. Repeat bounded discovery from
+the beginning in a fresh transaction. Before production, design a
+restore-aware transaction witness and rehearse a failover. Do not
+change immutable evidence in place.
+
+The runtime JSONB codec encodes Python values. Grant identities already
+contain serialized JSON. Bind through text at reserve, pending and finish
+so recovery connections see the same JSON array. Do not silently adopt
+a previously double-encoded string.
+
+### QA39 challenge round above #2970
+
+The cumulative chain above #2965 is #2966 (cea3aba6), #2968 (c54884f2),
+#2970 (02c85e5c), then the menu limits branch. Compare each against its
+predecessor. Include legacy XP and timer changes in runtime review even
+with routing disabled. Check exact crossings with a deleted rule and a
+delayed earlier stacked callback. Confirm a timer from a previous join
+cannot remove a current role. Review ambiguous legacy timers manually.
+
+For routed menus count source selections even when another source already
+supplies access. Refresh a panel after a style change. A committed earned
+crossing awaiting settlement blocks a conflicting drop. Review unresolved
+earnings before recalculation. Recovery of a grant requiring no Discord
+write checks the complete batch and original authorization. Mixed evidence
+still needs staff review. Never mark an uncertain mutation as delivered
+from role presence alone.
+
+On older versions a renewal could retain a creation time before rejoin.
+If the deadline is later than that join and access is present, preserve
+the row and access. Use the grant ID in the warning to inspect the original
+decision and renewal history privately. Absence from the active list
+does not authorize removal. A delayed single-tier XP callback can supply
+its original tier if no higher verified tier supersedes it.
+
+### QA39 confirmed earned receipts
+
+The follow-up above #2972 (131d56f9) can report the latest unchanged
+XP or tenure receipt after settlement. It checks the original producer,
+source, membership, access and eligibility. A receipt lookup cannot issue
+another write. Later revisions, compaction, damage or staff intervention
+can prevent confirmation. Review those cases privately. Do not retry
+with a new event or attach an earlier crossing to a later revision.
+
+In #2971 two probes require unique-name adoption, which conflicts with
+exact IDs. A stale new crossing aborts its producer transaction. Two
+scenarios involving a newer settled source retain an unresolved earning
+for review. A staff stop during an uncertain operation freezes the member.
+It does not prove revocation, and another timer cannot expire through that
+hold. Those cases block activation until staff can resolve the evidence.
+
+### QA39 expiry operations above #2978
+
+Discord can confirm removal while deleting the timer fails. The worker
+attempts one expiry audit and preserves the cleanup error. Check the
+original timer before granting again. Repeated permission refusals keep
+the timer. A completed sweep with refusals attempts one aggregate staff
+warning per guild per hour per worker using the existing private audit
+route. No channel creation, member identifiers or fallback to public chat.
+Missing or failed delivery consumes that interval. Restart or cache eviction
+can repeat a warning. A process crash can still lose the audit. Durable
+staff delivery and reconciliation are required before activation.
+
+### QA43 held worker and recovery
+
+Held #2998 incorporates #2994, #2996 and #2997. Treat as one candidate.
+A server administrator can open Roles → Diagnostics → Review timers.
+Choose the timer, compare the exact member, role ID and times with the
+Discord audit log and other grants. Cancel if unsure. Close timer retires
+only the reviewed marked row. A moderator regrant stays intact. If removal
+is needed, reassess all sources separately. No automatic replay.
+
+While a marker exists, a member menu or reaction touching that role must
+wait. Block the whole swap before changing any role. Other roles remain
+available. Skip marked timers when proving promotion and exclude them from
+ordinary supersession. This guard cannot infer ownership of unmarked access.
+
+The two-minute decision rechecks live authority, membership and role
+under the member turn and row lock. Replacement or changed authority
+invalidates it. The role-targeted staff receipt and retirement commit
+together. After a lost reply check the list, access and staff history
+before starting over. A missing entry alone cannot prove who closed it.
+An unmarked timer spanning an uncertain rejoin still needs separate review.
+Never use a tuple revision across restart or restore.
+
+Reaction intake now has a dormant normal-mode reader for normal and burst
+reactions. It requires a trusted event, fresh binding generation and
+authority. No activation until durable bindings, authenticated intake,
+terminal dispatch, reconciliation and live cursor behavior are verified.
+Exclusive and verification reactions still need distinct source rules.
+
+Before deployment verify fresh service watches, schema and backup,
+activity and save compatibility. Drain all old writers before starting
+one approved worker. Verify migration 144, startup, readiness and alerts.
+Test private review and unrelated grants in an isolated guild. If unhealthy,
+stop writes and recover forward on a marker-aware build. Inspect unresolved
+markers and in-flight calls before considering any older version. Keep
+the column and evidence. Never restore an old snapshot over player progress.
+Restart invalidates pending reviews. Conversion, enrollment, activation
+and live acceptance each remain separate decisions.
+
+
+The candidate runs migration 144 on startup. It adds a nullable dispatch
+marker to existing temporary grants. Obtain migration and release approval
+before startup. This adds no historical ownership and enrolls nobody.
+
+- Before dispatch, known permission blocks leave the timer eligible for
+  another check. Immediately before removal, the worker commits a marker
+  for that membership's timer and deadline. Once marked, even a final
+  Discord 403 can follow a lost reply. Leave interrupted removals on hold.
+  A confirmed deletion permits one conditional database cleanup retry.
+- Members should check their roles before trying again. Staff should check
+  current access and Discord's audit log privately. An absent role can
+  allow the sweep to finish cleanup. A held role might be a moderator
+  regrant. Use the private review above for marked timers. A warning
+  can also fail to arrive. Never clear a marker based on age. Do not roll
+  back to a worker that ignores markers while any remain unresolved.
+- New controls bind the selection rules and ordered role IDs. Older posts
+  ask for private confirmation of the exact additions and removals. After
+  expiry, restart or a changed choice, reopen the current menu. A failed
+  receipt can leave a completed change, so check access before repeating.
+- Imports and scheduled time rewards retain existing tiers without proof
+  of sole ownership, even in single mode. Linking a final legacy rule
+  cannot establish that proof. Independent writer routes remain inactive.
+  Activation still requires separate authorization and acceptance.

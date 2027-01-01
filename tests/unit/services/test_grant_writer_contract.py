@@ -1,13 +1,13 @@
-"""Disposable producer preflight. Trusted readers supply fresh evidence under lock."""
+"""Producer preflight. Trusted readers supply fresh evidence under lock."""
 
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
-from enum import Enum
 from uuid import UUID
 
 import pytest
 
 from services.role_grant_policy import (
+    ALLOWED, HOLDER, STAFF, SYSTEM, Authority, Evidence, menu_changes, preflight as _preflight,
     Action, Delta, GrantRequest, Intent, Kind, Plan, Refusal, Snapshot, Source, Target, plan,
 )
 
@@ -15,69 +15,6 @@ JOIN = datetime(2026, 12, 31, tzinfo=timezone.utc)
 TARGET = Target(10, 20, JOIN, 30)
 END = JOIN + timedelta(hours=1)
 MENU = Source(Kind.MENU, "17")
-
-
-class Authority(Enum):
-    HOLDER = "holder"
-    STAFF = "staff"
-    SYSTEM = "system"
-
-
-@dataclass(frozen=True)
-class Evidence:
-    event: UUID
-    intent: Intent
-    config_revision: int
-    authority: Authority
-    actor_id: int
-
-
-HOLDER, STAFF, SYSTEM = Authority.HOLDER, Authority.STAFF, Authority.SYSTEM
-# Absence means deny. Retirement of permanent entitlements needs separate review.
-ALLOWED = {
-    Kind.MENU: {Action.GRANT: HOLDER, Action.RELEASE: HOLDER},
-    Kind.REACTION: {Action.GRANT: HOLDER, Action.RELEASE: HOLDER},
-    Kind.TIMER: {Action.GRANT: STAFF, Action.RELEASE: SYSTEM},
-    Kind.XP: {Action.GRANT: SYSTEM, Action.RECALCULATE: STAFF},
-    Kind.TENURE: {Action.GRANT: SYSTEM, Action.RECALCULATE: STAFF},
-    Kind.STAFF: {Action.GRANT: STAFF, Action.REVOKE: STAFF, Action.RESTORE: STAFF},
-    Kind.WELCOME: {Action.GRANT: SYSTEM},
-    Kind.ADVENTURE: {Action.GRANT: SYSTEM},
-    Kind.RULE: {Action.GRANT: SYSTEM, Action.RELEASE: SYSTEM},
-}
-
-
-def _preflight(original, current, *, authorized, held, now):
-    """Rebuild current independently from resolved IDs, eligibility and permissions."""
-    if not isinstance(original, Evidence) or not isinstance(current, Evidence):
-        return None
-    if authorized is not True or type(held) is not bool or original != current:
-        return None
-    for evidence in (original, current):
-        for value in (evidence.actor_id, evidence.config_revision):
-            if type(value) is not int or value < 1:
-                return None
-        if not isinstance(evidence.intent, Intent) or not isinstance(evidence.event, UUID) or not evidence.event.int:
-            return None
-    step = current.intent
-    kind = step.source.kind
-    required = ALLOWED[kind].get(step.action)
-    if step.exclusive_exit and kind is not Kind.MENU:
-        return None
-    if kind is Kind.TIMER:
-        if step.deadline is None:
-            if step.action is not Action.RELEASE:
-                return None
-            required = HOLDER  # explicit early exit, never a sweep
-        elif not isinstance(now, datetime) or now.utcoffset() is None or now < step.target.joined_at:
-            return None
-        elif step.deadline <= step.target.joined_at or (step.action is Action.RELEASE) != (now >= step.deadline):
-            return None
-    if required is None or current.authority is not required:
-        return None
-    if required is HOLDER and current.actor_id != step.target.member_id:
-        return None
-    return GrantRequest(current.event, (step,))
 
 
 def _evidence(kind, action=Action.GRANT, *, authority=None):
@@ -156,3 +93,51 @@ def test_sweep_cannot_be_reinterpreted_as_early_exit():
 def test_automation_cannot_claim_staff_authority(kind, action):
     event = _evidence(kind, action, authority=SYSTEM)
     assert _preflight(event, event, authorized=True, held=True, now=JOIN) is None
+
+
+def test_second_menu_selects_by_source_and_never_adopts_an_unknown_role():
+    second = Source(Kind.MENU, "222")
+    state = Snapshot(TARGET, 7, frozenset({MENU}))
+    assert menu_changes(second, (state,), frozenset({30}), exclusive=False, held=frozenset({30})) == ((state, Action.GRANT),)
+    assert menu_changes(second, (state,), frozenset(), exclusive=False, held=frozenset({30})) == ()
+    assert menu_changes(second, (state,), frozenset(), exclusive=True, held=frozenset({30})) is Refusal.EXCLUSIVE
+    assert menu_changes(second, (state,), frozenset({31}), exclusive=False, held=frozenset({30})) is Refusal.INVALID
+    assert menu_changes(second, (replace(state, pending=True),), frozenset(), exclusive=False, held=frozenset({30})) is Refusal.PENDING
+    unknown = replace(state, sources=frozenset())
+    assert plan(unknown, target=TARGET, expected_revision=7, held=True,
+                action=Action.GRANT, source=second) is Refusal.REVIEW
+    sibling = replace(unknown, target=replace(TARGET, role_id=31))
+    assert menu_changes(second, (unknown, sibling), frozenset({31}), exclusive=True,
+                        held=frozenset({30})) is Refusal.REVIEW
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("route", [None, lambda _: None])
+async def test_cutover_stops_all_legacy_writers_before_io(monkeypatch, route):
+    from types import SimpleNamespace
+    from services import automation_executor, reaction_role_service, role_automation
+    from services import role_cutover, role_grants_service as timers
+    from services.role_lifecycle_service import RoleLifecycleRequest, RoleLifecycleService
+
+    monkeypatch.setattr(role_cutover, "_ROUTES", {10: route})
+    assert not role_cutover.legacy_blocked(11)
+    guild = SimpleNamespace(id=10)
+    choice = await reaction_role_service._apply_in_turn(
+        10, 20, None, guild=guild, to_add=(30,), to_remove=(31,)
+    )
+    assert choice.note == role_cutover.PAUSED
+    rule = await automation_executor._apply_rule_role(
+        10, 20, guild, JOIN, 30, "assign_role", 1, JOIN, None
+    )
+    assert rule == {"skipped": True, "reason": role_cutover.PAUSED}
+    result = await role_automation._apply_single(10, 20, guild, None, None, "system")
+    assert result.code == "ownership_paused"
+    with pytest.raises(timers.GrantUnavailableError, match="paused"):
+        await timers._grant(10, 20, guild, 30, 60, 99, JOIN)
+    with pytest.raises(timers.GrantUnavailableError, match="paused"):
+        await timers.retire_timer(10, 20, 30)
+    assert not await timers._expire(10, 20, guild, 30, 7, END)
+    service = RoleLifecycleService()
+    delete = RoleLifecycleRequest(operation="delete", role_id=30)
+    assert not (await service.preview(guild, delete)).allowed
+    assert (await service.apply(guild, delete, None, confirmed=True)).outcome == "blocked"

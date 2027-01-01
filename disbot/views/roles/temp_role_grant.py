@@ -43,9 +43,11 @@ def build_temp_grant_embed(
     embed = discord.Embed(
         title="⏳ Give a temporary role",
         description=(
-            "Pick a member, a role and how long. SuperBot removes the role "
-            "after the timer ends. Removal checks run every "
-            f"{role_grants_service.SWEEP_MINUTES} minutes."
+            "Pick a member, a role and how long. SuperBot checks for expired "
+            f"timers every {role_grants_service.SWEEP_MINUTES} minutes. "
+            "If removal is uncertain, a server admin can open Roles → Diagnostics "
+            "→ Review timers. "
+            "Closing a timer there leaves current access unchanged."
         ),
         color=discord.Color.blurple(),
     )
@@ -197,7 +199,8 @@ class TempRoleGrantView(BaseView):
                 f"✅ Gave {member.mention} **{role.name}** for "
                 f"{format_duration(seconds)} — expires "
                 f"<t:{int(expires.timestamp())}:R>. Removal checks run every "
-                f"{role_grants_service.SWEEP_MINUTES} minutes."
+                f"{role_grants_service.SWEEP_MINUTES} minutes. "
+                "Server admins can review interrupted removals in Roles → Diagnostics."
             ),
             embed=None,
             view=None,

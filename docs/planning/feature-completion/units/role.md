@@ -3,6 +3,71 @@
 > **Status:** `living-ledger` — per-unit completion certificate; updated as the unit is assessed /
 > certified. Source + merged PRs win. System: [`../README.md`](../README.md).
 
+## QA43 follow-up · PARTIAL
+
+An ordinary member was privately refused on the owner's public New menu
+control. The owner could open six templates and Start empty. No post changed.
+The candidate checks interrupted timers before self-picks and automatic
+promotion. Rehearse a moderator regrant followed by a swap, reaction removal
+and qualification. Preserve access and evidence until staff resolution.
+No independent grant activation.
+
+## 1 January 2027 · QA43 · PARTIAL
+
+Held #2998 builds on #2994. Guided owner check on worker 4b62e7cd
+opened public Roles, private Diagnostics, private Back and Temp Roles.
+The serving picker promises removal even when a check can fail. The
+candidate directs staff to review interrupted attempts. The member dashboard
+explained the Manage Roles route. The member hub offered a private list of
+menus for the current channel. Following its link, the member selected both
+options, removed one and cleared the other. All three private receipts arrived.
+Role info showed zero holders on both afterward. An offscreen control prevented
+a separate cross-account check. No candidate or delegated live acceptance.
+
+| Journey | Serving evidence | Held evidence | Remaining acceptance |
+|---|---|---|---|
+| Help, creation, inspection, edits, deletion and hierarchy | English launcher and role info previously checked. Dutch lookup missed. | Dutch routing and permission filters | Owner and delegate search, fresh hierarchy loss, denied delete and recovery |
+| Templates, advanced drafts, publish, dashboard and repost | Existing owner post and dashboard link | Location and revision checks | Interrupt save, edit, restart and verify one usable post |
+| Buttons, dropdown, exclusive, multi and verification | Older dropdown previously selected and cleared | Ordered IDs, limits, mode and menu wording bound. Legacy preview rechecks cached role names and permissions. | Two accounts, old and new posts, changed labels and lost receipts. A same-ID rename alone does not version new controls. |
+| Temporary access and staff recovery | Owner reached picker and private diagnostics | #2997 transaction and private decision. Disposable PostgreSQL covers concurrent review, replacement, denial and lost acknowledgement. | Authorized marker-aware release, staff review, expiry, early exit, regrant and private history |
+| Time, XP, imports and repair | No live conversion | Schedule revision, explicit role choice and conservative retention | Returning owner, shared threshold, zero days, ties and proof of sole-source demotion |
+| Reaction, self, staff, batch, welcome, automation and adventure grants | Independent routing off | #2996 normal reaction evidence only. See [conversion map](../../role-grants-2026-12-30.md). | Trusted event capture, enrollment, removal order, revocation and rejoin across producers |
+| Privacy, audit and isolation | Diagnostics private after public launch | Scoped receipt and fresh authority. #2983 separate. | Verify two guilds, recipient isolation, reduced permissions, restoration and interrupted delivery |
+
+## 1 January 2027 · QA42 · PARTIAL
+
+Guided AI regression, serving worker 4b62e7cd and panel ea4697ff.
+The owner dashboard linked to the published two-choice dropdown. An ordinary
+member selected both and cleared both. Both receipts arrived and SuperBot
+reported zero holders on each role afterward. One browser action timed out
+with the dropdown already open. Inspect the result before retrying.
+The earlier pending receipt was not reproduced. Owner Dutch Help still
+missed the task. English Help showed a public launcher and privately refused
+the other account. Neither search exposed management to an ordinary member.
+
+### Returning owners · proposed workflow only
+
+Open Auto roles in Setup. Review paused entries first, including day zero.
+As a server administrator, open Roles → Diagnostics → Repair rules. Time Roles
+and XP Roles offer the same review. Check the original time and level settings,
+select the intended current role, verify its ID and channel access, then confirm.
+A name match alone cannot identify a deleted or renamed role. Cancel if unsure.
+If another rule uses the same day, assign distinct days in Time Roles.
+If a reply is lost, reopen and inspect both settings before retrying.
+Linking enables future checks and does not award roles immediately.
+
+### Release boundaries
+
+- #2986 plus #2987 and #2990 protect explicit repairs. #2985 handles Dutch discovery.
+- #2991 protects unproven tenure and imported XP access. Single mode can retain
+  old tiers until sole-source retirement is proven. Verify overlapping grants
+  and manual revocation before marking ready.
+- #2988 requires migration 144 on startup. Review interrupted expiries before
+  retrying or rolling back. Older workers ignore dispatch markers.
+- Independent writers remain inactive. No live repair, enrollment, historical
+  conversion or permission change. Verify reduced permissions, delegated staff,
+  recovery after restarts and same-style stale interactions on a reviewed build.
+
 ## 30 December · Guided preflight before #2892
 
 **Live on worker 0ada5dc2 and panel 977f451c.** The ordinary account saw
@@ -669,3 +734,118 @@ covers source overlap, expiry, revocation drift and ambiguous delivery.
 The editor test simulates a saved link with a lost reply and denied access
 to the old post. Real same-location races and lost sends remain open.
 QA33 still blocks READY. No live conversion, migration or backfill.
+
+### Coordinated grant rehearsal (#2961, PARTIAL)
+
+The shared coordinator checks producer identity on replay and rechecks
+membership and authority between writes. Only disposable PostgreSQL provides
+the ledger. Unknown delivery stays pending. Production writers still need
+durable intake, moderator revocation and reconciliation across restarts.
+Work checks newly crossed XP tiers without claiming an existing timer or
+removing a lower tier. A temporary replacement cannot justify queued cleanup.
+Require separate review for rollout and supervised acceptance before READY.
+
+### Storage and publication recovery (#2962 and #2963, PARTIAL)
+
+Two linked posts in disposable PostgreSQL can grant the same role and
+release it in either order. The shared store now checks the entire pending
+batch. Recovery checks the original publication and unchanged siblings.
+Permission and delivery evidence in these checks is synthetic. No live
+writer uses the store. Repeat the two-post journey after approved cutover.
+
+### Producer checks (#2964, PARTIAL)
+
+The dormant adapters exercise new earned crossings, explicit staff actions,
+reaction and rule identities, exact menu publication, and timer recovery
+on disposable data. They do not install a production writer. Keep QA33
+open until live conversion and supervised acceptance. No rollout approval.
+
+### Enrollment and earned-role intake (PARTIAL)
+
+The disposable database can enroll an exact join, retire that generation,
+and record a first XP or tenure crossing in the producer transaction.
+The earned ledger checks the committed change again during settlement.
+Approval consumption and locked eligibility are test doubles. Live producers,
+privacy coverage, staff reconciliation and supervised acceptance remain open.
+
+### QA39 writer integration (PARTIAL)
+
+The [release gates](../../role-grants-2026-12-30.md#qa39-integration-and-release-gates)
+describe the held XP and menu entry points, one-use enrollment and staff
+stops. The disposable tests use real service and PostgreSQL transactions
+with synthetic authority and Discord responses. No route is installed.
+Production authority, conversion, remaining writers, audit delivery,
+privacy integration, hold resolution and supervised QA33 acceptance are open.
+
+The QA39 challenge round adds synthetic coverage of source limits, stale
+menu styles, old membership timers, delayed stacked XP and restart when
+no Discord write was required. Recalculation with unresolved evidence
+still needs review. This does not satisfy live acceptance.
+
+### QA40 · dispatch and recovery checks (PARTIAL)
+
+Held #2982 above #2980. With routing empty, posted controls must match
+the stored surface. A multi-pick cannot silently become a single choice.
+Recheck an exemption against both cached and fetched roles. Work and chat
+only promote through a colliding timer when its dates support the current
+join. A disappearing cache entry during expiry stops removal. Batch and
+join automation skip time rows without an ID and preserve previous tiers
+while links need repair. Check the private report and Diagnostics. Do not
+relink by name or change existing rules without staff review.
+
+The dormant gateway checks local authority after the final receipt wait.
+An interrupted expiry needing no Discord change can settle only against
+the exact due reservation and current evidence. Test renewal, absence,
+permission loss and rejoin before activation. A same-style edit still
+needs revision-bound controls. No trusted live intake, conversion, privacy
+lifecycle, durable staff delivery or supervised overlap proof is implied.
+
+### QA41 · role sources and recovery (PARTIAL)
+
+Held #2984 above #2982. Independent review of 6cc34cba found no major
+issue. The PostgreSQL job ran 431 role checks and two upgrade and restore
+checks. The following distinguishes synthetic coverage from the deployed
+worker. No grant writer or conversion was enabled.
+
+| Source | Acquisition and retention | Exit, replacement and recovery still to prove |
+|---|---|---|
+| Buttons | Compare posted IDs, order and mode with the final menu read. | Test an old client after an in-place edit. Discord may send the new message with the old click. |
+| Dropdowns | Verify the posted choices and selection bounds. Both choices worked on the serving worker in a new menu. | Clearing returned both counts to zero. A private receipt stalled. Recheck before retrying. |
+| Exclusive menus | Validate the outgoing set as well as the new role. | Block a swap that would remove earned access. Interrupt after the first write. |
+| Reactions and self roles | Check current binding, identity and membership. | Remove just one source after a second grant. Repeat after rejoin. |
+| Timers | A confirmed removal can retry the identical conditional database cleanup once. | Two cleanup failures or a crash can still expose a staff regrant. Review the timer before granting again. |
+| Time rewards | Rank the full schedule. Skip a broken winning tier. Recheck the schedule after fetching membership. | Retain previous tiers during a gap. Test staff repair and changed exemptions before dispatch. |
+| XP and imports | Rank before resolving the winner. Reject duplicate role IDs and ambiguous single winners. | Check edits after planning, original level intervals, correction and retention through a separate grant. |
+| Automation and staff | Check exact join and current authority. | Test delayed events after revocation. An external edit alone cannot establish ownership. |
+| Dashboard and old rules | Confirm both the posted menu and exact linked role IDs. | Test stale saves, namesakes and replacement IDs. Do not copy grants from an earlier membership. |
+
+**Returning administrators.** Open Time Roles and XP Roles separately.
+Check the intended Discord role ID and the days or level for each warning.
+A matching name alone cannot identify the original role. Leave uncertain
+rules paused. Review existing access and active timers before relinking.
+Check the preview and existing recipients before applying a change. Avoid
+a second award while a receipt is missing. Staff repair, duplicate prevention
+and the full overlap policy still need supervised acceptance.
+
+### QA41 · returning owners (PARTIAL)
+
+#2986 builds on #2984. The owner and ordinary member saw the same menu
+list in Discord. A member trying to navigate the owner's panel received
+a private refusal. Private slash Help worked after reconnecting. The
+owner dashboard linked to the correct post. The same dashboard path
+returned the ordinary member to their own server list. These observations
+were on the earlier release, before the held changes.
+
+**When a rule has no ID**, leave it in place pending review. Adding
+another role cannot relink it. Do not remove and rebuild both settings
+to work around this. Clear Missing now checks Discord as well as the
+cache, ignores name-only rules and refuses changed day counts.
+The XP view shows the saved switch, including when a link is missing.
+
+The reviewed-ID transaction is only a disposable rehearsal. It updates
+one unlinked row when the reviewed time and XP settings still match.
+It cannot distinguish a byte-identical delete and recreate. It has no
+production caller, permission or audit path. Before use, bind approval
+to a revision, recheck guild, actor and target after waits, invalidate
+caches and verify delivery. Linking configuration does not prove a
+member earned a grant. No conversion or grant backfill is authorized.

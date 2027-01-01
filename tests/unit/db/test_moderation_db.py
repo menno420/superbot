@@ -24,7 +24,8 @@ from utils.db import moderation
 async def test_log_mod_action_binds_datetime_not_string(monkeypatch):
     captured: dict = {}
 
-    async def fake_execute(sql, params):
+    async def fake_execute(sql, params, *, conn=None):
+        assert conn is None
         captured["sql"] = sql
         captured["params"] = params
 
