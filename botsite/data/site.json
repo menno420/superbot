@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2027-01-01T22:18:49Z",
+    "generated_at": "2027-01-01T23:08:45Z",
     "build": {
-      "commit": "ee80f2335",
-      "subject": "Merge pull request #3012 from menno420/claude/funny-carson-yz6omj",
-      "committed_at": "2027-01-01T22:18:49Z"
+      "commit": "d2e2f4f15",
+      "subject": "Merge pull request #3013 from menno420/claude/funny-carson-yz6omj",
+      "committed_at": "2027-01-01T23:08:45Z"
     }
   },
   "counts": {
@@ -5619,8 +5619,13 @@
       "description": null,
       "use_cases": null,
       "examples": [],
-      "status": "finished",
-      "linked_ideas": [],
+      "status": "in-progress",
+      "linked_ideas": [
+        {
+          "title": "Ideas for the adventures (2027-01-01)",
+          "status": "ideas"
+        }
+      ],
       "notes": null
     },
     {
@@ -5637,8 +5642,13 @@
       "description": null,
       "use_cases": null,
       "examples": [],
-      "status": "finished",
-      "linked_ideas": [],
+      "status": "in-progress",
+      "linked_ideas": [
+        {
+          "title": "Ideas for the adventures (2027-01-01)",
+          "status": "ideas"
+        }
+      ],
       "notes": null
     },
     {
@@ -5657,8 +5667,13 @@
       "description": null,
       "use_cases": null,
       "examples": [],
-      "status": "finished",
-      "linked_ideas": [],
+      "status": "in-progress",
+      "linked_ideas": [
+        {
+          "title": "Ideas for the adventures (2027-01-01)",
+          "status": "ideas"
+        }
+      ],
       "notes": null
     },
     {
@@ -5675,8 +5690,13 @@
       "description": null,
       "use_cases": null,
       "examples": [],
-      "status": "finished",
-      "linked_ideas": [],
+      "status": "in-progress",
+      "linked_ideas": [
+        {
+          "title": "Ideas for the adventures (2027-01-01)",
+          "status": "ideas"
+        }
+      ],
       "notes": null
     },
     {

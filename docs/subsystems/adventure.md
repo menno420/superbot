@@ -2,7 +2,8 @@
 
 > **Status:** `living-ledger` (area index). Source + `docs/current-state.md` win.
 > **Last updated:** 2027-01-01 (journal and character prototype). What comes next:
-> [the plan](../planning/adventure-engine-plan-2026-12-24.md).
+> [the plan](../planning/adventure-engine-plan-2026-12-24.md). Ideas to talk about, typed moves first:
+> [brainstorm](../ideas/adventure-brainstorm-2027-01-01.md).
 
 ## What & where
 

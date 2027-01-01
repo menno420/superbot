@@ -12,10 +12,14 @@ The role stack (#3000) is a separate release because it has a migration and paus
 
 ## Why work kept sitting
 
-- Q-0292 (29 December) says merge right after review, without HOLD titles. It is written in `.claude/CLAUDE.md` only.
-  There is no `AGENTS.md`, so a Codex or GPT session does not load it.
-- The pages those sessions do read say the opposite: `AGENT_ORIENTATION.md` ("Respect explicit holds and release
-  restrictions") and `NEXT-TASKS.md` ("A release needs its own authority").
+- **Corrected on 1 January:** this card first said that Codex and GPT sessions do not load the rule. Wrong:
+  `AGENT_ORIENTATION.md` sends every agent to `.claude/CLAUDE.md`, and two GPT cards of 30 December name Q-0292.
+- Those two cards pass a hold on in their handoff prompt all the same ("Preserve the absolute hold on main, deployment",
+  `2026-12-30-qa30-recovery.md`; "No ... main merge, release", `2026-12-30-qa30-probes.md`). Only these two were read, and who set the
+  hold first is not known.
+- Two pages support holding: `AGENT_ORIENTATION.md` ("Respect explicit holds and release restrictions") and `NEXT-TASKS.md`
+  ("A release needs its own authority"). Proposed to the owner, not answered: a hold in a handoff prompt expires unless he
+  renews it, and those two lines change with it.
 - Auto-merge arms on `claude/*` branches only, so `codex/*`, `verify/*` and `dependabot/*` PRs need somebody to merge them.
 - Each coordinator stacked the next held PR on the last one, and approvals were treated as expiring with the session.
 
