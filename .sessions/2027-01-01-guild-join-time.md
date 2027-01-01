@@ -1,6 +1,6 @@
 # 2027-01-01 — Role choices for members who just joined
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **📊 Model:** sonnet-5
 
 ## Context delta
@@ -15,3 +15,13 @@
 ## Verification
 
 The new menu case fails without the fix. Role, view and invariant tests show the same 20 failures with and without the change on Windows.
+
+## 📤 Run report
+
+- **Did:** New members can use role menus · **Outcome:** fixed, live join still to try
+- **Shipped:** [#3010](https://github.com/menno420/superbot/pull/3010)
+- **Run type:** `manual`
+- **⚑ Owner decisions needed:** none
+- **⚑ Owner manual steps:** none
+- **Self-initiated:** none
+- **↪ Next:** Try a fresh join on the released worker.

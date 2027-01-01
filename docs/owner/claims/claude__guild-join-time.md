@@ -1,1 +1,0 @@
-- `claude/guild-join-time` · **role choices for new members** — join-time matching · `disbot/utils/membership.py` `disbot/services/reaction_role_service.py` · 2027-01-01 · open
