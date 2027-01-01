@@ -17,7 +17,7 @@ async def of_guild(guild_id: int) -> list[dict[str, Any]]:
     )
 
 
-async def put(
+async def set_channel_mode(
     guild_id: int, channel_id: int, name: str, value: str, actor_id: int
 ) -> None:
     await pool.execute(
@@ -31,7 +31,7 @@ async def put(
     )
 
 
-async def remove(guild_id: int, channel_id: int, name: str) -> None:
+async def clear_channel_mode(guild_id: int, channel_id: int, name: str) -> None:
     await pool.execute(
         "DELETE FROM adventure_channel_modes "
         "WHERE guild_id=$1 AND channel_id=$2 AND name=$3",
@@ -52,4 +52,10 @@ async def delete_for_guild(guild_id: int) -> None:
     )
 
 
-__all__ = ["delete_channel", "delete_for_guild", "of_guild", "put", "remove"]
+__all__ = [
+    "clear_channel_mode",
+    "delete_channel",
+    "delete_for_guild",
+    "of_guild",
+    "set_channel_mode",
+]

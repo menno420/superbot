@@ -661,6 +661,16 @@ async def journal(adventure_id: int) -> list[dict[str, Any]]:
     return turns
 
 
+async def places_to_find() -> list[int]:
+    """Channels and threads of older adventures, whose own channel is not known yet."""
+    return await db.without_mode_channel()
+
+
+async def found_place(channel_id: int, place_id: int) -> None:
+    """Note which channel's mode counts for the adventures started in *channel_id*."""
+    await db.set_mode_channel(channel_id, place_id)
+
+
 async def take_ai_call(game: Game, *, scene: str | None = None) -> bool:
     """Count an AI call before it is made; ``False`` when a limit is reached."""
     most = await limits.of_guild(game.guild_id)
@@ -816,7 +826,9 @@ __all__ = [
     "join",
     "journal",
     "keep_plan",
+    "found_place",
     "keep_told",
+    "places_to_find",
     "leave",
     "mark_shown",
     "member_left_server",

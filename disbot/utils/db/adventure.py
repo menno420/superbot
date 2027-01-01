@@ -53,6 +53,22 @@ async def insert(
     return int(row["id"])
 
 
+async def without_mode_channel() -> list[int]:
+    """Where adventures were started that are from before migration 145."""
+    rows = await pool.fetchall(
+        "SELECT DISTINCT channel_id FROM adventures WHERE mode_channel_id IS NULL"
+    )
+    return [int(row["channel_id"]) for row in rows]
+
+
+async def set_mode_channel(channel_id: int, mode_channel_id: int) -> None:
+    await pool.execute(
+        "UPDATE adventures SET mode_channel_id=$2 "
+        "WHERE channel_id=$1 AND mode_channel_id IS NULL",
+        (channel_id, mode_channel_id),
+    )
+
+
 async def lock_guild(guild_id: int, *, conn: asyncpg.Connection) -> None:
     """One at a time per server, so two presses cannot both pass a limit."""
     await pool.execute(

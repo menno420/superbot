@@ -74,6 +74,14 @@ class Memory:
     async def get(self, adventure_id, *, lock=False, conn=None):
         return copy.deepcopy(self.rows.get(adventure_id))
 
+    async def without_mode_channel(self):
+        return sorted({r["channel_id"] for r in self.rows.values() if r["mode_channel_id"] is None})
+
+    async def set_mode_channel(self, channel_id, mode_channel_id):
+        for row in self.rows.values():
+            if row["channel_id"] == channel_id and row["mode_channel_id"] is None:
+                row["mode_channel_id"] = mode_channel_id
+
     async def players(self, adventure_id, *, conn=None):
         return copy.deepcopy(list(self.people[adventure_id].values()))
 
@@ -1031,6 +1039,25 @@ async def test_the_mode_of_the_channel_counts_also_for_a_thread(store, chosen):
     assert (in_thread.channel_id, in_thread.place_id) == (555, 77)
     assert await service._may_read(GUILD, in_thread.place_id, "open")
     assert not await service._may_read(GUILD, game.place_id, "open")
+
+
+async def test_an_older_adventure_in_a_thread_learns_its_channel(store):
+    from cogs.adventure_cog import AdventureCog
+
+    start = dict(guild_id=GUILD, host_id=ANN, story="mountain", level=2, pace="live")
+    old = [(await service.open_lobby(channel_id=c, **start)).id for c in (555, 556)]
+    thread = MagicMock(spec=discord.Thread, id=555, parent_id=77)
+    bot = MagicMock(get_channel=MagicMock(side_effect={555: thread}.get))
+    bot.fetch_channel = AsyncMock(
+        side_effect=discord.HTTPException(SimpleNamespace(status=503, reason="x"), "down"),
+    )
+    cog = AdventureCog(bot)
+    await cog._find_places()
+    assert [(await service.get(one)).mode_channel_id for one in old] == [77, None]
+    bot.fetch_channel.side_effect = discord.NotFound(SimpleNamespace(status=404, reason="x"), "gone")
+    await cog._find_places()
+    assert (await service.get(old[1])).place_id == 556
+    assert not {555, 556} & set(await service.places_to_find())
 
 
 async def test_a_stricter_mode_hides_what_was_told_before(store, ai, chosen):

@@ -3,7 +3,8 @@
 -- One row is one choice that a channel has of its own: `story_mode` or
 -- `picture_level`. No row means: the same as the server (guild_settings). A thread
 -- follows its channel, so `adventures.mode_channel_id` keeps which channel that was
--- for an adventure that was started in a thread. NULL: `channel_id` itself.
+-- for an adventure that was started in a thread. NULL: from before this migration; the
+-- cog fills it in when it starts.
 --
 -- The write boundary is services/adventure/places.py; CRUD primitives live in
 -- utils/db/adventure_places.py; per-guild teardown is in

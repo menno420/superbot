@@ -68,9 +68,9 @@ async def choose(
         return
     try:
         if value is None:
-            await db.remove(guild_id, channel_id, name)
+            await db.clear_channel_mode(guild_id, channel_id, name)
         else:
-            await db.put(guild_id, channel_id, name, value, actor_id)
+            await db.set_channel_mode(guild_id, channel_id, name, value, actor_id)
     finally:
         _places.invalidate(guild_id)
     await emit_audit_action(

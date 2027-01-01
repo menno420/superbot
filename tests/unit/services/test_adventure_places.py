@@ -27,7 +27,7 @@ def stored(monkeypatch):
         for key in [key for key in rows if key[0] == channel]:
             del rows[key]
 
-    for name, fake in (("of_guild", of_guild), ("put", put), ("remove", remove), ("delete_channel", delete_channel)):
+    for name, fake in (("of_guild", of_guild), ("set_channel_mode", put), ("clear_channel_mode", remove), ("delete_channel", delete_channel)):
         monkeypatch.setattr(places.db, name, fake)
     audit = AsyncMock()
     monkeypatch.setattr(places, "emit_audit_action", audit)

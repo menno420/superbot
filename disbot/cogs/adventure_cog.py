@@ -22,6 +22,7 @@ from core.runtime.permission_checks import admin_or_owner, app_admin_or_owner
 from services import adventure_service
 from services.adventure import places
 from services.world_registry import WorldEntry, register_world_entry
+from utils.discord_retry import DISCORD_ERRORS
 from views.adventure.menu import AdventureHomeView, home_embed
 from views.adventure.modes import open_modes
 from views.adventure.painter import Painter
@@ -65,6 +66,21 @@ class AdventureCog(commands.Cog):
     def _wake_up(self) -> None:
         self._is_awake = True
         tasks.spawn("adventure:clock", self._clock())
+        tasks.spawn("adventure:places", self._find_places())
+
+    async def _find_places(self) -> None:
+        """An adventure from before channel modes may be in a thread: note its channel."""
+        for channel_id in await adventure_service.places_to_find():
+            channel = self.bot.get_channel(channel_id)
+            if channel is None:
+                try:
+                    channel = await self.bot.fetch_channel(channel_id)
+                except discord.NotFound:
+                    pass  # gone: nobody can play there
+                except DISCORD_ERRORS:
+                    continue  # the next start tries again
+            place = places.place_id(channel) or channel_id
+            await adventure_service.found_place(channel_id, place)
 
     @commands.Cog.listener()
     async def on_raw_member_remove(
