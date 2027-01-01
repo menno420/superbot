@@ -87,6 +87,14 @@ def build_menu_embed(
     if lines:
         embed.add_field(name="Roles", value="\n".join(lines), inline=False)
 
+    footer = _menu_footer(menu, getattr(guild, "id", 0))
+    if show_counts:
+        footer = f"{footer}  ·  {role_menu_counter.format_total(total)}"
+    embed.set_footer(text=footer)
+    return embed
+
+
+def _menu_footer(menu: dict, guild_id: int) -> str:
     mode = menu.get("mode", "normal")
     max_roles = int(menu.get("max_roles") or 0)
     hint = {
@@ -94,16 +102,54 @@ def build_menu_embed(
         "verify": "Tap to claim — this menu only ever adds a role.",
     }.get(mode)
     if mode == "normal" and menu.get("style", "dropdown") != "button":
-        hint = "Select every role you want to keep. Unselected roles on this menu are removed."
+        from services.role_cutover import legacy_blocked
+
+        hint = (
+            "Select roles to keep from this menu. Other grants stay active."
+            if legacy_blocked(guild_id)
+            else "Select every role you want to keep. Unselected roles on this menu are removed."
+        )
         if max_roles:
             hint += f" Choose up to {max_roles}."
     elif not hint and max_roles:
         hint = f"You can hold up to {max_roles} of these roles."
-    footer = hint or theme.footer or "Pick the roles you want."
-    if show_counts:
-        footer = f"{footer}  ·  {role_menu_counter.format_total(total)}"
-    embed.set_footer(text=footer)
-    return embed
+    return (
+        hint
+        or presentation.get_theme(menu.get("theme")).footer
+        or "Pick the roles you want."
+    )
+
+
+def _matches_post(message: discord.Message, menu_id: int, menu: dict) -> bool:
+    """Compare Discord's post, not the view rebuilt from newer rows on restart."""
+    if len(message.embeds) != 1 or not menu["role_ids"]:
+        return False
+    footer = message.embeds[0].footer.text or ""
+    if footer.partition("  ·  ")[0] != _menu_footer(menu, menu["guild_id"]):
+        return False
+    prefix = f"role_menu:{menu_id}:"
+    controls = []
+    for row in message.components:
+        if not isinstance(row, discord.ActionRow):
+            return False
+        for item in row.children:
+            if isinstance(item, discord.Button) and item.custom_id == prefix + "roster":
+                continue
+            controls.append(item)
+    if menu["style"] == "button":
+        return len(controls) == len(menu["role_ids"]) and all(
+            isinstance(item, discord.Button) and item.custom_id == f"{prefix}role:{rid}"
+            for item, rid in zip(controls, menu["role_ids"], strict=True)
+        )
+    if len(controls) != 1 or not isinstance(controls[0], discord.SelectMenu):
+        return False
+    select = controls[0]
+    return (
+        select.custom_id == prefix + "select"
+        and [opt.value for opt in select.options] == list(map(str, menu["role_ids"]))
+        and (select.min_values, select.max_values)
+        == select_bounds(menu["mode"], menu["max_roles"], len(menu["role_ids"]))
+    )
 
 
 def render_menu_card(menu: dict) -> bytes | None:
@@ -212,7 +258,24 @@ class _RoleSelect(discord.ui.Select):
         self._menu_id = menu_id
 
     async def callback(self, interaction: discord.Interaction) -> None:
-        selected = [int(v) for v in self.values if v != "0"]
+        values = tuple(self.values)
+        if any(
+            type(v) is not str
+            or not v.isascii()
+            or not v.isdecimal()
+            or len(v) > 19
+            or v.startswith("0")
+            or int(v) >= 2**63
+            for v in values
+        ) or len(set(values)) != len(values):
+            if await safe_defer(interaction, ephemeral=True, thinking=True):
+                await safe_followup(
+                    interaction,
+                    "Invalid role choice. Reopen the current menu.",
+                    ephemeral=True,
+                )
+            return
+        selected = [int(v) for v in values]
         await _handle_selection(
             interaction,
             self._menu_id,
@@ -350,7 +413,8 @@ async def _handle_toggle(
         return
     if not await safe_defer(interaction, ephemeral=True, thinking=True):
         return
-    if interaction.message is None or interaction.channel_id is None:
+    post = interaction.message
+    if post is None or interaction.channel_id is None:
         await safe_followup(interaction, "This menu is unavailable.", ephemeral=True)
         return
     outcome = await reaction_role_service.toggle_role(
@@ -358,11 +422,17 @@ async def _handle_toggle(
         member=member,
         guild=guild,
         channel_id=interaction.channel_id,
-        message_id=interaction.message.id,
+        message_id=post.id,
+        interaction_id=getattr(interaction, "id", None),
+        post_matches=lambda menu: _matches_post(post, menu_id, menu),
         clicked_role_id=role_id,
     )
+    refresh = getattr(outcome, "refresh_ids", ())
     role_menu_counter.schedule_count_refresh(
-        interaction.message, (*outcome.added, *outcome.removed)
+        post,
+        refresh
+        if isinstance(refresh, tuple) and refresh
+        else (*outcome.added, *outcome.removed),
     )
     message = await safe_followup(
         interaction, _format_outcome(guild, outcome), ephemeral=True
@@ -383,7 +453,8 @@ async def _handle_selection(
         return
     if not await safe_defer(interaction, ephemeral=True, thinking=True):
         return
-    if interaction.message is None or interaction.channel_id is None:
+    post = interaction.message
+    if post is None or interaction.channel_id is None:
         await safe_followup(interaction, "This menu is unavailable.", ephemeral=True)
         return
     outcome = await reaction_role_service.apply_selection(
@@ -391,11 +462,17 @@ async def _handle_selection(
         member=member,
         guild=guild,
         channel_id=interaction.channel_id,
-        message_id=interaction.message.id,
+        message_id=post.id,
+        interaction_id=getattr(interaction, "id", None),
+        post_matches=lambda menu: _matches_post(post, menu_id, menu),
         selected_ids=selected_ids,
     )
+    refresh = getattr(outcome, "refresh_ids", ())
     role_menu_counter.schedule_count_refresh(
-        interaction.message, (*outcome.added, *outcome.removed)
+        post,
+        refresh
+        if isinstance(refresh, tuple) and refresh
+        else (*outcome.added, *outcome.removed),
     )
     message = await safe_followup(
         interaction, _format_outcome(guild, outcome), ephemeral=True
@@ -468,6 +545,9 @@ def _format_outcome(guild: discord.Guild, outcome) -> str:  # type: ignore[no-un
         parts.append(f"✅ Added {names(outcome.added)}")
     if outcome.removed:
         parts.append(f"➖ Removed {names(outcome.removed)}")
+    receipt = getattr(outcome, "receipt", "")
+    if isinstance(receipt, str) and receipt:
+        parts.append(receipt)
     if outcome.note:
         parts.append(f"⚠️ {outcome.note}")
     if not parts:

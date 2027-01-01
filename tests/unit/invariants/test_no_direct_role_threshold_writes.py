@@ -51,6 +51,7 @@ _SCANNED_DIRS = (_DISBOT / "views" / "roles",)
 # delete. (The seam itself lives in services/role_automation.py, which is NOT
 # in the scanned surface, so its own internal db calls are correctly excluded.)
 _DIRECT_THRESHOLD_WRITERS = {
+    "link_reviewed_threshold",
     "set_role_threshold",
     "set_role_xp_threshold",
     "clear_role_time_threshold",

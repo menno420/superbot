@@ -142,7 +142,8 @@ async def test_message_boundary_and_command_share_cooldown(wallet):
     assert await _message(1060) is not None
     assert await _message(1060, source="command") is None
     assert (await snapshot())[-1] == {score_service.XP: 14, score_service.MESSAGES: 1}
-    assert (await db.get_xp(USER, GUILD))["last_xp"] == 1060
+    row = await db.get_xp(USER, GUILD)
+    assert (row["messages"], row["last_xp"]) == (1, 1060)
 
 
 async def test_disabled_message_cooldown_preserves_both_awards(wallet):
@@ -248,6 +249,7 @@ async def test_level_crossing_and_cooldown_are_visible_before_first_event(
     monkeypatch.setattr(bus, "emit", observe)
     result = await collect("work")
     assert result.leveled_up and result.level == 1
+    assert result.previous_level == 0
     assert (await collect("work")).wait
     assert events == [
         economy_service.EVT_BALANCE_CHANGED,
@@ -479,3 +481,207 @@ async def test_subscriber_can_await_another_task_for_the_same_member(
     assert isolated.delivery_stats() == {
         event: {"ok": 1, "error": 0, "timeout": 0} for event in expected
     }
+
+
+@pytest.mark.parametrize("order", ["work_first", "chat_first", "concurrent"])
+async def test_work_and_chat_keep_independent_clocks(wallet, monkeypatch, order):
+    from services import xp_service
+
+    monkeypatch.setattr(bus, "emit", AsyncMock())
+    if order == "work_first":
+        shift = await collect("work")
+        row = await db.get_xp(USER, GUILD)
+        assert (row["messages"], row["last_xp"]) == (0, 0)
+        record = await xp_service.get_user_record(GUILD, USER)
+        assert record.xp == shift.xp > 0 and record.messages == 0
+        chat = await _message(1000)
+    elif order == "chat_first":
+        chat = await _message(1000)
+        shift = await collect("work")
+    else:
+        shift, chat = await asyncio.gather(collect("work"), _message(1000))
+    assert not shift.wait and chat is not None
+    row = await db.get_xp(USER, GUILD)
+    assert (row["xp"], row["messages"], row["last_xp"]) == (shift.xp + 7, 1, 1000)
+    assert (await collect("work")).wait > 0
+    assert await _message(1059, source="command") is None
+    assert await _message(1060, source="command") is not None
+    assert await _message(1119) is None
+    row = await db.get_xp(USER, GUILD)
+    assert (row["xp"], row["messages"], row["last_xp"]) == (shift.xp + 14, 1, 1060)
+    scores = (await snapshot())[-1]
+    assert scores[score_service.MESSAGES] == 1
+    assert scores[score_service.XP] == row["xp"]
+
+
+async def test_first_staff_gift_and_legacy_totals_preserve_chat_evidence(wallet, monkeypatch):
+    from services import xp_service
+
+    monkeypatch.setattr(bus, "emit", AsyncMock())
+    await xp_service.award(GUILD, USER, 10, source="admin:givexp", now=999)
+    row = await db.get_xp(USER, GUILD)
+    assert (row["xp"], row["messages"], row["last_xp"]) == (10, 0, 0)
+    # Legacy direct calls default to the old message behavior.
+    await db.add_xp(USER, GUILD, 5, 1000)
+    await xp_service.award(GUILD, USER, 10, source="admin:modal_grant", now=1040)
+    shift = await collect("work")
+    row = await db.get_xp(USER, GUILD)
+    assert (row["xp"], row["messages"], row["last_xp"]) == (25 + shift.xp, 1, 1000)
+    assert await _message(1060) is not None
+    assert (await db.get_xp(USER, GUILD))["messages"] == 2
+    assert (await snapshot())[-1][score_service.MESSAGES] == 1
+
+
+@pytest_asyncio.fixture
+async def routed_wallet(wallet, monkeypatch):
+    """Real migrated wallet and score tables, isolated disposable grant tables."""
+    from datetime import datetime, timezone
+    from pathlib import Path
+    from uuid import NAMESPACE_URL, uuid4, uuid5
+
+    from services import role_cutover, xp_service
+    from utils.db.role_grant_enrollment import issue_approval, provision_enrollment
+
+    schema = "shift_grants_" + uuid4().hex
+    ddl = Path(__file__).parents[1] / "db" / "fixtures" / "grant_receipts.sql"
+    transaction = db.transaction
+    join = (GUILD, USER, datetime(2020, 12, 31, tzinfo=timezone.utc))
+
+    @asynccontextmanager
+    async def scoped():
+        async with transaction() as conn:
+            await conn.execute(f'SET LOCAL search_path TO "{schema}", public')
+            yield conn
+
+    async def spend(conn, item, amount):
+        if not await conn.fetchval(
+            "INSERT INTO spent_shift VALUES ($1) ON CONFLICT DO NOTHING RETURNING true",
+            item.event,
+        ):
+            return None
+        return xp_service.XpRules(9, 2, 77, False, (xp_service.XpTier(13, 5, 1, 0),))
+
+    await pool.execute(f'CREATE SCHEMA "{schema}"')
+    try:
+        async with scoped() as conn:
+            await conn.execute(ddl.read_text(encoding="utf-8"))
+            await conn.execute("""
+                CREATE TABLE spent_shift (event uuid PRIMARY KEY);
+                CREATE TABLE role_thresholds AS
+                    SELECT guild_id, role_id, level_required, xp_auto_assign
+                    FROM public.role_thresholds WITH NO DATA;
+            """)
+            await conn.execute("INSERT INTO role_thresholds VALUES ($1,13,1,true)", GUILD)
+            decision = (uuid4(), await conn.fetchval("SELECT clock_timestamp()"))
+            ticket = await issue_approval(conn, join, 77, (13,), authorized=True, decision=decision)
+        async with scoped() as conn:
+            member = await provision_enrollment(
+                conn, join, join, 77, ticket, authorized=True,
+                manageable_ids=(13,), held_ids=frozenset(),
+            )
+        assert member
+        items = {
+            key: xp_service.XpIntake(
+                uuid5(NAMESPACE_URL, f"discord:xp:{key}"), *member, source, spend, amount, key
+            )
+            for key, source, amount in (
+                (100, "work:janitor", earn.JOBS["janitor"]["xp"]),
+                (101, "chat", 7),
+            )
+        }
+        monkeypatch.setattr(role_cutover, "_ROUTES", {GUILD: items.get})
+        monkeypatch.setattr(db, "transaction", scoped)
+        await db.add_xp(USER, GUILD, 99, 1, count_message=False, update_cooldown=False)
+        yield items
+    finally:
+        await pool.execute(f'DROP SCHEMA "{schema}" CASCADE')
+
+
+@pytest.mark.parametrize("failure", ["after_credit", "stale_join", "after_crossing"])
+async def test_routed_work_rolls_back_the_whole_shift(routed_wallet, monkeypatch, failure):
+    from dataclasses import replace
+    from datetime import timedelta
+    from services import xp_service
+
+    item = routed_wallet[100]
+    before = await snapshot()
+    emit = AsyncMock()
+    monkeypatch.setattr(bus, "emit", emit)
+    touched = []
+
+    async def interrupt(conn, original, amount):
+        # We got here only after the real Work credit and XP increment.
+        assert await conn.fetchval(
+            "SELECT coins FROM xp WHERE guild_id=$1 AND user_id=$2", GUILD, USER
+        ) > 0
+        touched.append("credit")
+        if failure == "after_credit":
+            raise ConnectionError("after credit")
+        return await item.authorize(conn, original, amount)
+
+    async def reject_cooldown(*args, conn, **kwargs):
+        assert await conn.fetchval("SELECT count(*) FROM grant_earned_crossing") == 1
+        touched.append("crossing")
+        raise ConnectionError("after crossing")
+
+    original = replace(item, authorize=interrupt)
+    if failure == "stale_join":
+        original = replace(original, joined_at=item.joined_at - timedelta(seconds=1))
+    routed_wallet[100] = original
+    with monkeypatch.context() as m:
+        m.setattr(db, "set_last_worked", reject_cooldown)
+        with pytest.raises(ValueError if failure == "stale_join" else ConnectionError):
+            await earn.work(USER, GUILD, "janitor", intake=original)
+    assert touched == (["credit", "crossing"] if failure == "after_crossing" else ["credit"])
+    emit.assert_not_awaited()
+    assert await snapshot() == before
+    assert (await db.ensure_and_get_economy(USER, GUILD))["last_worked"] == 0
+    async with db.transaction() as conn:
+        assert not await conn.fetchval("SELECT true FROM spent_shift")
+        assert not await conn.fetchval("SELECT true FROM grant_earned_crossing")
+    if failure == "stale_join":
+        return
+
+    routed_wallet[100] = item
+    done = await earn.work(USER, GUILD, "janitor", intake=item)
+    assert done.leveled_up and done.times == 1 and done.balance == done.pay > 0
+    assert (await earn.work(USER, GUILD, "janitor", intake=item)).wait > 0
+    assert [c.args[0] for c in emit.await_args_list].count(xp_service.EVT_LEVEL_UP) == 1
+    async with db.transaction() as conn:
+        assert await conn.fetchval("SELECT count(*) FROM spent_shift") == 1
+        assert await conn.fetchval("SELECT count(*) FROM grant_earned_crossing") == 1
+
+
+async def test_routed_chat_then_work_uses_one_real_crossing(routed_wallet, monkeypatch):
+    from types import SimpleNamespace
+    from cogs.xp import listener
+    from services import xp_service
+    from utils.guild_config_accessors import XpConfig
+
+    item = routed_wallet[101]
+    cfg = XpConfig(xp_min=1, xp_max=8, cooldown=60, announce_channel="")
+    monkeypatch.setattr(listener, "get_xp_config", AsyncMock(return_value=cfg))
+    monkeypatch.setattr(listener, "_xp_participation_allowed", AsyncMock(return_value=True))
+    monkeypatch.setattr(listener, "time", SimpleNamespace(time=lambda: 500))
+    monkeypatch.setattr(score_service, "hidden_members", AsyncMock(return_value={USER}))
+    legacy = AsyncMock()
+    monkeypatch.setattr(listener, "_apply_xp_threshold_roles", legacy)
+    emit = AsyncMock()
+    monkeypatch.setattr(bus, "emit", emit)
+    message = SimpleNamespace(
+        id=101, author=SimpleNamespace(id=USER, bot=False, joined_at=item.joined_at),
+        guild=SimpleNamespace(id=GUILD), content="hello",
+    )
+    await listener.handle_message(object(), message)
+    await listener.handle_message(object(), message)
+    legacy.assert_not_awaited()
+    done = await earn.work(USER, GUILD, "janitor", intake=routed_wallet[100])
+    row = await db.get_xp(USER, GUILD)
+    assert (row["xp"], row["messages"], row["last_xp"]) == (106 + done.xp, 1, 500)
+    assert [c.args[0] for c in emit.await_args_list].count(xp_service.EVT_LEVEL_UP) == 1
+    async with db.transaction() as conn:
+        assert await conn.fetchval("SELECT count(*) FROM spent_shift") == 2
+        assert tuple(await conn.fetchrow(
+            "SELECT threshold, previous_value, current_value FROM grant_earned_crossing"
+        )) == (1, 0, 1)
+        assert await conn.fetchval("SELECT count(*) FROM grant_earned_crossing") == 1

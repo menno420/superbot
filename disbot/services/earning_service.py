@@ -51,6 +51,7 @@ class WorkDone:
     level: int = 0
     leveled_up: bool = False
     unavailable: bool = False
+    previous_level: int | None = None
 
 
 async def claim_daily(user_id: int, guild_id: int) -> DailyClaim:
@@ -94,11 +95,21 @@ async def _commit_daily(user_id: int, guild_id: int) -> DailyClaim:
     )
 
 
-async def work(user_id: int, guild_id: int, job: str) -> WorkDone:
+async def work(
+    user_id: int,
+    guild_id: int,
+    job: str,
+    *,
+    intake: xp_service.XpIntake | None = None,
+) -> WorkDone:
     """Work once in *job*: coins, XP and one more turn of experience in it."""
     # A subscriber can await another task that needs the same member turn.
     # Publish committed facts in order after releasing both locks.
-    result, award = await _commit_work(user_id, guild_id, job)
+    from services.role_cutover import PAUSED, legacy_blocked
+
+    if legacy_blocked(guild_id) != (intake is not None):
+        raise RuntimeError(PAUSED)
+    result, award = await _commit_work(user_id, guild_id, job, intake=intake)
     if award is not None:
         await _announce_payment(
             guild_id, user_id, result.pay, result.balance, award.source
@@ -109,7 +120,7 @@ async def work(user_id: int, guild_id: int, job: str) -> WorkDone:
 
 @one_at_a_time
 async def _commit_work(
-    user_id: int, guild_id: int, job: str
+    user_id: int, guild_id: int, job: str, *, intake: xp_service.XpIntake | None = None
 ) -> tuple[WorkDone, xp_service.XpAward | None]:
     async with db.transaction() as conn:
         row = await db.ensure_and_get_economy(user_id, guild_id, conn=conn)
@@ -154,6 +165,7 @@ async def _commit_work(
             source=f"work:{job}",
             now=now,
             conn=conn,
+            intake=intake,
         )
         await db.set_last_worked(user_id, guild_id, now, conn=conn)
     result = WorkDone(
@@ -164,6 +176,7 @@ async def _commit_work(
         times=times,
         level=award.new_level,
         leveled_up=award.leveled_up,
+        previous_level=award.previous_level,
     )
     return result, award
 
