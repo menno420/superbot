@@ -1129,6 +1129,7 @@ async def clear_time_threshold(
     role_id: int | None,
     actor_id: int | None,
     actor_type: str = "user",
+    expected_days: int | None = None,
 ) -> str:
     """Clear a role's *time* tier (field-specific; preserves any XP tier).
 
@@ -1146,12 +1147,21 @@ async def clear_time_threshold(
     from utils.guild_config_accessors import invalidate_xp_threshold_roles
 
     old = await _threshold_row(guild_id, role_name)
-    if old is None or old.get("role_id") != role_id:
+    if (
+        old is None
+        or old.get("role_id") != role_id
+        or (expected_days is not None and old.get("days_required") != expected_days)
+    ):
         raise roles_db.ThresholdConflictError(
             "Rule changed. Reopen the list and try again."
         )
     mutation_id = str(uuid.uuid4())
-    await roles_db.clear_role_time_threshold(guild_id, role_name, role_id=role_id)
+    if expected_days is None:
+        await roles_db.clear_role_time_threshold(guild_id, role_name, role_id=role_id)
+    else:
+        await roles_db.clear_role_time_threshold(
+            guild_id, role_name, role_id=role_id, expected_days=expected_days
+        )
     invalidate_xp_threshold_roles(guild_id)
     prev_days = old.get("days_required")
     await emit_audit_action(
