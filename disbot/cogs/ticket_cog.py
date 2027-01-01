@@ -89,6 +89,11 @@ class TicketCog(commands.Cog):
 
     # ------------------------------------------------------------------ events
 
+    @commands.Cog.listener()
+    async def on_guild_channel_delete(self, channel: discord.abc.GuildChannel) -> None:
+        """A ticket channel deleted by hand closes its ticket."""
+        await ticket_mutation.close_deleted_channel(channel.guild, channel.id)
+
     async def _on_ticket_opened(
         self,
         *,

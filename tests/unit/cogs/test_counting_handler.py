@@ -341,7 +341,7 @@ async def test_on_message_skips_when_channel_not_in_state():
     from cogs.counting_cog import CountingCog
 
     cog = CountingCog(bot=MagicMock())
-    cog.count_data = {}
+    cog.count_data = {"999": {}}
 
     msg = _make_message()
     msg.guild = MagicMock()

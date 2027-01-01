@@ -375,7 +375,9 @@ def _maybe_auto_sync_commands() -> None:
 
 @bot.event
 async def on_ready() -> None:
-    bot.uptime = datetime.datetime.now(tz=datetime.timezone.utc)  # type: ignore[attr-defined]
+    # Uptime counts from the first ready, not from the latest reconnect.
+    if getattr(bot, "uptime", None) is None:
+        bot.uptime = datetime.datetime.now(tz=datetime.timezone.utc)  # type: ignore[attr-defined]
     bot._reporter = reporter  # type: ignore[attr-defined]
     logger.info("Logged in as %s (ID: %s)", bot.user, bot.user.id)
     logger.info("Connected to %d server(s)", len(bot.guilds))
