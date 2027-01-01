@@ -45,6 +45,17 @@ def _summary(row: dict) -> str:
     return f"**{name}** · {_settings(row)}"
 
 
+def _tie_warning(rows: list[dict], row: dict) -> str:
+    if role_automation.is_time_tier(row) and any(
+        r["role_name"] != row["role_name"]
+        and role_automation.is_time_tier(r)
+        and r["days_required"] == row["days_required"]
+        for r in rows
+    ):
+        return " Another time rule uses the same day. Linking alone leaves this time reward paused. Set different days in Time Roles."
+    return ""
+
+
 def _explain(guild: discord.Guild, row: dict) -> str:
     matches = role_automation.legacy_role_matches(guild, row["role_name"])
     if not matches:
@@ -104,7 +115,7 @@ class RepairButton(discord.ui.Button[RoleAutomationPanel]):
             f"{len(pending)} rule(s) paused without a role ID. "
             "Choose one to review both settings. No changes until you confirm. "
             "If this expires or I restart, check the panel before retrying.",
-            _ReviewFlow(panel, pending),
+            _ReviewFlow(panel, rows),
         )
 
 
@@ -114,7 +125,7 @@ class _ReviewFlow(BaseView):
     def __init__(
         self,
         panel: RoleAutomationPanel,
-        pending: list[dict],
+        rows: list[dict],
         *,
         row: dict | None = None,
         review: threshold_repair.Review | None = None,
@@ -122,7 +133,8 @@ class _ReviewFlow(BaseView):
     ) -> None:
         super().__init__(panel.ctx.author, timeout=120)
         self.panel = panel
-        self.pending = pending
+        self.rows = rows
+        self.pending = [r for r in rows if r["role_id"] is None]
         self.deadline = deadline if deadline is not None else monotonic() + 120
         self.row = row
         self.review = review
@@ -135,7 +147,7 @@ class _ReviewFlow(BaseView):
                         value=str(i),
                         description=_settings(r)[:100],
                     )
-                    for i, r in enumerate(pending)
+                    for i, r in enumerate(self.pending)
                 ]
                 attach_windowed_select(
                     self,
@@ -176,22 +188,12 @@ class _ReviewFlow(BaseView):
         if row is None or not any(not r.is_default() for r in guild.roles):
             await _show(interaction, "No available rule or role. " + _REOPEN)
             return
-        tied = role_automation.is_time_tier(row) and any(
-            r is not row
-            and role_automation.is_time_tier(r)
-            and r["days_required"] == row["days_required"]
-            for r in self.pending
-        )
-        note = (
-            " Another paused rule has the same day. Review it separately."
-            if tied
-            else ""
-        )
+        note = _tie_warning(self.rows, row)
         await _show(
             interaction,
             f"{_summary(row)}\n{_explain(guild, row)}{note}\n"
             "Choose a non-staff role below both your top role and mine.",
-            _ReviewFlow(self.panel, self.pending, row=row, deadline=self.deadline),
+            _ReviewFlow(self.panel, self.rows, row=row, deadline=self.deadline),
         )
 
     async def pick_role(self, interaction: discord.Interaction, role_id: int) -> None:
@@ -218,10 +220,9 @@ class _ReviewFlow(BaseView):
             interaction,
             f"{_summary(self.row)}\nLink to **{_name(review.name)}** · ID {review.role_id}?\n"
             "Both saved settings stay unchanged. Enabled rewards can apply on the next "
-            "eligible check. No immediate grants. Verify channel access first.",
-            _ReviewFlow(
-                self.panel, self.pending, review=review, deadline=self.deadline
-            ),
+            "eligible check. No immediate grants. Verify channel access first."
+            + _tie_warning(self.rows, self.row),
+            _ReviewFlow(self.panel, self.rows, review=review, deadline=self.deadline),
         )
 
     @discord.ui.button(label="Cancel", row=2)
@@ -243,6 +244,7 @@ class _ReviewFlow(BaseView):
                 self.review,
                 guild_id=interaction.guild_id,
                 actor_id=interaction.user.id,
+                deadline=self.deadline,
             )
         except (
             threshold_repair.ReviewDeniedError,
@@ -263,6 +265,7 @@ class _ReviewFlow(BaseView):
             receipt += " I couldn't confirm staff logging. Do not retry the save."
         try:
             rows = await roles.get_reviewable_thresholds(self.review.guild_id)
+            receipt += _tie_warning(rows, self.review.row)
             receipt += f"\nName-only rules remaining: {sum(r['role_id'] is None for r in rows)}."
         except Exception:
             log.exception("Cannot refresh reward review")

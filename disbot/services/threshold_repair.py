@@ -7,6 +7,7 @@ import logging
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from time import monotonic
 
 import discord
 
@@ -86,6 +87,7 @@ async def confirm(
     *,
     guild_id: int,
     actor_id: int,
+    deadline: float,
 ) -> bool:
     """Return audit delivery status. A false result still means committed."""
     if (guild_id, actor_id) != (review.guild_id, review.actor_id):
@@ -97,6 +99,8 @@ async def confirm(
             inspect_target(client, guild_id, actor_id, row, review.role_id),
             timeout=5,
         )
+        if monotonic() >= deadline:
+            raise ReviewDeniedError("This review expired. No link was saved.")
         if current != review:
             raise ReviewDeniedError(
                 "The role or your membership changed. Review again."

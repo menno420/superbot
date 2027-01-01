@@ -1,6 +1,7 @@
 """Legacy rule review, authorization at commit, and one-shot receipts."""
 
 from datetime import datetime, timedelta, timezone
+from time import monotonic
 from types import SimpleNamespace as NS
 from unittest.mock import AsyncMock, MagicMock
 
@@ -107,6 +108,7 @@ async def test_changes_after_preview_fail_closed(scenario, change):
             review,
             guild_id=41 if change == "guild" else 40,
             actor_id=11 if change == "actor" else 10,
+            deadline=monotonic() + 120,
         )
     s.audit.assert_not_awaited()
     s.invalidate.assert_not_called()
@@ -121,9 +123,9 @@ async def test_repair_keeps_both_tiers_and_reports_audit_loss(scenario, delivery
         s.audit.side_effect = OSError()
     else:
         s.audit.return_value = delivery
-    assert await service.confirm(s.client, review, guild_id=40, actor_id=10) is bool(
-        delivery
-    )
+    assert await service.confirm(
+        s.client, review, guild_id=40, actor_id=10, deadline=monotonic() + 120
+    ) is bool(delivery)
     assert s.client.fetch_guild.await_count == 2
     assert s.save.await_args.args == (40, "Old")
     kwargs = s.save.await_args.kwargs
@@ -166,13 +168,15 @@ async def test_one_shot_private_flow(monkeypatch, scenario, end):
     )
     follow = AsyncMock()
     monkeypatch.setattr(ui, "safe_followup", follow)
-    flow = ui._ReviewFlow(panel, [s.row])
+    sibling = dict(s.row, role_name="Already linked", role_id=100)
+    flow = ui._ReviewFlow(panel, [sibling, s.row])
     await flow.pick_rule(interaction, ["0"])
     pick = interaction.edit_original_response.await_args.kwargs["view"]
     await pick.pick_role(interaction, 54)
     args = interaction.edit_original_response.await_args.kwargs
     assert (
-        "30 days" in args["content"]
+        "Set different days in Time Roles" in args["content"]
+        and "30 days" in args["content"]
         and "level 5" in args["content"]
         and "54" in args["content"]
     )
@@ -218,3 +222,47 @@ def test_name_matches_only_explain(scenario, matches):
         s.guild, row
     )
     assert ui._settings(row) == "0 days"
+
+
+@pytest.mark.asyncio
+async def test_expiry_during_wait_rolls_back(monkeypatch, scenario):
+    s = scenario
+    review = await service.inspect_target(s.client, 40, 10, s.row, 54)
+    clock = [4.0]
+    monkeypatch.setattr(service, "monotonic", lambda: clock[0])
+
+    async def delayed(*args, **kwargs):
+        clock[0] = 125.0
+        await kwargs["revalidate"]()
+
+    s.save.side_effect = delayed
+    with pytest.raises(service.ReviewDeniedError, match="expired"):
+        await service.confirm(s.client, review, guild_id=40, actor_id=10, deadline=124)
+    s.audit.assert_not_awaited()
+    s.invalidate.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_duplicate_role_names_across_pages_use_ids(monkeypatch, scenario):
+    s = scenario
+    s.guild.roles += [
+        NS(id=i, name="Harbor", is_default=lambda: False) for i in range(100, 126)
+    ]
+    panel = NS(ctx=NS(guild=s.guild, author=s.actor))
+    callback = AsyncMock()
+    monkeypatch.setattr(ui._ReviewFlow, "pick_role", callback)
+    view = ui._ReviewFlow(panel, [s.row], row=s.row)
+    select = next(c for c in view.children if isinstance(c, discord.ui.Select))
+    assert "54" in select.options[0].description
+    interaction = NS(response=NS(edit_message=AsyncMock()))
+    button = next(
+        c
+        for c in view.children
+        if isinstance(c, discord.ui.Button) and c.row == 1 and not c.disabled
+    )
+    await button.callback(interaction)
+    select = next(c for c in view.children if isinstance(c, discord.ui.Select))
+    assert "125" in select.options[-1].description
+    monkeypatch.setattr(type(select), "values", property(lambda self: ["125"]))
+    await select.callback(interaction)
+    callback.assert_awaited_once_with(interaction, 125)
