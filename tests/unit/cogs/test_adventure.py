@@ -906,7 +906,14 @@ def ai(monkeypatch):
     async def execute(request):
         state.heard.append(request.payload)
         await state.ready.wait()
-        return AIResponse(AITask.ADVENTURE_TELL, "openai", "m", text=state.says)
+        reply = state.says
+        if reply is None:
+            # Exercise accepted narration even if earlier calls won the paint race.
+            reply = next(
+                line for line in ("The reeds whisper.", "The wind shifts.", "The water stills.")
+                if line not in request.payload["earlier"]
+            )
+        return AIResponse(AITask.ADVENTURE_TELL, "openai", "m", text=reply)
 
     monkeypatch.setattr(storyteller, "storyteller_is_on", AsyncMock(return_value=True))
     monkeypatch.setattr(storyteller.ai_gateway, "execute", execute)
@@ -965,7 +972,23 @@ async def test_words_that_come_too_late_stay_off_the_next_page(store, ai):
     assert "Too late." not in world.thread.newest.embed.description
 
 
+async def test_repeated_narration_keeps_the_written_result(store, ai):
+    ai.ready.set()
+    world = World()
+    adventure_id = await _begin(world, ANN)
+    await world.click(ANN, "Follow the tracks")
+    await _told()
+    assert (await service.get(adventure_id)).told == ai.says
+    await world.press(ANN, world.thread.newest.view.children[0].custom_id, world.thread)
+    await _told()
+    assert len(ai.heard) == 2
+    assert ai.says in ai.heard[-1]["earlier"]
+    assert not (await service.get(adventure_id)).told
+    assert ai.says not in world.thread.newest.embed.description
+
+
 async def test_a_whole_story_is_told_and_plays_the_same(store, ai):
+    ai.says = None
     ai.ready.set()
     world = World()
     adventure_id = await _begin(world, ANN, BOB)

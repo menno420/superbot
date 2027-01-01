@@ -13,9 +13,10 @@ import discord
 
 from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
 from services import adventure_service as service
-from services.adventure.rules import SPECIAL
+from services.adventure.rules import SPECIAL, special_round
 from services.adventure_service import ACTIVE, AdventureError, Game
 from services.fights.moves import SPECIALS
+from views.adventure.history import guidance, pages
 from views.adventure.menu import is_staff, post_lobby
 from views.adventure.painter import Painter
 from views.adventure.render import sheet_embed
@@ -50,6 +51,8 @@ async def handle_press(
         await press(painter, interaction, game, parts[1:])
     except AdventureError as exc:
         await safe_followup(interaction, str(exc), ephemeral=True)
+    if name == "journal":
+        return  # Reading history must never repaint or advance the shared game.
     # Also after a refusal: the message may simply be behind.
     await painter.paint(adventure_id)
 
@@ -97,7 +100,11 @@ async def _offer_specials(
     hero = state.hero(interaction.user.id) if state else None
     if state is None or hero is None or game.status != ACTIVE or turn != state.turn:
         return False  # the service says what is wrong
-    if not hero.moves or hero.rest or not hero.is_standing or state.foe is None:
+    if (
+        not hero.moves
+        or state.foe is None
+        or special_round(hero, state.foe) != state.foe.round
+    ):
         return False
     own = hero.hero_class.special
 
@@ -175,7 +182,66 @@ async def _more(
     )
 
 
+class JournalView(BaseView):
+    """A private snapshot. Open the party's Journal again for later turns."""
+
+    def __init__(self, user: discord.Member | discord.User, entries: list[str]) -> None:
+        super().__init__(user, timeout=300)
+        self.entries = entries
+        self.index = len(entries) - 1
+
+    def page(self) -> discord.Embed:
+        self.older.disabled = self.index == 0
+        self.newer.disabled = self.index == len(self.entries) - 1
+        embed = discord.Embed(
+            title="Adventure journal", description=self.entries[self.index]
+        )
+        embed.set_footer(
+            text=f"{self.index + 1} of {len(self.entries)} · Reopen Journal to refresh"
+        )
+        return embed
+
+    @discord.ui.button(label="Earlier", style=discord.ButtonStyle.secondary)
+    async def older(
+        self, interaction: discord.Interaction, button: discord.ui.Button
+    ) -> None:
+        self.index = max(0, self.index - 1)
+        await safe_edit(interaction, embed=self.page(), view=self)
+
+    @discord.ui.button(label="Later", style=discord.ButtonStyle.secondary)
+    async def newer(
+        self, interaction: discord.Interaction, button: discord.ui.Button
+    ) -> None:
+        self.index = min(len(self.entries) - 1, self.index + 1)
+        await safe_edit(interaction, embed=self.page(), view=self)
+
+
+async def _journal(
+    _painter: Painter,
+    interaction: discord.Interaction,
+    game: Game,
+    _parts: list[str],
+) -> None:
+    if (
+        game.player(interaction.user.id) is None
+        or interaction.channel_id != (game.thread_id or game.channel_id)
+        or game.status not in (ACTIVE, service.PAUSED, service.FINISHED)
+        or not game.can_go_on
+    ):
+        raise AdventureError(
+            "Only party members can read the journal on a compatible game page."
+        )
+    entries = pages(game, await service.journal(game.id))
+    if hint := guidance(game, interaction.user.id):
+        entries[-1] += f"\n\n{hint}"
+    view = JournalView(interaction.user, entries)
+    view.message = await safe_followup(
+        interaction, embed=view.page(), view=view, ephemeral=True
+    )
+
+
 _PRESSES = {
+    "journal": _journal,
     "hero": _hero,
     "begin": _begin,
     "pick": _pick,

@@ -10,16 +10,30 @@ import discord
 
 from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
 from services import adventure_service as service
-from services.adventure import listener
+from services.adventure import listener, rules
 from services.adventure.rules import RuleError
 from services.adventure_service import ACTIVE, AdventureError, Game
 from views.adventure.painter import Painter
 from views.base import BaseView
 
-_NOT_UNDERSTOOD = (
-    "I don't see which of your choices that is. Nothing happened: say it in another "
-    "way, or press one of the buttons."
-)
+
+def alternatives(game: Game, user_id: int) -> str:
+    """Offer real actions without attributing a technical failure to the player."""
+    story, state = game.story, game.state
+    hero = state.hero(user_id) if state else None
+    text = (
+        "Nothing happened. I couldn't confirm one action. Try one move or use a button."
+    )
+    if story is None or state is None or hero is None:
+        return text
+    labels = [
+        choice.label
+        for choice in listener.choices(story, state, hero)
+        if not state.foe
+        or not hero.rest
+        or choice.key in (rules.ATTACK, rules.DEFEND, rules.TRICK)
+    ]
+    return text + ("\nOptions: " + " · ".join(labels[:4]) if labels else "")
 
 
 async def open_box(
@@ -60,12 +74,16 @@ class SayBox(discord.ui.Modal, title="What do you do?"):
             await safe_followup(interaction, str(exc), ephemeral=True)
             return
         if choice is None:
-            await safe_followup(interaction, _NOT_UNDERSTOOD, ephemeral=True)
+            await safe_followup(
+                interaction, alternatives(game, interaction.user.id), ephemeral=True
+            )
             return
         view = ConfirmView(interaction.user, self.painter, game.id, self.turn, choice)
         view.message = await safe_followup(
             interaction,
-            f"You mean: {choice.emoji} **{choice.label}**?",
+            f"You mean: {choice.emoji} **{choice.label}**?"
+            + (f"\n{choice.about}" if choice.about else "")
+            + "\nOnly this action will be submitted. The outcome is still up to the game.",
             view=view,
             ephemeral=True,
         )

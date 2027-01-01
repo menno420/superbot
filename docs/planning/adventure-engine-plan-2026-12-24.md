@@ -100,6 +100,60 @@ A hero that is kept between stories, with what they did. Optionally a capped cop
 (`utils/mining/character.py`), read only: an adventure never takes or wears out real gear. Rewards in the shared
 game XP under its daily cap, if the owner wants them.
 
+### Character workshop · 1 January 2027
+
+**Offline prototype.** `services/adventure/concept.py` and
+`tests/unit/services/test_adventure_concept.py` exercise an owner-scoped roster.
+A player confirms a specific draft, pins it to a seat, plays Night Express,
+reloads private JSON and returns for the Mountain. A later edit cannot change
+the first journey. The test uses the real rules with a stock class. No Discord
+entry point, public biography, live storage, stat change or extra reward exists.
+
+**Three ways in.** Keep the existing class buttons for instant play. Offer a
+private guided form for name, background, allocation and limits. A conversational
+option should fill the same draft one question at a time. Show changes before
+confirmation. If a provider fails, keep the draft editable by hand. A public
+prefix command can point to the private slash flow without quoting the draft.
+
+**Power review.** Start by asking what the character does and why. A ghost can
+pass through ordinary weapons. What stops it carrying a key? If the answer is
+telekinesis, ask how many objects, at what distance, and what breaks concentration.
+Review the combined abilities again if one cancels another's cost. Preserve
+player text separately. Only an approved, typed rule with an explicit trigger,
+target, duration, cost, exception and counter can affect the engine. A player
+confirming a concept never authorizes immunity. The prototype deliberately
+executes none of these proposals. Keep a basic action available in every scene.
+
+**Equal budgets.** The prototype accepts exactly 100 whole percentage points
+across Might, Agility, Wits and Heart, including 100/0/0/0 with a reason.
+Zero investment still permits talking, voting and acting. Never add those
+percentages to a d20. Four current classes total six skill points each. Wanderer
+totals eight. Against target 12 with no other modifiers, +0 succeeds 45% of the
+time and +4 succeeds 65%. On a solo cooperative task +0 falls to 20.25% under
+the lower-of-two rule without training. Before setting any conversion, compare
+extreme and balanced builds across party sizes, classes, training and difficulties
+with fixed seeds. Menno decides the balance curve and how progression affects it.
+
+**Persistence proposal.** Add separate PostgreSQL rows for the private owner
+and guild roster, immutable revisions, the revision used by each adventure
+seat and a unique completion per adventure and member. Use a composite foreign
+key including guild and owner. Confirm with the expected revision under lock,
+pin during the existing service transaction and record verified endings in the
+same transaction as completion. Replays return the existing receipt. Leave
+unlinked version 1 saves on their existing path. Do not call account character
+selection to change seats, since it can charge coins or reset skills. Leave
+training and XP with their current services. Reset HP, cooldowns, temporary
+items, effects and position each adventure. No implicit cross-server copy.
+
+**Before activation.** Include deletion, export, guild removal and retention
+in the data inventory. Keep private notes and interviews out of logs and
+model inputs by default. Separate authored backstory from confirmed milestones
+and model suggestions. Retrieve only relevant, consented events with source
+turn IDs. Exercise simultaneous confirmations, leave/rejoin, interrupted
+completion, rollback and old saves in disposable PostgreSQL first. Require
+migration approval before production. Decide on character limits, progression,
+equipment and portability before enabling those features.
+
 ### 5. Team against team
 
 Two parties in the same story, with equal heroes and the same dice, in their own private threads. First one to the
