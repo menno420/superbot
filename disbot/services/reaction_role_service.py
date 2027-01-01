@@ -40,6 +40,7 @@ from utils import db, role_feasibility
 from utils.db import pool
 from utils.db import role_menus as menus_db
 from utils.member_turns import one_at_a_time
+from utils.membership import same_membership
 
 logger = logging.getLogger("bot.services.reaction_role")
 
@@ -350,7 +351,7 @@ async def _reaction(
         return RoleMenuOutcome(
             note="I couldn't check your current roles. Try again."
         ), False
-    if member.joined_at != joined_at:
+    if not same_membership(member.joined_at, joined_at):
         return None, False
     siblings: tuple[int, ...] = ()
     if adding and mode == "unique":
@@ -364,7 +365,10 @@ async def _reaction(
     ):
         return None, False
     cached = resources.resolve_member(guild, user_id)
-    if cached is None or cached.joined_at != joined_at or member.joined_at != joined_at:
+    if cached is None or not (
+        same_membership(cached.joined_at, joined_at)
+        and same_membership(member.joined_at, joined_at)
+    ):
         return None, False
     result = await _apply(
         member,
@@ -903,12 +907,12 @@ async def _select(
         member = await guild.fetch_member(user_id)
     except (discord.HTTPException, OSError, ClientError):
         return RoleMenuOutcome(note="I couldn't check your current roles. Try again.")
-    if getattr(member, "joined_at", None) != joined_at:
+    if not same_membership(getattr(member, "joined_at", None), joined_at):
         return RoleMenuOutcome(note="Membership changed. Choose your roles again.")
     # Keep the menu read last. A stale message must not regain access during
     # a slow member fetch. The write path also checks the gateway cache.
     menu = await menus_db.get_selection(menu_id)
-    if getattr(member, "joined_at", None) != joined_at:
+    if not same_membership(getattr(member, "joined_at", None), joined_at):
         return RoleMenuOutcome(note="Membership changed. Choose your roles again.")
     if menu is None or menu["guild_id"] != guild_id:
         return RoleMenuOutcome(note="This menu no longer exists.")
@@ -1013,7 +1017,7 @@ async def _apply_in_turn(
         if cached is None:
             return seen_in_cache
         seen_in_cache = True
-        return cached.joined_at != joined_at
+        return not same_membership(cached.joined_at, joined_at)
 
     # Keep unrelated Discord roles intact. Only undo changes made in this turn.
     held_before = {role.id for role in member.roles}
@@ -1045,7 +1049,7 @@ async def _apply_in_turn(
             # A lost response can mean Discord applied the last operation.
             try:
                 observed = await guild.fetch_member(user_id)
-                if getattr(observed, "joined_at", None) != joined_at:
+                if not same_membership(getattr(observed, "joined_at", None), joined_at):
                     return changed
                 current = {r.id for r in observed.roles}
             except discord.NotFound:

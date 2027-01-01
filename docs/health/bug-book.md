@@ -21,6 +21,13 @@
 > later empty-fire dispatch run can pick them up instead of them sitting un-promoted (the
 > trap BUG-0018 hit). Advisory by default; `--strict` exits 1 on a non-empty backlog.
 
+## BUG-0050 — A new member's role buttons answer "Membership changed" — FIXED
+
+- Live, 1 January 2027, private Adventure Guild server. A member who joined while the worker was running got "Membership changed. Choose your roles again." on every button, also after a native role update. The same account, same posted menu, worked after a worker restart had reloaded the member cache.
+- Root cause: role code required the join time in the member cache to equal the one from the member lookup exactly. The restart result shows the two differ for a member cached from the join event; the size of the difference is not yet measured.
+- `utils/membership.same_membership` matches within one second everywhere those checks ran; a real rejoin is still refused. The difference is logged so the tolerance can be confirmed.
+- Guards: `tests/unit/utils/test_membership.py` and the `join_drift` case of `test_final_menu_read_can_observe_a_new_membership`, which fails without the fix.
+
 ## BUG-0049 — A card rendering error interrupts a join — proposed in #2814
 
 - Offline reproduction with an OSError. A renderer returning nothing already worked, but an exception escaped before the channel post, DM and next join handler.

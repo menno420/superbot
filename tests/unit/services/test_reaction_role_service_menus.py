@@ -1001,7 +1001,7 @@ async def test_gradient_retry_requires_a_definite_bad_request(monkeypatch, statu
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("button", [True, False])
-@pytest.mark.parametrize("state", ["rejoined", "same_join", "uncached"])
+@pytest.mark.parametrize("state", ["rejoined", "same_join", "join_drift", "uncached"])
 async def test_final_menu_read_can_observe_a_new_membership(monkeypatch, button, state):
     role = FakeRole(10)
     guild = FakeGuild([role])
@@ -1009,6 +1009,9 @@ async def test_final_menu_read_can_observe_a_new_membership(monkeypatch, button,
     member.joined_at = datetime.now(timezone.utc)
     cached = FakeMember([role])  # Its roles can lag the REST response.
     cached.joined_at = member.joined_at
+    if state == "join_drift":
+        # A join event can date a membership a fraction off the later lookup.
+        cached.joined_at += timedelta(milliseconds=3)
     guild.fetch_member = AsyncMock(return_value=member)
     guild.get_member = lambda uid: None if state == "uncached" else cached
 

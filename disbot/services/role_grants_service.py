@@ -25,6 +25,7 @@ from utils import role_feasibility
 from utils.db import role_grants as grants_db
 from utils.discord_retry import DISCORD_ERRORS
 from utils.member_turns import one_at_a_time
+from utils.membership import same_membership
 
 logger = logging.getLogger("bot.services.role_grants")
 SWEEP_MINUTES = 5
@@ -113,7 +114,10 @@ async def _grant(
             "I could not verify the member’s roles. Try again."
         ) from exc
     member, role = _current_target(guild, user_id, role_id, actor_id)
-    if any(getattr(m, "joined_at", None) != joined_at for m in (member, current)):
+    if not all(
+        same_membership(getattr(m, "joined_at", None), joined_at)
+        for m in (member, current)
+    ):
         raise GrantUnavailableError("Membership changed. Choose the member again.")
     held = role in current.roles
     timer = next((row for row in rows if row["role_id"] == role_id), None)
@@ -139,7 +143,7 @@ async def _grant(
     if not held:
         try:
             member, role = _current_target(guild, user_id, role_id, actor_id)
-            if getattr(member, "joined_at", None) != joined_at:
+            if not same_membership(getattr(member, "joined_at", None), joined_at):
                 raise GrantUnavailableError(
                     "Membership changed. Choose the member again."
                 )

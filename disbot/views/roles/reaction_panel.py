@@ -21,6 +21,7 @@ from discord.ext import commands
 from core.runtime import resources
 from core.runtime.permission_checks import member_has_perms_or_owner
 from utils.emoji_tokens import parse_emotes
+from utils.membership import same_membership
 from utils.ui_constants import ROLE_COLOR
 from views.base import BaseView
 from views.navigation import attach_back_button, back_to
@@ -965,7 +966,9 @@ class _BindEmotesView(BaseView):
             )
             return
         actor = resources.resolve_member(guild, interaction.user.id)
-        if actor is None or getattr(actor, "joined_at", None) != joined_at:
+        if actor is None or not same_membership(
+            getattr(actor, "joined_at", None), joined_at
+        ):
             await interaction.response.send_message(
                 "I couldn't verify your membership. Reopen Reaction Roles.",
                 ephemeral=True,

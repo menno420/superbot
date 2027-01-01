@@ -39,6 +39,7 @@ import discord
 from core.runtime import resources
 from services.audit_events import emit_audit_action
 from utils.member_turns import one_at_a_time
+from utils.membership import same_membership
 from utils.role_feasibility import (
     ABOVE_BOT,
     BOT_MISSING_MANAGE_ROLES,
@@ -727,7 +728,7 @@ def _current_member(guild: Any, plan: Assignment) -> discord.Member | ApplyError
             code=MEMBER_NOT_CACHED,
             detail="member not in guild cache",
         )
-    if getattr(member, "joined_at", None) != plan.joined_at:
+    if not same_membership(getattr(member, "joined_at", None), plan.joined_at):
         return ApplyError(
             member_id=plan.member_id,
             phase="lookup",
