@@ -24,7 +24,7 @@ from datetime import datetime
 from typing import Any
 
 from core.runtime import resources
-from services.role_automation import Assignment
+from services.role_automation import Assignment, XpRoleDispatch
 from utils import db
 from utils.db import role_grants
 from utils.guild_config_accessors import get_xp_threshold_roles
@@ -83,6 +83,50 @@ def _single_winner_id(rows: list[dict], level: int) -> int | None:
     return winner
 
 
+def schedule_snapshot(rows: list[dict]) -> tuple[str, ...]:
+    """Bind the full schedule, including duplicate rows, without relying on SQL tie order."""
+    import json
+
+    return tuple(
+        sorted(json.dumps(row, sort_keys=True, allow_nan=False) for row in rows)
+    )
+
+
+def _superseded(rows: list[dict], level: int, current: int) -> bool:
+    return any(
+        isinstance(row, dict)
+        and type(row.get("level_required")) is int
+        and level < row["level_required"] <= current
+        for row in rows
+    )
+
+
+async def dispatch_current(guild_id: int, plan: Assignment) -> bool:
+    """Recheck the original configuration after timer, member-turn and Discord waits."""
+    from services import role_exemption_service
+
+    expected = plan.xp_dispatch
+    if expected is None:
+        return False
+    if await role_exemption_service.xp_roles_stack(guild_id) is not expected.stack:
+        return False
+    exempt = await role_exemption_service.get_exempt_role_ids(guild_id)
+    if exempt.xp != plan.exempt_ids:
+        return False
+    level = (await db.get_xp(plan.member_id, guild_id))["level"]
+    if type(level) is not int or level < expected.level:
+        return False
+    # Deliberately bypass the chat cache at the mutation boundary.
+    rows = await db.get_xp_threshold_roles(guild_id)
+    if schedule_snapshot(rows) != expected.schedule:
+        return False
+    return level == expected.level or (
+        expected.crossing
+        and not plan.remove_role_ids
+        and (expected.stack or not _superseded(rows, expected.level, level))
+    )
+
+
 def plan_level_role_assignments(
     guild: Any,
     member: Any,
@@ -93,6 +137,7 @@ def plan_level_role_assignments(
     xp_roles: list[dict],
     reason: str,
     timed: frozenset[tuple[int, int]] = frozenset(),
+    xp_dispatch: XpRoleDispatch | None = None,
 ) -> list[Assignment]:
     """Return the role assignments that bring *member* to *new_level*.
 
@@ -112,6 +157,9 @@ def plan_level_role_assignments(
     if member_role_ids & exempt_xp_ids:
         return []
 
+    if xp_dispatch is None:
+        # Imports supply the entire rule set and the final committed level.
+        xp_dispatch = XpRoleDispatch(schedule_snapshot(xp_roles), new_level, stack)
     winner = None if stack else _single_winner_id(xp_roles, new_level)
     if not stack and winner is None:
         return []
@@ -145,6 +193,7 @@ def plan_level_role_assignments(
                     reason=reason,
                     days_in_guild=0,
                     exempt_ids=exempt_xp_ids,
+                    xp_dispatch=xp_dispatch,
                     joined_at=getattr(member, "joined_at", None),
                 ),
             )
@@ -170,6 +219,7 @@ def plan_level_role_assignments(
                     reason=reason,
                     days_in_guild=0,
                     exempt_ids=exempt_xp_ids,
+                    xp_dispatch=xp_dispatch,
                     joined_at=getattr(member, "joined_at", None),
                 ),
             )
@@ -259,15 +309,14 @@ async def sync_level_roles(
         if current_level > new_level:
             if previous_level is None:
                 return
-            if not stack and any(
-                isinstance(row, dict)
-                and type(row.get("level_required")) is int
-                and new_level < row["level_required"] <= current_level
-                for row in xp_roles
-            ):
+            if not stack and _superseded(xp_roles, new_level, current_level):
                 return
-        if await read_rules(guild_id) != xp_roles:
-            return
+        expected = XpRoleDispatch(
+            schedule_snapshot(xp_roles),
+            new_level,
+            stack,
+            crossing=previous_level is not None,
+        )
         if client.get_guild(guild_id) is not guild:
             return
         for witness in (member, resources.resolve_member(guild, user_id)):
@@ -291,6 +340,7 @@ async def sync_level_roles(
             exempt_xp_ids=exempt.xp,
             xp_roles=xp_roles,
             timed=timed,
+            xp_dispatch=expected,
             reason=f"XP level-up: reached level {new_level}",
         )
         # A legacy timer may predate a rejoin. Neither producer can
@@ -311,6 +361,10 @@ async def sync_level_roles(
         if not assignments:
             return
 
+        if schedule_snapshot(await read_rules(guild_id)) != expected.schedule:
+            return
+        if client.get_guild(guild_id) is not guild:
+            return
         member_display = getattr(member, "display_name", str(member.id))
         result = await role_automation.apply(guild, assignments, actor_type="system")
         if result.succeeded:

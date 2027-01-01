@@ -710,6 +710,7 @@ async def test_timed_role_becoming_earned_survives_expiry(monkeypatch, engine, s
     monkeypatch.setattr(grants.grants_db, "still_expired", expired)
     monkeypatch.setattr("services.role_automation.emit_audit_action", AsyncMock(return_value=False))
     if engine == "xp":
+        _xp_dispatch_inputs(monkeypatch, stack, 7, 42, "Old")
         plans = plan_level_role_assignments(
             guild, member, 7, stack=stack, exempt_xp_ids=frozenset(),
             xp_roles=[dict(role_name="Old", role_id=42, level_required=7)],
@@ -1012,6 +1013,7 @@ async def test_xp_exemption_gained_after_planning_prevents_dispatch(monkeypatch,
     cached = _member(mid=5, display="A", roles=[], joined_days_ago=90)
     guild = _guild(roles=[tier, exempt], members=[cached], guild_id=999)
     guild.get_role = {1: tier, 2: exempt}.get
+    _xp_dispatch_inputs(monkeypatch, stack, 5, 1, "Crew", frozenset({2}))
     plans = plan_level_role_assignments(
         guild, cached, 5, stack=stack, exempt_xp_ids=frozenset({2}),
         xp_roles=[{"role_id": 1, "role_name": "Crew", "level_required": 5}],
@@ -1063,3 +1065,136 @@ async def test_tenure_never_retires_an_uncertain_timer(monkeypatch, late, damage
     assert member.add_roles.await_count == audit.await_count == int(late)
     member.remove_roles.assert_not_awaited()
     retire.assert_not_awaited()
+
+
+def _xp_dispatch_inputs(monkeypatch, stack, level, rid, name, exempt=frozenset()):
+    from services import role_exemption_service as settings
+    from services import xp_role_sync as sync
+
+    rule = dict(role_id=rid, role_name=name, level_required=level)
+    monkeypatch.setattr(settings, "xp_roles_stack", AsyncMock(return_value=stack))
+    monkeypatch.setattr(
+        settings, "get_exempt_role_ids",
+        AsyncMock(return_value=settings.ExemptRoleIds(exempt, frozenset())),
+    )
+    monkeypatch.setattr(sync.db, "get_xp", AsyncMock(return_value={"level": level}))
+    monkeypatch.setattr(sync.db, "get_xp_threshold_roles", AsyncMock(return_value=[rule]))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("stack", [False, True])
+@pytest.mark.parametrize("change", ["order", "removed", "sibling", "duplicate", "level", "mode", "exempt"])
+async def test_imported_xp_rechecks_full_schedule_after_member_fetch(monkeypatch, stack, change):
+    from services import role_exemption_service as settings
+    from services import xp_role_sync as sync
+
+    role = _role(42, "Veteran")
+    member = _member(mid=5, display="A", roles=[], joined_days_ago=7)
+    guild = _guild(roles=[role], members=[member])
+    guild.get_role = {42: role}.get
+    _xp_dispatch_inputs(monkeypatch, stack, 7, 42, "Old")
+    rows = [dict(role_name="Old", role_id=42, level_required=7),
+            dict(role_name="Next", role_id=87, level_required=8)]
+    sync.db.get_xp_threshold_roles.return_value = rows
+    plans = sync.plan_level_role_assignments(
+        guild, member, 7, stack=stack, exempt_xp_ids=frozenset(),
+        xp_roles=rows, reason="import",
+    )
+    assert len(plans) == 1
+
+    async def fetch(uid):
+        assert uid == member.id
+        if change == "order":
+            rows.reverse()
+        elif change == "removed":
+            rows.clear()
+        elif change == "sibling":
+            rows[1]["level_required"] = 6
+        elif change == "duplicate":
+            rows.append(rows[0].copy())
+        elif change == "level":
+            sync.db.get_xp.return_value = {"level": 6}
+        elif change == "mode":
+            settings.xp_roles_stack.return_value = not stack
+        elif change == "exempt":
+            settings.get_exempt_role_ids.return_value = settings.ExemptRoleIds(frozenset({3}), frozenset())
+        return member
+
+    guild.fetch_member = fetch
+    monkeypatch.setattr("services.role_automation.emit_audit_action", AsyncMock())
+    monkeypatch.setattr(sync.role_grants, "timed_roles", AsyncMock(return_value=set()))
+    result = await apply(guild, plans)
+    assert member.add_roles.await_count == int(change == "order")
+    assert result.failure_counts() == ({} if change == "order" else {"rule_changed": 1})
+    member.remove_roles.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("work", [True, False])
+async def test_live_timer_wait_cannot_replay_deleted_xp_rule(monkeypatch, work):
+    from services import role_automation, xp_role_sync as sync
+
+    role = _role(42, "Veteran")
+    member = _member(mid=5, display="A", roles=[role], joined_days_ago=7)
+    guild = _guild(roles=[role], members=[member])
+    guild.get_role = {42: role}.get
+    _xp_dispatch_inputs(monkeypatch, False, 7, 42, "Old")
+    rows = sync.db.get_xp_threshold_roles.return_value
+    monkeypatch.setattr(sync, "get_xp_threshold_roles", AsyncMock(return_value=rows))
+    monkeypatch.setattr(sync.role_grants, "timed_roles", AsyncMock(return_value={(5, 42)}))
+
+    async def removed(*args):
+        rows.clear()
+        return {42}
+
+    monkeypatch.setattr(role_automation, "current_timer_ids", removed)
+    dispatch = AsyncMock()
+    monkeypatch.setattr(role_automation, "apply", dispatch)
+    await sync.sync_level_roles(
+        guild.id, member.id, guild, 7, client=SimpleNamespace(get_guild=lambda _: guild),
+        joined=member.joined_at, work=work, previous_level=6,
+    )
+    assert rows == []
+    dispatch.assert_not_awaited()
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("work", [False, True])
+@pytest.mark.parametrize("stack", [False, True])
+@pytest.mark.parametrize("late", ["superseded", "unchanged", "deleted", "error"])
+async def test_live_dispatch_checks_siblings_and_current_level(monkeypatch, work, stack, late):
+    from services import xp_role_sync as sync
+
+    role = _role(42, "Veteran")
+    member = _member(mid=5, display="A", roles=[], joined_days_ago=7)
+    guild = _guild(roles=[role], members=[member])
+    guild.get_role = {42: role}.get
+    _xp_dispatch_inputs(monkeypatch, stack, 7, 42, "Old")
+    rows = sync.db.get_xp_threshold_roles.return_value
+    rows.append(dict(role_name="Future", role_id=91, level_required=9))
+    monkeypatch.setattr(sync, "get_xp_threshold_roles", AsyncMock(return_value=list(rows)))
+    monkeypatch.setattr(sync.role_grants, "timed_roles", AsyncMock(return_value=set()))
+    monkeypatch.setattr("services.role_automation.emit_audit_action", AsyncMock())
+    reads = []
+
+    async def fetch(uid):
+        reads.append(uid)
+        if len(reads) == 2:
+            if late == "deleted":
+                sync.db.get_xp_threshold_roles.return_value = rows[1:]
+            elif late == "error":
+                sync.db.get_xp_threshold_roles.side_effect = OSError("no database")
+            else:
+                sync.db.get_xp.return_value = {"level": 9 if late == "superseded" else 8}
+        return member
+
+    guild.fetch_member = fetch
+    await sync.sync_level_roles(
+        guild.id, member.id, guild, 7, client=SimpleNamespace(get_guild=lambda _: guild),
+        joined=member.joined_at, work=work, previous_level=6,
+    )
+    assert reads == [5, 5]
+    accepted = late == "unchanged" or (late == "superseded" and stack)
+    assert member.add_roles.await_count == int(accepted)
+    if accepted:
+        assert member.add_roles.await_args.args == (role,)
+    member.remove_roles.assert_not_awaited()

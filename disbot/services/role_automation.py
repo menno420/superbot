@@ -142,6 +142,16 @@ def linked_time_tiers(tiers: tuple[RoleThreshold, ...]) -> tuple[RoleThreshold, 
 
 
 @dataclass(frozen=True)
+class XpRoleDispatch:
+    """Full enabled XP schedule and member level seen before planning."""
+
+    schedule: tuple[str, ...]
+    level: int
+    stack: bool
+    crossing: bool = False
+
+
+@dataclass(frozen=True)
 class Assignment:
     """One planned (member, add/remove) operation."""
 
@@ -159,6 +169,7 @@ class Assignment:
     exempt_ids: frozenset[int] = frozenset()
     timed_target: bool = False
     time_schedule: tuple[RoleThreshold, ...] | None = None
+    xp_dispatch: XpRoleDispatch | None = None
 
 
 @dataclass(frozen=True)
@@ -196,7 +207,7 @@ _FAILURE_LABELS: dict[str, str] = {
     ABOVE_BOT: "role above my top role",
     MANAGED: "integration-managed role",
     EVERYONE: "the @everyone role",
-    "rule_changed": "time rules changed, check roles again",
+    "rule_changed": "role rules changed, check roles again",
     "timer_uncertain": "review temporary role membership",
     "role_exempt": "member holds an exempt role",
     PROMOTION_LOST: "higher tier missing, check roles again",
@@ -799,6 +810,16 @@ async def _verified_member(
     if isinstance(cached, ApplyError):
         return cached
     fresh: discord.Member = await guild.fetch_member(plan.member_id)
+    if plan.xp_dispatch is not None:
+        from services import xp_role_sync
+
+        if not await xp_role_sync.dispatch_current(guild.id, plan):
+            return ApplyError(
+                plan.member_id,
+                "lookup",
+                "rule_changed",
+                "Check XP roles and level again",
+            )
     if plan.time_schedule is not None:
         from utils.db import roles as roles_db
 
@@ -1234,6 +1255,7 @@ __all__ = [
     "Assignment",
     "PreflightResult",
     "RoleThreshold",
+    "XpRoleDispatch",
     "apply",
     "check_preflight",
     "clear_time_threshold",
