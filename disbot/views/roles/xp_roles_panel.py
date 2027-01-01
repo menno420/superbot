@@ -23,9 +23,11 @@ from views.roles._helpers import (
     retry_threshold,
     threshold_access,
 )
+from views.roles.threshold_repair import RepairButton
 from views.roles.time_roles_panel import (
     _never_given,
     _row_is_stale,
+    _rule_summary,
     _threshold_label,
     send_reward_role_picker,
 )
@@ -49,6 +51,7 @@ class XpRolesPanel(RoleAutomationPanel):
         super().__init__(ctx.author, timeout=300)
         self.ctx = ctx
         self.parent = parent
+        self.add_item(RepairButton())
 
         if parent is not None:
             attach_back_button(
@@ -68,6 +71,19 @@ class XpRolesPanel(RoleAutomationPanel):
             stale_any = False
             for r in sorted(xp_rows, key=lambda x: x["level_required"]):
                 name = _threshold_label(self.ctx.guild, r)
+                if r.get("role_id") is None:
+                    stale_any = True
+                    setting = "on" if r.get("xp_auto_assign") else "off"
+                    days = (
+                        f" · time rule {r['days_required']} days"
+                        if r.get("days_required")
+                        else ""
+                    )
+                    lines.append(
+                        f"⏸️ Level **{r['level_required']}** → **{name}** "
+                        f"— *paused, no role ID* · saved auto-assign {setting}{days}"
+                    )
+                    continue
                 stale = _row_is_stale(self.ctx.guild, r, xp=True)
                 stale_any = stale_any or stale
                 if stale:
@@ -85,10 +101,11 @@ class XpRolesPanel(RoleAutomationPanel):
                     f"{status} Level **{r['level_required']}** → **{name}**"
                     f"{_or_after_days(r)}{blocked}",
                 )
-            embed.description = "\n".join(lines)
+            embed.description = _rule_summary(lines)
             embed.set_footer(
                 text=(
-                    "⚠️ Check the role under Remove"
+                    "Check Time Roles too. Name only rules stay paused. "
+                    "Adding a role does not link an existing rule. Use Repair rules."
                     if stale_any
                     else "✅ auto-assign active  ⏸️ configured but paused"
                 ),
@@ -139,7 +156,7 @@ class XpRolesPanel(RoleAutomationPanel):
                 label=labels[r["role_name"]],
                 value=r["role_name"],
                 description=(
-                    f"Level {r['level_required']}"
+                    f"Level {r['level_required']} · saved auto-assign {'on' if r.get('xp_auto_assign') else 'off'}"
                     + (f" · ID {r['role_id']}" if r.get("role_id") else " · Name only")
                 ),
             )

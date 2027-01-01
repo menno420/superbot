@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from utils.db import change_history, pool
+
+if TYPE_CHECKING:
+    import asyncpg
 
 # ---------------------------------------------------------------------------
 # Warnings
@@ -47,6 +52,8 @@ async def log_mod_action(
     target_id: int,
     moderator_id: int,
     reason: str = "No reason provided",
+    *,
+    conn: asyncpg.Connection | None = None,
 ) -> None:
     from datetime import datetime, timezone
 
@@ -60,6 +67,7 @@ async def log_mod_action(
         "INSERT INTO mod_logs (timestamp, guild_id, action, target_id, "
         "moderator_id, reason) VALUES ($1, $2, $3, $4, $5, $6)",
         (ts, guild_id, action, target_id, moderator_id, reason),
+        conn=conn,
     )
 
 

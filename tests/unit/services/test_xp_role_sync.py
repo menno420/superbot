@@ -76,13 +76,13 @@ def test_stacking_skips_already_held_roles():
     assert [a.add_role_id for a in assignments] == [20]  # only the new tier
 
 
-def test_single_role_keeps_highest_and_demotes_others():
+def test_single_role_awards_highest_without_retiring_unproven_grants():
     member = FakeMember(1, roles=[ROLE_A])
     assignments = _plan(member, 10, stack=False)
     assert len(assignments) == 1
     a = assignments[0]
     assert a.add_role_id == 20  # promote to highest earned
-    assert a.remove_role_ids == (10,)  # demote the lower tier
+    assert a.remove_role_ids == ()
 
 
 def test_single_role_noop_when_already_top():
@@ -130,7 +130,8 @@ def test_xp_tiers_never_replace_a_deleted_role_or_choose_between_namesakes():
     assert promotion.remove_role_ids == ()
 
     legacy = [{"role_name": "Level 10", "level_required": 10}]
-    assert plan(legacy)[0].add_role_id == ROLE_B.id
+    assert plan(legacy) == []
+    assert plan(legacy, stack=False) == []
     guild.roles.append(FakeRole(40, "Level 10"))
     assert plan(legacy) == []
     assert plan(XP_ROLES)[0].add_role_id == ROLE_B.id

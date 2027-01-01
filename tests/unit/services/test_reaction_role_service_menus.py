@@ -297,7 +297,7 @@ async def test_apply_selection_verify_only_adds():
 
 
 @pytest.mark.asyncio
-async def test_apply_selection_unique_keeps_one():
+async def test_apply_selection_unique_rejects_multiple():
     a, b = FakeRole(10), FakeRole(20)
     guild = FakeGuild([a, b])
     member = FakeMember(roles=[])
@@ -310,8 +310,34 @@ async def test_apply_selection_unique_keeps_one():
             guild=guild,
             selected_ids=[10, 20],
         )
-    # Unique caps the desired set to one role.
-    assert len(out.added) == 1
+    assert "one role" in out.note
+    member.add_roles.assert_not_awaited()
+    member.remove_roles.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("old_button", [True, False])
+async def test_same_post_changed_style_rejects_previous_control(old_button):
+    a, b = FakeRole(10), FakeRole(20)
+    guild = FakeGuild([a, b])
+    member = FakeMember([a])
+    guild.fetch_member = AsyncMock(return_value=member)
+    style = "dropdown" if old_button else "button"
+    menu = dict(_menu("unique"), channel_id=2, message_id=3, style=style)
+    with _patch_menu(menu, [10, 20]):
+        if old_button:
+            out = await svc.toggle_role(
+                menu_id=1, member=member, guild=guild, clicked_role_id=20,
+                channel_id=2, message_id=3,
+            )
+        else:
+            out = await svc.apply_selection(
+                menu_id=1, member=member, guild=guild, selected_ids=[20],
+                channel_id=2, message_id=3,
+            )
+    assert "out of date" in out.note
+    member.add_roles.assert_not_awaited()
+    member.remove_roles.assert_not_awaited()
 
 
 # ---------------------------------------------------------------------------
@@ -1101,3 +1127,37 @@ async def test_stale_unpublished_cleanup_never_announces_deletion():
         )
     delete.assert_awaited_once_with(5, guild_id=1, unpublished_channel_id=9)
     audit.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("style", ["button", "dropdown"])
+@pytest.mark.parametrize("proof", [None, False, True])
+async def test_located_pick_requires_matching_post(monkeypatch, style, proof):
+    role = FakeRole(10)
+    guild = FakeGuild([role])
+    member = FakeMember([])
+    guild.fetch_member = AsyncMock(return_value=member)
+    menu = dict(_menu(), style=style, channel_id=2, message_id=3)
+    apply = AsyncMock(return_value=svc.RoleMenuOutcome(added=(10,)))
+    monkeypatch.setattr(svc, "_apply", apply)
+
+    def check(current):
+        guild.fetch_member.assert_awaited_once()
+        assert current == {**menu, "role_ids": [10]}
+        return proof
+
+    kwargs = dict(
+        menu_id=1, member=member, guild=guild, channel_id=2, message_id=3,
+        post_matches=None if proof is None else check,
+    )
+    with _patch_menu(menu, [10]):
+        if style == "button":
+            outcome = await svc.toggle_role(**kwargs, clicked_role_id=10)
+        else:
+            outcome = await svc.apply_selection(**kwargs, selected_ids=[10])
+    if proof:
+        apply.assert_awaited_once_with(member, to_add=(10,), to_remove=(), guild=guild)
+        assert outcome.added == (10,)
+    else:
+        apply.assert_not_awaited()
+        assert "out of date" in outcome.note

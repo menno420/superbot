@@ -975,6 +975,11 @@ _CLAUSES = (
     ),
     (r"(?:mijn )?saldo (?:zien|bekijken)|(?:check|see|show) my balance", "balance"),
     (r"vissen|fish|go fishing", "fish"),
+    (
+        r"(?:(?:de|een) )?rol(?:len)? beheren|(?:hoe |waar )?beheer ik (?:de )?rol(?:len)?"
+        r"|manage roles?",
+        "manage roles",
+    ),
     (r"(?:een )?rol(?:len)? geven|(?:assign|give) a role", "assign role member"),
     (r"(?:een )?kanaal (?:maken|aanmaken)|create a channel", "create channel"),
     (
@@ -1012,7 +1017,7 @@ def find(
     if len(query) <= 200:
         parts = re.split(r" (?:en|and) ", " ".join(_raw_tokens(query)))
         clauses = [_clause(part) for part in parts]
-        single = clauses[0] == "beginner guide" or (
+        single = clauses[0] in {"beginner guide", "manage roles"} or (
             clauses[0] == "pick role"
             and bool({"ik", "mijn", "my"}.intersection(parts[0].split()))
         )
