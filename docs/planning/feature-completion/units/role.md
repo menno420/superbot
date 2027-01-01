@@ -3,6 +3,51 @@
 > **Status:** `living-ledger` — per-unit completion certificate; updated as the unit is assessed /
 > certified. Source + merged PRs win. System: [`../README.md`](../README.md).
 
+## QA44 · [#3000](https://github.com/menno420/superbot/pull/3000) · PARTIAL
+
+Use this as the release checklist. PASS in the serving column applies only to
+the checks named, on worker 4b62e7cd. No live result for the held build.
+
+| Journey | Serving evidence | Candidate gate and next action |
+|---|---|---|
+| Owner setup, delegated administration, permission restoration | PASS in QA43 for the hub, delegated shortcut and denial after revocation | BLOCKED until repeated with fresh and stale controls after deployment |
+| Create, inspect, edit and delete | PASS for inspection in QA44. Custom submission was ambiguous in QA43 | BLOCKED pending live confirmation of the new form wording, edit and zero-holder delete |
+| Templates, advanced options, public drafts and author lock | PASS for six templates, empty start and refusal of another user | BLOCKED until a preview, edit and restart preserve author and choices |
+| Publish, edit, dashboard and interrupted publication | Earlier guided evidence below | BLOCKED until Discord and dashboard agree on one post after a lost reply |
+| Members, buttons, dropdowns and self-roles | PASS for the existing multi-select and private receipts in QA43 | BLOCKED pending old and new controls, exclusive switch and denied member tests |
+| Reaction roles | Raw events have no private interaction response | BLOCKED until a normal reaction works and a shared binding is understandable without public disclosure |
+| Timers and recovery | Earlier normal expiry passed | BLOCKED pending rejoin, interrupted dispatch, regrant and private retirement without a second removal |
+| Time and XP rewards, returning owners | Serving worker cannot safely bind an old rule in place | BLOCKED on private notice and confirmed repair. Verify original settings, exact ID, permissions, tie, cancellation and receipt loss |
+| Independent access | FAIL after an earned rule was cleared in prior guided testing | FAIL for full Q-0293. Require durable ownership, individual source exit, explicit unknown review and revocation tests |
+| Help and natural language | English launcher passed. Dutch search failed on the serving worker | BLOCKED until both languages find the right task without exposing manager controls to members |
+| Privacy, audit and isolation | PASS for private diagnostics and receipts in QA43 | BLOCKED pending live denial across accounts and servers and private audit recovery |
+| Restart, deployment and acceptance | Held | BLOCKED on explicit release and migration 144 approval, compatibility, one writer, then health and the checks above |
+
+### Returning owners
+
+Proposed private advance notice for the responsible administrators only.
+Delivery requires authorization. Do not send server details in a public channel.
+
+> Some automatic roles were saved by name. A new role can have the same
+> name and different permissions. Please review the original day and XP
+> settings and identify the intended role in Discord before maintenance.
+> Keep both settings intact. During repair, open Roles → Diagnostics →
+> Repair rules. Check the exact role ID, permissions and channel overrides.
+> Cancel if unsure. Confirming links one rule without granting a role now.
+> Reopen Time Roles and XP Roles to verify the result, including after a
+> missing receipt. Unlinked rules pause. Give tied time rules distinct days.
+> Prior tiers stay in place.
+
+Before starting, agree the repair window and prepare an authenticated
+administrator for each affected active server. The first daily check can
+run at startup. This build cannot offer a grace period on the old worker.
+Do not start if advance repair is required and access has not been arranged.
+Rehearse with disposable rules, including a zero-day time rule and XP-only
+zero sentinel. After linking, check the next eligible award and protected
+existing role. Never infer a member's grant from this link.
+
+Optional follow-up only · polish template descriptions after the gates above.
+
 ## QA43 follow-up · PARTIAL
 
 An ordinary member was privately refused on the owner's public New menu

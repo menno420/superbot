@@ -322,6 +322,7 @@ async def test_role_confirmation_explains_permissions_and_creation():
     assert ui._permissions(flags.value) == "send messages"
     assert "more" in ui._permissions(discord.Permissions.all().value)
     assert "Unknown" in ui._permissions(1 << 60)
+    assert "Unknown" in ui._permissions(flags.value | (1 << 60))
     preset = NS(pending_name=None, pending_color_label="Default", pending_hoist=False)
     description = RoleCreatePanel.build_embed(preset).description
     assert "Submit creates the role immediately" in description

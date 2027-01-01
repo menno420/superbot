@@ -41,8 +41,10 @@ def _name(value: str) -> str:
 
 def _permissions(value: int) -> str:
     enabled = [name.replace("_", " ") for name, on in discord.Permissions(value) if on]
+    if value & ~discord.Permissions.all().value:
+        enabled.insert(0, "Unknown permissions (check Discord)")
     if not enabled:
-        return "Unknown permissions. Check Discord." if value else "None"
+        return "None"
     summary = ", ".join(enabled[:10])
     if len(enabled) > 10:
         summary += f" (+{len(enabled) - 10} more)"

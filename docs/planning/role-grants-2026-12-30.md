@@ -578,6 +578,21 @@ Missing or failed delivery consumes that interval. Restart or cache eviction
 can repeat a warning. A process crash can still lose the audit. Durable
 staff delivery and reconciliation are required before activation.
 
+### QA44 · interim protection on #3000
+
+- Menu and reaction turns refuse affected choices when a published binding
+  is shared, a linked threshold exists or a timer is present. Separate choices
+  remain usable. This is a refusal, not evidence that a source was released.
+- Rejoin ambiguity enters private review. Timer removal uses a task-local
+  single-send check. A moderator can still change access during the first
+  request. Retire only the reviewed timer and preserve current Discord access.
+- Historical manual grants, deleted rules and direct automation changes remain
+  outside this proof. No source-specific early exit, enrollment, conversion or
+  routing is enabled. Verify one member with two sources, release each in both
+  orders and check moderator revocation and rejoin before activation.
+- Preserve migration 144 markers across restart. Drain prior writers. Recover
+  forward while unresolved markers exist. See the [release checklist](feature-completion/units/role.md).
+
 ### QA43 held worker and recovery
 
 Held #2998 incorporates #2994, #2996 and #2997. Treat as one candidate.
