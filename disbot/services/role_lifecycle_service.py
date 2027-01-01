@@ -97,6 +97,16 @@ class RoleLifecycleService:
                 warnings=(f"unknown operation {operation!r}",),
             )
         reversibility = _REVERSIBILITY[operation]
+        from services.role_cutover import PAUSED, legacy_blocked
+
+        if operation == "delete" and legacy_blocked(guild.id):
+            return lc.LifecyclePreview(
+                allowed=False,
+                operation=operation,
+                summary="",
+                reversibility=reversibility,
+                warnings=(PAUSED,),
+            )
         if not self._bot_can_manage(guild):
             return lc.LifecyclePreview(
                 allowed=False,
@@ -163,6 +173,12 @@ class RoleLifecycleService:
         mutation_id = str(uuid.uuid4())
         actor_id = getattr(actor, "id", None) if actor is not None else None
 
+        from services.role_cutover import PAUSED, legacy_blocked
+
+        if operation == "delete" and legacy_blocked(guild.id):
+            return self._terminal(
+                mutation_id, guild.id, operation, reversibility, lc.BLOCKED, PAUSED
+            )
         if not self._bot_can_manage(guild):
             return self._terminal(
                 mutation_id,
