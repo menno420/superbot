@@ -639,14 +639,14 @@ async def mark_shown(game: Game, message_id: int | None) -> None:
 async def journal(adventure_id: int) -> list[dict[str, Any]]:
     """Every turn that is over, oldest first; without words that are too rough now."""
     turns = await db.turns(adventure_id)
-    told_in = {turn["told_mode"] for turn in turns if turn["told"]}
+    told_in = {turn.get("told_mode") for turn in turns if turn.get("told")}
     if not told_in:
         return turns
     row = await db.get(adventure_id)
     for mode in told_in:
         if row is None or not await _may_read(row["guild_id"], mode):
             for turn in turns:
-                if turn["told_mode"] == mode:
+                if turn.get("told_mode") == mode:
                     turn["told"] = None
     return turns
 

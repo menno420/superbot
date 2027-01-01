@@ -187,8 +187,7 @@ async def _put_back(adventure_id, **values):
         )
 
 
-@pytest.fixture
-def chosen(monkeypatch):
+def _choices(monkeypatch):
     """What the admins chose; a test changes it while a game goes on."""
     from services.adventure import illustrations, modes
 
@@ -200,8 +199,14 @@ def chosen(monkeypatch):
     return state
 
 
+@pytest.fixture
+def chosen(store, monkeypatch):
+    return _choices(monkeypatch)
+
+
 @pytest_asyncio.fixture(params=["memory", "postgres"])
-async def store(request, monkeypatch, chosen):
+async def store(request, monkeypatch):
+    _choices(monkeypatch)
     monkeypatch.setattr(menu, "members_can_start", AsyncMock(return_value=True))
     monkeypatch.setattr(service, "_dice", random.Random(4))
     if request.param == "memory":
