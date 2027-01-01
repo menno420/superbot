@@ -35,8 +35,9 @@ class ImageRequest:
     #: For a portrait: the member's own words. Set, they must describe a clearly
     #: invented character, or nothing is made.
     character: str = field(default="", repr=False)
-    #: The server's choice of how rough a picture may be.
+    #: How rough a picture may be, and the channel that says so (``None``: the server).
     level: PictureLevel = PictureLevel.STANDARD
+    channel_id: int | None = None
 
 
 @dataclass(frozen=True)
@@ -55,6 +56,7 @@ class AdventureImageRequest:
     prompt: str = field(repr=False)
     profile: ImageProfile = ImageProfile.QUALITY
     level: PictureLevel = PictureLevel.STANDARD
+    channel_id: int | None = None
 
 
 @dataclass(frozen=True)

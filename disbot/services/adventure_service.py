@@ -20,10 +20,8 @@ from typing import TYPE_CHECKING, Any
 
 from core.runtime import usage
 from services import character_service, game_xp_service
-from services.adventure import library, modes, rules
+from services.adventure import library, limits, modes, rules
 from services.adventure.config import (
-    AI_CALLS_PER_ADVENTURE,
-    AI_CALLS_PER_SERVER_A_DAY,
     LOBBY_TIME,
     MAX_PER_MEMBER,
     MAX_PER_SERVER,
@@ -98,6 +96,7 @@ class Game:
     status: str
     revision: int
     shown: int
+    mode_channel_id: int | None = None  # for one that was started in a thread
     thread_id: int | None = None
     lobby_id: int | None = None
     message_id: int | None = None
@@ -115,6 +114,11 @@ class Game:
     @property
     def story(self) -> Story | None:
         return library.known(self.story_key)  # whoever made this Game loaded it
+
+    @property
+    def place_id(self) -> int:
+        """The channel whose story mode and picture level count here."""
+        return self.mode_channel_id or self.channel_id
 
     @property
     def scene(self) -> Scene | None:
@@ -191,6 +195,7 @@ async def _game(
         status=row["status"],
         revision=int(row["revision"]),
         shown=int(row["shown"]),
+        mode_channel_id=row["mode_channel_id"],
         thread_id=row["thread_id"],
         lobby_id=row["lobby_id"],
         message_id=row["message_id"],
@@ -210,18 +215,18 @@ async def get(adventure_id: int) -> Game | None:
     game = await _game(row, await db.players(adventure_id))
     if game.state is not None and game.state.turn > 1:
         text, mode = await db.told(adventure_id, game.state.turn - 1)
-        if text and await _may_read(game.guild_id, mode):
+        if text and await _may_read(game.guild_id, game.place_id, mode):
             game.told = text
     return game
 
 
-async def _may_read(guild_id: int, told_in: str | None) -> bool:
-    """Whether words from this mode suit the server's mode now.
+async def _may_read(guild_id: int, place_id: int, told_in: str | None) -> bool:
+    """Whether words from this mode suit the mode of this channel now.
 
     No when that can't be read: the written text is always there instead.
     """
     try:
-        now = await modes.story_mode(guild_id)
+        now = await modes.story_mode(guild_id, place_id)
         return StoryMode(told_in or StoryMode.STANDARD).rank <= now.rank
     except Exception as exc:  # noqa: BLE001
         logger.warning("adventure: story mode not read: %s", type(exc).__name__)
@@ -357,12 +362,13 @@ async def open_lobby(
     story: str,
     level: int,
     pace: str,
+    mode_channel_id: int | None = None,
 ) -> Game:
     """Start gathering a party."""
     if (
         level not in LEVELS
         or pace not in PACES
-        or not await library.is_here(guild_id, story)
+        or not await library.is_here(guild_id, mode_channel_id or channel_id, story)
     ):
         raise AdventureError("That choice does not exist any more.")
     async with pool.transaction() as conn:
@@ -376,6 +382,7 @@ async def open_lobby(
         adventure_id = await db.insert(
             guild_id=guild_id,
             channel_id=channel_id,
+            mode_channel_id=mode_channel_id,
             host_id=host_id,
             story=story,
             level=level,
@@ -421,7 +428,9 @@ async def begin(adventure_id: int, user_id: int) -> Game:
     row = await db.get(adventure_id)
     allowed = None
     if row is not None and library.is_invented(row["story"]):
-        allowed = await modes.story_mode(row["guild_id"])
+        allowed = await modes.story_mode(
+            row["guild_id"], row["mode_channel_id"] or row["channel_id"]
+        )
     async with _change(adventure_id) as (game, conn):
         _in_lobby(game)
         if user_id != game.host_id:
@@ -434,8 +443,7 @@ async def begin(adventure_id: int, user_id: int) -> Game:
             raise AdventureError("This story does not exist any more.")
         if allowed is not None and game.story.mode.rank > allowed.rank:
             raise AdventureError(
-                "This story no longer fits the story mode of this server. "
-                "Choose another one.",
+                "This story no longer fits the story mode here. Choose another one.",
             )
         # Waiters on this lobby can hold the remaining pool connections.
         # Read each hero's training on the connection that owns the lock.
@@ -644,7 +652,9 @@ async def journal(adventure_id: int) -> list[dict[str, Any]]:
         return turns
     row = await db.get(adventure_id)
     for mode in told_in:
-        if row is None or not await _may_read(row["guild_id"], mode):
+        if row is None or not await _may_read(
+            row["guild_id"], row["mode_channel_id"] or row["channel_id"], mode
+        ):
             for turn in turns:
                 if turn.get("told_mode") == mode:
                     turn["told"] = None
@@ -653,6 +663,9 @@ async def journal(adventure_id: int) -> list[dict[str, Any]]:
 
 async def take_ai_call(game: Game, *, scene: str | None = None) -> bool:
     """Count an AI call before it is made; ``False`` when a limit is reached."""
+    most = await limits.of_guild(game.guild_id)
+    if min(most.texts_per_adventure, most.texts_a_day) < 1:
+        return False
     try:
         async with pool.transaction() as conn:
             if scene is not None:
@@ -666,13 +679,13 @@ async def take_ai_call(game: Game, *, scene: str | None = None) -> bool:
                     return False
             if not await db.count_ai_call(
                 game.id,
-                AI_CALLS_PER_ADVENTURE,
+                most.texts_per_adventure,
                 conn=conn,
             ):
                 return False
             if not await db.count_ai_call_today(
                 game.guild_id,
-                AI_CALLS_PER_SERVER_A_DAY,
+                most.texts_a_day,
                 conn=conn,
             ):
                 raise _NoCallsLeftError  # takes back the one for the adventure

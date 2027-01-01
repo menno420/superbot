@@ -23,6 +23,7 @@ import pytest_asyncio
 from cogs.adventure_cog import AdventureCog
 from services import adventure_service as service
 from services import character_service
+from services.adventure.limits import Limits
 from services.ai_gateway import PictureLevel, StoryMode
 from services.adventure import rules
 from services.adventure.config import MAX_PER_MEMBER
@@ -189,12 +190,15 @@ async def _put_back(adventure_id, **values):
 
 def _choices(monkeypatch):
     """What the admins chose; a test changes it while a game goes on."""
-    from services.adventure import illustrations, modes
+    from services.adventure import illustrations, limits, modes
 
-    state = SimpleNamespace(story=StoryMode.STANDARD, picture=PictureLevel.STANDARD)
-    monkeypatch.setattr(modes, "story_mode", AsyncMock(side_effect=lambda _g: state.story))
+    state = SimpleNamespace(
+        story=StoryMode.STANDARD, picture=PictureLevel.STANDARD, stories={}, limits=limits.Limits(),
+    )
+    monkeypatch.setattr(limits, "of_guild", AsyncMock(side_effect=lambda _g: state.limits))
+    monkeypatch.setattr(modes, "story_mode", AsyncMock(side_effect=lambda _g, place: state.stories.get(place, state.story)))
     monkeypatch.setattr(
-        illustrations, "picture_level", AsyncMock(side_effect=lambda _g: state.picture),
+        illustrations, "picture_level", AsyncMock(side_effect=lambda _g, _place: state.picture),
     )
     return state
 
@@ -1018,6 +1022,17 @@ async def test_the_written_text_is_there_first_and_the_ai_replaces_it(store, ai)
     assert len(ai.heard) == 1
 
 
+async def test_the_mode_of_the_channel_counts_also_for_a_thread(store, chosen):
+    chosen.stories = {CHANNEL: StoryMode.GENTLE, 77: StoryMode.OPEN}
+    start = dict(guild_id=GUILD, host_id=ANN, story="mountain", level=2, pace="live")
+    game = await service.open_lobby(channel_id=CHANNEL, **start)
+    assert game.place_id == CHANNEL
+    in_thread = await service.open_lobby(channel_id=555, mode_channel_id=77, **start)
+    assert (in_thread.channel_id, in_thread.place_id) == (555, 77)
+    assert await service._may_read(GUILD, in_thread.place_id, "open")
+    assert not await service._may_read(GUILD, game.place_id, "open")
+
+
 async def test_a_stricter_mode_hides_what_was_told_before(store, ai, chosen):
     chosen.story = StoryMode.OPEN
     ai.ready.set()
@@ -1078,8 +1093,8 @@ async def test_a_whole_story_is_told_and_plays_the_same(store, ai):
     assert world.thread.newest.embed.description.startswith("📜")
 
 
-async def test_the_limits_hold_and_the_story_goes_on(store, ai, monkeypatch):
-    monkeypatch.setattr(service, "AI_CALLS_PER_ADVENTURE", 2)
+async def test_the_limits_hold_and_the_story_goes_on(store, ai, chosen):
+    chosen.limits = Limits(texts_per_adventure=2)
     world = World()
     adventure_id = await _begin(world, ANN)
     game = await service.get(adventure_id)
@@ -1089,10 +1104,11 @@ async def test_the_limits_hold_and_the_story_goes_on(store, ai, monkeypatch):
     await _told()
     assert ai.heard == []
 
-    monkeypatch.setattr(service, "AI_CALLS_PER_ADVENTURE", 100)
-    monkeypatch.setattr(service, "AI_CALLS_PER_SERVER_A_DAY", 3)
+    chosen.limits = Limits(texts_per_adventure=100, texts_a_day=3)
     got = await asyncio.gather(*(service.take_ai_call(game) for _ in range(5)))
     assert sum(got) == 1
+    chosen.limits = Limits(texts_a_day=0)
+    assert not await service.take_ai_call(game)
 
 
 # ---------------------------------------------------------- typing what you do
@@ -1251,7 +1267,7 @@ async def test_an_invented_story_plays_to_the_end_through_a_restart(shelf):
     page = menu.mine_embed([], await service.endings_found(GUILD, ANN), [story])
     assert story.title in page.description
     await shelf.remove(GUILD, story.key)
-    assert await shelf.of_server(GUILD) == []
+    assert await shelf.of_server(GUILD, CHANNEL) == []
     assert (await service.get(adventure_id)).story is None  # and nothing breaks
     assert "I can't find" not in str(await world.click(ANN, "Play again"))
 
@@ -1270,7 +1286,7 @@ async def test_a_story_stays_in_its_own_server(shelf):
 async def test_the_page_offers_to_invent_and_shows_the_new_story(shelf, monkeypatch):
     monkeypatch.setattr(menu.inventor, "is_on", AsyncMock(return_value=True))
 
-    async def invent(guild_id, about):
+    async def invent(guild_id, about, *, channel_id):
         assert (guild_id, about) == (GUILD, "bread")
         return await shelf.keep(guild_id, _invented())
 
@@ -1286,12 +1302,12 @@ async def test_the_page_offers_to_invent_and_shows_the_new_story(shelf, monkeypa
     assert "Written by the AI" in shown["embed"].description
 
     staff = _interaction(ANN, staff=True)
-    page = await menu.SetupView.of(staff, (await shelf.of_server(GUILD))[0])
+    page = await menu.SetupView.of(staff, (await shelf.of_server(GUILD, CHANNEL))[0])
     button = next(b for b in page.children if getattr(b, "label", "") == "Remove this story")
     await button.callback(staff)
-    assert len(await shelf.of_server(GUILD)) == 1  # asks first
+    assert len(await shelf.of_server(GUILD, CHANNEL)) == 1  # asks first
     await button.callback(_interaction(ANN, staff=True))
-    assert await shelf.of_server(GUILD) == []
+    assert await shelf.of_server(GUILD, CHANNEL) == []
 
 
 async def test_a_refused_story_says_so_and_the_page_comes_back(shelf, monkeypatch):
@@ -1307,14 +1323,19 @@ async def test_a_refused_story_says_so_and_the_page_comes_back(shelf, monkeypatc
     assert press.followup.edit_message.await_args.kwargs["view"].children
 
 
-async def test_the_limits_of_a_day_and_of_a_server(shelf, store, monkeypatch):
+async def test_the_limits_of_a_day_and_of_a_server(shelf, store, chosen):
     if store.change is not _put_back:
         pytest.skip("counted by the database")
     for _ in range(3):
         await shelf.take_try(GUILD)
     with pytest.raises(shelf.LibraryError, match="tomorrow"):
         await shelf.take_try(GUILD)
-    monkeypatch.setattr(shelf, "AI_STORIES_PER_SERVER", 1)
+    chosen.limits = Limits(stories_a_day=4)
+    await shelf.take_try(GUILD)
+    chosen.limits = Limits(stories_a_day=0)
+    with pytest.raises(shelf.LibraryError, match="tomorrow"):
+        await shelf.take_try(GUILD)
+    chosen.limits = Limits(stories_kept=1)
     await shelf.keep(GUILD, _invented())
     with pytest.raises(shelf.LibraryError, match="Staff can remove"):
         await shelf.take_try(GUILD)

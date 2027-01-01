@@ -33,6 +33,7 @@ def played(key="aethermoor", party=((ANN, "warrior"), (BOB, "mage")), seed=1, mo
         rules.resolve(tale, state, dice)
         turns.append({"turn": turn, "scene": where, "events": state.events, "told": None})
         game = SimpleNamespace(
+            place_id=20,
             id=7, guild_id=10, story=tale, state=state, scene=tale.scenes[state.scene], told="",
         )
         yield game, turns, event_text(state.events, tale)

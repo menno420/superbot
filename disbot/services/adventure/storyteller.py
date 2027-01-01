@@ -227,7 +227,7 @@ async def _tell(adventure_id: int, turn: int, lines: str) -> str | None:
     heard = what_it_hears(game, turns, lines)
     if heard is None or not await adventure_service.take_ai_call(game):
         return None
-    mode = await modes.story_mode(game.guild_id)
+    mode = await modes.story_mode(game.guild_id, game.place_id)
     answer = await ai_gateway.execute(
         AIRequest(
             context=AIRequestContext(

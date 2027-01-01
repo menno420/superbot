@@ -65,8 +65,8 @@ text. The rolls, damage and items under it are always the game's own lines.
 - **Three switches:** the bot's (`AI_ENABLED`, and `AI_TASK_ADVENTURE_TELL_ENABLED=false` to stop only this), the
   server's AI switch (`!ai`) and **ai_storyteller** in the adventure settings. That one is on by default since
   2026-12-24 (the owner: "it should be available on all servers"), so a server that has AI on has it; staff can turn it off.
-- **Two limits:** 60 calls for one adventure and 200 for one server on one day (UTC), counted before the call
-  (`config.py`; raising them is the owner's decision).
+- **Two limits:** 60 calls for one adventure and 200 for one server on one day (UTC), counted before the call.
+  The owner can change them [for one server](#ai-limits).
 - **Not shown:** an answer with a digit in it (numbers are the game's) or a link, one the safety check refuses or can't
   check, and one that takes more than 20 seconds. Markup and mentions are taken out, half a sentence is cut off.
   How much the check allows is the server's [story mode](#story-modes-and-picture-levels).
@@ -80,6 +80,11 @@ It counts for the same limits and costs about $0.00006. Measured 2026-12-24: 20 
 twice: every one right or "none", except that a bare order to choose an allowed move is followed.
 
 ## Story modes and picture levels
+
+**For the whole server or for one channel.** A channel's own choice comes first, a thread follows its channel, and without
+one the server's counts (`services/adventure/places.py`, migration 145). `place_id` says which channel counts; a game keeps it
+in `adventures.mode_channel_id`. Stories show only where the mode allows them. Portraits and server backgrounds follow the
+server. A choice of Open in one channel asks once more too.
 
 Admins choose with `!adventuremode` / `/adventuremode` (or `!settings`): `services/adventure/modes.py` has the words,
 `core/runtime/ai/content_levels.py` the limits. Owner, Q-0294.
@@ -107,6 +112,13 @@ Admins choose with `!adventuremode` / `/adventuremode` (or `!settings`): `servic
 - **Measured 2027-01-01** (text only): gore scores 0.78 to 0.93 on graphic violence, a wounded knight 0.36 to 0.40. In each
   of Gentle, Mature and Open real stories were written, kept and passed the simulator. The bold question passed 23 of 24 fights and refused 39
   of 39 others three times out of three (`scripts/measure_fight_check.py --bold`). No picture was made in that test.
+
+### AI limits
+
+Only the owner of the bot sees **AI limits** in the same panel, because the AI costs him money (Q-0295). One server can get other
+numbers than the usual ones in `config.py`: new stories a day (3), stories kept (12, at most 20), AI texts for one adventure (60)
+and for the server a day (200). 0 switches that off. `services/adventure/limits.py`, table `adventure_ai_limits`. Pictures have
+their own budget, [set for the whole bot](../operations/ai-image-generation.md#changing-the-budget).
 
 ## The Dungeon Master
 

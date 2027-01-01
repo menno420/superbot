@@ -33,7 +33,7 @@ async def test_a_picture_is_checked_again_before_it_is_handed_over(monkeypatch, 
 
 async def test_an_unreadable_choice_asks_for_the_strictest_picture(monkeypatch):
     monkeypatch.setattr(modes, "picture_level", AsyncMock(side_effect=RuntimeError))
-    assert await modes.asked_picture_level(1) is PictureLevel.GENTLE
+    assert await modes.asked_picture_level(1, 2) is PictureLevel.GENTLE
     assert await modes.calm_picture_level(1) is PictureLevel.GENTLE
     monkeypatch.setattr(modes, "picture_level", AsyncMock(return_value=PictureLevel.BOLD))
     assert await modes.calm_picture_level(1) is PictureLevel.STANDARD

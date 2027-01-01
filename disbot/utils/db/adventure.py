@@ -21,6 +21,7 @@ async def insert(
     *,
     guild_id: int,
     channel_id: int,
+    mode_channel_id: int | None,
     host_id: int,
     story: str,
     level: int,
@@ -31,10 +32,20 @@ async def insert(
     row = await pool.fetchone(
         """
         INSERT INTO adventures
-            (guild_id, channel_id, host_id, story, level, pace, deadline)
-        VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id
+            (guild_id, channel_id, host_id, story, level, pace, deadline,
+             mode_channel_id)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id
         """,
-        (guild_id, channel_id, host_id, story, level, pace, deadline),
+        (
+            guild_id,
+            channel_id,
+            host_id,
+            story,
+            level,
+            pace,
+            deadline,
+            mode_channel_id,
+        ),
         conn=conn,
     )
     if row is None:  # INSERT … RETURNING always yields a row

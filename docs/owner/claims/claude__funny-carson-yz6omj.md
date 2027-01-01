@@ -1,0 +1,1 @@
+- `claude/funny-carson-yz6omj` · adventure mode per channel and AI limits (Q-0295) · `services/adventure/`, `views/adventure/modes.py`, migration 145 · 2027-01-01
