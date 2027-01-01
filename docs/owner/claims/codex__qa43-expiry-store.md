@@ -1,1 +1,0 @@
-- `codex/qa43-expiry-store` · **QA43 expiry store** — reviewed retirement preserving current access · `disbot/utils/db/role_grants.py` `disbot/services/timer_review.py` `tests/unit/db/test_role_menus_integration.py` · 2027-01-01 · active
