@@ -84,6 +84,8 @@ only the header block is read, so a `**Subsystem:**` *example* in an idea's body
 
 Dated descriptions below retain their original scope. Read a **Review** line first where present.
 
+- [`adventure-brainstorm-2027-01-01.md`](./adventure-brainstorm-2027-01-01.md) — **for the next brainstorm with the owner:**
+  typed moves that count (his request, tried outside the bot) and the agent's suggestions for adventures.
 - [`checker-interpreter-fallback-when-python310-absent-2026-12-28.md`](./checker-interpreter-fallback-when-python310-absent-2026-12-28.md) —
   **session ender (2026-12-28, Q-0107 reconciliation for #2792, Q-0089):** the band-#2790 pass ran in a
   cloud container with **no `python3.10`** (only 3.11/3.12/3.13), so every documented
