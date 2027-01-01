@@ -366,8 +366,9 @@ async def _report_denied(
         if review:
             reasons.append(
                 f"Interrupted temporary role removals: {review}. "
-                "I paused retries to protect possible new grants. Check temporary "
-                "roles and Discord's audit log before deciding whether to remove access."
+                "I paused retries to protect possible new grants. Administrators can "
+                "open Roles → Diagnostics → Review timers. Check Discord's audit "
+                "log before deciding whether to remove access separately."
             )
         # Do not request channel creation or write a false change to history.
         delivered = await server_logging.log_audit_event(
