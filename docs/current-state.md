@@ -52,6 +52,9 @@ An empty directory does not prove a task is free.
 
 Band reconciled to PR #3001 on 2027-01-01. Older notes: [`current-state-archive.md`](current-state-archive.md).
 
+- **Role checks after an expiry, dependencies** (#3009, 1 January): #2884 with #2783, #2785, #2786, #2787, #2788 and #2886.
+  #3000 is not released: it stops removing the previous time tier, which is the default setting
+  ([why](../.sessions/2027-01-01-release-remaining.md)).
 - **Release of the held work** (#3008, 1 January): #2967, #2969, #2975, #2976, #2977, #2979, #2981, #2727, #2729 and
   #3007 in one worker restart. Coins and their audit row commit together, a bet is checked and settled in one step,
   failed matches refund, open panels re-check permissions, purges and XP gifts reach the staff log, and adventures
