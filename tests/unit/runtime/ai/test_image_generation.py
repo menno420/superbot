@@ -4,6 +4,8 @@ import asyncio
 import base64
 import io
 import json
+from email import policy
+from email.parser import BytesParser
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
@@ -71,11 +73,18 @@ async def test_quick_and_quality_wire_formats():
     writer = Writer()
     await form.write(writer)
     wire = b"".join(writer.parts)
-    for key in ("prompt", "width", "height"):
-        assert f'name="{key}"'.encode() in wire
-    assert prompt.encode() in wire
-    assert wire.count(b"1024") == 2
-    assert b'name="steps"' not in wire
+    # A random multipart boundary can itself contain the digits 1024.
+    header = f"Content-Type: {form.headers['Content-Type']}\r\n\r\n".encode()
+    message = BytesParser(policy=policy.default).parsebytes(header + wire)
+    fields = [
+        (part.get_param("name", header="content-disposition"), part.get_payload(decode=True))
+        for part in message.iter_parts()
+    ]
+    assert sorted(fields) == [
+        ("height", b"1024"),
+        ("prompt", prompt.encode()),
+        ("width", b"1024"),
+    ]
     assert ImageProfile.QUICK.reserved_tenths == 576
     assert ImageProfile.QUALITY.reserved_tenths == 1042
 
