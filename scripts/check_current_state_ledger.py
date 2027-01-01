@@ -199,9 +199,27 @@ def find_missing(window: int = DEFAULT_WINDOW) -> list[int]:
     it cannot list its own (not-yet-assigned) number, so its own absence is expected, not
     drift (``_is_reconciliation_subject``). This closes the guaranteed recurring busywork
     where each reconcile PR is flagged the following session (Q-0152).
+
+    Band coverage (the #2945 miss, 2027-01-01 reconciliation pass): the look-back must
+    cover the **whole band since the marker**, not a fixed PR-count window. ``window`` is a
+    PR count, but ``_git_merged_pr_map(limit)`` reads only ``limit * 4`` commits — a band
+    whose PRs squash-merge large histories spans far more commits than that, so an older
+    band-member slips past the commit edge while ``band_window`` (which reads
+    ``DEFAULT_WINDOW * 6`` PRs) still counts it. Canonical case: a 7-PR band spanning ~80
+    commits with ``window=15`` reached only 60 commits and silently dropped #2945. Fix: read
+    the same generous map ``band_window`` uses and always include the entire band **above**
+    the marker (the benign-lag list the reconciliation pass must record), plus a ``window``
+    look-back **at/under** the marker for genuine drift. Disposable (Q-0105) like the rest.
     """
-    merged = _git_merged_pr_map(window)
-    recent = list(merged)[:window]
+    merged = _git_merged_pr_map(max(window, DEFAULT_WINDOW * 6))
+    marker = marker_pr()
+    ordered = list(merged)
+    if marker is None:
+        recent = ordered[:window]
+    else:
+        band = [pr for pr in ordered if pr > marker]
+        below = [pr for pr in ordered if pr <= marker][:window]
+        recent = band + below
     known = known_ledger_numbers()
     return [
         pr
@@ -279,8 +297,10 @@ def main(argv: list[str] | None = None) -> int:
 
     drift, lag = classify_missing(missing, marker)
     # Show each PR's merge-commit subject so the reconciler can write an honest ledger entry
-    # without the manual `git log --grep "#N"` loop (Q-0089 grooming idea).
-    subjects = _git_merged_pr_map(window)
+    # without the manual `git log --grep "#N"` loop (Q-0089 grooming idea). Use the same
+    # generous look-back `find_missing` uses so a band-member beyond the `window*4`-commit
+    # edge still renders its subject instead of "(no merge commit found)" (the #2945 case).
+    subjects = _git_merged_pr_map(max(window, DEFAULT_WINDOW * 6))
 
     def _render(pr: int) -> str:
         return f"  - #{pr}  {subjects.get(pr, '(no merge commit found — closed/unmerged?)')}"

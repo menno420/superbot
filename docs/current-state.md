@@ -1,11 +1,11 @@
 # SuperBot — Current State
 
 > **Status:** `living-ledger` — what is true now, on one page. **Not binding: source code and merged PRs win.**
-> **Last updated:** 2026-12-30. Everything older: [`current-state-archive.md`](current-state-archive.md).
+> **Last updated:** 2027-01-01. Everything older: [`current-state-archive.md`](current-state-archive.md).
 >
 > **▶ Next action:** the one ranked list in [`NEXT-TASKS.md`](NEXT-TASKS.md). No other page sets the order.
 >
-> **Last reconciliation pass:** PR #2941 (2026-12-30, band-#2940 — [record](../.sessions/2026-12-30-reconcile-2944.md)). Next boundary at PR 2970.
+> **Last reconciliation pass:** PR #2989 (2027-01-01, band-#2970 — [record](../.sessions/2027-01-01-reconcile-2993.md)). Next boundary at PR 3000.
 
 - **The bot is live and actively improved.** Work resumed on 2026-12-16 after a stop since July. See [service watch paths](operations/production-deployment.md). Nothing in this repo is frozen.
 - **It is free for everyone** (Q-0190). A new feature is on by default when it stays silent until staff start it,
@@ -29,8 +29,8 @@ was skipped. On 30 December the role, Help, economy and RPS work was deployed un
 [#2838](https://github.com/menno420/superbot/issues/2838)). The **QA34 supervised close**
 (30 December, main `a0f6596c`) records the current serving revisions: worker `f6f5a9e5`
 (#2935), dashboard `1f1c3983` (#2936), site unchanged `8364643a`. The later test- and
-evidence-only merges **#2937, #2938 and #2941 did not deploy** — all three services were
-SKIPPED and `f44b6a2f` stayed active. This is a deployment with supervised acceptance,
+evidence-only merges **#2937, #2938, #2941 and the whole QA35 band (#2945–#2989) did not
+deploy** — all three services stayed SKIPPED and `f44b6a2f` stays active. This is a deployment with supervised acceptance,
 **not** READY certification — **roles remain PARTIAL** (role ownership stays blocked; grant
 ownership conversion is future-pilot-only, after a migration and writer approval), and
 Work XP role synchronization, first-time owner/delegated journeys, interrupted publication,
@@ -50,7 +50,26 @@ An empty directory does not prove a task is free.
 
 ## Recently shipped
 
-Band reconciled to PR #2941 on 2026-12-30. Older notes: [`current-state-archive.md`](current-state-archive.md).
+Band reconciled to PR #2989 on 2027-01-01. Older notes: [`current-state-archive.md`](current-state-archive.md).
+
+- **Since the #2941 reconciliation** (#2945 + #2947 + #2953 + #2957–#2959 + #2989; no schema,
+  migration or model change — a lone test fixture `.sql` only): the QA34→QA35 supervised
+  role-menu and independent-grant (Q-0293) hardening continues, all **test- and evidence-only
+  on disposable PostgreSQL — no production writer, conversion, deployment or READY claim**
+  (serving revisions unchanged from the QA34 close; worker `f6f5a9e5`). Owner evidence on #2838.
+  - **Role-menu and grant safety** (Q-0293): #2945 rehearses role creation before a new menu has
+    a message or menu ID; #2953 preserves refused intake IDs in the disposable grant ledger and
+    refuses an invalid expiry becoming an early release or an unknown revocation becoming a menu
+    grant; #2959 rehearses role-writer evidence, delayed expiry and ambiguous settlement across
+    nine producer categories, keeping sealed moderation state and requiring an independent clock
+    with exact timer expiry. #2947 is a CI/review-only integration rehearsal combining the
+    supervised worker candidates after QA34 (held; no release authorization).
+  - **QA35 membership and evidence**: #2957 requires a verified membership instant for buttons,
+    dropdowns and raw reactions and an exact join time before a temporary role, and reports
+    registered provider names privately in Runtime reports; #2958 records the QA35 supervised
+    game and progression evidence (mocked boundaries, not live acceptance).
+  - **Image sizing**: #2989 checks image-request dimensions without counting multipart
+    delimiters (a `/imagine` size-parse fix).
 
 - **Since the #2913 reconciliation** (#2915 + #2917–#2938 + #2941; no schema, migration or model
   change): the QA32→QA34 supervised role-menu and grant safety hardening that continues the Q-0291
