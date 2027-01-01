@@ -1,1 +1,0 @@
-- `codex/qa43-source` · **QA43 reaction grant intake** — dormant overlap and replay · `disbot/services/role_reaction_intake.py` `tests/test_role_reaction_intake.py` · 2027-01-01 · held
