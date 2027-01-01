@@ -851,7 +851,7 @@ async def test_old_membership_plan_refused_before_batch(monkeypatch, planner):
 
     role = _role(1, "Crew")
     member = _member(mid=5, display="A", joined_days_ago=90)
-    guild = _guild(roles=[role], members=[member])
+    guild = _guild(roles=[role], members=[member], guild_id=999)
     guild.get_role = lambda rid: role
     if planner == "grant":
         plans = [plan_role(member, role, "Welcome")]
@@ -1010,7 +1010,7 @@ async def test_xp_exemption_gained_after_planning_prevents_dispatch(monkeypatch,
 
     tier, exempt = _role(1, "Crew"), _role(2, "Exempt")
     cached = _member(mid=5, display="A", roles=[], joined_days_ago=90)
-    guild = _guild(roles=[tier, exempt], members=[cached])
+    guild = _guild(roles=[tier, exempt], members=[cached], guild_id=999)
     guild.get_role = {1: tier, 2: exempt}.get
     plans = plan_level_role_assignments(
         guild, cached, 5, stack=stack, exempt_xp_ids=frozenset({2}),
@@ -1033,7 +1033,7 @@ async def test_xp_exemption_gained_after_planning_prevents_dispatch(monkeypatch,
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("late", [False, True])
-@pytest.mark.parametrize("damage", ["rejoin", "inverted", "undated"])
+@pytest.mark.parametrize("damage", ["rejoin", "inverted", "undated", "future"])
 async def test_tenure_never_retires_an_uncertain_timer(monkeypatch, late, damage):
     lower, upper = _role(1, "Crew"), _role(2, "Veteran")
     member = _member(mid=5, display="A", roles=[lower], joined_days_ago=90)
@@ -1047,6 +1047,8 @@ async def test_tenure_never_retires_an_uncertain_timer(monkeypatch, late, damage
         "role_id": 2, "created_at": member.joined_at - timedelta(microseconds=1),
         "expires_at": member.joined_at + timedelta(days=100),
     }
+    if damage == "future":
+        row["created_at"] = row["expires_at"] - timedelta(seconds=1)
     if damage == "inverted":
         row["created_at"] = row["expires_at"] + timedelta(seconds=1)
     if damage == "undated":

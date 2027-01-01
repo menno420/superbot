@@ -819,7 +819,9 @@ async def current_timer_ids(
     if not isinstance(joined, datetime) or joined.utcoffset() is None:
         return set()
     result: set[int] = set()
-    for row in await role_grants.list_for_member(guild_id, user_id):
+    rows = await role_grants.list_for_member(guild_id, user_id)
+    observed = datetime.now(timezone.utc)
+    for row in rows:
         created = row.get("created_at")
         deadline = row.get("expires_at")
         if (
@@ -827,7 +829,8 @@ async def current_timer_ids(
             and created.utcoffset() is not None
             and isinstance(deadline, datetime)
             and deadline.utcoffset() is not None
-            and joined <= created < deadline
+            and joined <= created <= observed
+            and created < deadline
         ):
             result.add(row["role_id"])
     return result
