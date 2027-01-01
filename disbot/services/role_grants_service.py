@@ -13,6 +13,7 @@ the expiry as a ``system`` one), per the mutation contract
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -284,6 +285,53 @@ class _ExpiryRoles:
         return self.ids is not None and role_id not in self.ids
 
 
+# A successful REST removal can precede its gateway event. Remember only
+# which members need a fresh read, never a copy of their roles or entitlement.
+_recent_expiry: dict[tuple[int, int], object] = {}
+
+
+def _invalidate_member(guild_id: int, user_id: int) -> None:
+    key = (guild_id, user_id)
+    marker = _recent_expiry[key] = object()
+
+    def forget() -> None:
+        if _recent_expiry.get(key) is marker:
+            del _recent_expiry[key]
+
+    asyncio.get_running_loop().call_later(SWEEP_MINUTES * 60, forget)
+
+
+async def batch_members(
+    guild: discord.Guild, *, only: set[int] | None = None
+) -> tuple[dict[int, discord.Member], int]:
+    """Return safe planning inputs and the number of failed membership checks.
+
+    Read after the timer snapshot. Capture the full refresh list before any
+    network calls, even if a slow first lookup outlasts the marker window.
+    """
+    members = {
+        m.id: m
+        for m in (getattr(guild, "members", ()) or ())
+        if only is None or m.id in only
+    }
+    refresh = [uid for uid in members if (guild.id, uid) in _recent_expiry]
+    failed = 0
+    for uid in refresh:
+        try:
+            members[uid] = await guild.fetch_member(uid)
+        except (*DISCORD_ERRORS, OSError):
+            # Neither promote nor strip tiers using uncertain membership.
+            del members[uid]
+            failed += 1
+            logger.warning(
+                "role_grants: skipped batch member after expiry guild=%s member=%s",
+                guild.id,
+                uid,
+                exc_info=True,
+            )
+    return members, failed
+
+
 async def sweep_expired(guild: discord.Guild) -> int:
     """Remove every lapsed temp role in ``guild`` and drop its row.
 
@@ -367,6 +415,7 @@ async def _expire(
     except (*DISCORD_ERRORS, OSError):
         return False
 
+    _invalidate_member(guild_id, user_id)
     retired = await grants_db.delete_grant(grant_id, deadline)
     if not retired:
         logger.warning(
@@ -419,5 +468,6 @@ __all__ = [
     "GrantUnavailableError",
     "grant_temp_role",
     "list_active_grants",
+    "batch_members",
     "sweep_expired",
 ]
