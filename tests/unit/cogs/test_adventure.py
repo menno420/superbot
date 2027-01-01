@@ -122,6 +122,13 @@ class Memory:
     async def count_open(self, guild_id, *, conn):
         return sum(r["status"] in service.OPEN for r in self.rows.values())
 
+    async def open_lobbies(self, guild_id):
+        return [
+            copy.deepcopy(row)
+            for row in sorted(self.rows.values(), key=lambda r: -r["id"])
+            if row["status"] == "lobby" and row["lobby_id"] is not None
+        ]
+
     async def open_for_member(self, guild_id, user_id, *, conn=None):
         return [
             copy.deepcopy(row)
@@ -375,6 +382,17 @@ async def _play_to_the_end(world: World, *members: int) -> None:
 
 
 # ------------------------------------------------------------------- the tests
+
+
+@pytest.mark.asyncio
+async def test_the_panel_lists_only_invitations_with_a_free_seat(store):
+    world = World()
+    assert await service.waiting_parties(GUILD) == []
+    waiting = await _invite(world)
+    await _invite(world, host=BOB)
+    assert await world.click(BOB, "Warrior", world.channel) == []
+    assert await world.click(BOB, "Begin", world.channel) == []
+    assert [g.id for g in await service.waiting_parties(GUILD)] == [waiting]
 
 
 @pytest.mark.asyncio

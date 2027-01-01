@@ -130,6 +130,11 @@ class AdventureHomeView(HubView):
 
     SUBSYSTEM = "adventure"
 
+    def __init__(self, author: discord.Member | discord.User) -> None:
+        super().__init__(author)
+        if not is_staff(author):
+            self.remove_item(self.board)
+
     @discord.ui.button(
         label="New adventure",
         emoji="▶️",
@@ -158,6 +163,38 @@ class AdventureHomeView(HubView):
         _button: discord.ui.Button,
     ) -> None:
         await show_adventures(interaction)
+
+    @discord.ui.button(
+        label="Post a start panel here",
+        emoji="📌",
+        style=discord.ButtonStyle.secondary,
+        row=1,
+    )
+    async def board(
+        self,
+        interaction: discord.Interaction,
+        _button: discord.ui.Button,
+    ) -> None:
+        """For staff: lasting buttons in this channel, for everybody."""
+        # board imports this module, so the import waits for the press.
+        from views.adventure.board import post_board
+
+        if not is_staff(interaction.user):
+            return
+        if not await safe_defer(interaction, ephemeral=True, thinking=True):
+            return
+        try:
+            message = await post_board(
+                interaction.guild, interaction.channel, interaction.user
+            )
+        except AdventureError as exc:
+            await safe_followup(interaction, f"❌ {exc}", ephemeral=True)
+            return
+        await safe_followup(
+            interaction,
+            f"📌 Posted: {message.jump_url}\nPin it so it is easy to find.",
+            ephemeral=True,
+        )
 
 
 async def show_adventures(interaction: discord.Interaction) -> None:

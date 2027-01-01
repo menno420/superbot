@@ -21,6 +21,7 @@
 | AI Dungeon Master | `services/adventure/director.py`, `recall.py` | picks from a scene's menu; [below](#the-dungeon-master) |
 | AI stories | `services/adventure/inventor.py`, `shapes.py`, `simulation.py`, `library.py`, migration 129 | writes, builds, tries out and keeps a new story; [below](#stories-by-the-ai) |
 | Presses | `views/adventure/presses.py`, `views/adventure/menu.py` | who pressed what |
+| Start panel | `views/adventure/board.py` | staff post it from `/adventure`; lasting `adventure:board:*` buttons, private answers, lists invitations with a free seat |
 | Clock | `disbot/cogs/adventure_cog.py` | ends turns, repaints what is behind |
 
 ## Reading back a game

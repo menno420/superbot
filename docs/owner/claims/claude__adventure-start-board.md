@@ -1,0 +1,1 @@
+- `claude/adventure-start-board` · **adventure start panel** — lasting launcher and waiting parties · `disbot/views/adventure/board.py` `disbot/views/adventure/menu.py` · 2027-01-01 · open

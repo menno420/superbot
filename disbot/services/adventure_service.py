@@ -679,6 +679,20 @@ async def keep_plan(adventure_id: int, scene: str, title: str) -> bool:
 # ------------------------------------------------------------------- the pages
 
 
+async def waiting_parties(guild_id: int) -> list[Game]:
+    """Invitations in this server that still have a free seat."""
+    games = []
+    for row in await db.open_lobbies(guild_id):
+        try:
+            game = await _game(row, [])
+        except AdventureError:  # one bad save must not hide the other invitations
+            logger.warning("adventure #%s: its save can't be read", row["id"])
+            continue
+        if len(game.party) < rules.MAX_PARTY:
+            games.append(game)
+    return games
+
+
 async def mine(guild_id: int, user_id: int) -> list[Game]:
     """A member's adventures that are not over."""
     games = []

@@ -16,6 +16,7 @@ from services import adventure_service as service
 from services.adventure.rules import SPECIAL, special_round
 from services.adventure_service import ACTIVE, AdventureError, Game
 from services.fights.moves import SPECIALS
+from views.adventure.board import BOARD, board_press
 from views.adventure.history import guidance, pages
 from views.adventure.menu import is_staff, post_lobby
 from views.adventure.painter import Painter
@@ -35,6 +36,9 @@ async def handle_press(
     """``action`` is the id without its prefix."""
     name, *parts = action.split(":")
     press = _PRESSES.get(name)
+    if name == BOARD:  # the lasting panel belongs to no one adventure
+        await board_press(interaction, parts[0] if parts else "")
+        return
     if name == "say":
         await open_box(painter, interaction, parts)
         return
