@@ -450,9 +450,12 @@ def _next_scene(story: Story, state: Adventure, goto: str) -> str:
 
 def _hurt(state: Adventure, amount: int) -> None:
     """A choice never knocks anybody out; that is what fights are for."""
+    losses = []
     for hero in state.party:
+        before = hero.health
         hero.health = max(1, hero.health - amount)
-    state.events.append({"kind": "hurt_all", "amount": amount})
+        losses.append({"user": hero.user_id, "amount": before - hero.health})
+    state.events.append({"kind": "hurt_all", "amount": amount, "losses": losses})
 
 
 def _heal(hero: Hero, amount: int) -> None:
@@ -644,6 +647,7 @@ def _foe_events(state: Adventure, foe: Foe, its: engine.Did) -> list[Event]:
                 "kind": "big_hit",
                 "enemy": foe.key,
                 "amount": max((blow.amount for blow in hit), default=0),
+                "hits": [{"user": b.target, "amount": b.amount} for b in hit],
                 "users": [blow.target for blow in hit],
                 "down": [blow.target for blow in hit if blow.target in down],
             },

@@ -129,12 +129,31 @@ def _move(event: dict[str, Any], story: Story) -> str:
     return line
 
 
+def _per_hero(entries: list[dict[str, int]], unit: str) -> str:
+    return " · ".join(
+        f"{_who(entry['user'])} **{entry['amount']} {unit}**" for entry in entries
+    )
+
+
+def _hurt_all(event: dict[str, Any], _story: Story) -> str:
+    losses = event.get("losses")
+    if not losses:
+        return f"💔 Everyone loses up to {event['amount']} HP (minimum 1 HP)."
+    if all(loss["amount"] == event["amount"] for loss in losses):
+        return f"💔 Everyone loses {event['amount']} HP."
+    return f"💔 Lost (minimum 1 HP left): {_per_hero(losses, 'HP')}."
+
+
 def _big_hit(event: dict[str, Any], story: Story) -> str:
     name = story.enemies[event["enemy"]].name
     if not event["users"]:
         return f"✨ The big hit of the {name} hits **nobody!**"
-    line = f"💥 The {name}'s big hit lands on {_all(event['users'])}: "
-    line += f"**-{event['amount']} HP**."
+    line = f"💥 The {name}'s big hit: "
+    if event.get("hits"):
+        line += f"{_per_hero(event['hits'], 'damage')}."
+    else:
+        # Older turns kept only the maximum across targets.
+        line += f"{_all(event['users'])} took up to {event['amount']} damage."
     if event["down"]:
         line += f" Knocked out: {_all(event['down'])}!"
     return line
@@ -186,7 +205,7 @@ EVENT_LINES: dict[str, Any] = {
     "text": lambda e, _s: f"\n{e['text']}\n",
     "found": lambda e, s: f"🎒 You now have: {_item(s, e['item'])}",
     "lost": lambda e, s: f"🎒 Used: {_item(s, e['item'])}",
-    "hurt_all": lambda e, _s: f"💔 Everybody loses {e['amount']} health.",
+    "hurt_all": _hurt_all,
     "healed_all": lambda e, _s: f"💚 Everybody gets up to {e['amount']} health back.",
     "weakened": lambda e, s: (
         f"{_item(s, e['item'])} · Enemy HP {e['before']} → {e['after']}"

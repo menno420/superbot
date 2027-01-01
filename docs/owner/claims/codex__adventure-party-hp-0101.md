@@ -1,1 +1,0 @@
-- `codex/adventure-party-hp-0101` · **Adventure results** — report actual party health changes · `disbot/services/adventure/rules.py` `disbot/views/adventure/render.py` `tests/unit/services/test_adventure_rules.py` · 2027-01-01 · in progress
