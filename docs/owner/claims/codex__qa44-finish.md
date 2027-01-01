@@ -1,0 +1,1 @@
+- `codex/qa44-finish` · **Roles** — creation, repair wording and integration · `disbot/views/roles/creation_panel.py` `disbot/views/roles/threshold_repair.py` · 2027-01-01 · held
