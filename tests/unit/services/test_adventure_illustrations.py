@@ -189,3 +189,10 @@ async def test_no_guess_when_the_level_cannot_be_read(world):
     assert await art.make(42, "forest") is None
     assert await art.stored(game()) is None
     world.generate.assert_not_awaited()
+
+
+async def test_a_level_that_changed_during_the_wait_gives_no_kept_picture(world):
+    await art.make(42, "forest")
+    world.level.side_effect = [PictureLevel.STANDARD, PictureLevel.GENTLE]
+    assert await art.make(43, "forest") is None
+    world.generate.assert_awaited_once()

@@ -139,7 +139,9 @@ async def make(adventure_id: int, scene_key: str) -> GeneratedImage | None:
             return None
         picture = await _read(story_key, scene, level)
         if picture is not None:
-            return picture
+            # The wait for another group can outlast the server's choice.
+            now = await level_of(game)
+            return picture if now is not None and level.rank <= now.rank else None
         result = await ai_gateway.execute_adventure_image(
             ai_gateway.AdventureImageRequest(
                 guild_id=game.guild_id,

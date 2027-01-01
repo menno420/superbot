@@ -177,7 +177,7 @@ class _ModeSelect(discord.ui.Select):
 
 
 class _HiddenSelect(discord.ui.Select):
-    """Hidden stories still count for the most a server can keep."""
+    """Hidden stories still count for the twelve a server can keep."""
 
     def __init__(self, panel: ModesView) -> None:
         super().__init__(
@@ -189,7 +189,7 @@ class _HiddenSelect(discord.ui.Select):
                     emoji="🗑️",
                     description=f"Hidden: {modes.STORY_MODES[story.mode].label}",
                 )
-                for story in panel.hidden[:25]
+                for story in panel.hidden
             ],
         )
         self.panel = panel

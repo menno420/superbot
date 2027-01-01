@@ -897,6 +897,28 @@ async def test_a_tamer_level_takes_the_picture_off_a_page_that_stays(store, art,
     assert len(page.attachments) == 1 and art.asked
 
 
+async def test_a_failed_edit_does_not_count_as_a_tamer_picture(store, art, chosen, monkeypatch):
+    art.kept = True
+    chosen.picture = PictureLevel.BOLD
+    world = World()
+    adventure_id = await _begin(world, ANN)
+    chosen.picture = PictureLevel.GENTLE
+    painter = world.cog.painter
+    place = painter._place
+    monkeypatch.setattr(painter, "_place", AsyncMock(return_value=SimpleNamespace(
+        guild=world.thread.mock.guild, permissions_for=world.thread.mock.permissions_for,
+        get_partial_message=lambda _id: SimpleNamespace(edit=AsyncMock(
+            side_effect=discord.HTTPException(SimpleNamespace(status=503, reason="x"), "down"),
+        )),
+    )))
+    await store.change(adventure_id, shown=0)
+    await painter.paint(adventure_id)
+    assert painter._pictured[adventure_id] is PictureLevel.STANDARD  # a calm scene
+    monkeypatch.setattr(painter, "_place", place)
+    await painter.paint(adventure_id)
+    assert painter._pictured[adventure_id] is PictureLevel.GENTLE
+
+
 async def test_without_a_picture_the_story_goes_on(store, art):
     art.picture = None
     art.ready.set()

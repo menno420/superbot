@@ -189,13 +189,15 @@ class Painter:
         try:
             if game.message_id is not None and not is_new_scene:
                 try:
-                    swap, lacks_picture = await self._tamer_picture(game, place)
+                    swap, lacks_picture, level = await self._tamer_picture(game, place)
                     await place.get_partial_message(game.message_id).edit(
                         embed=embed,
                         view=view,
                         allowed_mentions=NO_PINGS,
                         **swap,
                     )
+                    # Only now: after a failed edit the old picture is still there.
+                    self._pictured[game.id] = level
                     return game.message_id, lacks_picture
                 except discord.NotFound:
                     pass  # somebody deleted it: post it again
@@ -219,23 +221,23 @@ class Painter:
 
     async def _tamer_picture(
         self, game: Game, place: Any
-    ) -> tuple[dict[str, Any], bool]:
-        """What an edit changes about the picture, and whether one must be made.
+    ) -> tuple[dict[str, Any], bool, PictureLevel | None]:
+        """What an edit changes about the picture, whether one must be made, and its level.
 
         After a restart nobody knows the level of the picture on show, so it is
         replaced once.
         """
+        shown = self._pictured.get(game.id)
         if not adventure_images_admitted(game.guild_id) or not _may_show_pictures(
             place
         ):
-            return {}, False
-        now, shown = await illustrations.level_of(game), self._pictured.get(game.id)
+            return {}, False, shown
+        now = await illustrations.level_of(game)
         if now is None or (shown is not None and shown.rank <= now.rank):
-            return {}, False
+            return {}, False, shown
         picture = await illustrations.stored(game)
-        self._pictured[game.id] = now
         files = [_file(picture)] if picture is not None else []
-        return {"attachments": files}, picture is None
+        return {"attachments": files}, picture is None, now
 
     async def _add_picture(self, adventure_id: int, scene_key: str) -> None:
         """Have the picture made, and add it if the scene is still on show."""

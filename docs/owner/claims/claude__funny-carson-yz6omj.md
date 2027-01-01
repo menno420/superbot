@@ -1,1 +1,0 @@
-- `claude/funny-carson-yz6omj` · adventure story modes and picture levels (Q-0294) · `services/adventure/`, `core/runtime/ai/image_*`, `content_levels.py`, `views/adventure/modes.py` · 2027-01-01
