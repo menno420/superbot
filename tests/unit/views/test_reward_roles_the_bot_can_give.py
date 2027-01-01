@@ -94,4 +94,8 @@ async def test_unique_namesake_is_still_an_unlinked_reward(panel_cls):
         embed = await panel.build_embed()
     assert "paused, no role ID" in embed.description
     assert "✅" not in embed.description
-    assert "Remove" in embed.footer.text
+    guidance = embed.footer.text
+    assert "Name only rules stay paused" in guidance
+    assert "Time Roles" in guidance
+    assert "Adding a role does not link an existing rule" in guidance
+    assert "remove" not in guidance.lower()
