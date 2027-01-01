@@ -1,0 +1,1 @@
+- `codex/qa42-import-retention` · **tenure retention** — never remove unknown grants after legacy repair · `disbot/services/role_automation.py` `tests/unit/services/test_role_automation.py` · 2027-01-01 · in progress #2991
