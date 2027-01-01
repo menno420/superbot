@@ -513,7 +513,7 @@ async def test_member_request_bound_to_discord_post(monkeypatch, style, change):
 @pytest.mark.asyncio
 @pytest.mark.parametrize("style", ["button", "dropdown"])
 @pytest.mark.parametrize("legacy", [False, True])
-@pytest.mark.parametrize("later", ["same", "roles", "rules", "cancel", "rejoin", "expired", "late"])
+@pytest.mark.parametrize("later", ["same", "roles", "rules", "description", "cancel", "rejoin", "expired", "late"])
 async def test_old_click_with_current_message(monkeypatch, style, legacy, later):
     from datetime import datetime, timedelta, timezone
 
@@ -565,6 +565,8 @@ async def test_old_click_with_current_message(monkeypatch, style, legacy, later)
         guild.fetch_member.side_effect = late
     elif later == "roles":
         member.roles.clear()
+    elif later == "description":
+        current["description"] = "New purpose"
     elif later == "rules":
         current["mode"] = "verify"
     elif later == "rejoin":
@@ -628,3 +630,22 @@ async def test_lost_receipt_only_edits_own_thinking_response(monkeypatch, dropdo
         assert interaction.edit_original_response.await_args.kwargs["content"] == "Saved once."
         if failure != "twice":
             fallback.delete.assert_awaited_once_with(delay=15)
+
+
+@pytest.mark.parametrize("style", ["button", "dropdown"])
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        ("title", "Public updates"),
+        ("description", "Pings everyone"),
+        ("card_text", "Now public"),
+        ("hide_title", True),
+        ("hide_banner_title", True),
+    ],
+)
+def test_changed_menu_purpose_invalidates_saved_click(style, key, value):
+    menu = _menu(style)
+    old = rmv.RoleMenuView(menu, _opts())
+    revised = rmv.RoleMenuView({**menu, key: value}, _opts())
+    assert old.children[0].custom_id != revised.children[0].custom_id
+    assert len(revised.children[0].custom_id) <= 100

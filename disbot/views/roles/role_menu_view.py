@@ -130,6 +130,11 @@ def _version(menu: dict, ids: list[int]) -> str:
         menu.get("mode", "normal"),
         int(menu.get("max_roles") or 0),
         tuple(ids),
+        menu.get("title") or "Pick your roles",
+        menu.get("description") or "",
+        menu.get("card_text") or "",
+        bool(menu.get("hide_title")),
+        bool(menu.get("hide_banner_title")),
     )
     return ":" + hashlib.blake2s(repr(parts).encode(), digest_size=12).hexdigest()
 

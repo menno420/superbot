@@ -117,7 +117,8 @@ class RoleGrantsCog(commands.Cog):
             f"✅ Gave {member.mention} **{target.name}** (ID {target.id}) "
             f"for {format_duration(seconds)} "
             f"— expires <t:{int(expires.timestamp())}:R>. "
-            f"Removal checks run every {_SWEEP_MINUTES} minutes.",
+            f"Removal checks run every {_SWEEP_MINUTES} minutes. "
+            "Review interrupted removals in Roles → Diagnostics.",
             allowed_mentions=discord.AllowedMentions.none(),
         )
 
