@@ -287,7 +287,14 @@ async def threshold_guild(postgres_pool):
         await postgres_pool.execute(query, (_TEST_GUILD,))
 
 
-def _review(guild, **changes):
+async def _authorized():
+    return None
+
+
+async def _review(guild, **changes):
+    rows = await roles.get_reviewable_thresholds(guild)
+    name = changes.get("role_name", "Blue")
+    revision = next((row["revision"] for row in rows if row["role_name"] == name), "absent")
     return dict(
         guild_id=guild,
         role_name="Blue",
@@ -297,6 +304,8 @@ def _review(guild, **changes):
         display_name="Original",
         reviewed_role_id=11,
         reviewed_role_name="Sea",
+        revision=revision,
+        revalidate=_authorized,
     ) | changes
 
 
@@ -309,13 +318,53 @@ async def test_review_links_only_id_and_blocks_replay(threshold_guild, days, lev
     if level is not None:
         await roles.set_role_xp_threshold(guild, "Blue", level, enabled, display_name="Original")
     (before,) = await roles.get_role_thresholds(guild)
-    reviewed = _review(guild, days_required=days, level_required=level, xp_auto_assign=enabled)
+    reviewed = await _review(guild, days_required=days, level_required=level, xp_auto_assign=enabled)
     await roles.link_reviewed_threshold(**reviewed)
     with pytest.raises(roles.ThresholdConflictError):
         await roles.link_reviewed_threshold(**reviewed)
     with pytest.raises(roles.ThresholdConflictError):
         await roles.clear_role_time_threshold(guild, "Blue", role_id=None)
     assert await roles.get_role_thresholds(guild) == [dict(before, role_id=11)]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("delete_first", [False, True])
+async def test_review_rejects_identical_replacement(threshold_guild, delete_first):
+    guild = threshold_guild
+
+    async def write():
+        await roles.set_role_threshold(guild, "Blue", 4, display_name="Original")
+        await roles.set_role_xp_threshold(guild, "Blue", 8, True)
+
+    await write()
+    preview = await _review(guild)
+    before = await roles.get_role_thresholds(guild)
+    if delete_first:
+        await roles.remove_role_threshold(guild, "Blue", role_id=None)
+    await write()
+    assert await roles.get_role_thresholds(guild) == before
+    with pytest.raises(roles.ThresholdConflictError):
+        await roles.link_reviewed_threshold(**preview)
+    assert await roles.get_role_thresholds(guild) == before
+    await roles.link_reviewed_threshold(**(await _review(guild)))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("failure", [PermissionError, asyncio.TimeoutError, asyncio.CancelledError])
+async def test_review_rolls_back_if_final_validation_fails(threshold_guild, failure):
+    guild = threshold_guild
+
+    async def denied():
+        raise failure
+
+    await roles.set_role_threshold(guild, "Blue", 4, display_name="Original")
+    await roles.set_role_xp_threshold(guild, "Blue", 8, True)
+    preview = await _review(guild)
+    before = await roles.get_role_thresholds(guild)
+    with pytest.raises(failure):
+        await roles.link_reviewed_threshold(**(preview | {"revalidate": denied}))
+    assert await roles.get_role_thresholds(guild) == before
+    await roles.link_reviewed_threshold(**preview)
 
 
 @pytest.mark.asyncio
@@ -331,7 +380,7 @@ async def test_review_refuses_stale_or_invalid_snapshot(threshold_guild):
         dict(reviewed_role_name=" "), dict(guild_id=guild + 1),
     ):
         with pytest.raises(roles.ThresholdConflictError):
-            await roles.link_reviewed_threshold(**_review(guild, **change))
+            await roles.link_reviewed_threshold(**(await _review(guild, **change)))
     assert await roles.get_role_thresholds(guild) == before
 
 
@@ -346,7 +395,7 @@ async def test_review_refuses_collisions(threshold_guild, other, role_id, label)
     await roles.set_role_threshold(guild, other, 30, role_id=role_id, display_name=label)
     before = await roles.get_role_thresholds(guild)
     with pytest.raises(roles.ThresholdConflictError):
-        await roles.link_reviewed_threshold(**_review(guild))
+        await roles.link_reviewed_threshold(**(await _review(guild)))
     assert await roles.get_role_thresholds(guild) == before
 
 
@@ -356,9 +405,9 @@ async def test_competing_reviews_cannot_share_one_id(threshold_guild):
     for name in ("Blue", "Green"):
         await roles.set_role_threshold(guild, name, 4, display_name="Original")
         await roles.set_role_xp_threshold(guild, name, 8, True)
+    previews = [await _review(guild, role_name=name) for name in ("Blue", "Green")]
     results = await asyncio.gather(
-        *(roles.link_reviewed_threshold(**_review(guild, role_name=name))
-          for name in ("Blue", "Green")),
+        *(roles.link_reviewed_threshold(**preview) for preview in previews),
         return_exceptions=True,
     )
     assert results.count(None) == 1
@@ -373,7 +422,7 @@ async def test_link_racing_an_edit_never_attaches_a_changed_schedule(threshold_g
     await roles.set_role_threshold(guild, "Blue", 4, display_name="Original")
     await roles.set_role_xp_threshold(guild, "Blue", 8, True)
     results = await asyncio.gather(
-        roles.link_reviewed_threshold(**_review(guild)),
+        roles.link_reviewed_threshold(**(await _review(guild))),
         roles.set_role_threshold(guild, "Blue", 7),
         return_exceptions=True,
     )
