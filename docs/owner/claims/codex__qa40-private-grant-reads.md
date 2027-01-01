@@ -1,0 +1,1 @@
+- `codex/qa40-private-grant-reads` · **QA40** — linked and unlinked panel fixtures · `tests/unit/cogs/test_live_test_3_configuration.py` · 2027-01-01 · #2983
