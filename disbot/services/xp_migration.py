@@ -32,6 +32,7 @@ from core.runtime import resources
 from services import (
     role_automation,
     role_exemption_service,
+    role_grants_service,
     xp_role_sync,
     xp_service,
 )
@@ -232,8 +233,10 @@ async def _sync_level_roles(
     exempt = await role_exemption_service.get_exempt_role_ids(guild.id)
     stack = await role_exemption_service.xp_roles_stack(guild.id)
 
-    members_by_id = {m.id: m for m in (getattr(guild, "members", ()) or ())}
     timed = await role_grants.timed_roles(guild.id)
+    members_by_id, unread = await role_grants_service.batch_members(
+        guild, only={int(uid) for uid, _ in records}
+    )
     assignments: list = []
     for user_id, level in records:
         member = members_by_id.get(int(user_id))
@@ -251,8 +254,10 @@ async def _sync_level_roles(
                 reason=f"XP migration ({source}): reached level {level}",
             ),
         )
+    # A failed membership check is one failed attempt, even if we could
+    # not safely plan any role changes for that member.
     if not assignments:
-        return 0, 0, 0
+        return unread, 0, unread
 
     result = await role_automation.apply(guild, assignments, actor_type="system")
-    return result.attempted, result.succeeded, result.failed
+    return result.attempted + unread, result.succeeded, result.failed + unread
