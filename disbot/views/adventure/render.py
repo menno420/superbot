@@ -107,6 +107,10 @@ def _roll(event: dict[str, Any], story: Story) -> str:
             + (f", helped by the {_mid_sentence(item.label)}" if item else "")
         )
     lines.append(" + ".join(parts))
+    if "actual_odds" in event:
+        lines.append(
+            f"All agree: {event['agreed_odds']}% · With these votes: {event['actual_odds']}%"
+        )
     if event.get("low", 1) > 1:
         lines.append(f"Trained die: from {event['low']} to 20")
     if event.get("other"):
@@ -141,7 +145,7 @@ def _hurt_all(event: dict[str, Any], _story: Story) -> str:
         return f"💔 Everyone loses up to {event['amount']} HP (minimum 1 HP)."
     if all(loss["amount"] == event["amount"] for loss in losses):
         return f"💔 Everyone loses {event['amount']} HP."
-    return f"💔 Lost (minimum 1 HP left): {_per_hero(losses, 'HP')}."
+    return f"💔 HP lost: {_per_hero(losses, 'HP')}. Everyone keeps at least 1 HP."
 
 
 def _big_hit(event: dict[str, Any], story: Story) -> str:
@@ -168,12 +172,16 @@ def _hit(event: dict[str, Any], story: Story) -> str:
     if event.get("how") == engine.THROUGH:
         return (
             f"🌀 The {enemy.name} tricks past the guard of {_who(event['user'])}: "
-            f"**-{event['amount']} HP**" + (". Knocked out!" if event["down"] else ".")
+            f"**{event['amount']} damage**"
+            + (". Knocked out!" if event["down"] else ".")
         )
     end = ". Knocked out!" if event["down"] else "."
     if event.get("back"):
         end += f" They hit back for **{event['back']}**."
-    return f"{enemy.emoji} The {enemy.name} hits {_who(event['user'])}: **-{event['amount']} HP**{end}"
+    return (
+        f"{enemy.emoji} The {enemy.name} hits {_who(event['user'])} "
+        f"for **{event['amount']} damage**{end}"
+    )
 
 
 def _item(story: Story, key: str) -> str:
@@ -241,6 +249,10 @@ def event_text(events: list[dict[str, Any]], story: Story, told: str = "") -> st
         line = EVENT_LINES.get(event["kind"])
         if line is not None:
             lines.append(line(event, story))
+            if event.get("recovered"):
+                lines.append(
+                    f"💚 Recovered after combat: {_per_hero(event['recovered'], 'HP')}."
+                )
     moves = [e for e in events if e["kind"] == "move"]
     if moves and "foe_before" in moves[0]:
         first = moves[0]
@@ -435,7 +447,7 @@ def turn_embed(game: Game, deeds: Mapping[int, Deeds] | None = None) -> discord.
             parts += [_option_line(state, o) for o in rules.options(story, state)]
             parts.append("")
         parts += _party_lines(story, state)
-        if state.items:
+        if state.items and is_first_round:
             parts.append("🎒 " + " · ".join(_plain_item(story, i) for i in state.items))
         parts += _status_lines(game, state)
     embed = discord.Embed(
@@ -455,6 +467,9 @@ def turn_embed(game: Game, deeds: Mapping[int, Deeds] | None = None) -> discord.
 
 
 def _combat_choices(state: Adventure) -> list[str]:
+    if state.foe and state.foe.round > 1:
+        prompt = "Choose separately" if len(state.party) > 1 else "Pick a move"
+        return [f"⚔️ **Round {state.foe.round} · {prompt}**"]
     lines = [
         "⚔️ **Each player picks a move**"
         if len(state.party) > 1
@@ -617,7 +632,7 @@ def lobby_buttons(game: Game) -> AdventureButtons | None:
 def _more(view: AdventureButtons, game: Game) -> None:
     view.button(
         custom_id("more", game.id),
-        "More",
+        "My moves & more" if game.state and game.state.foe else "More",
         "⚙️",
         discord.ButtonStyle.secondary,
         row=1,
@@ -721,6 +736,17 @@ def sheet_embed(game: Game, user_id: int) -> discord.Embed:
     if learned:
         skills += f"\n🌳 Your skills: {learned}"
     special = SPECIALS[kind.special]
+    if (
+        hero
+        and game.state
+        and game.state.foe
+        and game.story
+        and game.state.items
+        and game.can_go_on
+    ):
+        skills += "\n🎒 " + " · ".join(
+            _plain_item(game.story, i) for i in game.state.items
+        )
     return discord.Embed(
         title=f"{kind.emoji} You are the {kind.label}",
         description=(

@@ -14,7 +14,7 @@
 
 ## Verification
 
-Both new cases failed before the change. All 76 rules tests passed after it. Runtime lint and formatting passed. No change to balance or save reader.
+Both new cases failed before the change. A live two-player run on the prior release showed split odds and combat context needed work. Report the selected plan's actual odds, show recovery, and keep repeated move details and inventory available privately after round one. All 80 rules tests passed after both changes. Runtime lint and formatting passed. No change to balance or save reader.
 
 ## 📤 Run report
 

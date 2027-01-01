@@ -184,7 +184,11 @@ def chance(state: Adventure, option: Option) -> int | None:
         return None
     best, bonus, _ = _bonus(state, option, state.party)
     low = lowest(best, option.check.skill)
-    single = _works(target(state, option) - bonus, low)
+    return _vote_odds(best, target(state, option) - bonus, low)
+
+
+def _vote_odds(best: Hero, needed: int, low: int) -> int:
+    single = _works(needed, low)
     return round(100 * _with_retry(best, single, single))
 
 
@@ -373,6 +377,11 @@ def _roll(
             "won": won,
         },
     )
+    if isinstance(option, Option) and len(able) < len(state.party):
+        state.events[-1].update(
+            agreed_odds=chance(state, option),
+            actual_odds=_vote_odds(best, needed - bonus, low),
+        )
     return won
 
 
@@ -670,9 +679,16 @@ def _foe_events(state: Adventure, foe: Foe, its: engine.Did) -> list[Event]:
 
 def _end_fight(story: Story, state: Adventure, outcome: Outcome) -> None:
     state.foe = None
+    recovered = []
     for hero in state.party:
         # Losing a fight costs time and health, never the adventure.
+        before = hero.health
         hero.health = max(hero.health, hero.most // 3)
+        if hero.health > before:
+            recovered.append({"user": hero.user_id, "amount": hero.health - before})
+    if recovered:
+        # Keep recovery on the existing victory or defeat, before story effects.
+        state.events[-1]["recovered"] = recovered
     _apply(story, state, outcome)
 
 
