@@ -1,0 +1,1 @@
+- `codex/qa42-import-retention` · **XP import ownership** — never remove unknown grants · `disbot/services/xp_role_sync.py` `tests/unit/services/test_xp_role_sync.py` `tests/unit/services/test_role_automation.py` · 2027-01-01 · in progress above #2987
