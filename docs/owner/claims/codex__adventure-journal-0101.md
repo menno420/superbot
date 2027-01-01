@@ -1,0 +1,1 @@
+- `codex/adventure-journal-0101` · **Adventure** — journal, move availability and ending contributions · `disbot/views/adventure` `disbot/services/adventure_service.py` `disbot/services/adventure` `tests/unit/services` · 2027-01-01 · in progress
