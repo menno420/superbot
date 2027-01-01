@@ -1,6 +1,6 @@
 # SuperBot — next tasks
 
-> **Status:** `living-ledger` — the only work order, reviewed 30 December 2026 against #2941 (band-#2940 reconciliation).
+> **Status:** `living-ledger` — the only work order, reviewed 1 January 2027 against #2989 (band-#2970 reconciliation); the order below stands. The QA34→QA35 band (#2945–#2989) is verification and evidence for the role-menu build and the Q-0293 [role-grants plan](planning/role-grants-2026-12-30.md) already queued, not new scope. Backlog depth is well over the 30-PR cadence (nine-row queue + the 14-Jan model-retirement deadline + the planning docs), so no thin-backlog flag.
 > [Current state](current-state.md) records delivery. [Roadmap](roadmap.md) explains scope and dependencies.
 > Check [claims](owner/claims/README.md), open PRs and main before taking the highest available task.
 

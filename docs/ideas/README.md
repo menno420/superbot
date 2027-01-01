@@ -1908,6 +1908,14 @@ Dated descriptions below retain their original scope. Read a **Review** line fir
   `max(DEFAULT_WINDOW, <merges newer than #N>)`), so a fast band can't hide an older drift past a fixed
   edge (`--window N` stays an explicit override). The live run auto-sized to the full 23-merge band vs
   the old fixed 15. Same marker mechanism as the benign-lag sibling above; both verified + unit-tested.
+- [`ledger-guard-commit-lookback-covers-band-2027-01-01.md`](./ledger-guard-commit-lookback-covers-band-2027-01-01.md) —
+  **✅ IMPLEMENTED 2027-01-01 (band-#2970 reconciliation):** the window-scale fix above sized the band by
+  **PR count**, but `_git_merged_pr_map(limit)` turns that into only `limit × 4` **commits** — so a band
+  of large-history squash merges slips an older member past the commit edge (this pass dropped #2945: a
+  7-PR band spanning ~80 commits, window-15 read only 60). `find_missing` now reads the same generous
+  map `band_window` uses and always includes the whole band above the marker. **Open generalization:**
+  audit the other `_git_merged_pr_map` callers (`check_reconciliation_due`, cadence/changelog tooling)
+  for the same `× 4` heuristic, or add a `since_pr` boundary at the source so no caller re-derives it.
 - [`ledger-checker-range-scope-2026-06-13.md`](./ledger-checker-range-scope-2026-06-13.md) —
   **✅ implemented (2026-06-14, paired with the print-subjects slice):**
   `check_current_state_ledger.py`'s `known_ledger_numbers` now expands `#AAA–#BBB` ranges only
