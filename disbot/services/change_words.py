@@ -107,6 +107,8 @@ _TITLES = {
     "grant_temp_role": "Temporary role given",
     "expire_temp_role": "Temporary role ended",
     "grant_xp": "XP given by hand",
+    "set_adventure_ai_limits": "AI limits for adventures changed",
+    "set_adventure_channel_mode": "Adventure mode of a channel changed",
     "reset_xp": "Levels put back to zero",
     "import_levels": "Levels brought over",
     "swearjar.reset": "Swear jar emptied",

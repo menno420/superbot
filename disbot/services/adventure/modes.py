@@ -136,41 +136,67 @@ TELLING = {
 }
 
 
-async def story_mode(guild_id: int) -> StoryMode:
-    """The mode of this server. Raises when it can't be read: never guess looser."""
+async def _chosen(
+    guild_id: int, channel_id: int | None, name: str, default: str
+) -> str:
+    """The channel's own choice, else the server's. Raises when it can't be read."""
+    from services.adventure import places
     from services.settings_resolution import resolve_value
 
+    if channel_id is not None:
+        own = (await places.of_guild(guild_id)).get(channel_id, {}).get(name)
+        if own is not None:
+            return own
+    return str(await resolve_value(guild_id, SUBSYSTEM, name, default))
+
+
+async def story_mode(guild_id: int, channel_id: int | None) -> StoryMode:
+    """The mode of this channel; ``None`` is the server's.
+
+    Raises when it can't be read: never guess looser. For a thread, give its channel
+    (:func:`services.adventure.places.place_id`).
+    """
     return StoryMode(
-        await resolve_value(
-            guild_id, SUBSYSTEM, "story_mode", DEFAULT_STORY_MODE.value
-        ),
+        await _chosen(guild_id, channel_id, "story_mode", DEFAULT_STORY_MODE.value)
     )
 
 
-async def picture_level(guild_id: int) -> PictureLevel:
-    """How rough pictures may be here: in adventures and with ``/imagine``."""
-    from services.settings_resolution import resolve_value
+async def loosest_story_mode(guild_id: int) -> StoryMode:
+    """The freest mode that counts anywhere in this server."""
+    from services.adventure import places
 
+    own = [
+        StoryMode(values[places.STORY])
+        for values in (await places.of_guild(guild_id)).values()
+        if places.STORY in values
+    ]
+    return max([await story_mode(guild_id, None), *own], key=lambda mode: mode.rank)
+
+
+async def picture_level(guild_id: int, channel_id: int | None) -> PictureLevel:
+    """How rough pictures may be in this channel: in adventures and with ``/imagine``."""
     return PictureLevel(
-        await resolve_value(
-            guild_id, SUBSYSTEM, "picture_level", DEFAULT_PICTURE_LEVEL.value
-        ),
+        await _chosen(
+            guild_id, channel_id, "picture_level", DEFAULT_PICTURE_LEVEL.value
+        )
     )
 
 
-async def asked_picture_level(guild_id: int) -> PictureLevel:
+async def asked_picture_level(guild_id: int, channel_id: int | None) -> PictureLevel:
     """The same when a member asks for a picture: the strictest when unreadable."""
     try:
-        return await picture_level(guild_id)
+        return await picture_level(guild_id, channel_id)
     except Exception as exc:  # noqa: BLE001 — never looser than what was chosen
         logger.warning("picture level not read: %s", type(exc).__name__)
         return PictureLevel.GENTLE
 
 
 async def calm_picture_level(guild_id: int) -> PictureLevel:
-    """For portraits and backgrounds, which never go above standard."""
+    """For portraits and backgrounds: the server's, and never above standard."""
     return min(
-        await asked_picture_level(guild_id), PictureLevel.STANDARD, key=lambda a: a.rank
+        await asked_picture_level(guild_id, None),
+        PictureLevel.STANDARD,
+        key=lambda a: a.rank,
     )
 
 
@@ -185,6 +211,7 @@ __all__ = [
     "TONE",
     "asked_picture_level",
     "calm_picture_level",
+    "loosest_story_mode",
     "picture_level",
     "story_mode",
 ]

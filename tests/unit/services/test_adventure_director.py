@@ -12,6 +12,7 @@ from unittest.mock import AsyncMock
 import pytest
 
 from core.runtime.ai.contracts import AIResponse, AIResponseMode, AIScope, AITask
+from services.adventure import limits
 from services import adventure_service as service
 from services.adventure import director, library, rules, story, storyteller
 from services.adventure.state import Adventure
@@ -127,6 +128,11 @@ def _says(data, **more) -> AIResponse:
     return AIResponse(AITask.ADVENTURE_TELL, "openai", "m", data=data, **more)
 
 
+def _allow(monkeypatch, calls):
+    most = limits.Limits(texts_per_adventure=calls, texts_a_day=10_000)
+    monkeypatch.setattr(limits, "of_guild", AsyncMock(return_value=most))
+
+
 @pytest.fixture
 def dm(store, monkeypatch):  # noqa: F811
     """The test story is there and the Dungeon Master is on, with a fake AI."""
@@ -139,8 +145,7 @@ def dm(store, monkeypatch):  # noqa: F811
             memory.rows[adventure_id]["state"] = copy.deepcopy(state)
 
         monkeypatch.setattr(db, "keep_state", keep_state)
-    monkeypatch.setattr(service, "AI_CALLS_PER_ADVENTURE", 10_000)
-    monkeypatch.setattr(service, "AI_CALLS_PER_SERVER_A_DAY", 10_000)
+    _allow(monkeypatch, 10_000)
     found = SimpleNamespace(
         store=store,
         on=AsyncMock(return_value=True),
@@ -281,7 +286,7 @@ async def test_without_a_reason_to_ask_nothing_is_asked(dm, monkeypatch, why):
     if why == "off":
         dm.on.return_value = False
     elif why == "limit":
-        monkeypatch.setattr(service, "AI_CALLS_PER_ADVENTURE", 0)
+        _allow(monkeypatch, 0)
     elif why == "planned":
         assert await service.keep_plan(adventure_id, "camp", "nothing")
     else:

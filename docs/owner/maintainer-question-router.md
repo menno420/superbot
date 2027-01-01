@@ -7475,3 +7475,13 @@ See the [role certificate](../planning/feature-completion/units/role.md).
 - **The agent's reading, open to correction:** the choice is for a whole server; sexual content and a few other things stay
   out of every mode, because Discord and the AI providers forbid them; Open asks the admin once more; the picture level
   also counts for `/imagine`. Changes Q-0281 only for servers that choose Gentle or Bold.
+
+### Q-0295 — Adventure modes per channel, and the AI limits (2027-01-01)
+
+**Status:** Given (owner, in chat).
+
+- **The words:** "yes, make the adventure mode settable per channel" and "I cant seem to be able to find where to change the
+  limit of AI generated stories etc".
+- **Built:** a mode and a picture level for one channel, and the four limits of a server, in `/adventuremode`.
+- **The agent's reading, open to correction:** only the owner of the bot changes the limits, not the admins of a server,
+  because they spend his money (Q-0279).

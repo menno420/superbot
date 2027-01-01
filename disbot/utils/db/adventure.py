@@ -21,6 +21,7 @@ async def insert(
     *,
     guild_id: int,
     channel_id: int,
+    mode_channel_id: int | None = None,
     host_id: int,
     story: str,
     level: int,
@@ -31,15 +32,41 @@ async def insert(
     row = await pool.fetchone(
         """
         INSERT INTO adventures
-            (guild_id, channel_id, host_id, story, level, pace, deadline)
-        VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id
+            (guild_id, channel_id, host_id, story, level, pace, deadline,
+             mode_channel_id)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id
         """,
-        (guild_id, channel_id, host_id, story, level, pace, deadline),
+        (
+            guild_id,
+            channel_id,
+            host_id,
+            story,
+            level,
+            pace,
+            deadline,
+            mode_channel_id,
+        ),
         conn=conn,
     )
     if row is None:  # INSERT … RETURNING always yields a row
         raise RuntimeError("adventure insert returned no row")
     return int(row["id"])
+
+
+async def without_mode_channel() -> list[int]:
+    """Where adventures were started that are from before migration 145."""
+    rows = await pool.fetchall(
+        "SELECT DISTINCT channel_id FROM adventures WHERE mode_channel_id IS NULL"
+    )
+    return [int(row["channel_id"]) for row in rows]
+
+
+async def set_mode_channel(channel_id: int, mode_channel_id: int) -> None:
+    await pool.execute(
+        "UPDATE adventures SET mode_channel_id=$2 "
+        "WHERE channel_id=$1 AND mode_channel_id IS NULL",
+        (channel_id, mode_channel_id),
+    )
 
 
 async def lock_guild(guild_id: int, *, conn: asyncpg.Connection) -> None:
