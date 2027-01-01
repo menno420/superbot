@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2027-01-01T13:19:41Z",
+    "generated_at": "2027-01-01T17:11:50Z",
     "build": {
-      "commit": "9f2309613",
-      "subject": "Merge pull request #2989 from menno420/codex/qa42-multipart-test",
-      "committed_at": "2027-01-01T13:19:41Z"
+      "commit": "f2918e1ef",
+      "subject": "Explain Adventure dice, party choices and combat on small screens (#3001)",
+      "committed_at": "2027-01-01T17:11:50Z"
     }
   },
   "counts": {
