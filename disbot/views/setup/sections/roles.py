@@ -363,18 +363,36 @@ async def _read_current_summary(guild: discord.Guild) -> str | None:
         logger.exception("roles: get_role_thresholds failed")
         return None
 
+    from services.role_automation import is_time_tier, is_xp_reward
+
+    missing = sum(row.get("role_id") is None for row in rows)
     lines: list[str] = []
-    for row in rows:
+    if missing:
+        noun = "rule" if missing == 1 else "rules"
+        lines.append(
+            f"**{missing} {noun} paused** because the role ID is missing. "
+            "Open `!roles` → **Diagnostics** → **Repair rules**. "
+            "Check the role and both settings before confirming."
+        )
+    for row in sorted(rows, key=lambda item: item.get("role_id") is not None):
         name = row.get("display_name") or row.get("role_name") or "?"
-        days = row.get("days_required") or 0
-        level = row.get("level_required")
-        if days:
-            lines.append(f"• @{name} — after **{days}d**")
-        if level is not None and row.get("xp_auto_assign"):
-            lines.append(f"• @{name} — at **XP level {level}**")
-    if not lines:
-        return ""
-    return "\n".join(lines[:10])
+        tiers = []
+        if is_time_tier(row):
+            tiers.append(f"after **{row['days_required']}d**")
+        if is_xp_reward(row):
+            level = row.get("level_required")
+            xp = f"XP level {level}" if level is not None else "XP level missing"
+            tiers.append(xp if row.get("xp_auto_assign") else f"{xp} (off)")
+        if not tiers:
+            continue
+        status = " (paused)" if row.get("role_id") is None else ""
+        label = discord.utils.escape_markdown(str(name)[:100])
+        line = f"• @{label}{status} — {', '.join(tiers)}"
+        if len(lines) >= 10 or len("\n".join([*lines, line])) > 970:
+            lines.append("… See all rules in `!roles`.")
+            break
+        lines.append(line)
+    return "\n".join(lines)
 
 
 async def _customize_run(
