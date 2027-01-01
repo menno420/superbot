@@ -133,6 +133,13 @@ def time_thresholds_from_rows(
     return tuple(out)
 
 
+def linked_time_tiers(tiers: tuple[RoleThreshold, ...]) -> tuple[RoleThreshold, ...]:
+    """Keep legacy labels visible for repair, never use them as live targets."""
+    return tuple(
+        tier for tier in tiers if type(tier.role_id) is int and tier.role_id > 0
+    )
+
+
 @dataclass(frozen=True)
 class Assignment:
     """One planned (member, add/remove) operation."""
@@ -412,6 +419,7 @@ def compute_assignments(
                 days_in_guild=days,
                 joined_at=joined_at,
                 keep_role_id=target_id if to_remove else None,
+                exempt_ids=exempt_role_ids,
             ),
         )
 
@@ -940,9 +948,8 @@ async def set_time_threshold(
 
     ``role_id`` is normally the resolved Discord role id (selector-driven
     panels capture it so a later rename does not orphan the tier).  It is
-    ``None`` only for the legacy free-text ``!setrole`` path, where the named
-    role may not exist yet — the row is then keyed by name alone, exactly as
-    before, and the audit target falls back to the role name.
+    ``None`` for legacy records only. The live command requires a resolved
+    role. Unlinked rows cannot authorize automatic assignment.
     """
     import uuid
 

@@ -156,9 +156,16 @@ class DiagnosticsPanel(RoleAutomationPanel):
         # "role_automation.apply failed for member" degradation.
         time_objs = role_automation.time_thresholds_from_rows(thresholds)
         if time_objs:
-            ra_value = _format_preflight(
-                role_automation.check_preflight(guild, time_objs),
-            )
+            linked = role_automation.linked_time_tiers(time_objs)
+            skipped = len(time_objs) - len(linked)
+            ra_value = _format_preflight(role_automation.check_preflight(guild, linked))
+            if skipped:
+                warning = (
+                    f"⚠️ {skipped} time rule(s) have no role ID. "
+                    "Select the intended roles in Time Roles. "
+                    "Previous tiers stay in place until then."
+                )
+                ra_value = f"{warning}\n{ra_value}"[:1024] if linked else warning
         else:
             ra_value = "*(no time-based roles configured)*"
         embed.add_field(name="Role Automation", value=ra_value, inline=False)

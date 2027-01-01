@@ -716,3 +716,21 @@ The QA39 challenge round adds synthetic coverage of source limits, stale
 menu styles, old membership timers, delayed stacked XP and restart when
 no Discord write was required. Recalculation with unresolved evidence
 still needs review. This does not satisfy live acceptance.
+
+### QA40 · dispatch and recovery checks (PARTIAL)
+
+Held #2982 above #2980. With routing empty, posted controls must match
+the stored surface. A multi-pick cannot silently become a single choice.
+Recheck an exemption against both cached and fetched roles. Work and chat
+only promote through a colliding timer when its dates support the current
+join. A disappearing cache entry during expiry stops removal. Batch and
+join automation skip time rows without an ID and preserve previous tiers
+while links need repair. Check the private report and Diagnostics. Do not
+relink by name or change existing rules without staff review.
+
+The dormant gateway checks local authority after the final receipt wait.
+An interrupted expiry needing no Discord change can settle only against
+the exact due reservation and current evidence. Test renewal, absence,
+permission loss and rejoin before activation. A same-style edit still
+needs revision-bound controls. No trusted live intake, conversion, privacy
+lifecycle, durable staff delivery or supervised overlap proof is implied.
