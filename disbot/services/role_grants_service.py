@@ -387,16 +387,25 @@ async def sweep_expired(guild: discord.Guild) -> int:
     snapshot = _ExpiryRoles()
     resolved = 0
     for row in expired:
-        if await _expire(
-            guild.id,
-            int(row["member_id"]),
-            guild,
-            int(row["role_id"]),
-            int(row["grant_id"]),
-            now,
-            snapshot,
-        ):
-            resolved += 1
+        try:
+            if await _expire(
+                guild.id,
+                int(row["member_id"]),
+                guild,
+                int(row["role_id"]),
+                int(row["grant_id"]),
+                now,
+                snapshot,
+            ):
+                resolved += 1
+        except Exception:
+            # One failed timer must not strand unrelated members or suppress
+            # a staff notice already queued for a Discord refusal.
+            logger.exception(
+                "Temporary role expiry interrupted in guild %s. "
+                "Check the timer and current access before regranting.",
+                guild.id,
+            )
     if snapshot.denied:
         await _report_denied(guild, snapshot.denied, now)
     return resolved
@@ -496,11 +505,22 @@ async def _expire(
     # sweep may find an absent role and will never see this mutation.
     retired = False
     try:
-        retired = await grants_db.delete_grant(grant_id, deadline)
+        try:
+            retired = await grants_db.delete_grant(grant_id, deadline)
+        except Exception:
+            # A lost DELETE acknowledgement is ambiguous. Retry only the
+            # identical conditional cleanup inside this member turn, never
+            # the Discord removal. A changed deadline must remain untouched.
+            logger.warning(
+                "Retrying conditional cleanup for temporary grant %s",
+                grant_id,
+                exc_info=True,
+            )
+            retired = await grants_db.delete_grant(grant_id, deadline)
         if not retired:
             logger.warning(
-                "Temporary role timer changed during Discord removal in guild %s. "
-                "Review the member's current roles and timer.",
+                "Could not confirm cleanup in guild %s. Check whether the "
+                "timer changed during Discord removal or was already cleared.",
                 guild_id,
             )
     finally:

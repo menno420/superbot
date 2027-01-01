@@ -842,6 +842,7 @@ async def toggle_role(
     channel_id: int | None = None,
     message_id: int | None = None,
     interaction_id: int | None = None,
+    post_matches: Callable[[dict], bool] | None = None,
 ) -> RoleMenuOutcome:
     """Toggle one role for a member (button surface), honoring the menu's mode.
 
@@ -863,6 +864,7 @@ async def toggle_role(
         channel_id,
         message_id,
         interaction_id=interaction_id,
+        post_matches=post_matches,
         joined_at=getattr(member, "joined_at", None),
     )
 
@@ -876,6 +878,7 @@ async def apply_selection(
     channel_id: int | None = None,
     message_id: int | None = None,
     interaction_id: int | None = None,
+    post_matches: Callable[[dict], bool] | None = None,
 ) -> RoleMenuOutcome:
     """Reconcile a member's menu roles to ``selected_ids`` (dropdown surface).
 
@@ -898,6 +901,7 @@ async def apply_selection(
         channel_id,
         message_id,
         interaction_id=interaction_id,
+        post_matches=post_matches,
         joined_at=getattr(member, "joined_at", None),
     )
 
@@ -913,6 +917,7 @@ async def _select(
     channel_id: int | None = None,
     message_id: int | None = None,
     interaction_id: int | None = None,
+    post_matches: Callable[[dict], bool] | None = None,
     *,
     joined_at: datetime | None,
 ) -> RoleMenuOutcome:
@@ -980,6 +985,8 @@ async def _select(
         or menu.get("style") != ("button" if clicked is not None else "dropdown")
         or menu.get("message_id") != message_id
         or menu.get("channel_id") != channel_id
+        or post_matches is None
+        or not post_matches(menu)
     ):
         return RoleMenuOutcome(
             note="This post is out of date. Open Roles to find the current menu."

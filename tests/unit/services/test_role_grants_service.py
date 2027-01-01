@@ -872,12 +872,39 @@ async def test_rejoin_during_last_timer_read_stops_removal(monkeypatch, lost):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("retry", [True, False, OSError("still offline")])
+async def test_cleanup_failure_does_not_repeat_removal_or_skip_next_member(monkeypatch, retry):
+    role = SimpleNamespace(id=42)
+    members = {
+        uid: SimpleNamespace(id=uid, joined_at=_JOIN, roles=[role], remove_roles=AsyncMock())
+        for uid in (5, 6)
+    }
+    guild = _guild(members[5], role)
+    guild.get_member = members.get
+    guild.fetch_member = AsyncMock(side_effect=members.get)
+    rows = [{"grant_id": uid + 2, "member_id": uid, "role_id": 42} for uid in members]
+    monkeypatch.setattr(svc.grants_db, "list_expired", AsyncMock(return_value=rows))
+    monkeypatch.setattr(svc.grants_db, "still_expired", AsyncMock(return_value=(_JOIN, _DUE)))
+    drop = AsyncMock(side_effect=[OSError("cleanup"), retry, True])
+    monkeypatch.setattr(svc.grants_db, "delete_grant", drop)
+    monkeypatch.setattr(svc, "_emit", AsyncMock())
+    assert await svc.sweep_expired(guild) == (2 if retry is True else 1)
+    assert [attempt.args for attempt in drop.await_args_list] == [(7, _DUE), (7, _DUE), (8, _DUE)]
+    for member in members.values():
+        member.remove_roles.assert_awaited_once()
+    assert svc._emit.await_count == 2
+    warning = svc._emit.await_args_list[0].kwargs["new_value"]
+    assert (warning is None) == (retry is True)
+
+
+@pytest.mark.asyncio
 async def test_confirmed_expiry_audited_even_if_timer_cleanup_raises(monkeypatch):
     role = SimpleNamespace(id=42)
     member = SimpleNamespace(id=5, joined_at=_JOIN, roles=[role], remove_roles=AsyncMock())
     guild = _guild(member, role)
     monkeypatch.setattr(svc.grants_db, "still_expired", AsyncMock(return_value=(_JOIN, _DUE)))
-    monkeypatch.setattr(svc.grants_db, "delete_grant", AsyncMock(side_effect=[OSError("cleanup"), True]))
+    drop = AsyncMock(side_effect=[OSError("cleanup"), OSError("cleanup"), True])
+    monkeypatch.setattr(svc.grants_db, "delete_grant", drop)
     monkeypatch.setattr(svc, "_emit", AsyncMock())
     with pytest.raises(OSError, match="cleanup"):
         await svc._expire(1, 5, guild, 42, 7, _DUE)

@@ -203,7 +203,7 @@ async def get_menu(menu_id: int) -> dict | None:
 async def get_selection(menu_id: int) -> dict | None:
     """One statement so a concurrent edit cannot mix modes and role lists."""
     return await pool.fetchone(
-        """SELECT m.guild_id, m.channel_id, m.message_id, m.style, m.mode, m.max_roles,
+        """SELECT m.guild_id, m.channel_id, m.message_id, m.style, m.mode, m.max_roles, m.theme,
                   ARRAY(SELECT o.role_id FROM role_menu_options o
                          WHERE o.menu_id=m.menu_id ORDER BY o.position, o.role_id) AS role_ids
              FROM role_menus m WHERE m.menu_id=$1""",
