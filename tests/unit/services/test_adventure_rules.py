@@ -817,3 +817,90 @@ def test_it_does_not_heal_in_any_round_that_it_is_open():
         _all_choose_in(tale, state, "defend")
         healed.append("regrows" in _kinds(state))
     assert healed == [False, False, True]
+
+
+def test_roll_shows_who_helped_and_legacy_totals():
+    state = _begin("warrior", "mage")
+    state.items.append("rope")
+    _all_choose(state, "push", Dice(2))
+    text = event_text(state.events, TINY)
+    assert "2 rolled + 4 Might + 2 teamwork + 4 Rope" in text
+    assert "Passed · 12** (need 12)" in text
+    roll = next(e for e in state.events if e["kind"] == "roll")
+    for key in ("team_bonus", "skill_bonus", "item_bonus"):
+        del roll[key]
+    assert "10 bonus, helped by the rope" in event_text([roll], TINY)
+
+
+def test_tie_shows_both_plans_and_no_phantom_helper():
+    state = _begin("warrior", "mage")
+    rules.choose(TINY, state, 1, "push")
+    rules.choose(TINY, state, 2, "wait")
+    rules.resolve(TINY, state, Dice(6))
+    text = event_text(state.events, TINY)
+    assert "A tie" in text
+    assert "Push" in text
+    assert "Wait" in text
+    assert "<@1>" in text
+    assert "<@2>" in text
+    assert "teamwork" not in text
+
+
+def test_second_chance_preview_counts_one_retry():
+    state = _begin("warrior")
+    state.party[0].perks[rules.SECOND_CHANCE] = 10
+    push = rules.options(TINY, state)[0]
+    # Need 8+. A first miss has a 10% chance of one fresh roll.
+    assert rules.chance(state, push) == round(100 * (0.65 + 0.35 * 0.1 * 0.65))
+
+
+def test_two_dice_task_retries_with_only_one_die():
+    state = rules.begin(TEAM, 2, [(1, "warrior")])
+    state.party[0].perks[rules.SECOND_CHANCE] = 10
+    task = rules.options(TEAM, state)[1]
+    _, chance = rules.best_for(state, task)
+    assert chance == round(100 * (0.36 + 0.64 * 0.1 * 0.6))
+
+
+def test_simultaneous_attacks_show_actual_health_and_auto_defend():
+    state = _fight("mage", "warrior")
+    rules.choose(TINY, state, 1, rules.DEFEND)
+    rules.resolve(TINY, state, Dice())
+    assert "Auto-defend" in event_text(state.events, TINY)
+    state.foe.health = 1
+    _all_choose(state, rules.ATTACK, Dice())
+    text = event_text(Adventure.from_json(state.to_json()).events, TINY)
+    assert "Rat HP: 1 → 0" in text
+    assert "Party acted together" in text
+    assert "Auto-defend" not in text
+
+
+def test_phone_turns_explain_ready_actions_and_separate_final_check():
+    tale = story.stories()["nightexpress"]
+    state = rules.begin(tale, 2, [(1, "mage"), (2, "warrior")])
+    game = Game(1, 1, 1, 1, tale.key, 2, "live", ACTIVE, 1, 0, state=state)
+    assert "Odds assume everyone agrees" in turn_embed(game).description
+    state.scene = "roof"
+    state.choices = {1: "hatch", 2: "hatch"}
+    assert "1/2 tasks covered" in turn_embed(game).description
+    state.choices.clear()
+    state.scene = "engine"
+    state.items = ["oil"]
+    rules._enter(tale, state)
+    page = turn_embed(game)
+    assert "106 → 74" in page.description
+    assert "Fireball" in page.description
+    assert "Defend stops it" in page.description
+    assert "Shield wall" in page.description
+    assert "nobody on your side" in page.description
+    state.foe = None
+    state.scene = "inspector"
+    for uid in (1, 2):
+        rules.choose(tale, state, uid, "slice")
+    rules.resolve(tale, state, Dice(6))
+    game.status, game.ending = FINISHED, state.ending
+    ending = turn_embed(game)
+    assert "Adventure complete · Cake at nine" in ending.title
+    assert "Missed check · 9" in ending.description
+    assert "6 rolled + 1 Heart + 2 teamwork" in ending.description
+    assert "it fails" not in ending.description

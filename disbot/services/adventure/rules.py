@@ -184,7 +184,14 @@ def chance(state: Adventure, option: Option) -> int | None:
         return None
     best, bonus, _ = _bonus(state, option, state.party)
     low = lowest(best, option.check.skill)
-    return round(100 * _works(target(state, option) - bonus, low))
+    single = _works(target(state, option) - bonus, low)
+    return round(100 * _with_retry(best, single, single))
+
+
+def _with_retry(hero: Hero, initial: float, single: float) -> float:
+    """Second Chance retries a miss with one die, even after a two-die task."""
+    retry = min(100, max(0, hero.perks.get(SECOND_CHANCE, 0))) / 100
+    return initial + (1 - initial) * retry * single
 
 
 def best_for(state: Adventure, task: Task) -> tuple[Hero, int]:
@@ -193,9 +200,8 @@ def best_for(state: Adventure, task: Task) -> tuple[Hero, int]:
     def value(hero: Hero) -> tuple[float, int]:
         _, bonus, _ = _bonus(state, task, [hero])
         works = _works(target(state, task) - bonus, lowest(hero, task.check.skill))
-        if not is_good_at(hero, task.check.skill):
-            works *= works
-        return works, skill_of(hero, task.check.skill)
+        initial = works if is_good_at(hero, task.check.skill) else works * works
+        return _with_retry(hero, initial, works), skill_of(hero, task.check.skill)
 
     best = max(state.party, key=value)
     return best, round(100 * value(best)[0])
@@ -230,7 +236,14 @@ def resolve(story: Story, state: Adventure, dice: random.Random) -> None:
     state.events = []
     scene = story.scenes[state.scene]
     if state.foe is not None:
+        foe = state.foe
+        before = foe.health
         _fight_round(story, scene, state, dice)
+        # Keep the transition even when victory removes the foe from state.
+        for event in state.events:
+            if event["kind"] == "move":
+                event.update(foe_before=before, foe_after=foe.health)
+                break
     elif scene.together is not None:
         _do_together(story, scene.together, state, dice)
     else:
@@ -272,6 +285,14 @@ def _decide(story: Story, scene: Scene, state: Adventure, dice: random.Random) -
             "label": option.label,
             "users": chosen_by,
             "tie": len(tied) > 1,
+            "other_votes": [
+                {
+                    "label": o.label,
+                    "users": [u for u, k in state.choices.items() if k == o.key],
+                }
+                for o in open_
+                if o.key != option.key and votes[o.key]
+            ],
         },
     )
     outcome = option.win
@@ -344,6 +365,9 @@ def _roll(
             "other": other,
             "low": low,
             "bonus": bonus,
+            "skill_bonus": skill_of(best, option.check.skill),
+            "item_bonus": ITEM_BONUS if item else 0,
+            "team_bonus": HELP_BONUS * (len(able) - 1),
             "target": needed,
             "item": item,
             "won": won,
@@ -445,8 +469,16 @@ def _enter(story: Story, state: Adventure) -> None:
     size = 1 + state.level.per_hero * (len(state.party) - 1)
     health = enemy.health * size * state.level.health
     if scene.fight.weakened_by in state.items:
+        before = round(health)
         health *= _WEAKENED
-        state.events.append({"kind": "weakened", "item": scene.fight.weakened_by})
+        state.events.append(
+            {
+                "kind": "weakened",
+                "item": scene.fight.weakened_by,
+                "before": before,
+                "after": round(health),
+            }
+        )
     state.foe = Foe(enemy.key, round(health), round(health))
     for hero in state.party:
         hero.rest, hero.status = 0, {}
@@ -502,7 +534,13 @@ def _fight_round(
     foe.seen = made[-1] if made else foe.seen
     *heroes, its = did
     state.events += [
-        {"kind": "move", "user": each.key, "enemy": foe.key, **words.event_of(each)}
+        {
+            "kind": "move",
+            "user": each.key,
+            "enemy": foe.key,
+            "automatic": each.key not in state.choices,
+            **words.event_of(each),
+        }
         for each in heroes
     ]
     if foe.health <= 0 and not its.blows and not its.poison:

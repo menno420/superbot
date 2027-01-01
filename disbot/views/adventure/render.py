@@ -70,47 +70,63 @@ def _bar(now: int, most: int) -> str:
 
 
 def _chosen(event: dict[str, Any], _story: Story) -> str:
-    tie = "🎲 A tie, so the dice chose. " if event["tie"] else ""
-    if not event["users"]:
-        return f"{tie}You chose **{event['label']}**."
-    return f"{tie}{_all(event['users'])} chose **{event['label']}**."
+    line = f"**{event['label']}**"
+    if event["users"]:
+        line += f" · {_all(event['users'])}"
+    line = f"🎲 A tie! Random pick: {line}" if event["tie"] else f"🗳️ Chosen: {line}"
+    for vote in event.get("other_votes", []):
+        line += f"\n{_all(vote['users'])} voted for {vote['label']}."
+    return line
 
 
 def _mid_sentence(label: str) -> str:
-    """An item's name after "the"."""
+    """An item name following the definite article."""
     return label.lower().removeprefix("the ")
 
 
 def _roll(event: dict[str, Any], story: Story) -> str:
+    """Lead with the check result. Never infer bonus sources on older saves."""
     emoji, skill = SKILLS[event["skill"]]
-    helped = (
-        f", helped by the {_mid_sentence(story.items[event['item']].label)}"
-        if event["item"] in story.items
-        else ""
-    )
-    low = event.get("low", 1)
-    trained = f" (from {low} to 20)" if low > 1 else ""
-    if event.get("other"):
-        trained += (
-            f" (not their thing: the lower of {event.get('first') or event['die']}"
+    total = event["die"] + event["bonus"]
+    result = "✅ Passed" if event["won"] else "Missed check"
+    lines = [
+        f"🎲 {_who(event['user'])} · {emoji} {skill}",
+        f"**{result} · {total}** (need {event['target']})",
+    ]
+    parts = [f"{event['die']} rolled"]
+    item = story.items.get(event.get("item"))
+    if "skill_bonus" in event:
+        parts.append(f"{event['skill_bonus']} {skill}")
+        if event["team_bonus"]:
+            parts.append(f"{event['team_bonus']} teamwork")
+        if event["item_bonus"]:
+            parts.append(f"{event['item_bonus']} {item.label if item else 'item'}")
+    else:
+        parts.append(
+            f"{event['bonus']} bonus"
+            + (f", helped by the {_mid_sentence(item.label)}" if item else "")
         )
-        trained += f" and {event['other']})"
+    lines.append(" + ".join(parts))
+    if event.get("low", 1) > 1:
+        lines.append(f"Trained die: from {event['low']} to 20")
+    if event.get("other"):
+        kept = event.get("first") or event["die"]
+        lines.append(f"Unskilled: kept the lower of {kept} and {event['other']}.")
     if event.get("first"):
-        trained += f", a second try after {event['first']},"
-    return (
-        f"🎲 {_who(event['user'])} rolls {event['die']}{trained} + {event['bonus']} "
-        f"({emoji} {skill}{helped}) = **{event['die'] + event['bonus']}**, needs "
-        f"{event['target']}: {'✅ **it works!**' if event['won'] else '❌ **it fails.**'}"
-    )
+        lines.append(f"Second Chance: a second try after {event['first']}.")
+    return "\n".join(lines)
 
 
 def _move(event: dict[str, Any], story: Story) -> str:
     enemy = story.enemies.get(event.get("enemy", ""))
-    return words.tell(
+    line = words.tell(
         event,
         _who(event["user"]),
         f"the {enemy.name}" if enemy else "the enemy",
     )
+    if event.get("automatic"):
+        line += " (Auto-defend)"
+    return line
 
 
 def _big_hit(event: dict[str, Any], story: Story) -> str:
@@ -118,7 +134,7 @@ def _big_hit(event: dict[str, Any], story: Story) -> str:
     if not event["users"]:
         return f"✨ The big hit of the {name} hits **nobody!**"
     line = f"💥 The {name}'s big hit lands on {_all(event['users'])}: "
-    line += f"**-{event['amount']}**."
+    line += f"**-{event['amount']} HP**."
     if event["down"]:
         line += f" Knocked out: {_all(event['down'])}!"
     return line
@@ -133,13 +149,12 @@ def _hit(event: dict[str, Any], story: Story) -> str:
     if event.get("how") == engine.THROUGH:
         return (
             f"🌀 The {enemy.name} tricks past the guard of {_who(event['user'])}: "
-            f"**-{event['amount']}**"
-            + (" and they are knocked out!" if event["down"] else ".")
+            f"**-{event['amount']} HP**" + (". Knocked out!" if event["down"] else ".")
         )
-    end = " and is knocked out!" if event["down"] else "."
+    end = ". Knocked out!" if event["down"] else "."
     if event.get("back"):
         end += f" They hit back for **{event['back']}**."
-    return f"{enemy.emoji} The {enemy.name} hits {_who(event['user'])}: **-{event['amount']}**{end}"
+    return f"{enemy.emoji} The {enemy.name} hits {_who(event['user'])}: **-{event['amount']} HP**{end}"
 
 
 def _item(story: Story, key: str) -> str:
@@ -173,7 +188,11 @@ EVENT_LINES: dict[str, Any] = {
     "lost": lambda e, s: f"🎒 Used: {_item(s, e['item'])}",
     "hurt_all": lambda e, _s: f"💔 Everybody loses {e['amount']} health.",
     "healed_all": lambda e, _s: f"💚 Everybody gets up to {e['amount']} health back.",
-    "weakened": lambda e, s: f"{_item(s, e['item'])} makes the enemy weaker!",
+    "weakened": lambda e, s: (
+        f"{_item(s, e['item'])} · Enemy HP {e['before']} → {e['after']}"
+        if "before" in e
+        else f"{_item(s, e['item'])} makes the enemy weaker!"
+    ),
     "move": _move,
     "tripped": lambda e, s: f"🪢 The {_enemy(e, s)} falls and loses its turn.",
     "wind_up": lambda e, s: f"⚠️ The {_enemy(e, s)} prepares a big hit.",
@@ -203,6 +222,13 @@ def event_text(events: list[dict[str, Any]], story: Story, told: str = "") -> st
         line = EVENT_LINES.get(event["kind"])
         if line is not None:
             lines.append(line(event, story))
+    moves = [e for e in events if e["kind"] == "move"]
+    if moves and "foe_before" in moves[0]:
+        first = moves[0]
+        summary = f"**{_enemy(first, story)} HP: {first['foe_before']} → {first['foe_after']}**"
+        if len(moves) > 1:
+            summary += " · Party acted together"
+        lines.append(summary)
     return "\n".join(lines).strip()
 
 
@@ -320,14 +346,18 @@ def _option_line(state: Adventure, option: Option | Task) -> str:
 def _together_line(state: Adventure, both: Together) -> str:
     size = min(len(state.party), len(both.tasks))
     if size == 1:
-        return "🤝 **Take the task that suits you.**"
-    line = "🤝 **Everybody takes a different task.** "
-    line += "One of them may go wrong. " if rules.slips(size) else ""
-    return (
-        f"{line}Each one that goes wrong costs all of you {both.hurt} health.\n"
-        "-# The chance is for the hero who is best at it. Who is not good at "
-        "something rolls twice and keeps the lower one."
+        return f"🤝 **Take one task.** A miss costs {both.hurt} HP."
+    picks = set(state.choices.values())
+    lines = [
+        f"🤝 **Split up · {len(picks)}/{size} tasks covered**",
+        f"Pick different tasks. Each failed or duplicate task costs everyone {both.hurt} HP.",
+    ]
+    if rules.slips(size):
+        lines.append("With 3+ players choosing, one miss still lets you succeed.")
+    lines.append(
+        "Odds show the best hero. Unskilled solo attempts keep the lower of two rolls."
     )
+    return "\n".join(lines)
 
 
 def turn_embed(game: Game, deeds: Mapping[int, Deeds] | None = None) -> discord.Embed:
@@ -349,7 +379,9 @@ def turn_embed(game: Game, deeds: Mapping[int, Deeds] | None = None) -> discord.
         parts += [happened, "━━━━━━━━━━━━"]
     is_first_round = state.foe is None or state.foe.round == 1
     if is_first_round:
-        parts += [f"### {scene.title}", scene.text, ""]
+        if game.status != FINISHED:
+            parts.append(f"### {scene.title}")
+        parts += [scene.text, ""]
     color = ADVENTURE_COLOR
     if game.status == FINISHED:
         parts += _ending_lines(game, story, deeds or {})
@@ -372,11 +404,15 @@ def turn_embed(game: Game, deeds: Mapping[int, Deeds] | None = None) -> discord.
                     "Defend stops it.",
                 )
             elif state.foe.guarding:
-                parts.append("🛡️ **It raises its guard.** Only a Trick gets past.")
+                parts.append("🛡️ **Guard up.** Use Trick to get through.")
+            if game.status == ACTIVE:
+                parts += _combat_choices(state)
             parts.append("")
         elif game.status == ACTIVE:
             if scene.together is not None:
                 parts.append(_together_line(state, scene.together))
+            elif len(state.party) > 1:
+                parts.append("🗳️ **Vote for one plan**\nOdds assume everyone agrees.")
             parts += [_option_line(state, o) for o in rules.options(story, state)]
             parts.append("")
         parts += _party_lines(story, state)
@@ -384,15 +420,35 @@ def turn_embed(game: Game, deeds: Mapping[int, Deeds] | None = None) -> discord.
             parts.append("🎒 " + " · ".join(_plain_item(story, i) for i in state.items))
         parts += _status_lines(game, state)
     embed = discord.Embed(
-        title=f"{story.emoji} {story.title}",
+        title=(
+            f"{story.emoji} Adventure complete · {scene.title}"[:256]
+            if game.status == FINISHED
+            else f"{story.emoji} {story.title}"
+        ),
         description="\n".join(parts),
         color=OVER_COLOR if game.status in (CANCELLED, PAUSED) else color,
     )
     if game.status == ACTIVE and scene.options and len(state.party) > 1:
         embed.set_footer(
-            text="Most votes win. The chance is for when you all choose it.",
+            text="Most votes win. Ties are random. The best supporter rolls. Others on that plan help.",
         )
     return embed
+
+
+def _combat_choices(state: Adventure) -> list[str]:
+    lines = [
+        "⚔️ **Each player picks a move**"
+        if len(state.party) > 1
+        else "⚔️ **Pick a move**",
+        "⚔️ Attack can stop a Trick",
+        "🌀 Trick gets past a guard",
+        "🛡️ Defend blocks big hits for you and counters normal attacks",
+    ]
+    ready = dict.fromkeys(h.hero_class.special for h in state.to_move if not h.rest)
+    for key in ready:
+        move = SPECIALS[key]
+        lines.append(f"{move.emoji} **{move.label}** · {move.description}")
+    return lines
 
 
 def _plain_item(story: Story, key: str) -> str:
@@ -476,11 +532,13 @@ def _ending_lines(
         done = deeds.get(player.user_id, Deeds())
         did = [
             f"{done.rolls_won} {'roll' if done.rolls_won == 1 else 'rolls'} won",
-            f"{done.damage} damage",
+            f"{done.damage} damage dealt",
         ]
         lines.append(
             f"{HEROES[player.hero].emoji} {_who(player.user_id)} · {' · '.join(did)}",
         )
+    if any(d.damage for d in deeds.values()):
+        lines.append("-# Damage includes hits beyond the enemy’s remaining HP.")
     lines += ["", f"-# This story has {len(story.endings)} endings."]
     return lines
 
