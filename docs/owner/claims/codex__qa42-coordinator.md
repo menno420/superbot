@@ -1,0 +1,1 @@
+- `codex/qa42-coordinator` · **QA42 setup and integration** — returning owner guidance and cumulative verification · `disbot/views/setup/sections/roles.py` `tests/unit/views/test_qa42_setup.py` · 2027-01-01 · held
