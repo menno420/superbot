@@ -58,13 +58,16 @@ depends on package downloads. Use synthetic text only on a shared terminal.
    brake”, then “We flee through the exit”. Confirm each with y. Try h after the
    wheel locks. Decline a preview or try an ambiguous plan. No committed turn
    should change. Use 1, 2 and 3 for quick choices when available.
+   Try “I vent the boiler through the pressure valve” as Ro in a fresh run.
+   This written alternative has no numbered button. A Wits check of 15 empties
+   the boiler. With the default seed Ro just makes it and Wisp can lead everyone out.
 4. Compare `--demo --no-chain` (two pursuits cost four HP per hero)
    and `--demo --no-chain --dry` (walk out immediately).
    Try `--unavailable` for manual fallback. The automatic demo selects flee
    explicitly on failure. Try `--story` for a scripted opening with a choice
    between the locker and boiler, validated by the normal story reader.
 5. Give Wisp phase alone. The ghost cannot grip the chain. For a different
-   experiment choose overload and repeat shouts through the fifth turn.
+   experiment choose overload and repeat shouts through the sixth turn.
    The third roll by that character costs 3 HP. No lasting account changes.
 
 ## What runs
@@ -110,8 +113,15 @@ resolver in the fixture tests. No general tactical planner is installed.
 
 From an isolated checkout containing both inspected changes run
 `python tools/game_sim/adventure_partner.py`. The command requires the actual
-imagination import. It checks a failed generation, three scripted provider
-responses and the resulting escape. A missing package exits nonzero. The
+imagination import. It checks a private question, proposed edit and ghost review, a failed generation,
+three scripted actions, grounded narration and an invented reward refusal.
+It then checks a scripted story through the partner's validator, normal parser
+and simulation. Use branch `codex/adventure-night-combined` instead of the
+foundation branch in the clone command for this check. All outputs are fakes.
+On partner revision `b6ee2e21c`, phase and telekinesis work with source innate.
+Overload remains available in the standalone script only. An unsupported build
+must remain unapproved. The public action scene includes an actor alias in
+entities. The reserved target party never appears in that list. A missing package exits nonzero. The
 ordinary workshop command remains independent. Before deployment, run both
 test groups, verify current main, compare claims and inspect the combined
 diff and CI on the exact candidate. Release the combined candidate once only.

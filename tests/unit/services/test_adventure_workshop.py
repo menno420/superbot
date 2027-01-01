@@ -230,3 +230,18 @@ def test_journey_recovery_uses_the_original_confirmed_power_set():
         restored.pinned(11, 30, 1, 1)
     with pytest.raises(ValueError):
         replace(ghost, powers=("phase", "phase"))
+
+
+def test_clarify_survives_reload_without_edit_or_grant():
+    ws = Workshop(*SCOPE)
+    ws.edit(*SCOPE, 1, GHOST, seen=0, powers=POWERS)
+    req = ws.request(*SCOPE, 1, "interview", "I pass through iron.")
+    question = reply(req) | dict(status="clarify", message="How do you lift it?")
+    assert ws.interview(*SCOPE, 1, req, question) == GHOST
+    ws = reload_store(ws)
+    newer = ws.request(*SCOPE, 1, "interview", "By focus.")
+    assert newer["history"][-1] == question["message"]
+    with pytest.raises(ValueError):
+        ws.interview(*SCOPE, 1, newer, reply(newer, changes=dict(hero="scout")))
+    with pytest.raises(ValueError):
+        ws.confirm(*SCOPE, 1, seen=1)

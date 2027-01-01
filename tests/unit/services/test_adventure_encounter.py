@@ -217,3 +217,29 @@ async def test_contract_driver_with_synthetic_schema():
         )
 
     await check(proposal)
+
+
+async def test_written_only_valve_depends_on_actual_wits_and_remaining_steam(seats):
+    for actor, won in ((seats[0], True), (await pin(1, GHOST, ()), False)):
+        people = (actor, seats[1])
+        game = Encounter(GUILD, people)
+        request = game.request(
+            GUILD, 1, "I open the pressure valve and drain the boiler"
+        )
+        reply = await ask(request, generate=fake, propose=scripted)
+        preview = game.suggest(GUILD, 1, request, reply)
+        assert game.steam == 2
+        game.confirm(GUILD, 1, preview)
+        game = Encounter.restore(GUILD, people, game.save())
+        assert (game.steam == 0) == won
+        assert "vent" not in game.options(GUILD, 2)
+        assert ("escapes" in act(game, "escape")) == won
+
+
+def test_new_action_rechecks_consumable_before_resolution(seats):
+    game = Encounter(GUILD, seats)
+    ticket = game.quick(GUILD, 1, "vent")
+    game.steam = 0
+    with pytest.raises(ValueError):
+        game.confirm(GUILD, 1, ticket)
+    assert game.revision == 0

@@ -159,6 +159,12 @@ class Encounter:
             plans["immobilize"] = Plan(
                 "immobilize", "engine", "chain", "Chain wheel to brake", "might", 15
             )
+        # A written alternative to the quick choices. A bare spirit cannot
+        # grip the pressure valve. No generic "disable" operation is granted.
+        if self.steam and "phase" not in seat.powers:
+            plans["vent"] = Plan(
+                "vent", "engine", "valve", "Drain steam through the valve", "wits", 15
+            )
         return plans
 
     def _lift(self, seat: Build) -> bool:
@@ -174,6 +180,8 @@ class Encounter:
         objects = [dict(id="exit", label="Exit")]
         if self.chain:
             objects.append(dict(id="chain", label="Brake chain"))
+        if self.steam:
+            objects.append(dict(id="valve", label="Pressure valve"))
         request: dict[str, Any] = dict(
             v=1,
             kind="action",
@@ -181,9 +189,9 @@ class Encounter:
             text=text,
             draft={},
             scene=dict(
+                actor=f"player_{self.revision % 2 + 1}",
                 entities=[
                     dict(id="engine", label=ENGINE.enemy.name),
-                    dict(id="party", label="Party"),
                     dict(id=f"player_{self.revision % 2 + 1}", label="Acting player"),
                 ],
                 objects=objects,
@@ -272,7 +280,7 @@ class Encounter:
                 else "Clear exit"
             )
         )
-        return f"{plan.label} · {detail}"
+        return f"{plan.label} · {detail.replace('(spent)', '(will spend)')}"
 
     def can_respond(self, move: str) -> bool:
         """Only the wheel is bound. The Engine can still call for tickets."""
@@ -307,11 +315,11 @@ class Encounter:
             hero.perks[f"roll_{plan.skill}"] = (
                 bonus - hero.hero_class.skills[plan.skill]
             )
-            win = (
-                "Distracted for one action."
-                if plan.op == "distract"
-                else "Wheel locked for one action."
-            )
+            win = {
+                "distract": "Distracted for one action.",
+                "immobilize": "Wheel locked for one action.",
+                "vent": "The boiler empties.",
+            }[plan.op]
             choice = Option(
                 plan.op,
                 plan.label,
@@ -356,6 +364,10 @@ class Encounter:
                 4 if plan.op == "immobilize" and self._condition == "distract" else 0
             )
             roll["power_bonus"] = bonus - roll["skill_bonus"] - roll["team_bonus"]
+            if roll["power_bonus"]:
+                # Generic journal readers show a single bonus when they
+                # cannot render the full breakdown in the text event.
+                roll["allocation_bonus"] = roll.pop("skill_bonus")
             outcome += (
                 f" d20 {roll['die']} + {roll['bonus']} vs {roll['target']} ({why})."
             )
@@ -368,7 +380,16 @@ class Encounter:
             self._used.add(actor)
         if roll and "overload" in seat.powers:
             self._charges[actor] = self._charges.get(actor, 0) + 1
-        self._condition = plan.op if roll and roll["won"] and not state.ending else ""
+        if plan.op == "vent" and roll and roll["won"]:
+            self.steam = 0
+        self._condition = (
+            plan.op
+            if plan.op in ("distract", "immobilize")
+            and roll
+            and roll["won"]
+            and not state.ending
+            else ""
+        )
         self._helper = self.revision % 2 + 1
         if self._condition == "immobilize":
             self.chain = False

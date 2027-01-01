@@ -232,6 +232,8 @@ class Workshop:
             allowed={"effects": list(powers)},
             history=list(self._history.get(character_id, [])),
         )
+        if kind == "interview":
+            request["allowed"]["fields"] = ["name", "reasoning"]
         self._pending[character_id] = request, deepcopy(request)
         return request
 
@@ -263,7 +265,14 @@ class Workshop:
             or reply["kind"] != kind
             or type(reply["revision"]) is not int
             or reply["revision"] != rev.number
-            or reply["status"] != "propose"
+            or not (
+                reply["status"] == "propose"
+                or (
+                    kind == "interview"
+                    and reply["status"] == "clarify"
+                    and reply["data"] == {}
+                )
+            )
             or not isinstance(reply["data"], dict)
         ):
             raise ValueError("No current proposal. Edit manually or ask again.")
@@ -292,7 +301,15 @@ class Workshop:
         rev, data = self._answer(
             guild, actor, character_id, "interview", request, reply
         )
-        if data.keys() != {"changes"} or not isinstance(data["changes"], dict):
+        if reply["status"] == "clarify":
+            _text(reply["message"], 1200)
+            self._record(character_id, request, reply)
+            return rev.concept
+        if (
+            data.keys() != {"changes"}
+            or not isinstance(data["changes"], dict)
+            or not data["changes"].keys() <= set(request["allowed"]["fields"])
+        ):
             raise ValueError("Expected suggested edits.")
         suggestion = _concept({**_fields(rev.concept), **data["changes"]})
         self._record(character_id, request, reply)

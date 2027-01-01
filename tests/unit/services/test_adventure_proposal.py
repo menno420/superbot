@@ -396,3 +396,56 @@ async def test_retained_callback_cannot_begin_generation_after_return():
     with pytest.raises(ValueError):
         await callbacks[0](ACTION)
     provider.assert_not_awaited()
+
+
+async def test_combined_gateway_with_real_prompt_and_fake_provider(
+    gateway, monkeypatch
+):
+    partner = pytest.importorskip("services.adventure.imagination")
+    monkeypatch.setattr(proposal, "import_module", lambda _: partner)
+    gateway.execute.return_value = ai.AIResponse(
+        ai.AITask.ADVENTURE_UNDERSTAND,
+        "fake",
+        "offline",
+        data=dict(
+            outcome="propose",
+            intent="Block the wheel",
+            say="Use the chain.",
+            question="",
+            effects=[EFFECT],
+        ),
+    )
+    request = copy.deepcopy(ACTION)
+    request["scene"]["actor"] = "player_1"
+    request["scene"]["entities"].append(dict(id="player_1", label="Acting player"))
+    reply = await proposal.ask_in_game(
+        request,
+        adventure_id=1,
+        guild_id=2,
+        player_id=4,
+        channel_id=5,
+        permitted_and_consented=gateway.consent,
+    )
+    assert reply["status"] == "propose"
+    assert reply["data"]["effects"] == [EFFECT]
+    gateway.take_ai_call.assert_awaited_once()
+    gateway.execute.assert_awaited_once()
+    assert gateway.story_text_allowed.await_count == 2
+
+
+async def test_unfinished_callback_cancelled_when_proposal_ends():
+    started = asyncio.Event()
+    work = []
+
+    async def slow(prompt):
+        started.set()
+        await asyncio.Event().wait()
+
+    async def detach(request, *, generate):
+        work.append(asyncio.create_task(generate(request)))
+        await started.wait()
+        return REPLY | dict(status="clarify", message="What happened?", data={})
+
+    reply = await proposal.ask(ACTION, generate=slow, propose=detach)
+    assert reply["status"] == "clarify"
+    assert work[0].cancelled()

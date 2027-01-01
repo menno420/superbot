@@ -88,7 +88,7 @@ only affects movement. It leaves speech and ranged actions available where
 offered. Escape targets the party at the exit. A free wheel and positive
 steam block escape at a cost of one steam and 2 HP per hero (minimum 1). At zero steam the party can walk
 out. The doors close after eight actions. Identical effects do not stack.
-Phase prevents physical chaining. Telekinesis lets a phased character
+A written vent plan targets the engine with its pressure valve. Wits 15 drains all remaining steam. Phase prevents gripping the valve and physical chaining. Telekinesis lets a phased character
 manipulate the chain and adds +2 once per scene. Overload adds +2 on the
 first two rolls and costs 3 HP per further roll. Blinding, trapping, disarming,
 exhaustion, bargaining and recruitment remain proposals here.

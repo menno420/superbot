@@ -84,6 +84,7 @@ async def fake(request: Packet) -> Packet:
                 ("distract", {"shout", "fare", "ticket", "distract"}),
                 ("immobilize", {"chain", "bind", "immobilize"}),
                 ("escape", {"run", "escape", "flee", "exit"}),
+                ("vent", {"vent", "drain", "valve"}),
             )
             if words & keys
         ]
@@ -94,9 +95,10 @@ async def fake(request: Packet) -> Packet:
         else:
             op = actions[0]
             target, source = {
-                "distract": ("engine", request["scene"]["entities"][-1]["id"]),
+                "distract": ("engine", request["scene"]["actor"]),
                 "immobilize": ("engine", "chain"),
                 "escape": ("party", "exit"),
+                "vent": ("engine", "valve"),
             }[op]
             reply["data"] = dict(
                 intent=op, effects=[dict(op=op, target=target, source=source)]
@@ -174,6 +176,10 @@ async def main() -> None:
         "--unavailable", action="store_true", help="Simulate action provider failure"
     )
     args = parser.parse_args()
+    if args.story and (args.no_chain or args.dry):
+        parser.error(
+            "Choose either --story or the --no-chain / --dry scenario overrides."
+        )
     print("OFFLINE · scripted responses · synthetic party · no provider")
     while True:
         try:
@@ -214,6 +220,8 @@ async def main() -> None:
         else "No chain available.",
         f"Steam {game.steam}.",
     )
+    if game.steam:
+        print("A pressure valve hisses. You can also write a plan to vent it.")
     print("Try:", *(LINES if game.chain else (LINES[0], LINES[-1])), sep="\n")
 
     async def unavailable(_: Packet) -> Packet:

@@ -119,17 +119,22 @@ async def ask(
 ) -> Packet:
     """Return a suggestion at the original revision or a non-mutating fallback."""
     called = False
+    running: asyncio.Task[Any] | None = None
     fallback = _fallback(request if isinstance(request, dict) else {})
 
     async def once(prompt: Packet) -> Packet:
-        nonlocal called
+        nonlocal called, running
         if called:
             raise ValueError("One generation per request.")
         called = True
         _json(prompt, 32000)
-        raw = await generate(prompt)
-        _json(raw, 64000)
-        return raw
+        running = asyncio.current_task()
+        try:
+            raw = await generate(prompt)
+            _json(raw, 64000)
+            return raw
+        finally:
+            running = None
 
     try:
         frozen = _json(request, 16000)
@@ -146,6 +151,9 @@ async def ask(
     finally:
         # A retained callback cannot start another attempt after a refusal or timeout.
         called = True
+        if running is not None and running is not asyncio.current_task():
+            running.cancel()
+            await asyncio.gather(running, return_exceptions=True)
 
 
 async def ask_in_game(
@@ -284,7 +292,16 @@ async def ask_in_game(
             and request["text"].strip()
             and not request["history"]
             and request["allowed"].keys() <= {"effects"}
-            and request["scene"].keys() <= {"entities", "objects"}
+            and request["scene"].keys() <= {"entities", "objects", "actor"}
+            and (
+                "actor" not in request["scene"]
+                or request["scene"]["actor"]
+                in {
+                    e["id"]
+                    for e in request["scene"]["entities"]
+                    if e["id"] in {"player_1", "player_2", "player_3", "player_4"}
+                }
+            )
             and all(
                 isinstance(group, list)
                 and all(
@@ -292,7 +309,8 @@ async def ask_in_game(
                     and all(isinstance(s, str) for s in record.values())
                     for record in group
                 )
-                for group in request["scene"].values()
+                for key, group in request["scene"].items()
+                if key != "actor"
             )
         ):
             reply = await ask(request, generate=generate)
