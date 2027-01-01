@@ -1198,3 +1198,34 @@ async def test_live_dispatch_checks_siblings_and_current_level(monkeypatch, work
     if accepted:
         assert member.add_roles.await_args.args == (role,)
     member.remove_roles.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("held_level", [2, 12])
+@pytest.mark.parametrize("winner_held", [True, False])
+@pytest.mark.parametrize("timed", [True, False])
+@pytest.mark.parametrize("stack", [True, False])
+async def test_import_never_removes_an_independent_tier(monkeypatch, held_level, winner_held, timed, stack):
+    from services import xp_role_sync as sync
+    held = _role(42, "Permanent")
+    target = _role(87, "Target")
+    member = _member(
+        mid=5, display="A", roles=[held, target] if winner_held else [held], joined_days_ago=7,
+    )
+    guild = _guild(roles=[held, target], members=[member])
+    guild.get_role = {42: held, 87: target}.get
+    _xp_dispatch_inputs(monkeypatch, stack, 7, 87, "Target")
+    rows = [dict(role_name="Permanent", role_id=42, level_required=held_level),
+            dict(role_name="Target", role_id=87, level_required=7)]
+    sync.db.get_xp_threshold_roles.return_value = rows
+    timers = frozenset({(5, 42)}) if timed else frozenset()
+    plans = sync.plan_level_role_assignments(
+        guild, member, 7, stack=stack, exempt_xp_ids=frozenset(),
+        xp_roles=rows, reason="import", timed=timers,
+    )
+    monkeypatch.setattr("services.role_automation.emit_audit_action", AsyncMock())
+    monkeypatch.setattr(sync.role_grants, "timed_roles", AsyncMock(return_value=timers))
+    await apply(guild, plans)
+    assert held in member.roles
+    member.remove_roles.assert_not_awaited()
+    assert target in member.roles
