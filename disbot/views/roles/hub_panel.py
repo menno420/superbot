@@ -109,7 +109,7 @@ class RoleHubPanelView(PersistentView):
         if not embed.fields:
             embed.description = (
                 "**Looking for a role?** Press **Choose roles** for private links "
-                "to role menus posted in this channel.\n\n"
+                "to menus here and help with reactions that didn’t change your roles.\n\n"
                 "Check an existing role with `!roleinfo Role Name`."
             )
             embed.set_footer(text="Creating or changing roles requires Manage Roles.")

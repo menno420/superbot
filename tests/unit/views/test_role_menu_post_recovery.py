@@ -91,6 +91,9 @@ async def test_all_surfaces_keep_the_draft_but_drop_the_link(monkeypatch):
     for post in (44, None, 45):
         menu["message_id"] = post
         directory = await role_places_embed(interaction, here_only=True)
+        help_text = directory.fields[0].value
+        assert "timer" in help_text and "moderator" in help_text
+        assert "verification" in help_text and "https://" not in help_text
         listing = await view.build_embed()
         page = await control_api._role_menus_state(guild, member)
         [saved] = page["menus"]

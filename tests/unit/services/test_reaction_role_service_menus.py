@@ -1225,3 +1225,47 @@ async def test_protects_the_whole_legacy_switch(monkeypatch, reason):
     else:
         apply.assert_not_awaited()
         assert not outcome.changed and "Nothing changed" in outcome.note
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("conflict", ["appears", "disappears", "unavailable"])
+async def test_switch_rechecks_other_sources_after_member_read(monkeypatch, conflict):
+    first, second = FakeRole(10), FakeRole(20)
+    guild = FakeGuild([first, second])
+    member = FakeMember([first])
+    guild.fetch_member = AsyncMock(return_value=member)
+    apply = AsyncMock(return_value=svc.RoleMenuOutcome(added=(20,), removed=(10,)))
+    monkeypatch.setattr(svc, "_apply", apply)
+
+    async def sources(guild_id):
+        assert guild_id == guild.id
+        if not guild.fetch_member.await_count:
+            return {10} if conflict == "disappears" else set()
+        if conflict == "unavailable":
+            raise OSError("late read failed")
+        return {10} if conflict == "appears" else set()
+
+    monkeypatch.setattr(svc.menus_db, "shared_choice_ids", sources)
+    with _patch_menu(_menu("unique"), [10, 20]):
+        outcome = await svc.apply_selection(
+            menu_id=1, member=member, guild=guild, selected_ids=[20]
+        )
+    apply.assert_not_awaited()
+    assert not outcome.changed and "Nothing changed" in outcome.note
+
+
+@pytest.mark.asyncio
+async def test_switch_rechecks_menu_after_late_source_check(monkeypatch):
+    guild = FakeGuild([FakeRole(10)])
+    member = FakeMember([])
+    guild.fetch_member = AsyncMock(return_value=member)
+    before = {**_menu(), "role_ids": [10]}
+    selection = AsyncMock(side_effect=[before, None])
+    monkeypatch.setattr(svc.menus_db, "get_selection", selection)
+    apply = AsyncMock(return_value=svc.RoleMenuOutcome(added=(10,)))
+    monkeypatch.setattr(svc, "_apply", apply)
+    outcome = await svc.toggle_role(
+        menu_id=1, member=member, guild=guild, clicked_role_id=10
+    )
+    apply.assert_not_awaited()
+    assert "menu changed" in outcome.note
