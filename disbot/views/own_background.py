@@ -15,6 +15,7 @@ from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followu
 from services import ai_gateway
 from services import score_picture_service as pictures
 from services import server_background_service as own
+from services.adventure.modes import calm_picture_level
 from services.settings_mutation import SettingsMutationError, SettingsMutationPipeline
 from utils import scenes
 from utils.ui_constants import SUCCESS_COLOR, UTILITY_COLOR
@@ -72,6 +73,7 @@ async def make(interaction: discord.Interaction, description: str, name: str) ->
             user_id=interaction.user.id,
             profile=ai_gateway.ImageProfile.QUALITY,
             prompt=own.prompt_for(description),
+            level=await calm_picture_level(guild.id),
         ),
     )
     if result.image is None or result.status != "success":

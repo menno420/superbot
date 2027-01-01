@@ -7462,3 +7462,16 @@ revocation. A rejoin starts a new membership. Require explicit review of roles
 with unknown origins. Never infer historical ownership from Discord membership.
 
 See the [role certificate](../planning/feature-completion/units/role.md).
+
+### Q-0294 — A mode for every group in the AI adventures (2027-01-01)
+
+**Status:** Given (owner, in chat).
+
+- **The words:** "add an admin command to the AI story creation to determine the level of agression protection". For stories "a mode with
+  basically no restrictions as to what you can enter as your adventure" and "a more strict mode as well, for when you're
+  playing with children or some more sensitive people". For images "a sortlike command, but I do think there should be a
+  save margin as to how "bad" an image may get".
+- **Built:** four story modes and three picture levels, [described here](../subsystems/adventure.md#story-modes-and-picture-levels).
+- **The agent's reading, open to correction:** the choice is for a whole server; sexual content and a few other things stay
+  out of every mode, because Discord and the AI providers forbid them; Open asks the admin once more; the picture level
+  also counts for `/imagine`. Changes Q-0281 only for servers that choose Gentle or Bold.

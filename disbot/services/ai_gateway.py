@@ -9,8 +9,10 @@ or service.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Mapping
 
+from core.runtime.ai.content_levels import PictureLevel, StoryMode
 from core.runtime.ai.contracts import (
     AIDiagnosticsSnapshot,
     AIRequest,
@@ -44,7 +46,11 @@ from core.runtime.ai.image_gateway import (
 )
 from core.runtime.ai.providers.base import ToolHandler
 
+logger = logging.getLogger("bot.services.ai_gateway")
+
 __all__ = [
+    "PictureLevel",
+    "StoryMode",
     "AIDiagnosticsSnapshot",
     "AIGateway",
     "AIRequest",
@@ -85,17 +91,35 @@ async def would_answer(task: AITask, guild_id: int) -> bool:
 
 async def execute_image(request: ImageRequest) -> ImageResult:
     """Generate an image through the central gateway."""
-    return await get_default_gateway().execute_image(request)
+    result = await get_default_gateway().execute_image(request)
+    return await _still_allowed(request.guild_id or 0, request.level, result)
 
 
-async def story_text_allowed(text: str) -> bool:
-    """The safety check for text an AI wrote for an adventure."""
-    return await get_default_gateway().story_text_allowed(text)
+async def story_text_allowed(text: str, mode: StoryMode = StoryMode.STANDARD) -> bool:
+    """The safety check for an adventure's text, as strict as the server's mode."""
+    return await get_default_gateway().story_text_allowed(text, mode)
 
 
 async def execute_adventure_image(request: AdventureImageRequest) -> ImageResult:
     """Service-only entry point; producer must validate the committed run event."""
-    return await get_default_gateway().execute_adventure_image(request)
+    result = await get_default_gateway().execute_adventure_image(request)
+    return await _still_allowed(request.guild_id, request.level, result)
+
+
+async def _still_allowed(
+    guild_id: int, made_for: PictureLevel, result: ImageResult
+) -> ImageResult:
+    """Nothing when the server chose a tamer level while the picture was made."""
+    from services.adventure.modes import picture_level
+
+    if result.image is None or made_for is PictureLevel.GENTLE:
+        return result
+    try:
+        if made_for.rank <= (await picture_level(guild_id)).rank:
+            return result
+    except Exception as exc:  # noqa: BLE001 — no answer is no
+        logger.warning("picture level not read: %s", type(exc).__name__)
+    return ImageResult("unavailable", latency_ms=result.latency_ms)
 
 
 async def execute(

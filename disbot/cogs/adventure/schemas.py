@@ -7,15 +7,33 @@ from services.adventure.config import (
     DEFAULT_AI_STORYTELLER,
     DEFAULT_MEMBERS_CAN_START,
 )
+from services.adventure.modes import DEFAULT_PICTURE_LEVEL, DEFAULT_STORY_MODE
+from services.ai_gateway import PictureLevel, StoryMode
 from utils.settings_keys import (
     ADVENTURE_AI_STORYTELLER,
     ADVENTURE_MEMBERS_CAN_START,
+    ADVENTURE_PICTURE_LEVEL,
+    ADVENTURE_STORY_MODE,
 )
 
 
 def _validate_bool(value: object) -> None:
     if not isinstance(value, bool):
         raise ValueError(f"expected bool, got {value!r}")
+
+
+_STORY_MODES = tuple(mode.value for mode in StoryMode)
+_PICTURE_LEVELS = tuple(level.value for level in PictureLevel)
+
+
+def _validate_story_mode(value: object) -> None:
+    if value not in _STORY_MODES:
+        raise ValueError(f"expected one of {_STORY_MODES}, got {value!r}")
+
+
+def _validate_picture_level(value: object) -> None:
+    if value not in _PICTURE_LEVELS:
+        raise ValueError(f"expected one of {_PICTURE_LEVELS}, got {value!r}")
 
 
 ADVENTURE_CONFIG_SCHEMA = SubsystemSchema(
@@ -48,6 +66,34 @@ ADVENTURE_CONFIG_SCHEMA = SubsystemSchema(
                 "names."
             ),
             validator=_validate_bool,
+        ),
+        SettingSpec(
+            name="story_mode",
+            value_type=str,
+            default=DEFAULT_STORY_MODE.value,
+            settings_key=ADVENTURE_STORY_MODE,
+            capability_required="adventure.settings.configure",
+            hint=(
+                "How rough the AI's adventure stories may get: gentle for children, "
+                "standard without blood, mature with blood and death, open for nearly "
+                "anything. /adventuremode explains them."
+            ),
+            allowed_values=_STORY_MODES,
+            validator=_validate_story_mode,
+        ),
+        SettingSpec(
+            name="picture_level",
+            value_type=str,
+            default=DEFAULT_PICTURE_LEVEL.value,
+            settings_key=ADVENTURE_PICTURE_LEVEL,
+            capability_required="adventure.settings.configure",
+            hint=(
+                "How rough the bot's pictures may get, in adventures and with /imagine: "
+                "gentle without fights, standard without blood, bold with some blood. "
+                "Never gore."
+            ),
+            allowed_values=_PICTURE_LEVELS,
+            validator=_validate_picture_level,
         ),
     ),
     resource_requirements=(),

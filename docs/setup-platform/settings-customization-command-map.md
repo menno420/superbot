@@ -529,15 +529,16 @@ Adventures (2026-12-24, owner-directed): stories for one to four people. Seam
 
 1. **cog_module**: `disbot/cogs/adventure_cog.py` (+ `disbot/cogs/adventure/schemas.py`).
 2. **subsystem**: `adventure` (homed under the Games hub).
-3. **current_commands**: `!adventure`, `/adventure`.
+3. **current_commands**: `!adventure`, `/adventure`, `!adventuremode`, `/adventuremode` (admins).
 4. **current_command_groups**: none.
 5. **current_command_panel_or_menu**: `AdventureHomeView`.
 6. **help_menu_discoverable**: Yes — `SUBSYSTEMS["adventure"]` + `build_help_menu_view`.
 7. **dedicated_panel_command**: `!adventure`.
 8. **help_menu_direct_navigation_hook**: `build_help_menu_view` (the adventure menu).
-9. **existing_SettingSpec_declarations**: `members_can_start`, `ai_storyteller`.
+9. **existing_SettingSpec_declarations**: `members_can_start`, `ai_storyteller`, `story_mode`, `picture_level`.
 10. **existing_settings_keys**: `ADVENTURE_MEMBERS_CAN_START` (`adventure_members_can_start`),
-    `ADVENTURE_AI_STORYTELLER` (`adventure_ai_storyteller`).
+    `ADVENTURE_AI_STORYTELLER` (`adventure_ai_storyteller`), `ADVENTURE_STORY_MODE` (`adventure_story_mode`),
+    `ADVENTURE_PICTURE_LEVEL` (`adventure_picture_level`).
 11. **existing_BindingSpec_entries**: none.
 12. **existing_ResourceRequirement_entries**: none.
 13. **current_access_policy_behavior**: everybody plays; ending somebody else's adventure needs Manage

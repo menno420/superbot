@@ -11,6 +11,7 @@ from core.runtime.ai.contracts import AIResponse, AITask
 from core.runtime.ai.providers.base import ProviderUnavailableError
 from core.runtime.ai.providers.openai_moderation import OpenAIModerationProvider
 from core.runtime.ai.safety import MAX_PAYLOAD_BYTES
+from services.ai_gateway import StoryMode
 from services.adventure import config, rules, storyteller
 from services.adventure.story import stories
 from views.adventure.render import event_text
@@ -134,6 +135,8 @@ def asked(monkeypatch):
     monkeypatch.setattr(service, "take_ai_call", state.take)
     monkeypatch.setattr(service, "keep_told", state.keep)
     monkeypatch.setattr(storyteller, "storyteller_is_on", state.on)
+    state.mode = AsyncMock(return_value=StoryMode.STANDARD)
+    monkeypatch.setattr(storyteller.modes, "story_mode", state.mode)
     monkeypatch.setattr(gateway, "execute", state.execute)
     monkeypatch.setattr(gateway, "story_text_allowed", state.allowed)
     return state
@@ -141,7 +144,9 @@ def asked(monkeypatch):
 
 async def test_a_turn_is_told_and_kept(asked):
     assert await storyteller.tell(7, asked.turn, asked.lines) == "It works."
-    asked.keep.assert_awaited_once_with(7, asked.turn, "It works.")
+    asked.keep.assert_awaited_once_with(
+        7, asked.turn, "It works.", StoryMode.STANDARD,
+    )
     request = asked.execute.await_args.args[0]
     assert request.context.guild_id == 10 and request.context.actor_id is None
     assert request.tools == ()
@@ -237,3 +242,19 @@ async def test_text_that_could_not_be_checked_is_not_shown(monkeypatch):
     checker = SimpleNamespace(story_allowed=AsyncMock(side_effect=ProviderUnavailableError))
     monkeypatch.setattr(gateway, "default_moderator", lambda: checker)
     assert await gateway.AIGateway(providers={}).story_text_allowed("text") is False
+
+
+@pytest.mark.parametrize("mode", list(StoryMode))
+async def test_a_turn_is_told_in_the_servers_mode(asked, mode):
+    asked.mode.return_value = mode
+    await storyteller.tell(7, asked.turn, asked.lines)
+    prompt = asked.execute.await_args.args[0].system_prompt
+    assert storyteller.modes.TELLING[mode] in prompt
+    assert ("a wound, a death" in prompt) == (mode in (StoryMode.GENTLE, StoryMode.STANDARD))
+    asked.allowed.assert_awaited_once_with("It works.", mode)
+
+
+async def test_an_unreadable_mode_keeps_the_written_text(asked):
+    asked.mode.side_effect = RuntimeError
+    assert await storyteller.tell(7, asked.turn, asked.lines) is None
+    asked.execute.assert_not_awaited()
