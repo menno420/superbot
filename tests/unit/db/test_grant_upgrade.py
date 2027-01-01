@@ -24,7 +24,11 @@ DDL = Path(__file__).with_name("fixtures") / "grant_receipts.sql"
 JOIN = datetime(2026, 12, 30, 12, 0, 0, 123456, tzinfo=timezone.utc)
 TICK = timedelta(microseconds=1)
 TABLES = {
+    "grant_review_hold",
+    "grant_approval_replay",
+    "grant_enrollment_approval",
     "grant_member",
+    "grant_earned_crossing",
     "grant_request",
     "grant_target",
     "grant_source",
@@ -59,7 +63,12 @@ async def _empty_database(port):
 def _restore(source, destination, original, copy):
     # Use the service's own matching client version. No shell, archive file or upload.
     archive = subprocess.run(
-        ["docker", "exec", source, "pg_dump", "-U", "superbot", "-Fc", original],
+        [
+            "docker", "exec", source, "pg_dump", "-U", "superbot", "-Fc",
+            # A snapshot can predate spending or cancellation. Never restore
+            # bearer tickets, even if they appear fresh on the restored clock.
+            "--exclude-table-data=public.grant_enrollment_approval", original,
+        ],
         check=True,
         stdout=subprocess.PIPE,
         timeout=60,
@@ -219,3 +228,91 @@ async def test_grant_upgrade_and_restore(monkeypatch, upgrade):
         last, called = timers[1]
         assert rows[:-1] == timers[0]
         assert rows[-1]["grant_id"] == last + int(called)
+
+        if upgrade:
+            await _populated_restore(source, destination, original, db, layout)
+
+
+async def _populated_restore(source, destination, original, db, layout):
+    """Quarantined copy only. Do not start a writer from this snapshot."""
+    from services.role_earned_grants import EarnedCrossing
+    from services.role_earned_intake import capture
+    from services.role_grant_ledger import GrantLedgerStore
+    from services.role_grant_policy import Action, Evidence, Intent, Kind, Source, STAFF, Target
+    from services.role_grants_service import Reservation
+    from utils.db import role_grant_enrollment as enrollment
+    from utils.db import role_grant_store as store
+
+    first = (31, 12, JOIN.replace(year=2020))
+    waiting = (31, 14, first[2])
+    async with db.acquire() as conn, conn.transaction():
+        now = await conn.fetchval("SELECT clock_timestamp()")
+        decision = uuid4(), now
+        issued = await enrollment.issue_approval(
+            conn, first, 77, (13,), authorized=True, decision=(uuid4(), now)
+        )
+        pending = await enrollment.issue_approval(
+            conn, waiting, 77, (13,), authorized=True, decision=decision
+        )
+        assert issued and pending
+
+    async with db.acquire() as conn, conn.transaction():
+        member = await enrollment.provision_enrollment(
+            conn, first, first, 77, issued, authorized=True,
+            manageable_ids=(13,), held_ids=frozenset(),
+        )
+        assert member
+        role = Target(*first, 13)
+        crossing = EarnedCrossing(uuid4(), role, member[3], 0, Kind.XP, 9, 5, 1, 0, 1, 2, 77)
+        assert await capture(conn, crossing, correction=False, exempt=False)
+
+    ledger = GrantLedgerStore(db)
+    grant = Intent(role, member[3], 0, Action.GRANT, Source(Kind.STAFF, "42"))
+    receipt = await ledger.reserve((Evidence(uuid4(), grant, 1, STAFF, 77),), (False,), JOIN)
+    assert isinstance(receipt, Reservation) and await ledger.confirm(receipt)
+    revoke = Intent(role, member[3], 1, Action.REVOKE, Source(Kind.STAFF, "43"))
+    interrupted = await ledger.reserve((Evidence(uuid4(), revoke, 1, STAFF, 77),), (True,), JOIN)
+    assert isinstance(interrupted, Reservation) and await ledger.pending(interrupted)
+    async with db.acquire() as conn, conn.transaction():
+        target = (*first, 13, member[3])
+        event = uuid4()
+        assert await store.hold_for_review(
+            conn, target, event, reason="staff_revoke", actor_id=77,
+            authorized=(77, target, event, "staff_revoke"),
+        )
+        assert await conn.fetchval("SELECT count(*) FROM grant_enrollment_approval") == 1
+
+    async with _empty_database(5433) as (copy, restored):
+        await asyncio.to_thread(_restore, source, destination, original, copy)
+        assert await _layout(restored, TABLES | {"role_grants"}) == layout
+        recovered = GrantLedgerStore(restored)
+        assert not await recovered.pending(interrupted)
+        assert not await recovered.confirm(interrupted)
+        async with restored.acquire() as conn, conn.transaction():
+            assert await conn.fetchval("SELECT event FROM grant_earned_crossing") == crossing.event
+            assert await conn.fetchval("SELECT source_key FROM grant_source") == "42"
+            assert await conn.fetchval("SELECT count(*) FROM grant_request") == 2
+            assert await conn.fetchval(
+                "SELECT count(*) FROM grant_operation WHERE jsonb_typeof(producer)='array'"
+            ) == 2
+            assert await conn.fetchval("SELECT count(*) FROM grant_operation WHERE status='pending'") == 1
+            assert await enrollment.read_active(conn, *first[:2]) == member
+            assert await store._needs_review(conn, first)
+            assert await conn.fetchval("SELECT event FROM grant_review_hold") == event
+            assert await conn.fetchval("SELECT count(*) FROM grant_approval_replay") == 2
+            assert not await conn.fetchval("SELECT true FROM grant_enrollment_approval")
+            assert await enrollment.provision_enrollment(
+                conn, waiting, waiting, 77, pending, authorized=True,
+                manageable_ids=(13,), held_ids=frozenset(),
+            ) is None
+            assert await enrollment.issue_approval(
+                conn, waiting, 77, (13,), authorized=True, decision=decision
+            ) is None
+            # Verify restored constraints/triggers and exact-generation privacy.
+            with pytest.raises(asyncpg.CheckViolationError):
+                async with conn.transaction():
+                    await conn.execute("UPDATE grant_review_hold SET actor_id=88")
+            assert await enrollment.erase(conn, member)
+            assert not await conn.fetchval("SELECT true FROM grant_review_hold")
+        assert await db.fetchval("SELECT ticket FROM grant_enrollment_approval") == pending
+        assert await db.fetchval("SELECT event FROM grant_review_hold") == event

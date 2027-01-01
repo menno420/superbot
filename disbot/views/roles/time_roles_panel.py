@@ -138,7 +138,15 @@ class TimeRolesPanel(RoleAutomationPanel):
         if thresholds:
             lines = []
             stale_any = False
+            unlinked = False
             for r in thresholds:
+                if r.get("role_id") is None:
+                    unlinked = True
+                    name = _threshold_label(self.ctx.guild, r)
+                    lines.append(
+                        f"⏸️ **{name}** — {_time_rule(r)} — *paused, no role ID*"
+                    )
+                    continue
                 stale = _row_is_stale(self.ctx.guild, r)
                 stale_any = stale_any or stale
                 blocked = "" if stale else _never_given(self.ctx.guild, r)
@@ -151,7 +159,12 @@ class TimeRolesPanel(RoleAutomationPanel):
                     f"{marker}**{name}** — {_time_rule(r)}{suffix}",
                 )
             embed.description = "\n".join(lines)
-            if stale_any:
+            if unlinked:
+                embed.set_footer(
+                    text="Review Name only entries under Remove. Check XP Roles too. "
+                    "Record both settings before replacing a rule by ID."
+                )
+            elif stale_any:
                 embed.set_footer(
                     text="⚠️ A configured role no longer exists. "
                     "Check its ID under Remove.",

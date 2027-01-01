@@ -70,6 +70,7 @@ class Server:
             ),
             edit_channel_permissions=self._edit,
             delete_channel_permissions=self._delete,
+            get_member=self._get_member,
             add_role=self._add_role,
         )
         state = MagicMock(http=http, self_id=BOT, shard_count=None)
@@ -128,6 +129,26 @@ class Server:
         rows = self._overwrites(channel_id)
         rows[:] = [r for r in rows if r["id"] != target]
         self.writes.append((channel_id, target))
+
+    async def _get_member(self, guild_id, user_id):
+        """Return a fresh Discord payload. Never hand fetch_member the cache object."""
+        assert guild_id == GUILD
+        current = self.guild.get_member(user_id)
+        if current is None:
+            response = SimpleNamespace(status=404, reason="Not Found")
+            raise discord.NotFound(response, "Unknown Member")
+        return {
+            "user": {
+                "id": current.id,
+                "username": current.name,
+                "discriminator": "0",
+                "avatar": None,
+                "bot": current.bot,
+            },
+            "roles": [str(rid) for rid in current._roles],
+            "flags": 0,
+            "joined_at": current.joined_at.isoformat(),
+        }
 
     async def _add_role(self, _guild, user_id, role_id, **_):
         self.guild.get_member(user_id)._roles.add(role_id)
@@ -223,6 +244,7 @@ def welcome(monkeypatch):
 @pytest.fixture(autouse=True)
 def around(monkeypatch, store, welcome):
     monkeypatch.setattr("utils.db.role_grants.remove", AsyncMock())
+    monkeypatch.setattr("utils.db.role_grants.timed_roles", AsyncMock(return_value=frozenset()))
     monkeypatch.setattr(service, "emit_audit_action", AsyncMock())
     monkeypatch.setattr(service.role_automation, "emit_audit_action", AsyncMock())
     monkeypatch.setattr(

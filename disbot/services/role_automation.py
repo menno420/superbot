@@ -133,6 +133,13 @@ def time_thresholds_from_rows(
     return tuple(out)
 
 
+def linked_time_tiers(tiers: tuple[RoleThreshold, ...]) -> tuple[RoleThreshold, ...]:
+    """Keep legacy labels visible for repair, never use them as live targets."""
+    return tuple(
+        tier for tier in tiers if type(tier.role_id) is int and tier.role_id > 0
+    )
+
+
 @dataclass(frozen=True)
 class Assignment:
     """One planned (member, add/remove) operation."""
@@ -146,6 +153,10 @@ class Assignment:
     reason: str  # human-readable explanation
     days_in_guild: int
     joined_at: datetime | None = None
+    # Cleanup may depend on a higher tier already held when planning.
+    keep_role_id: int | None = None
+    exempt_ids: frozenset[int] = frozenset()
+    timed_target: bool = False
 
 
 @dataclass(frozen=True)
@@ -170,6 +181,7 @@ class PreflightResult:
 # utils.role_feasibility so the pre-mutation guard, check_preflight, and the
 # selector surfaces all classify "can't manage this role" identically; the rest
 # are apply-specific outcomes.
+PROMOTION_LOST = "promotion_lost"
 MEMBERSHIP_CHANGED = "membership_changed"
 MEMBER_NOT_CACHED = "member_not_cached"
 FORBIDDEN = "forbidden"
@@ -182,6 +194,9 @@ _FAILURE_LABELS: dict[str, str] = {
     ABOVE_BOT: "role above my top role",
     MANAGED: "integration-managed role",
     EVERYONE: "the @everyone role",
+    "timer_uncertain": "review temporary role membership",
+    "role_exempt": "member holds an exempt role",
+    PROMOTION_LOST: "higher tier missing, check roles again",
     MEMBERSHIP_CHANGED: "membership changed, check roles again",
     MEMBER_NOT_CACHED: "member not in cache",
     FORBIDDEN: "permission denied",
@@ -335,7 +350,7 @@ def compute_assignments(
         ):
             continue
         joined_at = getattr(member, "joined_at", None)
-        if joined_at is None:
+        if not isinstance(joined_at, datetime) or joined_at.utcoffset() is None:
             continue
 
         days = (now - joined_at).days
@@ -406,6 +421,9 @@ def compute_assignments(
                 reason=reason,
                 days_in_guild=days,
                 joined_at=joined_at,
+                keep_role_id=target_id if to_remove else None,
+                exempt_ids=exempt_role_ids,
+                timed_target=(member.id, target_id) in timed,
             ),
         )
 
@@ -727,7 +745,14 @@ def _current_member(guild: Any, plan: Assignment) -> discord.Member | ApplyError
             code=MEMBER_NOT_CACHED,
             detail="member not in guild cache",
         )
-    if getattr(member, "joined_at", None) != plan.joined_at:
+    if (
+        guild.unavailable
+        or member.id != plan.member_id
+        or member.guild is not guild
+        or not isinstance(plan.joined_at, datetime)
+        or plan.joined_at.utcoffset() is None
+        or member.joined_at != plan.joined_at
+    ):
         return ApplyError(
             member_id=plan.member_id,
             phase="lookup",
@@ -740,6 +765,77 @@ def _current_member(guild: Any, plan: Assignment) -> discord.Member | ApplyError
     return member
 
 
+async def _verified_member(
+    guild: Any, plan: Assignment, *, required_role: int | None = None
+) -> discord.Member | ApplyError:
+    """Check the cached join and role IDs on both sides of the Discord read."""
+    cached = _current_member(guild, plan)
+    if isinstance(cached, ApplyError):
+        return cached
+    fresh: discord.Member = await guild.fetch_member(plan.member_id)
+    cached = _current_member(guild, plan)
+    if isinstance(cached, ApplyError):
+        return cached
+    if (
+        fresh.id != plan.member_id
+        or fresh.guild is not guild
+        or fresh.joined_at != plan.joined_at
+    ):
+        return ApplyError(
+            member_id=plan.member_id,
+            phase="lookup",
+            code=MEMBERSHIP_CHANGED,
+            detail="Discord could not confirm the planned membership",
+        )
+    if plan.exempt_ids and any(
+        role.id in plan.exempt_ids
+        for witness in (fresh, cached)
+        for role in witness.roles
+    ):
+        return ApplyError(
+            member_id=plan.member_id,
+            phase="lookup",
+            code="role_exempt",
+            detail="Member now holds an exempt role",
+        )
+    if required_role is not None and not any(
+        role.id == required_role for role in fresh.roles
+    ):
+        return ApplyError(
+            member_id=plan.member_id,
+            phase="lookup",
+            code=PROMOTION_LOST,
+            detail=f"role {required_role} missing after promotion, cleanup stopped",
+        )
+    return fresh
+
+
+async def current_timer_ids(
+    guild_id: int, user_id: int, joined: datetime | None
+) -> set[int]:
+    """Only dated timers originating within this membership can be promoted."""
+    from utils.db import role_grants
+
+    if not isinstance(joined, datetime) or joined.utcoffset() is None:
+        return set()
+    result: set[int] = set()
+    rows = await role_grants.list_for_member(guild_id, user_id)
+    observed = datetime.now(timezone.utc)
+    for row in rows:
+        created = row.get("created_at")
+        deadline = row.get("expires_at")
+        if (
+            isinstance(created, datetime)
+            and created.utcoffset() is not None
+            and isinstance(deadline, datetime)
+            and deadline.utcoffset() is not None
+            and joined <= created <= observed
+            and created < deadline
+        ):
+            result.add(row["role_id"])
+    return result
+
+
 @one_at_a_time
 async def _apply_single(
     guild_id: int,
@@ -750,14 +846,27 @@ async def _apply_single(
     actor_type: str,
 ) -> ApplyError | None:
     """Share the member's turn with menus, reactions and temporary grants."""
-    member = _current_member(guild, plan)
-    if isinstance(member, ApplyError):
-        return member
+    from services.role_cutover import PAUSED, legacy_blocked
+
+    if legacy_blocked(guild_id):
+        return ApplyError(user_id, "preflight", "ownership_paused", PAUSED)
+
+    from utils.db import role_grants
+
     occurred_at = datetime.now(tz=timezone.utc)
 
     # Keep the previous tier if Discord rejects the promotion. An interrupted
     # cleanup can be reconciled by the next pass while both tiers are held.
     if plan.add_role_id is not None:
+        if plan.timed_target and plan.add_role_id not in await current_timer_ids(
+            guild_id, user_id, plan.joined_at
+        ):
+            return ApplyError(
+                user_id, "lookup", "timer_uncertain", "Check the original timer"
+            )
+        member = await _verified_member(guild, plan)
+        if isinstance(member, ApplyError):
+            return member
         target = next(
             (r for r in getattr(guild, "roles", ()) or () if r.id == plan.add_role_id),
             None,
@@ -772,7 +881,27 @@ async def _apply_single(
             from services import role_grants_service
 
             try:
-                await role_grants_service.retire_timer(guild_id, user_id, target.id)
+                # A replacement membership must not lose its timer while the
+                # original promotion is in flight. Still audit the accepted add.
+                current = _current_member(guild, plan)
+                if isinstance(current, ApplyError):
+                    return current
+                # Only a real timer warrants another Discord read. An accepted
+                # add is not proof the role survived a concurrent staff edit.
+                timers = await role_grants.timed_roles(guild_id, user_id)
+                if (user_id, target.id) in timers:
+                    if target.id not in await current_timer_ids(
+                        guild_id, user_id, plan.joined_at
+                    ):
+                        return ApplyError(
+                            user_id, "lookup", "timer_uncertain", "Timer not verified"
+                        )
+                    verified = await _verified_member(
+                        guild, plan, required_role=target.id
+                    )
+                    if isinstance(verified, ApplyError):
+                        return verified
+                    await role_grants_service.retire_timer(guild_id, user_id, target.id)
             finally:
                 await emit_audit_action(
                     mutation_id=f"role_automation:{user_id}:{occurred_at.timestamp()}",
@@ -790,10 +919,17 @@ async def _apply_single(
 
     if plan.remove_role_ids:
         # A separate grant may have landed while this plan waited.
-        from utils.db import role_grants
-
         timed = await role_grants.timed_roles(guild_id, user_id)
-        member = _current_member(guild, plan)
+        if plan.add_role_id is None and (user_id, plan.keep_role_id) in timed:
+            return ApplyError(
+                member_id=user_id,
+                phase="lookup",
+                code=PROMOTION_LOST,
+                detail="Higher tier now temporary, cleanup stopped",
+            )
+        member = await _verified_member(
+            guild, plan, required_role=plan.add_role_id or plan.keep_role_id
+        )
         if isinstance(member, ApplyError):
             return member
         roles_to_remove = [
@@ -854,9 +990,8 @@ async def set_time_threshold(
 
     ``role_id`` is normally the resolved Discord role id (selector-driven
     panels capture it so a later rename does not orphan the tier).  It is
-    ``None`` only for the legacy free-text ``!setrole`` path, where the named
-    role may not exist yet — the row is then keyed by name alone, exactly as
-    before, and the audit target falls back to the role name.
+    ``None`` for legacy records only. The live command requires a resolved
+    role. Unlinked rows cannot authorize automatic assignment.
     """
     import uuid
 
