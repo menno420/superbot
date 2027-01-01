@@ -1,15 +1,15 @@
 {
   "meta": {
-    "generated_at": "2027-01-01T22:18:49Z",
+    "generated_at": "2027-01-01T23:08:45Z",
     "build": {
-      "commit": "ee80f2335",
-      "subject": "Merge pull request #3012 from menno420/claude/funny-carson-yz6omj",
-      "committed_at": "2027-01-01T22:18:49Z"
+      "commit": "d2e2f4f15",
+      "subject": "Merge pull request #3013 from menno420/claude/funny-carson-yz6omj",
+      "committed_at": "2027-01-01T23:08:45Z"
     },
     "schema_version": 1,
     "counts": {
       "functions": 48,
-      "ideas": 269,
+      "ideas": 270,
       "bugs": 50,
       "reviews": 0,
       "reviews_open": 0,
@@ -1592,6 +1592,16 @@
     }
   ],
   "ideas": [
+    {
+      "file": "adventure-brainstorm-2027-01-01.md",
+      "title": "Ideas for the adventures (2027-01-01)",
+      "status": "ideas",
+      "date": "2027-01-01",
+      "summary": "What exists is in [the adventure folio](../subsystems/adventure.md). Already planned, so not repeated here: your own hero, an",
+      "subsystems": [
+        "adventure"
+      ]
+    },
     {
       "file": "ledger-guard-commit-lookback-covers-band-2027-01-01.md",
       "title": "Idea — the ledger guard's commit look-back must cover the whole band, not `window × 4` commits",
@@ -4232,9 +4242,17 @@
       "file": "2027-01-01-adventure-channel-modes.md",
       "date": "2027-01-01",
       "title": "2027-01-01 — Adventure modes per channel, and AI limits",
-      "status": "in-progress",
+      "status": "complete",
       "run_type": "",
       "self_initiated": false
+    },
+    {
+      "file": "2027-01-01-adventure-brainstorm.md",
+      "date": "2027-01-01",
+      "title": "2027-01-01 — Ideas for the adventures, and the end of a long session",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": true
     },
     {
       "file": "2026-12-31-timer-membership.md",
@@ -4600,14 +4618,6 @@
       "file": "2026-12-30-qa31-grants.md",
       "date": "2026-12-30",
       "title": "30 December — Independent grant decisions",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-30-qa31-grant-receipts.md",
-      "date": "2026-12-30",
-      "title": "30 December — Disposable grant receipt verification",
       "status": "complete",
       "run_type": "manual",
       "self_initiated": false
@@ -6008,20 +6018,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-26-setup-applies-exactly",
-      "date": "2026-12-26",
-      "model": "opus-5.6",
-      "effort": "low",
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-26-readable-changes",
       "date": "2026-12-26",
@@ -8800,6 +8796,20 @@
       "model": "claude",
       "effort": null,
       "task_class": "runtime-feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2027-01-01-adventure-brainstorm",
+      "date": "2027-01-01",
+      "model": "claude",
+      "effort": null,
+      "task_class": "docs-only",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,
