@@ -1,5 +1,5 @@
 discord.py>=2.7.1,<2.8
-python-dotenv>=1.2.2
+python-dotenv>=1.2.5
 psutil>=7.2.2
 asyncpg>=0.32.0
 aiohttp>=3.14.5
@@ -8,6 +8,6 @@ prometheus-client>=0.26.0
 openai>=2.53.0,<3.0
 anthropic>=0.121.0,<1.0
 youtube-transcript-api>=1.2.6,<2.0
-PyYAML>=6.0
+PyYAML>=6.0.5
 Pillow>=12.3.0,<13
 tzdata>=2026.6
