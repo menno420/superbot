@@ -1,0 +1,1 @@
+- `codex/qa42-menu-consent` · **stale menu controls** — version submitted controls and privately confirm legacy requests · `disbot/views/roles/role_menu_view.py` `tests/unit/views/test_role_menu_view.py` · 2027-01-01 · in progress above #2992
