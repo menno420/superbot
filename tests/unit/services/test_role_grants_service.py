@@ -741,18 +741,26 @@ async def test_cannot_retime_a_held_role_without_a_matching_membership(joined):
     write.assert_not_awaited()
     audit.assert_not_awaited()
     member.add_roles.assert_not_awaited()
+
+
+@pytest.mark.asyncio
 async def test_batch_reads_expired_member_until_gateway_catches_up(monkeypatch):
     role = SimpleNamespace(id=42, name="Tier")
-    cached = SimpleNamespace(id=5, roles=[role], remove_roles=AsyncMock())
+    cached = SimpleNamespace(
+        id=5, roles=[role], joined_at=_JOIN, remove_roles=AsyncMock()
+    )
     other = SimpleNamespace(id=6, roles=[])
     guild = _guild(cached, role, guild_id=932)
     guild.members = [cached, other]
     fresh = SimpleNamespace(id=5, roles=[])
-    guild.fetch_member.return_value = fresh
-    monkeypatch.setattr(svc.grants_db, "still_expired", AsyncMock(return_value=True))
+    guild.fetch_member.return_value = cached  # still held before the removal
+    monkeypatch.setattr(svc.grants_db, "still_expired", AsyncMock(return_value=_DUE))
     monkeypatch.setattr(svc.grants_db, "delete_grant", AsyncMock())
     monkeypatch.setattr(svc, "_emit", AsyncMock())
     assert await svc._expire(guild.id, 5, guild, 42, 7, svc._utcnow())
+    cached.remove_roles.assert_awaited_once()
+    guild.fetch_member.reset_mock()
+    guild.fetch_member.return_value = fresh
     assert await svc.batch_members(guild, only={6}) == ({6: other}, 0)
     guild.fetch_member.assert_not_awaited()
     assert await svc.batch_members(guild) == ({5: fresh, 6: other}, 0)
