@@ -94,7 +94,9 @@ class RepairButton(discord.ui.Button[RoleAutomationPanel]):
             rows = await roles.get_reviewable_thresholds(panel.ctx.guild.id)
         except Exception:
             log.exception("Reward review unavailable")
-            await _review_response.show(interaction, "I couldn't load these rules. " + _REOPEN)
+            await _review_response.show(
+                interaction, "I couldn't load these rules. " + _REOPEN
+            )
             return
         pending = [row for row in rows if row["role_id"] is None]
         if not pending:
@@ -179,7 +181,9 @@ class _ReviewFlow(BaseView):
         row = next((r for i, r in enumerate(self.pending) if values == [str(i)]), None)
         guild = self.panel.ctx.guild
         if row is None or not any(not r.is_default() for r in guild.roles):
-            await _review_response.show(interaction, "No available rule or role. " + _REOPEN)
+            await _review_response.show(
+                interaction, "No available rule or role. " + _REOPEN
+            )
             return
         note = _tie_warning(self.rows, row)
         await _review_response.show(
@@ -263,4 +267,6 @@ class _ReviewFlow(BaseView):
             receipt += f"\nName-only rules remaining: {sum(r['role_id'] is None for r in rows)}."
         except Exception:
             log.exception("Cannot refresh reward review")
-        await _review_response.show(interaction, receipt + " Reopen the panel for current settings.")
+        await _review_response.show(
+            interaction, receipt + " Reopen the panel for current settings."
+        )

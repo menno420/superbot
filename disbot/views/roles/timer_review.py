@@ -97,10 +97,14 @@ async def _page(
         return
     except Exception:
         log.exception("Unable to load interrupted role timers")
-        await _review_response.show(interaction, "I couldn't verify access or load timers. " + _REOPEN)
+        await _review_response.show(
+            interaction, "I couldn't verify access or load timers. " + _REOPEN
+        )
         return
     if not rows:
-        await _review_response.show(interaction, "No more interrupted timers. " + _REOPEN)
+        await _review_response.show(
+            interaction, "No more interrupted timers. " + _REOPEN
+        )
         return
     await _review_response.show(
         interaction,
@@ -250,7 +254,9 @@ class _Review(BaseView):
             await _review_response.show(interaction, f"{exc} {_REOPEN}")
             return
         except timer_review.StaleTimerError:
-            await _review_response.show(interaction, "This review changed or expired. " + _REOPEN)
+            await _review_response.show(
+                interaction, "This review changed or expired. " + _REOPEN
+            )
             return
         except Exception:
             log.exception("Unable to verify timer resolution")
