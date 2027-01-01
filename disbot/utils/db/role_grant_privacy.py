@@ -34,13 +34,13 @@ def _target(value):
     )
 
 
-class ExportTooLarge(Exception):
+class ExportTooLargeError(Exception):
     """Stop instead of sending a partial export as if it were complete."""
 
 
 async def _snapshot(db, member, *, after=0):
     """Read one bounded page plus overflow sentinels. Serialize no internal keys."""
-    value = await db.fetchval(
+    return await db.fetchval(
         """SELECT jsonb_build_object(
                'guild_id', m.guild_id::text, 'member_id', m.member_id::text, 'joined_at', m.joined_at,
                'roles', ARRAY(SELECT jsonb_build_object(
@@ -65,7 +65,6 @@ async def _snapshot(db, member, *, after=0):
         *member,
         after,
     )
-    return value
 
 
 async def member_page(conn, member, *, authenticated_scope, cursor=None):
@@ -112,10 +111,10 @@ async def member_page(conn, member, *, authenticated_scope, cursor=None):
             or len(role["crossings"]) > 32
             or len(role["operations"]) > WINDOW
         ):
-            raise ExportTooLarge
+            raise ExportTooLargeError
     payload = json.dumps(page)
     if len(payload.encode()) > 65536:
-        raise ExportTooLarge
+        raise ExportTooLargeError
     return payload, (*fence, int(roles[-1]["role_id"])) if more else None
 
 

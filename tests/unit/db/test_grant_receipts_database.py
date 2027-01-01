@@ -21,7 +21,7 @@ import pytest_asyncio
 from services.role_grant_ledger import EarnedLedger, GrantLedgerStore, _identity, _wire, decide
 from utils.db import role_grant_store as store
 from utils.db.role_grant_privacy import (
-    ExportTooLarge as _ExportTooLarge,
+    ExportTooLargeError as _ExportTooLarge,
     _snapshot,
     member_page as _private_handoff,
     staff_diagnosis as _private_diagnosis,
@@ -1028,6 +1028,16 @@ async def test_export_pages_refuse_stale_queue_work(database, change):
         first, cursor = await _private_handoff(conn, member, authenticated_scope=ONE[:2])
         assert [r["role_id"] for r in json.loads(first)["roles"]] == list(map(str, range(13, 21)))
         assert cursor and str(ONE[4]) not in first
+        subject, version, after = cursor
+        for wrong in (
+            (subject, version, True),
+            (subject, version, float(after)),
+            (subject, (float(version[0]), *version[1:]), after),
+            ((11.0, *subject[1:]), version, after),
+        ):
+            assert await _private_handoff(
+                conn, member, authenticated_scope=ONE[:2], cursor=wrong
+            ) is None
     if change == "erasure":
         assert await _erase(db, member)
         fresh = (*member[:3], uuid4())
@@ -3394,7 +3404,7 @@ async def test_member_read_uses_strict_scope_and_portable_json(database, app_cod
         try:
             for scope in (None, [11, 12], (11.0, 12), (11, 12.0), (11, True)):
                 assert await _private_handoff(conn, member, authenticated_scope=scope) is None
-            for cursor in ((), (member, (0, 0, 0), True), (member, (0.0, 0, 0), 13), 1):
+            for cursor in ((), 1):
                 assert await _private_handoff(
                     conn, member, authenticated_scope=ONE[:2], cursor=cursor
                 ) is None
