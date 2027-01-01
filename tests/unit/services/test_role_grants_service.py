@@ -24,17 +24,10 @@ def _isolate_expiry_markers(monkeypatch):
 
 def _guild(member, role, guild_id=1):
     permissions = SimpleNamespace(manage_roles=True)
-    actor = SimpleNamespace(
-        id=2, guild_permissions=permissions, top_role=SimpleNamespace(position=5)
-    )
-    bot = SimpleNamespace(
-        guild_permissions=permissions, top_role=SimpleNamespace(position=7)
-    )
+    actor = SimpleNamespace(id=2, guild_permissions=permissions, top_role=SimpleNamespace(position=5))
+    bot = SimpleNamespace(guild_permissions=permissions, top_role=SimpleNamespace(position=7))
     return SimpleNamespace(
-        id=guild_id,
-        me=bot,
-        unavailable=False,
-        chunked=True,
+        id=guild_id, me=bot, unavailable=False, chunked=True,
         get_member=lambda uid: member if uid == member.id else actor,
         fetch_member=AsyncMock(return_value=member),
         get_role=lambda rid: role if rid == role.id else None,
@@ -110,9 +103,7 @@ async def test_temporary_grant_checks_membership_across_waits(monkeypatch, stage
     if stage == "queued":
         current.joined_at = later
     if stage == "fetch":
-        guild.fetch_member.return_value = SimpleNamespace(
-            id=5, roles=[], joined_at=later
-        )
+        guild.fetch_member.return_value = SimpleNamespace(id=5, roles=[], joined_at=later)
 
     async def persist(*args, **kwargs):
         if stage == "persist":
@@ -143,13 +134,10 @@ async def test_temporary_grant_checks_membership_across_waits(monkeypatch, stage
 @pytest.mark.asyncio
 async def test_sweep_removes_expired_role_and_deletes_row():
     role = SimpleNamespace(id=42, name="VIP")
-    member = SimpleNamespace(
-        id=5, joined_at=_JOIN, roles=[role], remove_roles=AsyncMock()
-    )
+    member = SimpleNamespace(id=5, joined_at=_JOIN, roles=[role], remove_roles=AsyncMock())
     guild = SimpleNamespace(
         id=1,
-        unavailable=False,
-        chunked=True,
+        unavailable=False, chunked=True,
         get_member=MagicMock(return_value=member),
         fetch_member=AsyncMock(return_value=member),
         get_role=MagicMock(return_value=role),
@@ -157,12 +145,8 @@ async def test_sweep_removes_expired_role_and_deletes_row():
     expired = [{"grant_id": 7, "member_id": 5, "role_id": 42}]
     with (
         patch.object(svc.grants_db, "still_expired", new=AsyncMock(return_value=_DUE)),
-        patch.object(
-            svc.grants_db, "list_expired", new=AsyncMock(return_value=expired)
-        ),
-        patch.object(
-            svc.grants_db, "delete_grant", new=AsyncMock(return_value=True)
-        ) as del_mock,
+        patch.object(svc.grants_db, "list_expired", new=AsyncMock(return_value=expired)),
+        patch.object(svc.grants_db, "delete_grant", new=AsyncMock(return_value=True)) as del_mock,
         patch(
             "services.audit_events.emit_audit_action",
             new=AsyncMock(return_value=True),
@@ -183,13 +167,11 @@ async def test_sweep_keeps_row_when_role_unmanageable():
     member = SimpleNamespace(
         id=5,
         roles=[role],
-        joined_at=_JOIN,
-        remove_roles=AsyncMock(side_effect=_forbidden()),
+        joined_at=_JOIN, remove_roles=AsyncMock(side_effect=_forbidden()),
     )
     guild = SimpleNamespace(
         id=1,
-        unavailable=False,
-        chunked=True,
+        unavailable=False, chunked=True,
         get_member=MagicMock(return_value=member),
         fetch_member=AsyncMock(return_value=member),
         get_role=MagicMock(return_value=role),
@@ -197,12 +179,8 @@ async def test_sweep_keeps_row_when_role_unmanageable():
     expired = [{"grant_id": 7, "member_id": 5, "role_id": 42}]
     with (
         patch.object(svc.grants_db, "still_expired", new=AsyncMock(return_value=_DUE)),
-        patch.object(
-            svc.grants_db, "list_expired", new=AsyncMock(return_value=expired)
-        ),
-        patch.object(
-            svc.grants_db, "delete_grant", new=AsyncMock(return_value=True)
-        ) as del_mock,
+        patch.object(svc.grants_db, "list_expired", new=AsyncMock(return_value=expired)),
+        patch.object(svc.grants_db, "delete_grant", new=AsyncMock(return_value=True)) as del_mock,
         patch("services.audit_events.emit_audit_action", new=AsyncMock()),
     ):
         resolved = await svc.sweep_expired(guild)
@@ -216,26 +194,18 @@ async def test_sweep_keeps_row_when_role_unmanageable():
 async def test_sweep_cleans_up_when_member_gone():
     guild = SimpleNamespace(
         id=1,
-        unavailable=False,
-        chunked=True,
+        unavailable=False, chunked=True,
         get_member=MagicMock(return_value=None),
-        fetch_member=AsyncMock(
-            side_effect=discord.NotFound(
-                SimpleNamespace(status=404, reason="Gone"),
-                {"code": 10007, "message": "Unknown Member"},
-            )
-        ),
+        fetch_member=AsyncMock(side_effect=discord.NotFound(
+            SimpleNamespace(status=404, reason="Gone"), {"code": 10007, "message": "Unknown Member"}
+        )),
         get_role=MagicMock(return_value=SimpleNamespace(id=42)),
     )
     expired = [{"grant_id": 7, "member_id": 5, "role_id": 42}]
     with (
         patch.object(svc.grants_db, "still_expired", new=AsyncMock(return_value=_DUE)),
-        patch.object(
-            svc.grants_db, "list_expired", new=AsyncMock(return_value=expired)
-        ),
-        patch.object(
-            svc.grants_db, "delete_grant", new=AsyncMock(return_value=True)
-        ) as del_mock,
+        patch.object(svc.grants_db, "list_expired", new=AsyncMock(return_value=expired)),
+        patch.object(svc.grants_db, "delete_grant", new=AsyncMock(return_value=True)) as del_mock,
         patch("services.audit_events.emit_audit_action", new=AsyncMock()) as audit_mock,
     ):
         resolved = await svc.sweep_expired(guild)
@@ -262,15 +232,10 @@ async def test_list_active_grants_filters_lapsed_and_vanished_roles():
     def _get_role(rid: int):
         return role_live if rid == 42 else None
 
-    guild = SimpleNamespace(
-        id=1,
-        get_role=MagicMock(side_effect=_get_role),
-        get_member=lambda uid: SimpleNamespace(roles=[role_live]),
-    )
+    guild = SimpleNamespace(id=1, get_role=MagicMock(side_effect=_get_role),
+                            get_member=lambda uid: SimpleNamespace(roles=[role_live]))
     with (
-        patch.object(
-            svc.grants_db, "list_for_member", new=AsyncMock(return_value=rows)
-        ),
+        patch.object(svc.grants_db, "list_for_member", new=AsyncMock(return_value=rows)),
         patch.object(svc, "_utcnow", return_value=now),
     ):
         active = await svc.list_active_grants(guild, member_id=5)
@@ -281,22 +246,20 @@ async def test_list_active_grants_filters_lapsed_and_vanished_roles():
 @pytest.mark.asyncio
 async def test_list_active_grants_empty_when_no_rows():
     guild = SimpleNamespace(id=1, get_role=MagicMock(return_value=None))
-    with patch.object(svc.grants_db, "list_for_member", new=AsyncMock(return_value=[])):
+    with patch.object(
+        svc.grants_db, "list_for_member", new=AsyncMock(return_value=[])
+    ):
         active = await svc.list_active_grants(guild, member_id=5)
     assert active == []
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize(
-    "reason", ["renewed", "superseded", "incomplete", "unavailable"]
-)
+@pytest.mark.parametrize("reason", ["renewed", "superseded", "incomplete", "unavailable"])
 async def test_stale_or_unverifiable_expiry_never_removes_a_role(reason):
     role = SimpleNamespace(id=42)
     member = SimpleNamespace(roles=[role], remove_roles=AsyncMock())
     guild = SimpleNamespace(
-        id=1,
-        unavailable=reason == "unavailable",
-        chunked=False,
+        id=1, unavailable=reason == "unavailable", chunked=False,
         get_member=lambda _: None if reason == "incomplete" else member,
         fetch_member=AsyncMock(side_effect=TimeoutError),
         get_role=lambda _: role,
@@ -304,15 +267,9 @@ async def test_stale_or_unverifiable_expiry_never_removes_a_role(reason):
     scan = AsyncMock(return_value=[{"grant_id": 7, "member_id": 5, "role_id": 42}])
     with (
         patch.object(svc.grants_db, "list_expired", scan),
-        patch.object(
-            svc.grants_db.pool,
-            "fetchall",
-            AsyncMock(
-                return_value=[]
-                if reason in ("renewed", "superseded")
-                else [{"grant_id": 7, "expires_at": _DUE}]
-            ),
-        ) as check,
+        patch.object(svc.grants_db.pool, "fetchall", AsyncMock(
+            return_value=[] if reason in ("renewed", "superseded") else [{"grant_id": 7, "expires_at": _DUE}]
+        )) as check,
         patch.object(svc.grants_db, "delete_grant", AsyncMock()) as drop,
         patch.object(svc, "_emit", AsyncMock()) as audit,
     ):
@@ -330,13 +287,7 @@ async def test_renewal_started_first_is_visible_before_expiry_can_remove():
 
     entered, finish = asyncio.Event(), asyncio.Event()
     role = SimpleNamespace(id=42)
-    member = SimpleNamespace(
-        id=5,
-        joined_at=_JOIN,
-        roles=[role],
-        add_roles=AsyncMock(),
-        remove_roles=AsyncMock(),
-    )
+    member = SimpleNamespace(id=5, joined_at=_JOIN, roles=[role], add_roles=AsyncMock(), remove_roles=AsyncMock())
     guild = _guild(member, role)
     renewed = False
 
@@ -350,24 +301,16 @@ async def test_renewal_started_first_is_visible_before_expiry_can_remove():
         return not renewed
 
     with (
-        patch.object(
-            svc.grants_db,
-            "list_for_member",
-            AsyncMock(return_value=[{"role_id": 42, "expires_at": _DUE}]),
-        ),
+        patch.object(svc.grants_db, "list_for_member", AsyncMock(return_value=[{"role_id": 42, "expires_at": _DUE}])),
         patch.object(svc.grants_db, "grant", write),
         patch.object(svc.grants_db, "still_expired", current),
-        patch.object(
-            svc.grants_db,
-            "list_expired",
-            AsyncMock(return_value=[{"grant_id": 7, "member_id": 5, "role_id": 42}]),
-        ),
+        patch.object(svc.grants_db, "list_expired", AsyncMock(
+            return_value=[{"grant_id": 7, "member_id": 5, "role_id": 42}]
+        )),
         patch.object(svc.grants_db, "delete_grant", AsyncMock()) as drop,
         patch.object(svc, "_emit", AsyncMock()),
     ):
-        renewal = asyncio.create_task(
-            svc.grant_temp_role(guild, member, role, seconds=90, actor_id=2)
-        )
+        renewal = asyncio.create_task(svc.grant_temp_role(guild, member, role, seconds=90, actor_id=2))
         await asyncio.wait_for(entered.wait(), timeout=3)
         sweep = asyncio.create_task(svc.sweep_expired(guild))
         await asyncio.sleep(0)
@@ -392,10 +335,7 @@ async def test_self_pick_holds_member_turn_through_grant_retirement():
     guild = SimpleNamespace(
         # Keep this contested member turn independent of the preceding
         # renewal race, which runs on a different pytest event loop.
-        id=251,
-        unavailable=False,
-        get_member=lambda _: member,
-        get_role=lambda _: role,
+        id=251, unavailable=False, get_member=lambda _: member, get_role=lambda _: role
     )
     superseded = False
 
@@ -413,27 +353,20 @@ async def test_self_pick_holds_member_turn_through_grant_retirement():
         return not superseded
 
     with (
-        patch.object(
-            reaction_role_service,
-            "_resolve_manageable",
-            side_effect=[([role], []), ([], [])],
-        ),
+        patch.object(reaction_role_service, "_resolve_manageable",
+                     side_effect=[([role], []), ([], [])]),
         patch.object(reaction_role_service, "_record_pickups", AsyncMock()),
         patch.object(svc.grants_db, "remove", retire),
         patch.object(svc.grants_db, "still_expired", current),
-        patch.object(
-            svc.grants_db,
-            "list_expired",
-            AsyncMock(return_value=[{"grant_id": 7, "member_id": 5, "role_id": 42}]),
-        ),
+        patch.object(svc.grants_db, "list_expired", AsyncMock(
+            return_value=[{"grant_id": 7, "member_id": 5, "role_id": 42}]
+        )),
         patch.object(svc.grants_db, "delete_grant", AsyncMock()) as drop,
         patch.object(svc, "_emit", AsyncMock()),
     ):
-        pick = asyncio.create_task(
-            reaction_role_service._apply(
-                member, to_add=(42,), to_remove=(), guild=guild
-            )
-        )
+        pick = asyncio.create_task(reaction_role_service._apply(
+            member, to_add=(42,), to_remove=(), guild=guild
+        ))
         await asyncio.wait_for(entered.wait(), timeout=3)
         sweep = asyncio.create_task(svc.sweep_expired(guild))
         await asyncio.sleep(0)
@@ -445,19 +378,11 @@ async def test_self_pick_holds_member_turn_through_grant_retirement():
         drop.assert_not_awaited()
 
 
-@pytest.mark.parametrize(
-    "reason",
-    ["permanent", "revoked", "hierarchy", "left", "write", "denied", "timeout"],
-)
-async def test_grant_cannot_convert_permanent_access_or_leave_an_untracked_add(
-    monkeypatch, reason
-):
+@pytest.mark.parametrize("reason", ["permanent", "revoked", "hierarchy", "left", "write", "denied", "timeout"])
+async def test_grant_cannot_convert_permanent_access_or_leave_an_untracked_add(monkeypatch, reason):
     role = SimpleNamespace(id=42, name="VIP", position=1)
     member = SimpleNamespace(
-        id=5,
-        joined_at=_JOIN,
-        roles=[role] if reason == "permanent" else [],
-        add_roles=AsyncMock(),
+        id=5, joined_at=_JOIN, roles=[role] if reason == "permanent" else [], add_roles=AsyncMock()
     )
     guild = _guild(member, role)
     writes = []
@@ -485,15 +410,11 @@ async def test_grant_cannot_convert_permanent_access_or_leave_an_untracked_add(
     monkeypatch.setattr(svc.grants_db, "grant", persist)
     monkeypatch.setattr(svc.grants_db, "remove", remove)
     monkeypatch.setattr(svc, "_emit", audit)
-    with pytest.raises(
-        discord.Forbidden if reason == "denied" else svc.GrantUnavailableError
-    ):
+    with pytest.raises(discord.Forbidden if reason == "denied" else svc.GrantUnavailableError):
         await svc.grant_temp_role(guild, member, role, seconds=30, actor_id=2)
     assert member.add_roles.await_count == int(reason in {"denied", "timeout"})
     assert writes == ([] if reason in {"permanent", "write"} else ["expiry"])
-    assert remove.await_count == int(
-        reason in {"revoked", "hierarchy", "left", "denied"}
-    )
+    assert remove.await_count == int(reason in {"revoked", "hierarchy", "left", "denied"})
     audit.assert_not_awaited()
 
 
@@ -523,9 +444,7 @@ async def test_temporary_role_renewal_and_expiry_on_postgres(monkeypatch):
 
     await db.init()
     role = SimpleNamespace(id=42, name="VIP", position=1)
-    member = SimpleNamespace(
-        id=5, joined_at=_JOIN, roles=[], add_roles=AsyncMock(), remove_roles=AsyncMock()
-    )
+    member = SimpleNamespace(id=5, joined_at=_JOIN, roles=[], add_roles=AsyncMock(), remove_roles=AsyncMock())
     guild = _guild(member, role, guild_id=uuid4().int >> 67)
     now = svc._utcnow()
     monkeypatch.setattr(svc, "_utcnow", lambda: now)
@@ -556,9 +475,7 @@ async def test_pending_timer_only_appears_while_role_is_still_held(monkeypatch):
     expired = svc._utcnow()
     read = AsyncMock(return_value=[{"role_id": 42, "expires_at": expired}])
     monkeypatch.setattr(svc.grants_db, "list_for_member", read)
-    assert await svc.list_active_grants(guild, member.id, include_pending=True) == [
-        (role, expired)
-    ]
+    assert await svc.list_active_grants(guild, member.id, include_pending=True) == [(role, expired)]
     read.assert_awaited_once_with(guild.id, member.id)
     assert await svc.list_active_grants(guild, member.id) == []
     member.roles.clear()
@@ -578,11 +495,8 @@ async def test_permanent_pick_before_gateway_event_cannot_acquire_a_timer(monkey
     monkeypatch.setattr(svc.grants_db, "list_for_member", AsyncMock(return_value=[]))
     monkeypatch.setattr(svc.grants_db, "remove", AsyncMock())
     with (
-        patch.object(
-            reaction_role_service,
-            "_resolve_manageable",
-            side_effect=[([role], []), ([], [])],
-        ),
+        patch.object(reaction_role_service, "_resolve_manageable",
+                     side_effect=[([role], []), ([], [])]),
         patch.object(reaction_role_service, "_record_pickups", AsyncMock()),
     ):
         pick = await reaction_role_service._apply(
@@ -600,16 +514,10 @@ async def test_permanent_pick_before_gateway_event_cannot_acquire_a_timer(monkey
 async def test_expiry_verifies_cached_absence(monkeypatch, outcome):
     role = SimpleNamespace(id=42)
     guild = _guild(SimpleNamespace(id=5, roles=[]), role)
-    live = SimpleNamespace(
-        joined_at=_JOIN,
-        roles=[role] if outcome == "present" else [],
-        remove_roles=AsyncMock(),
-    )
+    live = SimpleNamespace(joined_at=_JOIN, roles=[role] if outcome == "present" else [], remove_roles=AsyncMock())
     guild.fetch_member.return_value = live
     if outcome in ("timeout", "forbidden"):
-        guild.fetch_member.side_effect = (
-            TimeoutError if outcome == "timeout" else _forbidden()
-        )
+        guild.fetch_member.side_effect = TimeoutError if outcome == "timeout" else _forbidden()
     drop = AsyncMock(return_value=True)
     monkeypatch.setattr(svc.grants_db, "still_expired", AsyncMock(return_value=_DUE))
     monkeypatch.setattr(svc.grants_db, "delete_grant", drop)
@@ -635,12 +543,8 @@ async def test_earned_tier_retires_only_its_own_pending_timer(monkeypatch):
     await db.init()
     role = SimpleNamespace(id=42, name="VIP", position=1)
     member = SimpleNamespace(
-        id=5,
-        roles=[role],
-        joined_at=svc._utcnow() - timedelta(days=8),
-        display_name="A",
-        add_roles=AsyncMock(),
-        remove_roles=AsyncMock(),
+        id=5, roles=[role], joined_at=svc._utcnow() - timedelta(days=8),
+        display_name="A", add_roles=AsyncMock(), remove_roles=AsyncMock()
     )
     guild = _guild(member, role, guild_id=uuid4().int >> 67)
     guild.roles, guild.members = [role], [member]
@@ -671,21 +575,11 @@ async def test_transport_loss_keeps_one_timer_and_sweeps_the_next(monkeypatch, s
     from aiohttp import ClientPayloadError
 
     role = SimpleNamespace(id=42)
-    first = SimpleNamespace(
-        id=5,
-        joined_at=_JOIN,
-        roles=[role],
-        remove_roles=AsyncMock(side_effect=asyncio.TimeoutError),
-    )
-    second = SimpleNamespace(
-        id=6, joined_at=_JOIN, roles=[role], remove_roles=AsyncMock()
-    )
+    first = SimpleNamespace(id=5, joined_at=_JOIN, roles=[role], remove_roles=AsyncMock(side_effect=asyncio.TimeoutError))
+    second = SimpleNamespace(id=6, joined_at=_JOIN, roles=[role], remove_roles=AsyncMock())
     guild = _guild(first, role)
     guild.get_member = {5: None if stage == "fetch" else first, 6: second}.get
-    guild.fetch_member.side_effect = [
-        ClientPayloadError if stage == "fetch" else first,
-        second,
-    ]
+    guild.fetch_member.side_effect = [ClientPayloadError if stage == "fetch" else first, second]
     rows = [
         {"grant_id": 7, "member_id": 5, "role_id": 42},
         {"grant_id": 8, "member_id": 6, "role_id": 42},
@@ -712,9 +606,7 @@ async def test_missing_role_cache_checks_once_per_sweep(monkeypatch, outcome):
     guild.get_role = lambda _: None
     guild.fetch_roles = AsyncMock(return_value=[role] if outcome == "present" else [])
     if outcome in ("timeout", "forbidden"):
-        guild.fetch_roles.side_effect = (
-            TimeoutError if outcome == "timeout" else _forbidden()
-        )
+        guild.fetch_roles.side_effect = TimeoutError if outcome == "timeout" else _forbidden()
     rows = [
         {"grant_id": 7, "member_id": 5, "role_id": 42},
         {"grant_id": 8, "member_id": 6, "role_id": 42},
@@ -764,13 +656,9 @@ async def test_role_cache_lost_during_member_fetch_retains_timer(monkeypatch):
 @pytest.mark.asyncio
 @pytest.mark.parametrize("cached", [True, False])
 @pytest.mark.parametrize("join", [_DUE, None, _DUE.replace(month=3)])
-async def test_expired_before_rejoin_never_removes_current_access(
-    monkeypatch, cached, join
-):
+async def test_expired_before_rejoin_never_removes_current_access(monkeypatch, cached, join):
     role = SimpleNamespace(id=42)
-    previous = SimpleNamespace(
-        id=5, joined_at=_JOIN, roles=[role], remove_roles=AsyncMock()
-    )
+    previous = SimpleNamespace(id=5, joined_at=_JOIN, roles=[role], remove_roles=AsyncMock())
     guild = _guild(previous, role)
     if not cached:
         guild.get_member = lambda _: None
@@ -796,13 +684,9 @@ async def test_expired_before_rejoin_never_removes_current_access(
 @pytest.mark.parametrize("changed", [None, _DUE.replace(day=2)])
 async def test_renewal_during_fetch_prevents_removal(monkeypatch, changed):
     role = SimpleNamespace(id=42)
-    member = SimpleNamespace(
-        id=5, joined_at=_JOIN, roles=[role], remove_roles=AsyncMock()
-    )
+    member = SimpleNamespace(id=5, joined_at=_JOIN, roles=[role], remove_roles=AsyncMock())
     guild = _guild(member, role)
-    monkeypatch.setattr(
-        svc.grants_db, "still_expired", AsyncMock(side_effect=[_DUE, changed])
-    )
+    monkeypatch.setattr(svc.grants_db, "still_expired", AsyncMock(side_effect=[_DUE, changed]))
     monkeypatch.setattr(svc.grants_db, "delete_grant", AsyncMock())
     assert not await svc._expire(1, 5, guild, 42, 7, _DUE.replace(month=4))
     member.remove_roles.assert_not_awaited()
@@ -813,13 +697,10 @@ async def test_renewal_during_fetch_prevents_removal(monkeypatch, changed):
 @pytest.mark.parametrize("code", [0, 10004])
 async def test_unknown_guild_or_generic_not_found_is_not_departure(monkeypatch, code):
     role = SimpleNamespace(id=42)
-    member = SimpleNamespace(
-        id=5, joined_at=_JOIN, roles=[role], remove_roles=AsyncMock()
-    )
+    member = SimpleNamespace(id=5, joined_at=_JOIN, roles=[role], remove_roles=AsyncMock())
     guild = _guild(member, role)
     guild.fetch_member.side_effect = discord.NotFound(
-        SimpleNamespace(status=404, reason="Gone"),
-        {"code": code, "message": "Unavailable"},
+        SimpleNamespace(status=404, reason="Gone"), {"code": code, "message": "Unavailable"}
     )
     monkeypatch.setattr(svc.grants_db, "still_expired", AsyncMock(return_value=_DUE))
     monkeypatch.setattr(svc.grants_db, "delete_grant", AsyncMock())
@@ -831,9 +712,7 @@ async def test_unknown_guild_or_generic_not_found_is_not_departure(monkeypatch, 
 @pytest.mark.asyncio
 async def test_removal_racing_a_renewal_reports_divergence(monkeypatch, caplog):
     role = SimpleNamespace(id=42)
-    member = SimpleNamespace(
-        id=5, joined_at=_JOIN, roles=[role], remove_roles=AsyncMock()
-    )
+    member = SimpleNamespace(id=5, joined_at=_JOIN, roles=[role], remove_roles=AsyncMock())
     guild = _guild(member, role)
     monkeypatch.setattr(svc.grants_db, "still_expired", AsyncMock(return_value=_DUE))
     monkeypatch.setattr(svc.grants_db, "delete_grant", AsyncMock(return_value=False))
@@ -846,14 +725,10 @@ async def test_removal_racing_a_renewal_reports_divergence(monkeypatch, caplog):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize(
-    "joined", [None, _DUE, datetime(2026, 3, 1, tzinfo=timezone.utc)]
-)
+@pytest.mark.parametrize("joined", [None, _DUE, datetime(2026, 3, 1, tzinfo=timezone.utc)])
 async def test_cannot_retime_a_held_role_without_a_matching_membership(joined):
     role = SimpleNamespace(id=42, name="VIP")
-    member = SimpleNamespace(
-        id=5, roles=[role], joined_at=joined, add_roles=AsyncMock()
-    )
+    member = SimpleNamespace(id=5, roles=[role], joined_at=joined, add_roles=AsyncMock())
     guild = _guild(member, role)
     rows = [{"role_id": 42, "expires_at": _DUE}]
     with (
@@ -866,8 +741,6 @@ async def test_cannot_retime_a_held_role_without_a_matching_membership(joined):
     write.assert_not_awaited()
     audit.assert_not_awaited()
     member.add_roles.assert_not_awaited()
-
-
 async def test_batch_reads_expired_member_until_gateway_catches_up(monkeypatch):
     role = SimpleNamespace(id=42, name="Tier")
     cached = SimpleNamespace(id=5, roles=[role], remove_roles=AsyncMock())
