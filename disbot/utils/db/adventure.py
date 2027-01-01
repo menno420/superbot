@@ -21,7 +21,7 @@ async def insert(
     *,
     guild_id: int,
     channel_id: int,
-    mode_channel_id: int | None,
+    mode_channel_id: int | None = None,
     host_id: int,
     story: str,
     level: int,
