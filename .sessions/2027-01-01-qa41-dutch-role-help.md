@@ -1,6 +1,6 @@
 # 2027-01-01 — Find role management in Dutch
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **📊 Model:** gpt-6
 
 ## Context delta
@@ -16,3 +16,5 @@
 
 Worker change held for a separate release decision. Recheck public Help
 and private delivery with both accounts. No grant changes.
+
+Independent checks and the Codex review covered acb8cb02. The result uses the existing staff launcher. Keep the draft held for a worker release.
