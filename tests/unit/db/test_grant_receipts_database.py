@@ -20,6 +20,12 @@ import pytest_asyncio
 
 from services.role_grant_ledger import EarnedLedger, GrantLedgerStore, _identity, _wire, decide
 from utils.db import role_grant_store as store
+from utils.db.role_grant_privacy import (
+    ExportTooLarge as _ExportTooLarge,
+    _snapshot,
+    member_page as _private_handoff,
+    staff_diagnosis as _private_diagnosis,
+)
 from utils.db.role_grant_store import (
     WINDOW, _finish as finish, _lock, _lock_member, _membership, _needs_review, _pending,
 )
@@ -730,96 +736,6 @@ async def test_unprotected_completion_cannot_commit_a_partial_receipt(database):
     assert await reserve(db, ONE, request, 0, MENU, held=False) == "pending"
     assert await complete(db, request) == "confirmed"
     assert await sources(db) == {("menu", "1")}
-
-
-class _ExportTooLarge(Exception):
-    """Stop instead of sending a partial export as if it were complete."""
-
-
-async def _snapshot(db, member, *, after=0):
-    """Read one bounded page plus overflow sentinels. Serialize no internal keys."""
-    value = await db.fetchval(
-        """SELECT jsonb_build_object(
-               'guild_id', m.guild_id::text, 'member_id', m.member_id::text, 'joined_at', m.joined_at,
-               'roles', ARRAY(SELECT jsonb_build_object(
-                   'role_id', t.role_id::text, 'revoked', t.revoked, 'retired', t.retired,
-                   'sources', ARRAY(SELECT jsonb_build_object(
-                       'kind', s.kind, 'expires_at', s.expires_at) FROM grant_source s
-                       WHERE s.target_id=t.target_id ORDER BY kind,source_key LIMIT 33),
-                   'crossings', ARRAY(SELECT jsonb_build_object(
-                       'kind', c.kind, 'threshold', c.threshold, 'before', c.previous_value,
-                       'after', c.current_value, 'eligible_at_intake', c.eligible)
-                       FROM grant_earned_crossing c WHERE c.target_id=t.target_id
-                       AND c.enrollment=m.enrollment ORDER BY c.event LIMIT 33),
-                   'operations', ARRAY(SELECT jsonb_build_object(
-                       'action', o.action, 'kind', o.kind, 'status', o.status,
-                       'deadline', o.deadline) FROM grant_operation o
-                       WHERE o.target_id=t.target_id ORDER BY request_id LIMIT 33))
-                   FROM grant_target t
-                   WHERE (t.guild_id,t.member_id,t.joined_at)=(m.guild_id,m.member_id,m.joined_at)
-                     AND t.role_id>$5 ORDER BY role_id LIMIT 9))
-           FROM grant_member m
-           WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3 AND enrollment=$4""",
-        *member, after
-    )
-    return value
-
-
-async def _private_handoff(conn, member, *, authenticated_scope, cursor=None):
-    """Queue only a server-side cursor, never a payload. Reauthorize at each handoff.
-
-    Return (private JSON, next cursor or None). No HTTP under lock. A response
-    already in flight cannot be recalled. The cursor never goes to Discord.
-    """
-    if not conn.is_in_transaction() or authenticated_scope != member[:2]:
-        return None
-    if await conn.fetchval("SHOW transaction_isolation") != "read committed":
-        return None
-    if not await _lock_member(conn, member) or await _needs_review(conn, member[:3]):
-        return None
-    version = await conn.fetchrow(
-        """SELECT request_count,sealed_through,projection_revision FROM grant_member
-           WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3 AND enrollment=$4""", *member
-    )
-    fence = (member, tuple(version))
-    if cursor is not None and cursor[:2] != fence:
-        return None
-    page = json.loads(await _snapshot(conn, member, after=cursor[2] if cursor else 0))
-    roles = page["roles"]
-    more = len(roles) > 8
-    if more:
-        roles.pop()
-    if any(len(r["sources"]) > 32 or len(r["crossings"]) > 32 or len(r["operations"]) > WINDOW for r in roles):
-        raise _ExportTooLarge
-    payload = json.dumps(page)
-    if len(payload.encode()) > 65536:
-        raise _ExportTooLarge
-    return payload, (*fence, int(roles[-1]["role_id"])) if more else None
-
-
-async def _private_diagnosis(conn, target, *, authenticated_scope, authorized_subject):
-    """Trusted verifier supplies the fresh staff scope and exact Manage Roles subject."""
-    guild, actor = authenticated_scope
-    if guild != target[0] or actor <= 0 or authorized_subject != (actor, target):
-        return None
-    if not conn.is_in_transaction() or await conn.fetchval("SHOW transaction_isolation") != "read committed":
-        return None
-    if not await _lock_member(conn, _membership(target)):
-        return None
-    if await _needs_review(conn, target[:3]):
-        return "Grant records disagree. Check the original request and current roles. Do not retry."
-    operation = await conn.fetchrow(
-        """SELECT action, discord_delta FROM grant_operation JOIN grant_target USING(target_id)
-           WHERE guild_id=$1 AND member_id=$2 AND joined_at=$3 AND role_id=$4 AND status='pending'""",
-        *target[:4]
-    )
-    if not operation:
-        return None
-    return (
-        f"Member {target[1]}, role {target[3]}. Recorded {operation['action']} "
-        f"(planned change: {operation['discord_delta']}). Discord outcome unknown. "
-        "Check the member's roles and audit log for staff changes before deciding. Do not retry."
-    )
 
 
 async def test_snapshot_during_completion_and_after_erasure(database):
@@ -3465,3 +3381,63 @@ async def test_contested_timer_preserves_independent_source(database, reverse, f
         await db.fetchval("SELECT discord_delta FROM grant_operation WHERE request_id=$1", winner) == "keep"
     )
     assert not await db.fetchval("SELECT true FROM grant_operation WHERE status='pending'")
+
+
+@pytest.mark.parametrize("app_codec", [False, True])
+async def test_member_read_uses_strict_scope_and_portable_json(database, app_codec):
+    from utils.db.codec import init_connection
+
+    member = _membership(ONE)
+    async with database.acquire() as conn, conn.transaction():
+        if app_codec:
+            await init_connection(conn)
+        try:
+            for scope in (None, [11, 12], (11.0, 12), (11, 12.0), (11, True)):
+                assert await _private_handoff(conn, member, authenticated_scope=scope) is None
+            for cursor in ((), (member, (0, 0, 0), True), (member, (0.0, 0, 0), 13), 1):
+                assert await _private_handoff(
+                    conn, member, authenticated_scope=ONE[:2], cursor=cursor
+                ) is None
+            payload, cursor = await _private_handoff(conn, member, authenticated_scope=ONE[:2])
+            assert cursor is None
+            assert json.loads(payload)["roles"][0]["role_id"] == "13"
+            assert str(ONE[4]) not in payload
+        finally:
+            if app_codec:
+                await conn.reset_type_codec("jsonb", schema="pg_catalog")
+
+
+async def test_staff_diagnosis_rejects_equivalent_but_untrusted_ids(database):
+    assert await reserve(database, ONE, uuid4(), 0, MENU, held=False) == "reserved"
+    malformed = (*ONE[:3], 13.0, ONE[4])
+    async with database.acquire() as conn, conn.transaction():
+        for scope, witness in (
+            ((11, True), (1, ONE)),
+            ((11.0, 42), (42, ONE)),
+            ((11, 42), (42.0, ONE)),
+            ((11, 42), (42, malformed)),
+            ((11, 42), [42, ONE]),
+            (None, None),
+        ):
+            assert await _private_diagnosis(
+                conn, ONE, authenticated_scope=scope, authorized_subject=witness
+            ) is None
+        assert await _private_diagnosis(
+            conn, malformed, authenticated_scope=(11, 42), authorized_subject=(42, ONE)
+        ) is None
+
+
+
+async def test_staff_pause_blocks_member_page_without_leaking_intervention(database):
+    async with database.acquire() as conn, conn.transaction():
+        member = _membership(ONE)
+        assert await _pause(conn, uuid4())
+        assert await _private_handoff(conn, member, authenticated_scope=ONE[:2]) is None
+        warning = await _private_diagnosis(
+            conn, ONE, authenticated_scope=(11, 42), authorized_subject=(42, ONE)
+        )
+        assert "paused for review" in warning and "Do not retry" in warning
+        assert str(ONE[4]) not in warning and "staff_revoke" not in warning
+        assert await _private_handoff(
+            conn, _membership(OTHER), authenticated_scope=OTHER[:2]
+        ) is not None
