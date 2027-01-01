@@ -28,6 +28,7 @@ from views.rps._helpers import (
     PendingMatch,
     rps_pvp_canonical_user_id,
 )
+from views.wager_notices import COINS_UNCONFIRMED
 
 logger = logging.getLogger("bot.rps.pvp_play")
 
@@ -241,21 +242,27 @@ class _RpsPvpPlayView(SettleOnceMixin, discord.ui.View):
                 "p2_id": self.p2.id,
                 "match_id": self.match_id,
             }
-            if winner_id:
-                settlement = await game_wager_workflow.settle_pvp(
-                    **kwargs,
-                    winner_id=winner_id,
-                    reason="rps:pvp_win",
-                )
-                if settlement.paid:
-                    loser = self.p2 if winner_id == self.p1.id else self.p1
-                    result += f"\n**+{self.bet}** 🪙 from {loser.mention}"
-            else:
-                settlement = await game_wager_workflow.refund_pvp(
-                    **kwargs,
-                    reason="rps:pvp_refund",
-                )
-        if (not self.bet or settlement.paid) and not (m1 == m2 == "forfeit"):
+            try:
+                if winner_id:
+                    settlement = await game_wager_workflow.settle_pvp(
+                        **kwargs,
+                        winner_id=winner_id,
+                        reason="rps:pvp_win",
+                    )
+                    if settlement.paid:
+                        loser = self.p2 if winner_id == self.p1.id else self.p1
+                        result += f"\n**+{self.bet}** 🪙 from {loser.mention}"
+                else:
+                    settlement = await game_wager_workflow.refund_pvp(
+                        **kwargs,
+                        reason="rps:pvp_refund",
+                    )
+            except Exception:  # noqa: BLE001 — the players must still hear it
+                logger.exception("rps pvp: settling match %s failed", self.match_id)
+                settlement = None
+                result += f"\n{COINS_UNCONFIRMED}"
+        paid = settlement is not None and settlement.paid if self.bet else True
+        if paid and not (m1 == m2 == "forfeit"):
             usage.committed(self.guild_id, "game.rps.pvp")
 
         how = ""

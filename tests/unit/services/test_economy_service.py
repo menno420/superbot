@@ -14,6 +14,7 @@ verify:
 
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -166,15 +167,20 @@ class TestTransfer:
 
 class TestBetAndSettle:
     @pytest.mark.asyncio
-    async def test_win_increments_balance(self):
+    async def test_credits_when_outcome_positive(self):
+        @asynccontextmanager
+        async def transaction():
+            yield MagicMock()
+
         with (
+            patch("services.economy_service.db.transaction", transaction),
             patch(
                 "services.economy_service.db.get_coins",
                 new_callable=AsyncMock,
                 return_value=100,
             ),
             patch(
-                "services.economy_service.db.add_coins",
+                "services.economy_service.db.credit_coins",
                 new_callable=AsyncMock,
                 return_value=200,
             ),
@@ -199,10 +205,21 @@ class TestBetAndSettle:
 
     @pytest.mark.asyncio
     async def test_cannot_afford_bet(self):
-        with patch(
-            "services.economy_service.db.get_coins",
-            new_callable=AsyncMock,
-            return_value=5,
+        @asynccontextmanager
+        async def transaction():
+            yield MagicMock()
+
+        with (
+            patch("services.economy_service.db.transaction", transaction),
+            patch(
+                "services.economy_service.db.get_coins",
+                new_callable=AsyncMock,
+                return_value=5,
+            ),
+            patch(
+                "services.economy_service.db.credit_coins",
+                new_callable=AsyncMock,
+            ) as write,
         ):
             with pytest.raises(InsufficientFundsError):
                 await economy_service.bet_and_settle(
@@ -212,6 +229,8 @@ class TestBetAndSettle:
                     outcome_delta=-50,
                     reason="blackjack:lose",
                 )
+        # Only the zero-amount wallet lock ran.
+        assert [c.args[2] for c in write.await_args_list] == [0]
 
 
 # ---------------------------------------------------------------------------

@@ -126,7 +126,7 @@ async def test_play_disables_move_buttons_and_uses_safe_edit():
 
     with (
         patch(
-            "views.rps.solo_play.economy_service.credit",
+            "views.rps.solo_play.economy_service.bet_and_settle",
             new_callable=AsyncMock,
             return_value=510,
         ),

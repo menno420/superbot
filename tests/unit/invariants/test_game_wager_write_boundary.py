@@ -59,7 +59,6 @@ _ECONOMY_RECEIVERS = {"economy_service"}
 # Solo game views legitimately floor a single-player loss at zero — no
 # counterparty, so no mint risk.  Only these may pass allow_overdraft.
 _OVERDRAFT_ALLOWED = {
-    _DISBOT / "views" / "rps" / "solo_play.py",
     _DISBOT / "views" / "blackjack" / "solo_view.py",
 }
 

@@ -13,6 +13,7 @@ from contextlib import suppress
 
 import discord
 
+from core.runtime import resources
 from core.runtime.interaction_helpers import SourcePanel, safe_defer, safe_edit
 from services import economy_service, game_state_service, game_wager_workflow
 from utils.rps_rules import DEFAULT_VARIATION
@@ -104,6 +105,19 @@ class _RpsPvpChallengeView(SettleOnceMixin, discord.ui.View):
         ):
             self.rearm_settlement()
             return False
+        # A challenger who left can't pick a move, so would only forfeit a stake.
+        if (
+            self.bet > 0
+            and interaction.guild is not None
+            and resources.resolve_member(interaction.guild, self.challenger.id) is None
+        ):
+            await safe_edit(
+                interaction,
+                content="❌ Challenge cancelled. The challenger has left the server.",
+                view=self,
+            )
+            self.stop()
+            return False
         # P0-1 (D1) — escrow both stakes the moment the challenge is
         # accepted.  The pot leaves both wallets atomically here, so the
         # loser cannot be short at settle (the old credit-then-overdraft-
@@ -163,19 +177,42 @@ class _RpsPvpChallengeView(SettleOnceMixin, discord.ui.View):
                 view=play_view,
             )
         except (asyncio.CancelledError, Exception):
-            if not self.bet:
-                # The outer finally releases both players. Drain the old
-                # checkpoint first so it cannot clear a rematch.
-                play_view.stop()
-                self.stop()
-                await play_view._clear_pending()
-                with suppress(discord.HTTPException, OSError, asyncio.TimeoutError):
-                    await SourcePanel(interaction).edit(
-                        content="Challenge cancelled. I couldn't start the match. Challenge again.",
-                        view=None,
-                    )
+            # Nobody can play a match whose buttons were never confirmed. The
+            # outer finally releases both players, so end it completely here:
+            # drain the old checkpoint first so it cannot clear a rematch, and
+            # give held stakes back before either player can bet again.
+            play_view.claim_settlement()
+            play_view.stop()
+            self.stop()
+            await play_view._clear_pending()
+            note = "Challenge cancelled. I couldn't start the match. Challenge again."
+            if self.bet and not await self._return_stakes(play_view):
+                note = (
+                    "Challenge cancelled. I couldn't start the match or return "
+                    "the stakes yet. They are held and come back automatically; "
+                    "tell staff if they don't."
+                )
+            with suppress(discord.HTTPException, OSError, asyncio.TimeoutError):
+                await SourcePanel(interaction).edit(content=note, view=None)
             raise
         self.stop()
+        return True
+
+    async def _return_stakes(self, play_view) -> bool:
+        """Refund this match's escrow; ``False`` when it could not be done now."""
+        try:
+            await game_wager_workflow.refund_pvp(
+                guild_id=self.guild_id,
+                channel_id=play_view.channel.id,
+                subsystem=RPS_PVP_ESCROW_SUBSYSTEM,
+                p1_id=self.challenger.id,
+                p2_id=self.opponent.id,
+                match_id=play_view.match_id,
+                reason="rps:pvp_refund",
+            )
+        except Exception:  # noqa: BLE001 — the rows stay for recovery
+            logger.exception("rps pvp: refund of an unstarted match failed")
+            return False
         return True
 
     async def _checkpoint(self, interaction: discord.Interaction) -> None:

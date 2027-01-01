@@ -795,6 +795,12 @@ class ChallengeView(BaseView):
         interaction: discord.Interaction,
         _button: discord.ui.Button,
     ) -> None:
+        # A press from before the screen changed must not end an accepted duel.
+        if self.quiz.has_begun:
+            await safe_followup(
+                interaction, "This challenge was already answered.", ephemeral=True
+            )
+            return
         self.quiz.call_off(
             f"{interaction.user.mention} took the challenge back."
             if interaction.user.id == self.quiz.host.id
