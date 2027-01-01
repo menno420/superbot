@@ -617,6 +617,7 @@ async def test_reconnect_replaces_pending_message_with_fresh_guild_cache(monkeyp
 @pytest.mark.parametrize(("style", "counts"), [("button", True), ("dropdown", False)])
 async def test_rename_rebuilds_public_controls_and_private_roster_by_id(style, counts):
     from cogs.role_cog import RoleCog
+    from views.roles.role_menu_view import RoleMenuView
 
     cog = object.__new__(RoleCog)
     cog.bot = SimpleNamespace()
@@ -652,9 +653,12 @@ async def test_rename_rebuilds_public_controls_and_private_roster_by_id(style, c
     kwargs = message.edit.await_args.kwargs
     assert "<@&10>" in kwargs["embed"].fields[0].value
     child = kwargs["view"].children[0]
+    original = RoleMenuView(menu, [vars(option)]).children[0]
+    prefix = "role_menu:7:role:10:" if style == "button" else "role_menu:7:select:"
+    assert child.custom_id.startswith(prefix)
+    assert child.custom_id == original.custom_id
     if style == "button":
         assert child.label == "New"
-        assert child.custom_id == "role_menu:7:role:10"
         assert "👥 1" in kwargs["embed"].fields[0].value
     else:
         assert [(o.label, o.value) for o in child.options] == [("New", "10")]

@@ -297,7 +297,7 @@ async def test_apply_selection_verify_only_adds():
 
 
 @pytest.mark.asyncio
-async def test_apply_selection_unique_keeps_one():
+async def test_apply_selection_unique_rejects_multiple():
     a, b = FakeRole(10), FakeRole(20)
     guild = FakeGuild([a, b])
     member = FakeMember(roles=[])
@@ -310,8 +310,34 @@ async def test_apply_selection_unique_keeps_one():
             guild=guild,
             selected_ids=[10, 20],
         )
-    # Unique caps the desired set to one role.
-    assert len(out.added) == 1
+    assert "one role" in out.note
+    member.add_roles.assert_not_awaited()
+    member.remove_roles.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("old_button", [True, False])
+async def test_same_post_changed_style_rejects_previous_control(old_button):
+    a, b = FakeRole(10), FakeRole(20)
+    guild = FakeGuild([a, b])
+    member = FakeMember([a])
+    guild.fetch_member = AsyncMock(return_value=member)
+    style = "dropdown" if old_button else "button"
+    menu = dict(_menu("unique"), channel_id=2, message_id=3, style=style)
+    with _patch_menu(menu, [10, 20]):
+        if old_button:
+            out = await svc.toggle_role(
+                menu_id=1, member=member, guild=guild, clicked_role_id=20,
+                channel_id=2, message_id=3,
+            )
+        else:
+            out = await svc.apply_selection(
+                menu_id=1, member=member, guild=guild, selected_ids=[20],
+                channel_id=2, message_id=3,
+            )
+    assert "out of date" in out.note
+    member.add_roles.assert_not_awaited()
+    member.remove_roles.assert_not_awaited()
 
 
 # ---------------------------------------------------------------------------
@@ -1101,3 +1127,145 @@ async def test_stale_unpublished_cleanup_never_announces_deletion():
         )
     delete.assert_awaited_once_with(5, guild_id=1, unpublished_channel_id=9)
     audit.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("style", ["button", "dropdown"])
+@pytest.mark.parametrize("proof", [None, False, True])
+async def test_located_pick_requires_matching_post(monkeypatch, style, proof):
+    role = FakeRole(10)
+    guild = FakeGuild([role])
+    member = FakeMember([])
+    guild.fetch_member = AsyncMock(return_value=member)
+    menu = dict(_menu(), style=style, channel_id=2, message_id=3)
+    apply = AsyncMock(return_value=svc.RoleMenuOutcome(added=(10,)))
+    monkeypatch.setattr(svc, "_apply", apply)
+
+    def check(current):
+        guild.fetch_member.assert_awaited_once()
+        assert current == {**menu, "role_ids": [10]}
+        return proof
+
+    kwargs = dict(
+        menu_id=1, member=member, guild=guild, channel_id=2, message_id=3,
+        post_matches=None if proof is None else check,
+    )
+    with _patch_menu(menu, [10]):
+        if style == "button":
+            outcome = await svc.toggle_role(**kwargs, clicked_role_id=10)
+        else:
+            outcome = await svc.apply_selection(**kwargs, selected_ids=[10])
+    if proof:
+        apply.assert_awaited_once_with(member, to_add=(10,), to_remove=(), guild=guild)
+        assert outcome.added == (10,)
+    else:
+        apply.assert_not_awaited()
+        assert "out of date" in outcome.note
+
+
+@pytest.fixture(autouse=True)
+def _ordinary_timers(monkeypatch):
+    monkeypatch.setattr("utils.db.role_menus.shared_choice_ids", AsyncMock(return_value=set()))
+    monkeypatch.setattr("utils.db.role_grants.list_for_member", AsyncMock(return_value=[]))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("held", [10, 20, None, 99])
+@pytest.mark.parametrize("button", [True, False])
+async def test_interrupted_expiry_protects_the_whole_swap(monkeypatch, held, button):
+    first, second = FakeRole(10), FakeRole(20)
+    guild = FakeGuild([first, second])
+    member = FakeMember([first])
+    guild.fetch_member = AsyncMock(return_value=member)
+    read = AsyncMock(return_value=[{"role_id": held, "expiry_started_at": datetime.now(timezone.utc)}])
+    if held is None:
+        read.side_effect = OSError("database unavailable")
+    monkeypatch.setattr("utils.db.role_grants.list_for_member", read)
+    apply = AsyncMock(return_value=svc.RoleMenuOutcome(added=(20,), removed=(10,)))
+    monkeypatch.setattr(svc, "_apply", apply)
+    with _patch_menu(_menu("unique"), [10, 20]):
+        if button:
+            outcome = await svc.toggle_role(menu_id=1, member=member, guild=guild, clicked_role_id=20)
+        else:
+            outcome = await svc.apply_selection(menu_id=1, member=member, guild=guild, selected_ids=[20])
+    read.assert_awaited_once_with(1, 5)
+    if held == 99:
+        apply.assert_awaited_once()
+        assert outcome.changed
+    else:
+        apply.assert_not_awaited()
+        assert not outcome.changed and "Nothing changed" in outcome.note
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("reason", ["timer", "shared", "incoming", "unavailable", "unrelated"])
+async def test_protects_the_whole_legacy_switch(monkeypatch, reason):
+    first, second = FakeRole(10), FakeRole(20)
+    guild = FakeGuild([first, second])
+    member = FakeMember([first])
+    guild.fetch_member = AsyncMock(return_value=member)
+    if reason == "timer":
+        monkeypatch.setattr(
+            "utils.db.role_grants.list_for_member",
+            AsyncMock(return_value=[{"role_id": 10, "expiry_started_at": None}]),
+        )
+    shared = AsyncMock(return_value={"shared": {10}, "incoming": {20}}.get(reason, {99}))
+    if reason == "unavailable":
+        shared.side_effect = OSError("database unavailable")
+    monkeypatch.setattr(svc.menus_db, "shared_choice_ids", shared)
+    apply = AsyncMock(return_value=svc.RoleMenuOutcome(added=(20,), removed=(10,)))
+    monkeypatch.setattr(svc, "_apply", apply)
+    with _patch_menu(_menu("unique"), [10, 20]):
+        outcome = await svc.toggle_role(
+            menu_id=1, member=member, guild=guild, clicked_role_id=20
+        )
+    if reason == "unrelated":
+        apply.assert_awaited_once()
+        assert outcome.changed
+    else:
+        apply.assert_not_awaited()
+        assert not outcome.changed and "Nothing changed" in outcome.note
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("conflict", ["appears", "disappears", "unavailable"])
+async def test_switch_rechecks_other_sources_after_member_read(monkeypatch, conflict):
+    first, second = FakeRole(10), FakeRole(20)
+    guild = FakeGuild([first, second])
+    member = FakeMember([first])
+    guild.fetch_member = AsyncMock(return_value=member)
+    apply = AsyncMock(return_value=svc.RoleMenuOutcome(added=(20,), removed=(10,)))
+    monkeypatch.setattr(svc, "_apply", apply)
+
+    async def sources(guild_id):
+        assert guild_id == guild.id
+        if not guild.fetch_member.await_count:
+            return {10} if conflict == "disappears" else set()
+        if conflict == "unavailable":
+            raise OSError("late read failed")
+        return {10} if conflict == "appears" else set()
+
+    monkeypatch.setattr(svc.menus_db, "shared_choice_ids", sources)
+    with _patch_menu(_menu("unique"), [10, 20]):
+        outcome = await svc.apply_selection(
+            menu_id=1, member=member, guild=guild, selected_ids=[20]
+        )
+    apply.assert_not_awaited()
+    assert not outcome.changed and "Nothing changed" in outcome.note
+
+
+@pytest.mark.asyncio
+async def test_switch_rechecks_menu_after_late_source_check(monkeypatch):
+    guild = FakeGuild([FakeRole(10)])
+    member = FakeMember([])
+    guild.fetch_member = AsyncMock(return_value=member)
+    before = {**_menu(), "role_ids": [10]}
+    selection = AsyncMock(side_effect=[before, None])
+    monkeypatch.setattr(svc.menus_db, "get_selection", selection)
+    apply = AsyncMock(return_value=svc.RoleMenuOutcome(added=(10,)))
+    monkeypatch.setattr(svc, "_apply", apply)
+    outcome = await svc.toggle_role(
+        menu_id=1, member=member, guild=guild, clicked_role_id=10
+    )
+    apply.assert_not_awaited()
+    assert "menu changed" in outcome.note

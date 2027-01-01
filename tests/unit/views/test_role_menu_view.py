@@ -16,6 +16,7 @@ class FakeRole:
     def __init__(self, rid: int, name: str = "Role") -> None:
         self.id = rid
         self.name = name
+        self.permissions = discord.Permissions.none()
 
     @property
     def mention(self) -> str:
@@ -86,7 +87,7 @@ def test_dropdown_menu_builds_single_select_with_scoped_custom_id():
     view = rmv.RoleMenuView(_menu("dropdown"), _opts())
     selects = [c for c in view.children if isinstance(c, discord.ui.Select)]
     assert len(selects) == 1
-    assert selects[0].custom_id == "role_menu:1:select"
+    assert selects[0].custom_id == "role_menu:1:select" + rmv._version(_menu(), [10, 20])
     assert selects[0].max_values == 2  # both roles selectable
 
 
@@ -94,8 +95,8 @@ def test_button_menu_builds_one_button_per_role():
     view = rmv.RoleMenuView(_menu("button"), _opts())
     buttons = [c for c in view.children if isinstance(c, discord.ui.Button)]
     assert {b.custom_id for b in buttons} == {
-        "role_menu:1:role:10",
-        "role_menu:1:role:20",
+        "role_menu:1:role:10" + rmv._version(_menu("button"), [10, 20]),
+        "role_menu:1:role:20" + rmv._version(_menu("button"), [10, 20]),
     }
 
 
@@ -314,7 +315,10 @@ async def test_reattach_binds_each_posted_menu():
     ):
         count = await rmv.reattach_role_menus(bot)
     assert count == 1
-    bot.add_view.assert_called_once()
+    assert bot.add_view.call_count == 2
+    old, new = (call.args[0] for call in bot.add_view.call_args_list)
+    assert old.children[0].custom_id == "role_menu:1:select"
+    assert new.children[0].custom_id == "role_menu:1:select" + rmv._version(menus[0], [10])
     assert bot.add_view.call_args.kwargs["message_id"] == 555
 
 
@@ -386,7 +390,8 @@ async def test_transient_menu_list_failure_recovers_during_startup(recovery):
     menus.side_effect = [ConnectionError(), menus.return_value]
     assert await rmv.reattach_role_menus(bot) == 2
     assert await rmv.reattach_role_menus(bot) == 0
-    assert menus.await_count == options.await_count == bot.add_view.call_count == 2
+    assert menus.await_count == options.await_count == 2
+    assert bot.add_view.call_count == 4
 
 
 @pytest.mark.asyncio
@@ -402,7 +407,7 @@ async def test_reconnect_only_restores_missing_posts(recovery):
     assert menus.await_count == 2
     assert await rmv.reattach_role_menus(bot) == 1
     assert await rmv.reattach_role_menus(bot) == 0
-    assert [call.kwargs["message_id"] for call in bot.add_view.call_args_list] == [555, 556]
+    assert [call.kwargs["message_id"] for call in bot.add_view.call_args_list] == [555, 555, 556, 556]
 
 
 @pytest.mark.asyncio
@@ -427,7 +432,7 @@ async def test_cancelled_recovery_releases_guard_without_rebinding(recovery):
     options.side_effect = None
     menus.return_value[1]["message_id"] = 557
     assert await rmv.reattach_role_menus(bot) == 1
-    assert [call.kwargs["message_id"] for call in bot.add_view.call_args_list] == [555, 557]
+    assert [call.kwargs["message_id"] for call in bot.add_view.call_args_list] == [555, 555, 557, 557]
 
 
 @pytest.mark.asyncio
@@ -453,3 +458,208 @@ async def test_roster_does_not_read_replacement_roles_during_save():
     reply.assert_awaited_once()
     assert reply.await_args.kwargs == {"ephemeral": True}
     assert "unavailable" in reply.await_args.args[1]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("style", ["button", "dropdown"])
+@pytest.mark.parametrize("change", ["options", "mode", "limit", "missing", "none"])
+async def test_member_request_bound_to_discord_post(monkeypatch, style, change):
+    """The restored view can already hold new choices while Discord shows old ones."""
+    from datetime import datetime, timezone
+
+    from services import reaction_role_service as service
+
+    guild = FakeGuild([FakeRole(10), FakeRole(20)])
+    guild.id = 1
+    member = MagicMock(id=42, joined_at=datetime.now(timezone.utc), roles=[guild.get_role(20)])
+    guild.fetch_member = AsyncMock(return_value=member)
+    visible = dict(_menu(style), guild_id=1, show_counts=True)
+    options = _opts()[:1] if change == "options" else _opts()
+    post = MagicMock(id=555)
+    post.embeds = [rmv.build_menu_embed(visible, options, guild)]
+    post.components = [
+        discord.ActionRow(row)
+        for row in rmv.RoleMenuView(visible, options).to_components()
+    ]
+    if change == "missing":
+        post.components = []
+    current = dict(visible, role_ids=[10, 20])
+    if change == "mode":
+        current["mode"] = "unique"
+    if change == "limit":
+        current["max_roles"] = 2
+    interaction = MagicMock(message=post, channel_id=9)
+    interaction.data = {"custom_id": rmv.RoleMenuView(visible, options).children[0].custom_id}
+    apply = AsyncMock(return_value=service.RoleMenuOutcome())
+    reply = AsyncMock(return_value=None)
+    monkeypatch.setattr(service, "_apply", apply)
+    monkeypatch.setattr(service.menus_db, "get_selection", AsyncMock(return_value=current))
+    monkeypatch.setattr(rmv, "_require_member", lambda _: (member, guild))
+    monkeypatch.setattr(rmv, "safe_defer", AsyncMock(return_value=True))
+    monkeypatch.setattr(rmv, "safe_followup", reply)
+    monkeypatch.setattr(rmv.role_menu_counter, "schedule_count_refresh", MagicMock())
+    if style == "button":
+        await rmv._handle_toggle(interaction, 1, 10)
+    else:
+        await rmv._handle_selection(interaction, 1, [10])
+    if change == "none":
+        apply.assert_awaited_once()
+    else:
+        apply.assert_not_awaited()
+        assert "out of date" in reply.await_args.args[1]
+        assert reply.await_args.kwargs["ephemeral"]
+
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("style", ["button", "dropdown"])
+@pytest.mark.parametrize("legacy", [False, True])
+@pytest.mark.parametrize("later", [
+    "same", "roles", "rules", "description", "rename", "permissions",
+    "cancel", "rejoin", "expired", "late",
+])
+async def test_old_click_with_current_message(monkeypatch, style, legacy, later):
+    from datetime import datetime, timedelta, timezone
+
+    from services import reaction_role_service as service
+
+    guild = FakeGuild([FakeRole(10), FakeRole(20)])
+    guild.id = 1
+    member = MagicMock(id=42, joined_at=datetime.now(timezone.utc), roles=[guild.get_role(20)])
+    guild.fetch_member = AsyncMock(return_value=member)
+    old = dict(_menu(style), guild_id=1)
+    old_options = _opts() if style == "button" else _opts()[:1]
+    current = dict(old, mode="unique" if style == "button" else "normal", role_ids=[10, 20])
+    post = MagicMock(id=555, guild=guild)
+    post.channel.id = 9
+    post.embeds = [rmv.build_menu_embed(current, _opts(), guild)]
+    fresh = rmv.RoleMenuView(current, _opts(), legacy=legacy)
+    post.components = [discord.ActionRow(row) for row in fresh.to_components()]
+    original = rmv.RoleMenuView(old, old_options, legacy=legacy)
+    interaction = MagicMock(message=post, channel_id=9, user=member, guild=guild)
+    interaction.data = {"custom_id": original.children[0].custom_id}
+    interaction.edit_original_response = AsyncMock()
+    apply = AsyncMock(return_value=service.RoleMenuOutcome())
+    reply = AsyncMock(return_value=None)
+    monkeypatch.setattr(service, "_apply", apply)
+    monkeypatch.setattr(service.menus_db, "get_selection", AsyncMock(return_value=current))
+    monkeypatch.setattr(rmv, "_require_member", lambda _: (member, guild))
+    monkeypatch.setattr(rmv, "safe_defer", AsyncMock(return_value=True))
+    monkeypatch.setattr(rmv, "safe_followup", reply)
+    monkeypatch.setattr(rmv.role_menu_counter, "schedule_count_refresh", MagicMock())
+    if style == "button":
+        await rmv._handle_toggle(interaction, 1, 10)
+    else:
+        await rmv._handle_selection(interaction, 1, [])
+    apply.assert_not_awaited()
+    assert reply.await_args.kwargs["ephemeral"]
+    if not legacy:
+        assert "out of date" in reply.await_args.args[1]
+        return
+    assert "Remove <@&20> (`20`)" in reply.await_args.args[1]
+    review = reply.await_args.kwargs["view"]
+    interaction.message = MagicMock(id=999)
+    interaction.data = {"custom_id": review.confirm.custom_id}
+    if later == "expired":
+        review.deadline = 0
+    elif later == "late":
+        async def late(_):
+            review.deadline = 0
+            return member
+        guild.fetch_member.side_effect = late
+    elif later == "roles":
+        member.roles.clear()
+    elif later == "rename":
+        guild.get_role(20).name = "Different purpose"
+    elif later == "permissions":
+        guild.get_role(20).permissions = discord.Permissions.all()
+    elif later == "description":
+        current["description"] = "New purpose"
+    elif later == "rules":
+        current["mode"] = "verify"
+    elif later == "rejoin":
+        member.joined_at += timedelta(days=1)
+    elif later == "cancel":
+        await review.cancel.callback(interaction)
+    await review.confirm.callback(interaction)
+    await review.confirm.callback(interaction)
+    if later == "same":
+        apply.assert_awaited_once()
+        assert apply.await_args.kwargs["to_remove"] == (20,)
+        assert interaction.edit_original_response.await_args.kwargs["view"] is None
+    else:
+        apply.assert_not_awaited()
+    post.edit.assert_not_called()
+
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("dropdown", [False, True])
+@pytest.mark.parametrize("failure", ["missing", "network", "twice", "already_done", "component"])
+async def test_lost_receipt_only_edits_own_thinking_response(monkeypatch, dropdown, failure):
+    from services import reaction_role_service as service
+
+    response = discord.InteractionResponseType
+    interaction = MagicMock(channel_id=9)
+    interaction.user = MagicMock(spec=discord.Member)
+    interaction.message.id = 555
+    interaction.response.type = response.deferred_channel_message if failure == "already_done" else None
+    fallback = MagicMock(delete=AsyncMock())
+    interaction.edit_original_response = AsyncMock(return_value=fallback)
+    if failure == "twice":
+        interaction.edit_original_response.side_effect = OSError()
+
+    async def defer(interaction, **kwargs):
+        assert kwargs == {"ephemeral": True, "thinking": True}
+        interaction.response.type = (
+            response.deferred_message_update if failure == "component" else response.deferred_channel_message
+        )
+        return True
+
+    reply = AsyncMock(return_value=None)
+    if failure == "network":
+        reply.side_effect = OSError()
+    action = AsyncMock(return_value=service.RoleMenuOutcome(receipt="Saved once."))
+    monkeypatch.setattr(rmv, "safe_defer", defer)
+    monkeypatch.setattr(rmv, "safe_followup", reply)
+    monkeypatch.setattr(rmv.role_menu_counter, "schedule_count_refresh", MagicMock())
+    monkeypatch.setattr(service, "apply_selection" if dropdown else "toggle_role", action)
+    if dropdown:
+        await rmv._handle_selection(interaction, 1, [10])
+    else:
+        await rmv._handle_toggle(interaction, 1, 10)
+    action.assert_awaited_once()
+    reply.assert_awaited_once_with(interaction, "Saved once.", ephemeral=True)
+    interaction.message.edit.assert_not_called()
+    if failure in ("already_done", "component"):
+        interaction.edit_original_response.assert_not_awaited()
+    else:
+        interaction.edit_original_response.assert_awaited_once()
+        assert interaction.edit_original_response.await_args.kwargs["content"] == "Saved once."
+        if failure != "twice":
+            fallback.delete.assert_awaited_once_with(delay=15)
+
+
+@pytest.mark.parametrize("style", ["button", "dropdown"])
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        ("title", "Public updates"),
+        ("description", "Pings everyone"),
+        ("card_text", "Now public"),
+        ("hide_title", True),
+        ("hide_banner_title", True),
+    ],
+)
+def test_changed_menu_purpose_invalidates_saved_click(style, key, value):
+    menu = _menu(style)
+    old = rmv.RoleMenuView(menu, _opts())
+    revised = rmv.RoleMenuView({**menu, key: value}, _opts())
+    assert old.children[0].custom_id != revised.children[0].custom_id
+    assert len(revised.children[0].custom_id) <= 100
+
+
+@pytest.fixture(autouse=True)
+def _ordinary_timers(monkeypatch):
+    monkeypatch.setattr("utils.db.role_menus.shared_choice_ids", AsyncMock(return_value=set()))
+    monkeypatch.setattr("utils.db.role_grants.list_for_member", AsyncMock(return_value=[]))

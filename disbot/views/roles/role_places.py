@@ -78,6 +78,18 @@ async def role_places_embed(
             "I couldn’t find a role menu you can open in this channel. "
             "Look for a reaction post or ask a moderator where to pick roles."
         )
+    if here_only and guild is not None:
+        embed.add_field(
+            name="Reaction didn’t change your roles?",
+            value=(
+                "A reaction can stay visible even when the role change was blocked. "
+                "Check your roles before trying again. A timer or a second menu, "
+                "reaction or reward for the same role can block the whole switch. "
+                "Ask a moderator to check the post and the role. "
+                "Removing a verification reaction doesn’t remove its role."
+            ),
+            inline=False,
+        )
     if len(lines) > _SHOWN:
         embed.set_footer(text=f"And {len(lines) - _SHOWN} more.")
     return embed

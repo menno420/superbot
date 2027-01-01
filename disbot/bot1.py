@@ -17,6 +17,7 @@ import config
 from core.runtime import lifecycle as _lifecycle
 from core.runtime import refusals, usage, usage_commands, view_store_guard
 from services import runtime as _runtime
+from services.expiry_transport import expiry_trace
 from services.runtime import BOOT_ID, install_boot_id_logging
 from services.usage_writer import writer as usage_writer
 from services.webhook_reporter import WebhookReporter
@@ -139,6 +140,7 @@ class _SuperBot(commands.Bot):
 
 
 bot = _SuperBot(
+    http_trace=expiry_trace(),
     command_prefix=config.PREFIX,
     intents=intents,
     help_command=None,

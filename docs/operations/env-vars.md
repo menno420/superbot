@@ -40,7 +40,7 @@ only — never a value**; the values live in Railway service variables
 | `AI_IMAGE_MONTHLY_NEURONS` | core | `disbot/core/runtime/ai/image_budget.py:101` *(default)* |
 | `AI_IMAGE_SERVER_SHARE_PERCENT` | core | `disbot/core/runtime/ai/image_budget.py:115` *(default)* |
 | `ANTHROPIC_API_KEY` | config, core | `disbot/config.py:223` *(default)*<br>`disbot/core/runtime/ai/providers/anthropic_provider.py:100` *(default)* |
-| `AUTOMATION_SCHEDULER_ENABLED` | services | `disbot/services/automation_scheduler.py:569` *(default)* |
+| `AUTOMATION_SCHEDULER_ENABLED` | services | `disbot/services/automation_scheduler.py:577` *(default)* |
 | `AUTO_SYNC_COMMANDS` | config | `disbot/config.py:286` *(default)* |
 | `BOT_OWNER_USER_ID` | config | `disbot/config.py:40` *(default)* |
 | `BOT_PREFIX` | config | `disbot/config.py:28` *(default)* |
@@ -64,14 +64,14 @@ only — never a value**; the values live in Railway service variables
 | `HEALTH_GROUPED_FINDINGS` | services | `disbot/services/health_snapshot_service.py:278` *(default)* |
 | `HEALTH_HOST` | healthserver | `disbot/healthserver.py:70` *(default)* |
 | `HEALTH_PORT` | healthserver | `disbot/healthserver.py:64` *(default)* |
-| `IDENTITY_CONTRACT_STRICT` | bot1 | `disbot/bot1.py:244` *(default)* |
+| `IDENTITY_CONTRACT_STRICT` | bot1 | `disbot/bot1.py:246` *(default)* |
 | `LOG_LEVEL` | config | `disbot/config.py:187` *(default)* |
 | `OPENAI_API_KEY` | config, core, services | `disbot/config.py:222` *(default)*<br>`disbot/core/runtime/ai/providers/openai_moderation.py:82` *(default)*<br>`disbot/core/runtime/ai/providers/openai_provider.py:88` *(default)*<br>`disbot/services/setup_ai_advisor.py:199` *(default)*<br>`disbot/services/setup_ai_advisor.py:414` *(default)* |
 | `PARAGON_API_BASE_URL` | config, services | `disbot/config.py:249` *(default)*<br>`disbot/services/paragon_service.py:50` *(default)* |
 | `PARAGON_API_KEY` | config, services | `disbot/config.py:253` *(default)*<br>`disbot/services/paragon_service.py:51` *(default)* |
 | `RAILWAY_GIT_COMMIT_SHA` | core | `disbot/core/runtime/command_manifest.py:243` *(default)* |
 | `SETUP_ADVISOR_PROVIDER` | config, core, services | `disbot/config.py:221` *(default)*<br>`disbot/core/runtime/ai/feature_flags.py:159` *(default)*<br>`disbot/services/setup_ai_advisor.py:401` *(default)* |
-| `STRICT_DISABLED` | bot1 | `disbot/bot1.py:241` *(default)* |
+| `STRICT_DISABLED` | bot1 | `disbot/bot1.py:243` *(default)* |
 
 <!-- END GENERATED — everything below is hand-maintained (web-tier env vars the disbot scanner can't see); the scanner preserves it across --write-doc. -->
 

@@ -203,7 +203,8 @@ async def get_menu(menu_id: int) -> dict | None:
 async def get_selection(menu_id: int) -> dict | None:
     """One statement so a concurrent edit cannot mix modes and role lists."""
     return await pool.fetchone(
-        """SELECT m.guild_id, m.channel_id, m.message_id, m.mode, m.max_roles,
+        """SELECT m.guild_id, m.channel_id, m.message_id, m.style, m.mode, m.max_roles, m.theme,
+                  m.title, m.description, m.card_text, m.hide_title, m.hide_banner_title,
                   ARRAY(SELECT o.role_id FROM role_menu_options o
                          WHERE o.menu_id=m.menu_id ORDER BY o.position, o.role_id) AS role_ids
              FROM role_menus m WHERE m.menu_id=$1""",
@@ -217,6 +218,29 @@ async def get_menu_by_message(guild_id: int, message_id: int) -> dict | None:
         "SELECT * FROM role_menus WHERE guild_id=$1 AND message_id=$2",
         (guild_id, message_id),
     )
+
+
+async def shared_choice_ids(guild_id: int) -> set[int]:
+    """Legacy safety fence, not proof of any member's source of access.
+
+    Count each published menu and each emoji independently. A linked
+    threshold can represent earned access even if automatic grants stopped.
+    Never match a name or count an unpublished draft as a second choice.
+    """
+    rows = await pool.fetchall(
+        """WITH choices AS (
+               SELECT o.role_id FROM role_menu_options o
+               JOIN role_menus m ON m.menu_id=o.menu_id
+               WHERE m.guild_id=$1 AND m.message_id IS NOT NULL
+               UNION ALL
+               SELECT role_id FROM reaction_roles WHERE guild_id=$1
+           )
+           SELECT role_id FROM choices GROUP BY role_id HAVING COUNT(*) > 1
+           UNION
+           SELECT role_id FROM role_thresholds WHERE guild_id=$1 AND role_id IS NOT NULL""",
+        (guild_id,),
+    )
+    return {int(row["role_id"]) for row in rows}
 
 
 async def posted_role_ids(guild_id: int) -> set[int]:

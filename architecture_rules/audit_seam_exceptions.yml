@@ -57,10 +57,7 @@ exceptions:
   # handlers). NOTE for owner: if you want automation role-changes surfaced in the audit log, this is
   # the seam to revisit — the checker flagged it honestly.
   - file: disbot/services/automation_executor.py
-    function: _handle_assign_role
-    reason: "automation-rule execution (scheduler-driven role apply), not an operator action; the rule config is audited via automation_mutation"
-  - file: disbot/services/automation_executor.py
-    function: _handle_remove_role
+    function: _apply_rule_role
     reason: "automation-rule execution (scheduler-driven role apply), not an operator action; the rule config is audited via automation_mutation"
 
   # `#proof` prize sessions: the two halves of ending one. The auditable decision — who ended the

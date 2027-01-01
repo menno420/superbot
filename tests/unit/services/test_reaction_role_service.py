@@ -634,3 +634,101 @@ async def test_reaction_removal_rechecks_verify_mode_after_member_read(monkeypat
     monkeypatch.setattr(rrs, "_apply", apply)
     assert await rrs.handle_reaction_remove(guild, guild.cached, 555, "x") is None
     apply.assert_not_awaited()
+
+
+@pytest.fixture(autouse=True)
+def _ordinary_timers(monkeypatch):
+    monkeypatch.setattr("utils.db.role_menus.shared_choice_ids", AsyncMock(return_value=set()))
+    monkeypatch.setattr("utils.db.role_grants.list_for_member", AsyncMock(return_value=[]))
+
+
+@pytest.mark.asyncio
+async def test_reaction_removal_preserves_interrupted_timer(monkeypatch):
+    guild = _Guild()
+    monkeypatch.setattr(rrs.db, "get_reaction_role", AsyncMock(return_value=42))
+    monkeypatch.setattr(rrs, "reaction_roles_enabled", _enabled())
+    monkeypatch.setattr(rrs.db, "get_reaction_message_mode", AsyncMock(return_value="normal"))
+    monkeypatch.setattr(
+        "utils.db.role_grants.list_for_member",
+        AsyncMock(return_value=[{"role_id": 42, "expiry_started_at": _JOIN}]),
+    )
+    apply = AsyncMock()
+    monkeypatch.setattr(rrs, "_apply", apply)
+    result = await rrs.handle_reaction_remove(guild, guild.cached, 555, "x")
+    assert result is not None and "Review timers" in result.note
+    apply.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("adding", [True, False])
+async def test_reaction_preserves_shared_role(monkeypatch, adding):
+    guild = _Guild()
+    monkeypatch.setattr(rrs.db, "get_reaction_role", AsyncMock(return_value=42))
+    monkeypatch.setattr(rrs, "reaction_roles_enabled", _enabled())
+    monkeypatch.setattr(rrs.db, "get_reaction_message_mode", AsyncMock(return_value="normal"))
+    monkeypatch.setattr(rrs.menus_db, "shared_choice_ids", AsyncMock(return_value={42}))
+    apply = AsyncMock()
+    monkeypatch.setattr(rrs, "_apply", apply)
+    if adding:
+        result, strip = await rrs.handle_reaction_add(guild, guild.cached, 555, "x")
+        assert not strip
+    else:
+        result = await rrs.handle_reaction_remove(guild, guild.cached, 555, "x")
+    apply.assert_not_awaited()
+    assert result is not None and "Nothing changed" in result.note
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("adding", [True, False])
+async def test_reaction_rechecks_overlap_after_final_binding(monkeypatch, adding):
+    guild = _Guild()
+    binding = AsyncMock(return_value=42)
+    monkeypatch.setattr(rrs.db, "get_reaction_role", binding)
+    monkeypatch.setattr(rrs, "reaction_roles_enabled", _enabled())
+    monkeypatch.setattr(rrs.db, "get_reaction_message_mode", AsyncMock(return_value="normal"))
+    apply = AsyncMock(return_value=rrs.RoleMenuOutcome(removed=(42,)))
+    monkeypatch.setattr(rrs, "_apply", apply)
+
+    async def sources(guild_id):
+        assert guild_id == guild.id
+        return {42} if binding.await_count == 2 else set()
+
+    monkeypatch.setattr(rrs.menus_db, "shared_choice_ids", sources)
+    if adding:
+        outcome, strip = await rrs.handle_reaction_add(guild, guild.cached, 555, "x")
+        assert not strip
+    else:
+        outcome = await rrs.handle_reaction_remove(guild, guild.cached, 555, "x")
+    apply.assert_not_awaited()
+    assert outcome is not None and "Nothing changed" in outcome.note
+
+
+@pytest.mark.asyncio
+async def test_reaction_rechecks_binding_after_late_source_check(monkeypatch):
+    guild = _Guild()
+    monkeypatch.setattr(rrs.db, "get_reaction_role", AsyncMock(side_effect=[42, 42, 43]))
+    monkeypatch.setattr(rrs, "reaction_roles_enabled", _enabled())
+    monkeypatch.setattr(rrs.db, "get_reaction_message_mode", AsyncMock(return_value="normal"))
+    apply = AsyncMock()
+    monkeypatch.setattr(rrs, "_apply", apply)
+    assert await rrs.handle_reaction_remove(guild, guild.cached, 555, "x") is None
+    apply.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_unique_reaction_keeps_unbound_sibling(monkeypatch):
+    guild = _Guild()
+    member = _Member([10])
+    guild.fetch_member = AsyncMock(return_value=member)
+    monkeypatch.setattr(rrs.db, "get_reaction_role", AsyncMock(return_value=42))
+    monkeypatch.setattr(rrs, "reaction_roles_enabled", _enabled())
+    monkeypatch.setattr(rrs.db, "get_reaction_message_mode", AsyncMock(return_value="unique"))
+    monkeypatch.setattr(
+        rrs.db,
+        "get_reaction_roles_for_message",
+        AsyncMock(side_effect=[[{"role_id": 42}, {"role_id": 10}], [{"role_id": 42}]]),
+    )
+    apply = AsyncMock(return_value=rrs.RoleMenuOutcome(removed=(10,)))
+    monkeypatch.setattr(rrs, "_apply", apply)
+    assert await rrs.handle_reaction_add(guild, member, 555, "x") == (None, False)
+    apply.assert_not_awaited()

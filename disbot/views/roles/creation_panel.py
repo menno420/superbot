@@ -107,8 +107,9 @@ class RoleCreatePanel(BaseView):
         return discord.Embed(
             title="📝 Create a Role",
             description=(
-                "Pick a **name** and a **colour** below, then press **✅ Create** — "
-                "or press **✏️ Custom…** to type your own.\n"
+                "**Preset** · Pick a name and colour, then press **✅ Create**.\n"
+                "**✏️ Custom…** · Type your own details. **Submit creates the role "
+                "immediately.** Close the form to cancel.\n"
                 "Need several at once? **📦 Role Packs** lets you review a "
                 "category (gaming, staff, pronouns, …) before creating roles.\n\n"
                 f"**Name:** {self.pending_name or '*(none yet)*'}\n"
@@ -234,7 +235,7 @@ class RoleCreatePanel(BaseView):
         self.stop()
 
 
-class RoleCreateModal(discord.ui.Modal, title="Create Role"):  # type: ignore[call-arg]
+class RoleCreateModal(discord.ui.Modal, title="Submit to create this role"):  # type: ignore[call-arg]
     name = discord.ui.TextInput(label="Role name", max_length=100)  # type: ignore[var-annotated]
     color = discord.ui.TextInput(  # type: ignore[var-annotated]
         label="Color (hex, e.g. #3498db)",
