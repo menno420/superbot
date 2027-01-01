@@ -108,7 +108,7 @@ async def _page(
         return
     await _review_response.show(
         interaction,
-        "An expiry attempt may have succeeded before I lost confirmation. "
+        "A member rejoined or I couldn't confirm a removal. "
         "I paused retries to protect new grants. Choose a timer to review privately. "
         "Nothing changes until you confirm. If a receipt is missing, check this list first.",
         _Review(panel, rows),
@@ -219,8 +219,13 @@ class _Review(BaseView):
             interaction,
             f"**Timer #{row['grant_id']}** · <@{row['member_id']}> currently holds **{name}** (role ID {row['role_id']}).\n"
             f"Started {discord.utils.format_dt(row['created_at'])} · expired {discord.utils.format_dt(row['expires_at'])} · "
-            f"removal attempt recorded {discord.utils.format_dt(row['expiry_started_at'])}.\n"
-            "I can't tell whether someone granted this role again. Check Discord's audit log and other grants first. "
+            f"expiry check started {discord.utils.format_dt(row['expiry_started_at'])}.\n"
+            + (
+                "This timer started before the member rejoined. "
+                if row["created_at"] < preview.member_joined
+                else "I couldn't confirm removal. "
+            )
+            + "Check Discord's audit log and other grants first. "
             "**Close timer** retires only this timer. It never removes or grants a role. "
             "If access should end, cancel and review removal separately. Confirm within two minutes.",
             _Review(self.panel, [], preview),

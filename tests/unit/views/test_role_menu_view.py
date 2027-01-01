@@ -661,4 +661,5 @@ def test_changed_menu_purpose_invalidates_saved_click(style, key, value):
 
 @pytest.fixture(autouse=True)
 def _ordinary_timers(monkeypatch):
+    monkeypatch.setattr("utils.db.role_menus.shared_choice_ids", AsyncMock(return_value=set()))
     monkeypatch.setattr("utils.db.role_grants.list_for_member", AsyncMock(return_value=[]))

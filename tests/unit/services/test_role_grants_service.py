@@ -681,6 +681,32 @@ async def test_role_cache_lost_during_member_fetch_retains_timer(monkeypatch):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("outcome", ["marked", "changed", "lost reply"])
+async def test_rejoin_routes_expired_timer_to_review_without_dispatch(monkeypatch, outcome):
+    role = SimpleNamespace(id=42)
+    member = SimpleNamespace(
+        id=5, joined_at=_JOIN.replace(day=2), roles=[role], remove_roles=AsyncMock()
+    )
+    guild = _guild(member, role)
+    hold = AsyncMock(return_value=outcome == "marked")
+    if outcome == "lost reply":
+        hold.side_effect = OSError("commit acknowledgement lost")
+    drop = AsyncMock()
+    monkeypatch.setattr(svc.grants_db, "still_expired", AsyncMock(return_value=(_JOIN, _DUE)))
+    monkeypatch.setattr(svc.grants_db, "begin_expiry", hold)
+    monkeypatch.setattr(svc.grants_db, "delete_grant", drop)
+    if outcome == "lost reply":
+        with pytest.raises(OSError):
+            await svc._expire(1, 5, guild, 42, 7, _DUE)
+    else:
+        assert not await svc._expire(1, 5, guild, 42, 7, _DUE)
+    assert not await svc._expire(1, 5, guild, 42, 7, _DUE, review_required=True)
+    hold.assert_awaited_once_with(1, 7, 5, 42, _JOIN, _DUE)
+    drop.assert_not_awaited()
+    member.remove_roles.assert_not_awaited()
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("cached", [True, False])
 @pytest.mark.parametrize("join", [_DUE, None, _DUE.replace(month=3)])
 async def test_expired_before_rejoin_never_removes_current_access(monkeypatch, cached, join):
@@ -850,7 +876,9 @@ async def test_timer_spanning_rejoin_on_postgres(monkeypatch, manually_held, cap
             assert caplog.text.count(warning) == 1
             now += timedelta(hours=1)
             assert await svc.sweep_expired(guild) == 0
-            assert caplog.text.count(warning) == 2
+            assert caplog.text.count(warning) == 1
+            review = await svc.grants_db.list_interrupted(guild.id, 0, 25)
+            assert [r["grant_id"] for r in review] == [old_id]
             assert await svc.grants_db.still_expired(
                 guild.id, old_id, now, member.id, role.id
             ) == (_JOIN + timedelta(days=1), deadline)
