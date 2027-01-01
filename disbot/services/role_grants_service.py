@@ -134,6 +134,11 @@ async def _grant(
         raise GrantUnavailableError("Membership changed. Choose the member again.")
     held = role in current.roles
     timer = next((row for row in rows if row["role_id"] == role_id), None)
+    if timer is not None and timer.get("expiry_started_at") is not None:
+        raise GrantUnavailableError(
+            "A previous removal may have finished. Check the member’s current "
+            "roles and the audit log. I left their access unchanged."
+        )
     if held and timer is None:
         raise GrantUnavailableError(
             "This member already has that role without a timer. I left it unchanged."
@@ -337,7 +342,9 @@ def _warn_ambiguous_timer(grant_id: int, hour: int) -> None:
 _last_denial: OrderedDict[int, datetime] = OrderedDict()
 
 
-async def _report_denied(guild: discord.Guild, count: int, now: datetime) -> None:
+async def _report_denied(
+    guild: discord.Guild, count: int, now: datetime, review: int = 0
+) -> None:
     """One staff warning per guild per hour in this worker, outside member turns."""
     last = _last_denial.get(guild.id)
     if last is not None and now - last < timedelta(hours=1):
@@ -349,6 +356,19 @@ async def _report_denied(guild: discord.Guild, count: int, now: datetime) -> Non
     try:
         from services import server_logging
 
+        reasons = []
+        if count:
+            reasons.append(
+                f"Temporary role removals refused by Discord: {count}. "
+                "Check Manage Roles and move my highest role above the affected "
+                "roles. I kept the timers and will check again."
+            )
+        if review:
+            reasons.append(
+                f"Interrupted temporary role removals: {review}. "
+                "I paused retries to protect possible new grants. Check temporary "
+                "roles and Discord's audit log before deciding whether to remove access."
+            )
         # Do not request channel creation or write a false change to history.
         delivered = await server_logging.log_audit_event(
             guild,
@@ -360,11 +380,7 @@ async def _report_denied(guild: discord.Guild, count: int, now: datetime) -> Non
             scope="guild",
             guild_id=guild.id,
             prev_value=None,
-            new_value=(
-                f"Temporary role removals refused by Discord: {count}. "
-                "Check Manage Roles and move my highest role above the affected "
-                "roles. I kept the timers and will check again."
-            ),
+            new_value=" ".join(reasons),
             actor_id=None,
             actor_type="system",
             occurred_at=now.isoformat(),
@@ -386,6 +402,7 @@ async def sweep_expired(guild: discord.Guild) -> int:
     expired = await grants_db.list_expired(guild.id, now)
     snapshot = _ExpiryRoles()
     resolved = 0
+    review = 0
     for row in expired:
         try:
             if await _expire(
@@ -398,6 +415,8 @@ async def sweep_expired(guild: discord.Guild) -> int:
                 snapshot,
             ):
                 resolved += 1
+            elif row.get("expiry_started_at") is not None:
+                review += 1
         except Exception:
             # One failed timer must not strand unrelated members or suppress
             # a staff notice already queued for a Discord refusal.
@@ -406,8 +425,8 @@ async def sweep_expired(guild: discord.Guild) -> int:
                 "Check the timer and current access before regranting.",
                 guild.id,
             )
-    if snapshot.denied:
-        await _report_denied(guild, snapshot.denied, now)
+    if snapshot.denied or review:
+        await _report_denied(guild, snapshot.denied, now, review)
     return resolved
 
 
@@ -478,20 +497,35 @@ async def _expire(
         return False
     if created >= deadline or await grants_db.still_expired(*scope) != timer:
         return False
-    cached = resources.resolve_member(guild, user_id)
-    if (
-        guild.unavailable
-        or member.joined_at != joined
-        or (had_member and cached is None)
-        or (cached is not None and getattr(cached, "joined_at", None) != joined)
-        or resources.resolve_role(guild, role_id=role_id) is not role
+
+    def still_current() -> bool:
+        cached = resources.resolve_member(guild, user_id)
+        return (
+            not guild.unavailable
+            and member.joined_at == joined
+            and (not had_member or cached is not None)
+            and (cached is None or getattr(cached, "joined_at", None) == joined)
+            and resources.resolve_role(guild, role_id=role_id) is role
+            and not legacy_blocked(guild_id)
+        )
+
+    if not still_current():
+        return False
+    # A committed marker survives cancellation, process death, lost replies
+    # and failed timer cleanup. A later holder may be a moderator regrant.
+    if not await grants_db.begin_expiry(
+        guild_id, grant_id, user_id, role_id, created, deadline
     ):
+        return False
+    if not still_current():
+        # Leave the marker in place after a membership change.
         return False
     try:
         await member.remove_roles(role, reason="Temporary role expired")
     except discord.Forbidden:
         if snapshot is not None:
             snapshot.denied += 1
+        await grants_db.release_denied_expiry(grant_id, deadline)
         logger.warning(
             "role_grants: cannot remove role %s in guild %s, will retry",
             role_id,
