@@ -13,7 +13,7 @@ from core.runtime import tasks, usage
 from core.runtime.ai import image_budget
 from core.runtime.interaction_helpers import safe_defer
 from services import ai_conversation_service, ai_gateway
-from services.adventure.modes import picture_level
+from services.adventure.modes import asked_picture_level
 
 logger = logging.getLogger("bot.views.ai.image_generation")
 
@@ -162,7 +162,7 @@ async def submit_image(
             user_id=interaction.user.id,
             profile=profile,
             prompt=prompt,
-            level=await picture_level(interaction.guild_id or 0),
+            level=await asked_picture_level(interaction.guild_id or 0),
         ),
     )
     if result.image is None or result.status != "success":
@@ -273,7 +273,7 @@ async def deliver_requested(
                     user_id=member.id,
                     profile=profile,
                     prompt=prompt,
-                    level=await picture_level(guild.id),
+                    level=await asked_picture_level(guild.id),
                 ),
             )
         if result.image is None or result.status != "success":

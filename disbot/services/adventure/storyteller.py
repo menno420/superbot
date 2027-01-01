@@ -255,7 +255,7 @@ async def _tell(adventure_id: int, turn: int, lines: str) -> str | None:
             answer.fallback_reason or "not usable",
         )
         return None
-    await adventure_service.keep_told(adventure_id, turn, text)
+    await adventure_service.keep_told(adventure_id, turn, text, mode)
     return text
 
 

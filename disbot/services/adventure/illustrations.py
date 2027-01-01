@@ -100,13 +100,13 @@ async def stored(game: adventure_service.Game) -> GeneratedImage | None:
     """The picture of the scene a game is in, when there is one already."""
     if game.scene is None or not ai_gateway.adventure_images_admitted(game.guild_id):
         return None
-    level = await _level(game)
+    level = await level_of(game)
     if level is None:
         return None
     return await _read(game.story_key, game.scene, level)
 
 
-async def _level(game: adventure_service.Game) -> PictureLevel | None:
+async def level_of(game: adventure_service.Game) -> PictureLevel | None:
     """``None`` when the server's choice can't be read: no picture, no guess."""
     if game.story is None or game.scene is None:
         return None
@@ -128,7 +128,7 @@ async def make(adventure_id: int, scene_key: str) -> GeneratedImage | None:
         return None
     if not ai_gateway.adventure_images_admitted(game.guild_id):
         return None
-    level = await _level(game)
+    level = await level_of(game)
     if level is None:
         return None
     scene, story_key = game.scene, game.story_key
@@ -174,4 +174,4 @@ async def make(adventure_id: int, scene_key: str) -> GeneratedImage | None:
         return result.image
 
 
-__all__ = ["make", "shows", "stored"]
+__all__ = ["level_of", "make", "shows", "stored"]

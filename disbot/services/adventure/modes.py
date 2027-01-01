@@ -7,9 +7,12 @@ the AI is told. To change a mode, change its words here and its limits there.
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 
 from services.ai_gateway import PictureLevel, StoryMode
+
+logger = logging.getLogger("bot.services.adventure.modes")
 
 SUBSYSTEM = "adventure"
 DEFAULT_STORY_MODE = StoryMode.STANDARD
@@ -155,10 +158,19 @@ async def picture_level(guild_id: int) -> PictureLevel:
     )
 
 
+async def asked_picture_level(guild_id: int) -> PictureLevel:
+    """The same when a member asks for a picture: the strictest when unreadable."""
+    try:
+        return await picture_level(guild_id)
+    except Exception as exc:  # noqa: BLE001 — never looser than what was chosen
+        logger.warning("picture level not read: %s", type(exc).__name__)
+        return PictureLevel.GENTLE
+
+
 async def calm_picture_level(guild_id: int) -> PictureLevel:
-    """The same for portraits and backgrounds, which never go above standard."""
+    """For portraits and backgrounds, which never go above standard."""
     return min(
-        await picture_level(guild_id), PictureLevel.STANDARD, key=lambda a: a.rank
+        await asked_picture_level(guild_id), PictureLevel.STANDARD, key=lambda a: a.rank
     )
 
 
@@ -171,6 +183,7 @@ __all__ = [
     "SUBJECT",
     "TELLING",
     "TONE",
+    "asked_picture_level",
     "calm_picture_level",
     "picture_level",
     "story_mode",

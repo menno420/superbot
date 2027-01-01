@@ -2995,6 +2995,41 @@
     "valid": true,
     "value": true,
     "value_type": "bool"
+   },
+   {
+    "allowed_values": [
+     "gentle",
+     "standard",
+     "mature",
+     "open"
+    ],
+    "capability_required": "adventure.settings.configure",
+    "default": "standard",
+    "hint": "How rough the AI's adventure stories may get: gentle for children, standard without blood, mature with blood and death, open for nearly anything. /adventuremode explains them.",
+    "input_hint": "",
+    "name": "story_mode",
+    "provenance": "default",
+    "settings_key": "adventure_story_mode",
+    "valid": true,
+    "value": "standard",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [
+     "gentle",
+     "standard",
+     "bold"
+    ],
+    "capability_required": "adventure.settings.configure",
+    "default": "standard",
+    "hint": "How rough the bot's pictures may get, in adventures and with /imagine: gentle without fights, standard without blood, bold with some blood. Never gore.",
+    "input_hint": "",
+    "name": "picture_level",
+    "provenance": "default",
+    "settings_key": "adventure_picture_level",
+    "valid": true,
+    "value": "standard",
+    "value_type": "str"
    }
   ],
   "ai": [

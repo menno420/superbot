@@ -144,7 +144,9 @@ def asked(monkeypatch):
 
 async def test_a_turn_is_told_and_kept(asked):
     assert await storyteller.tell(7, asked.turn, asked.lines) == "It works."
-    asked.keep.assert_awaited_once_with(7, asked.turn, "It works.")
+    asked.keep.assert_awaited_once_with(
+        7, asked.turn, "It works.", StoryMode.STANDARD,
+    )
     request = asked.execute.await_args.args[0]
     assert request.context.guild_id == 10 and request.context.actor_id is None
     assert request.tools == ()

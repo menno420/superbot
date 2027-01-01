@@ -18,7 +18,7 @@ from core.runtime import guild_resources, tasks, usage
 from services import adventure_service as service
 from services.adventure import director, illustrations, listener, rules, storyteller
 from services.adventure_service import ACTIVE, FINISHED, LOBBY, Game
-from services.ai_gateway import GeneratedImage, adventure_images_admitted
+from services.ai_gateway import GeneratedImage, PictureLevel, adventure_images_admitted
 from utils.discord_retry import DISCORD_ERRORS
 from views.adventure.render import (
     NO_PINGS,
@@ -45,6 +45,8 @@ class Painter:
         self._locks: dict[int, asyncio.Lock] = {}
         self._asked: dict[int, int] = {}  # the last turn the AI was asked to tell
         self._directed: dict[int, str] = {}  # the last scene it was asked to direct
+        # The level of the picture on show; empty after a restart.
+        self._pictured: dict[int, PictureLevel | None] = {}
 
     async def paint(self, adventure_id: int) -> None:
         lock = self._locks.setdefault(adventure_id, asyncio.Lock())
@@ -75,6 +77,7 @@ class Painter:
         self._locks.pop(adventure_id, None)
         self._asked.pop(adventure_id, None)
         self._directed.pop(adventure_id, None)
+        self._pictured.pop(adventure_id, None)
 
     def guild_available(self, guild_id: int) -> bool:
         """Discord retains the guild object during a temporary outage."""
@@ -174,8 +177,8 @@ class Painter:
     async def _paint_turn(self, game: Game) -> tuple[int, bool]:
         """The rounds of one fight share a message; a new scene gets its own.
 
-        Also says whether a new message still lacks the picture of its scene. An
-        edit leaves the picture alone: it is an attachment, not part of the embed.
+        Also says whether the message still lacks the picture of its scene. An edit
+        leaves the picture alone, unless the server chose a tamer level meanwhile.
         """
         place = await self._place(game.thread_id or game.channel_id)
         assert game.state is not None  # noqa: S101 — the caller looked
@@ -186,15 +189,18 @@ class Painter:
         try:
             if game.message_id is not None and not is_new_scene:
                 try:
+                    swap, lacks_picture = await self._tamer_picture(game, place)
                     await place.get_partial_message(game.message_id).edit(
                         embed=embed,
                         view=view,
                         allowed_mentions=NO_PINGS,
+                        **swap,
                     )
-                    return game.message_id, False
+                    return game.message_id, lacks_picture
                 except discord.NotFound:
                     pass  # somebody deleted it: post it again
             picture = await illustrations.stored(game)
+            self._pictured[game.id] = await illustrations.level_of(game)
             may_show = _may_show_pictures(place)
             words = self._first_words(game)
             if picture is not None and may_show:
@@ -210,6 +216,26 @@ class Painter:
         if game.message_id is not None:
             await self._retire(place, game.message_id)
         return int(sent.id), picture is None and may_show
+
+    async def _tamer_picture(
+        self, game: Game, place: Any
+    ) -> tuple[dict[str, Any], bool]:
+        """What an edit changes about the picture, and whether one must be made.
+
+        After a restart nobody knows the level of the picture on show, so it is
+        replaced once.
+        """
+        if not adventure_images_admitted(game.guild_id) or not _may_show_pictures(
+            place
+        ):
+            return {}, False
+        now, shown = await illustrations.level_of(game), self._pictured.get(game.id)
+        if now is None or (shown is not None and shown.rank <= now.rank):
+            return {}, False
+        picture = await illustrations.stored(game)
+        self._pictured[game.id] = now
+        files = [_file(picture)] if picture is not None else []
+        return {"attachments": files}, picture is None
 
     async def _add_picture(self, adventure_id: int, scene_key: str) -> None:
         """Have the picture made, and add it if the scene is still on show."""
@@ -230,6 +256,7 @@ class Painter:
                         attachments=[_file(picture)],
                         allowed_mentions=NO_PINGS,
                     )
+                self._pictured[adventure_id] = await illustrations.level_of(game)
             except (PlaceGoneError, *DISCORD_ERRORS) as exc:
                 logger.info("adventure: #%s got no picture: %s", adventure_id, exc)
         if not game.is_open:

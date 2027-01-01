@@ -100,6 +100,9 @@ Admins choose with `!adventuremode` / `/adventuremode` (or `!settings`): `servic
 - **Pictures** have their own choice, also for `/imagine`: Gentle (no fights), Standard (as before), Bold (some blood on
   make-believe fights, never gore). Portraits and server backgrounds never go above Standard. Each level keeps its own
   pictures; Bold only makes new ones for dark scenes and mature stories.
+- **Choosing a stricter mode works at once:** an open invitation for a rougher story can't begin, words told in a rougher
+  mode are hidden (`adventure_turns.told_mode`, migration 144), a picture that was being made is not delivered, and the one on
+  a fight's page is replaced at the next repaint. Messages that are already in the channel stay as they are.
 - **When the choice can't be read** nothing is told or pictured: never a guess that is too loose.
 - **Measured 2027-01-01** (text only): gore scores 0.78 to 0.93 on graphic violence, a wounded knight 0.36 to 0.40. In each
   of Gentle, Mature and Open real stories were written, kept and passed the simulator. The bold question passed 23 of 24 fights and refused 39

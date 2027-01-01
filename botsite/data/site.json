@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2027-01-01T20:53:07Z",
+    "generated_at": "2027-01-01T20:30:34Z",
     "build": {
-      "commit": "be0c6bc0e",
-      "subject": "Merge pull request #3010 from menno420/claude/guild-join-time",
-      "committed_at": "2027-01-01T20:53:07Z"
+      "commit": "96cb18742",
+      "subject": "Add adventure story modes and picture levels for admins",
+      "committed_at": "2027-01-01T20:30:34Z"
     }
   },
   "counts": {
