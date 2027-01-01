@@ -101,8 +101,10 @@ async def _resolve(
 
     async def verify() -> None:
         check_scope()
+        verify_until = monotonic() + 8
         result = await asyncio.wait_for(recheck(), timeout=8)
-        if result is not None:
+        # A misbehaving adapter can suppress wait_for's cancellation.
+        if result is not None or monotonic() >= verify_until:
             raise StaleTimerError("I couldn't verify this decision.")
         check_scope()
 

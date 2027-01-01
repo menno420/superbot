@@ -1,4 +1,4 @@
-"""Temporary role-grant CRUD (reaction-roles overhaul PR 4 - free temp roles).
+"""Temporary role-grant CRUD (reaction-roles overhaul PR 4 — free temp roles).
 
 A ``role_grants`` row (migration 080) records that a member holds a role until
 ``expires_at``; :mod:`services.role_grants_service` wraps these primitives with

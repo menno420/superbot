@@ -127,7 +127,7 @@ async def remove_prohibited_word(guild_id: int, word: str) -> bool:
 async def get_wordfilter_strict(guild_id: int) -> bool:
     """Return True when obfuscation-resistant matching is enabled for the guild.
 
-    Default False (no row)  only the exact whole-word prohibited-words match
+    Default False (no row) → only the exact whole-word prohibited-words match
     runs, so a guild that never opts in behaves exactly as before.
     """
     row = await pool.fetchone(

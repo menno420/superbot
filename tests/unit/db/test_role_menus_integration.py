@@ -1177,3 +1177,181 @@ async def test_reserve_draft_before_creating_any_roles(postgres_pool, fault):
             assert not await advance(other, new_request, other.choices[0])
     finally:
         await pool.execute(f"DROP TABLE {table}_permits; DROP TABLE {table}")
+
+
+# QA43. Use the same real PostgreSQL job as the menu and timer lifecycle tests.
+@pytest_asyncio.fixture
+async def held_timer(postgres_pool, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    from unittest.mock import AsyncMock
+
+    from services import timer_review
+    from utils.db import role_grants
+
+    async def clear():
+        await role_grants.delete_for_guild(_TEST_GUILD)
+        await pool.execute(
+            "DELETE FROM mod_logs WHERE guild_id=$1 AND action='retire_interrupted_timer'",
+            (_TEST_GUILD,),
+        )
+
+    await clear()
+    monkeypatch.setattr(timer_review, "emit_audit_action", AsyncMock(return_value=True))
+    now = datetime.now(tz=timezone.utc)
+    created = now - timedelta(hours=2)
+    due = now - timedelta(hours=1)
+    try:
+        for role in (41, 42, 43):
+            await role_grants.grant(
+                _TEST_GUILD, 31, role, due, granted_by=55, observed_at=created
+            )
+        rows = await role_grants.list_expired(_TEST_GUILD, now)
+        for row in rows:
+            if row["role_id"] != 43:
+                assert await role_grants.begin_expiry(
+                    _TEST_GUILD, row["grant_id"], 31, row["role_id"], created, due
+                )
+        first, second = await timer_review.list_interrupted(_TEST_GUILD)
+        assert [first["role_id"], second["role_id"]] == [41, 42]
+        assert await timer_review.list_interrupted(
+            _TEST_GUILD, after=first["grant_id"], limit=1
+        ) == [second]
+        assert not await timer_review.list_interrupted(_TEST_GUILD - 1)
+        yield first
+    finally:
+        await clear()
+
+
+async def _close_timer(row, actor=81, check=_authorized):
+    from time import monotonic
+
+    from services import timer_review
+
+    return await timer_review.resolve_interrupted(
+        row, actor_id=actor, guild_id=_TEST_GUILD, deadline=monotonic() + 120,
+        recheck=check,
+    )
+
+
+async def _timer_history():
+    from utils.db import moderation
+
+    return await moderation.get_mod_logs(41, _TEST_GUILD)
+
+
+@pytest.mark.asyncio
+async def test_competing_timer_review_transactions(held_timer):
+    from utils.db import role_grants
+
+    results = await asyncio.gather(*(
+        role_grants.retire_interrupted(held_timer, actor, _authorized)
+        for actor in (81, 82)
+    ))
+    assert sorted(results) == [False, True]
+    receipt, = await _timer_history()
+    assert receipt["moderator_id"] == 81 + results.index(True)
+    assert receipt["action"] == "retire_interrupted_timer"
+    assert f"#{held_timer['grant_id']}" in receipt["reason"]
+    assert await role_grants.timed_roles(_TEST_GUILD) == {(31, 42), (31, 43)}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("failure", ["deny", "cancel", "audit", "rewrite", "scope", "cutover"])
+async def test_timer_review_rolls_back(held_timer, failure, monkeypatch):
+    from services import timer_review
+    from utils.db import moderation, role_grants
+
+    async def fail(*args, **kwargs):
+        raise RuntimeError("audit failure")
+
+    async def validate():
+        if failure == "deny":
+            raise PermissionError
+        if failure == "cancel":
+            raise asyncio.CancelledError
+        if failure == "cutover":
+            monkeypatch.setattr(timer_review, "legacy_blocked", lambda g: True)
+
+    row = dict(held_timer)
+    error = timer_review.StaleTimerError
+    if failure == "audit":
+        monkeypatch.setattr(moderation, "log_mod_action", fail)
+        error = RuntimeError
+    elif failure == "deny":
+        error = PermissionError
+    elif failure == "cancel":
+        error = asyncio.CancelledError
+    elif failure == "rewrite":
+        await pool.execute(
+            "UPDATE role_grants SET granted_by=granted_by WHERE grant_id=$1",
+            (row["grant_id"],),
+        )
+    elif failure == "scope":
+        row["guild_id"] -= 1
+    with pytest.raises(error):
+        await _close_timer(row, check=validate)
+    assert not await _timer_history()
+    assert (await role_grants.list_interrupted(_TEST_GUILD, 0, 1))[0]["role_id"] == 41
+    timer_review.emit_audit_action.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_lost_timer_receipt_cannot_close_replacement(held_timer):
+    from services import timer_review
+    from utils.db import role_grants
+
+    timer_review.emit_audit_action.side_effect = OSError("dropped")
+    assert await _close_timer(held_timer) is False
+    await role_grants.grant(
+        _TEST_GUILD, 31, 41, held_timer["expires_at"], observed_at=held_timer["created_at"]
+    )
+    with pytest.raises(timer_review.StaleTimerError):
+        await _close_timer(held_timer)
+    assert (31, 41) in await role_grants.timed_roles(_TEST_GUILD)
+    assert len(await _timer_history()) == 1
+    timer_review.emit_audit_action.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_lost_timer_commit_acknowledgement(held_timer, monkeypatch):
+    from contextlib import asynccontextmanager
+
+    from services import timer_review
+
+    original = pool.transaction
+
+    @asynccontextmanager
+    async def lost():
+        async with original() as conn:
+            yield conn
+        raise OSError("lost commit response")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(pool, "transaction", lost)
+        with pytest.raises(OSError):
+            await _close_timer(held_timer)
+    with pytest.raises(timer_review.StaleTimerError):
+        await _close_timer(held_timer)
+    assert len(await _timer_history()) == 1
+    timer_review.emit_audit_action.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("delay", [8, 120])
+async def test_slow_timer_review_cannot_commit(held_timer, monkeypatch, delay):
+    from services import timer_review
+    from utils.db import role_grants
+
+    clock = [0]
+    monkeypatch.setattr(timer_review, "monotonic", lambda: clock[0])
+
+    async def delayed():
+        clock[0] += delay
+
+    with pytest.raises(timer_review.StaleTimerError):
+        await timer_review.resolve_interrupted(
+            held_timer, guild_id=_TEST_GUILD, actor_id=81, deadline=120, recheck=delayed
+        )
+    assert not await _timer_history()
+    assert (31, 41) in await role_grants.timed_roles(_TEST_GUILD)
+    timer_review.emit_audit_action.assert_not_awaited()
