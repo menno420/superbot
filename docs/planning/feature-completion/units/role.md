@@ -59,6 +59,10 @@ unchanged selections and removal of the diagnostic after permission loss.
 - **Live time promotion recovery, separate check.** Two eligible members held the lower tier. With Manage Roles removed from the bot, SuperBot reported zero assignments and two failures. Both members kept the lower tier and neither gained the higher tier. After permission was restored, the retry reported two assignments. Discord membership and the counts agreed on zero lower and two higher. Restored test memberships and cleared the rules. Hierarchy restrictions still need a separate check.
 - **Outstanding.** Cross-post simultaneous choices by the same member, expiry during selection, XP promotion, recreation, AI revisions, interrupted delivery, broader journey matrix and owner assessment. No READY decision.
 
+## 30 December · Guided baseline before #2875
+
+Worker and panel ef504f50. The owner and ordinary member independently checked the original invitation and private history. The lobby expired before play, with no turn to resume. Two existing menus remained available. Authenticated owner dashboard links, role IDs and pick modes matched the posts. The member opened both rosters privately. Each matched the two profiles and the owner's role lookups. The exclusive dropdown showed one holder per role. The shared buttons still showed zero and two. No assignment or post changed. Repeat after release, including a real selection on each post, then compare both profiles and the independent observer. Recovery alias QA30-A. No live verdict on either candidate or owner assessment.
+
 ## 30 December · Held candidate [#2882](https://github.com/menno420/superbot/pull/2882)
 
 [Cloud evidence](../../../../.sessions/2026-12-30-qa30-recovery.md) for #2875. Live assessment remains open.
@@ -669,3 +673,9 @@ covers source overlap, expiry, revocation drift and ambiguous delivery.
 The editor test simulates a saved link with a lost reply and denied access
 to the old post. Real same-location races and lost sends remain open.
 QA33 still blocks READY. No live conversion, migration or backfill.
+
+## 30 December · [Batch rewards after expiry #2884](https://github.com/menno420/superbot/pull/2884)
+
+Held follow-up to #2875. An expired role may still appear in the member cache after the timer is gone. During the next five minutes the time check and opt-in XP import fetch recently affected members before planning. An unavailable member read skips changes for that member and contributes to the private check warning or import failure count. The refresh list is fixed before the first network call.
+
+Isolated Python probes covered a stale holder alongside a failed read for time, stacked XP and single XP. They also checked all reads failing and marker expiry during a batch. No Discord acceptance. Test with disposable roles and compare roles by ID after expiry, including an exemption change while waiting. Delays beyond the window and later membership changes remain open. See the [session](../../../../.sessions/2026-12-30-qa30-expiry-refresh.md).
