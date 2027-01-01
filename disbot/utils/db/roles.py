@@ -9,6 +9,9 @@ role_cog/views/roles/* layer is their only consumer.
 
 from __future__ import annotations
 
+import asyncio
+from collections.abc import Awaitable, Callable
+
 from utils.db import pool
 
 # ---------------------------------------------------------------------------
@@ -32,6 +35,22 @@ async def get_role_thresholds(guild_id: int) -> list[dict]:
 _TIER_LOCK = "SELECT pg_advisory_xact_lock(hashtextextended('role_thresholds', $1))"
 
 
+# Short-lived optimistic PostgreSQL token, never a durable ID. A rewrite or
+# new tuple invalidates the preview even if every visible value is unchanged.
+# Expire previews with their in-memory view. Never resume after restore/restart.
+_REVISION = "tableoid::text || ':' || xmin::text || ':' || ctid::text"
+
+
+async def get_reviewable_thresholds(guild_id: int) -> list[dict]:
+    """Get rule and opaque tuple version in one read for staff review."""
+    return await pool.fetchall(
+        "SELECT role_name, days_required, level_required, xp_auto_assign, "
+        f"role_id, display_name, {_REVISION} AS revision "
+        "FROM role_thresholds WHERE guild_id=$1 ORDER BY days_required, role_name",
+        (guild_id,),
+    )
+
+
 async def link_reviewed_threshold(
     guild_id: int,
     role_name: str,
@@ -42,16 +61,21 @@ async def link_reviewed_threshold(
     display_name: str | None,
     reviewed_role_id: int,
     reviewed_role_name: str,
+    revision: str,
+    revalidate: Callable[[], Awaitable[None]],
 ) -> None:
     """Bind one reviewed legacy row without inferring access or granting a role.
 
-    Dormant storage primitive. A future audited service must verify the live
-    guild, role and staff authority, show both tiers and invalidate caches.
+    Revalidate live staff and role authority after all lock waits, before
+    commit. The callback must raise on denial, perform no mutations and never
+    acquire a DB connection. Publish audit and invalidate caches after commit.
     Neither the stored name nor the current name authorizes a link.
     """
     if (
         type(guild_id) is not int
         or not 0 < guild_id < 2**63
+        or not isinstance(revision, str)
+        or not revision
         or type(reviewed_role_id) is not int
         or not 0 < reviewed_role_id < 2**63
         or reviewed_role_id == guild_id
@@ -93,7 +117,7 @@ async def link_reviewed_threshold(
             "WHERE guild_id=$1 AND role_name=$2 AND role_id IS NULL "
             "AND days_required=$4 AND level_required IS NOT DISTINCT FROM $5 "
             "AND xp_auto_assign=$6 AND display_name IS NOT DISTINCT FROM $7 "
-            "RETURNING role_id",
+            f"AND ({_REVISION})=$8 RETURNING role_id",
             (
                 guild_id,
                 role_name,
@@ -102,11 +126,14 @@ async def link_reviewed_threshold(
                 level_required,
                 xp_auto_assign,
                 display_name,
+                revision,
             ),
             conn=conn,
         )
         if saved is None:
             raise ThresholdConflictError("Rule changed. Review both tiers again.")
+        # No Discord writes. A timeout, cancellation or denial rolls back.
+        await asyncio.wait_for(revalidate(), timeout=10)
 
 
 async def _save_tier(
