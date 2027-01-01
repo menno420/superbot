@@ -127,6 +127,7 @@ class RoleCog(commands.Cog):
             timed=await role_grants.timed_roles(guild.id),
             exempt_role_ids=exempt.time,
             keep_previous_tier=keep_previous or len(tiers) != len(threshold_objs),
+            time_schedule=tiers,
         )
         result = await role_automation.apply(
             guild,
@@ -687,6 +688,7 @@ class RoleCog(commands.Cog):
             timed=await role_grants.timed_roles(member.guild.id, member.id),
             exempt_role_ids=exempt.time,
             keep_previous_tier=keep_previous or len(tiers) != len(threshold_objs),
+            time_schedule=tiers,
         )
         if plan is None:
             return

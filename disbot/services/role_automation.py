@@ -30,6 +30,7 @@ Tests pin:
 from __future__ import annotations
 
 import logging
+from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any
@@ -157,6 +158,7 @@ class Assignment:
     keep_role_id: int | None = None
     exempt_ids: frozenset[int] = frozenset()
     timed_target: bool = False
+    time_schedule: tuple[RoleThreshold, ...] | None = None
 
 
 @dataclass(frozen=True)
@@ -194,6 +196,7 @@ _FAILURE_LABELS: dict[str, str] = {
     ABOVE_BOT: "role above my top role",
     MANAGED: "integration-managed role",
     EVERYONE: "the @everyone role",
+    "rule_changed": "time rules changed, check roles again",
     "timer_uncertain": "review temporary role membership",
     "role_exempt": "member holds an exempt role",
     PROMOTION_LOST: "higher tier missing, check roles again",
@@ -309,6 +312,7 @@ def compute_assignments(
     keep_previous_tier: bool = False,
     timed: frozenset[tuple[int, int]] = frozenset(),
     now: datetime | None = None,
+    time_schedule: tuple[RoleThreshold, ...] | None = None,
 ) -> tuple[Assignment, ...]:
     """Walk ``guild.members`` and produce planned operations.
 
@@ -336,6 +340,21 @@ def compute_assignments(
         return ()
     roles = {role.id: role for role, _ in resolved}
     days_by_id = {role.id: tier.days_required for role, tier in resolved}
+    # A missing link is a gap in progression, not permission to award an
+    # earlier tier. Keep unresolved dates without resolving a name to an ID.
+    blocked_days: set[int] = set()
+    if time_schedule is not None:
+        day_counts = Counter(t.days_required for t in time_schedule)
+        id_counts = Counter(t.role_id for t in time_schedule)
+        blocked_days = {
+            t.days_required
+            for t in time_schedule
+            if day_counts[t.days_required] != 1
+            or t.role_id not in roles
+            or id_counts[t.role_id] != 1
+        }
+        if blocked_days:
+            keep_previous_tier = True
     xp_protected = {role.id for role, tier in resolved if tier.also_xp_reward}
     progression = sorted(days_by_id, key=days_by_id.__getitem__)
     rank = {rid: index for index, rid in enumerate(progression)}
@@ -358,6 +377,10 @@ def compute_assignments(
         target_id = next(
             (rid for rid in reversed(progression) if days >= days_by_id[rid]), None
         )
+        if blocked_days:
+            due = max((day for day in blocked_days if day <= days), default=None)
+            if due is not None and (target_id is None or days_by_id[target_id] <= due):
+                continue
         target_role = roles[target_id] if target_id is not None else None
         member_roles = list(getattr(member, "roles", ()) or ())
         # An independently timed tier is neither permanent progress nor
@@ -424,6 +447,7 @@ def compute_assignments(
                 keep_role_id=target_id if to_remove else None,
                 exempt_ids=exempt_role_ids,
                 timed_target=(member.id, target_id) in timed,
+                time_schedule=time_schedule,
             ),
         )
 
@@ -439,6 +463,7 @@ def explain_assignment_for(
     keep_previous_tier: bool = False,
     timed: frozenset[tuple[int, int]] = frozenset(),
     now: datetime | None = None,
+    time_schedule: tuple[RoleThreshold, ...] | None = None,
 ) -> Assignment | None:
     """Return the planned operation for one member, or ``None`` if
     no change is needed.
@@ -451,6 +476,7 @@ def explain_assignment_for(
         keep_previous_tier=keep_previous_tier,
         timed=timed,
         now=now,
+        time_schedule=time_schedule,
     )
     return plans[0] if plans else None
 
@@ -773,6 +799,16 @@ async def _verified_member(
     if isinstance(cached, ApplyError):
         return cached
     fresh: discord.Member = await guild.fetch_member(plan.member_id)
+    if plan.time_schedule is not None:
+        from utils.db import roles as roles_db
+
+        current = time_thresholds_from_rows(
+            await roles_db.get_role_thresholds(guild.id)
+        )
+        if Counter(current) != Counter(plan.time_schedule):
+            return ApplyError(
+                plan.member_id, "lookup", "rule_changed", "Check time roles again"
+            )
     cached = _current_member(guild, plan)
     if isinstance(cached, ApplyError):
         return cached

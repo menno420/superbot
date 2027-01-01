@@ -33,6 +33,56 @@ from utils.member_turns import one_at_a_time
 logger = logging.getLogger(__name__)
 
 
+def _verified_rows(guild: Any, rows: list[dict]) -> list[tuple[dict, Any]]:
+    """Only exact, unambiguous XP links can be changed by live or imported XP."""
+    counts = Counter(
+        row["role_id"]
+        for row in rows
+        if isinstance(row, dict) and type(row.get("role_id")) is int
+    )
+    verified = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        role_id = row.get("role_id")
+        level = row.get("level_required")
+        if (
+            type(role_id) is not int
+            or not 0 < role_id < 2**63
+            or role_id == guild.id
+            or counts[role_id] != 1
+            or type(level) is not int
+            or level <= 0
+        ):
+            continue
+        role = resources.resolve_role(guild, role_id=role_id)
+        if role is not None and role.id == role_id:
+            verified.append((row, role))
+    return verified
+
+
+def _single_winner_id(rows: list[dict], level: int) -> int | None:
+    """Rank configured milestones before resolving roles to avoid a lower fallback."""
+    if any(
+        not isinstance(row, dict)
+        or type(row.get("level_required")) is not int
+        or row["level_required"] <= 0
+        for row in rows
+    ):
+        return None
+    due = [row for row in rows if row["level_required"] <= level]
+    if not due:
+        return None
+    highest = max(row["level_required"] for row in due)
+    winners = [row.get("role_id") for row in due if row["level_required"] == highest]
+    if len(winners) != 1 or type(winners[0]) is not int:
+        return None
+    winner = winners[0]
+    if sum(row.get("role_id") == winner for row in rows) != 1:
+        return None
+    return winner
+
+
 def plan_level_role_assignments(
     guild: Any,
     member: Any,
@@ -62,17 +112,15 @@ def plan_level_role_assignments(
     if member_role_ids & exempt_xp_ids:
         return []
 
+    winner = None if stack else _single_winner_id(xp_roles, new_level)
+    if not stack and winner is None:
+        return []
     qualifying: list = []  # earned roles (level_required <= new_level)
     configured: list = []  # every configured XP role that resolves
-    for role_cfg in xp_roles:
-        role_id = role_cfg.get("role_id")
-        if type(role_id) is not int or role_id <= 0 or role_id == guild.id:
-            continue
-        discord_role = resources.resolve_role(guild, role_id=role_id)
-        if discord_role is None:
-            continue
+    for role_cfg, discord_role in _verified_rows(guild, xp_roles):
+        role_id = role_cfg["role_id"]
         configured.append(discord_role)
-        if role_cfg["level_required"] <= new_level:
+        if role_cfg["level_required"] <= new_level and (stack or role_id == winner):
             qualifying.append(discord_role)
     if not qualifying:
         return []
@@ -138,29 +186,7 @@ def _live_tiers(
     stack: bool,
 ) -> list[dict]:
     """Isolate damaged rules. Never fill a missing tier from a name or old level."""
-    counts = Counter(
-        row["role_id"]
-        for row in rows
-        if isinstance(row, dict) and type(row.get("role_id")) is int
-    )
-    verified = []
-    for row in rows:
-        if not isinstance(row, dict):
-            continue
-        role_id = row.get("role_id")
-        level = row.get("level_required")
-        if (
-            type(role_id) is not int
-            or not 0 < role_id < 2**63
-            or role_id == guild.id
-            or counts[role_id] != 1
-            or type(level) is not int
-            or level <= 0
-        ):
-            continue
-        role = resources.resolve_role(guild, role_id=role_id)
-        if role is not None and role.id == role_id:
-            verified.append(row)
+    verified = [row for row, _ in _verified_rows(guild, rows)]
     if len(verified) != len(rows):
         logger.warning(
             "Skipped %d XP rules for guild %d. Check missing or duplicate role IDs and levels.",
@@ -179,10 +205,10 @@ def _live_tiers(
     # only the highest new tier prevents it from scheduling any demotions.
     highest = max(r["level_required"] for r in crossed)
     winners = [r for r in crossed if r["level_required"] == highest]
-    if len(winners) != 1:
+    if len(winners) != 1 or winners[0]["role_id"] != _single_winner_id(rows, new_level):
         logger.warning(
-            "Multiple XP roles at level %d in guild %d. Check the rules.",
-            highest,
+            "Cannot confirm the highest XP role through level %d in guild %d. Check the rules.",
+            new_level,
             guild.id,
         )
         return []
@@ -227,14 +253,17 @@ async def sync_level_roles(
         timed = await role_grants.timed_roles(guild_id, user_id)
         current_level = (await db.get_xp(user_id, guild_id))["level"]
         # Later XP can commit before this callback. Keep only the original
-        # crossing. In single mode yield if a higher valid tier supersedes it.
+        # crossing. In single mode yield if a higher configured tier supersedes it.
         if type(current_level) is not int or current_level < new_level:
             return
         if current_level > new_level:
             if previous_level is None:
                 return
-            if not stack and _live_tiers(
-                guild, xp_roles, current_level, new_level, stack=True
+            if not stack and any(
+                isinstance(row, dict)
+                and type(row.get("level_required")) is int
+                and new_level < row["level_required"] <= current_level
+                for row in xp_roles
             ):
                 return
         if await read_rules(guild_id) != xp_roles:
