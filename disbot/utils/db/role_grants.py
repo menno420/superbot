@@ -1,4 +1,4 @@
-"""Temporary role-grant CRUD (reaction-roles overhaul PR 4 — free temp roles).
+"""Temporary role-grant CRUD (reaction-roles overhaul PR 4 - free temp roles).
 
 A ``role_grants`` row (migration 080) records that a member holds a role until
 ``expires_at``; :mod:`services.role_grants_service` wraps these primitives with
@@ -11,9 +11,10 @@ Co-located with the rest of the role DB layer; accessed as a submodule
 
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
 from datetime import datetime
 
-from utils.db import pool
+from utils.db import moderation, pool
 
 
 async def grant(
@@ -145,3 +146,62 @@ async def timed_roles(
         (guild_id, member_id),
     )
     return frozenset((row["member_id"], row["role_id"]) for row in rows)
+
+
+# Short-lived review token only. A matching rewrite must invalidate consent.
+# Discard every pending review on worker restart or database restore.
+_INTERRUPTED_FIELDS = (
+    "grant_id, guild_id, member_id, role_id, granted_by, created_at, "
+    "expires_at, expiry_started_at, "
+    "tableoid::text || ':' || xmin::text || ':' || ctid::text AS revision"
+)
+
+
+async def list_interrupted(guild_id: int, after: int, limit: int) -> list[dict]:
+    return await pool.fetchall(
+        f"SELECT {_INTERRUPTED_FIELDS} FROM role_grants "
+        "WHERE guild_id=$1 AND grant_id>$2 AND expiry_started_at IS NOT NULL "
+        "AND expires_at<=now() ORDER BY grant_id LIMIT $3",
+        (guild_id, after, limit),
+    )
+
+
+async def retire_interrupted(
+    row: dict, actor_id: int, recheck: Callable[[], Awaitable[None]]
+) -> bool:
+    """Commit a staff decision with its receipt, or neither.
+
+    The caller holds the member turn. Recheck must raise on denial and
+    perform bounded reads outside the DB only, after all write lock waits.
+    """
+    async with pool.transaction() as conn:
+        current = await pool.fetchone(
+            f"SELECT {_INTERRUPTED_FIELDS} FROM role_grants "
+            "WHERE guild_id=$1 AND grant_id=$2 AND expiry_started_at IS NOT NULL "
+            "AND expires_at<=now() FOR UPDATE",
+            (row["guild_id"], row["grant_id"]),
+            conn=conn,
+        )
+        if current is None or current != row:
+            return False
+        deleted = await pool.fetchone(
+            "DELETE FROM role_grants WHERE guild_id=$1 AND grant_id=$2 "
+            "RETURNING grant_id",
+            (current["guild_id"], current["grant_id"]),
+            conn=conn,
+        )
+        if deleted is None:
+            return False
+        # The target is the role. This is not a disciplinary mark on a member.
+        await moderation.log_mod_action(
+            current["guild_id"],
+            "retire_interrupted_timer",
+            current["role_id"],
+            actor_id,
+            f"Closed timer #{current['grant_id']} without changing access. "
+            f"Due {current['expires_at'].isoformat()}, removal started "
+            f"{current['expiry_started_at'].isoformat()}.",
+            conn=conn,
+        )
+        await recheck()
+    return True
