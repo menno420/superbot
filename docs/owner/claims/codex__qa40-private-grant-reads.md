@@ -1,0 +1,1 @@
+- `codex/qa40-private-grant-reads` · **QA40** — dormant private export and reconciliation reads · `disbot/utils/db/role_grant_privacy.py` `tests/unit/db/test_grant_receipts_database.py` · 2027-01-01 · held above #2982
