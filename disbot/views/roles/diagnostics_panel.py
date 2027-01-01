@@ -14,6 +14,7 @@ from views.base import BaseView
 from views.navigation import attach_back_button, back_to
 from views.roles._helpers import RoleAutomationPanel
 from views.roles.threshold_repair import RepairButton
+from views.roles.timer_review import TimerReviewButton
 
 
 def _format_pickups(guild: discord.Guild, stats: list[dict]) -> str:
@@ -95,6 +96,7 @@ class DiagnosticsPanel(RoleAutomationPanel):
         self.ctx = ctx
         self.parent = parent
         self.add_item(RepairButton())
+        self.add_item(TimerReviewButton())
 
         if parent is not None:
             attach_back_button(
