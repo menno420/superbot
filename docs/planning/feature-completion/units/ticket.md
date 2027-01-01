@@ -38,11 +38,14 @@ Delayed transcript delivery now rechecks the configured log and staff role after
       multiple ticket **types/forms** (single subject field; `category_id` stored but no per-type
       template) · priority/tags · **reassign** (only claim) · CSAT/rating on close · auto-close on
       inactivity · bulk ops · rich (HTML) transcript. → punch-list #2.
-- [x] **Failure modes honest** — one uniform `check_open_eligibility` gate (disabled / not-configured /
+- [ ] **Failure modes honest** — ⚠️ a ticket channel deleted by hand leaves its row `open`; every
+      close route looks the ticket up by the current channel, so the opener stays at the cap
+      (default 1). → punch-list #7. What does hold: one uniform `check_open_eligibility` gate (disabled / not-configured /
       blacklisted / limit-reached) across all open paths; missing Manage-Channels → a clear message;
       missing category → auto-created; close/claim refused on a non-open ticket.
-- [x] **Idempotent** — config `upsert_config` (COALESCE preserves unset fields); double-claim refused;
-      re-close refused.
+- [ ] **Idempotent** — ⚠️ partial. Config `upsert_config` (COALESCE preserves unset fields) and
+      re-close refusal hold. A later claim is refused, but two staff claiming at once are both told
+      they claimed it and the last write wins. → punch-list #8.
 
 ### B. Reachability & UI — "the most convenient way"
 - [x] **A command panel exists** — the persistent **launcher** (anchor-free "Open a ticket" button,
@@ -123,6 +126,13 @@ Delayed transcript delivery now rechecks the configured log and staff role after
 4. **Add/remove-participant authority test + transcript-delivery test** *(offline, minor)*.
 5. *(rolled into #1 above)*.
 6. **Owner sign-off** — maintainer uses it and confirms "it does its job the most convenient way."
+7. **Deleted ticket channel locks the opener out** *(bug, medium)* — no channel-delete listener or
+   close-by-number exists (`cogs/ticket_cog.py`, `services/ticket_service.py`). Probe: an open row
+   for a channel that is gone returned `limit_reached` 1 of 1. Close the row on channel delete and
+   reconcile rows whose channel is missing.
+8. **Concurrent claim** *(bug, low)* — `claim_ticket` checks a row read earlier and
+   `ticket_set_claim` (`utils/db/tickets.py`) writes unconditionally. Make the write
+   `... WHERE claimed_by IS NULL AND status = 'open'` and answer from the affected row count.
 
 ## Evidence
 - **Tests:** `tests/unit/services/test_ticket_mutation.py` · `…/test_ticket_service.py` ·
@@ -136,4 +146,12 @@ channel through the audited lifecycle seam, claim/add/remove/close-with-transcri
 blacklist, Setup integration, and a no-typing button/dropdown config that auto-creates the log channel.
 It is **not yet `✔ certified`**: the gaps are **best-in-class breadth** (ticket types/forms, reassign,
 CSAT, auto-close — #2), a config-lane consistency note (#3), minor test gaps (#4), and the owner
-walkthrough/sign-off (#1/#6). No safety/audit/dead-end issues found.
+walkthrough/sign-off (#1/#6). Two defects are open: a hand-deleted ticket channel blocks its opener
+(#7) and concurrent claims both report success (#8).
+
+## 31 December · Source and database check
+
+Source review at e22f00cd plus a local probe with fake actors on a disposable PostgreSQL. No live check.
+
+#7 and #8 reproduced there. The open and close races in `test_ticket_races.py` use mocks; no
+database-backed ticket test exists.
