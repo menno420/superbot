@@ -19,7 +19,6 @@ _DUE = datetime(2026, 2, 1, tzinfo=timezone.utc)
 @pytest.fixture
 def dispatch_db(monkeypatch):
     monkeypatch.setattr(svc.grants_db, "begin_expiry", AsyncMock(return_value=True))
-    monkeypatch.setattr(svc.grants_db, "release_denied_expiry", AsyncMock())
 
 
 def _guild(member, role, guild_id=1):
@@ -137,7 +136,7 @@ async def test_sweep_removes_expired_role_and_deletes_row():
     role = SimpleNamespace(id=42, name="VIP")
     member = SimpleNamespace(id=5, joined_at=_JOIN, roles=[role], remove_roles=AsyncMock())
     guild = SimpleNamespace(
-        id=1,
+        id=1, me=SimpleNamespace(guild_permissions=SimpleNamespace(manage_roles=True)),
         unavailable=False, chunked=True,
         get_member=MagicMock(return_value=member),
         fetch_member=AsyncMock(return_value=member),
@@ -173,7 +172,7 @@ async def test_sweep_keeps_row_when_role_unmanageable(monkeypatch):
         joined_at=_JOIN, remove_roles=AsyncMock(side_effect=_forbidden()),
     )
     guild = SimpleNamespace(
-        id=1,
+        id=1, me=SimpleNamespace(guild_permissions=SimpleNamespace(manage_roles=True)),
         unavailable=False, chunked=True,
         get_member=MagicMock(return_value=member),
         fetch_member=AsyncMock(return_value=member),
@@ -188,7 +187,7 @@ async def test_sweep_keeps_row_when_role_unmanageable(monkeypatch):
     ):
         resolved = await svc.sweep_expired(guild)
 
-    # The grant is kept (no delete) so a later sweep retries once hierarchy is fixed.
+    # The grant is kept for review. A final refusal can follow a lost reply.
     assert resolved == 0
     del_mock.assert_not_awaited()
 
@@ -196,7 +195,7 @@ async def test_sweep_keeps_row_when_role_unmanageable(monkeypatch):
 @pytest.mark.asyncio
 async def test_sweep_cleans_up_when_member_gone():
     guild = SimpleNamespace(
-        id=1,
+        id=1, me=SimpleNamespace(guild_permissions=SimpleNamespace(manage_roles=True)),
         unavailable=False, chunked=True,
         get_member=MagicMock(return_value=None),
         fetch_member=AsyncMock(side_effect=discord.NotFound(
@@ -942,6 +941,7 @@ async def test_blocked_expiry_staff_notice_bounded_and_separate_from_mutations(m
     from collections import OrderedDict
     monkeypatch.setattr(svc, "_last_denial", OrderedDict())
     guild = _guild(member, role, guild_id=8661)
+    guild.me.guild_permissions.manage_roles = False
     expired = [{"grant_id": 7, "member_id": member.id, "role_id": 42}]
     clock = _DUE
     monkeypatch.setattr(svc, "_utcnow", lambda: clock)
@@ -962,6 +962,9 @@ async def test_blocked_expiry_staff_notice_bounded_and_separate_from_mutations(m
     assert notice.await_count == 2
     svc._emit.assert_not_awaited()
     svc.grants_db.delete_grant.assert_not_awaited()
+    member.remove_roles.assert_not_awaited()
+    svc.grants_db.begin_expiry.assert_not_awaited()
+    guild.me.guild_permissions.manage_roles = True
     member.remove_roles.side_effect = None
     assert await svc.sweep_expired(guild) == 1
     svc._emit.assert_awaited_once()
@@ -984,7 +987,7 @@ async def test_denial_warning_cannot_create_a_missing_audit_channel(monkeypatch)
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("failure", ["cleanup", "crash", "timeout", "lost_begin"])
+@pytest.mark.parametrize("failure", ["cleanup", "crash", "timeout", "lost_begin", "forbidden"])
 async def test_moderator_regrant_survives_interrupted_expiry(monkeypatch, failure):
     import asyncio
 
@@ -1006,6 +1009,8 @@ async def test_moderator_regrant_survives_interrupted_expiry(monkeypatch, failur
         member.roles.clear()
         if failure == "crash":
             raise asyncio.CancelledError
+        if failure == "forbidden":
+            raise _forbidden()
         if failure == "timeout":
             raise OSError("lost Discord receipt")
 
@@ -1015,7 +1020,7 @@ async def test_moderator_regrant_survives_interrupted_expiry(monkeypatch, failur
     monkeypatch.setattr(svc.grants_db, "delete_grant", AsyncMock(side_effect=OSError("cleanup")))
     monkeypatch.setattr(svc, "_emit", AsyncMock())
 
-    if failure == "timeout":
+    if failure in ("timeout", "forbidden"):
         assert not await svc._expire(1, 5, guild, 42, 7, _DUE)
     else:
         with pytest.raises(asyncio.CancelledError if failure == "crash" else OSError):
@@ -1058,7 +1063,11 @@ async def test_expiry_dispatch_replay_on_postgres(monkeypatch):
             await svc.grant_temp_role(guild, member, role, seconds=60, actor_id=2)
         assert not await svc._expire(guild.id, 5, guild, 42, grant_id, _DUE)
         member.remove_roles.assert_not_awaited()
-        await svc.grants_db.release_denied_expiry(grant_id, _DUE)
+        member.roles.clear()
+        assert await svc._expire(guild.id, 5, guild, 42, grant_id, _DUE)
+        await svc.grants_db.grant(guild.id, 5, 42, _DUE, observed_at=_JOIN)
+        member.roles.append(role)
+        grant_id = (await svc.grants_db.list_expired(guild.id, _DUE))[0]["grant_id"]
         with monkeypatch.context() as m:
             m.setattr(svc.grants_db, "delete_grant", AsyncMock(side_effect=OSError))
             with pytest.raises(OSError):
@@ -1071,3 +1080,45 @@ async def test_expiry_dispatch_replay_on_postgres(monkeypatch):
         assert not await svc.grants_db.list_for_member(guild.id, 5)
     finally:
         await svc.grants_db.remove(guild.id, member.id, role.id)
+
+
+@pytest.mark.asyncio
+async def test_member_changes_during_dispatch_claim(monkeypatch):
+    role = SimpleNamespace(id=42)
+    member = SimpleNamespace(id=5, joined_at=_JOIN, roles=[role], remove_roles=AsyncMock())
+    guild = _guild(member, role)
+
+    async def begin(*args):
+        assert args == (1, 7, 5, 42, _JOIN, _DUE)
+        member.joined_at = _DUE
+        return True
+
+    monkeypatch.setattr(svc.grants_db, "still_expired", AsyncMock(return_value=(_JOIN, _DUE)))
+    monkeypatch.setattr(svc.grants_db, "begin_expiry", begin)
+    assert not await svc._expire(1, 5, guild, 42, 7, _DUE)
+    member.remove_roles.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_interrupted_removal_warns_staff_without_replay(monkeypatch):
+    from collections import OrderedDict
+
+    from services import server_logging
+
+    role = SimpleNamespace(id=42)
+    member = SimpleNamespace(id=1234567, joined_at=_JOIN, roles=[role], remove_roles=AsyncMock())
+    guild = _guild(member, role)
+    rows = [{"grant_id": 7, "member_id": member.id, "role_id": 42, "expiry_started_at": _DUE}]
+    monkeypatch.setattr(svc, "_last_denial", OrderedDict())
+    monkeypatch.setattr(svc.grants_db, "list_expired", AsyncMock(return_value=rows))
+    monkeypatch.setattr(svc.grants_db, "still_expired", AsyncMock(return_value=(_JOIN, _DUE)))
+    monkeypatch.setattr(svc.grants_db, "begin_expiry", AsyncMock(return_value=False))
+    notice = AsyncMock(return_value=True)
+    monkeypatch.setattr(server_logging, "log_audit_event", notice)
+    for _ in range(2):
+        assert await svc.sweep_expired(guild) == 0
+    member.remove_roles.assert_not_awaited()
+    notice.assert_awaited_once()
+    assert "paused retries" in notice.await_args.kwargs["new_value"]
+    assert str(member.id) not in str(notice.await_args.kwargs)
+    assert notice.await_args.kwargs["allow_create"] is False

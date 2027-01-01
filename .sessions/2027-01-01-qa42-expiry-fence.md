@@ -1,6 +1,6 @@
 # 2027-01-01 — Stop repeated expiry after interrupted cleanup
 
-> **Status:** `in progress`
+> **Status:** `complete`
 > **📊 Model:** gpt-6
 
 ## Context delta
@@ -15,3 +15,10 @@
 ## 📤 Run report
 
 Held on #2986. No merge, deployment, migration or activation authorized.
+
+Reproduced replay after cleanup errors, interruption and timeout. Local
+isolated harness, real discord.py with simulated server and storage, 42
+checks passed. Independent review identified that internal HTTP retries
+can make a final refusal ambiguous. Keep the durable marker on all
+post-dispatch errors. Pre-dispatch permission failures remain retryable.
+See #2988 for CI, PostgreSQL and release boundaries. Role ownership is partial.

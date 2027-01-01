@@ -78,15 +78,6 @@ async def begin_expiry(
     return bool(rows)
 
 
-async def release_denied_expiry(grant_id: int, deadline: datetime) -> None:
-    """Only for a definite rejection of this worker's dispatch."""
-    await pool.execute(
-        """UPDATE role_grants SET expiry_started_at = NULL
-           WHERE grant_id=$1 AND expires_at=$2 AND expiry_started_at IS NOT NULL""",
-        (grant_id, deadline),
-    )
-
-
 async def list_expired(guild_id: int, now: datetime) -> list[dict]:
     """Expired grants for a guild (the sweep read)."""
     return await pool.fetchall(

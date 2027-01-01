@@ -359,7 +359,7 @@ async def _report_denied(
         reasons = []
         if count:
             reasons.append(
-                f"Temporary role removals refused by Discord: {count}. "
+                f"Temporary role removals blocked before dispatch: {count}. "
                 "Check Manage Roles and move my highest role above the affected "
                 "roles. I kept the timers and will check again."
             )
@@ -396,7 +396,8 @@ async def sweep_expired(guild: discord.Guild) -> int:
 
     Returns the number of grants resolved. A role the bot can no longer manage
     (moved above it) is **kept** so a later sweep retries once hierarchy is
-    fixed; a member/role that has gone away is cleaned up with no mutation.
+    fixed. After dispatch, even a final refusal is ambiguous. A missing
+    member or role is cleaned up without a Discord mutation.
     """
     now = _utcnow()
     expired = await grants_db.list_expired(guild.id, now)
@@ -413,6 +414,7 @@ async def sweep_expired(guild: discord.Guild) -> int:
                 int(row["grant_id"]),
                 now,
                 snapshot,
+                review_required=row.get("expiry_started_at") is not None,
             ):
                 resolved += 1
             elif row.get("expiry_started_at") is not None:
@@ -439,6 +441,8 @@ async def _expire(
     grant_id: int,
     cutoff: datetime,
     snapshot: _ExpiryRoles | None = None,
+    *,
+    review_required: bool = False,
 ) -> bool:
     # The scan predates this turn. A renewal has the same grant_id, and
     # a deliberate self-pick can have removed the grant altogether.
@@ -490,6 +494,10 @@ async def _expire(
     # A deadline after join cannot establish historical ownership.
     if deadline <= joined:
         return await grants_db.delete_grant(grant_id, deadline)
+    if review_required:
+        # A previous dispatch might have succeeded. Only absence or a
+        # subsequent membership can close it without a staff decision.
+        return False
     if created < joined:
         # Legacy renewals preserved created_at. We cannot distinguish a
         # manual re-grant from a later renewal, so never remove access.
@@ -511,6 +519,13 @@ async def _expire(
 
     if not still_current():
         return False
+    if (
+        guild.me is None
+        or not role_feasibility.evaluate_role(role, bot_member=guild.me).ok
+    ):
+        if snapshot is not None:
+            snapshot.denied += 1
+        return False
     # A committed marker survives cancellation, process death, lost replies
     # and failed timer cleanup. A later holder may be a moderator regrant.
     if not await grants_db.begin_expiry(
@@ -523,11 +538,10 @@ async def _expire(
     try:
         await member.remove_roles(role, reason="Temporary role expired")
     except discord.Forbidden:
-        if snapshot is not None:
-            snapshot.denied += 1
-        await grants_db.release_denied_expiry(grant_id, deadline)
+        # discord.py can retry internally after a reset or server error.
+        # A final refusal cannot prove an earlier DELETE failed.
         logger.warning(
-            "role_grants: cannot remove role %s in guild %s, will retry",
+            "role_grants: removal refused for role %s in guild %s, review required",
             role_id,
             guild_id,
         )

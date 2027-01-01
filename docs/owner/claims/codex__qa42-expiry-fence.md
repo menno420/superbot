@@ -1,1 +1,0 @@
-- `codex/qa42-expiry-fence` · **QA42 expiry** — protect moderator regrants across cleanup interruptions · `disbot/services/role_grants_service.py` `disbot/utils/db/role_grants.py` `tests/unit/services/test_role_grants_service.py` `disbot/migrations/144_role_expiry_dispatch.sql` `tests/unit/db/test_grant_upgrade.py` · 2027-01-01 · in progress
