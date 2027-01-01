@@ -52,6 +52,8 @@ An empty directory does not prove a task is free.
 
 Band reconciled to PR #3001 on 2027-01-01. Older notes: [`current-state-archive.md`](current-state-archive.md).
 
+- **Adventure modes per channel and AI limits** (#3013, Q-0295, 1 January): `/adventuremode` also chooses for one channel, and lets the
+  owner of the bot change how many AI stories and texts a server gets. Migration 145.
 - **Adventure modes** (#3012, 1 January, Q-0294): admins choose with `/adventuremode` how rough AI stories (Gentle, Standard,
   Mature, Open) and pictures (Gentle, Standard, Bold) may get. Standard is the default and unchanged. Migration 144 adds
   `adventure_turns.told_mode`; the role stack (#3000) also has a 144 and needs another number.

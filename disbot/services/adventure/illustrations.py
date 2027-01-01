@@ -111,7 +111,7 @@ async def level_of(game: adventure_service.Game) -> PictureLevel | None:
     if game.story is None or game.scene is None:
         return None
     try:
-        allowed = await asyncio.wait_for(picture_level(game.guild_id), 3)
+        allowed = await asyncio.wait_for(picture_level(game.guild_id, game.place_id), 3)
     except Exception as exc:  # noqa: BLE001 — a scene is posted without its picture
         logger.warning("picture level not read: %s", type(exc).__name__)
         return None
@@ -145,6 +145,7 @@ async def make(adventure_id: int, scene_key: str) -> GeneratedImage | None:
         result = await ai_gateway.execute_adventure_image(
             ai_gateway.AdventureImageRequest(
                 guild_id=game.guild_id,
+                channel_id=game.place_id,
                 run_id=adventure_id,
                 scene=scene_key,
                 # Another level is another picture, not the same one asked twice.

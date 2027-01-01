@@ -10,8 +10,7 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Any
 
-from services.adventure import modes
-from services.adventure.config import AI_STORIES_PER_SERVER, AI_STORY_TRIES_A_DAY
+from services.adventure import limits, modes
 from services.adventure.story import Story, StoryError, parse, stories
 from utils.db import adventure_stories as db
 from utils.db import pool
@@ -58,49 +57,51 @@ def _story(row: dict[str, Any]) -> Story | None:
     return _read[key]
 
 
-async def of_server(guild_id: int) -> list[Story]:
-    """The stories an AI wrote for this server, oldest first.
+async def _told(guild_id: int) -> list[Story]:
+    rows = await db.of_guild(guild_id)
+    return [story for story in map(_story, rows) if story is not None]
 
-    One that is rougher than the server's mode now is left out, and comes back when
-    the mode does.
+
+async def of_server(guild_id: int, channel_id: int | None) -> list[Story]:
+    """The stories an AI wrote for this server that suit this channel, oldest first.
+
+    One that is rougher than the mode here is left out, and comes back when the mode
+    does.
     """
-    return (await _split(guild_id))[0]
+    told = await _told(guild_id)
+    if not told:
+        return []
+    mode = await modes.story_mode(guild_id, channel_id)
+    return [story for story in told if story.mode.rank <= mode.rank]
 
 
 async def hidden(guild_id: int) -> list[Story]:
-    """The ones that are left out now: only for admins, to remove them."""
-    return (await _split(guild_id))[1]
-
-
-async def _split(guild_id: int) -> tuple[list[Story], list[Story]]:
-    rows = await db.of_guild(guild_id)
-    told = [story for story in map(_story, rows) if story is not None]
+    """The ones no channel shows now: only for admins, to remove them."""
+    told = await _told(guild_id)
     if not told:
-        return [], []
-    mode = await modes.story_mode(guild_id)
-    return (
-        [story for story in told if story.mode.rank <= mode.rank],
-        [story for story in told if story.mode.rank > mode.rank],
-    )
+        return []
+    mode = await modes.loosest_story_mode(guild_id)
+    return [story for story in told if story.mode.rank > mode.rank]
 
 
-async def is_here(guild_id: int, key: str) -> bool:
-    """Whether this server can play this story."""
+async def is_here(guild_id: int, channel_id: int | None, key: str) -> bool:
+    """Whether this channel can play this story."""
     if key in stories():
         return True
-    return any(story.key == key for story in await of_server(guild_id))
+    return any(story.key == key for story in await of_server(guild_id, channel_id))
 
 
 async def take_try(guild_id: int) -> None:
     """Count one try of today (raises :class:`LibraryError` at a limit)."""
-    if await db.count(guild_id) >= AI_STORIES_PER_SERVER:
+    most = await limits.of_guild(guild_id)
+    if await db.count(guild_id) >= most.stories_kept:
         raise LibraryError(
-            f"This server has {AI_STORIES_PER_SERVER} stories by the AI already. "
+            f"This server has {most.stories_kept} stories by the AI already. "
             "Staff can remove one first; admins find hidden ones in /adventuremode.",
         )
-    if not await db.count_try(guild_id, AI_STORY_TRIES_A_DAY):
+    if most.stories_a_day < 1 or not await db.count_try(guild_id, most.stories_a_day):
         raise LibraryError(
-            f"The AI writes at most {AI_STORY_TRIES_A_DAY} stories a day for a server. "
+            f"The AI writes at most {most.stories_a_day} stories a day for a server. "
             "Try it again tomorrow.",
         )
 

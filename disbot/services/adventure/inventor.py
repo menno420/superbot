@@ -100,15 +100,17 @@ def _instructions(mode: StoryMode) -> str:
     return _SYSTEM.format(subject=modes.SUBJECT[mode], tone=modes.TONE[mode])
 
 
-_COUNTS = f"It counts as one of the {library.AI_STORY_TRIES_A_DAY} stories of today."
+_COUNTS = "It counts as one of the stories of today."
 
 
-async def invent(guild_id: int, about: str = "") -> Story:
-    """A new story for this server (raises AdventureError with what to say)."""
+async def invent(
+    guild_id: int, about: str = "", *, channel_id: int | None = None
+) -> Story:
+    """A new story in the mode of this channel (raises AdventureError with what to say)."""
     about = " ".join(about.split())[:MAX_ABOUT]
     if not await is_on(guild_id):
         raise AdventureError("The AI storyteller is off in this server.")
-    mode = await modes.story_mode(guild_id)
+    mode = await modes.story_mode(guild_id, channel_id)
     try:
         await library.take_try(guild_id)
     except library.LibraryError as exc:

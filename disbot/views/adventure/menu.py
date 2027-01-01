@@ -11,9 +11,8 @@ from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followu
 from core.runtime.permission_checks import member_has_perms_or_owner
 from services import adventure_service as service
 from services import command_reach
-from services.adventure import inventor, library
+from services.adventure import inventor, library, limits
 from services.adventure.config import (
-    AI_STORY_TRIES_A_DAY,
     LOBBY_TIME,
     PACES,
     Pace,
@@ -21,6 +20,7 @@ from services.adventure.config import (
     pace_of,
 )
 from services.adventure.levels import LEVELS, NORMAL, Level
+from services.adventure.places import place_id
 from services.adventure.story import Story, stories
 from services.adventure_service import AdventureError, Game
 from services.setup_capabilities import embed_post_problem
@@ -64,6 +64,7 @@ async def post_lobby(
     game = await service.open_lobby(
         guild_id=guild.id,
         channel_id=channel.id,
+        mode_channel_id=place_id(channel),
         host_id=host.id,
         story=story,
         level=level,
@@ -174,7 +175,7 @@ async def show_adventures(interaction: discord.Interaction) -> None:
         embed=mine_embed(
             await service.mine(guild, interaction.user.id),
             await service.endings_found(guild, interaction.user.id),
-            await library.of_server(guild),
+            await library.of_server(guild, place_id(interaction.channel)),
             viewer=interaction.user.id,
         ),
         view=view,
@@ -213,7 +214,7 @@ class SetupView(BaseView):
         may_start = is_staff(interaction.user) or await members_can_start(guild_id)
         view = cls(
             interaction.user,
-            invented=await library.of_server(guild_id),
+            invented=await library.of_server(guild_id, place_id(interaction.channel)),
             can_invent=may_start and await inventor.is_on(guild_id),
         )
         view.message = interaction.message
@@ -401,6 +402,7 @@ class _AboutBox(discord.ui.Modal, title="Invent a story"):
         if not await safe_defer(interaction) or self.setup.is_finished():
             return
         self.setup.stop()  # one story for one press
+        most = await limits.of_guild(interaction.guild_id or 0)
         await safe_edit(
             interaction,
             embed=discord.Embed(
@@ -408,7 +410,7 @@ class _AboutBox(discord.ui.Modal, title="Invent a story"):
                 description=(
                     "This takes about a minute. Then the bot plays it a few hundred "
                     "times to see that it is fair, and shows it here.\n\n"
-                    f"-# At most {AI_STORY_TRIES_A_DAY} a day for this server."
+                    f"-# At most {most.stories_a_day} a day for this server."
                 ),
                 color=ADVENTURE_COLOR,
             ),
@@ -419,6 +421,7 @@ class _AboutBox(discord.ui.Modal, title="Invent a story"):
             story = await inventor.invent(
                 interaction.guild_id or 0,
                 str(self.about.value),
+                channel_id=place_id(interaction.channel),
             )
         except AdventureError as exc:
             problem = str(exc)

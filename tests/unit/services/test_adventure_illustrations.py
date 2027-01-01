@@ -21,7 +21,7 @@ PICTURE = GeneratedImage(b"pixels", "image/jpeg", "model")
 
 def game(**overrides):
     values = dict(
-        id=42, guild_id=10, revision=3, shown=3, message_id=100, story_key="tale",
+        id=42, guild_id=10, place_id=20, revision=3, shown=3, message_id=100, story_key="tale",
         shown_scene="forest", scene=FOREST, secret="Unrevealed boss",
         story=SimpleNamespace(mode=StoryMode.STANDARD),
     )

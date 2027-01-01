@@ -92,7 +92,7 @@ async def would_answer(task: AITask, guild_id: int) -> bool:
 async def execute_image(request: ImageRequest) -> ImageResult:
     """Generate an image through the central gateway."""
     result = await get_default_gateway().execute_image(request)
-    return await _still_allowed(request.guild_id or 0, request.level, result)
+    return await _still_allowed(request, result)
 
 
 async def story_text_allowed(text: str, mode: StoryMode = StoryMode.STANDARD) -> bool:
@@ -103,19 +103,20 @@ async def story_text_allowed(text: str, mode: StoryMode = StoryMode.STANDARD) ->
 async def execute_adventure_image(request: AdventureImageRequest) -> ImageResult:
     """Service-only entry point; producer must validate the committed run event."""
     result = await get_default_gateway().execute_adventure_image(request)
-    return await _still_allowed(request.guild_id, request.level, result)
+    return await _still_allowed(request, result)
 
 
 async def _still_allowed(
-    guild_id: int, made_for: PictureLevel, result: ImageResult
+    request: ImageRequest | AdventureImageRequest, result: ImageResult
 ) -> ImageResult:
-    """Nothing when the server chose a tamer level while the picture was made."""
+    """Nothing when an admin chose a tamer level while the picture was made."""
     from services.adventure.modes import picture_level
 
-    if result.image is None or made_for is PictureLevel.GENTLE:
+    if result.image is None or request.level is PictureLevel.GENTLE:
         return result
     try:
-        if made_for.rank <= (await picture_level(guild_id)).rank:
+        now = await picture_level(request.guild_id or 0, request.channel_id)
+        if request.level.rank <= now.rank:
             return result
     except Exception as exc:  # noqa: BLE001 — no answer is no
         logger.warning("picture level not read: %s", type(exc).__name__)
