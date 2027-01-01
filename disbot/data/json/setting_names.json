@@ -7,6 +7,23 @@
       },
       "ai_storyteller": {
         "label": "The AI tells the story in its own words, and players can type what they do or have a new story written"
+      },
+      "story_mode": {
+        "label": "How rough the AI's adventure stories may get",
+        "values": {
+          "gentle": "Gentle: nothing scary",
+          "standard": "Standard: fights without blood",
+          "mature": "Mature: blood and death, no gore",
+          "open": "Open: nearly any idea"
+        }
+      },
+      "picture_level": {
+        "label": "How rough pictures may get, in adventures and with /imagine",
+        "values": {
+          "gentle": "Gentle: no fights",
+          "standard": "Standard: fights without blood",
+          "bold": "Bold: some blood"
+        }
       }
     },
     "ai": {

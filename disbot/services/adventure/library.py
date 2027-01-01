@@ -10,6 +10,7 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Any
 
+from services.adventure import modes
 from services.adventure.config import AI_STORIES_PER_SERVER, AI_STORY_TRIES_A_DAY
 from services.adventure.story import Story, StoryError, parse, stories
 from utils.db import adventure_stories as db
@@ -58,9 +59,17 @@ def _story(row: dict[str, Any]) -> Story | None:
 
 
 async def of_server(guild_id: int) -> list[Story]:
-    """The stories an AI wrote for this server, oldest first."""
+    """The stories an AI wrote for this server, oldest first.
+
+    One that is rougher than the server's mode now is left out, and comes back when
+    the mode does.
+    """
     rows = await db.of_guild(guild_id)
-    return [story for story in map(_story, rows) if story is not None]
+    told = [story for story in map(_story, rows) if story is not None]
+    if not told:
+        return []
+    mode = await modes.story_mode(guild_id)
+    return [story for story in told if story.mode.rank <= mode.rank]
 
 
 async def is_here(guild_id: int, key: str) -> bool:
@@ -75,7 +84,7 @@ async def take_try(guild_id: int) -> None:
     if await db.count(guild_id) >= AI_STORIES_PER_SERVER:
         raise LibraryError(
             f"This server has {AI_STORIES_PER_SERVER} stories by the AI already. "
-            "Staff can remove one first.",
+            "Staff can remove one first. Some may be hidden by the story mode.",
         )
     if not await db.count_try(guild_id, AI_STORY_TRIES_A_DAY):
         raise LibraryError(

@@ -12,6 +12,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from PIL import Image
 
+from core.runtime.ai.content_levels import PictureLevel
 from core.runtime.ai import image_budget, image_gateway as module
 from core.runtime.ai.image_contracts import AdventureImageRequest, GeneratedImage, ImageProfile, ImageRequest
 from core.runtime.ai.providers import cloudflare_image as cf
@@ -211,8 +212,11 @@ async def test_gateway_success_and_redaction(pipeline, profile):
     args = gateway._provider.generate.await_args.args
     assert args[0] is profile
     assert "someone@example.com" not in args[1]
-    assert moderator.picture_verdict.await_args_list[0].kwargs == {"text": args[1]}
+    assert moderator.picture_verdict.await_args_list[0].kwargs == {
+        "text": args[1], "level": PictureLevel.STANDARD,
+    }
     assert moderator.picture_verdict.await_args_list[1].kwargs == {
+        "level": PictureLevel.STANDARD,
         "image_url": "data:image/jpeg;base64,cGl4ZWxz",
     }
 

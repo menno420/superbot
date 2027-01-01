@@ -10,6 +10,7 @@ import pytest
 
 from core.runtime.ai.contracts import AIResponse, AITask
 from services.adventure import inventor, library, rules, shapes, simulation
+from services.ai_gateway import StoryMode
 from services.adventure.story import StoryError, parse, stories
 from services.adventure_service import AdventureError
 from views.adventure.render import EVENT_LINES
@@ -214,6 +215,8 @@ def ai(monkeypatch):
     )
     monkeypatch.setattr(inventor, "_dice", SimpleNamespace(choice=lambda _shapes: shape))
     monkeypatch.setattr(inventor, "storyteller_is_on", state.on)
+    state.mode = AsyncMock(return_value=StoryMode.STANDARD)
+    monkeypatch.setattr(inventor.modes, "story_mode", state.mode)
     monkeypatch.setattr(inventor.library, "take_try", state.take)
     monkeypatch.setattr(inventor.library, "keep", state.keep)
     monkeypatch.setattr(inventor.ai_gateway, "execute", state.execute)
@@ -248,7 +251,7 @@ async def test_what_does_not_pass_is_never_kept(ai, why):
             AITask.ADVENTURE_INVENT, "openai", "m", data={"title": "x"},
         )
     else:
-        ai.allowed.side_effect = lambda text: text == "x"
+        ai.allowed.side_effect = lambda text, _mode: text == "x"
     with pytest.raises(AdventureError) as problem:
         await inventor.invent(10, "x" if why in ("subject", "words") else "")
     assert str(problem.value)
@@ -262,3 +265,29 @@ async def test_the_newer_models_get_the_limit_under_their_own_name():
 
     assert _output_cap_name("gpt-5.4-mini") == "max_completion_tokens"
     assert _output_cap_name("gpt-4o-mini") == "max_tokens"
+
+
+@pytest.mark.parametrize("mode", list(StoryMode))
+async def test_the_mode_goes_to_the_writer_every_check_and_the_kept_story(ai, mode):
+    ai.mode.return_value = mode
+    story = await inventor.invent(10, "a bloody feud")
+    prompt = ai.execute.await_args.args[0].system_prompt
+    assert inventor.modes.SUBJECT[mode] in prompt and inventor.modes.TONE[mode] in prompt
+    assert {call.args[1] for call in ai.allowed.await_args_list} == {mode}
+    assert story.mode is mode
+
+
+async def test_a_rougher_story_is_hidden_until_the_mode_allows_it(monkeypatch):
+    rows = [
+        {"id": 900 + n, "body": {**shapes.build(shapes.SHAPES[0], filled(shapes.SHAPES[0])), **more}}
+        for n, more in enumerate([{}, {"mode": "gentle"}, {"mode": "open"}])
+    ]
+    monkeypatch.setattr(library.db, "of_guild", AsyncMock(return_value=rows))
+    for mode, keys in {
+        StoryMode.GENTLE: ["ai901"],
+        StoryMode.STANDARD: ["ai900", "ai901"],
+        StoryMode.OPEN: ["ai900", "ai901", "ai902"],
+    }.items():
+        monkeypatch.setattr(library.modes, "story_mode", AsyncMock(return_value=mode))
+        assert [story.key for story in await library.of_server(10)] == keys
+        assert await library.is_here(10, "ai902") == (mode is StoryMode.OPEN)

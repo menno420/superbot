@@ -46,6 +46,9 @@ def _on(monkeypatch):
     monkeypatch.setattr(
         "services.settings_resolution.resolve_value", AsyncMock(return_value=True)
     )
+    monkeypatch.setattr(
+        portraits, "calm_picture_level", AsyncMock(return_value="standard"),
+    )
     monkeypatch.setattr(portraits, "level_of", AsyncMock(return_value=5))
     yield
     portraits._known.clear()

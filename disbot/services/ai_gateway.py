@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
+from core.runtime.ai.content_levels import PictureLevel, StoryMode
 from core.runtime.ai.contracts import (
     AIDiagnosticsSnapshot,
     AIRequest,
@@ -45,6 +46,8 @@ from core.runtime.ai.image_gateway import (
 from core.runtime.ai.providers.base import ToolHandler
 
 __all__ = [
+    "PictureLevel",
+    "StoryMode",
     "AIDiagnosticsSnapshot",
     "AIGateway",
     "AIRequest",
@@ -88,9 +91,9 @@ async def execute_image(request: ImageRequest) -> ImageResult:
     return await get_default_gateway().execute_image(request)
 
 
-async def story_text_allowed(text: str) -> bool:
-    """The safety check for text an AI wrote for an adventure."""
-    return await get_default_gateway().story_text_allowed(text)
+async def story_text_allowed(text: str, mode: StoryMode = StoryMode.STANDARD) -> bool:
+    """The safety check for an adventure's text, as strict as the server's mode."""
+    return await get_default_gateway().story_text_allowed(text, mode)
 
 
 async def execute_adventure_image(request: AdventureImageRequest) -> ImageResult:

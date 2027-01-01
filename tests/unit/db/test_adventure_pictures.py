@@ -31,3 +31,29 @@ async def test_one_picture_for_each_scene_and_only_for_its_words():
         await pool.execute("DELETE FROM adventure_pictures WHERE story='test'")
     finally:
         await pool.close()
+
+
+async def test_removing_a_story_takes_the_pictures_of_every_level():
+    from utils.db import adventure_stories as stories
+
+    root = Path(__file__).resolve().parents[3] / "disbot/migrations"
+    await pool.init()
+    try:
+        # 122 makes the tables that a removal looks at.
+        for number in (122, 126, 128, 129):
+            (sql,) = root.glob(f"{number}_*.sql")
+            await pool.execute(sql.read_text(encoding="utf-8"))
+        await stories.delete_for_guild(987)
+        gone, kept = [await stories.insert(987, {"title": "x"}) for _ in range(2)]
+        row = {"scene": "a", "mime": "image/jpeg", "model": "m", "fingerprint": "1", "image": b"x"}
+        for key in (f"ai{gone}", f"ai{gone}:bold", f"ai{gone}:gentle", f"ai{kept}:bold"):
+            await db.put(story=key, **row)
+        async with pool.transaction() as conn:
+            assert await stories.delete(987, gone, f"ai{gone}", conn=conn)
+        for key in (f"ai{gone}", f"ai{gone}:bold", f"ai{gone}:gentle"):
+            assert await db.get(key, "a", "1") is None
+        assert await db.get(f"ai{kept}:bold", "a", "1") is not None
+        await stories.delete_for_guild(987)
+        assert await db.get(f"ai{kept}:bold", "a", "1") is None
+    finally:
+        await pool.close()

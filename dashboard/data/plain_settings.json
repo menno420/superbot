@@ -138,9 +138,11 @@
  "leaderboard": {"words": "ranking style background picture podium scores look", "settings": {
   "picture_style": ["How rankings and quizzes look", "Examples: press Style under !leaderboard.", {"auto": "Automatic: each its own background", "village": "Storybook village", "library": "Old library", "harbour": "Harbour", "blossom": "Blossom valley", "dragon": "Dragon hoard", "ruins": "Moonlit ruins", "swamp": "Witch swamp", "castle": "Storm castle", "sky": "Night sky", "aurora": "Northern lights", "balloons": "Balloons", "city": "Night city", "questions": "Question marks", "cave": "Crystal cave", "sea": "Under the sea", "forest": "Forest", "fields": "Farm fields", "forge": "Forge", "plain": "Plain background", "bars": "Plain bars", "none": "No pictures"}],
   "winners_channel": ["Channel for the winners of the week", "Posted every Monday. None: no post."]}},
- "adventure": {"words": "story rpg dungeon dice play together ai storyteller", "settings": {
+ "adventure": {"words": "story rpg dungeon dice play together ai storyteller mode violence blood kids mature strict", "settings": {
   "members_can_start": ["Every member may start an adventure", "Off: only staff. Everybody can still join one."],
-  "ai_storyteller": ["The AI tells the story in its own words, and players can type what they do or have a new story written", "The dice and the rules stay the same. Needs AI to be on in this server. The story and what players type go to the AI provider, without names."]}},
+  "ai_storyteller": ["The AI tells the story in its own words, and players can type what they do or have a new story written", "The dice and the rules stay the same. Needs AI to be on in this server. The story and what players type go to the AI provider, without names."],
+  "story_mode": ["How rough the AI's adventure stories may get", "Gentle is for children, Open is for adults who know each other.", {"gentle": "Gentle: nothing scary", "standard": "Standard: fights without blood", "mature": "Mature: blood and death, no gore", "open": "Open: nearly any idea"}],
+  "picture_level": ["How rough pictures may get, in adventures and with /imagine", "Never gore.", {"gentle": "Gentle: no fights", "standard": "Standard: fights without blood", "bold": "Bold: some blood"}]}},
  "quiz": {"words": "trivia questions game play topics bloons limbus mythology",
   "limits": {"question_seconds": "From 10 to 60."},
   "settings": {

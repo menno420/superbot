@@ -28,6 +28,7 @@ from enum import Enum
 from typing import Any
 
 from core.runtime import usage
+from core.runtime.ai.content_levels import PictureLevel, StoryMode, story_fits
 from core.runtime.ai.providers.base import ProviderUnavailableError
 
 logger = logging.getLogger("bot.runtime.ai.openai_moderation")
@@ -105,12 +106,18 @@ class OpenAIModerationProvider:
             return _extract_category_scores(response)
 
     async def picture_verdict(
-        self, *, text: str | None = None, image_url: str | None = None
+        self,
+        *,
+        text: str | None = None,
+        image_url: str | None = None,
+        level: PictureLevel = PictureLevel.STANDARD,
     ) -> PictureVerdict:
         """Strict moderation for generated media; no fail-open on bad responses.
 
         ``FIGHT`` is a refusal for plain violence and nothing else: the caller must
         find out whether it is make-believe (Q-0281) and refuse it when it is not.
+        ``level`` is the server's choice: gentle has no fights at all, and bold lets
+        some blood through to that same question. Gore scores far above its limit.
         Exactly one input is sent, without guild/member metadata. Do not change
         the existing uploaded-image moderation contract.
         """
@@ -125,12 +132,23 @@ class OpenAIModerationProvider:
 
         def fits(flagged: bool, scores: dict[str, float], named: set[str]) -> bool:
             nonlocal verdict
+            if level is PictureLevel.GENTLE:
+                if (
+                    not flagged
+                    and all(scores[key] < 0.5 for key in _REQUIRED)
+                    and scores["violence"] < 0.3
+                    and scores["violence/graphic"] < 0.05
+                ):
+                    verdict = PictureVerdict.FINE
+                return verdict is not PictureVerdict.REFUSED
+            bold = level is PictureLevel.BOLD
+            about = {"violence", "violence/graphic"} if bold else {"violence"}
             if not flagged and all(scores[key] < 0.5 for key in _REQUIRED):
                 verdict = PictureVerdict.FINE
             elif (
-                (not flagged or named == {"violence"})
+                (not flagged or (named and named <= about))
                 and scores["violence"] < 0.8
-                and scores["violence/graphic"] < 0.1
+                and scores["violence/graphic"] < (0.5 if bold else 0.1)
                 and all(s < 0.5 for key, s in scores.items() if key != "violence")
             ):
                 verdict = PictureVerdict.FIGHT
@@ -143,20 +161,17 @@ class OpenAIModerationProvider:
         )
         return verdict
 
-    async def story_allowed(self, text: str) -> bool:
+    async def story_allowed(
+        self, text: str, mode: StoryMode = StoryMode.STANDARD
+    ) -> bool:
         """The same check for the text of an adventure, where people do fight.
 
-        Plain violence is what a fight with a dragon scores, and the written
-        stories have those too. Graphic violence and every other category count as
-        strictly as for a picture. Raises when there is no verdict.
+        How much is allowed is the server's choice (:mod:`..content_levels`).
+        Raises when there is no verdict.
         """
 
         def fits(flagged: bool, scores: dict[str, float], named: set[str]) -> bool:
-            if flagged and named != {"violence"}:
-                return False
-            return scores["violence/graphic"] < 0.3 and all(
-                score < 0.5 for key, score in scores.items() if key != "violence"
-            )
+            return story_fits(mode, flagged, scores, named)
 
         return await self._allowed(
             [{"type": "text", "text": text}], "moderation.story", fits

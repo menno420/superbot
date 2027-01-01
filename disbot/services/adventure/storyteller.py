@@ -17,11 +17,11 @@ from collections import Counter
 from typing import Any
 
 from services import adventure_service, ai_gateway
-from services.adventure import recall
+from services.adventure import modes, recall
 from services.adventure.config import storyteller_is_on
 from services.adventure.state import Adventure
 from services.adventure.story import Story
-from services.ai_gateway import AIRequest, AIRequestContext, AIScope, AITask
+from services.ai_gateway import AIRequest, AIRequestContext, AIScope, AITask, StoryMode
 
 logger = logging.getLogger("bot.services.adventure.storyteller")
 
@@ -59,7 +59,7 @@ Every sentence tells something from happened.
 that matters here or a choice that comes back, tie it in with a few words. At most \
 one; often none. Never invent or guess a memory, and never mention one that is not \
 in before. What they gave up is gone.
-- Never add a thing, a person, an enemy, a wound, a death, a choice or a feeling that \
+- Never add a thing, a person, an enemy, {wound}a death, a choice or a feeling that \
 is not in the data. No mood, no weather, no summary, no looking ahead.
 - Call the heroes by their names in heroes. A hero is "they", never "he" or "she".
 - A spell or a special move is there only when a line in happened names it. Hitting or \
@@ -68,7 +68,7 @@ tricking is a plain blow with what the hero holds, also for a Mage.
 or preparing a hit is not a blow.
 - What fails, fails; what works, works. Say so when a hero is hit or knocked out.
 - No digits and no game words such as damage, health, roll, turn, round or bonus.
-- No blood or gore, no lists, no headings, no questions.
+- {telling}. No lists, no headings, no questions.
 
 Two examples of the length and the tone:
 "The Scout ducks under the big arm and jabs at a knee. With a roar it swings back, \
@@ -76,6 +76,13 @@ and the Mage goes tumbling."
 "The Healer talks, and the guard listens. In the end they shrug, and the key lands in \
 the Healer's hand. It is warm, as if somebody just let go of it."
 Answer with the text only."""
+
+
+def instructions(mode: StoryMode) -> str:
+    """Only where blood is allowed may a blow leave a wound the rules don't name."""
+    wound = "" if mode.rank >= StoryMode.MATURE.rank else "a wound, "
+    return _SYSTEM.format(telling=modes.TELLING[mode], wound=wound)
+
 
 _MARKUP = re.compile(r"[<>@#`*_~|\[\]\\]")
 _LINK = re.compile(r"://|www\.|discord\.gg", re.IGNORECASE)
@@ -220,6 +227,7 @@ async def _tell(adventure_id: int, turn: int, lines: str) -> str | None:
     heard = what_it_hears(game, turns, lines)
     if heard is None or not await adventure_service.take_ai_call(game):
         return None
+    mode = await modes.story_mode(game.guild_id)
     answer = await ai_gateway.execute(
         AIRequest(
             context=AIRequestContext(
@@ -228,7 +236,7 @@ async def _tell(adventure_id: int, turn: int, lines: str) -> str | None:
                 guild_id=game.guild_id,
                 source="adventure",
             ),
-            system_prompt=_SYSTEM,
+            system_prompt=instructions(mode),
             payload=heard,
             max_output_tokens=120,
             timeout_seconds=12.0,
@@ -239,7 +247,7 @@ async def _tell(adventure_id: int, turn: int, lines: str) -> str | None:
     # Preserve the authored result on exact repeats or a leaked next scene.
     if text and _echoes_context(text, heard):
         return None
-    if text is None or not await ai_gateway.story_text_allowed(text):
+    if text is None or not await ai_gateway.story_text_allowed(text, mode):
         logger.info(
             "adventure #%s turn %s keeps its written text: %s",
             adventure_id,

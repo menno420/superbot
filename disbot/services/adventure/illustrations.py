@@ -12,9 +12,10 @@ import hashlib
 import logging
 
 from services import adventure_service, ai_gateway
-from services.adventure.looks import LOOKS
-from services.adventure.story import Scene
-from services.ai_gateway import GeneratedImage
+from services.adventure.looks import DEFAULT_LOOK, LOOKS
+from services.adventure.modes import picture_level
+from services.adventure.story import Scene, Story
+from services.ai_gateway import GeneratedImage, PictureLevel, StoryMode
 from utils.db import adventure_pictures as db
 
 logger = logging.getLogger("bot.services.adventure.illustrations")
@@ -39,23 +40,53 @@ def shows(game: adventure_service.Game | None, scene_key: str) -> bool:
     )
 
 
-def _prompt(scene: Scene) -> str:
+_WORDS = {
+    PictureLevel.GENTLE: (
+        "A friendly scene for young children. Everybody is safe and nobody fights. "
+        "No text or labels."
+    ),
+    PictureLevel.STANDARD: (
+        "A scene from a fantasy tabletop adventure. No text, labels or graphic injury."
+    ),
+    PictureLevel.BOLD: (
+        "A scene from a grim fantasy tabletop adventure for adults. Scars, dirt and a "
+        "little blood are fine. No text, labels, gore or severed limbs."
+    ),
+}
+
+
+def _level_for(story: Story, scene: Scene, allowed: PictureLevel) -> PictureLevel:
+    """Bold only where it shows: a calm scene keeps the picture it has already."""
+    grim = scene.look == "dark" or story.mode.rank >= StoryMode.MATURE.rank
+    if allowed is PictureLevel.BOLD and not grim:
+        return PictureLevel.STANDARD
+    return allowed
+
+
+def _kept_as(story_key: str, level: PictureLevel) -> str:
+    """Each level keeps its own pictures, so servers never get each other's."""
+    return story_key if level is PictureLevel.STANDARD else f"{story_key}:{level.value}"
+
+
+def _prompt(scene: Scene, level: PictureLevel = PictureLevel.STANDARD) -> str:
     """Only what the players can read: nothing the story still hides."""
-    return (
-        f"{LOOKS[scene.look]} A scene from a fantasy tabletop adventure. "
-        "No text, labels or graphic injury. Show only this: "
-        + (scene.picture or f"{scene.title}. {scene.text}")
+    look = LOOKS[DEFAULT_LOOK if level is PictureLevel.GENTLE else scene.look]
+    return f"{look} {_WORDS[level]} Show only this: " + (
+        scene.picture or f"{scene.title}. {scene.text}"
     )
 
 
-def _fingerprint(scene: Scene) -> str:
-    return hashlib.sha256(_prompt(scene).encode()).hexdigest()
+def _fingerprint(scene: Scene, level: PictureLevel) -> str:
+    return hashlib.sha256(_prompt(scene, level).encode()).hexdigest()
 
 
-async def _read(story_key: str, scene: Scene) -> GeneratedImage | None:
+async def _read(
+    story_key: str, scene: Scene, level: PictureLevel
+) -> GeneratedImage | None:
     try:
         row = await asyncio.wait_for(
-            db.get(story_key, scene.key, _fingerprint(scene)), 3
+            db.get(_kept_as(story_key, level), scene.key, _fingerprint(scene, level)),
+            3,
         )
     except Exception as exc:  # noqa: BLE001 — a scene is posted without its picture
         logger.warning("adventure picture not read: %s", type(exc).__name__)
@@ -69,7 +100,22 @@ async def stored(game: adventure_service.Game) -> GeneratedImage | None:
     """The picture of the scene a game is in, when there is one already."""
     if game.scene is None or not ai_gateway.adventure_images_admitted(game.guild_id):
         return None
-    return await _read(game.story_key, game.scene)
+    level = await _level(game)
+    if level is None:
+        return None
+    return await _read(game.story_key, game.scene, level)
+
+
+async def _level(game: adventure_service.Game) -> PictureLevel | None:
+    """``None`` when the server's choice can't be read: no picture, no guess."""
+    if game.story is None or game.scene is None:
+        return None
+    try:
+        allowed = await asyncio.wait_for(picture_level(game.guild_id), 3)
+    except Exception as exc:  # noqa: BLE001 — a scene is posted without its picture
+        logger.warning("picture level not read: %s", type(exc).__name__)
+        return None
+    return _level_for(game.story, game.scene, allowed)
 
 
 async def make(adventure_id: int, scene_key: str) -> GeneratedImage | None:
@@ -82,13 +128,16 @@ async def make(adventure_id: int, scene_key: str) -> GeneratedImage | None:
         return None
     if not ai_gateway.adventure_images_admitted(game.guild_id):
         return None
+    level = await _level(game)
+    if level is None:
+        return None
     scene, story_key = game.scene, game.story_key
-    fingerprint = _fingerprint(scene)
+    fingerprint = _fingerprint(scene, level)
     # Two groups in the same scene: the second waits and finds the first one's.
     async with _locks.setdefault((story_key, scene_key), asyncio.Lock()):
         if (story_key, scene_key, fingerprint) in _refused:
             return None
-        picture = await _read(story_key, scene)
+        picture = await _read(story_key, scene, level)
         if picture is not None:
             return picture
         result = await ai_gateway.execute_adventure_image(
@@ -97,7 +146,8 @@ async def make(adventure_id: int, scene_key: str) -> GeneratedImage | None:
                 run_id=adventure_id,
                 scene=scene_key,
                 slot="scene",
-                prompt=_prompt(scene),
+                prompt=_prompt(scene, level),
+                level=level,
             ),
         )
         if result.status == "blocked":
@@ -112,7 +162,7 @@ async def make(adventure_id: int, scene_key: str) -> GeneratedImage | None:
             return None
         try:
             await db.put(
-                story=story_key,
+                story=_kept_as(story_key, level),
                 scene=scene_key,
                 fingerprint=fingerprint,
                 mime=result.image.mime,

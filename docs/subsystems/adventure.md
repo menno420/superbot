@@ -69,7 +69,7 @@ text. The rolls, damage and items under it are always the game's own lines.
   (`config.py`; raising them is the owner's decision).
 - **Not shown:** an answer with a digit in it (numbers are the game's) or a link, one the safety check refuses or can't
   check, and one that takes more than 20 seconds. Markup and mentions are taken out, half a sentence is cut off.
-  The check allows plain violence, because the written stories have fights too, and nothing else it names.
+  How much the check allows is the server's [story mode](#story-modes-and-picture-levels).
 - **Cost, measured 2026-12-24** with `gpt-4o-mini`: about $0.00016 for a turn, $0.003 for a story of 20 turns, 2 seconds
   for an answer. The limit of one server is then about $0.03 a day.
 
@@ -78,6 +78,32 @@ open and the typed words, and answers with the key of one choice or "none" (`ser
 `views/adventure/saying.py`). The player confirms it, then it goes the way of a press. Typed text is not stored or logged.
 It counts for the same limits and costs about $0.00006. Measured 2026-12-24: 20 sentences, English and Dutch, each
 twice: every one right or "none", except that a bare order to choose an allowed move is followed.
+
+## Story modes and picture levels
+
+Admins choose with `!adventuremode` / `/adventuremode` (or `!settings`): `services/adventure/modes.py` has the words,
+`core/runtime/ai/content_levels.py` the limits. Owner, Q-0294.
+
+| Story mode | For | What the AI may write |
+|---|---|---|
+| Gentle | children, sensitive players | picture-book bumps, nothing scary |
+| **Standard** (as before) | everybody | fights without blood, nobody dies |
+| Mature | adults | blood, death, swearing, dark themes, no gore |
+| Open | adults who know each other | nearly anything, gore included; asks the admin once more |
+
+- **It works in three places:** the instructions for the writer (`inventor`), those for the storyteller, and the limit of
+  the safety check over the idea, every text of a story and every told turn. Typed moves only pick a button, as before.
+- **In no mode:** sexual content, anything sexual about minors, threats against real groups, real instructions for violence or
+  self-harm. The AI provider can refuse more by itself; then no story comes, or the written text stays.
+- **A story keeps its mode.** One that is rougher than the server's mode now is hidden and can't be started; a running one
+  goes on and is told in the new mode. The three written stories are the same in every mode.
+- **Pictures** have their own choice, also for `/imagine`: Gentle (no fights), Standard (as before), Bold (some blood on
+  make-believe fights, never gore). Portraits and server backgrounds never go above Standard. Each level keeps its own
+  pictures; Bold only makes new ones for dark scenes and mature stories.
+- **When the choice can't be read** nothing is told or pictured: never a guess that is too loose.
+- **Measured 2027-01-01** (text only): gore scores 0.78 to 0.93 on graphic violence, a wounded knight 0.36 to 0.40. In each
+  of Gentle, Mature and Open real stories were written, kept and passed the simulator. The bold question passed 23 of 24 fights and refused 39
+  of 39 others three times out of three (`scripts/measure_fight_check.py --bold`). No picture was made in that test.
 
 ## The Dungeon Master
 

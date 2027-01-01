@@ -26,6 +26,7 @@ from typing import Any
 
 from services.adventure.heroes import SKILLS
 from services.adventure.looks import DEFAULT_LOOK, LOOKS
+from services.ai_gateway import StoryMode
 from services.fights.moves import KINDS
 
 _FOLDER = Path(__file__).parents[2] / "data" / "adventure"
@@ -214,6 +215,8 @@ class Story:
     items: dict[str, Item] = field(default_factory=dict)
     enemies: dict[str, Enemy] = field(default_factory=dict)
     scenes: dict[str, Scene] = field(default_factory=dict)
+    #: The server's mode when the AI wrote it; a stricter server doesn't show it.
+    mode: StoryMode = StoryMode.STANDARD
 
     @property
     def endings(self) -> dict[str, Ending]:
@@ -305,7 +308,10 @@ def parse(key: str, raw: dict[str, Any]) -> Story:
             items={k: Item(k, **v) for k, v in raw.get("items", {}).items()},
             enemies={k: _enemy(k, v) for k, v in raw.get("enemies", {}).items()},
             scenes={k: _scene(k, v, look) for k, v in raw["scenes"].items()},
+            mode=StoryMode(raw.get("mode", StoryMode.STANDARD)),
         )
+    except ValueError as exc:
+        raise StoryError(f"{key}: {exc}") from exc
     except (KeyError, TypeError) as exc:
         raise StoryError(f"{key}: missing or unknown field {exc}") from exc
     check(story)

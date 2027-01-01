@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 
 from core.runtime import usage as meter
 from core.runtime.ai import image_budget, redaction
+from core.runtime.ai.content_levels import PictureLevel
 from core.runtime.ai.feature_flags import (
     adventure_image_generation_enabled,
     image_generation_enabled,
@@ -106,6 +107,7 @@ class _ImageJob:
     profile: ImageProfile
     prompt: str = field(repr=False)
     character: str = field(default="", repr=False)
+    level: PictureLevel = PictureLevel.STANDARD
 
 
 class ImageGateway:
@@ -113,10 +115,11 @@ class ImageGateway:
 
     def __init__(
         self,
-        make_believe: Callable[[str, int], Awaitable[bool]] | None = None,
+        make_believe: Callable[..., Awaitable[bool]] | None = None,
         invented: Callable[[str, int], Awaitable[bool]] | None = None,
     ) -> None:
-        """``make_believe`` says whether a description is a fantasy fight (Q-0281).
+        """``make_believe`` says whether a description is a fantasy fight (Q-0281);
+        ``bold=True`` asks it to let some blood pass.
 
         ``invented`` says whether a portrait is of a clearly made-up character.
         """
@@ -142,6 +145,7 @@ class ImageGateway:
                 request.profile,
                 request.prompt,
                 request.character,
+                level=request.level,
             ),
         )
 
@@ -166,6 +170,7 @@ class ImageGateway:
                 ImageSource.ADVENTURE,
                 request.profile,
                 request.prompt,
+                level=request.level,
             ),
         )
 
@@ -214,13 +219,17 @@ class ImageGateway:
             self._queued -= 1
 
     async def _passes(
-        self, verdict: PictureVerdict, description: str, guild_id: int
+        self,
+        verdict: PictureVerdict,
+        description: str,
+        guild_id: int,
+        level: PictureLevel,
     ) -> bool:
         """Plain violence passes only for a make-believe fight; no answer is no."""
         if verdict is not PictureVerdict.FIGHT:
             return verdict is PictureVerdict.FINE
         return self._make_believe is not None and await self._make_believe(
-            description, guild_id
+            description, guild_id, bold=level is PictureLevel.BOLD
         )
 
     async def _execute_job(self, job: _ImageJob) -> ImageResult:
@@ -286,10 +295,10 @@ class ImageGateway:
             prompt = redaction.redact_text(prompt).value
             moderator = default_provider()
             before = await asyncio.wait_for(
-                moderator.picture_verdict(text=prompt),
+                moderator.picture_verdict(text=prompt, level=job.level),
                 timeout=15,
             )
-            if not await self._passes(before, prompt, job.guild_id):
+            if not await self._passes(before, prompt, job.guild_id, job.level):
                 status = "blocked"
                 refused = "fight" if before is PictureVerdict.FIGHT else "description"
             elif job.character and not (
@@ -308,12 +317,13 @@ class ImageGateway:
                 after = await asyncio.wait_for(
                     moderator.picture_verdict(
                         image_url=f"data:{candidate.mime};base64,{encoded}",
+                        level=job.level,
                     ),
                     timeout=15,
                 )
                 if (
                     after is before  # the description was judged already
-                    or await self._passes(after, prompt, job.guild_id)
+                    or await self._passes(after, prompt, job.guild_id, job.level)
                 ):
                     image = candidate
                     status = "success"
