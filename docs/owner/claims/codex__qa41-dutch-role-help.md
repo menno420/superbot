@@ -1,0 +1,1 @@
+- `codex/qa41-dutch-role-help` · **QA41 Help** — Dutch role management query · `disbot/services/task_finder.py` `tests/unit/services/test_task_finder.py` · 2027-01-01 · held
