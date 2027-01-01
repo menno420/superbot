@@ -1,6 +1,6 @@
 # 2027-01-01 — Review old rules before repair
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **📊 Model:** gpt-6
 
 ## Context delta
@@ -16,3 +16,7 @@
 
 Held above #2984. No live repair, enrollment, independent writer or grant
 history change. New server settings and data changes are outside this work.
+
+Engineering review covered 2d5250e3. Check CI for the final tree.
+No permission to merge or activate. Staff review and an audited service
+are still required. Preserve the role ID, day count and XP switch together.

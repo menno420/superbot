@@ -761,3 +761,26 @@ rules paused. Review existing access and active timers before relinking.
 Check the preview and existing recipients before applying a change. Avoid
 a second award while a receipt is missing. Staff repair, duplicate prevention
 and the full overlap policy still need supervised acceptance.
+
+### QA41 · returning owners (PARTIAL)
+
+#2986 builds on #2984. The owner and ordinary member saw the same menu
+list in Discord. A member trying to navigate the owner's panel received
+a private refusal. Private slash Help worked after reconnecting. The
+owner dashboard linked to the correct post. The same dashboard path
+returned the ordinary member to their own server list. These observations
+were on the earlier release, before the held changes.
+
+**When a rule has no ID**, leave it in place pending review. Adding
+another role cannot relink it. Do not remove and rebuild both settings
+to work around this. Clear Missing now checks Discord as well as the
+cache, ignores name-only rules and refuses changed day counts.
+The XP view shows the saved switch, including when a link is missing.
+
+The reviewed-ID transaction is only a disposable rehearsal. It updates
+one unlinked row when the reviewed time and XP settings still match.
+It cannot distinguish a byte-identical delete and recreate. It has no
+production caller, permission or audit path. Before use, bind approval
+to a revision, recheck guild, actor and target after waits, invalidate
+caches and verify delivery. Linking configuration does not prove a
+member earned a grant. No conversion or grant backfill is authorized.
