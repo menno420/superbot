@@ -233,17 +233,40 @@ async def set_role_threshold(
     )
 
 
+# The last rule also protects earned access from self-service removal.
+# Inspect the bindings visible to the DELETE and roll back the entire edit
+# when the role would become removable. A retained time/XP row stays protected.
+_DELETED_BINDINGS = """
+    RETURNING EXISTS (
+        SELECT 1 FROM reaction_roles WHERE guild_id=$1 AND role_id=$3
+        UNION ALL
+        SELECT 1 FROM role_menu_options o JOIN role_menus m ON m.menu_id=o.menu_id
+        WHERE m.guild_id=$1 AND m.message_id IS NOT NULL AND o.role_id=$3
+    ) AS still_offered"""
+
+
+def _check_deleted_rule(deleted: dict | None) -> None:
+    if deleted and deleted.get("still_offered"):
+        raise ThresholdConflictError(
+            "Nothing changed. Removing this rule could let members lose an earned role. "
+            "Remove the role from published menus and reaction choices first."
+        )
+
+
 async def remove_role_threshold(
     guild_id: int, role_name: str, *, role_id: int | None
 ) -> None:
     """Full removal requires the identity seen when the rule was selected."""
-    deleted = await pool.fetchone(
-        "DELETE FROM role_thresholds WHERE guild_id=$1 AND role_name=$2 "
-        "AND role_id IS NOT DISTINCT FROM $3 RETURNING role_id",
-        (guild_id, role_name, role_id),
-    )
-    if deleted is None:
-        raise ThresholdConflictError("Rule changed. Reopen the list and try again.")
+    async with pool.transaction() as conn:
+        deleted = await pool.fetchone(
+            "DELETE FROM role_thresholds WHERE guild_id=$1 AND role_name=$2 "
+            "AND role_id IS NOT DISTINCT FROM $3" + _DELETED_BINDINGS,
+            (guild_id, role_name, role_id),
+            conn=conn,
+        )
+        if deleted is None:
+            raise ThresholdConflictError("Rule changed. Reopen the list and try again.")
+        _check_deleted_rule(deleted)
 
 
 async def _clear_tier(
@@ -260,14 +283,16 @@ async def _clear_tier(
         checked = params if expected_days is None else (*params, expected_days)
         if await pool.fetchone(query, checked, conn=conn) is None:
             raise ThresholdConflictError("Rule changed. Reopen the list and try again.")
-        await pool.execute(
+        deleted = await pool.fetchone(
             "DELETE FROM role_thresholds "
             "WHERE guild_id=$1 AND role_name=$2 "
             "AND role_id IS NOT DISTINCT FROM $3 "
-            "AND days_required=0 AND level_required IS NULL AND xp_auto_assign IS NOT TRUE",
+            "AND days_required=0 AND level_required IS NULL AND xp_auto_assign IS NOT TRUE"
+            + _DELETED_BINDINGS,
             params,
             conn=conn,
         )
+        _check_deleted_rule(deleted)
 
 
 async def clear_role_time_threshold(

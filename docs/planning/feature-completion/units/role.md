@@ -19,7 +19,7 @@ the checks named, on worker 4b62e7cd. No live result for the held build.
 | Timers and recovery | Earlier normal expiry passed | BLOCKED pending rejoin, interrupted dispatch, regrant and private retirement without a second removal |
 | Time and XP rewards, returning owners | Serving worker cannot safely bind an old rule in place | BLOCKED on private notice and confirmed repair. Verify original settings, exact ID, permissions, tie, cancellation and receipt loss |
 | Independent access | FAIL after an earned rule was cleared in prior guided testing | FAIL for full Q-0293. Require durable ownership, individual source exit, explicit unknown review and revocation tests |
-| Help and natural language | English launcher passed. Dutch search failed on the serving worker | BLOCKED until both languages find the right task without exposing manager controls to members |
+| Help and natural language | English launcher passed. Dutch menu creation passed but general management missed on the serving worker | BLOCKED until both languages find the right task without exposing manager controls to members |
 | Privacy, audit and isolation | PASS for private diagnostics and receipts in QA43 | BLOCKED pending live denial across accounts and servers and private audit recovery |
 | Restart, deployment and acceptance | Held | BLOCKED on explicit release and migration 144 approval, compatibility, one writer, then health and the checks above |
 
@@ -36,7 +36,8 @@ Delivery requires authorization. Do not send server details in a public channel.
 > Cancel if unsure. Confirming links one rule without granting a role now.
 > Reopen Time Roles and XP Roles to verify the result, including after a
 > missing receipt. Unlinked rules pause. Give tied time rules distinct days.
-> Prior tiers stay in place.
+> Prior tiers stay in place. Before removing the last rule for a role,
+> retire its menu and reaction choices to protect earned access.
 
 Before starting, agree the repair window and prepare an authenticated
 administrator for each affected active server. The first daily check can

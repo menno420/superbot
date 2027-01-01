@@ -1389,3 +1389,39 @@ async def test_shared_choices_require_published_sources_or_linked_rules(threshol
     finally:
         for emoji, role_id in bindings:
             await roles.remove_reaction_role(guild, 803, emoji, role_id)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("binding", ["menu", "reaction"])
+@pytest.mark.parametrize("clear", ["time", "xp", "full"])
+async def test_last_rule_stays_until_member_choice_is_retired(threshold_guild, binding, clear):
+    guild = threshold_guild
+    menu = await _new_menu()
+    await menus.replace_options(menu, [(43, None, None)])
+    if binding == "menu":
+        await _initial_link(menu, 801)
+    else:
+        await roles.add_reaction_role(guild, 803, "a", 43)
+    try:
+        await roles.set_role_threshold(guild, "Reward", 2, role_id=43)
+        await roles.set_role_xp_threshold(guild, "Reward", 4, True, role_id=43)
+        if clear == "xp":
+            await roles.clear_role_time_threshold(guild, "Reward", role_id=43)
+            remove = roles.clear_role_xp_threshold
+        elif clear == "time":
+            await roles.clear_role_xp_threshold(guild, "Reward", role_id=43)
+            remove = roles.clear_role_time_threshold
+        else:
+            remove = roles.remove_role_threshold
+        before = await roles.get_role_thresholds(guild)
+        with pytest.raises(roles.ThresholdConflictError, match="earned role"):
+            await remove(guild, "Reward", role_id=43)
+        assert before and await roles.get_role_thresholds(guild) == before
+        assert 43 in await menus.shared_choice_ids(guild)
+    finally:
+        if binding == "menu":
+            await menus.replace_options(menu, [(44, None, None)])
+        else:
+            await roles.remove_reaction_role(guild, 803, "a", 43)
+    await remove(guild, "Reward", role_id=43)
+    assert not await roles.get_role_thresholds(guild)

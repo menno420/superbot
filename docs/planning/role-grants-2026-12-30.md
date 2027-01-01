@@ -586,6 +586,9 @@ staff delivery and reconciliation are required before activation.
 - Rejoin ambiguity enters private review. Timer removal uses a task-local
   single-send check. A moderator can still change access during the first
   request. Retire only the reviewed timer and preserve current Discord access.
+- Clearing the last rule while the role remains in a published menu or
+  reaction rolls back. Clear one setting independently if the other remains.
+  This check sees bindings at deletion. It cannot protect a later rebind.
 - Historical manual grants, deleted rules and direct automation changes remain
   outside this proof. No source-specific early exit, enrollment, conversion or
   routing is enabled. Verify one member with two sources, release each in both
