@@ -1,0 +1,1 @@
+- `codex/qa40-role-final-checks` · **QA40** — final membership, menu, XP and recovery checks over held #2980 · `disbot/services` `disbot/utils/db/role_menus.py` `tests/unit` `docs/planning/feature-completion/units/role.md` · 2027-01-01 · in progress, release held
