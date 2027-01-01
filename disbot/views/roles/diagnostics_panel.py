@@ -162,7 +162,7 @@ class DiagnosticsPanel(RoleAutomationPanel):
             if skipped:
                 warning = (
                     f"⚠️ {skipped} time rule(s) have no role ID. "
-                    "Select the intended roles in Time Roles. "
+                    "Review Time Roles and XP Roles before replacing any rule. "
                     "Previous tiers stay in place until then."
                 )
                 ra_value = f"{warning}\n{ra_value}"[:1024] if linked else warning

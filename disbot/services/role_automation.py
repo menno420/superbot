@@ -156,6 +156,7 @@ class Assignment:
     # Cleanup may depend on a higher tier already held when planning.
     keep_role_id: int | None = None
     exempt_ids: frozenset[int] = frozenset()
+    timed_target: bool = False
 
 
 @dataclass(frozen=True)
@@ -193,6 +194,8 @@ _FAILURE_LABELS: dict[str, str] = {
     ABOVE_BOT: "role above my top role",
     MANAGED: "integration-managed role",
     EVERYONE: "the @everyone role",
+    "timer_uncertain": "review temporary role membership",
+    "role_exempt": "member holds an exempt role",
     PROMOTION_LOST: "higher tier missing, check roles again",
     MEMBERSHIP_CHANGED: "membership changed, check roles again",
     MEMBER_NOT_CACHED: "member not in cache",
@@ -420,6 +423,7 @@ def compute_assignments(
                 joined_at=joined_at,
                 keep_role_id=target_id if to_remove else None,
                 exempt_ids=exempt_role_ids,
+                timed_target=(member.id, target_id) in timed,
             ),
         )
 
@@ -806,6 +810,29 @@ async def _verified_member(
     return fresh
 
 
+async def current_timer_ids(
+    guild_id: int, user_id: int, joined: datetime | None
+) -> set[int]:
+    """Only dated timers originating within this membership can be promoted."""
+    from utils.db import role_grants
+
+    if not isinstance(joined, datetime) or joined.utcoffset() is None:
+        return set()
+    result: set[int] = set()
+    for row in await role_grants.list_for_member(guild_id, user_id):
+        created = row.get("created_at")
+        deadline = row.get("expires_at")
+        if (
+            isinstance(created, datetime)
+            and created.utcoffset() is not None
+            and isinstance(deadline, datetime)
+            and deadline.utcoffset() is not None
+            and joined <= created < deadline
+        ):
+            result.add(row["role_id"])
+    return result
+
+
 @one_at_a_time
 async def _apply_single(
     guild_id: int,
@@ -828,6 +855,12 @@ async def _apply_single(
     # Keep the previous tier if Discord rejects the promotion. An interrupted
     # cleanup can be reconciled by the next pass while both tiers are held.
     if plan.add_role_id is not None:
+        if plan.timed_target and plan.add_role_id not in await current_timer_ids(
+            guild_id, user_id, plan.joined_at
+        ):
+            return ApplyError(
+                user_id, "lookup", "timer_uncertain", "Check the original timer"
+            )
         member = await _verified_member(guild, plan)
         if isinstance(member, ApplyError):
             return member
@@ -854,6 +887,12 @@ async def _apply_single(
                 # add is not proof the role survived a concurrent staff edit.
                 timers = await role_grants.timed_roles(guild_id, user_id)
                 if (user_id, target.id) in timers:
+                    if target.id not in await current_timer_ids(
+                        guild_id, user_id, plan.joined_at
+                    ):
+                        return ApplyError(
+                            user_id, "lookup", "timer_uncertain", "Timer not verified"
+                        )
                     verified = await _verified_member(
                         guild, plan, required_role=target.id
                     )

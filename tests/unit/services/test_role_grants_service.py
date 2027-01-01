@@ -566,7 +566,9 @@ async def test_earned_tier_retires_only_its_own_pending_timer(monkeypatch):
     monkeypatch.setattr(automation, "emit_audit_action", AsyncMock())
     expired = svc._utcnow() - timedelta(seconds=1)
     try:
-        await svc.grants_db.grant(guild.id, 5, 42, expired)
+        await svc.grants_db.grant(
+            guild.id, 5, 42, expired, observed_at=expired - timedelta(minutes=5)
+        )
         await svc.grants_db.grant(guild.id, 6, 42, expired + timedelta(days=1))
         timers = await svc.grants_db.timed_roles(guild.id)
         assert timers == {(5, 42), (6, 42)}

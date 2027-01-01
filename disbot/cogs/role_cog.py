@@ -141,7 +141,7 @@ class RoleCog(commands.Cog):
             if skipped:
                 report += (
                     f"\nSkipped {skipped} unlinked time rule(s). "
-                    "Choose the intended roles in `!roles` → Time Roles."
+                    "Review Time Roles and XP Roles before replacing any rule."
                 )
             await private_report(ctx, report, permission="administrator")
         return result.succeeded

@@ -68,6 +68,13 @@ class XpRolesPanel(RoleAutomationPanel):
             stale_any = False
             for r in sorted(xp_rows, key=lambda x: x["level_required"]):
                 name = _threshold_label(self.ctx.guild, r)
+                if r.get("role_id") is None:
+                    stale_any = True
+                    lines.append(
+                        f"⏸️ Level **{r['level_required']}** → **{name}** "
+                        "— *paused, no role ID*"
+                    )
+                    continue
                 stale = _row_is_stale(self.ctx.guild, r, xp=True)
                 stale_any = stale_any or stale
                 if stale:

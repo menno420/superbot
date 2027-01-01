@@ -55,8 +55,8 @@ def plan_level_role_assignments(
       carrying the promote to the top qualifying role plus demotions of every
       other configured tier the member currently holds.
 
-    A stored ID survives a rename, never a deletion. Only legacy rows
-    without an ID may use an unambiguous exact name.
+    A stored ID survives a rename, never a deletion. Missing IDs require
+    explicit review even when the displayed name has a single match.
     """
     member_role_ids = {r.id for r in getattr(member, "roles", ())}
     if member_role_ids & exempt_xp_ids:
@@ -66,13 +66,9 @@ def plan_level_role_assignments(
     configured: list = []  # every configured XP role that resolves
     for role_cfg in xp_roles:
         role_id = role_cfg.get("role_id")
-        if role_id is None:
-            name = role_cfg["role_name"]
-            if sum(role.name == name for role in guild.roles) > 1:
-                continue
-            discord_role = resources.resolve_role(guild, name=name)
-        else:
-            discord_role = resources.resolve_role(guild, role_id=role_id)
+        if type(role_id) is not int or role_id <= 0 or role_id == guild.id:
+            continue
+        discord_role = resources.resolve_role(guild, role_id=role_id)
         if discord_role is None:
             continue
         configured.append(discord_role)
@@ -94,6 +90,7 @@ def plan_level_role_assignments(
                     member_id=member.id,
                     member_display=member_display,
                     add_role_id=r.id,
+                    timed_target=(member.id, r.id) in timed,
                     add_role_name=r.name,
                     remove_role_ids=(),
                     remove_role_names=(),
@@ -109,12 +106,15 @@ def plan_level_role_assignments(
         target = qualifying[-1]
         add = None if target in member_roles else target
         to_remove = [r for r in configured if r != target and r in member_roles]
+        if len(configured) != len(xp_roles):
+            to_remove = []
         if add is not None or to_remove:
             assignments.append(
                 Assignment(
                     member_id=member.id,
                     member_display=member_display,
                     add_role_id=add.id if add is not None else None,
+                    timed_target=(member.id, target.id) in timed,
                     keep_role_id=target.id if to_remove else None,
                     add_role_name=add.name if add is not None else None,
                     remove_role_ids=tuple(r.id for r in to_remove),
@@ -268,17 +268,9 @@ async def sync_level_roles(
         # safely retire that evidence from a member/role pair alone.
         current_timers: set[int] = set()
         if any((user_id, p.add_role_id) in timed for p in assignments):
-            for row in await role_grants.list_for_member(guild_id, user_id):
-                created = row.get("created_at")
-                deadline = row.get("expires_at")
-                if (
-                    isinstance(created, datetime)
-                    and created.utcoffset() is not None
-                    and isinstance(deadline, datetime)
-                    and deadline.utcoffset() is not None
-                    and joined <= created < deadline
-                ):
-                    current_timers.add(row["role_id"])
+            current_timers = await role_automation.current_timer_ids(
+                guild_id, user_id, joined
+            )
         safe = [
             p
             for p in assignments

@@ -347,6 +347,12 @@ def test_preflight_ok_when_all_clear():
 
 @pytest.fixture(autouse=True)
 def _timer_store(monkeypatch):
+    now = datetime.now(timezone.utc)
+    rows = [
+        {"role_id": rid, "created_at": now - timedelta(days=1), "expires_at": now}
+        for rid in (1, 2, 42)
+    ]
+    monkeypatch.setattr("utils.db.role_grants.list_for_member", AsyncMock(return_value=rows))
     monkeypatch.setattr("utils.db.role_grants.timed_roles", AsyncMock(return_value=frozenset()))
     monkeypatch.setattr("utils.db.role_grants.remove", AsyncMock(return_value=frozenset()))
 
@@ -1023,3 +1029,35 @@ async def test_xp_exemption_gained_after_planning_prevents_dispatch(monkeypatch,
     assert result.failure_counts() == {"role_exempt": 1}
     fresh.add_roles.assert_not_awaited()
     audit.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("late", [False, True])
+@pytest.mark.parametrize("damage", ["rejoin", "inverted", "undated"])
+async def test_tenure_never_retires_an_uncertain_timer(monkeypatch, late, damage):
+    lower, upper = _role(1, "Crew"), _role(2, "Veteran")
+    member = _member(mid=5, display="A", roles=[lower], joined_days_ago=90)
+    guild = _guild(roles=[lower, upper], members=[member])
+    timers = frozenset({(5, 2)})
+    plans = compute_assignments(
+        guild, [RoleThreshold("Crew", 1, 1), RoleThreshold("Veteran", 60, 2)],
+        timed=frozenset() if late else timers,
+    )
+    row = {
+        "role_id": 2, "created_at": member.joined_at - timedelta(microseconds=1),
+        "expires_at": member.joined_at + timedelta(days=100),
+    }
+    if damage == "inverted":
+        row["created_at"] = row["expires_at"] + timedelta(seconds=1)
+    if damage == "undated":
+        row.pop("created_at")
+    retire, audit = AsyncMock(), AsyncMock()
+    monkeypatch.setattr("utils.db.role_grants.list_for_member", AsyncMock(return_value=[row]))
+    monkeypatch.setattr("utils.db.role_grants.timed_roles", AsyncMock(return_value=timers))
+    monkeypatch.setattr("services.role_grants_service.retire_timer", retire)
+    monkeypatch.setattr("services.role_automation.emit_audit_action", audit)
+    result = await apply(guild, plans)
+    assert result.failure_counts() == {"timer_uncertain": 1}
+    assert member.add_roles.await_count == audit.await_count == int(late)
+    member.remove_roles.assert_not_awaited()
+    retire.assert_not_awaited()
