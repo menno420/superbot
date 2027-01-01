@@ -3,7 +3,7 @@
 > **Status:** `reference` · [Q-0293](../owner/maintainer-question-router.md#q-0293--preserve-independent-role-grants-2026-12-30) · [role acceptance](feature-completion/units/role.md)
 >
 > Independent ownership remains dormant. For the held legacy worker,
-> [QA42](#qa42-held-worker-and-recovery) supersedes QA39 expiry guidance.
+> [QA43](#qa43-held-worker-and-recovery) supersedes QA39 expiry guidance.
 
 ## Invariants before changing writers
 
@@ -64,7 +64,7 @@ must carry fresh authority and a separate recorded request.
 |---|---|---|
 | reaction_role_service._select → _apply_in_turn, buttons and dropdowns, turn | Menu ID within role target. Verify current linked post, revision, eligibility and actor. | Read selections by source. Add the same role from two menus and release either. The other survives. |
 | Exclusive selection and rollback in _apply_in_turn, turn around separate calls | Same menu ID. Validate the entire outgoing set and new role before dispatch. | Block an earned exit. Interrupt after the first call and verify no blind undo, even after restart. |
-| _reaction → _apply_in_turn, turn | Binding generation, message ID and normalized emoji. Verify fresh reaction presence and current binding. | Coalesce duplicate events. Deliver a delayed removal after rebind and verify no other grant changes. |
+| _reaction → _apply_in_turn, turn | Binding generation, message ID and normalized emoji. Verify fresh reaction presence and current binding. QA43 reads both reaction types in rehearsal only. | Coalesce duplicate events. Deliver a delayed removal after rebind and verify no other grant changes. |
 | role_grants_service._grant, _expire, retire_timer and _supersede, turn plus migration 080 writes | Stable timer ID with deadline revision. Check staff delegation, trusted sweep cutoff or explicit early exit by holder. | Keep timer when another source arrives. Race renewal with expiry and reject old callbacks after rejoin. Retire legacy supersession at cutover. |
 | role_automation.compute_assignments → _apply_single, turn per assignment. XP listener, xp_role_sync, xp_migration, setup operations and diagnostics feed this path. | Immutable threshold ID and chain for XP or tenure. Verify qualification and current rule version. | Record already-held access. Grant the higher tier first. Preserve other chains, namesakes and unrelated grants through failure. |
 | Administrative XP changes and threshold deletion, score/config writes separate from role application | Preserve original earned source. Only an authorized explicit recalculation releases it. | Reduce XP, import, clear the rule and check retention. Test recalculation separately. |
@@ -578,7 +578,39 @@ Missing or failed delivery consumes that interval. Restart or cache eviction
 can repeat a warning. A process crash can still lose the audit. Durable
 staff delivery and reconciliation are required before activation.
 
-### QA42 held worker and recovery
+### QA43 held worker and recovery
+
+Held #2998 incorporates #2994, #2996 and #2997. Treat as one candidate.
+A server administrator can open Roles → Diagnostics → Review timers.
+Choose the timer, compare the exact member, role ID and times with the
+Discord audit log and other grants. Cancel if unsure. Close timer retires
+only the reviewed marked row. A moderator regrant stays intact. If removal
+is needed, reassess all sources separately. No automatic replay.
+
+The two-minute decision rechecks live authority, membership and role
+under the member turn and row lock. Replacement or changed authority
+invalidates it. The role-targeted staff receipt and retirement commit
+together. After a lost reply check the list, access and staff history
+before starting over. A missing entry alone cannot prove who closed it.
+An unmarked timer spanning an uncertain rejoin still needs separate review.
+Never use a tuple revision across restart or restore.
+
+Reaction intake now has a dormant normal-mode reader for normal and burst
+reactions. It requires a trusted event, fresh binding generation and
+authority. No activation until durable bindings, authenticated intake,
+terminal dispatch, reconciliation and live cursor behavior are verified.
+Exclusive and verification reactions still need distinct source rules.
+
+Before deployment verify fresh service watches, schema and backup,
+activity and save compatibility. Drain all old writers before starting
+one approved worker. Verify migration 144, startup, readiness and alerts.
+Test private review and unrelated grants in an isolated guild. If unhealthy,
+stop writes and recover forward on a marker-aware build. Inspect unresolved
+markers and in-flight calls before considering any older version. Keep
+the column and evidence. Never restore an old snapshot over player progress.
+Restart invalidates pending reviews. Conversion, enrollment, activation
+and live acceptance each remain separate decisions.
+
 
 The candidate runs migration 144 on startup. It adds a nullable dispatch
 marker to existing temporary grants. Obtain migration and release approval
@@ -592,7 +624,7 @@ before startup. This adds no historical ownership and enrolls nobody.
 - Members should check their roles before trying again. Staff should check
   current access and Discord's audit log privately. An absent role can
   allow the sweep to finish cleanup. A held role might be a moderator
-  regrant. There is no general staff resolution workflow yet. A warning
+  regrant. Use the private review above for marked timers. A warning
   can also fail to arrive. Never clear a marker based on age. Do not roll
   back to a worker that ignores markers while any remain unresolved.
 - New controls bind the selection rules and ordered role IDs. Older posts

@@ -16,6 +16,7 @@ class FakeRole:
     def __init__(self, rid: int, name: str = "Role") -> None:
         self.id = rid
         self.name = name
+        self.permissions = discord.Permissions.none()
 
     @property
     def mention(self) -> str:
@@ -513,7 +514,10 @@ async def test_member_request_bound_to_discord_post(monkeypatch, style, change):
 @pytest.mark.asyncio
 @pytest.mark.parametrize("style", ["button", "dropdown"])
 @pytest.mark.parametrize("legacy", [False, True])
-@pytest.mark.parametrize("later", ["same", "roles", "rules", "description", "cancel", "rejoin", "expired", "late"])
+@pytest.mark.parametrize("later", [
+    "same", "roles", "rules", "description", "rename", "permissions",
+    "cancel", "rejoin", "expired", "late",
+])
 async def test_old_click_with_current_message(monkeypatch, style, legacy, later):
     from datetime import datetime, timedelta, timezone
 
@@ -565,6 +569,10 @@ async def test_old_click_with_current_message(monkeypatch, style, legacy, later)
         guild.fetch_member.side_effect = late
     elif later == "roles":
         member.roles.clear()
+    elif later == "rename":
+        guild.get_role(20).name = "Different purpose"
+    elif later == "permissions":
+        guild.get_role(20).permissions = discord.Permissions.all()
     elif later == "description":
         current["description"] = "New purpose"
     elif later == "rules":

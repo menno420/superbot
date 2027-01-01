@@ -146,7 +146,7 @@ async def test_repair_keeps_both_tiers_and_reports_audit_loss(scenario, delivery
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    "end", ["success", "cancel", "stale", "offline", "expired", "lost"]
+    "end", ["success", "cancel", "stale", "offline", "expired", "lost", "timeout"]
 )
 async def test_one_shot_private_flow(monkeypatch, scenario, end):
     s = scenario
@@ -169,7 +169,7 @@ async def test_one_shot_private_flow(monkeypatch, scenario, end):
         ui.roles, "get_reviewable_thresholds", AsyncMock(return_value=[])
     )
     follow = AsyncMock()
-    monkeypatch.setattr(ui, "safe_followup", follow)
+    monkeypatch.setattr(ui._review_response, "safe_followup", follow)
     sibling = dict(s.row, role_name="Already linked", role_id=100)
     flow = ui._ReviewFlow(panel, [sibling, s.row])
     await flow.pick_rule(interaction, ["0"])
@@ -196,11 +196,13 @@ async def test_one_shot_private_flow(monkeypatch, scenario, end):
         interaction.edit_original_response.side_effect = discord.HTTPException(
             NS(status=500, reason="lost"), "lost"
         )
+    if end == "timeout":
+        interaction.edit_original_response.side_effect = TimeoutError()
     await view.confirm.callback(interaction)
     await view.confirm.callback(interaction)
     assert s.save.await_count == int(end not in ("cancel", "expired"))
-    assert s.audit.await_count == int(end in ("success", "lost"))
-    if end == "lost":
+    assert s.audit.await_count == int(end in ("success", "lost", "timeout"))
+    if end in ("lost", "timeout"):
         assert follow.await_args.kwargs["ephemeral"]
         assert "Linked" in follow.await_args.args[1]
     else:

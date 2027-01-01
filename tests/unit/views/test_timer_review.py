@@ -7,9 +7,11 @@ from unittest.mock import AsyncMock
 
 import discord
 import pytest
+from aiohttp import ClientError
 
 from views.roles import _helpers
 from views.roles import timer_review as ui
+from views.roles.diagnostics_panel import DiagnosticsPanel
 
 
 @pytest.fixture
@@ -45,10 +47,8 @@ async def case(monkeypatch):
         side_effect={10: actor, 20: bot, 30: member}.__getitem__
     )
     client = NS(fetch_guild=AsyncMock(return_value=guild), user=bot)
-    panel = _helpers.RoleAutomationPanel(actor, timeout=300)
-    panel.ctx = NS(author=actor, guild=guild)
-    button = ui.TimerReviewButton()
-    panel.add_item(button)
+    panel = DiagnosticsPanel(NS(author=actor, guild=guild))
+    button = next(b for b in panel.children if isinstance(b, ui.TimerReviewButton))
     press = NS(
         user=actor,
         guild=guild,
@@ -82,12 +82,10 @@ async def case(monkeypatch):
     followup = AsyncMock()
     monkeypatch.setattr(ui.timer_review, "resolve_interrupted", save)
     monkeypatch.setattr(ui.timer_review, "list_interrupted", read)
-    monkeypatch.setattr(ui, "safe_followup", followup)
+    monkeypatch.setattr(ui._review_response, "safe_followup", followup)
     monkeypatch.setattr(_helpers, "safe_followup", AsyncMock())
-    monkeypatch.setattr(
-        _helpers.resources, "resolve_member", lambda *_: actor, raising=False
-    )
-    monkeypatch.setattr(_helpers, "member_has_perms_or_owner", lambda *_a, **_k: True)
+    cached = NS(id=10, guild_permissions=discord.Permissions(administrator=True))
+    guild.get_member = lambda member_id: cached if member_id == cached.id else None
     return NS(**locals())
 
 
@@ -215,3 +213,19 @@ async def test_paged_access_with_duplicate_roles_and_foreign_row_refusal(case):
     await view.more.callback(s.press)
     s.read.assert_awaited_with(40, after=25, limit=25)
     assert s.press.edit_original_response.call_args.kwargs["view"] is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("error", [ClientError(), OSError(), asyncio.TimeoutError()])
+async def test_transport_failure_on_both_receipts_never_replays(case, error):
+    s = case
+    s.press.message.flags.ephemeral = True
+    assert await s.panel.interaction_check(s.press)
+    view = await preview(s)
+    s.press.edit_original_response.side_effect = error
+    s.followup.side_effect = error
+    await view.confirm.callback(s.press)
+    assert s.committed == [s.row]
+    s.save.assert_awaited_once()
+    s.followup.assert_awaited_once()
+    assert s.followup.call_args.kwargs["ephemeral"]

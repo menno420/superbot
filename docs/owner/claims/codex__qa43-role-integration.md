@@ -1,1 +1,0 @@
-- `codex/qa43-role-integration` · **QA43 coordination** — integrated role evidence and consent review · `docs/planning/feature-completion/units/role.md` `docs/planning/role-grants-2026-12-30.md` · 2027-01-01 · held

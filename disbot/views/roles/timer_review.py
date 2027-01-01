@@ -9,11 +9,13 @@ from time import monotonic
 
 import discord
 
-from core.runtime.interaction_helpers import is_private, safe_defer, safe_followup
+from core.runtime.interaction_helpers import is_private, safe_defer
 from services import timer_review
+from services.role_review_authority import may_review_access
 from utils.role_feasibility import evaluate_role, remedy_for
 from views.base import BaseView
 from views.paginated_select import attach_windowed_select
+from views.roles import _review_response
 from views.roles._helpers import RoleAutomationPanel, threshold_access
 
 log = logging.getLogger("bot")
@@ -44,13 +46,7 @@ async def _authority(
     if guild.id != guild_id or guild.unavailable:
         raise _DeniedError("I couldn't verify this server.")
     actor = await guild.fetch_member(actor_id)
-    if (
-        actor.id != actor_id
-        or actor.guild is not guild
-        or not actor.guild_permissions.administrator
-        or actor.is_timed_out()
-        or actor.joined_at is None
-    ):
+    if not may_review_access(guild, actor, actor_id):
         raise _DeniedError("Only a current server administrator can review timers.")
     return guild, actor
 
@@ -88,20 +84,6 @@ async def _inspect(
     )
 
 
-async def _show(
-    interaction: discord.Interaction, content: str, view: BaseView | None = None
-) -> None:
-    mentions = discord.AllowedMentions.none()
-    try:
-        await interaction.edit_original_response(
-            content=content, view=view, allowed_mentions=mentions
-        )
-    except discord.HTTPException:
-        await safe_followup(
-            interaction, content, ephemeral=True, view=view, allowed_mentions=mentions
-        )
-
-
 async def _page(
     interaction: discord.Interaction, panel: RoleAutomationPanel, after: int = 0
 ) -> None:
@@ -111,16 +93,16 @@ async def _page(
         if any(r["guild_id"] != guild.id for r in rows):
             raise _DeniedError("I couldn't verify this list.")
     except _DeniedError as exc:
-        await _show(interaction, str(exc))
+        await _review_response.show(interaction, str(exc))
         return
     except Exception:
         log.exception("Unable to load interrupted role timers")
-        await _show(interaction, "I couldn't verify access or load timers. " + _REOPEN)
+        await _review_response.show(interaction, "I couldn't verify access or load timers. " + _REOPEN)
         return
     if not rows:
-        await _show(interaction, "No more interrupted timers. " + _REOPEN)
+        await _review_response.show(interaction, "No more interrupted timers. " + _REOPEN)
         return
-    await _show(
+    await _review_response.show(
         interaction,
         "An expiry attempt may have succeeded before I lost confirmation. "
         "I paused retries to protect new grants. Choose a timer to review privately. "
@@ -187,7 +169,7 @@ class _Review(BaseView):
             return False
         self.stop()
         if monotonic() >= self.deadline:
-            await _show(interaction, "Review expired. " + _REOPEN)
+            await _review_response.show(interaction, "Review expired. " + _REOPEN)
             return False
         return True
 
@@ -196,7 +178,7 @@ class _Review(BaseView):
         self, interaction: discord.Interaction, _: discord.ui.Button
     ) -> None:
         if await self._take(interaction):
-            await _show(
+            await _review_response.show(
                 interaction, "Cancelled. I left this review without making changes."
             )
 
@@ -212,16 +194,16 @@ class _Review(BaseView):
             return
         row = next((r for r in self.rows if values == [str(r["grant_id"])]), None)
         if row is None:
-            await _show(interaction, _REOPEN)
+            await _review_response.show(interaction, _REOPEN)
             return
         try:
             preview = await _inspect(interaction, self.panel, row)
         except _DeniedError as exc:
-            await _show(interaction, f"{exc} {_REOPEN}")
+            await _review_response.show(interaction, f"{exc} {_REOPEN}")
             return
         except Exception:
             log.exception("Unable to verify timer access")
-            await _show(
+            await _review_response.show(
                 interaction,
                 "I couldn't verify the member, role or permissions. " + _REOPEN,
             )
@@ -229,7 +211,7 @@ class _Review(BaseView):
         name = discord.utils.escape_markdown(
             discord.utils.escape_mentions(preview.name)
         )
-        await _show(
+        await _review_response.show(
             interaction,
             f"**Timer #{row['grant_id']}** · <@{row['member_id']}> currently holds **{name}** (role ID {row['role_id']}).\n"
             f"Started {discord.utils.format_dt(row['created_at'])} · expired {discord.utils.format_dt(row['expires_at'])} · "
@@ -265,14 +247,14 @@ class _Review(BaseView):
                 recheck=recheck,
             )
         except _DeniedError as exc:
-            await _show(interaction, f"{exc} {_REOPEN}")
+            await _review_response.show(interaction, f"{exc} {_REOPEN}")
             return
         except timer_review.StaleTimerError:
-            await _show(interaction, "This review changed or expired. " + _REOPEN)
+            await _review_response.show(interaction, "This review changed or expired. " + _REOPEN)
             return
         except Exception:
             log.exception("Unable to verify timer resolution")
-            await _show(
+            await _review_response.show(
                 interaction,
                 "I couldn't confirm the result. Check before retrying. " + _REOPEN,
             )
@@ -282,4 +264,4 @@ class _Review(BaseView):
         )
         if not audited:
             receipt += " I couldn't confirm staff logging. Do not retry."
-        await _show(interaction, receipt)
+        await _review_response.show(interaction, receipt)

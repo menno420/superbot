@@ -7,12 +7,13 @@ from time import monotonic
 
 import discord
 
-from core.runtime.interaction_helpers import is_private, safe_defer, safe_followup
+from core.runtime.interaction_helpers import is_private, safe_defer
 from services import role_automation, threshold_repair
 from utils.db import roles
 from utils.role_feasibility import evaluate_role
 from views.base import BaseView
 from views.paginated_select import attach_windowed_select
+from views.roles import _review_response
 from views.roles._helpers import (
     RoleAutomationPanel,
     require_role_access,
@@ -77,22 +78,6 @@ def _explain(guild: discord.Guild, row: dict) -> str:
     return "One name matches. Even an identical name can belong to a replacement."
 
 
-async def _show(
-    interaction: discord.Interaction,
-    content: str,
-    view: BaseView | None = None,
-) -> None:
-    mentions = discord.AllowedMentions.none()
-    try:
-        await interaction.edit_original_response(
-            content=content, view=view, allowed_mentions=mentions
-        )
-    except discord.HTTPException:
-        await safe_followup(
-            interaction, content, ephemeral=True, view=view, allowed_mentions=mentions
-        )
-
-
 class RepairButton(discord.ui.Button[RoleAutomationPanel]):
     def __init__(self) -> None:
         super().__init__(label="Repair rules", row=0, style=discord.ButtonStyle.blurple)
@@ -109,16 +94,16 @@ class RepairButton(discord.ui.Button[RoleAutomationPanel]):
             rows = await roles.get_reviewable_thresholds(panel.ctx.guild.id)
         except Exception:
             log.exception("Reward review unavailable")
-            await _show(interaction, "I couldn't load these rules. " + _REOPEN)
+            await _review_response.show(interaction, "I couldn't load these rules. " + _REOPEN)
             return
         pending = [row for row in rows if row["role_id"] is None]
         if not pending:
-            await _show(
+            await _review_response.show(
                 interaction,
                 "No name-only rules remain. Check linked roles separately in Time Roles and XP Roles.",
             )
             return
-        await _show(
+        await _review_response.show(
             interaction,
             f"{len(pending)} rule(s) paused without a role ID. "
             "Choose one to review both settings. No changes until you confirm. "
@@ -182,7 +167,7 @@ class _ReviewFlow(BaseView):
             return False
         self.stop()
         if monotonic() >= self.deadline:
-            await _show(interaction, "This review expired. " + _REOPEN)
+            await _review_response.show(interaction, "This review expired. " + _REOPEN)
             return False
         return True
 
@@ -194,10 +179,10 @@ class _ReviewFlow(BaseView):
         row = next((r for i, r in enumerate(self.pending) if values == [str(i)]), None)
         guild = self.panel.ctx.guild
         if row is None or not any(not r.is_default() for r in guild.roles):
-            await _show(interaction, "No available rule or role. " + _REOPEN)
+            await _review_response.show(interaction, "No available rule or role. " + _REOPEN)
             return
         note = _tie_warning(self.rows, row)
-        await _show(
+        await _review_response.show(
             interaction,
             f"{_summary(row)}\n{_explain(guild, row)}{note}\n"
             "Choose a non-staff role below both your top role and mine.",
@@ -216,15 +201,15 @@ class _ReviewFlow(BaseView):
                 role_id,
             )
         except threshold_repair.ReviewDeniedError as exc:
-            await _show(interaction, f"{exc} {_REOPEN}")
+            await _review_response.show(interaction, f"{exc} {_REOPEN}")
             return
         except Exception:
             log.exception("Cannot verify reward role")
-            await _show(
+            await _review_response.show(
                 interaction, "I couldn't verify the role and permissions. " + _REOPEN
             )
             return
-        await _show(
+        await _review_response.show(
             interaction,
             f"{_summary(self.row)}\nLink to **{_name(review.name)}** · ID {review.role_id}?\n"
             "Both saved settings stay unchanged. Enabled rewards can apply on the next "
@@ -239,7 +224,7 @@ class _ReviewFlow(BaseView):
         self, interaction: discord.Interaction, _: discord.ui.Button
     ) -> None:
         if await self._take(interaction):
-            await _show(interaction, "Cancelled. No changes.")
+            await _review_response.show(interaction, "Cancelled. No changes.")
 
     @discord.ui.button(label="Confirm link", style=discord.ButtonStyle.green, row=2)
     async def confirm(
@@ -259,11 +244,11 @@ class _ReviewFlow(BaseView):
             threshold_repair.ReviewDeniedError,
             roles.ThresholdConflictError,
         ) as exc:
-            await _show(interaction, f"{exc} {_REOPEN}")
+            await _review_response.show(interaction, f"{exc} {_REOPEN}")
             return
         except Exception:
             log.exception("Unable to confirm reward repair")
-            await _show(
+            await _review_response.show(
                 interaction,
                 "I couldn't confirm the save. Check the role ID in "
                 "Time Roles and XP Roles before retrying. " + _REOPEN,
@@ -278,4 +263,4 @@ class _ReviewFlow(BaseView):
             receipt += f"\nName-only rules remaining: {sum(r['role_id'] is None for r in rows)}."
         except Exception:
             log.exception("Cannot refresh reward review")
-        await _show(interaction, receipt + " Reopen the panel for current settings.")
+        await _review_response.show(interaction, receipt + " Reopen the panel for current settings.")

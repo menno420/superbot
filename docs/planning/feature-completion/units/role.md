@@ -3,6 +3,24 @@
 > **Status:** `living-ledger` — per-unit completion certificate; updated as the unit is assessed /
 > certified. Source + merged PRs win. System: [`../README.md`](../README.md).
 
+## 1 January 2027 · QA43 · PARTIAL
+
+Held #2998 builds on #2994. Guided owner check on worker 4b62e7cd
+opened public Roles, private Diagnostics, private Back and Temp Roles.
+The serving picker promises removal even when a check can fail. The
+candidate directs staff to review interrupted attempts. No live candidate
+or delegated acceptance. A new member browser tab required sign-in.
+
+| Journey | Serving evidence | Held evidence | Remaining acceptance |
+|---|---|---|---|
+| Help, creation, inspection, edits, deletion and hierarchy | English launcher and role info previously checked. Dutch lookup missed. | Dutch routing and permission filters | Owner and delegate search, fresh hierarchy loss, denied delete and recovery |
+| Templates, advanced drafts, publish, dashboard and repost | Existing owner post and dashboard link | Location and revision checks | Interrupt save, edit, restart and verify one usable post |
+| Buttons, dropdown, exclusive, multi and verification | Older dropdown previously selected and cleared | Ordered IDs, limits, mode and menu wording bound. Legacy preview rechecks cached role names and permissions. | Two accounts, old and new posts, changed labels and lost receipts. A same-ID rename alone does not version new controls. |
+| Temporary access and staff recovery | Owner reached picker and private diagnostics | #2997 transaction and private decision. Disposable PostgreSQL covers concurrent review, replacement, denial and lost acknowledgement. | Authorized marker-aware release, staff review, expiry, early exit, regrant and private history |
+| Time, XP, imports and repair | No live conversion | Schedule revision, explicit role choice and conservative retention | Returning owner, shared threshold, zero days, ties and proof of sole-source demotion |
+| Reaction, self, staff, batch, welcome, automation and adventure grants | Independent routing off | #2996 normal reaction evidence only. See [conversion map](../../role-grants-2026-12-30.md). | Trusted event capture, enrollment, removal order, revocation and rejoin across producers |
+| Privacy, audit and isolation | Diagnostics private after public launch | Scoped receipt and fresh authority. #2983 separate. | Verify two guilds, recipient isolation, reduced permissions, restoration and interrupted delivery |
+
 ## 1 January 2027 · QA42 · PARTIAL
 
 Guided AI regression, serving worker 4b62e7cd and panel ea4697ff.

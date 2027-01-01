@@ -12,6 +12,7 @@ from time import monotonic
 import discord
 
 from services.audit_events import emit_audit_action
+from services.role_review_authority import may_review_access
 from utils.db import roles
 from utils.guild_config_accessors import invalidate_xp_threshold_roles
 from utils.role_feasibility import evaluate_role
@@ -49,13 +50,10 @@ async def inspect_target(
     me = await guild.fetch_member(client.user.id)
     actor = await guild.fetch_member(actor_id)
     if (
-        actor.id != actor_id
+        not may_review_access(guild, actor, actor_id)
         or me.id != client.user.id
-        or actor.guild is not guild
         or me.guild is not guild
-        or not actor.guild_permissions.administrator
         or actor.joined_at is None
-        or actor.is_timed_out()
     ):
         raise ReviewDeniedError("Only a current server administrator can link a rule.")
     role = next((r for r in guild.roles if r.id == role_id), None)

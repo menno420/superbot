@@ -45,7 +45,8 @@ def build_temp_grant_embed(
         description=(
             "Pick a member, a role and how long. SuperBot checks for expired "
             f"timers every {role_grants_service.SWEEP_MINUTES} minutes. "
-            "If removal is uncertain, open Roles → Diagnostics to review it. "
+            "If removal is uncertain, a server admin can open Roles → Diagnostics "
+            "→ Review timers. "
             "Closing a timer there leaves current access unchanged."
         ),
         color=discord.Color.blurple(),
@@ -199,7 +200,7 @@ class TempRoleGrantView(BaseView):
                 f"{format_duration(seconds)} — expires "
                 f"<t:{int(expires.timestamp())}:R>. Removal checks run every "
                 f"{role_grants_service.SWEEP_MINUTES} minutes. "
-                "Review interrupted removals in Roles → Diagnostics."
+                "Server admins can review interrupted removals in Roles → Diagnostics."
             ),
             embed=None,
             view=None,

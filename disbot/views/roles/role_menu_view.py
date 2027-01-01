@@ -554,10 +554,22 @@ async def _choose(
     legacy = review is not None or submitted == original
     version = ""
     preview: list[_Change] = []
+    add_only = False
 
     def matches(menu: dict) -> bool:
-        nonlocal version
+        nonlocal version, add_only
         version = _version(menu, menu["role_ids"])
+        if legacy:
+            # Mentions render the latest name, even on an earlier preview.
+            # Bind the actual review to the role state observed at that time.
+            identities = []
+            for rid in menu["role_ids"]:
+                role = resources.resolve_role(guild, role_id=rid)
+                if role is None:
+                    return False
+                identities.append((rid, role.name, role.permissions.value))
+            version += repr(identities)
+            add_only = menu["mode"] == "verify"
         if review is not None:
             if review.version != version:
                 return False
@@ -603,6 +615,8 @@ async def _choose(
         lines = [
             "**Check these changes** · This older menu needs confirmation within 60 seconds."
         ]
+        if add_only:
+            lines.append("This menu only adds roles. You can't leave them here.")
         for label, ids in (("Add", additions), ("Remove", removals)):
             if ids:
                 lines.append(
