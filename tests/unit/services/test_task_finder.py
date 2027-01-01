@@ -358,3 +358,24 @@ def test_compound_help_filters_each_task_separately():
     assert [e.destination for e in tf.find("Leden kiezen een spel en spelen een quiz", allowed=lambda e: not e.panel_permission)] == ["panel:quiz"]
     assert len(tf.find("Mijn saldo zien en mijn saldo bekijken")) == 1
     assert not tf.find("Ik wil geen rollen kiezen en mijn saldo zien")
+
+
+@pytest.mark.parametrize("query", [
+    "rollen beheren", "Hoe kan ik een rol beheren?", "Ik wil de rollen beheren",
+    "Hoe beheer ik rollen?", "Waar beheer ik de rollen?",
+])
+def test_dutch_role_management_uses_english_staff_gate(query):
+    results = tf.find(query)
+    assert results == tf.find("manage roles")
+    assert [(e.destination, e.panel_permission) for e in results] == [
+        ("panel:role", "manage_roles")
+    ]
+    assert not tf.find(query, allowed=lambda e: not e.panel_permission)
+
+
+def test_dutch_role_management_preserves_second_task_and_member_intent():
+    query = "Rollen beheren en vissen"
+    assert [e.destination for e in tf.find(query)] == ["panel:role", "panel:fishing"]
+    assert [e.destination for e in tf.find(query, allowed=lambda e: not e.panel_permission)] == ["panel:fishing"]
+    assert tf.find("Welke rollen kan ik zelf kiezen?")[0].destination == "member:roles"
+    assert not tf.find("Ik wil geen rollen beheren en vissen")
