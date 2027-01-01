@@ -39,6 +39,16 @@ def _name(value: str) -> str:
     return discord.utils.escape_markdown(discord.utils.escape_mentions(value))
 
 
+def _permissions(value: int) -> str:
+    enabled = [name.replace("_", " ") for name, on in discord.Permissions(value) if on]
+    if not enabled:
+        return "Unknown permissions. Check Discord." if value else "None"
+    summary = ", ".join(enabled[:10])
+    if len(enabled) > 10:
+        summary += f" (+{len(enabled) - 10} more)"
+    return summary
+
+
 def _summary(row: dict) -> str:
     name = _name(row["role_name"])
     if row["display_name"] and row["display_name"] != row["role_name"]:
@@ -216,9 +226,10 @@ class _ReviewFlow(BaseView):
         await _review_response.show(
             interaction,
             f"{_summary(self.row)}\nLink to **{_name(review.name)}** · ID {review.role_id}?\n"
+            f"Role permissions · {_permissions(review.permissions)}\n"
             "Both saved settings stay unchanged. Enabled rewards can apply on the next "
             "eligible check, including if another admin changes a competing rule. "
-            "No immediate grants. Verify channel access first."
+            "No immediate grants. Check channel overrides in Discord before confirming."
             + _tie_warning(self.rows, self.row),
             _ReviewFlow(self.panel, self.rows, review=review, deadline=self.deadline),
         )

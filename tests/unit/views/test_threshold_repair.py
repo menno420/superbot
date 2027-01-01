@@ -181,6 +181,8 @@ async def test_one_shot_private_flow(monkeypatch, scenario, end):
         and "30 days" in args["content"]
         and "level 5" in args["content"]
         and "54" in args["content"]
+        and "Role permissions · None" in args["content"]
+        and "channel overrides" in args["content"]
     )
     view = args["view"]
     s.save.assert_not_awaited()
@@ -311,3 +313,16 @@ async def test_time_planner_only_awards_explicitly_linked_role(scenario):
         s.client, review, guild_id=40, actor_id=10, deadline=monotonic() + 120
     )
     assert [plan.add_role_id for plan in plans()] == [54]
+
+
+async def test_role_confirmation_explains_permissions_and_creation():
+    from views.roles.creation_panel import RoleCreateModal, RoleCreatePanel
+
+    flags = discord.Permissions(send_messages=True)
+    assert ui._permissions(flags.value) == "send messages"
+    assert "more" in ui._permissions(discord.Permissions.all().value)
+    assert "Unknown" in ui._permissions(1 << 60)
+    preset = NS(pending_name=None, pending_color_label="Default", pending_hoist=False)
+    description = RoleCreatePanel.build_embed(preset).description
+    assert "Submit creates the role immediately" in description
+    assert "Submit to create" in RoleCreateModal(NS()).title
