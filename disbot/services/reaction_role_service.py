@@ -843,6 +843,7 @@ async def toggle_role(
     message_id: int | None = None,
     interaction_id: int | None = None,
     post_matches: Callable[[dict], bool] | None = None,
+    review_change: Callable[[tuple[int, ...], tuple[int, ...]], bool] | None = None,
 ) -> RoleMenuOutcome:
     """Toggle one role for a member (button surface), honoring the menu's mode.
 
@@ -865,6 +866,7 @@ async def toggle_role(
         message_id,
         interaction_id=interaction_id,
         post_matches=post_matches,
+        review_change=review_change,
         joined_at=getattr(member, "joined_at", None),
     )
 
@@ -879,6 +881,7 @@ async def apply_selection(
     message_id: int | None = None,
     interaction_id: int | None = None,
     post_matches: Callable[[dict], bool] | None = None,
+    review_change: Callable[[tuple[int, ...], tuple[int, ...]], bool] | None = None,
 ) -> RoleMenuOutcome:
     """Reconcile a member's menu roles to ``selected_ids`` (dropdown surface).
 
@@ -902,6 +905,7 @@ async def apply_selection(
         message_id,
         interaction_id=interaction_id,
         post_matches=post_matches,
+        review_change=review_change,
         joined_at=getattr(member, "joined_at", None),
     )
 
@@ -918,6 +922,7 @@ async def _select(
     message_id: int | None = None,
     interaction_id: int | None = None,
     post_matches: Callable[[dict], bool] | None = None,
+    review_change: Callable[[tuple[int, ...], tuple[int, ...]], bool] | None = None,
     *,
     joined_at: datetime | None,
 ) -> RoleMenuOutcome:
@@ -927,6 +932,13 @@ async def _select(
     if legacy_blocked(guild_id):
         from services.role_menu_grants import submit_menu
 
+        # Old static controls cannot authenticate an independent grant choice.
+        if review_change is not None:
+            return RoleMenuOutcome(note=PAUSED)
+        if post_matches is not None:
+            current = await menus_db.get_selection(menu_id)
+            if current is None or not post_matches(current):
+                return RoleMenuOutcome(note="This post is out of date. Reopen Roles.")
         bound = menu_envelope(
             guild_id,
             user_id,
@@ -1022,9 +1034,12 @@ async def _select(
             if mode != "verify"
             else f"You already reached the limit of {limit} here. Ask a moderator for help.",
         )
-    return await _apply(
-        member, to_add=additions, to_remove=tuple(sorted(held - desired)), guild=guild
-    )
+    removals = tuple(sorted(held - desired))
+    # A legacy control carries no configuration identity. Show a preview,
+    # then compare again here, after the member turn and fresh reads.
+    if review_change is not None and not review_change(additions, removals):
+        return RoleMenuOutcome(note="The requested changes need a fresh review.")
+    return await _apply(member, to_add=additions, to_remove=removals, guild=guild)
 
 
 # --- Internal helpers ------------------------------------------------------

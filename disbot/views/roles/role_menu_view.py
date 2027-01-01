@@ -19,6 +19,7 @@ thin UI over that seam (no DB writes, no role math here).
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import io
 import logging
 
@@ -31,7 +32,7 @@ from core.runtime.persistent_views import PersistentView
 from utils import role_menu_presentation as presentation
 from utils import role_menu_render
 from utils.role_menu_draft import MAX_MENU_ROLES
-from views.base import handle_view_error
+from views.base import BaseView, handle_view_error
 from views.roles import role_menu_counter
 
 logger = logging.getLogger("bot.views.role_menu")
@@ -120,7 +121,20 @@ def _menu_footer(menu: dict, guild_id: int) -> str:
     )
 
 
-def _matches_post(message: discord.Message, menu_id: int, menu: dict) -> bool:
+def _version(menu: dict, ids: list[int]) -> str:
+    """Bind the submitted control to the ordered choices and their rules."""
+    parts = (
+        menu.get("style", "dropdown"),
+        menu.get("mode", "normal"),
+        int(menu.get("max_roles") or 0),
+        tuple(ids),
+    )
+    return ":" + hashlib.blake2s(repr(parts).encode(), digest_size=12).hexdigest()
+
+
+def _matches_post(
+    message: discord.Message, menu_id: int, menu: dict, *, legacy: bool = False
+) -> bool:
     """Compare Discord's post, not the view rebuilt from newer rows on restart."""
     if len(message.embeds) != 1 or not menu["role_ids"]:
         return False
@@ -128,6 +142,7 @@ def _matches_post(message: discord.Message, menu_id: int, menu: dict) -> bool:
     if footer.partition("  ·  ")[0] != _menu_footer(menu, menu["guild_id"]):
         return False
     prefix = f"role_menu:{menu_id}:"
+    suffix = "" if legacy else _version(menu, menu["role_ids"])
     controls = []
     for row in message.components:
         if not isinstance(row, discord.ActionRow):
@@ -138,14 +153,14 @@ def _matches_post(message: discord.Message, menu_id: int, menu: dict) -> bool:
             controls.append(item)
     if menu["style"] == "button":
         return len(controls) == len(menu["role_ids"]) and all(
-            isinstance(item, discord.Button) and item.custom_id == f"{prefix}role:{rid}"
+            isinstance(item, discord.Button) and item.custom_id == f"{prefix}role:{rid}{suffix}"
             for item, rid in zip(controls, menu["role_ids"], strict=True)
         )
     if len(controls) != 1 or not isinstance(controls[0], discord.SelectMenu):
         return False
     select = controls[0]
     return (
-        select.custom_id == prefix + "select"
+        select.custom_id == prefix + "select" + suffix
         and [opt.value for opt in select.options] == list(map(str, menu["role_ids"]))
         and (select.min_values, select.max_values)
         == select_bounds(menu["mode"], menu["max_roles"], len(menu["role_ids"]))
@@ -328,6 +343,8 @@ class RoleMenuView(PersistentView):
         self,
         menu: dict | None = None,
         options: list[dict] | None = None,
+        *,
+        legacy: bool = False,
     ) -> None:
         super().__init__()
         self.menu = menu
@@ -340,6 +357,11 @@ class RoleMenuView(PersistentView):
             self._build_buttons(menu_id)
         else:
             self._build_select(menu_id)
+        if not legacy:
+            version = _version(menu, [int(o["role_id"]) for o in self.options[:MAX_MENU_ROLES]])
+            for child in self.children:
+                if isinstance(child, (discord.ui.Button, discord.ui.Select)):
+                    child.custom_id = f"{child.custom_id}{version}"
         # The "Who's in?" roster rides the same opt-in as the counter, and only
         # when there's component room (Discord caps a view at 25 components — a
         # full 25-role button menu has none; RSVPs are small, so this never bites).
@@ -406,45 +428,80 @@ async def _handle_toggle(
     menu_id: int,
     role_id: int,
 ) -> None:
-    from services import reaction_role_service
-
-    member, guild = _require_member(interaction)
-    if member is None or guild is None:
-        return
-    if not await safe_defer(interaction, ephemeral=True, thinking=True):
-        return
-    post = interaction.message
-    if post is None or interaction.channel_id is None:
-        await safe_followup(interaction, "This menu is unavailable.", ephemeral=True)
-        return
-    outcome = await reaction_role_service.toggle_role(
-        menu_id=menu_id,
-        member=member,
-        guild=guild,
-        channel_id=interaction.channel_id,
-        message_id=post.id,
-        interaction_id=getattr(interaction, "id", None),
-        post_matches=lambda menu: _matches_post(post, menu_id, menu),
-        clicked_role_id=role_id,
-    )
-    refresh = getattr(outcome, "refresh_ids", ())
-    role_menu_counter.schedule_count_refresh(
-        post,
-        refresh
-        if isinstance(refresh, tuple) and refresh
-        else (*outcome.added, *outcome.removed),
-    )
-    message = await safe_followup(
-        interaction, _format_outcome(guild, outcome), ephemeral=True
-    )
-    if message is not None:
-        await message.delete(delay=15)
+    await _choose(interaction, menu_id, role_id, ())
 
 
 async def _handle_selection(
     interaction: discord.Interaction,
     menu_id: int,
     selected_ids: list[int],
+) -> None:
+    await _choose(interaction, menu_id, None, tuple(selected_ids))
+
+
+_Change = tuple[tuple[int, ...], tuple[int, ...]]
+
+
+class _LegacyReview(BaseView):
+    """One private decision for one member and one exact proposed change."""
+
+    def __init__(
+        self,
+        member: discord.Member,
+        post: discord.Message,
+        menu_id: int,
+        clicked: int | None,
+        selected: tuple[int, ...],
+        version: str,
+        change: _Change,
+    ) -> None:
+        super().__init__(member, timeout=60)
+        self.member_id = member.id
+        self.joined = member.joined_at
+        self.post = post
+        self.menu_id = menu_id
+        self.clicked = clicked
+        self.selected = selected
+        self.version = version
+        self.change = change
+
+    def _claim(self, interaction: discord.Interaction) -> bool:
+        member, guild = _require_member(interaction)
+        if (
+            self.is_finished()
+            or member is None
+            or guild is None
+            or member.id != self.member_id
+            or self.joined is None
+            or member.joined_at != self.joined
+            or self.post.guild is not guild
+            or interaction.channel_id != self.post.channel.id
+        ):
+            return False
+        self.stop()
+        return True
+
+    @discord.ui.button(label="Confirm changes", style=discord.ButtonStyle.green)
+    async def confirm(
+        self, interaction: discord.Interaction, _: discord.ui.Button
+    ) -> None:
+        if self._claim(interaction):
+            await _choose(interaction, self.menu_id, self.clicked, self.selected, self)
+
+    @discord.ui.button(label="Cancel")
+    async def cancel(
+        self, interaction: discord.Interaction, _: discord.ui.Button
+    ) -> None:
+        if self._claim(interaction) and await safe_defer(interaction):
+            await interaction.edit_original_response(content="Cancelled. No changes.", view=None)
+
+
+async def _choose(
+    interaction: discord.Interaction,
+    menu_id: int,
+    clicked: int | None,
+    selected: tuple[int, ...],
+    review: _LegacyReview | None = None,
 ) -> None:
     from services import reaction_role_service
 
@@ -453,20 +510,62 @@ async def _handle_selection(
         return
     if not await safe_defer(interaction, ephemeral=True, thinking=True):
         return
-    post = interaction.message
+    post = review.post if review else interaction.message
     if post is None or interaction.channel_id is None:
         await safe_followup(interaction, "This menu is unavailable.", ephemeral=True)
         return
-    outcome = await reaction_role_service.apply_selection(
-        menu_id=menu_id,
-        member=member,
-        guild=guild,
-        channel_id=interaction.channel_id,
-        message_id=post.id,
-        interaction_id=getattr(interaction, "id", None),
-        post_matches=lambda menu: _matches_post(post, menu_id, menu),
-        selected_ids=selected_ids,
-    )
+    control = "select" if clicked is None else f"role:{clicked}"
+    original = f"role_menu:{menu_id}:{control}"
+    submitted = (interaction.data or {}).get("custom_id")
+    legacy = review is not None or submitted == original
+    version = ""
+    preview: list[_Change] = []
+
+    def matches(menu: dict) -> bool:
+        nonlocal version
+        version = _version(menu, menu["role_ids"])
+        if review is not None:
+            if review.version != version:
+                return False
+        elif submitted != original + ("" if legacy else version):
+            return False
+        return _matches_post(post, menu_id, menu, legacy=legacy)
+
+    def approved(add: tuple[int, ...], remove: tuple[int, ...]) -> bool:
+        if review is None:
+            preview.append((add, remove))
+            return False
+        return review.change == (add, remove)
+
+    if clicked is None:
+        outcome = await reaction_role_service.apply_selection(
+            menu_id=menu_id, member=member, guild=guild, channel_id=interaction.channel_id,
+            message_id=post.id, interaction_id=interaction.id, post_matches=matches,
+            selected_ids=list(selected), review_change=approved if legacy else None,
+        )
+    else:
+        outcome = await reaction_role_service.toggle_role(
+            menu_id=menu_id, member=member, guild=guild, channel_id=interaction.channel_id,
+            message_id=post.id, interaction_id=interaction.id, post_matches=matches,
+            clicked_role_id=clicked, review_change=approved if legacy else None,
+        )
+    if preview:
+        additions, removals = preview[0]
+        if not additions and not removals:
+            await safe_followup(interaction, "No changes.", ephemeral=True)
+            return
+        lines = ["**Check these changes** · This older menu needs confirmation within 60 seconds."]
+        for label, ids in (("Add", additions), ("Remove", removals)):
+            if ids:
+                lines.append(label + " " + ", ".join(f"<@&{rid}>" for rid in ids))
+        await safe_followup(
+            interaction,
+            "\n".join(lines),
+            ephemeral=True,
+            allowed_mentions=discord.AllowedMentions.none(),
+            view=_LegacyReview(member, post, menu_id, clicked, selected, version, preview[0]),
+        )
+        return
     refresh = getattr(outcome, "refresh_ids", ())
     role_menu_counter.schedule_count_refresh(
         post,
@@ -617,6 +716,9 @@ async def _restore_posts(bot: commands.Bot) -> tuple[int, bool]:
             options = [
                 {"role_id": o.role_id, "emoji": o.emoji, "label": o.label} for o in opts
             ]
+            # Existing public messages keep their old IDs. Register both forms
+            # without changing Discord or trusting a client-side message copy.
+            bot.add_view(RoleMenuView(menu, options, legacy=True), message_id=int(message_id))
             bot.add_view(RoleMenuView(menu, options), message_id=int(message_id))
             _BOUND_POSTS.add(int(message_id))
             restored += 1

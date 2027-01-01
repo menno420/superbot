@@ -86,7 +86,7 @@ def test_dropdown_menu_builds_single_select_with_scoped_custom_id():
     view = rmv.RoleMenuView(_menu("dropdown"), _opts())
     selects = [c for c in view.children if isinstance(c, discord.ui.Select)]
     assert len(selects) == 1
-    assert selects[0].custom_id == "role_menu:1:select"
+    assert selects[0].custom_id == "role_menu:1:select" + rmv._version(_menu(), [10, 20])
     assert selects[0].max_values == 2  # both roles selectable
 
 
@@ -94,8 +94,8 @@ def test_button_menu_builds_one_button_per_role():
     view = rmv.RoleMenuView(_menu("button"), _opts())
     buttons = [c for c in view.children if isinstance(c, discord.ui.Button)]
     assert {b.custom_id for b in buttons} == {
-        "role_menu:1:role:10",
-        "role_menu:1:role:20",
+        "role_menu:1:role:10" + rmv._version(_menu("button"), [10, 20]),
+        "role_menu:1:role:20" + rmv._version(_menu("button"), [10, 20]),
     }
 
 
@@ -314,7 +314,10 @@ async def test_reattach_binds_each_posted_menu():
     ):
         count = await rmv.reattach_role_menus(bot)
     assert count == 1
-    bot.add_view.assert_called_once()
+    assert bot.add_view.call_count == 2
+    old, new = (call.args[0] for call in bot.add_view.call_args_list)
+    assert old.children[0].custom_id == "role_menu:1:select"
+    assert new.children[0].custom_id == "role_menu:1:select" + rmv._version(menus[0], [10])
     assert bot.add_view.call_args.kwargs["message_id"] == 555
 
 
@@ -386,7 +389,8 @@ async def test_transient_menu_list_failure_recovers_during_startup(recovery):
     menus.side_effect = [ConnectionError(), menus.return_value]
     assert await rmv.reattach_role_menus(bot) == 2
     assert await rmv.reattach_role_menus(bot) == 0
-    assert menus.await_count == options.await_count == bot.add_view.call_count == 2
+    assert menus.await_count == options.await_count == 2
+    assert bot.add_view.call_count == 4
 
 
 @pytest.mark.asyncio
@@ -402,7 +406,7 @@ async def test_reconnect_only_restores_missing_posts(recovery):
     assert menus.await_count == 2
     assert await rmv.reattach_role_menus(bot) == 1
     assert await rmv.reattach_role_menus(bot) == 0
-    assert [call.kwargs["message_id"] for call in bot.add_view.call_args_list] == [555, 556]
+    assert [call.kwargs["message_id"] for call in bot.add_view.call_args_list] == [555, 555, 556, 556]
 
 
 @pytest.mark.asyncio
@@ -427,7 +431,7 @@ async def test_cancelled_recovery_releases_guard_without_rebinding(recovery):
     options.side_effect = None
     menus.return_value[1]["message_id"] = 557
     assert await rmv.reattach_role_menus(bot) == 1
-    assert [call.kwargs["message_id"] for call in bot.add_view.call_args_list] == [555, 557]
+    assert [call.kwargs["message_id"] for call in bot.add_view.call_args_list] == [555, 555, 557, 557]
 
 
 @pytest.mark.asyncio
@@ -484,6 +488,7 @@ async def test_member_request_bound_to_discord_post(monkeypatch, style, change):
     if change == "limit":
         current["max_roles"] = 2
     interaction = MagicMock(message=post, channel_id=9)
+    interaction.data = {"custom_id": rmv.RoleMenuView(visible, options).children[0].custom_id}
     apply = AsyncMock(return_value=service.RoleMenuOutcome())
     reply = AsyncMock(return_value=None)
     monkeypatch.setattr(service, "_apply", apply)
@@ -502,3 +507,68 @@ async def test_member_request_bound_to_discord_post(monkeypatch, style, change):
         apply.assert_not_awaited()
         assert "out of date" in reply.await_args.args[1]
         assert reply.await_args.kwargs["ephemeral"]
+
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("style", ["button", "dropdown"])
+@pytest.mark.parametrize("legacy", [False, True])
+@pytest.mark.parametrize("later", ["same", "roles", "rules", "cancel", "rejoin"])
+async def test_old_click_with_current_message(monkeypatch, style, legacy, later):
+    from datetime import datetime, timedelta, timezone
+
+    from services import reaction_role_service as service
+
+    guild = FakeGuild([FakeRole(10), FakeRole(20)])
+    guild.id = 1
+    member = MagicMock(id=42, joined_at=datetime.now(timezone.utc), roles=[guild.get_role(20)])
+    guild.fetch_member = AsyncMock(return_value=member)
+    old = dict(_menu(style), guild_id=1)
+    old_options = _opts() if style == "button" else _opts()[:1]
+    current = dict(old, mode="unique" if style == "button" else "normal", role_ids=[10, 20])
+    post = MagicMock(id=555, guild=guild)
+    post.channel.id = 9
+    post.embeds = [rmv.build_menu_embed(current, _opts(), guild)]
+    fresh = rmv.RoleMenuView(current, _opts(), legacy=legacy)
+    post.components = [discord.ActionRow(row) for row in fresh.to_components()]
+    original = rmv.RoleMenuView(old, old_options, legacy=legacy)
+    interaction = MagicMock(message=post, channel_id=9, user=member, guild=guild)
+    interaction.data = {"custom_id": original.children[0].custom_id}
+    interaction.edit_original_response = AsyncMock()
+    apply = AsyncMock(return_value=service.RoleMenuOutcome())
+    reply = AsyncMock(return_value=None)
+    monkeypatch.setattr(service, "_apply", apply)
+    monkeypatch.setattr(service.menus_db, "get_selection", AsyncMock(return_value=current))
+    monkeypatch.setattr(rmv, "_require_member", lambda _: (member, guild))
+    monkeypatch.setattr(rmv, "safe_defer", AsyncMock(return_value=True))
+    monkeypatch.setattr(rmv, "safe_followup", reply)
+    monkeypatch.setattr(rmv.role_menu_counter, "schedule_count_refresh", MagicMock())
+    if style == "button":
+        await rmv._handle_toggle(interaction, 1, 10)
+    else:
+        await rmv._handle_selection(interaction, 1, [])
+    apply.assert_not_awaited()
+    assert reply.await_args.kwargs["ephemeral"]
+    if not legacy:
+        assert "out of date" in reply.await_args.args[1]
+        return
+    assert "Remove <@&20>" in reply.await_args.args[1]
+    review = reply.await_args.kwargs["view"]
+    interaction.message = MagicMock(id=999)
+    interaction.data = {"custom_id": review.confirm.custom_id}
+    if later == "roles":
+        member.roles.clear()
+    elif later == "rules":
+        current["mode"] = "verify"
+    elif later == "rejoin":
+        member.joined_at += timedelta(days=1)
+    elif later == "cancel":
+        await review.cancel.callback(interaction)
+    await review.confirm.callback(interaction)
+    await review.confirm.callback(interaction)
+    if later == "same":
+        apply.assert_awaited_once()
+        assert apply.await_args.kwargs["to_remove"] == (20,)
+    else:
+        apply.assert_not_awaited()
+    post.edit.assert_not_called()
