@@ -1,14 +1,126 @@
 {
   "meta": {
-    "generated_at": "2026-12-30T23:37:09Z",
+    "generated_at": "2027-01-01T13:19:41Z",
     "build": {
-      "commit": "843ca4a2d",
-      "subject": "Merge pull request #2941 from menno420/codex/night-grant-publication",
-      "committed_at": "2026-12-30T23:37:09Z"
+      "commit": "9f2309613",
+      "subject": "Merge pull request #2989 from menno420/codex/qa42-multipart-test",
+      "committed_at": "2027-01-01T13:19:41Z"
     },
     "schema_version": 1
   },
   "sessions": [
+    {
+      "file": "2027-01-01-reconcile-2993.md",
+      "date": "2027-01-01",
+      "title": "2027-01-01 — Docs reconciliation (band-#2970, issue #2993)",
+      "status": "complete",
+      "run_type": "routine",
+      "self_initiated": true
+    },
+    {
+      "file": "2027-01-01-qa42-multipart.md",
+      "date": "2027-01-01",
+      "title": "2027-01-01 — Multipart dimension assertion",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-31-timer-membership.md",
+      "date": "2026-12-31",
+      "title": "2026-12-31 — Verify membership before creating temporary role timers",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-31-runtime-names.md",
+      "date": "2026-12-31",
+      "title": "2026-12-31 — runtime names",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-31-rps-generation.md",
+      "date": "2026-12-31",
+      "title": "2026-12-31 — rps-generation",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-31-role-recovery.md",
+      "date": "2026-12-31",
+      "title": "2026-12-31 — role-recovery",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-31-reaction-membership.md",
+      "date": "2026-12-31",
+      "title": "2026-12-31 — Raw reaction membership",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-31-qa35-game-evidence.md",
+      "date": "2026-12-31",
+      "title": "2026-12-31 — QA35 game and progression evidence",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-31-qa35-combined.md",
+      "date": "2026-12-31",
+      "title": "2026-12-31 — QA35 combined rehearsal",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-31-provider-snapshot.md",
+      "date": "2026-12-31",
+      "title": "2026-12-31 — provider-snapshot",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-31-menu-membership.md",
+      "date": "2026-12-31",
+      "title": "2026-12-31 — Verify membership on role menu selections",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-31-grant-intake.md",
+      "date": "2026-12-31",
+      "title": "2026-12-31 — grant-intake",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-31-grant-fences.md",
+      "date": "2026-12-31",
+      "title": "2026-12-31 — Grant writer and expiry evidence",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-31-game-delivery.md",
+      "date": "2026-12-31",
+      "title": "2026-12-31 — game-delivery",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
     {
       "file": "2026-12-30-role-rename-sync.md",
       "date": "2026-12-30",
@@ -93,6 +205,14 @@
       "file": "2026-12-30-qa34-grant-restore.md",
       "date": "2026-12-30",
       "title": "2026-12-30 — Rehearse legacy timer recovery",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-30-qa34-daily-receipt.md",
+      "date": "2026-12-30",
+      "title": "2026-12-30 — Daily receipt recovery",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -368,132 +488,12 @@
       "status": "complete",
       "run_type": "manual",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-30-qa30-acceptance-followup.md",
-      "date": "2026-12-30",
-      "title": "30 December — Supervised role acceptance and follow-up",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-30-published-role-warning.md",
-      "date": "2026-12-30",
-      "title": "2026-12-30 — Warn administrators about published roles gaining staff powers",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-30-night-role-evidence.md",
-      "date": "2026-12-30",
-      "title": "2026-12-30 — role-evidence",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-30-dashboard-staff.md",
-      "date": "2026-12-30",
-      "title": "2026-12-30 — Bind dashboard staff approval to reviewed permissions",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-29-work-eligibility.md",
-      "date": "2026-12-29",
-      "title": "2026-12-29 — Earnings at the moment of collection",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-29-wait-readback.md",
-      "date": "2026-12-29",
-      "title": "2026-12-29 — Dashboard server wait readback",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-29-temp-roles.md",
-      "date": "2026-12-29",
-      "title": "2026-12-29 — Temporary role grants and expiry",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-29-shared-counts.md",
-      "date": "2026-12-29",
-      "title": "29 December — Keep shared role counts current",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-29-setup-return.md",
-      "date": "2026-12-29",
-      "title": "Session 07 · Returning owners and installation",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-29-settings-review.md",
-      "date": "2026-12-29",
-      "title": "2026-12-29 — Owner settings review and XP destinations",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-29-rpg-integration.md",
-      "date": "2026-12-29",
-      "title": "2026-12-29 — Integrate equipment, hero records and the first quest",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-29-role-voice-chat.md",
-      "date": "2026-12-29",
-      "title": "2026-12-29 — Distinguish voice chat destinations for role menus",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-29-role-view-guard.md",
-      "date": "2026-12-29",
-      "title": "2026-12-29 — Role editor callback safety",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-29-role-threshold-receipts.md",
-      "date": "2026-12-29",
-      "title": "2026-12-29 — Private threshold receipts",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-29-role-suggestions.md",
-      "date": "2026-12-29",
-      "title": "2026-12-29 — Keep chosen roles when removing template suggestions",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
     }
   ],
   "ideas": {
-    "total": 267,
+    "total": 268,
     "by_status": {
-      "historical": 32,
+      "historical": 33,
       "ideas": 232,
       "reference": 3
     }
@@ -1101,286 +1101,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-25-monitor-names-the-check",
-      "date": "2026-12-25",
-      "model": "opus-5.6",
-      "effort": "low",
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-25-private-member-entry",
-      "date": "2026-12-25",
-      "model": "gpt-6",
-      "effort": null,
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-25-three-scene-pictures",
-      "date": "2026-12-25",
-      "model": "opus-5.6",
-      "effort": "low",
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-25-my-superbot",
-      "date": "2026-12-25",
-      "model": "gpt-6",
-      "effort": null,
-      "task_class": "feature build",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-25-sheep-drawing",
-      "date": "2026-12-25",
-      "model": "opus-5.6",
-      "effort": "low",
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-25-picture-limit",
-      "date": "2026-12-25",
-      "model": "opus-5.6",
-      "effort": "low",
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-25-member-visibility",
-      "date": "2026-12-25",
-      "model": "gpt-6",
-      "effort": null,
-      "task_class": "feature build",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-25-tidy-menus",
-      "date": "2026-12-25",
-      "model": "opus-5.6",
-      "effort": "low",
-      "task_class": "feature build",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-25-back-to-the-right-menu",
-      "date": "2026-12-25",
-      "model": "opus-5.6",
-      "effort": "low",
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-25-creature-invitations",
-      "date": "2026-12-25",
-      "model": "gpt-6",
-      "effort": null,
-      "task_class": "feature build",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-25-giveaway-requirements",
-      "date": "2026-12-25",
-      "model": "opus-5.6",
-      "effort": "low",
-      "task_class": "feature build",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-25-superbot-server-plan",
-      "date": "2026-12-25",
-      "model": "opus-5.6",
-      "effort": "low",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-25-adventurer-start",
-      "date": "2026-12-25",
-      "model": "opus-5.6",
-      "effort": "low",
-      "task_class": "feature build",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-25-channels-page",
-      "date": "2026-12-25",
-      "model": "opus-5.6",
-      "effort": "low",
-      "task_class": "feature build",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-25-panel-setup",
-      "date": "2026-12-25",
-      "model": "opus-5.6",
-      "effort": "low",
-      "task_class": "feature build",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-25-commands-everywhere",
-      "date": "2026-12-25",
-      "model": "opus-5.6",
-      "effort": "low",
-      "task_class": "feature build",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-25-wishes-plan",
-      "date": "2026-12-25",
-      "model": "opus-5.6",
-      "effort": "low",
-      "task_class": "planning",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-25-bet-and-inventory-fixes",
-      "date": "2026-12-25",
-      "model": "opus-5.6",
-      "effort": "low",
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-25-moderation-fixes",
-      "date": "2026-12-25",
-      "model": "opus-5.6",
-      "effort": "low",
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-25-bloons-fixes",
-      "date": "2026-12-25",
-      "model": "opus-5.6",
-      "effort": "low",
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-25-setup-ai-panel-fixes",
       "date": "2026-12-25",
@@ -3286,6 +3006,20 @@
       }
     },
     {
+      "session": "2026-12-30-night-draft-reservation",
+      "date": "2026-12-30",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "test writing",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
       "session": "2026-12-29-role-suggestion-retry",
       "date": "2026-12-29",
       "model": "gpt-6",
@@ -3896,6 +3630,272 @@
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-30-reconcile-2944",
+      "date": "2026-12-30",
+      "model": "opus-4.8",
+      "effort": null,
+      "task_class": "docs-only",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-30-qa34-daily-receipt",
+      "date": "2026-12-30",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-30-night-work-order",
+      "date": "2026-12-30",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-30-night-link-guard",
+      "date": "2026-12-30",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-30-night-xp-cooldown",
+      "date": "2026-12-30",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-31-game-delivery",
+      "date": "2026-12-31",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-31-rps-generation",
+      "date": "2026-12-31",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-31-provider-snapshot",
+      "date": "2026-12-31",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-31-role-recovery",
+      "date": "2026-12-31",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "test writing",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-31-grant-intake",
+      "date": "2026-12-31",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "test writing",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-31-timer-membership",
+      "date": "2026-12-31",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-31-menu-membership",
+      "date": "2026-12-31",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-31-runtime-names",
+      "date": "2026-12-31",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-31-reaction-membership",
+      "date": "2026-12-31",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-31-qa35-combined",
+      "date": "2026-12-31",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-31-qa35-game-evidence",
+      "date": "2026-12-31",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "docs-only",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-31-grant-fences",
+      "date": "2026-12-31",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "test writing",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2027-01-01-qa42-multipart",
+      "date": "2027-01-01",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "test writing",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2027-01-01-reconcile-2993",
+      "date": "2027-01-01",
+      "model": "opus-4.8",
+      "effort": null,
+      "task_class": "docs-only",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
         "checker_findings": null,
         "merged_pr": null,
         "reverted_within_window": null

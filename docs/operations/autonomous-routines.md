@@ -420,9 +420,10 @@ branch" / the conflict banner remain available by hand.
 ## Control-plane state (maintainer-verified) — the bits no in-repo checker can see
 
 December evidence updates the historical table below. The issue-author check
-passed again for reconcile issue #2944 (authored by `menno420`, not
+passed again for reconcile issue #2993 (authored by `menno420`, not
 `github-actions[bot]`) — `check_loop_health.py` re-confirmed ROUTINE_PAT set on
-2026-12-30 (band-#2940 pass). No scheduled executor appeared in recent history
+2027-01-01 (band-#2970 pass; the prior band-#2940 pass re-confirmed it on
+2026-12-30 via #2944). No scheduled executor appeared in recent history
 (`loop-self-fired` SKIP), as expected since the dispatch cadence moved to the
 owner-paused console Schedule trigger.
 Current routine configuration and private database backup health were not verified.
