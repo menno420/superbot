@@ -2,8 +2,8 @@
 
 > **Status:** `reference` · [Q-0293](../owner/maintainer-question-router.md#q-0293--preserve-independent-role-grants-2026-12-30) · [role acceptance](feature-completion/units/role.md)
 >
-> Stage 1 is an executable decision contract. No production caller, migration,
-> automatic reassignment, data collection or change to role behavior yet.
+> Independent ownership remains dormant. For the held legacy worker,
+> [QA42](#qa42-held-worker-and-recovery) supersedes QA39 expiry guidance.
 
 ## Invariants before changing writers
 
@@ -577,3 +577,29 @@ route. No channel creation, member identifiers or fallback to public chat.
 Missing or failed delivery consumes that interval. Restart or cache eviction
 can repeat a warning. A process crash can still lose the audit. Durable
 staff delivery and reconciliation are required before activation.
+
+### QA42 held worker and recovery
+
+The candidate runs migration 144 on startup. It adds a nullable dispatch
+marker to existing temporary grants. Obtain migration and release approval
+before startup. This adds no historical ownership and enrolls nobody.
+
+- Before dispatch, known permission blocks leave the timer eligible for
+  another check. Immediately before removal, the worker commits a marker
+  for that membership's timer and deadline. Once marked, even a final
+  Discord 403 can follow a lost reply. Leave interrupted removals on hold.
+  A confirmed deletion permits one conditional database cleanup retry.
+- Members should check their roles before trying again. Staff should check
+  current access and Discord's audit log privately. An absent role can
+  allow the sweep to finish cleanup. A held role might be a moderator
+  regrant. There is no general staff resolution workflow yet. A warning
+  can also fail to arrive. Never clear a marker based on age. Do not roll
+  back to a worker that ignores markers while any remain unresolved.
+- New controls bind the selection rules and ordered role IDs. Older posts
+  ask for private confirmation of the exact additions and removals. After
+  expiry, restart or a changed choice, reopen the current menu. A failed
+  receipt can leave a completed change, so check access before repeating.
+- Imports and scheduled time rewards retain existing tiers without proof
+  of sole ownership, even in single mode. Linking a final legacy rule
+  cannot establish that proof. Independent writer routes remain inactive.
+  Activation still requires separate authorization and acceptance.
