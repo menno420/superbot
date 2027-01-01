@@ -63,6 +63,18 @@ class AdventureCog(commands.Cog):
         self._is_awake = True
         tasks.spawn("adventure:clock", self._clock())
 
+    @commands.Cog.listener()
+    async def on_raw_member_remove(
+        self,
+        payload: discord.RawMemberRemoveEvent,
+    ) -> None:
+        """A turn does not wait for somebody who left the server."""
+        for adventure_id in await adventure_service.member_left_server(
+            payload.guild_id,
+            payload.user.id,
+        ):
+            await self.painter.paint(adventure_id)
+
     async def _on_press(
         self,
         interaction: discord.Interaction,

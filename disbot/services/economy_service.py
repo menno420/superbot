@@ -79,8 +79,12 @@ async def credit(
     if amount <= 0:
         msg = f"credit amount must be positive, got {amount}"
         raise ValueError(msg)
-    new_balance = await db.add_coins(user_id, guild_id, amount)
-    await _audit(guild_id, user_id, actor_id, amount, new_balance, reason)
+    async with db.transaction() as conn:
+        new_balance = await db.credit_coins(user_id, guild_id, amount, conn=conn)
+        await db.insert_economy_audit(
+            guild_id, user_id, actor_id, amount, new_balance, reason, conn=conn
+        )
+    # After commit: a scorebook miss is logged there and must not undo the coins.
     if score_service.is_earned(reason):
         await score_service.add(guild_id, user_id, score_service.COINS, amount)
     usage.committed(guild_id, "economy.credit")
@@ -114,17 +118,20 @@ async def debit(
     if amount <= 0:
         msg = f"debit amount must be positive, got {amount}"
         raise ValueError(msg)
-    # One statement decides and takes, so two debits can't spend the same coins.
-    taken = await db.try_debit_coins(user_id, guild_id, amount)
-    if taken is None:
-        if not allow_overdraft:
-            current = await db.get_coins(user_id, guild_id)
-            raise InsufficientFundsError(
-                f"user={user_id} has {current} coins, needs {amount}",
-            )
-        taken = await db.add_coins(user_id, guild_id, -amount)
-    new_balance = taken
-    await _audit(guild_id, user_id, actor_id, -amount, new_balance, reason)
+    async with db.transaction() as conn:
+        # One statement decides and takes, so two debits can't spend the same coins.
+        taken = await db.try_debit_coins(user_id, guild_id, amount, conn=conn)
+        if taken is None:
+            if not allow_overdraft:
+                current = await db.get_coins(user_id, guild_id, conn=conn)
+                raise InsufficientFundsError(
+                    f"user={user_id} has {current} coins, needs {amount}",
+                )
+            taken = await db.credit_coins(user_id, guild_id, -amount, conn=conn)
+        new_balance = taken
+        await db.insert_economy_audit(
+            guild_id, user_id, actor_id, -amount, new_balance, reason, conn=conn
+        )
     usage.committed(guild_id, "economy.debit")
     await bus.emit(
         EVT_BALANCE_CHANGED,
@@ -297,28 +304,48 @@ async def bet_and_settle(
     reason: str,
     actor_id: int | None = None,
 ) -> int:
-    """Place a bet and apply an outcome delta in a single audit-logged op.
+    """Apply a round's result only while the bet is still held, in one step.
 
-    *bet* is the wagered amount (non-negative).  *outcome_delta* is the
-    net change after settlement (positive = win, including the original
-    stake; negative = loss).  The audit row records the net delta with
-    the supplied reason so analytics can recover both stake and result
-    from the row history if needed.
+    For a round that is decided at once, so nothing is escrowed.  *bet* is the
+    wagered amount (non-negative).  *outcome_delta* is the net change after
+    settlement (positive = win; negative = loss, never more than the bet).  The
+    audit row records the net delta with the supplied reason.
+
+    The wallet stays locked from the check to the write, so two rounds, or a
+    round and a purchase, can't both spend the same coins.
 
     Returns the new balance.  Raises :class:`InsufficientFundsError` if
-    the user cannot afford the bet.
+    the user cannot afford the bet; nothing moves then.
     """
-    if bet < 0:
-        msg = f"bet must be >= 0, got {bet}"
+    if bet < 0 or outcome_delta < -bet:
+        msg = f"invalid bet={bet} outcome_delta={outcome_delta}"
         raise ValueError(msg)
-    current = await db.get_coins(user_id, guild_id)
-    if current < bet:
-        raise InsufficientFundsError(
-            f"user={user_id} has {current} coins, needs {bet}",
+    async with db.transaction() as conn:
+        await lock_wallets_in_txn(conn, guild_id, user_id)
+        current = await db.get_coins(user_id, guild_id, conn=conn)
+        if current < bet:
+            raise InsufficientFundsError(
+                f"user={user_id} has {current} coins, needs {bet}",
+            )
+        if outcome_delta == 0:  # a tie: nothing moved, nothing to record
+            return current
+        new_balance = await db.credit_coins(user_id, guild_id, outcome_delta, conn=conn)
+        await db.insert_economy_audit(
+            guild_id,
+            user_id,
+            actor_id,
+            outcome_delta,
+            new_balance,
+            reason,
+            conn=conn,
         )
-    new_balance = await db.add_coins(user_id, guild_id, outcome_delta)
-    await _audit(guild_id, user_id, actor_id, outcome_delta, new_balance, reason)
-    usage.committed(guild_id, "economy.bet")
+        if outcome_delta > 0 and score_service.is_earned(reason):
+            await score_service.add(
+                guild_id, user_id, score_service.COINS, outcome_delta, conn=conn
+            )
+    usage.committed(
+        guild_id, "economy.debit" if outcome_delta < 0 else "economy.credit"
+    )
     await bus.emit(
         EVT_BALANCE_CHANGED,
         guild_id=guild_id,
@@ -354,23 +381,4 @@ async def refund(
         amount=amount,
         reason=reason,
         actor_id=actor_id,
-    )
-
-
-async def _audit(
-    guild_id: int,
-    user_id: int,
-    actor_id: int | None,
-    delta: int,
-    new_balance: int,
-    reason: str,
-) -> None:
-    """Append a row to economy_audit_log."""
-    await db.insert_economy_audit(
-        guild_id,
-        user_id,
-        actor_id,
-        delta,
-        new_balance,
-        reason,
     )

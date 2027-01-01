@@ -17,7 +17,6 @@
 > (credit/debit/transfer/bet_and_settle/refund), pinned by the INV-F AST invariant, with atomic
 > transfers and `economy_audit_log` rows + `EVT_BALANCE_CHANGED` on every change. It has a persistent
 > panel with no dead-ends and Help integration. The honest gaps are **best-in-class breadth** — no
-> public user-to-user `give`/`pay` command (the `transfer()` primitive exists but is unexposed), no
 > leaderboard of its own (delegated to the Leaderboard unit), no bank/wallet split, **no admin
 > balance panel** (set/add/reset), and a **hardcoded, non-configurable currency** — plus the daily/work/
 > shop tables being static-in-code. Scope decisions, not defects.
@@ -53,9 +52,9 @@ Assessment remains open. See the [supervised handoff](../../../../.sessions/2026
       (per-job pay + mastery bonus), `!shop`/buy (unique items via the purchase workflow), `!balance`
       (`bal`/`wallet`) — all on `EconomyPanelView` (`economy_cog.py`, `views/economy/`).
 - [ ] **Every best-in-class sub-option exists** — ❌ **partial.** **Missing vs UnbelievaBoat/MEE6:**
-      public user-to-user `give`/`pay` command (primitive exists, no command) · bank vs wallet split ·
+      bank vs wallet split ·
       robbery/crime risk mechanic · income/multiplier roles · roles-for-currency shop · seasonal/event
-      economy. → punch-list #2.
+      economy. `!pay` / `!transfer` exists (typed command only, no button or slash). → punch-list #2.
 - [x] **Failure modes honest** — `InsufficientFundsError` raised (not swallowed); transfer rejects
       self-pay and ≤0 amounts; cooldowns enforced both command-side and view-side
       (`economy_service.py`).
@@ -130,9 +129,9 @@ Assessment remains open. See the [supervised handoff](../../../../.sessions/2026
 
 ## Punch-list (clear these to certify)
 
-1. **Public `give`/`pay` command** *(deepening, turn-key)* — expose the existing audited
-   `economy_service.transfer()` as a user command (self-pay + amount validation already enforced at the
-   seam). The lowest-effort, highest-value completeness gap.
+1. ~~**Public pay command**~~ ✅ done — `!pay` / `!transfer` in `cogs/economy_cog.py` over
+   `economy_service.transfer()`; guard rails in `tests/unit/cogs/test_economy_pay.py` (mocked seam).
+   A two-account live payment is still unobserved.
 2. **Best-in-class breadth (rubric A)** *(owner-paced, deepening)* — bank/wallet split · robbery/crime ·
    income/multiplier roles · roles-for-currency shop · richer operator-tunable daily/work/shop config ·
    seasonal events.
@@ -155,8 +154,7 @@ Assessment remains open. See the [supervised handoff](../../../../.sessions/2026
 ## Verdict
 Economy's **core loop is money-safe and fully audited** — one mutation seam (INV-F-pinned), atomic
 transfers, audit + event on every change, a persistent dead-end-free panel, and strong concurrency
-tests. It is **not yet `✔ certified`**: the headline gaps are a missing **public `give`/`pay`** (#1,
-turn-key), **best-in-class breadth** (#2), an **admin balance panel** (#3), and **hardcoded currency** /
+tests. It is **not yet `✔ certified`**: the headline gaps are **best-in-class breadth** (#2), an **admin balance panel** (#3), and **hardcoded currency** /
 no operator-tunable config (#4) — plus the owner walkthrough/sign-off (#5/#6). No safety/audit/dead-end
 issues found.
 

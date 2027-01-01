@@ -10,6 +10,7 @@ paints what is stored, and paints again when that failed.
 
 from __future__ import annotations
 
+import logging
 import random
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -43,6 +44,7 @@ from services.adventure.levels import LEVELS, Level, level_of
 from services.adventure.rules import RuleError
 from services.adventure.state import Adventure, Trained
 from services.adventure.story import Scene, Story
+from services.fights.moves import SPECIALS
 from utils.characters import AGILITY, HEART, MAGIC, STRENGTH, lowest_roll, spell_bonus
 from utils.db import adventure as db
 from utils.db import pool
@@ -50,6 +52,8 @@ from utils.skill_trees import TREE_OF
 
 if TYPE_CHECKING:
     import asyncpg
+
+logger = logging.getLogger("bot.services.adventure")
 
 LOBBY = "lobby"
 ACTIVE = "active"
@@ -150,12 +154,30 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+_UNREADABLE = (
+    "I can't read how this adventure was saved, so it can't go on now. Nothing of "
+    "it was changed."
+)
+
+
+def _saved(row: dict[str, Any]) -> Adventure | None:
+    """The stored state; a save this version cannot read is never written over."""
+    if not row["state"]:
+        return None
+    try:
+        return Adventure.from_json(row["state"])
+    except (AttributeError, KeyError, TypeError, ValueError) as exc:
+        raise AdventureError(_UNREADABLE) from exc
+
+
 async def _game(
     row: dict[str, Any],
     players: list[dict[str, Any]],
     *,
     conn: asyncpg.Connection | None = None,
+    state: bool = True,
 ) -> Game:
+    """``state=False`` is for a list that only links to the adventure."""
     await library.load(row["story"], conn=conn)
     return Game(
         id=int(row["id"]),
@@ -175,7 +197,7 @@ async def _game(
         ending=row["ending"],
         note=row["note"],
         deadline=row["deadline"],
-        state=Adventure.from_json(row["state"]) if row["state"] else None,
+        state=_saved(row) if state else None,
         players=[Player(int(p["user_id"]), p["hero"], p["is_gone"]) for p in players],
     )
 
@@ -465,27 +487,57 @@ async def leave(adventure_id: int, user_id: int) -> Game:
             raise AdventureError("This adventure is over.")
         if game.player(user_id) is None:
             raise AdventureError("You are not in this adventure.")
-        if game.status == LOBBY:
-            await db.remove_player(adventure_id, user_id, conn=conn)
-        else:
-            story, state = _playing(game)
-            turn, scene = state.turn, state.scene
-            rules.leave(story, state, user_id)
-            await db.mark_gone(adventure_id, user_id, conn=conn)
-            if not state.party:
-                game.status, game.note = CANCELLED, "Everybody left."
-            elif state.turn != turn:
-                # The last standing hero left. The rules ended the fight
-                # without a move, so record the defeat without training.
-                await db.add_turn(game.id, turn, scene, {}, state.events, conn=conn)
-                if game.status == ACTIVE:
-                    game.deadline = _now() + game.pace.turn
-                _finish_if_over(game)
-            elif state.choices and not state.waiting_for:
-                await _resolve(game, conn)
-            else:
-                _finish_if_over(game)
+        await _leave(game, user_id, conn)
     return await _fresh(adventure_id)
+
+
+async def _leave(game: Game, user_id: int, conn: asyncpg.Connection) -> None:
+    """Take a player out of an open adventure whose row is locked."""
+    if game.status == LOBBY:
+        await db.remove_player(game.id, user_id, conn=conn)
+        return
+    story, state = _playing(game)
+    turn, scene = state.turn, state.scene
+    rules.leave(story, state, user_id)
+    await db.mark_gone(game.id, user_id, conn=conn)
+    if not state.party:
+        game.status, game.note = CANCELLED, "Everybody left."
+    elif state.turn != turn:
+        # The last standing hero left. The rules ended the fight
+        # without a move, so record the defeat without training.
+        await db.add_turn(game.id, turn, scene, {}, state.events, conn=conn)
+        if game.status == ACTIVE:
+            game.deadline = _now() + game.pace.turn
+        _finish_if_over(game)
+    elif state.choices and not state.waiting_for:
+        await _resolve(game, conn)
+    else:
+        _finish_if_over(game)
+
+
+async def member_left_server(guild_id: int, user_id: int) -> list[int]:
+    """Nobody waits for somebody who is not in the server any more.
+
+    They leave every lobby, and every adventure in which others still play. A
+    solo adventure is kept: it waits, paused, for when they come back. Returns
+    the adventures that changed.
+    """
+    changed = []
+    for row in await db.open_for_member(guild_id, user_id):
+        adventure_id = int(row["id"])
+        try:
+            async with _change(adventure_id) as (game, conn):
+                if (
+                    not game.is_open
+                    or game.player(user_id) is None
+                    or (game.status != LOBBY and len(game.party) < 2)
+                ):
+                    raise AdventureError("Nothing to leave.")  # saves nothing
+                await _leave(game, user_id, conn)
+        except AdventureError:
+            continue
+        changed.append(adventure_id)
+    return changed
 
 
 async def stop(adventure_id: int, user_id: int, *, is_staff: bool) -> Game:
@@ -629,7 +681,14 @@ async def keep_plan(adventure_id: int, scene: str, title: str) -> bool:
 
 async def mine(guild_id: int, user_id: int) -> list[Game]:
     """A member's adventures that are not over."""
-    return [await _game(row, []) for row in await db.open_for_member(guild_id, user_id)]
+    games = []
+    for row in await db.open_for_member(guild_id, user_id):
+        try:
+            games.append(await _game(row, []))
+        except AdventureError:  # one bad save must not hide the other adventures
+            logger.warning("adventure #%s: its save can't be read", row["id"])
+            games.append(await _game(row, [], state=False))
+    return games
 
 
 @dataclass
@@ -638,20 +697,46 @@ class Deeds:
 
     damage: int = 0
     rolls_won: int = 0
+    rolls_tried: int = 0
+    assists: int = 0
+    weak_hits: int = 0
+    support: dict[str, int] = field(default_factory=dict)
+
+    def record_move(self, event: dict[str, Any]) -> None:
+        if event.get("lost"):
+            return
+        self.damage += event.get("damage", 0)
+        if event.get("felt") == "weak" and event.get("damage"):
+            self.weak_hits += 1
+        # A cast is known, but health caps and overlapping shields mean that
+        # the journal cannot tell us how much HP this player saved.
+        move = event.get("special", "")
+        if move in (MEND, GUARD, TRIP) or (move in SPECIALS and SPECIALS[move].gives):
+            self.support[move] = self.support.get(move, 0) + 1
 
 
 async def deeds(adventure_id: int) -> dict[int, Deeds]:
     """Read the journal back as one line per member."""
     done: dict[int, Deeds] = {}
-    for turn in await db.turns(adventure_id):
-        for event in turn["events"]:
+    for turn in await journal(adventure_id):
+        events = turn["events"]
+        for index, event in enumerate(events):
             if event["kind"] == "move":
-                mine_ = done.setdefault(event["user"], Deeds())
-                mine_.damage += event.get("damage", 0)
+                done.setdefault(event["user"], Deeds()).record_move(event)
             elif event["kind"] == "hit":
                 done.setdefault(event["user"], Deeds()).damage += event.get("back", 0)
-            elif event["kind"] == "roll" and event["won"]:
-                done.setdefault(event["user"], Deeds()).rolls_won += 1
+            elif event["kind"] == "roll":
+                roller = event["user"]
+                mine_ = done.setdefault(roller, Deeds())
+                mine_.rolls_tried += 1
+                mine_.rolls_won += int(event["won"])
+                # Each task has its own voters. A timeout can also produce a
+                # roll with a team bonus but no recorded supporters.
+                if index and event.get("team_bonus"):
+                    choice = events[index - 1]
+                    if choice["kind"] in ("chosen", "task"):
+                        for user in set(choice.get("users", [])) - {roller}:
+                            done.setdefault(user, Deeds()).assists += 1
     return done
 
 
@@ -685,6 +770,7 @@ __all__ = [
     "keep_told",
     "leave",
     "mark_shown",
+    "member_left_server",
     "mine",
     "needs_attention",
     "open_lobby",

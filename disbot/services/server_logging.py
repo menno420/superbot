@@ -105,6 +105,30 @@ def _bump(name: str) -> None:
     _COUNTERS[name] = _COUNTERS.get(name, 0) + 1
 
 
+#: Undelivered cards already warned about, so a broken log channel says so once
+#: per server and cause (per process) rather than on every event. Bounded, oldest out first.
+_WARNED_MAX = 512
+_WARNED: dict[tuple[int, str], None] = {}
+
+
+def _warn_undelivered(guild_id: int, cause: str) -> None:
+    """Make a silently skipped staff card visible to the bot's operator.
+
+    Names the server and the cause only, never what the card said.
+    """
+    key = (guild_id, cause)
+    if key in _WARNED:
+        return
+    _WARNED[key] = None
+    while len(_WARNED) > _WARNED_MAX:
+        _WARNED.pop(next(iter(_WARNED)))
+    logger.warning(
+        "server_logging: staff cards are not being delivered in guild %d: %s",
+        guild_id,
+        cause,
+    )
+
+
 def counters_snapshot() -> dict[str, Any]:
     """Stable counter snapshot for diagnostics consumers."""
     return {
@@ -118,6 +142,7 @@ def _reset_for_tests() -> None:
     for k in list(_COUNTERS):
         _COUNTERS[k] = 0
     _BOT_CLEANUP_IDS.clear()
+    _WARNED.clear()
     _BOT = None
     # Tear the bus subscription down too, so a test that called setup()
     # cannot leak _on_audit_action / _on_moderation_action onto the
@@ -372,6 +397,11 @@ async def _can_deliver(
             )
     if not check.available:
         _bump("permission_error")
+        _warn_undelivered(
+            guild.id,
+            f"channel {channel.id} is not usable ({check.status.value}"
+            f"{': ' + ', '.join(check.missing) if check.missing else ''})",
+        )
     return check.available
 
 
@@ -413,14 +443,20 @@ async def post_log_embed(
         channel = guild.get_channel(target_id)
         if not isinstance(channel, discord.TextChannel):
             _bump("missing_channel")
+            _warn_undelivered(guild_id, "the economy log channel is gone")
             return
         if await _can_deliver(guild, channel, economy=True):
             await channel.send(embed=embed)
             _bump("sent_total")
     except discord.Forbidden:
         _bump("permission_error")
-    except Exception:  # noqa: BLE001 — logging is best effort
+        _warn_undelivered(guild_id, "Discord refused an economy receipt")
+    except Exception as exc:  # noqa: BLE001 — logging is best effort
         _bump("send_error")
+        # The class only: the message could carry the receipt.
+        _warn_undelivered(
+            guild_id, f"sending an economy receipt failed ({type(exc).__name__})"
+        )
 
 
 async def log_staff_roles(guild: discord.Guild) -> list[discord.Role]:
@@ -726,6 +762,7 @@ async def log_event(
         channel = await ensure_log_channel(guild, kind)
     if channel is None:
         _bump("missing_channel")
+        _warn_undelivered(guild.id, f"no usable channel for the {kind} log")
         return False
 
     embed = format_log_embed(
@@ -922,6 +959,7 @@ async def log_audit_event(
         channel = await ensure_log_channel(guild, "audit")
     if channel is None:
         _bump("missing_channel")
+        _warn_undelivered(guild.id, "no usable channel for the audit log")
         return False
 
     # A moderation action already posts its own card (``moderation.action_taken``

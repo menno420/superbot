@@ -43,9 +43,10 @@ from typing import TYPE_CHECKING
 import discord
 
 from core.runtime.interaction_helpers import safe_defer
-from services import xp_service
+from services import xp_admin, xp_service
 from utils.guild_config_accessors import invalidate_xp_config
 from utils.helpers import _parse_member
+from views.base import still_has_permission
 
 if TYPE_CHECKING:
     from views.xp.config_panel import XpConfigView
@@ -217,6 +218,9 @@ class _GiveXpModal(discord.ui.Modal, title="Give XP"):  # type: ignore[call-arg]
         super().__init__()
         self._hub = hub
 
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        return await still_has_permission(interaction, "administrator")
+
     async def on_submit(self, interaction: discord.Interaction):
         member = _parse_member(interaction.guild, self.member_input.value)
         if not member:
@@ -235,10 +239,11 @@ class _GiveXpModal(discord.ui.Modal, title="Give XP"):  # type: ignore[call-arg]
                 ephemeral=True,
             )
             return
-        result = await xp_service.award(
+        result = await xp_admin.grant(
             guild_id=interaction.guild_id,
             user_id=member.id,
             amount=amount,
+            actor_id=interaction.user.id,
             source="admin:modal_grant",
         )
         await interaction.response.send_message(
@@ -259,6 +264,9 @@ class _ResetXpModal(discord.ui.Modal, title="Reset XP"):  # type: ignore[call-ar
     def __init__(self, hub: _XpHubView):
         super().__init__()
         self._hub = hub
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        return await still_has_permission(interaction, "administrator")
 
     async def on_submit(self, interaction: discord.Interaction):
         if self.confirm_input.value.strip().upper() != "CONFIRM":

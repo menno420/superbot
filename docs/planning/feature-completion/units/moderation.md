@@ -69,9 +69,10 @@ Test a private history lookup with delegated access and revoke it during loading
 
 ### D. Authority & safety
 - [x] **Authority re-checked at callback** — `_require_mod()` OR-gate on prefix commands;
-      `ModPanelView.interaction_check()` applies the **same** OR-gate (`moderate_members` **or**
-      `moderation.*.apply` capability) to **every** button; per-action hierarchy re-check via
-      `_can_act_on()` at execute time.
+      `ModPanelView.interaction_check()` admits `moderate_members` **or** `moderation.warn.apply`, then
+      each form checks its own permission or capability at open and at submit
+      (`views/moderation/modals.py`); hierarchy re-check via `rank_refusal` at execute time.
+      The native permission asked differs between commands and panel → punch-list #6.
 - [x] **All mutations through the audited seam** — every action routes through `moderation_service`,
       pinned by `tests/unit/invariants/test_no_direct_moderation_writes.py` (AST: no direct
       `db.add_warning`/`member.kick`/`.ban`/`.timeout` outside the service). `_record_action()` fans out
@@ -111,9 +112,9 @@ Test a private history lookup with delegated access and revoke it during loading
 
 ## Punch-list (clear these to certify)
 
-1. **Public-log delivery verification** *(offline/live)* — the `public_log_*` settings exist; confirm
-   the delivery path is fully wired (likely via `services/server_logging.py`) end-to-end, or note it
-   as a documented owner-config dependency.
+1. **Public-log delivery verification** *(live only)* — wired in `services/server_logging.py`
+   (`_on_moderation_action_public` → `maybe_log_public`) with mocked send and refusal tests. A real
+   post in a configured channel is still unobserved.
 2. **Best-in-class breadth (rubric A)** *(owner-paced, deepening)* — tempban/softban · case-ID/incident
    grouping · appeal flow · role-based mute · note/history command. Each is a discrete additive slice.
 3. **Bulk / multi-target actions (rubric C)** *(deepening)* — `!warn @a @b @c` and a raid-mode bulk
@@ -121,6 +122,15 @@ Test a private history lookup with delegated access and revoke it during loading
 4. **Live walkthrough** *(owner / live-bot)* — `/verify-bot` boot + scripted click-through (panel →
    warn → escalation → timeout/kick/ban → mod-logs → settings → setup section), with screenshots.
 5. **Owner sign-off** — maintainer uses it and confirms "it does its job the most convenient way."
+6. **Same action, different permission** *(bug, medium; which permission wins is a product call)* —
+   `!warn` asks Manage Roles (`cogs/moderation_cog.py`), the Warn form asks Timeout Members. Probe:
+   a member with only Timeout Members is refused `!warn` but may warn from the panel. A member with
+   only Manage Roles may `!warn`, `!clearwarnings` and `!modlogs` but the panel refuses them. A
+   warning can also start the configured escalation (timeout by default), so by source a Manage Roles
+   holder can cause one without Timeout Members. A Ban Members or Kick Members holder without
+   Timeout Members or the warn capability is refused by the panel although `!ban` / `!kick` admit them.
+7. **Sanction someone who already left** *(deepening)* — `!ban` and the Ban form take a current
+   member only, so a raider who left cannot be banned from the bot.
 
 ## Evidence
 - **Tests:** `tests/unit/services/test_moderation_service.py` · `…/test_moderation_config.py` ·
@@ -134,4 +144,10 @@ Moderation is **structurally excellent** — a single audited mutation seam (inv
 history, an OR-gate re-checked at every button, a real 7-action panel, full settings schema, and Setup
 integration. It is **not yet `✔ certified`**: the honest gaps are **best-in-class breadth** (tempban,
 case system, appeal, role-mute — #2), **bulk actions** (#3), public-log delivery verification (#1), and
-the owner walkthrough/sign-off (#4/#5). No safety/audit/dead-end issues found.
+the owner walkthrough/sign-off (#4/#5). The permission mismatch between commands and panel (#6) is open.
+
+## 31 December · Source check
+
+Source review at e22f00cd plus a local probe with fake actors. No live check.
+
+#6 reproduced against `_require_mod`, `ModPanelView.interaction_check` and the Warn form.

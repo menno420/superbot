@@ -40,6 +40,8 @@ logger = logging.getLogger("bot")
 class _CreateSubView(BaseView):
     """Channel-creation sub-panel: multi-name picker + single category."""
 
+    REQUIRED_PERMISSION = "administrator"
+
     def __init__(
         self,
         ctx: commands.Context,

@@ -52,10 +52,14 @@ An empty directory does not prove a task is free.
 
 Band reconciled to PR #3001 on 2027-01-01. Older notes: [`current-state-archive.md`](current-state-archive.md).
 
+- **Release of the held work** (#3008, 1 January): #2967, #2969, #2975, #2976, #2977, #2979, #2981, #2727, #2729 and
+  #3007 in one worker restart. Coins and their audit row commit together, a bet is checked and settled in one step,
+  failed matches refund, open panels re-check permissions, purges and XP gifts reach the staff log, and adventures
+  have a private journal. No migration. The role stack (#3000, migration 144) is not in it.
+
 - **Since the #2989 reconciliation** (#3001 only; the previous reconcile's own docs PR #2995
-  also merged in this band): a single player-facing Adventure change, **held for worker approval —
-  no live play, save conversion or deployment** (serving revisions unchanged from the QA34 close,
-  worker `f6f5a9e5`). No schema, migration or model change (additive event metadata only; old rolls
+  also merged in this band): a single player-facing Adventure change, **live since 1 January**
+  (Railway built the worker at `f2918e1e`, then at `32d9a6f9` for #3004, 16:49 UTC). No schema, migration or model change (additive event metadata only; old rolls
   keep their aggregate bonuses). The large QA37→QA44 verification/`verify/*` stack (#2960–#3000)
   and the AI-retirement drafts all stay **open, owner-held** — not part of this merged band.
   - **Adventure on small screens** (#3001): separates the adventure ending from its last skill

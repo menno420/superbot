@@ -17,6 +17,7 @@ from datetime import datetime, timezone
 import discord
 
 from cogs.counting import game_logic, handler
+from cogs.counting._state import ensure_loaded
 from core.runtime import resources, scope_locks, tasks
 
 # No-argument modes panel can enable directly. ``multiples`` (factor)
@@ -81,6 +82,7 @@ async def enable_channel(cog, guild_id: str, channel_id: str, mode: str) -> bool
     """
     if mode not in NO_ARG_MODES:
         return False
+    await ensure_loaded(cog, guild_id)
     async with cog.lock:
         cog.count_data.setdefault(guild_id, {}).setdefault("channels", {})
         if channel_id in cog.count_data[guild_id]["channels"]:

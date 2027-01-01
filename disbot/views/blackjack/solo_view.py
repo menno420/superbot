@@ -101,6 +101,12 @@ class BlackjackView(discord.ui.View):
         self._over = True
         return True
 
+    def _release_seat(self) -> None:
+        """Free this hand's seat only; a later game keeps its own."""
+        key = (self.game.user_id, self.game.guild_id)
+        if _active.get(key) is self.game:
+            _active.pop(key)
+
     async def abort_unshown_deal(self) -> None:
         """Release only this undelivered solo hand, never a later deal."""
         game = self.game
@@ -126,8 +132,7 @@ class BlackjackView(discord.ui.View):
         if interaction is not None and not await safe_defer(interaction):
             # Discord did not take our answer; the hand still ends and pays.
             interaction = None
-        key = (self.game.user_id, self.game.guild_id)
-        _active.pop(key, None)
+        self._release_seat()
         await _clear_solo_game(self.game)  # PR G2 — game ended naturally
         for item in self.children:
             item.disabled = True  # type: ignore[attr-defined]
@@ -214,7 +219,7 @@ class BlackjackView(discord.ui.View):
             # be free, and a good one should not be lost to a slow phone.
             await self._stand(None, "⏰ Time is up, so you stand. ")
             return
-        _active.pop((self.game.user_id, self.game.guild_id), None)
+        self._release_seat()
         for item in self.children:
             item.disabled = True  # type: ignore[attr-defined]
         try:

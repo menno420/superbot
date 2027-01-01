@@ -203,7 +203,20 @@ async def _record_action(
     and a domain-event failure is not the service's concern here.
     """
     mutation_id = str(uuid.uuid4())
-    await db.log_mod_action(guild_id, action, target_id, actor_id or 0, reason)
+    extra = dict(event_extra or {})
+    try:
+        await db.log_mod_action(guild_id, action, target_id, actor_id or 0, reason)
+    except Exception:  # noqa: BLE001 — the action already happened
+        # Raising would tell the moderator a committed action failed and leave
+        # staff with no record at all. Say on the card that history lacks it.
+        logger.exception(
+            "moderation history not saved: action=%s guild=%s target=%s mutation_id=%s",
+            action,
+            guild_id,
+            target_id,
+            mutation_id,
+        )
+        extra["history"] = "Not saved. This card may be the only record."
     logger.info(
         "MOD | %s | target=%s | actor=%s | %s",
         action.upper(),
@@ -232,7 +245,7 @@ async def _record_action(
         actor_id=actor_id,
         action=action,
         reason=reason,
-        **(event_extra or {}),
+        **extra,
     )
     return mutation_id
 
@@ -275,6 +288,40 @@ async def apply_channel_cleanup(
             },
         )
     return result
+
+
+async def clear_messages(ctx: Any, *, limit: int) -> int:
+    """Staff bulk delete (``!clear``); return how many messages were removed.
+
+    A refusal records nothing. Another Discord failure can leave some messages
+    deleted, so that is recorded with the number unknown before it is raised.
+    Outside a server there is no staff log.
+    """
+    channel, guild, actor_id = ctx.channel, ctx.guild, ctx.author.id
+
+    async def record(reason: str, extra: dict[str, Any] | None) -> None:
+        if guild is None:
+            return
+        await _record_action(
+            guild_id=guild.id,
+            action="cleanup_history:clear",
+            target_id=channel.id,
+            target_kind="channel",
+            actor_id=actor_id,
+            reason=reason,
+            event_extra=extra,
+        )
+
+    try:
+        deleted = len(await channel.purge(limit=limit))
+    except discord.Forbidden:
+        raise  # refused: nothing was deleted
+    except discord.HTTPException:
+        await record("Bulk delete failed part way. Some messages may be gone.", None)
+        raise
+    if deleted:
+        await record(f"Bulk delete removed {deleted} message(s)", {"deleted": deleted})
+    return deleted
 
 
 async def _notify_target(

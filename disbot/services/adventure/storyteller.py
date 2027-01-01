@@ -48,6 +48,10 @@ tells a story is the author's: keep every fact and every hint in it.
 - words: the most words you may use. Shorter is better.
 
 How to write:
+- Start with the distinctive action or consequence this time. Vary the opening \
+from earlier. When people cooperate, show how one action helps the other only \
+when happened says so. On failure show what got in the way without mocking anyone. \
+In a repeated fight focus on what changed instead of introducing the enemy again.
 - Plain, lively English in the present tense, with a storyteller's presence: make \
 this moment felt. Show what somebody does and what that causes: a movement, a sound. \
 Every sentence tells something from happened.
@@ -179,6 +183,17 @@ def clean(text: str | None) -> str | None:
     return text[: ends[-1]] if ends else None  # never half a sentence
 
 
+def _echoes_context(text: str, heard: dict[str, Any]) -> bool:
+    def words(value: str) -> str:
+        return " ".join(re.findall(r"\w+", value.casefold()))
+
+    line = words(text)
+    if not line or any(line == words(old) for old in heard["earlier"]):
+        return True
+    upcoming = words(heard.get("next", ""))
+    return len(line.split()) >= 5 and f" {line} " in f" {upcoming} "
+
+
 async def tell(adventure_id: int, turn: int, lines: str) -> str | None:
     """Have one turn told, and keep it with that turn.
 
@@ -220,6 +235,10 @@ async def _tell(adventure_id: int, turn: int, lines: str) -> str | None:
         ),
     )
     text = clean(answer.text)
+    # A model occasionally echoes its context instead of telling this turn.
+    # Preserve the authored result on exact repeats or a leaked next scene.
+    if text and _echoes_context(text, heard):
+        return None
     if text is None or not await ai_gateway.story_text_allowed(text):
         logger.info(
             "adventure #%s turn %s keeps its written text: %s",

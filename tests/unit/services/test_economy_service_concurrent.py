@@ -11,7 +11,7 @@ WE can verify at the asyncio layer is that N concurrent
   - All complete without raising
   - Each invocation emits exactly one EVT_BALANCE_CHANGED
   - Audit rows are written N times (not deduplicated)
-  - Mock db.add_coins / db.execute are called N times each (no
+  - Mock db.credit_coins / audit insert are called N times each (no
     silent collapse)
 
 Catching a regression where a developer adds shared module-level
@@ -22,7 +22,8 @@ loses events under concurrent calls.
 from __future__ import annotations
 
 import asyncio
-from unittest.mock import AsyncMock, patch
+from contextlib import asynccontextmanager
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
@@ -32,11 +33,21 @@ from services.economy_service import EVT_BALANCE_CHANGED
 _N = 20  # concurrent ops
 
 
+@pytest.fixture(autouse=True)
+def _transaction():
+    @asynccontextmanager
+    async def transaction():
+        yield MagicMock()
+
+    with patch("services.economy_service.db.transaction", transaction):
+        yield
+
+
 @pytest.mark.asyncio
 async def test_credit_under_concurrency_emits_per_call():
     with (
         patch(
-            "services.economy_service.db.add_coins",
+            "services.economy_service.db.credit_coins",
             new_callable=AsyncMock,
             return_value=100,
         ) as add_coins,
@@ -102,7 +113,7 @@ async def test_debit_insufficient_funds_raises_before_emit():
             return_value=0,
         ),
         patch(
-            "services.economy_service.db.add_coins",
+            "services.economy_service.db.credit_coins",
             new_callable=AsyncMock,
         ) as add_coins,
         patch("services.economy_service.db.insert_economy_audit", new_callable=AsyncMock),

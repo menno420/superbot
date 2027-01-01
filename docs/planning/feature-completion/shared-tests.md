@@ -78,3 +78,14 @@ See [role evidence](units/role.md) for live coverage and limits.
 ## 30 December · QA31 follow-up
 
 Compare a never-bound moderator slot to a saved channel slot of the wrong kind. Both must retain legacy attribution. Only the stored mismatch should report kind drift. Test exact grant identity, concurrent revisions and unknown origins before enabling any new writer. See [Roles](units/role.md).
+
+## Reduced permissions and vanished targets
+
+Run in a disposable guild or with fixtures. These cover what one owner account cannot show.
+
+| Case | Exercise | Expected |
+|---|---|---|
+| [One moderator permission](units/moderation.md) | Give a test account only Timeout Members, then only Manage Roles, then only Ban Members. Try warn, clear warnings, history and ban by typed command, `/moderation` and panel button. | One answer per action on every route. Record each mismatch. |
+| [Deleted ticket channel](units/ticket.md) | Open a ticket, delete its channel in Discord, open again as the same member, also after a restart. | The member can open a new ticket; the old record is closed or repairable. |
+| [Two staff, one ticket](units/ticket.md) | Claim at the same moment, then close at the same moment. | One success each; the other is told who won. |
+| Open controls across a restart | Keep a ticket panel, mod panel, economy panel and an unfinished game on screen through an approved restart or fixture. | Persistent panels answer with current permissions. Short-lived game controls explain themselves or are recovered, and no stake or turn is lost. |

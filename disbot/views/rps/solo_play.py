@@ -1,7 +1,7 @@
 """One round against the bot, in any variation.
 
-A press on a choice decides the round: the bet is not held before it, the press checks
-that the coins are still there, and then a win credits and a loss debits.
+A press on a choice decides the round: the bet is not held before it, the result is
+applied only if the coins are still there at that moment.
 
 After that the message gets a new view, ``_RpsSoloResultView``: the old one is stopped,
 and buttons on a stopped view no longer answer.
@@ -64,20 +64,6 @@ class _RpsView(discord.ui.View):
         if not await safe_defer(interaction):
             self._over = False
             return
-        if self.bet > 0:
-            bal = await global_db.get_coins(self.user.id, self.guild_id)
-            if bal < self.bet:
-                self._over = False
-                await safe_followup(
-                    interaction,
-                    f"❌ You need **{self.bet}** 🪙 for this bet (you have **{bal}**).",
-                    ephemeral=True,
-                )
-                return
-
-        for item in self.children:
-            item.disabled = True  # type: ignore[attr-defined]
-
         bot_move = random.choice(variation(self.mode).moves)
         winner = determine_winner(player_move, bot_move, self.mode)
 
@@ -96,26 +82,39 @@ class _RpsView(discord.ui.View):
             coin_delta = loss
             color = ERROR_COLOR
 
-        # Single-player RPS: bet was not pre-deducted, outcome is applied
-        # directly. Positive coin_delta = win (credit), negative = loss (debit
-        # with overdraft to preserve the original floor-at-zero behaviour).
-        if coin_delta > 0:
-            await economy_service.credit(
-                self.guild_id,
-                self.user.id,
-                coin_delta,
-                reason="rps:solo_win",
-                actor_id=self.user.id,
+        # The bet was not held before the press: the wallet is checked and the
+        # result applied in one step, so another panel or a purchase can't
+        # spend the same coins in between.
+        try:
+            if self.bet > 0:
+                await economy_service.bet_and_settle(
+                    self.guild_id,
+                    self.user.id,
+                    self.bet,
+                    coin_delta,
+                    reason="rps:solo_win" if coin_delta >= 0 else "rps:solo_loss",
+                    actor_id=self.user.id,
+                )
+            elif coin_delta > 0:
+                await economy_service.credit(
+                    self.guild_id,
+                    self.user.id,
+                    coin_delta,
+                    reason="rps:solo_win",
+                    actor_id=self.user.id,
+                )
+        except economy_service.InsufficientFundsError:
+            self._over = False
+            bal = await global_db.get_coins(self.user.id, self.guild_id)
+            await safe_followup(
+                interaction,
+                f"❌ You need **{self.bet}** 🪙 for this bet (you have **{bal}**).",
+                ephemeral=True,
             )
-        elif coin_delta < 0:
-            await economy_service.debit(
-                self.guild_id,
-                self.user.id,
-                -coin_delta,
-                reason="rps:solo_loss",
-                actor_id=self.user.id,
-                allow_overdraft=True,
-            )
+            return
+
+        for item in self.children:
+            item.disabled = True  # type: ignore[attr-defined]
         embed = discord.Embed(
             title=f"✂️ Rock Paper Scissors: {variation(self.mode).name}",
             description=(

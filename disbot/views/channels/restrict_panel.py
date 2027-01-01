@@ -34,6 +34,8 @@ logger = logging.getLogger("bot")
 class _RestrictSubView(BaseView):
     """Restriction management: pick channel(s), then choose lock or unlock."""
 
+    REQUIRED_PERMISSION = "administrator"
+
     def __init__(
         self,
         ctx: commands.Context,

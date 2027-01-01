@@ -8,6 +8,8 @@ from discord.ext import commands
 
 from config import is_platform_owner
 from core.runtime.interaction_helpers import has_other_view, next_tick, was_replaced
+from core.runtime.permission_checks import member_has_perms_or_owner
+from core.runtime.refusals import forbidden_text, permission_names
 
 logger = logging.getLogger("bot.views")
 
@@ -61,10 +63,10 @@ async def send_panel(
 
 
 async def handle_view_error(
-    view: discord.ui.View,
+    view: discord.ui.View | discord.ui.Modal,
     interaction: discord.Interaction,
     error: Exception,
-    item: discord.ui.Item,  # type: ignore[type-arg]
+    item: discord.ui.Item | None,  # type: ignore[type-arg]
 ) -> None:
     """Standard view-error handler: rich-context log + generic ephemeral.
 
@@ -92,14 +94,62 @@ async def handle_view_error(
         response_done,
         exc_info=error,
     )
-    if not response_done:
-        try:
-            await interaction.response.send_message(
-                "An error occurred. Please try again.",
-                ephemeral=True,
-            )
-        except Exception:
-            pass
+    text = "An error occurred. Please try again."
+    if isinstance(error, discord.Forbidden):
+        guild = interaction.guild
+        text = forbidden_text(interaction.channel, guild.me if guild else None)
+    try:
+        if response_done:
+            # A callback that deferred first would otherwise end in silence.
+            await interaction.followup.send(text, ephemeral=True)
+        else:
+            await interaction.response.send_message(text, ephemeral=True)
+    except Exception:
+        pass
+
+
+async def still_has_permission(
+    interaction: discord.Interaction, permission: str
+) -> bool:
+    """Re-check the opener's permission on a button, select or submitted form.
+
+    A panel or modal can outlive the role that allowed it to open, so the check
+    on the command is not enough.  Answers the press itself when it refuses.
+    """
+    if member_has_perms_or_owner(interaction.user, **{permission: True}):
+        return True
+    await interaction.response.send_message(
+        "Your access changed, so nothing was done. This needs the "
+        f"{permission_names([permission])} permission. A server admin can "
+        "restore it; `/help` lists what you can still use.",
+        ephemeral=True,
+    )
+    return False
+
+
+async def _on_modal_error(
+    modal: discord.ui.Modal, interaction: discord.Interaction, error: Exception
+) -> None:
+    await handle_view_error(modal, interaction, error, None)
+
+
+async def _on_view_error(
+    view: discord.ui.View,
+    interaction: discord.Interaction,
+    error: Exception,
+    item: discord.ui.Item,  # type: ignore[type-arg]
+) -> None:
+    await handle_view_error(view, interaction, error, item)
+
+
+def install_default_error_handlers() -> None:
+    """Answer failures in forms and views that declare no ``on_error``.
+
+    discord.py's own handler only logs, which leaves the member looking at
+    "This interaction failed" or an endless "thinking".
+    """
+    discord.ui.Modal.on_error = _on_modal_error  # type: ignore[method-assign,assignment]
+    discord.ui.View.on_error = _on_view_error  # type: ignore[method-assign,assignment]
 
 
 def interaction_is_admin(interaction: discord.Interaction) -> bool:
@@ -178,6 +228,9 @@ class BaseView(LeavesNewScreensAlone, discord.ui.View):
     # sub-views). Set STANDARD_NAV = False to opt a SUBSYSTEM panel out.
     SUBSYSTEM: str = ""
     STANDARD_NAV: bool = True
+    # A Discord permission name. When set, every press re-checks the member
+    # still holds it, not only the command that opened the panel.
+    REQUIRED_PERMISSION: str | None = None
 
     def __init__(
         self,
@@ -201,14 +254,14 @@ class BaseView(LeavesNewScreensAlone, discord.ui.View):
         attach_standard_nav(self)
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
-        if self._public:
-            return True
-        if interaction.user.id != self._author.id:
+        if not self._public and interaction.user.id != self._author.id:
             await interaction.response.send_message(
                 "This panel isn't yours.",
                 ephemeral=True,
             )
             return False
+        if self.REQUIRED_PERMISSION:
+            return await still_has_permission(interaction, self.REQUIRED_PERMISSION)
         return True
 
     async def on_timeout(self) -> None:

@@ -15,6 +15,14 @@ import cogs.counting_cog as counting_cog
 from cogs.counting_cog import CountingCog
 
 
+@pytest.fixture(autouse=True)
+def _nothing_saved(monkeypatch) -> None:
+    """A guild with no saved counting state."""
+    monkeypatch.setattr(
+        counting_cog.db, "get_counting_state", AsyncMock(return_value={})
+    )
+
+
 def _cog() -> CountingCog:
     return CountingCog(bot=MagicMock())
 

@@ -3,19 +3,21 @@ from __future__ import annotations
 import datetime
 import logging
 import time
-from collections.abc import Sequence
 
 import discord
 from discord import app_commands
 from discord.ext import commands
 from discord.ext import tasks as loops
 
+from cogs.utility.polls import POLL_MARKS as _POLL_MARKS  # noqa: F401
+from cogs.utility.polls import add_poll_marks, poll_blocker, poll_embed
 from core.runtime import participation_schema
 from core.runtime.interaction_helpers import help_ctx_shim, safe_defer, safe_followup
 from core.runtime.permission_checks import perms_or_owner
 from services import (
     command_reach,
     member_card_service,
+    moderation_service,
     reminder_service,
     whats_new_service,
 )
@@ -95,25 +97,6 @@ async def _follow_with_card(
     message = await safe_followup(interaction, embed=embed, ephemeral=ephemeral, **more)
     if view is not None:
         view.message = message
-
-
-#: One reaction for each answer of a poll. Ten has an emoji of its own.
-_POLL_MARKS = tuple(f"{n}\N{COMBINING ENCLOSING KEYCAP}" for n in range(1, 10)) + (
-    "\N{KEYCAP TEN}",
-)
-
-
-def _poll_embed(question: str, options: Sequence[str]) -> discord.Embed:
-    return discord.Embed(
-        title=f"Poll: {question}"[:256],
-        description="\n".join(f"{i}. {opt}" for i, opt in enumerate(options, 1))[:4096],
-        color=INFO_COLOR,
-    )
-
-
-async def _add_poll_marks(poll: discord.Message, count: int) -> None:
-    for mark in _POLL_MARKS[:count]:
-        await poll.add_reaction(mark)
 
 
 async def _set_reminder(
@@ -283,8 +266,8 @@ class UtilityCog(commands.Cog):
                 delete_after=5,
             )
             return
-        deleted = await ctx.channel.purge(limit=amount)
-        msg = await ctx.send(f"Cleared {len(deleted)} messages.")
+        deleted = await moderation_service.clear_messages(ctx, limit=amount)
+        msg = await ctx.send(f"Cleared {deleted} messages.")
         await msg.delete(delay=5)
 
     @commands.command(name="info")
@@ -402,8 +385,11 @@ class UtilityCog(commands.Cog):
         if len(options) > 10:
             await ctx.send(embed=em.error("You can only provide up to 10 options."))
             return
-        poll_msg = await ctx.send(embed=_poll_embed(question, options))
-        await _add_poll_marks(poll_msg, len(options))
+        if problem := poll_blocker(ctx.channel):
+            await ctx.send(problem)
+            return
+        poll_msg = await ctx.send(embed=poll_embed(question, options))
+        await add_poll_marks(poll_msg, len(options))
 
     @commands.command(name="ping")
     async def ping(self, ctx):
@@ -737,11 +723,14 @@ class _PollModal(discord.ui.Modal, title="Create Poll"):  # type: ignore[call-ar
             return
         # Answer the form first: ten reactions take longer than Discord waits.
         await safe_defer(interaction, ephemeral=True)
+        if problem := poll_blocker(self.channel):
+            await interaction.followup.send(problem, ephemeral=True)
+            return
         poll_msg = await self.channel.send(
-            embed=_poll_embed(self.question.value, opts),
+            embed=poll_embed(self.question.value, opts),
         )
         await interaction.followup.send("✅ Poll created!", ephemeral=True)
-        await _add_poll_marks(poll_msg, len(opts))
+        await add_poll_marks(poll_msg, len(opts))
 
 
 # ---------------------------------------------------------------------------

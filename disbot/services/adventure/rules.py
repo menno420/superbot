@@ -151,6 +151,12 @@ def plan(story: Story, state: Adventure, title: str) -> bool:
     return True
 
 
+def special_round(hero: Hero, foe: Foe) -> int | None:
+    """First usable round if combat continues. Adventure has no equipment focus."""
+    ready = foe.round + hero.rest
+    return ready if hero.is_standing and ready <= _TIRED_AFTER else None
+
+
 def choose(story: Story, state: Adventure, user_id: int, choice: str) -> None:
     """Note one member's choice; they may change it until the turn is over."""
     hero = state.hero(user_id)
@@ -163,11 +169,18 @@ def choose(story: Story, state: Adventure, user_id: int, choice: str) -> None:
             raise RuleError("You are knocked out. After the fight you get up again.")
         if choice not in MOVES and choice not in hero.moves:
             raise RuleError("That is not possible here.")
-        if hero.rest and (choice == SPECIAL or choice in hero.moves):
-            raise RuleError(
-                f"Your special move is ready again in {hero.rest} "
-                f"{'round' if hero.rest == 1 else 'rounds'}.",
-            )
+        if choice == SPECIAL or choice in hero.moves:
+            ready = special_round(hero, state.foe)
+            if ready is None:
+                raise RuleError(
+                    "No more specials this fight. Pick Attack, Defend or Trick."
+                )
+            if ready != state.foe.round:
+                unit = "round" if hero.rest == 1 else "rounds"
+                raise RuleError(
+                    f"Your special move is ready again in {hero.rest} {unit} "
+                    f"(round {ready}). Pick Attack, Defend or Trick for now.",
+                )
     elif choice not in {o.key for o in options(story, state)}:
         raise RuleError("That is not possible here.")
     state.choices[user_id] = choice
@@ -716,5 +729,6 @@ __all__ = [
     "sides",
     "skill_of",
     "slips",
+    "special_round",
     "target",
 ]

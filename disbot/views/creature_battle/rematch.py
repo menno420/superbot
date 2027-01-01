@@ -20,6 +20,7 @@ import logging
 
 import discord
 
+from core.runtime.interaction_helpers import safe_defer
 from services import member_menu
 from views.base import BaseView
 
@@ -41,6 +42,7 @@ class CreatureRematchView(BaseView):
         self.player_a = player_a
         self.player_b = player_b
         self.guild_id = guild_id
+        self._used = False
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id in (self.player_a.id, self.player_b.id):
@@ -65,9 +67,15 @@ class CreatureRematchView(BaseView):
         )
         opponent = self.player_b if challenger.id == self.player_a.id else self.player_a
 
+        if self._used:  # both fighters pressing at once make one challenge
+            await safe_defer(interaction)
+            return
+        self._used = True  # before the first await
+
         if not await member_menu.allows_challenges(
             opponent.id, self.guild_id, game=member_menu.CREATURE_INVITES
         ):
+            self._used = False
             await interaction.response.send_message(
                 "That trainer is unavailable for new challenges.", ephemeral=True
             )

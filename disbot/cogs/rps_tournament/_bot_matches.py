@@ -48,6 +48,8 @@ IDLE_SECONDS = 600
 
 # One match per channel: a member can play in two servers at the same time.
 _bot_matches: dict[int, dict] = {}
+# (guild, player) whose match channel is still being made.
+_opening: set[tuple[int, int]] = set()
 
 
 def reset_state() -> None:
@@ -56,6 +58,7 @@ def reset_state() -> None:
     Preserves the pre-extraction "reload wipes state" behavior.
     """
     _bot_matches.clear()
+    _opening.clear()
 
 
 # ---------------------------------------------------------------------------
@@ -116,13 +119,21 @@ async def run_rps_bot_command(
         await ctx.send("Only an admin can start a match for somebody else.")
         return
 
-    busy = {(m["guild_id"], m["player_id"]) for m in _bot_matches.values()}
     for player in {p.id: p for p in players if not p.bot}.values():
-        if (ctx.guild.id, player.id) in busy:
+        seat = (ctx.guild.id, player.id)
+        if seat in _opening or any(
+            (m["guild_id"], m["player_id"]) == seat for m in _bot_matches.values()
+        ):
             await ctx.send(f"{player.display_name} is already playing the bot.")
             continue
-        match_channel = await create_bot_match_channel(ctx.guild, player)
+        _opening.add(seat)  # before the first await
+        try:
+            match_channel = await create_bot_match_channel(ctx.guild, player)
+        except BaseException:
+            _opening.discard(seat)
+            raise
         if match_channel is None:
+            _opening.discard(seat)
             await ctx.send(
                 f"I could not make a match channel for {player.display_name}. "
                 "I need the Manage Channels permission for that.",
@@ -137,6 +148,7 @@ async def run_rps_bot_command(
             "best_of": best_of,
             "mode": mode,
         }
+        _opening.discard(seat)
         _wind(match_channel)
 
         await match_channel.send(

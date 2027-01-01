@@ -27,8 +27,8 @@
       pending).
 - [ ] **Every best-in-class sub-option** — ⚠ **partial.** Per-category toggles + per-category channels +
       combined/per-category routing + fallback chain + **ignored channels/users exclusion lists** (✅
-      punch #1, 2026-07-01) present; **missing** vs Carl-bot/Dyno: channel create/delete/rename events,
-      voice events. → punch #2.
+      punch #1, 2026-07-01) present; channel create/update/delete and voice events also ship
+      (punch #2). Still missing: in-panel presets → punch #3.
 - [x] **Failure modes honest** — every send path counts (`permission_error`/`send_error`/
       `auto_create_error`) + swallows; never re-raises to the bus.
 - [x] **Idempotent** — `setup(bot)` guarded by a subscribe latch; routing degrade falls back deterministically.

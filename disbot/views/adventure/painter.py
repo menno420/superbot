@@ -49,7 +49,11 @@ class Painter:
     async def paint(self, adventure_id: int) -> None:
         lock = self._locks.setdefault(adventure_id, asyncio.Lock())
         async with lock:
-            game = await service.get(adventure_id)
+            try:
+                game = await service.get(adventure_id)
+            except service.AdventureError as exc:  # an unreadable save stays as it is
+                logger.warning("adventure: #%s not painted: %s", adventure_id, exc)
+                return
             if game is None or game.shown >= game.revision:
                 return
             try:
