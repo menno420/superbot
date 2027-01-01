@@ -1,0 +1,1 @@
+- `claude/adventure-imagination-night` · **Adventure imagination package** — AI interview, build review, written actions, story form, narration behind an injected provider; no wiring · `disbot/services/adventure/imagination/` `tests/unit/services/test_adventure_imagination*` `tests/fixtures/adventure_imagination/` · 2027-01-01 · held draft PR
