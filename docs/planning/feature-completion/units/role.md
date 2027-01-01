@@ -3,6 +3,40 @@
 > **Status:** `living-ledger` — per-unit completion certificate; updated as the unit is assessed /
 > certified. Source + merged PRs win. System: [`../README.md`](../README.md).
 
+## 1 January 2027 · QA42 · PARTIAL
+
+Guided AI regression, serving worker 4b62e7cd and panel ea4697ff.
+The owner dashboard linked to the published two-choice dropdown. An ordinary
+member selected both and cleared both. Both receipts arrived and SuperBot
+reported zero holders on each role afterward. One browser action timed out
+with the dropdown already open. Inspect the result before retrying.
+The earlier pending receipt was not reproduced. Owner Dutch Help still
+missed the task. English Help showed a public launcher and privately refused
+the other account. Neither search exposed management to an ordinary member.
+
+### Returning owners · proposed workflow only
+
+Open Auto roles in Setup. Review paused entries first, including day zero.
+As a server administrator, open Roles → Diagnostics → Repair rules. Time Roles
+and XP Roles offer the same review. Check the original time and level settings,
+select the intended current role, verify its ID and channel access, then confirm.
+A name match alone cannot identify a deleted or renamed role. Cancel if unsure.
+If another rule uses the same day, assign distinct days in Time Roles.
+If a reply is lost, reopen and inspect both settings before retrying.
+Linking enables future checks and does not award roles immediately.
+
+### Release boundaries
+
+- #2986 plus #2987 and #2990 protect explicit repairs. #2985 handles Dutch discovery.
+- #2991 protects unproven tenure and imported XP access. Single mode can retain
+  old tiers until sole-source retirement is proven. Verify overlapping grants
+  and manual revocation before marking ready.
+- #2988 requires migration 144 on startup. Review interrupted expiries before
+  retrying or rolling back. Older workers ignore dispatch markers.
+- Independent writers remain inactive. No live repair, enrollment, historical
+  conversion or permission change. Verify reduced permissions, delegated staff,
+  recovery after restarts and same-style stale interactions on a reviewed build.
+
 ## 30 December · Guided preflight before #2892
 
 **Live on worker 0ada5dc2 and panel 977f451c.** The ordinary account saw

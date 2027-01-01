@@ -29,6 +29,7 @@ from views.roles._helpers import (
     retry_threshold,
     threshold_access,
 )
+from views.roles.threshold_repair import RepairButton
 from views.selectors import attach_role_select
 
 logger = logging.getLogger("bot")
@@ -156,6 +157,7 @@ class TimeRolesPanel(RoleAutomationPanel):
         super().__init__(ctx.author, timeout=300)
         self.ctx = ctx
         self.parent = parent
+        self.add_item(RepairButton())
 
         if parent is not None:
             attach_back_button(
@@ -201,7 +203,7 @@ class TimeRolesPanel(RoleAutomationPanel):
             if unlinked:
                 embed.set_footer(
                     text="Name only rules stay paused. Check both Time Roles and XP Roles. "
-                    "Adding a role does not link an existing rule. Keep both settings for review."
+                    "Adding a role does not link an existing rule. Use Repair rules. Keep both settings for review."
                 )
             elif stale_any:
                 embed.set_footer(

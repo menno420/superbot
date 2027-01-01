@@ -146,9 +146,9 @@ def plan_level_role_assignments(
 
     * **Stacking mode** — one promote assignment per newly-earned role
       (``level_required <= new_level``) the member does not already hold.
-    * **Single-role mode** — keep only the highest earned tier: one assignment
-      carrying the promote to the top qualifying role plus demotions of every
-      other configured tier the member currently holds.
+    * **Single-role mode** — award only the highest qualifying tier. Neither
+      a configured threshold nor a held Discord role proves XP-only ownership.
+      Leave retirement to the independent grant coordinator with evidence.
 
     A stored ID survives a rename, never a deletion. Missing IDs require
     explicit review even when the displayed name has a single match.
@@ -163,67 +163,31 @@ def plan_level_role_assignments(
     winner = None if stack else _single_winner_id(xp_roles, new_level)
     if not stack and winner is None:
         return []
-    qualifying: list = []  # earned roles (level_required <= new_level)
-    configured: list = []  # every configured XP role that resolves
-    for role_cfg, discord_role in _verified_rows(guild, xp_roles):
-        role_id = role_cfg["role_id"]
-        configured.append(discord_role)
-        if role_cfg["level_required"] <= new_level and (stack or role_id == winner):
-            qualifying.append(discord_role)
-    if not qualifying:
-        return []
-
-    # A timed assignment is not a permanent reward and remains under
-    # the sweep's control until an earned grant succeeds.
-    member_roles = [r for r in member.roles if (member.id, r.id) not in timed]
-    member_display = getattr(member, "display_name", str(getattr(member, "id", "?")))
+    # Both import and live callers are add-only. The full import schedule
+    # includes roles that might come from staff, a menu or another reward.
     assignments: list[Assignment] = []
-
-    if stack:
-        for r in (role for role in qualifying if role not in member_roles):
-            assignments.append(
-                Assignment(
-                    member_id=member.id,
-                    member_display=member_display,
-                    add_role_id=r.id,
-                    timed_target=(member.id, r.id) in timed,
-                    add_role_name=r.name,
-                    remove_role_ids=(),
-                    remove_role_names=(),
-                    reason=reason,
-                    days_in_guild=0,
-                    exempt_ids=exempt_xp_ids,
-                    xp_dispatch=xp_dispatch,
-                    joined_at=getattr(member, "joined_at", None),
-                ),
-            )
-    else:
-        # Single-role mode: keep only the highest earned level role
-        # (xp_roles is ordered by level_required ascending).
-        target = qualifying[-1]
-        add = None if target in member_roles else target
-        to_remove = [r for r in configured if r != target and r in member_roles]
-        if len(configured) != len(xp_roles):
-            to_remove = []
-        if add is not None or to_remove:
-            assignments.append(
-                Assignment(
-                    member_id=member.id,
-                    member_display=member_display,
-                    add_role_id=add.id if add is not None else None,
-                    timed_target=(member.id, target.id) in timed,
-                    keep_role_id=target.id if to_remove else None,
-                    add_role_name=add.name if add is not None else None,
-                    remove_role_ids=tuple(r.id for r in to_remove),
-                    remove_role_names=tuple(r.name for r in to_remove),
-                    reason=reason,
-                    days_in_guild=0,
-                    exempt_ids=exempt_xp_ids,
-                    xp_dispatch=xp_dispatch,
-                    joined_at=getattr(member, "joined_at", None),
-                ),
-            )
-
+    held = {rid for rid in member_role_ids if (member.id, rid) not in timed}
+    for row, role in _verified_rows(guild, xp_roles):
+        if row["level_required"] > new_level or role.id in held:
+            continue
+        if not stack and role.id != winner:
+            continue
+        assignments.append(
+            Assignment(
+                member_id=member.id,
+                member_display=getattr(member, "display_name", str(member.id)),
+                add_role_id=role.id,
+                timed_target=(member.id, role.id) in timed,
+                add_role_name=role.name,
+                remove_role_ids=(),
+                remove_role_names=(),
+                reason=reason,
+                days_in_guild=0,
+                exempt_ids=exempt_xp_ids,
+                xp_dispatch=xp_dispatch,
+                joined_at=getattr(member, "joined_at", None),
+            ),
+        )
     return assignments
 
 

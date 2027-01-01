@@ -1198,3 +1198,70 @@ async def test_live_dispatch_checks_siblings_and_current_level(monkeypatch, work
     if accepted:
         assert member.add_roles.await_args.args == (role,)
     member.remove_roles.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("held_level", [2, 12])
+@pytest.mark.parametrize("winner_held", [True, False])
+@pytest.mark.parametrize("timed", [True, False])
+@pytest.mark.parametrize("stack", [True, False])
+async def test_import_never_removes_an_independent_tier(monkeypatch, held_level, winner_held, timed, stack):
+    from services import xp_role_sync as sync
+    held = _role(42, "Permanent")
+    target = _role(87, "Target")
+    member = _member(
+        mid=5, display="A", roles=[held, target] if winner_held else [held], joined_days_ago=7,
+    )
+    guild = _guild(roles=[held, target], members=[member])
+    guild.get_role = {42: held, 87: target}.get
+    _xp_dispatch_inputs(monkeypatch, stack, 7, 87, "Target")
+    rows = [dict(role_name="Permanent", role_id=42, level_required=held_level),
+            dict(role_name="Target", role_id=87, level_required=7)]
+    sync.db.get_xp_threshold_roles.return_value = rows
+    timers = frozenset({(5, 42)}) if timed else frozenset()
+    plans = sync.plan_level_role_assignments(
+        guild, member, 7, stack=stack, exempt_xp_ids=frozenset(),
+        xp_roles=rows, reason="import", timed=timers,
+    )
+    monkeypatch.setattr("services.role_automation.emit_audit_action", AsyncMock())
+    monkeypatch.setattr(sync.role_grants, "timed_roles", AsyncMock(return_value=timers))
+    await apply(guild, plans)
+    assert held in member.roles
+    member.remove_roles.assert_not_awaited()
+    assert target in member.roles
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("age", [2, 8, 15])
+@pytest.mark.parametrize("already_top", [False, True])
+@pytest.mark.parametrize("linked", [False, True])
+async def test_time_repair_never_retires_unproven_roles(monkeypatch, age, already_top, linked):
+    from services import role_automation
+    from utils.db import roles
+
+    held = _role(42, "Permanent")
+    target = _role(87, "Target")
+    member = _member(
+        mid=5, display="A", roles=[held, target] if already_top else [held], joined_days_ago=age,
+    )
+    guild = _guild(roles=[held, target], members=[member])
+    rows = [
+        dict(role_name="Permanent", role_id=42, days_required=5),
+        dict(role_name="Target", role_id=87 if linked else None, days_required=10),
+    ]
+    tiers = role_automation.time_thresholds_from_rows(rows)
+    resolved = role_automation.linked_time_tiers(tiers)
+    plans = compute_assignments(
+        guild, resolved, time_schedule=tiers, keep_previous_tier=len(tiers) != len(resolved),
+    )
+    single = explain_assignment_for(
+        guild, member, resolved, time_schedule=tiers, keep_previous_tier=len(tiers) != len(resolved),
+    )
+    assert plans == (() if single is None else (single,))
+    monkeypatch.setattr(roles, "get_role_thresholds", AsyncMock(return_value=rows))
+    monkeypatch.setattr("services.role_automation.emit_audit_action", AsyncMock())
+    monkeypatch.setattr("utils.db.role_grants.timed_roles", AsyncMock(return_value=set()))
+    await apply(guild, plans)
+    member.remove_roles.assert_not_awaited()
+    assert held in member.roles
+    assert (target in member.roles) == (already_top or (linked and age >= 10))

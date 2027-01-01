@@ -13,6 +13,7 @@ from utils.ui_constants import WARNING_COLOR
 from views.base import BaseView
 from views.navigation import attach_back_button, back_to
 from views.roles._helpers import RoleAutomationPanel
+from views.roles.threshold_repair import RepairButton
 
 
 def _format_pickups(guild: discord.Guild, stats: list[dict]) -> str:
@@ -93,6 +94,7 @@ class DiagnosticsPanel(RoleAutomationPanel):
         super().__init__(ctx.author, timeout=300)
         self.ctx = ctx
         self.parent = parent
+        self.add_item(RepairButton())
 
         if parent is not None:
             attach_back_button(
@@ -111,6 +113,9 @@ class DiagnosticsPanel(RoleAutomationPanel):
         exemptions = await db.get_role_exemptions(guild.id)
 
         embed = discord.Embed(title="🔧 Role System Diagnostics", color=WARNING_COLOR)
+        pending = sum(row.get("role_id") is None for row in thresholds)
+        if pending:
+            embed.description = f"{pending} name-only rule(s) paused. Choose **Repair rules** to review them."
         # Count the same rows the automation below uses, so "Time roles 1" can
         # never sit beside "(no time-based roles configured)" (re-test #7). One
         # role can be both an XP and a time reward, so these may overlap.

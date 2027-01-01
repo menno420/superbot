@@ -29,7 +29,7 @@ async def grant(
     """Preserve identity on renewal. Only a fresh assignment after rejoin
     replaces the old row identity, including when both deadlines coincide.
     """
-    await pool.execute(
+    rows = await pool.fetchall(
         """INSERT INTO role_grants
                (guild_id, member_id, role_id, expires_at, granted_by, created_at)
            VALUES ($1, $2, $3, $4, $5, COALESCE($6::timestamptz, now()))
@@ -39,7 +39,9 @@ async def grant(
                            grant_id=CASE WHEN role_grants.created_at < $7::timestamptz
                                          THEN EXCLUDED.grant_id ELSE role_grants.grant_id END,
                            created_at=CASE WHEN role_grants.created_at < $7::timestamptz
-                                           THEN EXCLUDED.created_at ELSE role_grants.created_at END""",
+                                           THEN EXCLUDED.created_at ELSE role_grants.created_at END
+             WHERE role_grants.expiry_started_at IS NULL
+             RETURNING grant_id""",
         (
             guild_id,
             member_id,
@@ -50,12 +52,36 @@ async def grant(
             replace_before,
         ),
     )
+    if not rows:
+        raise RuntimeError("The previous expiry requires review")
+
+
+async def begin_expiry(
+    guild_id: int,
+    grant_id: int,
+    member_id: int,
+    role_id: int,
+    created: datetime,
+    deadline: datetime,
+) -> bool:
+    """Commit a single dispatch right before Discord I/O, outside a transaction.
+
+    A crash or lost reply leaves a visible hold. Never expire a hold by age.
+    """
+    rows = await pool.fetchall(
+        """UPDATE role_grants SET expiry_started_at = clock_timestamp()
+           WHERE guild_id=$1 AND grant_id=$2 AND member_id=$3 AND role_id=$4
+             AND created_at=$5 AND expires_at=$6 AND expiry_started_at IS NULL
+           RETURNING grant_id""",
+        (guild_id, grant_id, member_id, role_id, created, deadline),
+    )
+    return bool(rows)
 
 
 async def list_expired(guild_id: int, now: datetime) -> list[dict]:
     """Expired grants for a guild (the sweep read)."""
     return await pool.fetchall(
-        "SELECT grant_id, member_id, role_id FROM role_grants "
+        "SELECT grant_id, member_id, role_id, expiry_started_at FROM role_grants "
         "WHERE guild_id=$1 AND expires_at <= $2",
         (guild_id, now),
     )
@@ -77,7 +103,7 @@ async def still_expired(
 async def list_for_member(guild_id: int, member_id: int) -> list[dict]:
     """A member's active temp grants (for a future `!temproles` listing)."""
     return await pool.fetchall(
-        "SELECT role_id, expires_at, created_at FROM role_grants "
+        "SELECT role_id, expires_at, created_at, expiry_started_at FROM role_grants "
         "WHERE guild_id=$1 AND member_id=$2 ORDER BY expires_at",
         (guild_id, member_id),
     )

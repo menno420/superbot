@@ -111,7 +111,14 @@ async def _seed(db):
     existing_id = await db.fetchval(
         "SELECT grant_id FROM role_grants WHERE guild_id=21"
     )
-    await role_grants.grant(21, 12, 13, JOIN + timedelta(days=1), granted_by=23)
+    # Exercise the historical renewal before migration 144 exists.
+    await db.execute(
+        """INSERT INTO role_grants (guild_id, member_id, role_id, expires_at, granted_by)
+           VALUES (21, 12, 13, $1, 23)
+           ON CONFLICT (guild_id, member_id, role_id)
+           DO UPDATE SET expires_at=EXCLUDED.expires_at, granted_by=EXCLUDED.granted_by""",
+        JOIN + timedelta(days=1),
+    )
     renewed = await db.fetchrow("SELECT * FROM role_grants WHERE guild_id=21")
     assert renewed["grant_id"] == existing_id
     assert renewed["created_at"] == past
@@ -195,7 +202,7 @@ async def test_grant_upgrade_and_restore(monkeypatch, upgrade):
         await migrations.run_migrations()
         timers = await _timers(db)
         if upgrade:
-            assert timers == before
+            assert timers == ([dict(row, expiry_started_at=None) for row in before[0]], before[1])
         else:
             assert not timers[0]
 

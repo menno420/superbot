@@ -23,6 +23,7 @@ from views.roles._helpers import (
     retry_threshold,
     threshold_access,
 )
+from views.roles.threshold_repair import RepairButton
 from views.roles.time_roles_panel import (
     _never_given,
     _row_is_stale,
@@ -50,6 +51,7 @@ class XpRolesPanel(RoleAutomationPanel):
         super().__init__(ctx.author, timeout=300)
         self.ctx = ctx
         self.parent = parent
+        self.add_item(RepairButton())
 
         if parent is not None:
             attach_back_button(
@@ -103,7 +105,7 @@ class XpRolesPanel(RoleAutomationPanel):
             embed.set_footer(
                 text=(
                     "Check Time Roles too. Name only rules stay paused. "
-                    "Adding a role does not link an existing rule."
+                    "Adding a role does not link an existing rule. Use Repair rules."
                     if stale_any
                     else "✅ auto-assign active  ⏸️ configured but paused"
                 ),

@@ -350,7 +350,7 @@ async def _stage_threshold(
 
 
 async def _read_current_summary(guild: discord.Guild) -> str | None:
-    """Best-effort one-line summary of configured auto-role tiers.
+    """Best-effort bounded summary of configured auto-role tiers.
 
     Returns ``None`` on failure (the snapshot is informational and must
     never block the render).
@@ -371,7 +371,7 @@ async def _read_current_summary(guild: discord.Guild) -> str | None:
         noun = "rule" if missing == 1 else "rules"
         lines.append(
             f"**{missing} {noun} paused** because the role ID is missing. "
-            "Open `!roles` → **Diagnostics** → **Repair rules**. "
+            "Open **Roles** → **Diagnostics** → **Repair rules**. "
             "Check the role and both settings before confirming."
         )
     for row in sorted(rows, key=lambda item: item.get("role_id") is not None):

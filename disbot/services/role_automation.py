@@ -334,7 +334,8 @@ def compute_assignments(
     entirely (the time-exempt set from ``role_automation_exemptions``).
     ``keep_previous_tier`` — when ``True`` the previously-earned tier
     roles are kept instead of being removed on promotion (the
-    ``time_roles_stack`` toggle).
+    ``time_roles_stack`` toggle). Schedule-backed legacy callers always
+    retain existing tiers until sole-source retirement can be proven.
     """
     if now is None:
         now = datetime.now(tz=timezone.utc)
@@ -364,8 +365,10 @@ def compute_assignments(
             or t.role_id not in roles
             or id_counts[t.role_id] != 1
         }
-        if blocked_days:
-            keep_previous_tier = True
+        # Linking the last missing rule must not enable removals. A complete
+        # schedule proves configuration, never the source of a held role.
+        # Only the independent grant coordinator can retire a proven source.
+        keep_previous_tier = True
     xp_protected = {role.id for role, tier in resolved if tier.also_xp_reward}
     progression = sorted(days_by_id, key=days_by_id.__getitem__)
     rank = {rid: index for index, rid in enumerate(progression)}
