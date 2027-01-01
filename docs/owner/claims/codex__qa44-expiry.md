@@ -1,0 +1,1 @@
+- `codex/qa44-expiry` · **QA44 expiry** — recover rejoin holds · `disbot/services/role_grants_service.py` `disbot/utils/db/role_grants.py` `disbot/views/roles/timer_review.py` `tests/unit/services/test_role_grants_service.py` `tests/unit/views/test_timer_review.py` · 2027-01-01 · coordinated
