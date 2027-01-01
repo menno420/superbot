@@ -368,6 +368,23 @@ async def test_competing_reviews_cannot_share_one_id(threshold_guild):
 
 
 @pytest.mark.asyncio
+async def test_link_racing_an_edit_never_attaches_a_changed_schedule(threshold_guild):
+    guild = threshold_guild
+    await roles.set_role_threshold(guild, "Blue", 4, display_name="Original")
+    await roles.set_role_xp_threshold(guild, "Blue", 8, True)
+    results = await asyncio.gather(
+        roles.link_reviewed_threshold(**_review(guild)),
+        roles.set_role_threshold(guild, "Blue", 7),
+        return_exceptions=True,
+    )
+    assert results.count(None) == 1
+    assert sum(isinstance(r, roles.ThresholdConflictError) for r in results) == 1
+    (row,) = await roles.get_role_thresholds(guild)
+    assert (row["role_id"], row["days_required"]) in {(11, 4), (None, 7)}
+    assert row["level_required"] == 8 and row["xp_auto_assign"] is True
+
+
+@pytest.mark.asyncio
 async def test_time_clear_checks_reviewed_days_and_keeps_xp(threshold_guild):
     guild = threshold_guild
     await roles.set_role_threshold(guild, "Blue", 4, role_id=11)

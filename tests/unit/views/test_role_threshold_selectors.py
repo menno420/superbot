@@ -32,6 +32,8 @@ def _interaction() -> MagicMock:
     interaction = MagicMock()
     interaction.guild = MagicMock()
     interaction.guild.id = 99
+    interaction.guild.unavailable = False
+    interaction.guild.fetch_roles = AsyncMock(return_value=[SimpleNamespace(id=99, guild=interaction.guild)])
     interaction.user.id = 7
     interaction.response.send_message = AsyncMock()
     interaction.followup.send = AsyncMock()
@@ -109,6 +111,8 @@ async def test_clear_missing_button_clears_only_stale_rows():
     panel = TimeRolesPanel(ctx)
     panel.message = None  # _rerender no-ops without a bound message
     interaction = _interaction()
+    ctx.author.id = interaction.user.id
+    interaction.guild.get_member.return_value = interaction.user
     with (
         patch(
             "views.roles.time_roles_panel.db.get_role_thresholds",
@@ -132,6 +136,7 @@ async def test_clear_missing_button_clears_only_stale_rows():
         guild_id=99,
         role_name="Ghost",
         role_id=1,
+        expected_days=7,
         actor_id=7,
     )
 
@@ -540,3 +545,137 @@ async def test_created_role_private_recovery_never_exposes_exceptions(monkeypatc
     else:
         assert "XP Roles" in result["content"]
         parent.stop.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("match", [True, False])
+async def test_bulk_cleanup_never_removes_name_only_rules(match):
+    from views.roles import time_roles_panel as panel
+
+    interaction = _interaction()
+    interaction.guild.roles = [SimpleNamespace(name="Blue")] if match else []
+    ctx = SimpleNamespace(guild=interaction.guild, author=interaction.user)
+    row = {"role_id": None, "role_name": "Blue", "days_required": 3}
+    with (
+        patch.object(panel.db, "get_role_thresholds", AsyncMock(return_value=[row])),
+        patch.object(panel, "safe_defer", AsyncMock(return_value=True)),
+        patch.object(panel.role_automation, "clear_time_threshold", AsyncMock()) as clear,
+    ):
+        await panel.TimeRolesPanel(ctx).clear_missing_btn.callback(interaction)
+    clear.assert_not_awaited()
+    assert "Name only" in interaction.response.send_message.await_args.args[0]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("stop_after", [0, 1])
+async def test_bulk_cleanup_rechecks_access_before_each_clear(stop_after):
+    from views.roles import time_roles_panel as panel
+
+    interaction = _interaction()
+    ctx = SimpleNamespace(guild=interaction.guild, author=interaction.user)
+    view = panel.TimeRolesPanel(ctx)
+    view.message = None
+    rows = [{"role_id": i, "role_name": str(i), "days_required": 3} for i in (11, 12)]
+    interaction.guild.get_role.return_value = None
+    interaction.guild.get_member.return_value = interaction.user
+    cleared = []
+
+    async def defer(*args, **kwargs):
+        if not stop_after:
+            interaction.guild.get_member.return_value = None
+        return True
+
+    async def clear(**kwargs):
+        cleared.append(kwargs["role_id"])
+        interaction.guild.get_member.return_value = None
+
+    with (
+        patch.object(panel.db, "get_role_thresholds", AsyncMock(return_value=rows)),
+        patch.object(panel, "safe_defer", defer),
+        patch.object(panel.role_automation, "clear_time_threshold", clear),
+        patch("views.roles._helpers.safe_followup", AsyncMock()) as refused,
+        patch.object(panel, "invalidate_xp_threshold_roles"),
+    ):
+        await view.clear_missing_btn.callback(interaction)
+    assert cleared == [11][:stop_after]
+    refused.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("enabled", [True, False])
+async def test_unlinked_xp_rule_preserves_saved_switch_in_explanation(enabled):
+    from views.roles import xp_roles_panel as panel
+
+    ctx = SimpleNamespace(guild=MagicMock(), author=MagicMock())
+    row = dict(role_id=None, role_name="Blue", level_required=4, days_required=30, xp_auto_assign=enabled)
+    with patch.object(panel.db, "get_role_thresholds", AsyncMock(return_value=[row])):
+        embed = await panel.XpRolesPanel(ctx).build_embed()
+    assert "paused, no role ID" in embed.description
+    assert ("saved auto-assign on" if enabled else "saved auto-assign off") in embed.description
+    assert "30 days" in embed.description
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("case", ["present", "offline", "during", "empty", "wrong", "error", "lost"])
+async def test_bulk_cleanup_needs_positive_discord_absence(case):
+    from views.roles import time_roles_panel as panel
+
+    interaction = _interaction()
+    guild = interaction.guild
+    ctx = SimpleNamespace(guild=guild, author=interaction.user)
+    guild.unavailable = case == "offline"
+    guild.get_role.return_value = None
+    guild.get_member.return_value = interaction.user
+    rows = [dict(role_id=77, role_name="Lost", days_required=13)]
+
+    async def fetch():
+        if case == "error":
+            raise OSError("network")
+        if case == "empty":
+            return []
+        if case == "during":
+            guild.unavailable = True
+        if case == "lost":
+            guild.get_member.return_value = None
+        everyone = SimpleNamespace(id=guild.id, guild=guild)
+        if case == "wrong":
+            everyone.guild = MagicMock()
+        if case == "present":
+            return [everyone, SimpleNamespace(id=77, guild=guild)]
+        return [everyone]
+
+    guild.fetch_roles.side_effect = fetch
+    with (
+        patch.object(panel.db, "get_role_thresholds", AsyncMock(return_value=rows)),
+        patch.object(panel, "safe_defer", AsyncMock(return_value=True)),
+        patch.object(panel, "safe_followup", AsyncMock()),
+        patch("views.roles._helpers.safe_followup", AsyncMock()),
+        patch.object(panel.role_automation, "clear_time_threshold", AsyncMock()) as clear,
+        patch.object(panel, "invalidate_xp_threshold_roles"),
+    ):
+        view = panel.TimeRolesPanel(ctx)
+        view.message = None
+        await view.clear_missing_btn.callback(interaction)
+    clear.assert_not_awaited()
+    assert guild.fetch_roles.await_count == int(case != "offline")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", ["time", "xp"])
+async def test_long_rule_summary_preserves_complete_rows_and_warns(kind):
+    from views.roles import time_roles_panel, xp_roles_panel
+
+    ctx = SimpleNamespace(guild=MagicMock(), author=MagicMock())
+    panel = time_roles_panel.TimeRolesPanel if kind == "time" else xp_roles_panel.XpRolesPanel
+    rows = [
+        dict(role_id=None, role_name="🌙" * 95 + str(i), level_required=i,
+             days_required=30, xp_auto_assign=True)
+        for i in range(1, 26)
+    ]
+    with patch.object(time_roles_panel.db, "get_role_thresholds", AsyncMock(return_value=rows)):
+        embed = await panel(ctx).build_embed()
+    assert len(embed.description.encode("utf-16-le")) // 2 <= 4096
+    lines = embed.description.splitlines()
+    assert all("paused, no role ID" in line for line in lines[:-1])
+    assert f"{len(rows) - len(lines) + 1} more rule(s)" in lines[-1]
+    assert "Selecting a rule deletes it" in lines[-1]
