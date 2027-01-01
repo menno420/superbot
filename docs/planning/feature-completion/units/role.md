@@ -669,3 +669,68 @@ covers source overlap, expiry, revocation drift and ambiguous delivery.
 The editor test simulates a saved link with a lost reply and denied access
 to the old post. Real same-location races and lost sends remain open.
 QA33 still blocks READY. No live conversion, migration or backfill.
+
+### Coordinated grant rehearsal (#2961, PARTIAL)
+
+The shared coordinator checks producer identity on replay and rechecks
+membership and authority between writes. Only disposable PostgreSQL provides
+the ledger. Unknown delivery stays pending. Production writers still need
+durable intake, moderator revocation and reconciliation across restarts.
+Work checks newly crossed XP tiers without claiming an existing timer or
+removing a lower tier. A temporary replacement cannot justify queued cleanup.
+Require separate review for rollout and supervised acceptance before READY.
+
+### Storage and publication recovery (#2962 and #2963, PARTIAL)
+
+Two linked posts in disposable PostgreSQL can grant the same role and
+release it in either order. The shared store now checks the entire pending
+batch. Recovery checks the original publication and unchanged siblings.
+Permission and delivery evidence in these checks is synthetic. No live
+writer uses the store. Repeat the two-post journey after approved cutover.
+
+### Producer checks (#2964, PARTIAL)
+
+The dormant adapters exercise new earned crossings, explicit staff actions,
+reaction and rule identities, exact menu publication, and timer recovery
+on disposable data. They do not install a production writer. Keep QA33
+open until live conversion and supervised acceptance. No rollout approval.
+
+### Enrollment and earned-role intake (PARTIAL)
+
+The disposable database can enroll an exact join, retire that generation,
+and record a first XP or tenure crossing in the producer transaction.
+The earned ledger checks the committed change again during settlement.
+Approval consumption and locked eligibility are test doubles. Live producers,
+privacy coverage, staff reconciliation and supervised acceptance remain open.
+
+### QA39 writer integration (PARTIAL)
+
+The [release gates](../../role-grants-2026-12-30.md#qa39-integration-and-release-gates)
+describe the held XP and menu entry points, one-use enrollment and staff
+stops. The disposable tests use real service and PostgreSQL transactions
+with synthetic authority and Discord responses. No route is installed.
+Production authority, conversion, remaining writers, audit delivery,
+privacy integration, hold resolution and supervised QA33 acceptance are open.
+
+The QA39 challenge round adds synthetic coverage of source limits, stale
+menu styles, old membership timers, delayed stacked XP and restart when
+no Discord write was required. Recalculation with unresolved evidence
+still needs review. This does not satisfy live acceptance.
+
+### QA40 · dispatch and recovery checks (PARTIAL)
+
+Held #2982 above #2980. With routing empty, posted controls must match
+the stored surface. A multi-pick cannot silently become a single choice.
+Recheck an exemption against both cached and fetched roles. Work and chat
+only promote through a colliding timer when its dates support the current
+join. A disappearing cache entry during expiry stops removal. Batch and
+join automation skip time rows without an ID and preserve previous tiers
+while links need repair. Check the private report and Diagnostics. Do not
+relink by name or change existing rules without staff review.
+
+The dormant gateway checks local authority after the final receipt wait.
+An interrupted expiry needing no Discord change can settle only against
+the exact due reservation and current evidence. Test renewal, absence,
+permission loss and rejoin before activation. A same-style edit still
+needs revision-bound controls. No trusted live intake, conversion, privacy
+lifecycle, durable staff delivery or supervised overlap proof is implied.

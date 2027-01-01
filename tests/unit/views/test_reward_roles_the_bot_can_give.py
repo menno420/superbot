@@ -80,3 +80,18 @@ async def test_a_saved_reward_the_bot_can_not_give_is_not_shown_as_working(panel
     regular = next(line for line in text.splitlines() if "Regular" in line)
     assert boss.startswith("⚠️") and "can't give it" in boss and "✅" not in boss
     assert "can't give it" not in regular
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("panel_cls", PANELS)
+async def test_unique_namesake_is_still_an_unlinked_reward(panel_cls):
+    row = {
+        "role_name": "Regular", "role_id": None, "days_required": 3,
+        "level_required": 5, "xp_auto_assign": True,
+    }
+    with patch("utils.db.get_role_thresholds", new=AsyncMock(return_value=[row])):
+        panel = panel_cls(SimpleNamespace(guild=_guild(), author=MagicMock(id=1)))
+        embed = await panel.build_embed()
+    assert "paused, no role ID" in embed.description
+    assert "✅" not in embed.description
+    assert "Remove" in embed.footer.text

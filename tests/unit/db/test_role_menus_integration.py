@@ -269,6 +269,7 @@ async def test_selection_reads_post_rule_and_role_ids_together(postgres_pool):
     await menus.replace_options(mid, [(51, None, "Original"), (42, None, "Other")])
     await _initial_link(mid, 800)
     row = await menus.get_selection(mid)
+    assert row["style"] == "dropdown"
     assert row["guild_id"] == _TEST_GUILD and row["channel_id"] == 123
     assert row["message_id"] == 800 and row["mode"] == "normal"
     assert row["max_roles"] == 0 and row["role_ids"] == [51, 42]

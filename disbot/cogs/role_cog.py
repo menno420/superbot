@@ -118,14 +118,15 @@ class RoleCog(commands.Cog):
 
         # XP-only rows are skipped; XP+time rows are granted by days but never
         # stripped on time grounds (see role_automation.time_thresholds_from_rows).
-        threshold_objs = role_automation.time_thresholds_from_rows(thresholds)
+        tiers = role_automation.time_thresholds_from_rows(thresholds)
+        threshold_objs = role_automation.linked_time_tiers(tiers)
 
         assignments = role_automation.compute_assignments(
             guild,
             threshold_objs,
             timed=await role_grants.timed_roles(guild.id),
             exempt_role_ids=exempt.time,
-            keep_previous_tier=keep_previous,
+            keep_previous_tier=keep_previous or len(tiers) != len(threshold_objs),
         )
         result = await role_automation.apply(
             guild,
@@ -135,9 +136,14 @@ class RoleCog(commands.Cog):
         )
 
         if ctx:
-            await private_report(
-                ctx, _format_role_check_result(result), permission="administrator"
-            )
+            report = _format_role_check_result(result)
+            skipped = len(tiers) - len(threshold_objs)
+            if skipped:
+                report += (
+                    f"\nSkipped {skipped} unlinked time rule(s). "
+                    "Review Time Roles and XP Roles before replacing any rule."
+                )
+            await private_report(ctx, report, permission="administrator")
         return result.succeeded
 
     # ------------------------------------------------------------------ primary commands
@@ -313,14 +319,17 @@ class RoleCog(commands.Cog):
             )
             return
         discord_role = _find_role_normalized(ctx.guild, role_name)
-        store_name = discord_role.name if discord_role else role_name
-        # Audited seam (P0C): route through role_automation so the change is
-        # audited. role_id is captured when the named role resolves (rename-safe);
-        # the legacy free-text path keeps a name-only write (role_id=None).
+        if discord_role is None:
+            await ctx.send(
+                "I can't find that role. Choose an existing role in `!roles` → Time Roles.",
+                delete_after=20,
+            )
+            return
+        store_name = discord_role.name
         try:
             await role_automation.set_time_threshold(
                 guild_id=ctx.guild.id,
-                role_id=discord_role.id if discord_role else None,
+                role_id=discord_role.id,
                 role_name=store_name,
                 days=days,
                 actor_id=ctx.author.id,
@@ -665,7 +674,8 @@ class RoleCog(commands.Cog):
 
         # XP-only rows are skipped; XP+time rows are granted by days but never
         # stripped on time grounds (see role_automation.time_thresholds_from_rows).
-        threshold_objs = role_automation.time_thresholds_from_rows(thresholds)
+        tiers = role_automation.time_thresholds_from_rows(thresholds)
+        threshold_objs = role_automation.linked_time_tiers(tiers)
         from services import role_exemption_service
 
         exempt = await role_exemption_service.get_exempt_role_ids(member.guild.id)
@@ -676,7 +686,7 @@ class RoleCog(commands.Cog):
             threshold_objs,
             timed=await role_grants.timed_roles(member.guild.id, member.id),
             exempt_role_ids=exempt.time,
-            keep_previous_tier=keep_previous,
+            keep_previous_tier=keep_previous or len(tiers) != len(threshold_objs),
         )
         if plan is None:
             return
