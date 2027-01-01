@@ -22,6 +22,7 @@ import asyncio
 import hashlib
 import io
 import logging
+from time import monotonic
 
 import discord
 from discord.ext import commands
@@ -153,7 +154,8 @@ def _matches_post(
             controls.append(item)
     if menu["style"] == "button":
         return len(controls) == len(menu["role_ids"]) and all(
-            isinstance(item, discord.Button) and item.custom_id == f"{prefix}role:{rid}{suffix}"
+            isinstance(item, discord.Button)
+            and item.custom_id == f"{prefix}role:{rid}{suffix}"
             for item, rid in zip(controls, menu["role_ids"], strict=True)
         )
     if len(controls) != 1 or not isinstance(controls[0], discord.SelectMenu):
@@ -358,7 +360,9 @@ class RoleMenuView(PersistentView):
         else:
             self._build_select(menu_id)
         if not legacy:
-            version = _version(menu, [int(o["role_id"]) for o in self.options[:MAX_MENU_ROLES]])
+            version = _version(
+                menu, [int(o["role_id"]) for o in self.options[:MAX_MENU_ROLES]]
+            )
             for child in self.children:
                 if isinstance(child, (discord.ui.Button, discord.ui.Select)):
                     child.custom_id = f"{child.custom_id}{version}"
@@ -456,6 +460,7 @@ class _LegacyReview(BaseView):
         change: _Change,
     ) -> None:
         super().__init__(member, timeout=60)
+        self.deadline = monotonic() + 60
         self.member_id = member.id
         self.joined = member.joined_at
         self.post = post
@@ -481,6 +486,22 @@ class _LegacyReview(BaseView):
         self.stop()
         return True
 
+    async def finish(self, interaction: discord.Interaction, content: str) -> None:
+        """Only replace the private preview. A lost edit must never replay a choice."""
+        try:
+            await interaction.edit_original_response(
+                content=content,
+                view=None,
+                allowed_mentions=discord.AllowedMentions.none(),
+            )
+        except discord.HTTPException:
+            await safe_followup(
+                interaction,
+                content,
+                ephemeral=True,
+                allowed_mentions=discord.AllowedMentions.none(),
+            )
+
     @discord.ui.button(label="Confirm changes", style=discord.ButtonStyle.green)
     async def confirm(
         self, interaction: discord.Interaction, _: discord.ui.Button
@@ -493,7 +514,7 @@ class _LegacyReview(BaseView):
         self, interaction: discord.Interaction, _: discord.ui.Button
     ) -> None:
         if self._claim(interaction) and await safe_defer(interaction):
-            await interaction.edit_original_response(content="Cancelled. No changes.", view=None)
+            await self.finish(interaction, "Cancelled. No changes.")
 
 
 async def _choose(
@@ -508,7 +529,13 @@ async def _choose(
     member, guild = _require_member(interaction)
     if member is None or guild is None:
         return
-    if not await safe_defer(interaction, ephemeral=True, thinking=True):
+    if review is None:
+        if not await safe_defer(interaction, ephemeral=True, thinking=True):
+            return
+    elif not await safe_defer(interaction):
+        return
+    elif monotonic() >= review.deadline:
+        await review.finish(interaction, "Review expired. Reopen the menu. No changes.")
         return
     post = review.post if review else interaction.message
     if post is None or interaction.channel_id is None:
@@ -535,35 +562,54 @@ async def _choose(
         if review is None:
             preview.append((add, remove))
             return False
-        return review.change == (add, remove)
+        return monotonic() < review.deadline and review.change == (add, remove)
 
     if clicked is None:
         outcome = await reaction_role_service.apply_selection(
-            menu_id=menu_id, member=member, guild=guild, channel_id=interaction.channel_id,
-            message_id=post.id, interaction_id=interaction.id, post_matches=matches,
-            selected_ids=list(selected), review_change=approved if legacy else None,
+            menu_id=menu_id,
+            member=member,
+            guild=guild,
+            channel_id=interaction.channel_id,
+            message_id=post.id,
+            interaction_id=interaction.id,
+            post_matches=matches,
+            selected_ids=list(selected),
+            review_change=approved if legacy else None,
         )
     else:
         outcome = await reaction_role_service.toggle_role(
-            menu_id=menu_id, member=member, guild=guild, channel_id=interaction.channel_id,
-            message_id=post.id, interaction_id=interaction.id, post_matches=matches,
-            clicked_role_id=clicked, review_change=approved if legacy else None,
+            menu_id=menu_id,
+            member=member,
+            guild=guild,
+            channel_id=interaction.channel_id,
+            message_id=post.id,
+            interaction_id=interaction.id,
+            post_matches=matches,
+            clicked_role_id=clicked,
+            review_change=approved if legacy else None,
         )
     if preview:
         additions, removals = preview[0]
         if not additions and not removals:
             await safe_followup(interaction, "No changes.", ephemeral=True)
             return
-        lines = ["**Check these changes** · This older menu needs confirmation within 60 seconds."]
+        lines = [
+            "**Check these changes** · This older menu needs confirmation within 60 seconds."
+        ]
         for label, ids in (("Add", additions), ("Remove", removals)):
             if ids:
-                lines.append(label + " " + ", ".join(f"<@&{rid}>" for rid in ids))
-        await safe_followup(
+                lines.append(
+                    label + " " + ", ".join(f"<@&{rid}> (`{rid}`)" for rid in ids)
+                )
+        panel = _LegacyReview(
+            member, post, menu_id, clicked, selected, version, preview[0]
+        )
+        panel.message = await safe_followup(
             interaction,
             "\n".join(lines),
             ephemeral=True,
             allowed_mentions=discord.AllowedMentions.none(),
-            view=_LegacyReview(member, post, menu_id, clicked, selected, version, preview[0]),
+            view=panel,
         )
         return
     refresh = getattr(outcome, "refresh_ids", ())
@@ -573,6 +619,9 @@ async def _choose(
         if isinstance(refresh, tuple) and refresh
         else (*outcome.added, *outcome.removed),
     )
+    if review is not None:
+        await review.finish(interaction, _format_outcome(guild, outcome))
+        return
     message = await safe_followup(
         interaction, _format_outcome(guild, outcome), ephemeral=True
     )
@@ -718,7 +767,9 @@ async def _restore_posts(bot: commands.Bot) -> tuple[int, bool]:
             ]
             # Existing public messages keep their old IDs. Register both forms
             # without changing Discord or trusting a client-side message copy.
-            bot.add_view(RoleMenuView(menu, options, legacy=True), message_id=int(message_id))
+            bot.add_view(
+                RoleMenuView(menu, options, legacy=True), message_id=int(message_id)
+            )
             bot.add_view(RoleMenuView(menu, options), message_id=int(message_id))
             _BOUND_POSTS.add(int(message_id))
             restored += 1

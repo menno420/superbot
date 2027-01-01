@@ -513,7 +513,7 @@ async def test_member_request_bound_to_discord_post(monkeypatch, style, change):
 @pytest.mark.asyncio
 @pytest.mark.parametrize("style", ["button", "dropdown"])
 @pytest.mark.parametrize("legacy", [False, True])
-@pytest.mark.parametrize("later", ["same", "roles", "rules", "cancel", "rejoin"])
+@pytest.mark.parametrize("later", ["same", "roles", "rules", "cancel", "rejoin", "expired", "late"])
 async def test_old_click_with_current_message(monkeypatch, style, legacy, later):
     from datetime import datetime, timedelta, timezone
 
@@ -552,11 +552,18 @@ async def test_old_click_with_current_message(monkeypatch, style, legacy, later)
     if not legacy:
         assert "out of date" in reply.await_args.args[1]
         return
-    assert "Remove <@&20>" in reply.await_args.args[1]
+    assert "Remove <@&20> (`20`)" in reply.await_args.args[1]
     review = reply.await_args.kwargs["view"]
     interaction.message = MagicMock(id=999)
     interaction.data = {"custom_id": review.confirm.custom_id}
-    if later == "roles":
+    if later == "expired":
+        review.deadline = 0
+    elif later == "late":
+        async def late(_):
+            review.deadline = 0
+            return member
+        guild.fetch_member.side_effect = late
+    elif later == "roles":
         member.roles.clear()
     elif later == "rules":
         current["mode"] = "verify"
@@ -569,6 +576,7 @@ async def test_old_click_with_current_message(monkeypatch, style, legacy, later)
     if later == "same":
         apply.assert_awaited_once()
         assert apply.await_args.kwargs["to_remove"] == (20,)
+        assert interaction.edit_original_response.await_args.kwargs["view"] is None
     else:
         apply.assert_not_awaited()
     post.edit.assert_not_called()
