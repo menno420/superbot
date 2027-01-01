@@ -903,6 +903,7 @@ async def log_audit_event(
     actor_id: int | None,
     actor_type: str,
     occurred_at: str,
+    allow_create: bool = True,
 ) -> bool:
     """Send a structured audit embed to the routed audit channel.
 
@@ -918,7 +919,7 @@ async def log_audit_event(
         return False
 
     channel = await resolve_log_channel(guild, "audit")
-    if channel is None and await auto_create_enabled(guild.id):
+    if channel is None and allow_create and await auto_create_enabled(guild.id):
         channel = await ensure_log_channel(guild, "audit")
     if channel is None:
         _bump("missing_channel")

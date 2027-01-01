@@ -453,3 +453,52 @@ async def test_roster_does_not_read_replacement_roles_during_save():
     reply.assert_awaited_once()
     assert reply.await_args.kwargs == {"ephemeral": True}
     assert "unavailable" in reply.await_args.args[1]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("style", ["button", "dropdown"])
+@pytest.mark.parametrize("change", ["options", "mode", "limit", "missing", "none"])
+async def test_member_request_bound_to_discord_post(monkeypatch, style, change):
+    """The restored view can already hold new choices while Discord shows old ones."""
+    from datetime import datetime, timezone
+
+    from services import reaction_role_service as service
+
+    guild = FakeGuild([FakeRole(10), FakeRole(20)])
+    guild.id = 1
+    member = MagicMock(id=42, joined_at=datetime.now(timezone.utc), roles=[guild.get_role(20)])
+    guild.fetch_member = AsyncMock(return_value=member)
+    visible = dict(_menu(style), guild_id=1, show_counts=True)
+    options = _opts()[:1] if change == "options" else _opts()
+    post = MagicMock(id=555)
+    post.embeds = [rmv.build_menu_embed(visible, options, guild)]
+    post.components = [
+        discord.ActionRow(row)
+        for row in rmv.RoleMenuView(visible, options).to_components()
+    ]
+    if change == "missing":
+        post.components = []
+    current = dict(visible, role_ids=[10, 20])
+    if change == "mode":
+        current["mode"] = "unique"
+    if change == "limit":
+        current["max_roles"] = 2
+    interaction = MagicMock(message=post, channel_id=9)
+    apply = AsyncMock(return_value=service.RoleMenuOutcome())
+    reply = AsyncMock(return_value=None)
+    monkeypatch.setattr(service, "_apply", apply)
+    monkeypatch.setattr(service.menus_db, "get_selection", AsyncMock(return_value=current))
+    monkeypatch.setattr(rmv, "_require_member", lambda _: (member, guild))
+    monkeypatch.setattr(rmv, "safe_defer", AsyncMock(return_value=True))
+    monkeypatch.setattr(rmv, "safe_followup", reply)
+    monkeypatch.setattr(rmv.role_menu_counter, "schedule_count_refresh", MagicMock())
+    if style == "button":
+        await rmv._handle_toggle(interaction, 1, 10)
+    else:
+        await rmv._handle_selection(interaction, 1, [10])
+    if change == "none":
+        apply.assert_awaited_once()
+    else:
+        apply.assert_not_awaited()
+        assert "out of date" in reply.await_args.args[1]
+        assert reply.await_args.kwargs["ephemeral"]

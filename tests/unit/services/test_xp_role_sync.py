@@ -130,7 +130,8 @@ def test_xp_tiers_never_replace_a_deleted_role_or_choose_between_namesakes():
     assert promotion.remove_role_ids == ()
 
     legacy = [{"role_name": "Level 10", "level_required": 10}]
-    assert plan(legacy)[0].add_role_id == ROLE_B.id
+    assert plan(legacy) == []
+    assert plan(legacy, stack=False) == []
     guild.roles.append(FakeRole(40, "Level 10"))
     assert plan(legacy) == []
     assert plan(XP_ROLES)[0].add_role_id == ROLE_B.id

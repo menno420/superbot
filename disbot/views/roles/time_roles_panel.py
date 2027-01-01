@@ -34,6 +34,45 @@ from views.selectors import attach_role_select
 logger = logging.getLogger("bot")
 
 
+def _rule_summary(lines: list[str]) -> str:
+    """Keep complete rule descriptions within Discord's embed limit."""
+    shown: list[str] = []
+    used = 0
+    for line in lines:
+        used += len(line.encode("utf-16-le")) // 2 + 1
+        if used > 3950:
+            shown.append(
+                f"… {len(lines) - len(shown)} more rule(s). "
+                "Open Remove to see all names and IDs. Selecting a rule deletes it."
+            )
+            break
+        shown.append(line)
+    return "\n".join(shown)
+
+
+async def _confirmed_role_ids(guild: discord.Guild) -> set[int] | None:
+    """A missing cache entry alone cannot authorize bulk cleanup."""
+    if guild.unavailable:
+        return None
+    try:
+        roles = await guild.fetch_roles()
+        ids = {role.id for role in roles}
+        if (
+            guild.unavailable
+            or guild.id not in ids
+            or len(ids) != len(roles)
+            or any(role.guild is not guild for role in roles)
+            or any(type(rid) is not int or rid <= 0 for rid in ids)
+        ):
+            return None
+    except Exception:
+        logger.warning(
+            "Cannot verify missing time roles in guild %d", guild.id, exc_info=True
+        )
+        return None
+    return ids
+
+
 def _row_is_stale(guild: discord.Guild, row: dict, *, xp: bool = False) -> bool:
     """True if a threshold row's role can no longer be resolved.
 
@@ -138,7 +177,15 @@ class TimeRolesPanel(RoleAutomationPanel):
         if thresholds:
             lines = []
             stale_any = False
+            unlinked = False
             for r in thresholds:
+                if r.get("role_id") is None:
+                    unlinked = True
+                    name = _threshold_label(self.ctx.guild, r)
+                    lines.append(
+                        f"⏸️ **{name}** — {_time_rule(r)} — *paused, no role ID*"
+                    )
+                    continue
                 stale = _row_is_stale(self.ctx.guild, r)
                 stale_any = stale_any or stale
                 blocked = "" if stale else _never_given(self.ctx.guild, r)
@@ -150,8 +197,13 @@ class TimeRolesPanel(RoleAutomationPanel):
                 lines.append(
                     f"{marker}**{name}** — {_time_rule(r)}{suffix}",
                 )
-            embed.description = "\n".join(lines)
-            if stale_any:
+            embed.description = _rule_summary(lines)
+            if unlinked:
+                embed.set_footer(
+                    text="Name only rules stay paused. Check both Time Roles and XP Roles. "
+                    "Adding a role does not link an existing rule. Keep both settings for review."
+                )
+            elif stale_any:
                 embed.set_footer(
                     text="⚠️ A configured role no longer exists. "
                     "Check its ID under Remove.",
@@ -286,30 +338,59 @@ class TimeRolesPanel(RoleAutomationPanel):
     ) -> None:
         if not await require_role_access(interaction, automation=True):
             return
-        # Roles are loaded dynamically from the server now (no hardcoded
-        # defaults).  A threshold whose role no longer resolves is a phantom row
-        # — it can never assign anything and shows as "missing" in diagnostics.
-        # Bulk-clear them through the audited seam so the operator does not have
-        # to remove each one by hand.
+        # A renamed unlinked rule looks missing too. Only a stored Discord
+        # ID can identify the deleted role for this bulk operation.
         thresholds = await self._time_rows()
-        stale = [r for r in thresholds if _row_is_stale(self.ctx.guild, r)]
+        stale = [
+            r
+            for r in thresholds
+            if type(r.get("role_id")) is int
+            and r["role_id"] > 0
+            and _row_is_stale(self.ctx.guild, r)
+        ]
+        note = (
+            " Name only rules stay paused for review in Time Roles and XP Roles."
+            if any(r.get("role_id") is None for r in thresholds)
+            else ""
+        )
         if not stale:
             await interaction.response.send_message(
-                "No missing-role thresholds to clear.",
+                "No missing-role thresholds to clear." + note,
                 ephemeral=True,
             )
             return
         if not await safe_defer(interaction, ephemeral=True):
             return
+        if not await threshold_access(interaction, self, None):
+            return
+        current = await _confirmed_role_ids(interaction.guild)
+        if current is None:
+            await safe_followup(
+                interaction,
+                "I couldn't verify the current roles with Discord. Nothing was cleared. Try again later.",
+                ephemeral=True,
+            )
+            return
         cleared = 0
         for r in stale:
-            if not _row_is_stale(self.ctx.guild, r):
+            if not await threshold_access(interaction, self, None):
+                if cleared:
+                    await safe_followup(
+                        interaction,
+                        f"Stopped after clearing {cleared} missing-role threshold(s).",
+                        ephemeral=True,
+                    )
+                return
+            if interaction.guild.unavailable:
+                break
+            if r["role_id"] in current or not _row_is_stale(self.ctx.guild, r):
                 continue
             try:
                 await role_automation.clear_time_threshold(
                     guild_id=interaction.guild.id,
                     role_name=r["role_name"],
                     role_id=r.get("role_id"),
+                    expected_days=r["days_required"],
                     actor_id=interaction.user.id,
                 )
             except ThresholdConflictError:
@@ -317,9 +398,11 @@ class TimeRolesPanel(RoleAutomationPanel):
             cleared += 1
         invalidate_xp_threshold_roles(interaction.guild.id)
         await self._rerender()
-        message = f"🧹 Cleared {cleared} missing-role threshold(s)."
+        message = f"🧹 Cleared {cleared} missing-role threshold(s)." + note
         if cleared != len(stale):
-            message += " Some rules changed. Reopen the list to check them."
+            message += (
+                " Some rules could not be verified. Reopen the list to check them."
+            )
         await interaction.followup.send(message, ephemeral=True)
 
     @discord.ui.button(label="▶️ Run Now", style=discord.ButtonStyle.blurple, row=1)
