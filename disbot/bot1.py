@@ -676,11 +676,29 @@ async def on_command_error(ctx: commands.Context, error: commands.CommandError) 
             f"⏰ This command is on cooldown. Try again in **{error.retry_after:.1f}s**.",
             delete_after=8,
         )
+    elif isinstance(getattr(error, "original", None), discord.Forbidden):
+        await _answer_forbidden(ctx)
     else:
         await ctx.send(
             "⚠️ An unexpected error occurred. Please try again.",
             delete_after=10,
         )
+
+
+async def _answer_forbidden(ctx: commands.Context) -> None:
+    """Name what Discord refused, by private message if the channel is closed."""
+    me = ctx.guild.me if ctx.guild else None
+    text = refusals.forbidden_text(ctx.channel, me)
+    try:
+        await ctx.send(text, delete_after=30)
+        return
+    except discord.HTTPException:
+        pass
+    try:
+        where = getattr(ctx.channel, "mention", "that channel")
+        await ctx.author.send(f"About `{ctx.command}` in {where}:\n{text}")
+    except discord.HTTPException as exc:
+        logger.warning("Could not report a refused command: %s", exc)
 
 
 @bot.event
@@ -715,6 +733,11 @@ async def on_app_command_error(
             exc_info=error,
         )
         text = "⚠️ Something went wrong. Please try again."
+        if isinstance(getattr(error, "original", None), discord.Forbidden):
+            guild = interaction.guild
+            text = refusals.forbidden_text(
+                interaction.channel, guild.me if guild else None
+            )
 
     # Suggestions while typing cannot carry a message.
     if (
@@ -830,7 +853,9 @@ async def _load_cogs() -> None:
     from core.runtime import startup_outcome
     from services import governance_service
     from utils.subsystem_registry import SUBSYSTEMS
+    from views.base import install_default_error_handlers
 
+    install_default_error_handlers()
     failed_exts: set[str] = set()
     for ext in config.INITIAL_EXTENSIONS:
         try:

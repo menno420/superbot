@@ -308,6 +308,8 @@ class FlagManagerView(HubView):
     :meth:`refresh` after mutation or selection.
     """
 
+    REQUIRED_PERMISSION = "administrator"
+
     SUBSYSTEM = "diagnostic"
 
     def __init__(

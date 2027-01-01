@@ -203,16 +203,18 @@ async def ticket_list_open(
 
 async def ticket_set_claim(
     ticket_id: int,
-    claimed_by: int | None,
+    claimed_by: int,
     *,
     conn: asyncpg.Connection | None = None,
-) -> None:
-    """Set (or clear, with ``None``) the staff member who claimed a ticket."""
-    await pool.execute(
-        "UPDATE tickets SET claimed_by = $1 WHERE id = $2",
+) -> bool:
+    """Claim an unclaimed open ticket; ``False`` when somebody else got there."""
+    row = await pool.fetchone(
+        "UPDATE tickets SET claimed_by = $1 WHERE id = $2 AND status = 'open' "
+        "AND claimed_by IS NULL RETURNING id",
         (claimed_by, ticket_id),
         conn=conn,
     )
+    return row is not None
 
 
 async def ticket_close(

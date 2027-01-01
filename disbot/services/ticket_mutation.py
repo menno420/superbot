@@ -331,7 +331,9 @@ async def claim_ticket(
 
     ticket_id = int(ticket["id"])
     async with db.transaction() as conn:
-        await db.ticket_set_claim(ticket_id, claimer.id, conn=conn)
+        claimed = await db.ticket_set_claim(ticket_id, claimer.id, conn=conn)
+    if not claimed:
+        return TicketActionResult(False, "Somebody else just took this ticket.")
     await _emit_audit(
         guild_id=int(ticket["guild_id"]),
         mutation_type="claim",

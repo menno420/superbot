@@ -38,6 +38,8 @@ logger = logging.getLogger("bot")
 class _DeleteSubView(BaseView):
     """Channel-deletion sub-panel: multi-select picker + confirmation flow."""
 
+    REQUIRED_PERMISSION = "administrator"
+
     def __init__(
         self,
         ctx: commands.Context,
@@ -176,6 +178,8 @@ class _DeleteSubView(BaseView):
 
 class _DeleteConfirmView(BaseView):
     """Confirmation step before actually deleting the selected channels."""
+
+    REQUIRED_PERMISSION = "administrator"
 
     def __init__(
         self,

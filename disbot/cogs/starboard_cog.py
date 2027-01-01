@@ -18,7 +18,7 @@ import logging
 import discord
 from discord.ext import commands
 
-from core.runtime import resources
+from core.runtime import resources, scope_locks
 from core.runtime.permission_checks import perms_or_owner
 from services import starboard_service
 from utils.channel_privacy import content_may_flow
@@ -75,6 +75,20 @@ class StarboardCog(commands.Cog):
         source = self.bot.get_channel(payload.channel_id)
         if not isinstance(source, discord.abc.Messageable):
             return
+        # Two stars can land together. Without a turn each, both see no board
+        # post yet and both send one.
+        scope = f"starboard:{guild.id}:{payload.message_id}"
+        async with scope_locks.lock_for(scope):
+            await self._recount(guild, source, payload, settings)
+
+    async def _recount(
+        self,
+        guild: discord.Guild,
+        source: discord.abc.Messageable,
+        payload: discord.RawReactionActionEvent,
+        settings: dict,
+    ) -> None:
+        emoji = settings["emoji"]
         try:
             message = await source.fetch_message(payload.message_id)
         except (discord.NotFound, discord.Forbidden, discord.HTTPException):
