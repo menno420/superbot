@@ -1,6 +1,6 @@
 # 2027-01-01 — Role recovery and stale selections
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **📊 Model:** gpt-6
 
 ## Context delta
@@ -16,3 +16,7 @@
 
 Held on #2982. No constituent merge, rollout or enrollment. See the draft
 and #2838 for verification and remaining acceptance.
+
+Engineering review at 6cc34cba found no major issue. The draft remains
+held for owner review of legacy impact and a fresh release decision.
+The QA41 scope is complete. Product acceptance remains partial.

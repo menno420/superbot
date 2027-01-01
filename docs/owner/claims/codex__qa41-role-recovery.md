@@ -1,1 +1,0 @@
-- `codex/qa41-role-recovery` · **QA41** — stale role controls, time tiers and interrupted expiry · `disbot` `tests/unit` `docs/planning/feature-completion/units/role.md` · 2027-01-01 · held

@@ -734,3 +734,30 @@ the exact due reservation and current evidence. Test renewal, absence,
 permission loss and rejoin before activation. A same-style edit still
 needs revision-bound controls. No trusted live intake, conversion, privacy
 lifecycle, durable staff delivery or supervised overlap proof is implied.
+
+### QA41 · role sources and recovery (PARTIAL)
+
+Held #2984 above #2982. Independent review of 6cc34cba found no major
+issue. The PostgreSQL job ran 431 role checks and two upgrade and restore
+checks. The following distinguishes synthetic coverage from the deployed
+worker. No grant writer or conversion was enabled.
+
+| Source | Acquisition and retention | Exit, replacement and recovery still to prove |
+|---|---|---|
+| Buttons | Compare posted IDs, order and mode with the final menu read. | Test an old client after an in-place edit. Discord may send the new message with the old click. |
+| Dropdowns | Verify the posted choices and selection bounds. Both choices worked on the serving worker in a new menu. | Clearing returned both counts to zero. A private receipt stalled. Recheck before retrying. |
+| Exclusive menus | Validate the outgoing set as well as the new role. | Block a swap that would remove earned access. Interrupt after the first write. |
+| Reactions and self roles | Check current binding, identity and membership. | Remove just one source after a second grant. Repeat after rejoin. |
+| Timers | A confirmed removal can retry the identical conditional database cleanup once. | Two cleanup failures or a crash can still expose a staff regrant. Review the timer before granting again. |
+| Time rewards | Rank the full schedule. Skip a broken winning tier. Recheck the schedule after fetching membership. | Retain previous tiers during a gap. Test staff repair and changed exemptions before dispatch. |
+| XP and imports | Rank before resolving the winner. Reject duplicate role IDs and ambiguous single winners. | Check edits after planning, original level intervals, correction and retention through a separate grant. |
+| Automation and staff | Check exact join and current authority. | Test delayed events after revocation. An external edit alone cannot establish ownership. |
+| Dashboard and old rules | Confirm both the posted menu and exact linked role IDs. | Test stale saves, namesakes and replacement IDs. Do not copy grants from an earlier membership. |
+
+**Returning administrators.** Open Time Roles and XP Roles separately.
+Check the intended Discord role ID and the days or level for each warning.
+A matching name alone cannot identify the original role. Leave uncertain
+rules paused. Review existing access and active timers before relinking.
+Check the preview and existing recipients before applying a change. Avoid
+a second award while a receipt is missing. Staff repair, duplicate prevention
+and the full overlap policy still need supervised acceptance.
