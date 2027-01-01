@@ -967,7 +967,9 @@ class _BindEmotesView(BaseView):
             return
         actor = resources.resolve_member(guild, interaction.user.id)
         if actor is None or not same_membership(
-            getattr(actor, "joined_at", None), joined_at
+            getattr(actor, "joined_at", None),
+            joined_at,
+            (guild.id, interaction.user.id),
         ):
             await interaction.response.send_message(
                 "I couldn't verify your membership. Reopen Reaction Roles.",

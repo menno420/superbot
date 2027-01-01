@@ -115,7 +115,7 @@ async def _grant(
         ) from exc
     member, role = _current_target(guild, user_id, role_id, actor_id)
     if not all(
-        same_membership(getattr(m, "joined_at", None), joined_at)
+        same_membership(getattr(m, "joined_at", None), joined_at, (guild_id, user_id))
         for m in (member, current)
     ):
         raise GrantUnavailableError("Membership changed. Choose the member again.")
@@ -143,7 +143,9 @@ async def _grant(
     if not held:
         try:
             member, role = _current_target(guild, user_id, role_id, actor_id)
-            if not same_membership(getattr(member, "joined_at", None), joined_at):
+            if not same_membership(
+                getattr(member, "joined_at", None), joined_at, (guild_id, user_id)
+            ):
                 raise GrantUnavailableError(
                     "Membership changed. Choose the member again."
                 )

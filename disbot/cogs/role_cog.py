@@ -19,7 +19,7 @@ from utils.db import role_grants
 from utils.db.roles import ThresholdConflictError
 from utils.guild_config_accessors import invalidate_xp_threshold_roles
 from utils.helpers import normalize_name
-from utils.membership import same_membership
+from utils.membership import note_departure, same_membership
 from utils.ui_constants import ROLE_COLOR
 from views.private_panel import launch_private, private_report
 from views.roles import role_menu_counter
@@ -435,6 +435,10 @@ class RoleCog(commands.Cog):
             )
 
     @commands.Cog.listener()
+    async def on_raw_member_remove(self, payload: discord.RawMemberRemoveEvent) -> None:
+        note_departure(payload.guild_id, payload.user.id)
+
+    @commands.Cog.listener()
     async def on_raw_reaction_add(
         self,
         payload: discord.RawReactionActionEvent,
@@ -448,8 +452,9 @@ class RoleCog(commands.Cog):
         if not member or member.bot:
             return
         # An old add can reach the listener after the cache already changed.
+        who = (guild.id, payload.user_id)
         if payload.member is None or not same_membership(
-            payload.member.joined_at, member.joined_at
+            payload.member.joined_at, member.joined_at, who
         ):
             return
         joined_at = member.joined_at
@@ -464,7 +469,9 @@ class RoleCog(commands.Cog):
         )
         if strip_reaction and joined_at is not None:
             current = resources.resolve_member(guild, payload.user_id)
-            if current is not None and same_membership(current.joined_at, joined_at):
+            if current is not None and same_membership(
+                current.joined_at, joined_at, who
+            ):
                 await self._strip_reaction(payload, current)
 
     @commands.Cog.listener()

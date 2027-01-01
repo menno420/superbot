@@ -176,6 +176,7 @@ RUNS_ANYWAY: dict[str, str] = {
     "cogs/role_cog.py::RoleCog.on_raw_bulk_message_delete": "detach missing menu posts even while role assignment is off",
     "cogs/role_cog.py::RoleCog.role_check": "time roles, not reaction roles",
     "cogs/role_cog.py::RoleCog.on_member_update": "role menu counts are independent of reaction roles",
+    "cogs/role_cog.py::RoleCog.on_raw_member_remove": "remembers departures for every role surface",
     "cogs/role_cog.py::RoleCog.on_member_remove": "role menu counts are independent of reaction roles",
     "cogs/role_cog.py::RoleCog.on_guild_role_create": "repair published menu labels after a delayed role cache update",
     "cogs/role_cog.py::RoleCog.on_guild_role_update": "menu labels follow renames independently of reaction roles",

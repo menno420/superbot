@@ -728,7 +728,9 @@ def _current_member(guild: Any, plan: Assignment) -> discord.Member | ApplyError
             code=MEMBER_NOT_CACHED,
             detail="member not in guild cache",
         )
-    if not same_membership(getattr(member, "joined_at", None), plan.joined_at):
+    if not same_membership(
+        getattr(member, "joined_at", None), plan.joined_at, (guild.id, plan.member_id)
+    ):
         return ApplyError(
             member_id=plan.member_id,
             phase="lookup",
