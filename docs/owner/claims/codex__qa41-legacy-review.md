@@ -1,0 +1,1 @@
+- `codex/qa41-legacy-review` · **QA41** — recheck XP rules after timer and membership waits · `disbot/services/role_automation.py` `disbot/services/xp_role_sync.py` `tests/unit/services/test_role_milestone_gaps.py` · 2027-01-01 · #2986 held
