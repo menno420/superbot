@@ -106,6 +106,7 @@ _TITLES = {
     "remove_role": "Role taken away",
     "grant_temp_role": "Temporary role given",
     "expire_temp_role": "Temporary role ended",
+    "grant_xp": "XP given by hand",
     "reset_xp": "Levels put back to zero",
     "import_levels": "Levels brought over",
     "swearjar.reset": "Swear jar emptied",

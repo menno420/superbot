@@ -16,6 +16,7 @@ from core.runtime.permission_checks import perms_or_owner
 from services import (
     command_reach,
     member_card_service,
+    moderation_service,
     reminder_service,
     whats_new_service,
 )
@@ -283,8 +284,8 @@ class UtilityCog(commands.Cog):
                 delete_after=5,
             )
             return
-        deleted = await ctx.channel.purge(limit=amount)
-        msg = await ctx.send(f"Cleared {len(deleted)} messages.")
+        deleted = await moderation_service.clear_messages(ctx, limit=amount)
+        msg = await ctx.send(f"Cleared {deleted} messages.")
         await msg.delete(delay=5)
 
     @commands.command(name="info")
