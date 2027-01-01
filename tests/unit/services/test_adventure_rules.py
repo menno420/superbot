@@ -13,8 +13,8 @@ from services.adventure.heroes import HEROES
 from services.adventure.levels import LEVELS
 from services.adventure.state import Adventure, Foe, Trained
 from services.adventure_service import ACTIVE, FINISHED, Deeds, Game, Player
-from services.fights.moves import OWN
-from views.adventure.render import EVENT_LINES, event_text, turn_buttons, turn_embed
+from services.fights.moves import OWN, TOUGH
+from views.adventure.render import EVENT_LINES, event_text, sheet_embed, turn_buttons, turn_embed
 
 STORIES = list(story.stories().values())
 
@@ -270,6 +270,40 @@ def _fight(*heroes: str) -> Adventure:
     return state
 
 
+def test_big_hit_reports_each_target_and_keeps_old_maximum():
+    state = _fight("warrior", "mage", "scout")
+    state.foe.winding_up = True
+    state.heroes[0].status[TOUGH] = 1
+    state.heroes[1].health = 3
+    rules.choose(TINY, state, 1, rules.ATTACK)
+    rules.choose(TINY, state, 2, rules.ATTACK)
+    rules.choose(TINY, state, 3, rules.DEFEND)
+    rules.resolve(TINY, state, Dice(100))
+    assert [h.health for h in state.heroes] == [26, 0, 28]
+    saved = Adventure.from_json(json.loads(json.dumps(state.to_json())))
+    hit = next(e for e in saved.events if e["kind"] == "big_hit")
+    text = event_text([hit], TINY)
+    assert "<@1> **8 damage**" in text
+    assert "<@2> **11 damage**" in text
+    assert "<@3>" not in text
+    assert "Knocked out: <@2>" in text
+    del hit["hits"]
+    assert "up to 11 damage" in event_text([hit], TINY)
+
+
+def test_story_damage_reports_actual_losses_at_one_hp():
+    state = _begin("warrior", "mage")
+    state.heroes[0].health = 1
+    _all_choose(state, "push", Dice(1))
+    assert [h.health for h in state.heroes] == [1, 1]
+    hurt = next(e for e in state.events if e["kind"] == "hurt_all")
+    text = event_text([hurt], TINY)
+    assert "<@1> **0 HP**" in text
+    assert "<@2> **24 HP**" in text
+    del hurt["losses"]
+    assert "up to 99 HP" in event_text([hurt], TINY)
+
+
 def test_defending_stops_the_big_hit_and_attacking_does_not():
     state = _fight("warrior", "scout")
     state.foe.winding_up = True
@@ -320,6 +354,7 @@ def test_who_is_knocked_out_waits_and_gets_up_after_the_fight():
     state.foe.health = 1
     _all_choose(state, rules.ATTACK, Dice())
     assert state.heroes[1].health > 0
+    assert "Recovered after combat: <@2> **9 HP**" in event_text(state.events, TINY)
     assert state.ending == "good"
 
 
@@ -329,6 +364,7 @@ def test_losing_a_fight_goes_on_in_the_story():
     state.foe.winding_up = True
     _all_choose(state, rules.ATTACK, Dice(1))
     assert "defeated" in _kinds(state)
+    assert "Recovered after combat: <@1> **8 HP**" in event_text(state.events, TINY)
     assert state.ending == "bad"
 
 
@@ -844,6 +880,40 @@ def test_tie_shows_both_plans_and_no_phantom_helper():
     assert "<@1>" in text
     assert "<@2>" in text
     assert "teamwork" not in text
+    assert "All agree: 75% · With these votes: 65%" in text
+
+
+@pytest.mark.parametrize("size", [2, 3, 4])
+def test_partial_votes_use_the_actual_supporters(size):
+    state = _begin("warrior", *(["mage"] * (size - 1)))
+    for uid in range(2, size + 1):
+        rules.choose(TINY, state, uid, "push")
+    rules.resolve(TINY, state, Dice(6))
+    saved = Adventure.from_json(json.loads(json.dumps(state.to_json())))
+    roll = next(e for e in saved.events if e["kind"] == "roll")
+    assert roll["agreed_odds"] == 65 + 10 * (size - 1)
+    assert roll["actual_odds"] == 45 + 10 * (size - 2)
+
+
+def test_later_rounds_keep_private_move_help_and_status():
+    tale = story.stories()["nightexpress"]
+    state = rules.begin(tale, 2, [(1, "mage"), (2, "warrior")])
+    game = Game(1, 1, 1, 1, tale.key, 2, "live", ACTIVE, 1, 0, state=state)
+    game.players = [Player(1, "mage"), Player(2, "warrior")]
+    state.scene = "engine"
+    state.items = ["oil"]
+    rules._enter(tale, state)
+    _all_choose_in(tale, state, rules.DEFEND)
+    text = turn_embed(game).description
+    assert "Round 2 · Choose separately" in text
+    assert "Fireball ready" in text and "Waiting for" in text
+    assert "Attack can stop" not in text and "oil can" not in text
+    private = sheet_embed(game, 1).description
+    assert "Defend stops it" in private and "oil can" in private
+    assert "oil can" not in sheet_embed(game, 99).description
+    assert any(b.label == "My moves & more" for b in turn_buttons(game).children)
+    state.items.append("retired-item")
+    assert "oil can" not in sheet_embed(game, 1).description
 
 
 def test_second_chance_preview_counts_one_retry():
