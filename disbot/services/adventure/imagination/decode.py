@@ -8,8 +8,11 @@ from typing import Any
 
 from services.adventure.imagination.contract import UNAVAILABLE, RefusalError
 
-_MARKUP = re.compile(r"[<>@#`*_~|\[\]\\\x00-\x08\x0b-\x1f\u200b-\u200f\u202a-\u202e]")
-_LINK = re.compile(r"://|www\.|discord\.gg", re.IGNORECASE)
+# Markup, control characters, zero-width and direction overrides.
+_MARKUP = re.compile(
+    r"[<>@#`*_~|\[\]\\\x00-\x08\x0b-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2060-\u2069]",
+)
+_LINK = re.compile(r"://|www\.|discord\.gg|discord\.com/invite", re.IGNORECASE)
 
 FAILED = "The AI's answer could not be used. Nothing changed; you can carry on by hand."
 
@@ -27,11 +30,20 @@ def fields(value: Any, *names: str) -> dict[str, Any]:
 
 def text(value: Any, most: int, *, empty: bool = False) -> str:
     """Plain text that can't ping or link. Too long is refused, not cut."""
-    if not isinstance(value, str) or len(value) > most or _LINK.search(value):
+    if not isinstance(value, str) or len(value) > most:
         raise bad()
+    # Clean first: taking markup out of "disc*ord.gg" makes the link.
     found = " ".join(_MARKUP.sub("", value).split())
-    if not found and not empty:
+    if _LINK.search(found) or (not found and not empty):
         raise bad()
+    return found
+
+
+def strip(value: str) -> str:
+    """Somebody's own words, quoted back without markup, pings or links."""
+    found = _MARKUP.sub("", value)
+    while _LINK.search(found):  # taking one out can put another together
+        found = _LINK.sub("", found)
     return found
 
 
@@ -49,8 +61,3 @@ def pick(value: Any, allowed: Collection[str]) -> str:
     if not isinstance(value, str) or value not in allowed:
         raise bad()
     return value
-
-
-def strip(value: str) -> str:
-    """A player's own words, quoted back without markup, pings or links."""
-    return _LINK.sub("", _MARKUP.sub("", value))

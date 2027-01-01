@@ -91,7 +91,13 @@ def play(tale: Story) -> None:
         if not answer.isdigit() or not 0 < int(answer) <= len(keys):
             continue
         rules.choose(tale, state, 1, keys[int(answer) - 1][0])
+        before = (state.heroes[0].health, state.foe.health if state.foe else None)
         rules.resolve(tale, state, dice)
+        if state.foe and before[1] is not None:
+            print(
+                f"Enemy {before[1]} → {state.foe.health}, "
+                f"you {before[0]} → {state.heroes[0].health}",
+            )
         for event in state.events:
             if event["kind"] == "text":
                 print(event["text"])

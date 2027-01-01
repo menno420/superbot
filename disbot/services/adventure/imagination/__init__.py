@@ -92,7 +92,7 @@ async def propose(
         return _silent(done, "timeout", fallback)
     except Exception as exc:  # noqa: BLE001 — a failed provider is not a crash
         reason = getattr(exc, "reason", None)
-        if reason not in _NO_ANSWER:
+        if not isinstance(reason, str) or reason not in _NO_ANSWER:
             reason = "provider_error"
         return _silent(done, reason, fallback)
     if raw is None:

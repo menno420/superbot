@@ -118,7 +118,7 @@ def test_deep_nesting_is_refused():
 @pytest.mark.parametrize(
     "scene",
     [
-        {"entities": [{"id": "party", "label": "x"}]},
+        {"entities": [{"id": "self", "label": "x"}]},
         {"entities": [{"id": "a", "label": "x"}, {"id": "a", "label": "y"}]},
         {"entities": [{"id": "a b", "label": "x"}]},
         {"entities": [{"id": "a"}]},
@@ -165,9 +165,7 @@ def test_a_slow_provider_is_given_up_on(monkeypatch):
     from services.adventure.imagination import action
 
     real = action.prompt
-    monkeypatch.setattr(
-        action, "prompt", lambda r: real(r) | {"timeout_seconds": 0.01}
-    )
+    monkeypatch.setattr(action, "prompt", lambda r: real(r) | {"timeout_seconds": 0.01})
 
     async def slow(_):
         await asyncio.sleep(5)
@@ -271,7 +269,7 @@ def test_markup_pings_and_links_never_reach_a_player():
 def test_a_number_in_the_advice_is_left_out():
     case = named("player one distracts")
     reply, _, _ = run(case["request"], case["model"] | {"say": "90% you win."})
-    assert reply["message"].startswith("Confirm to try:")
+    assert reply["message"].startswith("You try to")
 
 
 def test_without_offered_effects_nothing_can_be_proposed():
@@ -467,3 +465,326 @@ def test_the_walkthrough_runs(capsys):
     tale = asyncio.run(demo.imagined_story())
     assert tale.title == "The Toll Bridge Dragon"
     assert "when the AI is not there" in capsys.readouterr().out
+
+
+# ------------------------------------------- the shapes the workshop branch sends
+# Copied from codex/adventure-foundation-night at ee1b43b4, without importing it.
+
+
+def _encounter(**more) -> dict:
+    return {
+        "v": 1,
+        "kind": "action",
+        "revision": 1,
+        "text": "I chain the drive wheel to the emergency brake",
+        "draft": {},
+        "scene": {
+            "entities": [
+                {"id": "engine", "label": "Ticket Engine"},
+                {"id": "party", "label": "Party"},
+                {"id": "player_2", "label": "Acting player"},
+            ],
+            "objects": [
+                {"id": "chain", "label": "Brake chain"},
+                {"id": "exit", "label": "Exit"},
+            ],
+        },
+        "allowed": {"effects": ["distract", "immobilize", "escape"]},
+        "history": [],
+    } | more
+
+
+def _acts(*effects) -> dict:
+    return {
+        "outcome": "propose",
+        "intent": "do it",
+        "effects": [
+            dict(zip(("op", "target", "source"), e, strict=True)) for e in effects
+        ],
+        "say": "",
+        "question": "",
+    }
+
+
+@pytest.mark.parametrize(
+    "effect",
+    [
+        ("immobilize", "engine", "chain"),
+        ("distract", "engine", "player_2"),
+        ("escape", "party", "exit"),
+    ],
+)
+def test_the_encounter_scene_without_sides_or_actor(effect):
+    reply, _, _ = run(_encounter(), _acts(effect))
+    assert reply["data"]["effects"] == [
+        dict(zip(("op", "target", "source"), effect, strict=True))
+    ]
+
+
+@pytest.mark.parametrize("source", ["engine", "party"])
+def test_in_the_encounter_only_the_acting_player_is_a_body(source):
+    reply, reasons, _ = run(_encounter(), _acts(("distract", "engine", source)))
+    assert reasons == ["bad_reference"]
+
+
+def test_two_moves_are_one_question_not_a_dropped_half():
+    two = _acts(("distract", "engine", "player_2"), ("immobilize", "engine", "chain"))
+    reply, reasons, _ = run(_encounter(), two)
+    assert (reply["status"], reasons) == ("clarify", ["conflict"])
+    allowed = {"effects": ["distract", "immobilize"], "max_effects": 2}
+    reply, _, _ = run(_encounter(allowed=allowed), two)
+    assert len(reply["data"]["effects"]) == 2
+
+
+def _workshop_draft(**more) -> dict:
+    return {
+        "name": "Mirthe",
+        "hero": "mage",
+        "reasoning": "A librarian's ghost.",
+        "allocation": {"might": 0, "agility": 0, "wits": 100, "heart": 0},
+        "abilities": [{"proposal": "Walks through walls", "limitation": "Not salt"}],
+        "powers": ["phase", "overload"],
+        "extra": {},
+    } | more
+
+
+def _asks(kind: str, **more) -> dict:
+    return {
+        "v": 1,
+        "kind": kind,
+        "revision": 3,
+        "text": "I can move books too",
+        "draft": _workshop_draft(),
+        "scene": {},
+        "allowed": {"effects": ["phase", "overload"]},
+        "history": [],
+    } | more
+
+
+def _interview(abilities, changes=()) -> dict:
+    return {
+        "reply": "Good.",
+        "question": "How heavy?",
+        "changes": [{"field": f, "value": v} for f, v in changes],
+        "ready": False,
+        "abilities": abilities,
+    }
+
+
+def test_workshop_changes_keep_the_drafts_shape():
+    old = _workshop_draft()["abilities"]
+    new = [*old, {"proposal": "Moves books", "limitation": "One at a time"}]
+    reply, _, prompts = run(
+        _asks("interview"), _interview(new, [("reasoning", "She re-shelves.")])
+    )
+    assert reply["data"]["changes"] == {
+        "reasoning": "She re-shelves.",
+        "abilities": new,
+    }
+    assert "abilities" in prompts[0]["schema"]["schema"]["properties"]
+    _strict(prompts[0]["schema"]["schema"])
+
+
+def test_the_interview_never_drops_what_the_player_wrote():
+    new = [{"proposal": "Moves books", "limitation": "One at a time"}]
+    assert run(_asks("interview"), _interview(new))[1] == ["not_allowed"]
+
+
+@pytest.mark.parametrize("field", ["hero", "allocation", "powers", "origin"])
+def test_workshop_fields_outside_the_fiction_stay_manual(field):
+    answer = _interview([], [(field, "x")])
+    assert run(_asks("interview"), answer)[1] == ["not_allowed"]
+
+
+def _reviewed(verdict: str, *ops: str, unmodelled=()) -> dict:
+    return {
+        "verdict": verdict,
+        "summary": "It holds.",
+        "costs_cancelled": "c",
+        "loopholes": "l",
+        "synergies": "s",
+        "reasons": ["r1", "r2", "r3", "r4", "r5", "r6"],
+        "effects": [{"op": o, "target": "self", "source": "innate"} for o in ops],
+        "unmodelled": list(unmodelled),
+        "party_questions": ["q1", "q2"],
+    }
+
+
+def test_a_workshop_review_covers_every_requested_power():
+    answer = _reviewed("accept", "overload", "phase", unmodelled=["flying"])
+    data = run(_asks("review"), answer)[0]["data"]
+    assert data["verdict"] == "accept"
+    assert sorted(e["op"] for e in data["effects"]) == ["overload", "phase"]
+    assert len(data["reasons"]) == 8
+    assert "Story only, the game won't run it: flying" in data["reasons"]
+
+
+def test_a_workshop_review_that_skips_a_power_is_not_an_accept():
+    data = run(_asks("review"), _reviewed("accept", "phase"))[0]["data"]
+    assert (data["verdict"], data["effects"]) == ("revise", [])
+    assert data["reasons"][0] == "Not yet justified: overload"
+
+
+def test_a_review_repeating_a_power_is_refused():
+    answer = _reviewed("accept", "phase", "phase")
+    assert run(_asks("review"), answer)[1] == ["malformed"]
+
+
+# ------------------------------------------------- found by independent review
+
+
+@pytest.mark.parametrize(
+    "say",
+    ["see disc*ord.gg/abc", "go ww_w.evil.com", "https:/`/evil.example", "a\ud800b"],
+)
+def test_removing_markup_never_builds_a_link(say):
+    case = named("player one distracts")
+    reply, reasons, _ = run(case["request"], case["model"] | {"say": say})
+    assert reasons == ["malformed"]
+
+
+def test_a_quoted_plan_cannot_smuggle_a_link():
+    case = named("the dragon's toll business")
+    case["request"]["text"] = "discodiscord.ggrd.gg/x htt:://///p"
+    message = run(case["request"], case["model"])[0]["message"]
+    assert "discord.gg" not in message
+    assert "://" not in message
+
+
+def test_the_written_fallback_cannot_ping_or_link():
+    case = named("a told turn")
+    case["request"]["scene"]["events"][0]["text"] = (
+        "@everyone <@123456789012345678> visits http://evil.example"
+    )
+    message = run(case["request"], TimeoutError())[0]["message"]
+    assert not {"@", "<"} & set(message)
+    assert "://" not in message
+
+
+def test_an_enemy_sees_no_sheet_and_no_plan():
+    case = named("a wizard adapts to what it saw")
+    case["request"]["scene"]["entities"][1] |= {
+        "description": "secretly terrified of dogs",
+        "abilities": [{"id": "hound", "label": "hound", "secret": "heir"}],
+        "resources": {"mana": 3},
+    }
+    case["request"]["scene"]["pending"] = [
+        {"actor": "player_1", "op": "escape", "target": "party", "source": "x"}
+    ]
+    seen = json.dumps(run(case["request"], case["model"])[2][0]["input"])
+    for private in ("terrified", "hound", "heir", "mana", "pending"):
+        assert private not in seen
+
+
+def test_a_provider_exception_of_any_shape_gets_a_reply():
+    class Odd(Exception):
+        reason = ["not", "hashable"]
+
+    assert run(named("player one distracts")["request"], Odd())[1] == ["provider_error"]
+
+
+def test_a_body_power_belongs_to_who_has_it():
+    case = named("player one distracts")
+    case["request"]["allowed"] = {"effects": ["phase"]}
+    effect = {"op": "phase", "target": "self", "source": "innate"}
+    answer = case["model"] | {"effects": [effect]}
+    assert run(case["request"], answer)[1] == ["bad_reference"]
+    case["request"]["scene"]["entities"][0]["innate"] = ["phase"]
+    assert run(case["request"], answer)[0]["status"] == "propose"
+
+
+def test_without_a_known_actor_nobody_borrows_a_friends_ability():
+    request = _encounter(
+        allowed={"effects": ["distract"]},
+        scene={
+            "entities": [
+                {"id": "a", "label": "Ada", "side": "party"},
+                {
+                    "id": "b",
+                    "label": "Bo",
+                    "side": "party",
+                    "abilities": [{"id": "roar"}],
+                },
+                {"id": "engine", "label": "Engine", "side": "enemy"},
+            ]
+        },
+    )
+    answer = _acts(("distract", "engine", "roar"))
+    assert run(request, answer)[1] == ["bad_reference"]
+
+
+def test_an_ability_may_not_share_an_id_with_a_thing():
+    case = named("player two chains the wheel")
+    case["request"]["scene"]["entities"][1]["abilities"] = [{"id": "chain"}]
+    assert run(case["request"])[1] == ["bad_request"]
+
+
+def test_a_named_actor_needs_a_side():
+    case = named("player one distracts")
+    del case["request"]["scene"]["entities"][0]["side"]
+    assert run(case["request"])[1] == ["bad_request"]
+
+
+def test_ids_in_keys_and_numbers_stay_inside():
+    case = named("ghost adds telekinesis")
+    case["request"]["draft"] |= {
+        "created_by": 123456789012345678,
+        "123456789012345678": "x",
+        "author_id": "abc",
+    }
+    seen = json.dumps(run(case["request"], case["model"])[2][0]["input"])
+    assert "123456789012345678" not in seen
+    assert "author_id" not in seen
+
+
+def _told(events: str, told: str):
+    case = named("a told turn")
+    case["request"]["scene"] = {"events": [{"id": "e1", "text": events}]}
+    return run(case["request"], {"text": told, "used": ["e1"]})[0]["status"]
+
+
+@pytest.mark.parametrize(
+    "told",
+    [
+        "Lys's chain holds fast around the wheel.",
+        "The Ticket Engine flees the van.",
+        "The Ticket Engine is beaten.",
+        "De ridder is verwond en gestorven.",
+    ],
+)
+def test_a_miss_is_not_told_as_a_win(told):
+    events = "Lys threw the chain at the wheel and missed."
+    assert _told(events, told) == "unavailable"
+
+
+@pytest.mark.parametrize(
+    "told",
+    [
+        "Je rent naar buiten.",
+        "Stemmen klinken achter de deur.",
+        "It is a coincidence that the door hurtles open.",
+        "De kamer is doodstil.",
+    ],
+)
+def test_ordinary_words_are_not_taken_for_claims(told):
+    assert _told("You open the door.", told) == "propose"
+
+
+def test_review_never_proposes_a_move_in_the_scene():
+    request = _asks("review", allowed={"effects": ["distract", "phase"]})
+    prompts = run(request, UnavailableError("off"))[2]
+    ops_ = prompts[0]["schema"]["schema"]["properties"]["effects"]["items"]
+    assert ops_["properties"]["op"]["enum"] == ["phase"]
+
+
+def test_the_language_is_asked_for_when_named():
+    request = _encounter(allowed={"effects": ["distract"], "language": "nl"})
+    prompt = run(request, UnavailableError("off"))[2][0]
+    assert "Write every player-facing string in Dutch." in prompt["system"]
+
+
+def test_a_finished_character_is_said_so():
+    case = named("ghost claims immunity")
+    answer = {"reply": "", "question": "", "changes": [], "ready": True}
+    reply = run(case["request"], answer)[0]
+    assert (reply["status"], reply["data"]) == ("clarify", {})

@@ -10,7 +10,7 @@
  "tool_name": "tin of toffee",
  "grab": "Borrow the carter's toffee",
  "grab_works": "The carter hands it over with a sigh.",
- "grab_fails": "The tin clatters down the bank before you catch it, dented and muddy.",
+ "grab_fails": "The tin slips down the bank into the river and is gone.",
  "showdown_title": "At the toll",
  "showdown": "The dragon closes the ledger. 'One memory each,' it says, and licks its quill.",
  "use_clue": "Offer to visit",
@@ -37,9 +37,11 @@
  "leave": "Head home",
  "leave_works": "You go on without looking back.",
  "friend_title": "A regular visitor",
- "friend_text": "The toll is now a good story a week, and the queue moves.",
+ "friend_text": "The bridge has a regular visitor now, and the queue moves.",
  "quiet_title": "Delivered",
  "quiet_text": "The medicine arrived. The dragon still reads to itself.",
  "lost_title": "The long way round",
- "lost_text": "You take the mountain path and arrive at dawn."
+ "lost_text": "You take the mountain path and arrive at dawn.",
+ "enemy_emoji": "🐉",
+ "tool_emoji": "🎁"
 }

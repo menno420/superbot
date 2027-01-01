@@ -31,11 +31,19 @@ something a player can read.
 |---|---|---|
 | `interview` | draft, history, text, `allowed.fields` | `changes`: field → suggested text |
 | `review` | draft, history, text, `allowed.effects` | `verdict` (`accept`/`revise`/`unmodelled`), `reasons`, `effects` |
-| `action` | scene, draft, history, text, `allowed.effects` | `effects`, `intent` |
+| `action` | scene, draft, history, text, `allowed.effects`, `allowed.max_effects` (default 1) | `effects`, `intent` |
 | `story` | text (the subject), `allowed.story_mode` | `story`: a story file for `story.parse` |
 | `narrate` | `scene.title`, `.text`, `.events`, `allowed.story_mode` | `text` |
 
 Other statuses: `clarify` (message is one question), `unsupported`, `unavailable`.
+`allowed.language` (`"en"` or `"nl"`) sets the language of model-written text. The
+package's own fixed sentences are English.
+
+A draft with `hero` and `allocation` is a workshop sheet: interview changes are then
+`name`, `reasoning` and `abilities` (a list of `{proposal, limitation}` that keeps
+every earlier proposal). When `draft.powers` is listed, `review` accepts only if each
+one is justified.
+
 `report` gets a reason code from `REASONS`; codes carry no player text.
 
 ### Scene
@@ -45,7 +53,7 @@ Unknown scene keys are dropped before anything reaches a model. Known keys:
 ```json
 {"title": "", "text": "", "actor": "player_1",
  "entities": [{"id": "", "label": "", "side": "party|enemy|neutral", "description": "",
-               "conditions": [], "resources": {"steam": 0},
+               "conditions": [], "resources": {"steam": 0}, "innate": ["phase"],
                "abilities": [{"id": "", "label": "", "uses": "steam"}]}],
  "objects": [{"id": "", "label": "", "held_by": "", "available": true, "exit": false,
               "uses": "", "resources": {}}],
@@ -54,13 +62,16 @@ Unknown scene keys are dropped before anything reaches a model. Known keys:
  "observed": ["what an enemy has seen"]}
 ```
 
-Ids are letters, digits, `_` and `-`; `self`, `party` and `innate` are reserved.
+Ids are letters, digits, `_` and `-`. `self` and `innate` are reserved; `party` may
+be an entity. An ability id may not repeat an entity or object id. A named actor
+needs a `side`.
 
 ### What is checked on an action
 
 - `op` is in `allowed.effects`.
 - `source` is the actor, one of its abilities, an object it can use, or `innate`
-  for `phase` and `telekinesis`. Without `actor`, any entity of the party side.
+  when the actor's `innate` list names the op. Without `actor`, a sole `player_<n>`
+  of the party is the actor; with several, only objects can be a source.
 - A `uses` resource must be above zero. Nothing is spent here.
 - `target` is a listed id, `self` or `party`; `distract` needs a creature; `escape`
   is only for yourself or the party.
@@ -72,9 +83,20 @@ Check again when you execute: the scene may have changed. Compare the reply's
 ### Enemies
 
 Send `kind: "action"` with `scene.actor` set to an entity whose `side` is `enemy`,
-and optionally `allowed.difficulty`. The draft, history and text are **not** passed
-on. **You** must leave the players' private abilities and plans out of the entities
-and `pending` you send.
+and optionally `allowed.difficulty`. The draft, history, text and `pending` are
+**not** passed on, and other creatures are reduced to id, label, side and conditions.
+What the enemy learned goes in `observed`; put nothing secret there or in labels.
+
+## On a phone
+
+The live listener matches typed text to an open button, or to `none`. This package
+instead, from the `player two chains the wheel` fixture (scripted answer):
+
+> **Player:** terwijl hij kijkt sla ik de ketting om zijn wiel
+> **Reply:** Brom houdt zijn aandacht vast. Het wiel draait snel, dus pas op je
+> handen. You try to hold the Ticket Engine with the luggage chain. Confirm?
+
+The last two sentences are the code's and stay English (see Limits).
 
 ## The provider
 
@@ -110,6 +132,12 @@ cancelling passes through.
   Keep the resolved event lines visible under any told text.
 - Review judgement (stacking, loopholes, real drawbacks) is the model's. The code
   only keeps effects inside `allowed.effects`.
+- Fixed sentences from the code (confirmations, refusals) are English, so a Dutch
+  player sees mixed text.
+- One effect the scene does not allow rejects the whole reply, also in `review`.
+- A question is cut after its first `?`.
+- Story fights still use Attack, Defend and Trick: `distract`, `immobilize` and
+  `escape` do not reach them yet.
 - Story: one shape with three items and one enemy. Negotiation is one roll, not a
   standing deal. A promise comes back in the same story only.
 - Typed actions outside `allowed.effects` are reported, not run.

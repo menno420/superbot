@@ -6,9 +6,10 @@ from typing import Any
 
 from services.adventure.imagination import decode, prompts
 from services.adventure.imagination.contract import PROPOSE, Request, scrub, view
-from services.adventure.imagination.effects import checked, ops
+from services.adventure.imagination.effects import MOVES, checked, ops
 
 VERDICTS = ("accept", "revise", "unmodelled")
+MAX_REASONS = 8
 _CHECKS = {
     "costs_cancelled": "A cost cancelled by another power",
     "loopholes": "Loophole",
@@ -19,6 +20,7 @@ _HEADLINES = {
     "revise": "This needs another pass.",
     "unmodelled": "Worth playing with, but the game can't run all of it yet.",
 }
+_STORY_ONLY = "None of this changes what you can do in play yet."
 
 _TASK = """\
 Review the whole draft as it is now. Only its current text counts; an earlier \
@@ -41,14 +43,26 @@ verdict accept: it holds and needs nothing the game lacks. revise: name what to 
 change, as short reasons. unmodelled: it may hold, but needs something not in \
 allowed_ops; list each such thing in unmodelled.
 
-effects: only ops from allowed_ops, target "self", source "innate" or an ability id. \
-party_questions: what the group of players has to decide, such as a power level."""
+When draft.powers exists, those are the mechanics the player asks for. accept then \
+means the fiction holds and every one of them is justified: list each once in \
+effects. Other wishes in the prose stay story only; name them in unmodelled without \
+refusing the draft for them.
+
+effects: only ops from allowed_ops, target "self", source "innate" or an ability id \
+from the draft; may be empty. party_questions: what the group of players has to \
+decide, such as a power level."""
+
+
+def _offered(request: Request) -> list[str]:
+    return [o for o in ops(request) if o not in MOVES]
 
 
 def prompt(request: Request) -> dict[str, Any]:
-    offered = ops(request)
+    view(request.scene)  # a wrong scene is refused before a call is spent
+    offered = _offered(request)
     return prompts.build(
         "review",
+        request,
         _TASK,
         scrub(
             {
@@ -91,16 +105,33 @@ async def read(request: Request, raw: Any) -> tuple[str, str, dict[str, Any], st
             reasons.append(f"{label}: {found}")
     missing = decode.texts(answer["unmodelled"], 5, 200)
     proposed = checked(request, view(request.scene), answer["effects"], review=True)
-    if missing and verdict == "accept":
+    asked = request.draft.get("powers")
+    story_only = "The game can't run this yet"
+    if isinstance(asked, list):
+        # Declared mechanics: all of them are justified, or it is not accepted.
+        story_only = "Story only, the game won't run it"
+        wanted = [p for p in asked if isinstance(p, str)]
+        left = [p for p in wanted if p not in {e["op"] for e in proposed}]
+        if verdict == "accept" and left:
+            verdict = "revise"
+            reasons.insert(0, f"Not yet justified: {', '.join(left)[:200]}")
+        proposed = [e for e in proposed if e["op"] in wanted]
+    elif missing and verdict == "accept":
         verdict = "unmodelled"  # it can't be both
-    reasons += [f"The game can't run this yet: {m}" for m in missing]
-    reasons += [
+    limits = [f"{story_only}: {m}" for m in missing]
+    limits += [
         f"For your group to decide: {q}"
         for q in decode.texts(answer["party_questions"], 3, 200)
     ]
+    # What can't be run and what the group decides must survive the cut.
+    limits = limits[:MAX_REASONS]
+    effects = proposed if verdict == "accept" else []
+    message = f"{_HEADLINES[verdict]} {summary}"
+    if verdict == "accept" and not effects:
+        message = f"{message} {_STORY_ONLY}"
     data = {
         "verdict": verdict,
-        "reasons": reasons,
-        "effects": proposed if verdict == "accept" else [],
+        "reasons": reasons[: MAX_REASONS - len(limits)] + limits,
+        "effects": effects,
     }
-    return PROPOSE, f"{_HEADLINES[verdict]} {summary}", data, ""
+    return PROPOSE, message, data, ""
