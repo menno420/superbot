@@ -94,3 +94,40 @@ async def test_only_committed_chat_xp_reaches_subscribers_after_member_turn(monk
     else:
         assert not bus.delivery_stats()
         announce.assert_not_awaited()
+
+
+@pytest.mark.parametrize("damage", ["stale_join", "wrong_source", "amount", "valid"])
+async def test_coordinated_chat_binds_ingress_before_config_wait(monkeypatch, damage):
+    from datetime import datetime, timedelta, timezone
+    from uuid import NAMESPACE_URL, uuid4, uuid5
+    from services import role_cutover
+
+    joined = datetime(2026, 12, 31, tzinfo=timezone.utc)
+    author = SimpleNamespace(id=718, bot=False, joined_at=joined)
+    message = SimpleNamespace(id=501, author=author, guild=SimpleNamespace(id=9122), content="hi")
+    item = listener.xp_service.XpIntake(
+        uuid5(NAMESPACE_URL, "discord:xp:501"), 9122, 718, joined, uuid4(),
+        "command" if damage == "wrong_source" else "chat", AsyncMock(),
+        20 if damage == "amount" else 7, 501,
+    )
+
+    async def config(guild_id):
+        if damage == "stale_join":
+            author.joined_at += timedelta(seconds=1)
+        return XpConfig(xp_min=1, xp_max=8, cooldown=60, announce_channel="")
+
+    monkeypatch.setattr(role_cutover, "_ROUTES", {9122: {501: item}.get})
+    monkeypatch.setattr(listener, "get_xp_config", config)
+    monkeypatch.setattr(listener, "_xp_participation_allowed", AsyncMock(return_value=True))
+    monkeypatch.setattr(listener, "time", SimpleNamespace(time=lambda: 500))
+    monkeypatch.setattr(listener.db, "get_xp", AsyncMock(return_value={"last_xp": 0}))
+    monkeypatch.setattr(listener, "random", SimpleNamespace(randint=lambda *_: pytest.fail("redraw")))
+    commit = AsyncMock(return_value=None)
+    monkeypatch.setattr(listener.xp_service, "award_message", commit)
+    await listener.handle_message(object(), message)
+    if damage == "valid":
+        commit.assert_awaited_once_with(
+            guild_id=9122, user_id=718, amount=7, source="chat", now=500, cooldown=60, intake=item
+        )
+    else:
+        commit.assert_not_awaited()

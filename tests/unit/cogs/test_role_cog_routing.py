@@ -124,14 +124,17 @@ async def test_assign_roles_excludes_xp_auto_assign_roles():
             "cogs.role_cog.db.get_role_thresholds",
             new_callable=AsyncMock,
             return_value=[
+                {"role_name": "Unlinked", "days_required": 3, "role_id": None},
                 {
                     "role_name": "Veteran",
+                    "role_id": 45,
                     "days_required": 30,
                     "level_required": None,
                     "xp_auto_assign": False,
                 },
                 {
                     "role_name": "testrole",
+                    "role_id": 46,
                     "days_required": 0,
                     "level_required": 6,
                     "xp_auto_assign": True,
@@ -158,6 +161,7 @@ async def test_assign_roles_excludes_xp_auto_assign_roles():
         await cog._assign_roles(guild)
 
     names = {t.role_name for t in compute_mock.call_args.args[1]}
+    assert "Unlinked" not in names
     assert "Veteran" in names  # time-based role still reconciled
     assert "testrole" not in names  # XP reward role excluded from time-based loop
 
@@ -286,14 +290,17 @@ async def test_on_member_join_excludes_xp_auto_assign_roles():
             "cogs.role_cog.db.get_role_thresholds",
             new_callable=AsyncMock,
             return_value=[
+                {"role_name": "Unlinked", "days_required": 3, "role_id": None},
                 {
                     "role_name": "Veteran",
+                    "role_id": 45,
                     "days_required": 30,
                     "level_required": None,
                     "xp_auto_assign": False,
                 },
                 {
                     "role_name": "testrole",
+                    "role_id": 46,
                     "days_required": 0,
                     "level_required": 6,
                     "xp_auto_assign": True,
@@ -310,6 +317,7 @@ async def test_on_member_join_excludes_xp_auto_assign_roles():
     # explain_assignment_for(guild, member, threshold_objs) — args[2] is the
     # filtered threshold tuple fed into the time-based reconciliation.
     names = {t.role_name for t in explain_mock.call_args.args[2]}
+    assert "Unlinked" not in names
     assert "Veteran" in names  # time-based role still reconciled on join
     assert "testrole" not in names  # XP reward role excluded from join path
 
@@ -406,11 +414,7 @@ async def test_setrole_routes_through_role_automation_seam():
 
 
 @pytest.mark.asyncio
-async def test_setrole_keeps_name_only_write_when_role_missing():
-    """The legacy free-text path is preserved: an unresolved role name still
-    writes a name-only threshold (``role_id=None``) — through the seam now, so
-    even that write is audited.
-    """
+async def test_setrole_rejects_missing_role_without_saving_a_future_namesake():
     cog = RoleCog(MagicMock())
     ctx = MagicMock()
     ctx.guild.id = 1
@@ -426,13 +430,8 @@ async def test_setrole_keeps_name_only_write_when_role_missing():
     ):
         await cog.setrole.callback(cog, ctx, 3, role_name="Ghost")
 
-    seam.assert_awaited_once_with(
-        guild_id=1,
-        role_id=None,
-        role_name="Ghost",
-        days=3,
-        actor_id=42,
-    )
+    seam.assert_not_awaited()
+    assert "Time Roles" in ctx.send.await_args.args[0]
 
 
 def _extract_method(src: str, name: str) -> str | None:
