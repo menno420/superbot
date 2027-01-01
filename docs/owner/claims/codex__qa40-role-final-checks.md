@@ -1,1 +1,0 @@
-- `codex/qa40-role-final-checks` · **QA40** — linked and unlinked panel fixtures · `tests/unit/cogs/test_live_test_3_configuration.py` · 2027-01-01 · #2982
