@@ -634,3 +634,25 @@ async def test_reaction_removal_rechecks_verify_mode_after_member_read(monkeypat
     monkeypatch.setattr(rrs, "_apply", apply)
     assert await rrs.handle_reaction_remove(guild, guild.cached, 555, "x") is None
     apply.assert_not_awaited()
+
+
+@pytest.fixture(autouse=True)
+def _ordinary_timers(monkeypatch):
+    monkeypatch.setattr("utils.db.role_grants.list_for_member", AsyncMock(return_value=[]))
+
+
+@pytest.mark.asyncio
+async def test_reaction_removal_preserves_interrupted_timer(monkeypatch):
+    guild = _Guild()
+    monkeypatch.setattr(rrs.db, "get_reaction_role", AsyncMock(return_value=42))
+    monkeypatch.setattr(rrs, "reaction_roles_enabled", _enabled())
+    monkeypatch.setattr(rrs.db, "get_reaction_message_mode", AsyncMock(return_value="normal"))
+    monkeypatch.setattr(
+        "utils.db.role_grants.list_for_member",
+        AsyncMock(return_value=[{"role_id": 42, "expiry_started_at": _JOIN}]),
+    )
+    apply = AsyncMock()
+    monkeypatch.setattr(rrs, "_apply", apply)
+    result = await rrs.handle_reaction_remove(guild, guild.cached, 555, "x")
+    assert result is not None and "Review timers" in result.note
+    apply.assert_not_awaited()

@@ -1161,3 +1161,36 @@ async def test_located_pick_requires_matching_post(monkeypatch, style, proof):
     else:
         apply.assert_not_awaited()
         assert "out of date" in outcome.note
+
+
+@pytest.fixture(autouse=True)
+def _ordinary_timers(monkeypatch):
+    monkeypatch.setattr("utils.db.role_grants.list_for_member", AsyncMock(return_value=[]))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("held", [10, 20, None, 99])
+@pytest.mark.parametrize("button", [True, False])
+async def test_interrupted_expiry_protects_the_whole_swap(monkeypatch, held, button):
+    first, second = FakeRole(10), FakeRole(20)
+    guild = FakeGuild([first, second])
+    member = FakeMember([first])
+    guild.fetch_member = AsyncMock(return_value=member)
+    read = AsyncMock(return_value=[{"role_id": held, "expiry_started_at": datetime.now(timezone.utc)}])
+    if held is None:
+        read.side_effect = OSError("database unavailable")
+    monkeypatch.setattr("utils.db.role_grants.list_for_member", read)
+    apply = AsyncMock(return_value=svc.RoleMenuOutcome(added=(20,), removed=(10,)))
+    monkeypatch.setattr(svc, "_apply", apply)
+    with _patch_menu(_menu("unique"), [10, 20]):
+        if button:
+            outcome = await svc.toggle_role(menu_id=1, member=member, guild=guild, clicked_role_id=20)
+        else:
+            outcome = await svc.apply_selection(menu_id=1, member=member, guild=guild, selected_ids=[20])
+    read.assert_awaited_once_with(1, 5)
+    if held == 99:
+        apply.assert_awaited_once()
+        assert outcome.changed
+    else:
+        apply.assert_not_awaited()
+        assert not outcome.changed and "Nothing changed" in outcome.note

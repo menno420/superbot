@@ -3,6 +3,15 @@
 > **Status:** `living-ledger` — per-unit completion certificate; updated as the unit is assessed /
 > certified. Source + merged PRs win. System: [`../README.md`](../README.md).
 
+## QA43 follow-up · PARTIAL
+
+An ordinary member was privately refused on the owner's public New menu
+control. The owner could open six templates and Start empty. No post changed.
+The candidate checks interrupted timers before self-picks and automatic
+promotion. Rehearse a moderator regrant followed by a swap, reaction removal
+and qualification. Preserve access and evidence until staff resolution.
+No independent grant activation.
+
 ## 1 January 2027 · QA43 · PARTIAL
 
 Held #2998 builds on #2994. Guided owner check on worker 4b62e7cd

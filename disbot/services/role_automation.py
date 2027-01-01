@@ -885,7 +885,8 @@ async def current_timer_ids(
         created = row.get("created_at")
         deadline = row.get("expires_at")
         if (
-            isinstance(created, datetime)
+            row.get("expiry_started_at") is None
+            and isinstance(created, datetime)
             and created.utcoffset() is not None
             and isinstance(deadline, datetime)
             and deadline.utcoffset() is not None

@@ -1355,3 +1355,14 @@ async def test_slow_timer_review_cannot_commit(held_timer, monkeypatch, delay):
     assert not await _timer_history()
     assert (31, 41) in await role_grants.timed_roles(_TEST_GUILD)
     timer_review.emit_audit_action.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_supersession_cannot_erase_review_evidence(held_timer):
+    from utils.db import role_grants
+
+    for rid in (41, 43):
+        await role_grants.remove(_TEST_GUILD, 31, rid)
+    assert (await role_grants.list_interrupted(_TEST_GUILD, 0, 1)) == [held_timer]
+    assert await role_grants.timed_roles(_TEST_GUILD, 31) == {(31, 41), (31, 42)}
+    assert await _close_timer(held_timer)

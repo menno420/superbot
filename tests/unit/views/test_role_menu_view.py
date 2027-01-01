@@ -657,3 +657,8 @@ def test_changed_menu_purpose_invalidates_saved_click(style, key, value):
     revised = rmv.RoleMenuView({**menu, key: value}, _opts())
     assert old.children[0].custom_id != revised.children[0].custom_id
     assert len(revised.children[0].custom_id) <= 100
+
+
+@pytest.fixture(autouse=True)
+def _ordinary_timers(monkeypatch):
+    monkeypatch.setattr("utils.db.role_grants.list_for_member", AsyncMock(return_value=[]))

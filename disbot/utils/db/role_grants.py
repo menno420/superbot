@@ -120,9 +120,10 @@ async def delete_grant(grant_id: int, deadline: datetime) -> bool:
 
 
 async def remove(guild_id: int, member_id: int, role_id: int) -> None:
-    """Cancel a specific member's grant (e.g. role removed manually)."""
+    """Supersede only ordinary timers. Interrupted expiry needs separate review."""
     await pool.execute(
-        "DELETE FROM role_grants WHERE guild_id=$1 AND member_id=$2 AND role_id=$3",
+        "DELETE FROM role_grants WHERE guild_id=$1 AND member_id=$2 AND role_id=$3 "
+        "AND expiry_started_at IS NULL",
         (guild_id, member_id, role_id),
     )
 

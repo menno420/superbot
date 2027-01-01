@@ -1035,7 +1035,7 @@ async def test_xp_exemption_gained_after_planning_prevents_dispatch(monkeypatch,
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("late", [False, True])
-@pytest.mark.parametrize("damage", ["rejoin", "inverted", "undated", "future"])
+@pytest.mark.parametrize("damage", ["rejoin", "inverted", "undated", "future", "marked"])
 async def test_tenure_never_retires_an_uncertain_timer(monkeypatch, late, damage):
     lower, upper = _role(1, "Crew"), _role(2, "Veteran")
     member = _member(mid=5, display="A", roles=[lower], joined_days_ago=90)
@@ -1049,6 +1049,9 @@ async def test_tenure_never_retires_an_uncertain_timer(monkeypatch, late, damage
         "role_id": 2, "created_at": member.joined_at - timedelta(microseconds=1),
         "expires_at": member.joined_at + timedelta(days=100),
     }
+    if damage == "marked":
+        row["created_at"] = member.joined_at + timedelta(days=1)
+        row["expiry_started_at"] = datetime.now(timezone.utc)
     if damage == "future":
         row["created_at"] = row["expires_at"] - timedelta(seconds=1)
     if damage == "inverted":

@@ -587,6 +587,11 @@ Discord audit log and other grants. Cancel if unsure. Close timer retires
 only the reviewed marked row. A moderator regrant stays intact. If removal
 is needed, reassess all sources separately. No automatic replay.
 
+While a marker exists, a member menu or reaction touching that role must
+wait. Block the whole swap before changing any role. Other roles remain
+available. Skip marked timers when proving promotion and exclude them from
+ordinary supersession. This guard cannot infer ownership of unmarked access.
+
 The two-minute decision rechecks live authority, membership and role
 under the member turn and row lock. Replacement or changed authority
 invalidates it. The role-targeted staff receipt and retirement commit
