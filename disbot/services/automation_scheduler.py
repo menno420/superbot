@@ -271,6 +271,7 @@ class AutomationScheduler:
                         actor_id=rule.get("created_by"),
                         prepared=prepared,
                         nonce=f"p{run_id}",
+                        scheduled_for=run["scheduled_for"],
                     ),
                     timeout=_SEND_SECONDS,
                 )
@@ -323,7 +324,14 @@ class AutomationScheduler:
             ):
                 self.counters.rules_unknown += 1
         else:
-            reason, words = _refusal(result.exc)
+            if rule["action_kind"] in {"assign_role", "remove_role"}:
+                reason = "failed"
+                words = (
+                    "Check the member and role, my Manage Roles permission "
+                    "and my highest role before trying again."
+                )
+            else:
+                reason, words = _refusal(result.exc)
             await self._failed(
                 run,
                 rule,

@@ -229,3 +229,124 @@ def _delta(held: bool, wanted: bool) -> Delta:
     if held == wanted:
         return Delta.KEEP
     return Delta.ADD if wanted else Delta.REMOVE
+
+
+class Authority(Enum):
+    HOLDER = "holder"
+    STAFF = "staff"
+    SYSTEM = "system"
+
+
+@dataclass(frozen=True)
+class Evidence:
+    event: UUID
+    intent: Intent
+    config_revision: int
+    authority: Authority
+    actor_id: int
+
+
+HOLDER, STAFF, SYSTEM = Authority.HOLDER, Authority.STAFF, Authority.SYSTEM
+# Absence means deny. Retirement of permanent entitlements needs separate review.
+ALLOWED = {
+    Kind.MENU: {Action.GRANT: HOLDER, Action.RELEASE: HOLDER},
+    Kind.REACTION: {Action.GRANT: HOLDER, Action.RELEASE: HOLDER},
+    Kind.TIMER: {Action.GRANT: STAFF, Action.RELEASE: SYSTEM},
+    Kind.XP: {Action.GRANT: SYSTEM, Action.RECALCULATE: STAFF},
+    Kind.TENURE: {Action.GRANT: SYSTEM, Action.RECALCULATE: STAFF},
+    Kind.STAFF: {Action.GRANT: STAFF, Action.REVOKE: STAFF, Action.RESTORE: STAFF},
+    Kind.WELCOME: {Action.GRANT: SYSTEM},
+    Kind.ADVENTURE: {Action.GRANT: SYSTEM},
+    Kind.RULE: {Action.GRANT: SYSTEM, Action.RELEASE: SYSTEM},
+}
+
+
+def preflight(
+    original: Evidence,
+    current: Evidence,
+    *,
+    authorized: bool,
+    held: bool,
+    now: datetime,
+) -> GrantRequest | None:
+    """Compare sealed producer identity to independently refreshed permission and state."""
+    if not isinstance(original, Evidence) or not isinstance(current, Evidence):
+        return None
+    if authorized is not True or type(held) is not bool or original != current:
+        return None
+    if not _valid_evidence(original) or not _valid_evidence(current):
+        return None
+    step = current.intent
+    if step.exclusive_exit and step.source.kind is not Kind.MENU:
+        return None
+    if current.authority is not _required(step, now):
+        return None
+    if current.authority is HOLDER and current.actor_id != step.target.member_id:
+        return None
+    return GrantRequest(current.event, (step,))
+
+
+def _valid_evidence(item: Evidence) -> bool:
+    return (
+        isinstance(item.intent, Intent)
+        and isinstance(item.event, UUID)
+        and bool(item.event.int)
+        and isinstance(item.authority, Authority)
+        and all(
+            type(value) is int and 0 < value < 2**63
+            for value in (item.actor_id, item.config_revision)
+        )
+    )
+
+
+def _required(step: Intent, now: datetime) -> Authority | None:
+    kind = step.source.kind
+    if kind is Kind.TIMER:
+        if step.deadline is None:
+            return HOLDER if step.action is Action.RELEASE else None
+        if (
+            not isinstance(now, datetime)
+            or now.utcoffset() is None
+            or now < step.target.joined_at
+        ):
+            return None
+        if step.deadline <= step.target.joined_at or (
+            step.action is Action.RELEASE
+        ) != (now >= step.deadline):
+            return None
+    return ALLOWED[kind].get(step.action)
+
+
+def menu_changes(
+    source: Source,
+    options: tuple[Snapshot, ...],
+    chosen: frozenset[int],
+    *,
+    exclusive: bool,
+    held: frozenset[int],
+) -> tuple[tuple[Snapshot, Action], ...] | Refusal:
+    """Compare this menu's recorded choices, never the Discord role list."""
+    if source.kind is not Kind.MENU or not options or type(exclusive) is not bool:
+        return Refusal.INVALID
+    ids = {state.target.role_id for state in options}
+    members = {
+        (s.target.guild_id, s.target.member_id, s.target.joined_at) for s in options
+    }
+    if len(members) != 1 or len(ids) != len(options) or not chosen <= ids:
+        return Refusal.INVALID
+    if any(type(rid) is not int for rid in chosen) or (exclusive and len(chosen) > 1):
+        return Refusal.INVALID
+    if any(state.pending for state in options):
+        return Refusal.PENDING
+    if type(held) is not frozenset or any(type(rid) is not int for rid in held):
+        return Refusal.INVALID
+    if any((s.target.role_id in held) != bool(s.sources) for s in options):
+        return Refusal.REVIEW
+    changes = []
+    for state in options:
+        selected = state.target.role_id in chosen
+        if exclusive and not selected and state.sources - {source}:
+            return Refusal.EXCLUSIVE
+        if selected != (source in state.sources):
+            changes.append((state, Action.GRANT if selected else Action.RELEASE))
+    return tuple(changes)

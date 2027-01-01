@@ -244,6 +244,10 @@ async def handle_reaction_add(
     role_id = await db.get_reaction_role(guild.id, message_id, emoji)
     if role_id is None:
         return None, False
+    from services.role_cutover import PAUSED, legacy_blocked
+
+    if legacy_blocked(guild.id):
+        return RoleMenuOutcome(note=PAUSED), False
     if not await reaction_roles_enabled(guild.id):
         return None, False
     if await _self_heal_dead_binding(guild, message_id, emoji, role_id):
@@ -275,6 +279,10 @@ async def handle_reaction_remove(
     role_id = await db.get_reaction_role(guild.id, message_id, emoji)
     if role_id is None:
         return None
+    from services.role_cutover import PAUSED, legacy_blocked
+
+    if legacy_blocked(guild.id):
+        return RoleMenuOutcome(note=PAUSED)
     if not await reaction_roles_enabled(guild.id):
         return None
     if await _self_heal_dead_binding(guild, message_id, emoji, role_id):
@@ -416,6 +424,8 @@ class RoleMenuOutcome:
     removed: tuple[int, ...] = ()
     blocked: tuple[int, ...] = ()
     note: str = ""
+    receipt: str = ""
+    refresh_ids: tuple[int, ...] = ()
 
     @property
     def changed(self) -> bool:
@@ -831,6 +841,9 @@ async def toggle_role(
     clicked_role_id: int,
     channel_id: int | None = None,
     message_id: int | None = None,
+    interaction_id: int | None = None,
+    post_matches: Callable[[dict], bool] | None = None,
+    review_change: Callable[[tuple[int, ...], tuple[int, ...]], bool] | None = None,
 ) -> RoleMenuOutcome:
     """Toggle one role for a member (button surface), honoring the menu's mode.
 
@@ -838,6 +851,10 @@ async def toggle_role(
     always authoritative — the caller's view state is never trusted for a
     privileged mutation.
     """
+    from services.role_cutover import PAUSED, legacy_blocked
+
+    if legacy_blocked(guild.id) and getattr(member, "guild", None) is not guild:
+        return RoleMenuOutcome(note=PAUSED)
     return await _select(
         guild.id,
         member.id,
@@ -847,6 +864,9 @@ async def toggle_role(
         [],
         channel_id,
         message_id,
+        interaction_id=interaction_id,
+        post_matches=post_matches,
+        review_change=review_change,
         joined_at=getattr(member, "joined_at", None),
     )
 
@@ -859,6 +879,9 @@ async def apply_selection(
     selected_ids: list[int],
     channel_id: int | None = None,
     message_id: int | None = None,
+    interaction_id: int | None = None,
+    post_matches: Callable[[dict], bool] | None = None,
+    review_change: Callable[[tuple[int, ...], tuple[int, ...]], bool] | None = None,
 ) -> RoleMenuOutcome:
     """Reconcile a member's menu roles to ``selected_ids`` (dropdown surface).
 
@@ -867,15 +890,22 @@ async def apply_selection(
     remove the de-selected. Mode rules: ``unique`` keeps at most one; ``verify``
     only ever adds; ``max_roles`` caps the count.
     """
+    from services.role_cutover import PAUSED, legacy_blocked
+
+    if legacy_blocked(guild.id) and getattr(member, "guild", None) is not guild:
+        return RoleMenuOutcome(note=PAUSED)
     return await _select(
         guild.id,
         member.id,
         guild,
         menu_id,
         None,
-        selected_ids,
+        list(selected_ids),
         channel_id,
         message_id,
+        interaction_id=interaction_id,
+        post_matches=post_matches,
+        review_change=review_change,
         joined_at=getattr(member, "joined_at", None),
     )
 
@@ -890,10 +920,60 @@ async def _select(
     selected: list[int],
     channel_id: int | None = None,
     message_id: int | None = None,
+    interaction_id: int | None = None,
+    post_matches: Callable[[dict], bool] | None = None,
+    review_change: Callable[[tuple[int, ...], tuple[int, ...]], bool] | None = None,
     *,
     joined_at: datetime | None,
 ) -> RoleMenuOutcome:
     """Read membership after waiting. Gateway events can lag the previous write."""
+    from services.role_cutover import PAUSED, legacy_blocked, menu_envelope
+
+    if legacy_blocked(guild_id):
+        from services.role_menu_grants import submit_menu
+
+        # Old static controls cannot authenticate an independent grant choice.
+        if review_change is not None:
+            return RoleMenuOutcome(note=PAUSED)
+        if post_matches is not None:
+            current = await menus_db.get_selection(menu_id)
+            if current is None or not post_matches(current):
+                return RoleMenuOutcome(note="This post is out of date. Reopen Roles.")
+        bound = menu_envelope(
+            guild_id,
+            user_id,
+            joined_at,
+            interaction_id,
+            menu_id,
+            channel_id,
+            message_id,
+            clicked,
+            tuple(selected),
+        )
+        if bound is None or guild.id != guild_id or guild.unavailable:
+            return RoleMenuOutcome(note=PAUSED)
+        outcome = await submit_menu(bound.original, bound.port)
+        if outcome == "confirmed":
+            return RoleMenuOutcome(
+                refresh_ids=tuple(
+                    s.target.role_id for s in bound.original.selection.options
+                ),
+                receipt="Your choice was saved. Roles from other sources stay active.",
+            )
+        if outcome == "unchanged":
+            return RoleMenuOutcome(receipt="Your choice is already saved.")
+        if outcome in {"exclusive", "protected"}:
+            return RoleMenuOutcome(
+                note="Another grant protects a role in this group. Ask a moderator to review it."
+            )
+        if outcome == "revoked":
+            return RoleMenuOutcome(
+                note="A moderator must restore access before you can choose this role."
+            )
+        return RoleMenuOutcome(
+            note="I couldn't confirm this choice. Check your roles and ask a moderator before retrying."
+        )
+
     # A fresh lookup cannot establish which membership made an undated choice.
     if joined_at is None or joined_at.utcoffset() is None:
         return RoleMenuOutcome(
@@ -914,8 +994,11 @@ async def _select(
         return RoleMenuOutcome(note="This menu no longer exists.")
     if (channel_id is not None or message_id is not None) and (
         not message_id
+        or menu.get("style") != ("button" if clicked is not None else "dropdown")
         or menu.get("message_id") != message_id
         or menu.get("channel_id") != channel_id
+        or post_matches is None
+        or not post_matches(menu)
     ):
         return RoleMenuOutcome(
             note="This post is out of date. Open Roles to find the current menu."
@@ -937,7 +1020,9 @@ async def _select(
             return RoleMenuOutcome(
                 note="This menu changed. Check the choices and try again."
             )
-        desired = set(selected[:1] if mode == "unique" else selected)
+        if mode == "unique" and len(selected) > 1:
+            return RoleMenuOutcome(note="This menu now allows one role. Choose again.")
+        desired = set(selected)
         if mode == "verify":
             desired.update(held)
 
@@ -949,9 +1034,12 @@ async def _select(
             if mode != "verify"
             else f"You already reached the limit of {limit} here. Ask a moderator for help.",
         )
-    return await _apply(
-        member, to_add=additions, to_remove=tuple(sorted(held - desired)), guild=guild
-    )
+    removals = tuple(sorted(held - desired))
+    # A legacy control carries no configuration identity. Show a preview,
+    # then compare again here, after the member turn and fresh reads.
+    if review_change is not None and not review_change(additions, removals):
+        return RoleMenuOutcome(note="The requested changes need a fresh review.")
+    return await _apply(member, to_add=additions, to_remove=removals, guild=guild)
 
 
 # --- Internal helpers ------------------------------------------------------
@@ -986,6 +1074,11 @@ async def _apply_in_turn(
     guild: discord.Guild,
 ) -> RoleMenuOutcome:
     """Resolve role ids, drop ones the bot can't manage, then add/remove."""
+    from services.role_cutover import PAUSED, legacy_blocked
+
+    if legacy_blocked(guild_id):
+        return RoleMenuOutcome(note=PAUSED)
+
     add_roles, add_blocked = _resolve_manageable(guild, to_add)
     remove_roles, remove_blocked = _resolve_manageable(guild, to_remove)
 
