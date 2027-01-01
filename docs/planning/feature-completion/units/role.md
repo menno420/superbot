@@ -11,7 +11,7 @@ the checks named, on worker 4b62e7cd. No live result for the held build.
 | Journey | Serving evidence | Candidate gate and next action |
 |---|---|---|
 | Owner setup, delegated administration, permission restoration | PASS in QA43 for the hub, delegated shortcut and denial after revocation | BLOCKED until repeated with fresh and stale controls after deployment |
-| Create, inspect, edit and delete | PASS for inspection in QA44. Custom submission was ambiguous in QA43 | BLOCKED pending live confirmation of the new form wording, edit and zero-holder delete |
+| Create, inspect, edit and delete | PASS for inspection, private confirmation and verified deletion of one empty role in QA44. Custom submission was ambiguous in QA43 | BLOCKED pending live confirmation of the new form wording, edit and zero-holder delete |
 | Templates, advanced options, public drafts and author lock | PASS for six templates, empty start and refusal of another user | BLOCKED until a preview, edit and restart preserve author and choices |
 | Publish, edit, dashboard and interrupted publication | Earlier guided evidence below | BLOCKED until Discord and dashboard agree on one post after a lost reply |
 | Members, buttons, dropdowns and self-roles | PASS for the existing multi-select and private receipts in QA43 | BLOCKED pending old and new controls, exclusive switch and denied member tests |
@@ -25,7 +25,8 @@ the checks named, on worker 4b62e7cd. No live result for the held build.
 
 ### Returning owners
 
-Proposed private advance notice for the responsible administrators only.
+The owner chose private advance notice followed by a scheduled repair window.
+This approves the sequence only. Proposed text for responsible administrators follows.
 Delivery requires authorization. Do not send server details in a public channel.
 
 > Some automatic roles were saved by name. A new role can have the same
