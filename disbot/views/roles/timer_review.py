@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from dataclasses import dataclass
 from datetime import datetime
 from time import monotonic
 
 import discord
+from aiohttp import ClientError
 
 from core.runtime.interaction_helpers import is_private, safe_defer, safe_followup
 from services import timer_review
@@ -96,10 +98,17 @@ async def _show(
         await interaction.edit_original_response(
             content=content, view=view, allowed_mentions=mentions
         )
-    except discord.HTTPException:
-        await safe_followup(
-            interaction, content, ephemeral=True, view=view, allowed_mentions=mentions
-        )
+    except (discord.HTTPException, ClientError, OSError, asyncio.TimeoutError):
+        try:
+            await safe_followup(
+                interaction,
+                content,
+                ephemeral=True,
+                view=view,
+                allowed_mentions=mentions,
+            )
+        except (ClientError, OSError, asyncio.TimeoutError):
+            log.warning("Private timer review response unavailable", exc_info=True)
 
 
 async def _page(
