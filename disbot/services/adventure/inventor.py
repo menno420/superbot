@@ -51,6 +51,14 @@ glowing crystals, no ancient prophecy.
 - Everything hangs together: an item from the opening is the thing that helps later, \
 and it makes sense that it does. The scenes follow each other whichever way was taken, so \
 a scene never says which way that was.
+- Show the problem in motion in the opening. Who needs help, what do they need \
+and what will change if nobody acts? Give the opposition an understandable motive. \
+Let the players notice a clue to it before the showdown.
+- Vary the rhythm. Put a quiet discovery or a difficult conversation between dangers. \
+Choices should use different methods, not synonyms. A failed attempt can still \
+reveal a clue. Never promise a cost, item or route outside the plan.
+- Pay off an opening detail in each ending. Show one concrete change in someone's \
+daily life that fits that ending, without assuming an optional choice.
 - A dry, warm sense of humour. Concrete things instead of big words. Nobody dies, no \
 blood.
 

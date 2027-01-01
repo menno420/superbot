@@ -1,1 +1,0 @@
-- `codex/adventure-intent-0101` · **Adventure** — ground story and typed choices · `disbot/services/adventure/listener.py` `disbot/services/adventure/storyteller.py` `disbot/services/adventure/inventor.py` `disbot/views/adventure/saying.py` · 2027-01-01 · in progress
