@@ -1,0 +1,1 @@
+- `codex/qa42-menu-consent` · **QA42 menu counter test** — adapt exact version assertion · `tests/unit/views/test_role_menu_counter.py` · 2027-01-01 · in progress #2994
