@@ -1,0 +1,1 @@
+- `codex/qa41-legacy-review` · **QA41** — legacy role review and dormant link transaction · `disbot/views/roles/time_roles_panel.py` `disbot/views/roles/xp_roles_panel.py` `disbot/utils/db/roles.py` `tests/unit/db/test_role_menus_integration.py` · 2027-01-01 · held
