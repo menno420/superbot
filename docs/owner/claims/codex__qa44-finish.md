@@ -1,0 +1,1 @@
+- `codex/qa44-finish` · **Roles** — last rule safety · `disbot/utils/db/roles.py` `tests/unit/db/test_role_menus_integration.py` · 2027-01-01 · #3000
