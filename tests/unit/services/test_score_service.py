@@ -96,9 +96,9 @@ async def test_only_chat_counts_as_a_message(scorebook, source, stats, xp_transa
 
 
 @pytest.mark.asyncio
-async def test_a_bet_is_not_earned_and_a_shift_is(scorebook):
-    with patch("services.economy_service.db.add_coins", AsyncMock(return_value=5)), patch(
-        "services.economy_service._audit",
+async def test_a_bet_is_not_earned_and_a_shift_is(scorebook, xp_transaction):
+    with patch("services.economy_service.db.credit_coins", AsyncMock(return_value=5)), patch(
+        "services.economy_service.db.insert_economy_audit",
         AsyncMock(),
     ):
         await economy_service.credit(GUILD, ANN, 50, reason="blackjack:solo_win")
