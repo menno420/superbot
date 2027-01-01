@@ -1,0 +1,1 @@
+- `codex/qa42-expiry-fence` · **QA42 expiry** — final authority review · `disbot/services/role_grants_service.py` `tests/unit/services/test_role_grants_service.py` · 2027-01-01 · #2988
