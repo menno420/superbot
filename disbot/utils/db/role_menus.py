@@ -220,6 +220,29 @@ async def get_menu_by_message(guild_id: int, message_id: int) -> dict | None:
     )
 
 
+async def shared_choice_ids(guild_id: int) -> set[int]:
+    """Legacy safety fence, not proof of any member's source of access.
+
+    Count each published menu and each emoji independently. A linked
+    threshold can represent earned access even if automatic grants stopped.
+    Never match a name or count an unpublished draft as a second choice.
+    """
+    rows = await pool.fetchall(
+        """WITH choices AS (
+               SELECT o.role_id FROM role_menu_options o
+               JOIN role_menus m ON m.menu_id=o.menu_id
+               WHERE m.guild_id=$1 AND m.message_id IS NOT NULL
+               UNION ALL
+               SELECT role_id FROM reaction_roles WHERE guild_id=$1
+           )
+           SELECT role_id FROM choices GROUP BY role_id HAVING COUNT(*) > 1
+           UNION
+           SELECT role_id FROM role_thresholds WHERE guild_id=$1 AND role_id IS NOT NULL""",
+        (guild_id,),
+    )
+    return {int(row["role_id"]) for row in rows}
+
+
 async def posted_role_ids(guild_id: int) -> set[int]:
     """Roles linked to a published menu in this guild, including uncounted menus."""
     rows = await pool.fetchall(

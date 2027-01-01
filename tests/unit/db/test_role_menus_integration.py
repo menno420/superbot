@@ -1366,3 +1366,26 @@ async def test_supersession_cannot_erase_review_evidence(held_timer):
     assert (await role_grants.list_interrupted(_TEST_GUILD, 0, 1)) == [held_timer]
     assert await role_grants.timed_roles(_TEST_GUILD, 31) == {(31, 41), (31, 42)}
     assert await _close_timer(held_timer)
+
+
+@pytest.mark.asyncio
+async def test_shared_choices_require_published_sources_or_linked_rules(threshold_guild):
+    guild = threshold_guild
+    first, second = await _new_menu(), await _new_menu()
+    await menus.replace_options(first, [(n, None, None) for n in (41, 42, 43, 44)])
+    await menus.replace_options(second, [(41, None, None)])
+    await _initial_link(first, 801)
+    await roles.set_role_threshold(guild, "Reward", 2, role_id=43)
+    await roles.set_role_threshold(guild, "44", 2)
+    assert await menus.shared_choice_ids(guild) == {43}
+    await _initial_link(second, 802)
+    bindings = [("a", 42), ("b", 50), ("c", 50)]
+    try:
+        for emoji, role_id in bindings:
+            await roles.add_reaction_role(guild, 803, emoji, role_id)
+        assert await menus.shared_choice_ids(guild) == {41, 42, 43, 50}
+        await menus.replace_options(second, [(51, None, None)])
+        assert await menus.shared_choice_ids(guild) == {42, 43, 50}
+    finally:
+        for emoji, role_id in bindings:
+            await roles.remove_reaction_role(guild, 803, emoji, role_id)

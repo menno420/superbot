@@ -638,6 +638,7 @@ async def test_reaction_removal_rechecks_verify_mode_after_member_read(monkeypat
 
 @pytest.fixture(autouse=True)
 def _ordinary_timers(monkeypatch):
+    monkeypatch.setattr("utils.db.role_menus.shared_choice_ids", AsyncMock(return_value=set()))
     monkeypatch.setattr("utils.db.role_grants.list_for_member", AsyncMock(return_value=[]))
 
 
@@ -656,3 +657,22 @@ async def test_reaction_removal_preserves_interrupted_timer(monkeypatch):
     result = await rrs.handle_reaction_remove(guild, guild.cached, 555, "x")
     assert result is not None and "Review timers" in result.note
     apply.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("adding", [True, False])
+async def test_reaction_preserves_shared_role(monkeypatch, adding):
+    guild = _Guild()
+    monkeypatch.setattr(rrs.db, "get_reaction_role", AsyncMock(return_value=42))
+    monkeypatch.setattr(rrs, "reaction_roles_enabled", _enabled())
+    monkeypatch.setattr(rrs.db, "get_reaction_message_mode", AsyncMock(return_value="normal"))
+    monkeypatch.setattr(rrs.menus_db, "shared_choice_ids", AsyncMock(return_value={42}))
+    apply = AsyncMock()
+    monkeypatch.setattr(rrs, "_apply", apply)
+    if adding:
+        result, strip = await rrs.handle_reaction_add(guild, guild.cached, 555, "x")
+        assert not strip
+    else:
+        result = await rrs.handle_reaction_remove(guild, guild.cached, 555, "x")
+    apply.assert_not_awaited()
+    assert result is not None and "Nothing changed" in result.note

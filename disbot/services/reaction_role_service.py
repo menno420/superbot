@@ -331,31 +331,54 @@ async def _self_heal_dead_binding(
     return True
 
 
-async def _interrupted_roles(guild_id: int, user_id: int) -> set[int] | None:
+@dataclass(frozen=True)
+class _ChoiceProtection:
+    interrupted: set[int]
+    timed: set[int]
+    shared: set[int]
+
+
+async def _choice_protection(guild_id: int, user_id: int) -> _ChoiceProtection | None:
     """Read under the member turn, before the final member and policy checks."""
     from utils.db import role_grants
 
     try:
         timers = await role_grants.list_for_member(guild_id, user_id)
-        return {
-            row["role_id"] for row in timers if row.get("expiry_started_at") is not None
-        }
+        return _ChoiceProtection(
+            interrupted={
+                row["role_id"]
+                for row in timers
+                if row.get("expiry_started_at") is not None
+            },
+            timed={row["role_id"] for row in timers},
+            shared=await menus_db.shared_choice_ids(guild_id),
+        )
     except Exception:
-        logger.exception("Cannot verify temporary access in guild %s", guild_id)
+        logger.exception("Cannot verify role sources in guild %s", guild_id)
         return None
 
 
-def _timer_block(
-    interrupted: set[int] | None, touched: tuple[int, ...]
+def _choice_block(
+    protection: _ChoiceProtection | None, touched: tuple[int, ...]
 ) -> RoleMenuOutcome | None:
-    if interrupted is None:
+    if protection is None:
         return RoleMenuOutcome(
-            note="I couldn't check temporary access. Nothing changed. Try again."
+            note="I couldn't check other role sources. Nothing changed. Try again."
         )
-    if interrupted.intersection(touched):
+    if protection.interrupted.intersection(touched):
         return RoleMenuOutcome(
             note="Nothing changed. Ask a server admin to review an interrupted "
             "timer in Roles → Diagnostics → Review timers."
+        )
+    if protection.timed.intersection(touched):
+        return RoleMenuOutcome(
+            note="Nothing changed. A role in this choice has a timer. "
+            "Wait for it to end or ask a moderator to review it."
+        )
+    if protection.shared.intersection(touched):
+        return RoleMenuOutcome(
+            note="Nothing changed. A role in this choice is also linked to "
+            "another menu, reaction or reward. Ask a moderator to review it."
         )
     return None
 
@@ -381,7 +404,7 @@ async def _reaction(
     # membership for this event, even when both join times were unavailable.
     if joined_at is None or joined_at.utcoffset() is None:
         return None, False
-    interrupted = await _interrupted_roles(guild_id, user_id)
+    protection = await _choice_protection(guild_id, user_id)
     try:
         member = await guild.fetch_member(user_id)
     except (discord.HTTPException, OSError, ClientError):
@@ -404,7 +427,7 @@ async def _reaction(
     cached = resources.resolve_member(guild, user_id)
     if cached is None or cached.joined_at != joined_at or member.joined_at != joined_at:
         return None, False
-    blocked = _timer_block(interrupted, (role_id, *siblings))
+    blocked = _choice_block(protection, (role_id, *siblings))
     if blocked is not None:
         return blocked, False
     result = await _apply(
@@ -1012,7 +1035,7 @@ async def _select(
         return RoleMenuOutcome(
             note="I couldn't verify your membership. Choose your roles again."
         )
-    interrupted = await _interrupted_roles(guild_id, user_id)
+    protection = await _choice_protection(guild_id, user_id)
     try:
         member = await guild.fetch_member(user_id)
     except (discord.HTTPException, OSError, ClientError):
@@ -1069,7 +1092,7 @@ async def _select(
             else f"You already reached the limit of {limit} here. Ask a moderator for help.",
         )
     removals = tuple(sorted(held - desired))
-    blocked = _timer_block(interrupted, additions + removals)
+    blocked = _choice_block(protection, additions + removals)
     if blocked is not None:
         return blocked
     # A legacy control carries no configuration identity. Show a preview,

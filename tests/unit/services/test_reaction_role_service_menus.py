@@ -1165,6 +1165,7 @@ async def test_located_pick_requires_matching_post(monkeypatch, style, proof):
 
 @pytest.fixture(autouse=True)
 def _ordinary_timers(monkeypatch):
+    monkeypatch.setattr("utils.db.role_menus.shared_choice_ids", AsyncMock(return_value=set()))
     monkeypatch.setattr("utils.db.role_grants.list_for_member", AsyncMock(return_value=[]))
 
 
@@ -1189,6 +1190,36 @@ async def test_interrupted_expiry_protects_the_whole_swap(monkeypatch, held, but
             outcome = await svc.apply_selection(menu_id=1, member=member, guild=guild, selected_ids=[20])
     read.assert_awaited_once_with(1, 5)
     if held == 99:
+        apply.assert_awaited_once()
+        assert outcome.changed
+    else:
+        apply.assert_not_awaited()
+        assert not outcome.changed and "Nothing changed" in outcome.note
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("reason", ["timer", "shared", "incoming", "unavailable", "unrelated"])
+async def test_protects_the_whole_legacy_switch(monkeypatch, reason):
+    first, second = FakeRole(10), FakeRole(20)
+    guild = FakeGuild([first, second])
+    member = FakeMember([first])
+    guild.fetch_member = AsyncMock(return_value=member)
+    if reason == "timer":
+        monkeypatch.setattr(
+            "utils.db.role_grants.list_for_member",
+            AsyncMock(return_value=[{"role_id": 10, "expiry_started_at": None}]),
+        )
+    shared = AsyncMock(return_value={"shared": {10}, "incoming": {20}}.get(reason, {99}))
+    if reason == "unavailable":
+        shared.side_effect = OSError("database unavailable")
+    monkeypatch.setattr(svc.menus_db, "shared_choice_ids", shared)
+    apply = AsyncMock(return_value=svc.RoleMenuOutcome(added=(20,), removed=(10,)))
+    monkeypatch.setattr(svc, "_apply", apply)
+    with _patch_menu(_menu("unique"), [10, 20]):
+        outcome = await svc.toggle_role(
+            menu_id=1, member=member, guild=guild, clicked_role_id=20
+        )
+    if reason == "unrelated":
         apply.assert_awaited_once()
         assert outcome.changed
     else:
