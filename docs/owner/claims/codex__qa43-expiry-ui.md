@@ -1,0 +1,1 @@
+- `codex/qa43-expiry-ui` · **QA43 private timer review** — review and retire interrupted timers · `disbot/views/roles/diagnostics_panel.py` `disbot/views/roles/timer_review.py` `tests/unit/views/test_timer_review.py` · 2027-01-01 · in progress
