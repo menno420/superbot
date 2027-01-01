@@ -1,0 +1,1 @@
+- `codex/qa41-legacy-review` · **QA41** — align paused rule regression with reviewed guidance · `tests/unit/views/test_reward_roles_the_bot_can_give.py` · 2027-01-01 · #2986 held
