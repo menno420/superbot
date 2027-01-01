@@ -266,7 +266,24 @@ async def sync_level_roles(
         )
         # A legacy timer may predate a rejoin. Neither producer can
         # safely retire that evidence from a member/role pair alone.
-        safe = [p for p in assignments if (user_id, p.add_role_id) not in timed]
+        current_timers: set[int] = set()
+        if any((user_id, p.add_role_id) in timed for p in assignments):
+            for row in await role_grants.list_for_member(guild_id, user_id):
+                created = row.get("created_at")
+                deadline = row.get("expires_at")
+                if (
+                    isinstance(created, datetime)
+                    and created.utcoffset() is not None
+                    and isinstance(deadline, datetime)
+                    and deadline.utcoffset() is not None
+                    and joined <= created < deadline
+                ):
+                    current_timers.add(row["role_id"])
+        safe = [
+            p
+            for p in assignments
+            if (user_id, p.add_role_id) not in timed or p.add_role_id in current_timers
+        ]
         if len(safe) != len(assignments):
             logger.warning("XP timers need ownership review for guild %d", guild_id)
         assignments = safe

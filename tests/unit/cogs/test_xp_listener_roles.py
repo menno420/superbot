@@ -46,6 +46,7 @@ def _message(member_roles: list) -> tuple[MagicMock, MagicMock]:
 
 @pytest.fixture(autouse=True)
 def _timer_store(monkeypatch):
+    monkeypatch.setattr("utils.db.role_grants.list_for_member", AsyncMock(return_value=[]))
     monkeypatch.setattr(listener.db, "get_xp", AsyncMock(return_value={"level": 10}))
     monkeypatch.setattr("utils.db.role_grants.timed_roles", AsyncMock(return_value=frozenset()))
 
@@ -405,13 +406,20 @@ def test_bad_current_tier_never_substitutes_an_older_or_ambiguous_role(stack, pr
 
 
 @pytest.mark.parametrize("work", [False, True])
-async def test_multiple_tiers_one_timer_does_not_lose_independent_add(monkeypatch, work):
+@pytest.mark.parametrize("offset", [-1, 0, 1])
+async def test_multiple_tiers_one_timer_does_not_lose_independent_add(monkeypatch, work, offset):
     from services import xp_role_sync as sync
 
     msg, member = _message([])
     monkeypatch.setattr(sync.db, "get_xp_threshold_roles", AsyncMock(return_value=_XP_ROWS))
     monkeypatch.setattr(sync, "get_xp_threshold_roles", AsyncMock(return_value=_XP_ROWS))
     monkeypatch.setattr(sync.role_grants, "timed_roles", AsyncMock(return_value={(51, 5)}))
+    row = {
+        "role_id": 5,
+        "created_at": member.joined_at + timedelta(microseconds=offset),
+        "expires_at": member.joined_at + timedelta(days=1),
+    }
+    monkeypatch.setattr(sync.role_grants, "list_for_member", AsyncMock(return_value=[row]))
     monkeypatch.setattr(
         "services.role_exemption_service.get_exempt_role_ids",
         AsyncMock(return_value=ExemptRoleIds(frozenset(), frozenset())),
@@ -424,7 +432,8 @@ async def test_multiple_tiers_one_timer_does_not_lose_independent_add(monkeypatc
         work=work, previous_level=4,
     )
     apply.assert_awaited_once()
-    assert [p.add_role_id for p in apply.await_args.args[1]] == [10]
+    expected = [10] if offset < 0 else [5, 10]
+    assert [p.add_role_id for p in apply.await_args.args[1]] == expected
 
 
 @pytest.mark.parametrize("work", [False, True])

@@ -998,7 +998,8 @@ async def test_new_timer_on_retained_tier_blocks_queued_cleanup(monkeypatch):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("stack", [True, False])
-async def test_xp_exemption_gained_after_planning_prevents_dispatch(monkeypatch, stack):
+@pytest.mark.parametrize("cache_only", [True, False])
+async def test_xp_exemption_gained_after_planning_prevents_dispatch(monkeypatch, stack, cache_only):
     from services.xp_role_sync import plan_level_role_assignments
 
     tier, exempt = _role(1, "Crew"), _role(2, "Exempt")
@@ -1010,7 +1011,9 @@ async def test_xp_exemption_gained_after_planning_prevents_dispatch(monkeypatch,
         xp_roles=[{"role_id": 1, "role_name": "Crew", "level_required": 5}],
         reason="level up",
     )
-    fresh = _member(mid=5, display="A", roles=[exempt])
+    if cache_only:
+        cached.roles.append(exempt)
+    fresh = _member(mid=5, display="A", roles=[] if cache_only else [exempt])
     fresh.guild = guild
     fresh.joined_at = cached.joined_at
     guild.fetch_member = AsyncMock(return_value=fresh)

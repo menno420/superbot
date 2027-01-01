@@ -776,7 +776,9 @@ async def _verified_member(
             detail="Discord could not confirm the planned membership",
         )
     if plan.exempt_ids and any(
-        role.id in plan.exempt_ids for witness in (fresh, cached) for role in witness.roles
+        role.id in plan.exempt_ids
+        for witness in (fresh, cached)
+        for role in witness.roles
     ):
         return ApplyError(
             member_id=plan.member_id,
