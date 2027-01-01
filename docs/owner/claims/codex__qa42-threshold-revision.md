@@ -1,1 +1,0 @@
-- `codex/qa42-threshold-revision` · **legacy role rule identity** — reject stale repairs · `disbot/utils/db/roles.py` `tests/unit/db/test_role_menus_integration.py` · 2027-01-01 · in progress above #2986
