@@ -46,14 +46,22 @@ def _summary(row: dict) -> str:
 
 
 def _tie_warning(rows: list[dict], row: dict) -> str:
+    warning = ""
     if role_automation.is_time_tier(row) and any(
         r["role_name"] != row["role_name"]
         and role_automation.is_time_tier(r)
         and r["days_required"] == row["days_required"]
         for r in rows
     ):
-        return " Another time rule uses the same day. Linking alone leaves this time reward paused. Set different days in Time Roles."
-    return ""
+        warning += " Another time rule uses the same day. While tied, the time reward stays paused. Set different days in Time Roles."
+    if row["xp_auto_assign"] and any(
+        r["role_name"] != row["role_name"]
+        and r["xp_auto_assign"]
+        and r["level_required"] == row["level_required"]
+        for r in rows
+    ):
+        warning += " Two active XP rules share a level. Single-role mode cannot choose between them. Check XP Roles."
+    return warning
 
 
 def _explain(guild: discord.Guild, row: dict) -> str:
@@ -220,7 +228,8 @@ class _ReviewFlow(BaseView):
             interaction,
             f"{_summary(self.row)}\nLink to **{_name(review.name)}** · ID {review.role_id}?\n"
             "Both saved settings stay unchanged. Enabled rewards can apply on the next "
-            "eligible check. No immediate grants. Verify channel access first."
+            "eligible check, including if another admin changes a competing rule. "
+            "No immediate grants. Verify channel access first."
             + _tie_warning(self.rows, self.row),
             _ReviewFlow(self.panel, self.rows, review=review, deadline=self.deadline),
         )

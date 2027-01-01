@@ -305,6 +305,7 @@ async def _review(guild, **changes):
         reviewed_role_id=11,
         reviewed_role_name="Sea",
         revision=revision,
+        schedule_revision=rows[0]["schedule_revision"] if rows else frozenset(),
         revalidate=_authorized,
     ) | changes
 
@@ -397,6 +398,26 @@ async def test_review_refuses_collisions(threshold_guild, other, role_id, label)
     with pytest.raises(roles.ThresholdConflictError):
         await roles.link_reviewed_threshold(**(await _review(guild)))
     assert await roles.get_role_thresholds(guild) == before
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("change", ["add", "delete", "edit", "identical"])
+async def test_repair_rejects_changed_sibling_schedule(threshold_guild, change):
+    guild = threshold_guild
+    await roles.set_role_threshold(guild, "Blue", 4, display_name="Original")
+    await roles.set_role_xp_threshold(guild, "Blue", 8, True)
+    if change != "add":
+        await roles.set_role_threshold(guild, "Green", 4, role_id=33)
+    preview = await _review(guild)
+    if change == "delete":
+        await roles.remove_role_threshold(guild, "Green", role_id=33)
+    else:
+        await roles.set_role_threshold(guild, "Green", 7 if change == "edit" else 4, role_id=33)
+    before = await roles.get_role_thresholds(guild)
+    with pytest.raises(roles.ThresholdConflictError, match="schedule changed"):
+        await roles.link_reviewed_threshold(**preview)
+    assert await roles.get_role_thresholds(guild) == before
+    await roles.link_reviewed_threshold(**(await _review(guild)))
 
 
 @pytest.mark.asyncio

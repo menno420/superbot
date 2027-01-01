@@ -42,13 +42,17 @@ _REVISION = "tableoid::text || ':' || xmin::text || ':' || ctid::text"
 
 
 async def get_reviewable_thresholds(guild_id: int) -> list[dict]:
-    """Get rule and opaque tuple version in one read for staff review."""
-    return await pool.fetchall(
+    """Read each rule and the complete guild schedule in one snapshot."""
+    rows = await pool.fetchall(
         "SELECT role_name, days_required, level_required, xp_auto_assign, "
         f"role_id, display_name, {_REVISION} AS revision "
         "FROM role_thresholds WHERE guild_id=$1 ORDER BY days_required, role_name",
         (guild_id,),
     )
+    # Sibling changes can lift a same-day or same-level hold. Share one
+    # immutable snapshot across the in-memory previews, never a public ID.
+    schedule = frozenset(row["revision"] for row in rows)
+    return [dict(row, schedule_revision=schedule) for row in rows]
 
 
 async def link_reviewed_threshold(
@@ -62,6 +66,7 @@ async def link_reviewed_threshold(
     reviewed_role_id: int,
     reviewed_role_name: str,
     revision: str,
+    schedule_revision: frozenset[str],
     revalidate: Callable[[], Awaitable[None]],
 ) -> None:
     """Bind one reviewed legacy row without inferring access or granting a role.
@@ -97,11 +102,16 @@ async def link_reviewed_threshold(
     async with pool.transaction() as conn:
         await conn.execute(_TIER_LOCK, guild_id)
         rows = await pool.fetchall(
-            "SELECT role_name, role_id, display_name FROM role_thresholds "
+            f"SELECT role_name, role_id, display_name, {_REVISION} AS revision "
+            "FROM role_thresholds "
             "WHERE guild_id=$1 FOR UPDATE",
             (guild_id,),
             conn=conn,
         )
+        if frozenset(row["revision"] for row in rows) != schedule_revision:
+            raise ThresholdConflictError(
+                "The reward schedule changed. Review Time Roles and XP Roles again."
+            )
         for row in rows:
             if row["role_name"] == role_name:
                 continue

@@ -50,6 +50,7 @@ def scenario(monkeypatch):
         xp_auto_assign=False,
         display_name=None,
         revision="v1",
+        schedule_revision=frozenset({"v1", "v2"}),
     )
 
     async def write(*args, **kwargs):
@@ -135,6 +136,7 @@ async def test_repair_keeps_both_tiers_and_reports_audit_loss(scenario, delivery
         "xp_auto_assign",
         "display_name",
         "revision",
+        "schedule_revision",
     ):
         assert kwargs[field] == s.row[field]
     assert kwargs["reviewed_role_id"] == 54
@@ -266,3 +268,44 @@ async def test_duplicate_role_names_across_pages_use_ids(monkeypatch, scenario):
     monkeypatch.setattr(type(select), "values", property(lambda self: ["125"]))
     await select.callback(interaction)
     callback.assert_awaited_once_with(interaction, 125)
+
+
+def test_ties_distinguish_xp_only_rows_and_disabled_rewards(scenario):
+    xp = dict(scenario.row, days_required=0, xp_auto_assign=True)
+    other = dict(xp, role_name="Another", role_id=55)
+    assert "Single-role mode" in ui._tie_warning([xp, other], xp)
+    assert "same day" not in ui._tie_warning([xp, other], xp)
+    other["xp_auto_assign"] = False
+    assert not ui._tie_warning([xp, other], xp)
+
+
+@pytest.mark.asyncio
+async def test_time_planner_only_awards_explicitly_linked_role(scenario):
+    s = scenario
+    now = datetime.now(timezone.utc)
+    s.guild.members = [
+        NS(id=88, display_name="Member", joined_at=now - timedelta(days=35), roles=[])
+    ]
+    s.guild.roles.append(NS(id=99, name="Old"))
+
+    def plans():
+        schedule = ui.role_automation.time_thresholds_from_rows([s.row])
+        return ui.role_automation.compute_assignments(
+            s.guild,
+            ui.role_automation.linked_time_tiers(schedule),
+            time_schedule=schedule,
+            now=now,
+        )
+
+    assert not plans()
+    review = await service.inspect_target(s.client, 40, 10, s.row, 54)
+
+    async def commit(*args, **kwargs):
+        await kwargs["revalidate"]()
+        s.row["role_id"] = kwargs["reviewed_role_id"]
+
+    s.save.side_effect = commit
+    await service.confirm(
+        s.client, review, guild_id=40, actor_id=10, deadline=monotonic() + 120
+    )
+    assert [plan.add_role_id for plan in plans()] == [54]

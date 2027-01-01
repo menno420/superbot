@@ -114,6 +114,7 @@ async def confirm(
         xp_auto_assign=row["xp_auto_assign"],
         display_name=row["display_name"],
         revision=row["revision"],
+        schedule_revision=row["schedule_revision"],
         reviewed_role_id=review.role_id,
         reviewed_role_name=review.name,
         revalidate=revalidate,
