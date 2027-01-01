@@ -65,7 +65,7 @@ async def begin_expiry(
     created: datetime,
     deadline: datetime,
 ) -> bool:
-    """Commit a single dispatch right before Discord I/O, outside a transaction.
+    """Reserve expiry for one dispatch or review only, outside a transaction.
 
     A crash or lost reply leaves a visible hold. Never expire a hold by age.
     """
@@ -200,7 +200,7 @@ async def retire_interrupted(
             current["role_id"],
             actor_id,
             f"Closed timer #{current['grant_id']} without changing access. "
-            f"Due {current['expires_at'].isoformat()}, removal started "
+            f"Due {current['expires_at'].isoformat()}, expiry check started "
             f"{current['expiry_started_at'].isoformat()}.",
             conn=conn,
         )

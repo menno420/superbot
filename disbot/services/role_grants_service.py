@@ -19,13 +19,13 @@ from collections import OrderedDict
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from functools import lru_cache
 from typing import Protocol
 
 import discord
 
 from core.runtime import resources
 from core.runtime.permission_checks import member_has_perms_or_owner
+from services.expiry_transport import ExpiryStoppedError, single_expiry_send
 from services.role_grant_policy import Delta, Evidence, GrantRequest, Kind, preflight
 from utils import role_feasibility
 from utils.db import role_grants as grants_db
@@ -329,16 +329,6 @@ class _ExpiryRoles:
         return self.ids is not None and role_id not in self.ids
 
 
-@lru_cache(maxsize=1024)
-def _warn_ambiguous_timer(grant_id: int, hour: int) -> None:
-    """Limit repeated warnings across five-minute sweeps without retaining member IDs."""
-    logger.warning(
-        "Temporary grant %s spans a rejoin. Timer retained and access unchanged. "
-        "Review the original grant and any renewal before resolving it.",
-        grant_id,
-    )
-
-
 _last_denial: OrderedDict[int, datetime] = OrderedDict()
 
 
@@ -365,7 +355,7 @@ async def _report_denied(
             )
         if review:
             reasons.append(
-                f"Interrupted temporary role removals: {review}. "
+                f"Temporary role expiries needing review: {review}. "
                 "I paused retries to protect possible new grants. Administrators can "
                 "open Roles → Diagnostics → Review timers. Check Discord's audit "
                 "log before deciding whether to remove access separately."
@@ -505,7 +495,16 @@ async def _expire(
     if created < joined:
         # Legacy renewals preserved created_at. We cannot distinguish a
         # manual re-grant from a later renewal, so never remove access.
-        _warn_ambiguous_timer(grant_id, int(cutoff.timestamp()) // 3600)
+        # Reserve the exact row for staff review without sending a DELETE.
+        # A concurrent renewal changes the comparison and remains untouched.
+        if await grants_db.begin_expiry(
+            guild_id, grant_id, user_id, role_id, created, deadline
+        ):
+            logger.warning(
+                "Temporary grant %s spans a rejoin. Access unchanged. "
+                "Open Roles → Diagnostics → Review timers.",
+                grant_id,
+            )
         return False
     if created >= deadline or await grants_db.still_expired(*scope) != timer:
         return False
@@ -544,10 +543,18 @@ async def _expire(
         # Keep the marker after membership, role or authority changes.
         return False
     try:
-        await member.remove_roles(role, reason="Temporary role expired")
+        with single_expiry_send(
+            lambda: still_current() and authorized() and role in member.roles
+        ):
+            await member.remove_roles(role, reason="Temporary role expired")
+    except ExpiryStoppedError:
+        logger.warning(
+            "Stopped a stale or repeated removal for grant %s. Review required.",
+            grant_id,
+        )
+        return False
     except discord.Forbidden:
-        # discord.py can retry internally after a reset or server error.
-        # A final refusal cannot prove an earlier DELETE failed.
+        # Retain the same review path for refusals and transport failures.
         logger.warning(
             "role_grants: removal refused for role %s in guild %s, review required",
             role_id,

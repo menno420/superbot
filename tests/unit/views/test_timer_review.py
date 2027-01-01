@@ -103,6 +103,16 @@ async def preview(s):
 
 
 @pytest.mark.asyncio
+async def test_rejoin_review_explains_hold_without_claiming_removal(case):
+    case.row["created_at"] = case.member.joined_at - timedelta(days=1)
+    await preview(case)
+    message = case.press.edit_original_response.call_args.kwargs["content"]
+    assert "before the member rejoined" in message
+    assert "removal attempt" not in message
+    assert not case.committed
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize(
     "change",
     [
