@@ -1,0 +1,1 @@
+- `codex/qa42-multipart-test` · **Multipart test** — deterministic dimensions · `tests/unit/runtime/ai/test_image_generation.py` · 2027-01-01 · test only
