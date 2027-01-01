@@ -19,6 +19,7 @@ from dataclasses import dataclass
 
 from core.runtime.ai.feature_flags import portrait_generation_enabled
 from services import ai_gateway
+from services.adventure.modes import calm_picture_level
 from utils.db import member_portraits as db
 
 logger = logging.getLogger("bot.services.portraits")
@@ -113,6 +114,7 @@ async def make(
             profile=ai_gateway.ImageProfile.QUALITY,
             prompt=f"{character}.{_WISHES}",
             character=character,
+            level=await calm_picture_level(guild_id),
         ),
     )
     if result.status != "success" or result.image is None:

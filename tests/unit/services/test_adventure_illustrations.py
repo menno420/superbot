@@ -12,6 +12,7 @@ from core.runtime.ai.image_contracts import GeneratedImage, ImageProfile, ImageR
 from services.adventure import illustrations as art
 from services.adventure import story
 from services.adventure.looks import LOOKS
+from services.ai_gateway import PictureLevel, StoryMode
 
 FOREST = SimpleNamespace(key="forest", title="Forest", text="A misty woodland", look="storybook", picture="")
 CAVE = SimpleNamespace(key="cave", title="Cave", text="Dark", look="dark", picture="")
@@ -22,6 +23,7 @@ def game(**overrides):
     values = dict(
         id=42, guild_id=10, revision=3, shown=3, message_id=100, story_key="tale",
         shown_scene="forest", scene=FOREST, secret="Unrevealed boss",
+        story=SimpleNamespace(mode=StoryMode.STANDARD),
     )
     values.update(overrides)
     return SimpleNamespace(**values)
@@ -45,7 +47,11 @@ def world(monkeypatch):
     monkeypatch.setattr(art.ai_gateway, "adventure_images_admitted", lambda guild: guild == 10)
     monkeypatch.setattr(art.ai_gateway, "execute_adventure_image", generate)
     monkeypatch.setattr(art.adventure_service, "get", AsyncMock(return_value=game()))
-    return SimpleNamespace(kept=kept, generate=generate, get=art.adventure_service.get)
+    level = AsyncMock(return_value=PictureLevel.STANDARD)
+    monkeypatch.setattr(art, "picture_level", level)
+    return SimpleNamespace(
+        kept=kept, generate=generate, get=art.adventure_service.get, level=level,
+    )
 
 
 @pytest.mark.parametrize("data", [
@@ -151,3 +157,42 @@ def test_every_scene_of_every_story_has_a_key_and_a_prompt_the_gateway_accepts()
     assert scenes
     assert all(_KEY_PART.fullmatch(scene.key) for scene in scenes)
     assert all(len(art._prompt(scene)) <= MAX_PROMPT_CHARS for scene in scenes)
+
+
+async def test_each_level_keeps_its_own_picture(world):
+    world.get.return_value = game(scene=CAVE, shown_scene="cave")
+    slots = []
+    for level in PictureLevel:
+        world.level.return_value = level
+        assert await art.make(42, "cave") == PICTURE
+        request = world.generate.await_args.args[0]
+        assert request.level is level
+        slots.append(request.slot)
+        assert (LOOKS["storybook"] in request.prompt) == (level is PictureLevel.GENTLE)
+    assert slots == ["scene-gentle", "scene", "scene-bold"]
+    assert {key[0] for key in world.kept} == {"tale", "tale:gentle", "tale:bold"}
+
+
+async def test_a_calm_scene_is_not_made_again_for_bold(world):
+    await art.make(42, "forest")
+    world.level.return_value = PictureLevel.BOLD
+    assert await art.make(42, "forest") == PICTURE
+    world.generate.assert_awaited_once()
+    # Unless the story itself is a mature one.
+    world.get.return_value = game(story=SimpleNamespace(mode=StoryMode.OPEN))
+    await art.make(42, "forest")
+    assert world.generate.await_args.args[0].level is PictureLevel.BOLD
+
+
+async def test_no_guess_when_the_level_cannot_be_read(world):
+    world.level.side_effect = RuntimeError
+    assert await art.make(42, "forest") is None
+    assert await art.stored(game()) is None
+    world.generate.assert_not_awaited()
+
+
+async def test_a_level_that_changed_during_the_wait_gives_no_kept_picture(world):
+    await art.make(42, "forest")
+    world.level.side_effect = [PictureLevel.STANDARD, PictureLevel.GENTLE]
+    assert await art.make(43, "forest") is None
+    world.generate.assert_awaited_once()

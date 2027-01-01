@@ -3,6 +3,8 @@
 from dataclasses import dataclass, field
 from enum import Enum
 
+from core.runtime.ai.content_levels import PictureLevel
+
 MAX_PROMPT_CHARS = 2048
 IMAGE_SIDE = 1024
 
@@ -33,6 +35,8 @@ class ImageRequest:
     #: For a portrait: the member's own words. Set, they must describe a clearly
     #: invented character, or nothing is made.
     character: str = field(default="", repr=False)
+    #: The server's choice of how rough a picture may be.
+    level: PictureLevel = PictureLevel.STANDARD
 
 
 @dataclass(frozen=True)
@@ -50,6 +54,7 @@ class AdventureImageRequest:
     slot: str
     prompt: str = field(repr=False)
     profile: ImageProfile = ImageProfile.QUALITY
+    level: PictureLevel = PictureLevel.STANDARD
 
 
 @dataclass(frozen=True)

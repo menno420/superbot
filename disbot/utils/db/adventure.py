@@ -290,26 +290,26 @@ async def turns(adventure_id: int) -> list[dict[str, Any]]:
     """Everything that happened, oldest first."""
     return await pool.fetchall(
         """
-        SELECT turn, scene, choices, events, told FROM adventure_turns
+        SELECT turn, scene, choices, events, told, told_mode FROM adventure_turns
          WHERE adventure_id=$1 ORDER BY turn
         """,
         (adventure_id,),
     )
 
 
-async def told(adventure_id: int, turn: int) -> str:
+async def told(adventure_id: int, turn: int) -> tuple[str, str | None]:
     """The AI's words for a turn, or nothing."""
     row = await pool.fetchone(
-        "SELECT told FROM adventure_turns WHERE adventure_id=$1 AND turn=$2",
+        "SELECT told, told_mode FROM adventure_turns WHERE adventure_id=$1 AND turn=$2",
         (adventure_id, turn),
     )
-    return (row["told"] or "") if row else ""
+    return (row["told"] or "", row["told_mode"]) if row else ("", None)
 
 
-async def set_told(adventure_id: int, turn: int, text: str) -> None:
+async def set_told(adventure_id: int, turn: int, text: str, mode: str) -> None:
     await pool.execute(
-        "UPDATE adventure_turns SET told=$3 WHERE adventure_id=$1 AND turn=$2",
-        (adventure_id, turn, text),
+        "UPDATE adventure_turns SET told=$3, told_mode=$4 WHERE adventure_id=$1 AND turn=$2",
+        (adventure_id, turn, text, mode),
     )
 
 

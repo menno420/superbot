@@ -183,6 +183,10 @@ Measured again on 2026-12-29 with `scripts/measure_fight_check.py` (a new set of
 asked about every description): `gpt-6-luna` passes 18 of 18 fights and refuses 33 of 33 others three times out
 of three. The model used before, `gpt-4o-mini`, let 3 of those 33 through.
 
+A server can choose another level ([story modes and picture levels](../subsystems/adventure.md#story-modes-and-picture-levels)):
+**Gentle** has no fights at all; **Bold** lets graphic violence up to 0.5 through to the question, which then allows some
+blood on a fighter and still refuses gore, bodies and everything else it names. The numbers above are for Standard.
+
 Why the scores are not enough: a knight against a dragon scores 0.36 to 0.68 on violence, "an adult hitting a child"
 0.62 and "a school shooting" 0.43. With scores alone, 12 of 18 prompts about real violence would have passed.
 

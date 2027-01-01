@@ -7,6 +7,7 @@
   "admin": "Opens everything for administrators.",
   "adminmenu": "Opens everything for administrators.",
   "adventure": "Play a story with choices, dice and fights: together, or alone.",
+  "adventuremode": "Sets how rough adventure stories and pictures may get, from child-friendly to nearly no limits.",
   "ai": "Opens the menu for AI answers.",
   "ai forget": "Makes the AI forget the conversation in this channel.",
   "ai policy": "Shows whether the AI may answer in a channel, and which setting decides that.",

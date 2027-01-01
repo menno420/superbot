@@ -86,7 +86,7 @@ async def delete(
     if row is None:
         return False
     await pool.execute(
-        "DELETE FROM adventure_pictures WHERE story=$1",
+        "DELETE FROM adventure_pictures WHERE split_part(story, ':', 1)=$1",
         (key,),
         conn=conn,
     )
@@ -97,7 +97,7 @@ async def delete_for_guild(guild_id: int) -> None:
     """Drop the stories of a departed guild, with their pictures."""
     await pool.execute(
         """
-        DELETE FROM adventure_pictures WHERE story IN
+        DELETE FROM adventure_pictures WHERE split_part(story, ':', 1) IN
             (SELECT 'ai' || id FROM adventure_stories WHERE guild_id=$1)
         """,
         (guild_id,),

@@ -1,25 +1,25 @@
 {
   "meta": {
-    "generated_at": "2027-01-01T17:11:50Z",
+    "generated_at": "2027-01-01T20:30:34Z",
     "build": {
-      "commit": "f2918e1ef",
-      "subject": "Explain Adventure dice, party choices and combat on small screens (#3001)",
-      "committed_at": "2027-01-01T17:11:50Z"
+      "commit": "96cb18742",
+      "subject": "Add adventure story modes and picture levels for admins",
+      "committed_at": "2027-01-01T20:30:34Z"
     },
     "schema_version": 1,
     "counts": {
       "functions": 48,
-      "ideas": 268,
-      "bugs": 49,
+      "ideas": 269,
+      "bugs": 50,
       "reviews": 0,
       "reviews_open": 0,
       "updates": 60,
       "env_vars": 48,
       "cogs": 60,
-      "commands": 552,
-      "setting_keys": 167,
+      "commands": 554,
+      "setting_keys": 169,
       "setting_domains": 26,
-      "typed_settings": 145,
+      "typed_settings": 147,
       "visible_subsystems": 48,
       "synonyms": 90,
       "bot_changelog": 92
@@ -1598,6 +1598,14 @@
       "status": "historical",
       "date": "2027-01-01",
       "summary": "`band_window(marker)` (idea `ledger-window-scale-to-marker-2026-06-19`) already sizes the check to",
+      "subsystems": null
+    },
+    {
+      "file": "reconcile-tooling-cluster-freeze-premise-stale-2027-01-01.md",
+      "title": "Idea — the ~40-file reconcile-tooling idea cluster is parked on a premise that expired 2026-12-16",
+      "status": "ideas",
+      "date": "2027-01-01",
+      "summary": "The large `docs/ideas/` reconcile-tooling cluster — `reconcile-tooling-idea-cluster-consolidation`",
       "subsystems": null
     },
     {
@@ -3822,6 +3830,12 @@
   ],
   "bugs": [
     {
+      "id": "BUG-0050",
+      "title": "A new member's role buttons answer \"Membership changed\"",
+      "status": "FIXED",
+      "summary": ""
+    },
+    {
       "id": "BUG-0049",
       "title": "A card rendering error interrupts a join — proposed in #2814",
       "status": "unknown",
@@ -4119,6 +4133,30 @@
   "reviews": [],
   "updates": [
     {
+      "file": "2027-01-01-release-remaining.md",
+      "date": "2027-01-01",
+      "title": "2027-01-01 — Release what was left",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2027-01-01-release-held-work.md",
+      "date": "2027-01-01",
+      "title": "2027-01-01 — Release the held work",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2027-01-01-reconcile-3002.md",
+      "date": "2027-01-01",
+      "title": "2027-01-01 — Docs reconciliation (band-#3000, issue #3002)",
+      "status": "complete",
+      "run_type": "routine",
+      "self_initiated": true
+    },
+    {
       "file": "2027-01-01-reconcile-2993.md",
       "date": "2027-01-01",
       "title": "2027-01-01 — Docs reconciliation (band-#2970, issue #2993)",
@@ -4135,9 +4173,57 @@
       "self_initiated": false
     },
     {
+      "file": "2027-01-01-guild-join-time.md",
+      "date": "2027-01-01",
+      "title": "2027-01-01 — Role choices for members who just joined",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
       "file": "2027-01-01-adventure-phone-turns.md",
       "date": "2027-01-01",
       "title": "2027-01-01 — Adventure on small screens",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2027-01-01-adventure-party-hp.md",
+      "date": "2027-01-01",
+      "title": "2027-01-01 — Party damage in Adventures",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2027-01-01-adventure-modes.md",
+      "date": "2027-01-01",
+      "title": "2027-01-01 — Story modes and picture levels",
+      "status": "in-progress",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2027-01-01-adventure-journal.md",
+      "date": "2027-01-01",
+      "title": "2027-01-01 — Explain Adventure turns and credit party support",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2027-01-01-adventure-intent.md",
+      "date": "2027-01-01",
+      "title": "2027-01-01 — Ground Adventure actions in the visible scene",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2027-01-01-adventure-concept.md",
+      "date": "2027-01-01",
+      "title": "2027-01-01 — Rehearse private Adventure character reuse",
       "status": "complete",
       "run_type": "manual",
       "self_initiated": false
@@ -4148,6 +4234,14 @@
       "title": "2026-12-31 — Verify membership before creating temporary role timers",
       "status": "complete",
       "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-31-staff-log-reliability.md",
+      "date": "2026-12-31",
+      "title": "2026-12-31 — Close staff log gaps",
+      "status": "complete",
+      "run_type": "",
       "self_initiated": false
     },
     {
@@ -4207,6 +4301,30 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-31-platform-reliability.md",
+      "date": "2026-12-31",
+      "title": "2026-12-31 — Counting, deleted ticket channels and repeat greeting",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-31-permissions-recovery.md",
+      "date": "2026-12-31",
+      "title": "2026-12-31 — Re-check permissions on open panels",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-31-multiplayer-invites.md",
+      "date": "2026-12-31",
+      "title": "2026-12-31 — Recover multiplayer invites and wagers",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-31-menu-membership.md",
       "date": "2026-12-31",
       "title": "2026-12-31 — Verify membership on role menu selections",
@@ -4234,6 +4352,30 @@
       "file": "2026-12-31-game-delivery.md",
       "date": "2026-12-31",
       "title": "2026-12-31 — game-delivery",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-31-economy-audit-atomic.md",
+      "date": "2026-12-31",
+      "title": "2026-12-31 — Commit money and its audit row together",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-31-completion-evidence.md",
+      "date": "2026-12-31",
+      "title": "2026-12-31 — Check completion ticks against source",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-31-adventure-recovery.md",
+      "date": "2026-12-31",
+      "title": "2026-12-31 — Release departed party members and keep unreadable saves safe",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -4466,134 +4608,6 @@
       "file": "2026-12-30-qa31-expiry-cache.md",
       "date": "2026-12-30",
       "title": "2026-12-30 — QA31 role expiry recovery",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-30-qa31-blackjack.md",
-      "date": "2026-12-30",
-      "title": "30 December — Recheck Blackjack registration and Double Down",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-30-qa30-visual-watch.md",
-      "date": "2026-12-30",
-      "title": "2026-12-30 — Observe visual requests before permission lookups",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-30-qa30-unique-role-target.md",
-      "date": "2026-12-30",
-      "title": "30 December 2026 — Disambiguate written role commands",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-30-qa30-tournament-admission.md",
-      "date": "2026-12-30",
-      "title": "2026-12-30 — Share one tournament registration slot",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-30-qa30-threshold-identity.md",
-      "date": "2026-12-30",
-      "title": "30 December 2026 — Keep role thresholds bound to their selected role",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-30-qa30-role-picker-ids.md",
-      "date": "2026-12-30",
-      "title": "30 December — Distinguish same-name role choices",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-30-qa30-role-offer-options.md",
-      "date": "2026-12-30",
-      "title": "30 December 2026 — Role menu draft requests in English and Dutch",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-30-qa30-role-acceptance.md",
-      "date": "2026-12-30",
-      "title": "2026-12-30 — Supervised role acceptance and integration",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-30-qa30-repost.md",
-      "date": "2026-12-30",
-      "title": "2026-12-30 — Review self-service choices before recovering a role menu",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-30-qa30-recovery.md",
-      "date": "2026-12-30",
-      "title": "30 December 2026 — Recovery under delayed Discord and storage responses",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-30-qa30-reaction-review.md",
-      "date": "2026-12-30",
-      "title": "2026-12-30 — Recheck the reaction role picker after reading the message",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-30-qa30-probes.md",
-      "date": "2026-12-30",
-      "title": "2026-12-30 — Role publication, privacy and settlement under interruption",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-30-qa30-preflight.md",
-      "date": "2026-12-30",
-      "title": "30 December — Supervised release preflight",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-30-qa30-menu-rejoin.md",
-      "date": "2026-12-30",
-      "title": "2026-12-30 — Stop menu changes and recovery across a rejoin",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-30-qa30-join-turn.md",
-      "date": "2026-12-30",
-      "title": "30 December 2026 — Check membership before queued role choices and grants",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-30-qa30-creation-review.md",
-      "date": "2026-12-30",
-      "title": "2026-12-30 — XP automation after creating a role",
       "status": "complete",
       "run_type": "manual",
       "self_initiated": false
@@ -5994,272 +6008,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-25-posts-clock",
-      "date": "2026-12-25",
-      "model": "opus-5.6",
-      "effort": "low",
-      "task_class": "feature build",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-25-posts-screens",
-      "date": "2026-12-25",
-      "model": "opus-5.6",
-      "effort": "low",
-      "task_class": "feature build",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-25-fresh-race-menu",
-      "date": "2026-12-25",
-      "model": "gpt-6",
-      "effort": null,
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-25-global-acceptance",
-      "date": "2026-12-25",
-      "model": "gpt-6",
-      "effort": null,
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-25-community-ux",
-      "date": "2026-12-25",
-      "model": "gpt-6",
-      "effort": null,
-      "task_class": "planning",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-26-community-discovery",
-      "date": "2026-12-26",
-      "model": "gpt-6",
-      "effort": null,
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-26-private-delivery",
-      "date": "2026-12-26",
-      "model": "gpt-6",
-      "effort": null,
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-26-bot-first-roles",
-      "date": "2026-12-26",
-      "model": "gpt-6",
-      "effort": null,
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-26-role-access-retest",
-      "date": "2026-12-26",
-      "model": "gpt-6",
-      "effort": null,
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-26-help-details",
-      "date": "2026-12-26",
-      "model": "gpt-6",
-      "effort": null,
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-26-recovery-diagnostics",
-      "date": "2026-12-26",
-      "model": "gpt-6",
-      "effort": null,
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-26-delegated-finder",
-      "date": "2026-12-26",
-      "model": "gpt-6",
-      "effort": null,
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-26-role-form-access",
-      "date": "2026-12-26",
-      "model": "gpt-6",
-      "effort": null,
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-26-private-search-results",
-      "date": "2026-12-26",
-      "model": "gpt-6",
-      "effort": null,
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-26-cloud-round",
-      "date": "2026-12-26",
-      "model": "gpt-6",
-      "effort": null,
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-26-role-review-identity",
-      "date": "2026-12-26",
-      "model": "gpt-6",
-      "effort": null,
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-26-discovery-parity",
-      "date": "2026-12-26",
-      "model": "gpt-6",
-      "effort": null,
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-26-showcase",
-      "date": "2026-12-26",
-      "model": "gpt-6",
-      "effort": null,
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": true,
-        "checker_findings": null,
-        "merged_pr": 2686,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-26-showcase-followup",
-      "date": "2026-12-26",
-      "model": "gpt-6",
-      "effort": null,
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": null,
-        "merged_pr": 2690,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-26-visual-experience-plan",
       "date": "2026-12-26",
@@ -8793,6 +8541,272 @@
         "merged_pr": null,
         "reverted_within_window": null
       }
+    },
+    {
+      "session": "2027-01-01-reconcile-3002",
+      "date": "2027-01-01",
+      "model": "opus-4.8",
+      "effort": null,
+      "task_class": "docs-only",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2027-01-01-adventure-party-hp",
+      "date": "2027-01-01",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "runtime-feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-31-multiplayer-invites",
+      "date": "2026-12-31",
+      "model": "claude",
+      "effort": null,
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-31-economy-audit-atomic",
+      "date": "2026-12-31",
+      "model": "claude",
+      "effort": null,
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-31-platform-reliability",
+      "date": "2026-12-31",
+      "model": "claude",
+      "effort": null,
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-31-staff-log-reliability",
+      "date": "2026-12-31",
+      "model": "claude",
+      "effort": null,
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-31-permissions-recovery",
+      "date": "2026-12-31",
+      "model": "claude",
+      "effort": null,
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-31-adventure-recovery",
+      "date": "2026-12-31",
+      "model": "claude",
+      "effort": null,
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-31-completion-evidence",
+      "date": "2026-12-31",
+      "model": "claude",
+      "effort": null,
+      "task_class": "docs-only",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-27-supervised-release",
+      "date": "2026-12-27",
+      "model": "gpt-6.2",
+      "effort": null,
+      "task_class": "review/verify",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-27-harbor-qa",
+      "date": "2026-12-27",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2027-01-01-adventure-journal",
+      "date": "2027-01-01",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "runtime-feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2027-01-01-adventure-intent",
+      "date": "2027-01-01",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "runtime-feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2027-01-01-adventure-concept",
+      "date": "2027-01-01",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "runtime-feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2027-01-01-release-held-work",
+      "date": "2027-01-01",
+      "model": "claude",
+      "effort": null,
+      "task_class": "release",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-30-qa30-expiry-refresh",
+      "date": "2026-12-30",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2027-01-01-release-remaining",
+      "date": "2027-01-01",
+      "model": "claude",
+      "effort": null,
+      "task_class": "release",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2027-01-01-guild-join-time",
+      "date": "2027-01-01",
+      "model": "claude-sonnet-5-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": 3010,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2027-01-01-adventure-modes",
+      "date": "2027-01-01",
+      "model": "claude",
+      "effort": null,
+      "task_class": "runtime-feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
     }
   ],
   "env_usage": [
@@ -8991,7 +9005,7 @@
       "usages": [
         {
           "file": "disbot/core/runtime/ai/image_gateway.py",
-          "line": 85,
+          "line": 86,
           "layer": "core",
           "has_default": true
         }
@@ -9518,7 +9532,7 @@
         },
         {
           "file": "disbot/core/runtime/ai/providers/openai_moderation.py",
-          "line": 82,
+          "line": 83,
           "layer": "core",
           "has_default": true
         },
@@ -11290,6 +11304,32 @@
           "access": "",
           "aliases": [],
           "brief": "Play a story together, or alone.",
+          "classification": "",
+          "has_panel": true,
+          "button_backed": true
+        },
+        {
+          "name": "adventuremode",
+          "type": "prefix",
+          "is_group": false,
+          "parent": null,
+          "access": "administrator",
+          "aliases": [
+            "storymode"
+          ],
+          "brief": "Choose how rough adventure stories and pictures may get.",
+          "classification": "",
+          "has_panel": true,
+          "button_backed": true
+        },
+        {
+          "name": "adventuremode",
+          "type": "slash",
+          "is_group": false,
+          "parent": null,
+          "access": "administrator",
+          "aliases": [],
+          "brief": "Choose how rough adventure stories and pictures may get.",
           "classification": "",
           "has_panel": true,
           "button_backed": true
@@ -17107,6 +17147,20 @@
           "hint": "Lets the AI tell in its own words what happened, and lets players type what they do or have a new story written. The dice and the rules stay the same. Needs AI to be on in this server (!ai), and sends the story and what players type to the AI provider, without names.",
           "allowed_values": [],
           "default": true
+        },
+        {
+          "constant": "ADVENTURE_STORY_MODE",
+          "key": "adventure_story_mode",
+          "type": "str",
+          "hint": "How rough the AI's adventure stories may get: gentle for children, standard without blood, mature with blood and death, open for nearly anything. /adventuremode explains them.",
+          "allowed_values": []
+        },
+        {
+          "constant": "ADVENTURE_PICTURE_LEVEL",
+          "key": "adventure_picture_level",
+          "type": "str",
+          "hint": "How rough the bot's pictures may get, in adventures and with /imagine: gentle without fights, standard without blood, bold with some blood. Never gore.",
+          "allowed_values": []
         }
       ]
     },

@@ -23,6 +23,7 @@ import pytest_asyncio
 from cogs.adventure_cog import AdventureCog
 from services import adventure_service as service
 from services import character_service
+from services.ai_gateway import PictureLevel, StoryMode
 from services.adventure import rules
 from services.adventure.config import MAX_PER_MEMBER
 from services.adventure.story import stories
@@ -85,6 +86,7 @@ class Memory:
         self.journal[adventure_id].append(
             copy.deepcopy({
                 "turn": turn, "scene": scene, "choices": choices, "events": events, "told": None,
+                "told_mode": None,
             }),
         )
 
@@ -153,13 +155,17 @@ class Memory:
 
     async def told(self, adventure_id, turn):
         return next(
-            (t["told"] or "" for t in self.journal[adventure_id] if t["turn"] == turn), "",
+            (
+                (t["told"] or "", t["told_mode"])
+                for t in self.journal[adventure_id] if t["turn"] == turn
+            ),
+            ("", None),
         )
 
-    async def set_told(self, adventure_id, turn, text):
+    async def set_told(self, adventure_id, turn, text, mode):
         for row in self.journal[adventure_id]:
             if row["turn"] == turn:
-                row["told"] = text
+                row["told"], row["told_mode"] = text, mode
 
     async def count_ai_call(self, adventure_id, most, *, conn):
         return self._counted(("adventure", adventure_id), most)
@@ -188,8 +194,26 @@ async def _put_back(adventure_id, **values):
         )
 
 
+def _choices(monkeypatch):
+    """What the admins chose; a test changes it while a game goes on."""
+    from services.adventure import illustrations, modes
+
+    state = SimpleNamespace(story=StoryMode.STANDARD, picture=PictureLevel.STANDARD)
+    monkeypatch.setattr(modes, "story_mode", AsyncMock(side_effect=lambda _g: state.story))
+    monkeypatch.setattr(
+        illustrations, "picture_level", AsyncMock(side_effect=lambda _g: state.picture),
+    )
+    return state
+
+
+@pytest.fixture
+def chosen(store, monkeypatch):
+    return _choices(monkeypatch)
+
+
 @pytest_asyncio.fixture(params=["memory", "postgres"])
 async def store(request, monkeypatch):
+    _choices(monkeypatch)
     monkeypatch.setattr(menu, "members_can_start", AsyncMock(return_value=True))
     monkeypatch.setattr(service, "_dice", random.Random(4))
     if request.param == "memory":
@@ -874,6 +898,45 @@ async def test_a_kept_picture_is_there_at_once_and_stays_through_choices(store, 
     assert len(page.attachments) == 1
 
 
+async def test_a_tamer_level_takes_the_picture_off_a_page_that_stays(store, art, chosen):
+    art.kept = True
+    chosen.picture = PictureLevel.BOLD
+    world = World()
+    adventure_id = await _begin(world, ANN)
+    page = world.thread.newest
+    world.cog.painter._pictured[adventure_id] = PictureLevel.BOLD
+    chosen.picture = PictureLevel.GENTLE
+    art.kept = False  # there is no gentle one yet
+    await store.change(adventure_id, shown=0)
+    await world.cog.painter.paint(adventure_id)
+    assert world.thread.newest is page and page.attachments == []
+    art.ready.set()
+    await _drawn()
+    assert len(page.attachments) == 1 and art.asked
+
+
+async def test_a_failed_edit_does_not_count_as_a_tamer_picture(store, art, chosen, monkeypatch):
+    art.kept = True
+    chosen.picture = PictureLevel.BOLD
+    world = World()
+    adventure_id = await _begin(world, ANN)
+    chosen.picture = PictureLevel.GENTLE
+    painter = world.cog.painter
+    place = painter._place
+    monkeypatch.setattr(painter, "_place", AsyncMock(return_value=SimpleNamespace(
+        guild=world.thread.mock.guild, permissions_for=world.thread.mock.permissions_for,
+        get_partial_message=lambda _id: SimpleNamespace(edit=AsyncMock(
+            side_effect=discord.HTTPException(SimpleNamespace(status=503, reason="x"), "down"),
+        )),
+    )))
+    await store.change(adventure_id, shown=0)
+    await painter.paint(adventure_id)
+    assert painter._pictured[adventure_id] is PictureLevel.STANDARD  # a calm scene
+    monkeypatch.setattr(painter, "_place", place)
+    await painter.paint(adventure_id)
+    assert painter._pictured[adventure_id] is PictureLevel.GENTLE
+
+
 async def test_without_a_picture_the_story_goes_on(store, art):
     art.picture = None
     art.ready.set()
@@ -971,6 +1034,22 @@ async def test_the_written_text_is_there_first_and_the_ai_replaces_it(store, ai)
     await _told()
     assert page.embed.description.startswith("📜 The reeds whisper.")
     assert len(ai.heard) == 1
+
+
+async def test_a_stricter_mode_hides_what_was_told_before(store, ai, chosen):
+    chosen.story = StoryMode.OPEN
+    ai.ready.set()
+    world = World()
+    adventure_id = await _begin(world, ANN)
+    await world.click(ANN, "Follow the tracks")
+    await _told()
+    told = (await service.get(adventure_id)).told
+    assert told and (await service.journal(adventure_id))[-1]["told"] == told
+    chosen.story = StoryMode.GENTLE
+    assert not (await service.get(adventure_id)).told
+    assert not (await service.journal(adventure_id))[-1]["told"]
+    service.modes.story_mode.side_effect = RuntimeError("down")
+    assert not (await service.get(adventure_id)).told
 
 
 async def test_words_that_come_too_late_stay_off_the_next_page(store, ai):
@@ -1318,6 +1397,21 @@ async def test_mountain_party_can_revise_before_last_vote_and_resume(store):
     assert "Waiting for" not in opening.embed.description
     assert "change your choice" not in opening.embed.description
     assert "A tie" in world.thread.newest.embed.description
+
+
+@pytest.mark.asyncio
+async def test_an_open_invitation_cannot_begin_under_a_stricter_mode(shelf, chosen):
+    chosen.story = StoryMode.OPEN
+    story = await shelf.keep(GUILD, {**_invented(), "mode": "open"})
+    game = await service.open_lobby(
+        guild_id=GUILD, channel_id=CHANNEL, host_id=ANN, story=story.key, level=2, pace="live",
+    )
+    await service.join(game.id, ANN, "mage")
+    chosen.story = StoryMode.STANDARD
+    with pytest.raises(service.AdventureError, match="story mode"):
+        await service.begin(game.id, ANN)
+    chosen.story = StoryMode.OPEN
+    assert (await service.begin(game.id, ANN)).status == service.ACTIVE
 
 
 @pytest.mark.asyncio

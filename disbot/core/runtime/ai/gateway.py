@@ -35,6 +35,7 @@ from typing import Any
 
 from core.runtime import usage
 from core.runtime.ai import image_fights, image_people, redaction
+from core.runtime.ai.content_levels import StoryMode
 from core.runtime.ai.contracts import (
     AIRequest,
     AIResponse,
@@ -299,13 +300,15 @@ class AIGateway:
         """Trusted Adventure event ingress, using the same binary-media pipeline."""
         return await self._image_gateway.execute_adventure(request)
 
-    async def is_make_believe_fight(self, description: str, guild_id: int) -> bool:
+    async def is_make_believe_fight(
+        self, description: str, guild_id: int, *, bold: bool = False
+    ) -> bool:
         """Whether a description is a fantasy fight; no answer is no."""
         provider = self._providers.get(image_fights.PROVIDER)
         if provider is None or not task_enabled(AITask.IMAGE_FIGHT_CHECK):
             return False
         answer = await self.execute(
-            image_fights.question(description, guild_id),
+            image_fights.question(description, guild_id, bold=bold),
             provider_override=provider,
             model_override=image_fights.MODEL,
         )
@@ -325,10 +328,14 @@ class AIGateway:
         )
         return image_people.is_yes(answer)
 
-    async def story_text_allowed(self, text: str) -> bool:
+    async def story_text_allowed(
+        self, text: str, mode: StoryMode = StoryMode.STANDARD
+    ) -> bool:
         """Whether text an AI wrote for an adventure may be shown; no answer is no."""
         try:
-            return await asyncio.wait_for(default_moderator().story_allowed(text), 5)
+            return await asyncio.wait_for(
+                default_moderator().story_allowed(text, mode), 5
+            )
         except Exception as exc:  # noqa: BLE001 — unchecked text is not shown
             logger.warning("story text not checked: %s", type(exc).__name__)
             return False

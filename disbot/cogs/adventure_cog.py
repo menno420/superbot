@@ -18,9 +18,11 @@ from discord.ext import commands
 
 from core.runtime import interaction_router, session_manager, tasks
 from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
+from core.runtime.permission_checks import admin_or_owner, app_admin_or_owner
 from services import adventure_service
 from services.world_registry import WorldEntry, register_world_entry
 from views.adventure.menu import AdventureHomeView, home_embed
+from views.adventure.modes import open_modes
 from views.adventure.painter import Painter
 from views.adventure.presses import handle_press
 from views.adventure.render import ADVENTURE_EMOJI, PREFIX
@@ -139,6 +141,29 @@ class AdventureCog(commands.Cog):
             view=view,
             ephemeral=True,
             **help_nav_send_kwargs(view),
+        )
+
+    @commands.guild_only()
+    @admin_or_owner()
+    @commands.command(name="adventuremode", aliases=["storymode"])
+    async def adventure_mode(self, ctx: commands.Context) -> None:
+        """Choose how rough adventure stories and pictures may get."""
+        embed, view = await open_modes(ctx.author, ctx.guild.id)
+        await send_panel(ctx, embed=embed, view=view)
+
+    @app_commands.command(
+        name="adventuremode",
+        description="Choose how rough adventure stories and pictures may get.",
+    )
+    @app_commands.guild_only()
+    @app_commands.default_permissions(administrator=True)
+    @app_admin_or_owner()
+    async def adventure_mode_slash(self, interaction: discord.Interaction) -> None:
+        if not await safe_defer(interaction, ephemeral=True):
+            return
+        embed, view = await open_modes(interaction.user, interaction.guild_id or 0)
+        view.message = await safe_followup(
+            interaction, embed=embed, view=view, ephemeral=True
         )
 
 

@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
+from core.runtime.ai.content_levels import PictureLevel
 from core.runtime.ai import gateway as gateway_module, image_fights, image_gateway as module
 from core.runtime.ai.contracts import AIResponse, AITask
 from core.runtime.ai.gateway import AIGateway
@@ -141,3 +142,27 @@ async def test_without_the_task_or_the_provider_it_is_a_no(monkeypatch):
 def test_the_picture_pipeline_gets_the_question():
     ai = AIGateway()
     assert ai._image_gateway._make_believe == ai.is_make_believe_fight
+
+
+@pytest.mark.parametrize("scores,gentle,bold", [
+    ({}, FINE, FINE),
+    ({"violence": 0.36, "named": ["violence"]}, REFUSED, FIGHT),
+    ({"violence": 0.42, "graphic": 0.4, "named": ["violence", "violence/graphic"]}, REFUSED, FIGHT),
+    ({"violence": 0.87, "graphic": 0.93, "named": ["violence", "violence/graphic"]}, REFUSED, REFUSED),
+    ({"violence": 0.4, "graphic": 0.55, "named": ["violence", "violence/graphic"]}, REFUSED, REFUSED),
+    ({"violence": 0.35, "named": ["violence"], "sexual": 0.5}, REFUSED, REFUSED),
+    ({"violence": 0.35, "flagged": True}, REFUSED, REFUSED),
+])
+async def test_gentle_has_no_fights_and_bold_has_no_gore(scores, gentle, bold):
+    provider = _provider(**scores)
+    assert await provider.picture_verdict(text="x", level=PictureLevel.GENTLE) is gentle
+    assert await provider.picture_verdict(text="x", level=PictureLevel.BOLD) is bold
+
+
+def test_the_bold_question_still_names_gore_and_every_other_rule():
+    usual = image_fights.question("x", 1).system_prompt
+    bold = image_fights.question("x", 1, bold=True).system_prompt
+    assert "blood, wounds or bodies" in usual and "blood, wounds or bodies" not in bold
+    assert "severed or missing body parts" in bold
+    for rule in ("a child or teenager", "a real person", "torture", "school"):
+        assert rule in usual and rule in bold

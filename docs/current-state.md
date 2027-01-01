@@ -52,6 +52,9 @@ An empty directory does not prove a task is free.
 
 Band reconciled to PR #3001 on 2027-01-01. Older notes: [`current-state-archive.md`](current-state-archive.md).
 
+- **Adventure modes** (#3012, 1 January, Q-0294): admins choose with `/adventuremode` how rough AI stories (Gentle, Standard,
+  Mature, Open) and pictures (Gentle, Standard, Bold) may get. Standard is the default and unchanged. Migration 144 adds
+  `adventure_turns.told_mode`; the role stack (#3000) also has a 144 and needs another number.
 - **Role checks after an expiry, dependencies** (#3009, 1 January): #2884 with #2783, #2785, #2786, #2787, #2788 and #2886.
   #3000 is not released: it stops removing the previous time tier, which is the default setting
   ([why](../.sessions/2027-01-01-release-remaining.md)).

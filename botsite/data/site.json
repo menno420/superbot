@@ -1,14 +1,14 @@
 {
   "meta": {
-    "generated_at": "2027-01-01T17:11:50Z",
+    "generated_at": "2027-01-01T20:30:34Z",
     "build": {
-      "commit": "f2918e1ef",
-      "subject": "Explain Adventure dice, party choices and combat on small screens (#3001)",
-      "committed_at": "2027-01-01T17:11:50Z"
+      "commit": "96cb18742",
+      "subject": "Add adventure story modes and picture levels for admins",
+      "committed_at": "2027-01-01T20:30:34Z"
     }
   },
   "counts": {
-    "commands": 552,
+    "commands": 554,
     "features": 48,
     "games": 12
   },
@@ -5634,6 +5634,44 @@
       "permissions": "user",
       "text": "Play a story with choices, dice and fights: together, or alone.",
       "usage": "Play a story together, or alone.",
+      "description": null,
+      "use_cases": null,
+      "examples": [],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
+      "name": "adventuremode",
+      "parent": "",
+      "type": "prefix",
+      "feature": "adventure",
+      "aliases": [
+        "storymode"
+      ],
+      "category": "games",
+      "cooldown": null,
+      "permissions": "administrator",
+      "text": "Sets how rough adventure stories and pictures may get, from child-friendly to nearly no limits.",
+      "usage": "Choose how rough adventure stories and pictures may get.",
+      "description": null,
+      "use_cases": null,
+      "examples": [],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
+      "name": "adventuremode",
+      "parent": "",
+      "type": "slash",
+      "feature": "adventure",
+      "aliases": [],
+      "category": "games",
+      "cooldown": null,
+      "permissions": "administrator",
+      "text": "Sets how rough adventure stories and pictures may get, from child-friendly to nearly no limits.",
+      "usage": "Choose how rough adventure stories and pictures may get.",
       "description": null,
       "use_cases": null,
       "examples": [],

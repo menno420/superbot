@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING, Any
 
 from core.runtime import usage
 from services import character_service, game_xp_service
-from services.adventure import library, rules
+from services.adventure import library, modes, rules
 from services.adventure.config import (
     AI_CALLS_PER_ADVENTURE,
     AI_CALLS_PER_SERVER_A_DAY,
@@ -44,6 +44,7 @@ from services.adventure.levels import LEVELS, Level, level_of
 from services.adventure.rules import RuleError
 from services.adventure.state import Adventure, Trained
 from services.adventure.story import Scene, Story
+from services.ai_gateway import StoryMode
 from services.fights.moves import SPECIALS
 from utils.characters import AGILITY, HEART, MAGIC, STRENGTH, lowest_roll, spell_bonus
 from utils.db import adventure as db
@@ -208,8 +209,23 @@ async def get(adventure_id: int) -> Game | None:
         return None
     game = await _game(row, await db.players(adventure_id))
     if game.state is not None and game.state.turn > 1:
-        game.told = await db.told(adventure_id, game.state.turn - 1)
+        text, mode = await db.told(adventure_id, game.state.turn - 1)
+        if text and await _may_read(game.guild_id, mode):
+            game.told = text
     return game
+
+
+async def _may_read(guild_id: int, told_in: str | None) -> bool:
+    """Whether words from this mode suit the server's mode now.
+
+    No when that can't be read: the written text is always there instead.
+    """
+    try:
+        now = await modes.story_mode(guild_id)
+        return StoryMode(told_in or StoryMode.STANDARD).rank <= now.rank
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("adventure: story mode not read: %s", type(exc).__name__)
+        return False
 
 
 # ----------------------------------------------------------------- one change
@@ -401,6 +417,11 @@ async def join(adventure_id: int, user_id: int, hero: str) -> Game:
 
 async def begin(adventure_id: int, user_id: int) -> Game:
     """The host starts the story with whoever joined."""
+    # Read before the lock: this needs a connection of its own.
+    row = await db.get(adventure_id)
+    allowed = None
+    if row is not None and library.is_invented(row["story"]):
+        allowed = await modes.story_mode(row["guild_id"])
     async with _change(adventure_id) as (game, conn):
         _in_lobby(game)
         if user_id != game.host_id:
@@ -411,6 +432,11 @@ async def begin(adventure_id: int, user_id: int) -> Game:
             raise AdventureError("Pick a hero first.")
         if game.story is None:
             raise AdventureError("This story does not exist any more.")
+        if allowed is not None and game.story.mode.rank > allowed.rank:
+            raise AdventureError(
+                "This story no longer fits the story mode of this server. "
+                "Choose another one.",
+            )
         # Waiters on this lobby can hold the remaining pool connections.
         # Read each hero's training on the connection that owns the lock.
         trained = {
@@ -611,8 +637,18 @@ async def mark_shown(game: Game, message_id: int | None) -> None:
 
 
 async def journal(adventure_id: int) -> list[dict[str, Any]]:
-    """Every turn that is over, oldest first."""
-    return await db.turns(adventure_id)
+    """Every turn that is over, oldest first; without words that are too rough now."""
+    turns = await db.turns(adventure_id)
+    told_in = {turn.get("told_mode") for turn in turns if turn.get("told")}
+    if not told_in:
+        return turns
+    row = await db.get(adventure_id)
+    for mode in told_in:
+        if row is None or not await _may_read(row["guild_id"], mode):
+            for turn in turns:
+                if turn.get("told_mode") == mode:
+                    turn["told"] = None
+    return turns
 
 
 async def take_ai_call(game: Game, *, scene: str | None = None) -> bool:
@@ -645,9 +681,9 @@ async def take_ai_call(game: Game, *, scene: str | None = None) -> bool:
     return True
 
 
-async def keep_told(adventure_id: int, turn: int, text: str) -> None:
+async def keep_told(adventure_id: int, turn: int, text: str, mode: StoryMode) -> None:
     """Keep the AI's words with the turn they are about."""
-    await db.set_told(adventure_id, turn, text)
+    await db.set_told(adventure_id, turn, text, mode.value)
 
 
 async def keep_plan(adventure_id: int, scene: str, title: str) -> bool:
