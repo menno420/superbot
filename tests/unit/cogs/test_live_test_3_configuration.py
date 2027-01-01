@@ -62,12 +62,26 @@ async def test_time_roles_lists_exactly_the_tiers_the_engine_uses(ctx):
 
 @pytest.mark.asyncio
 async def test_a_role_with_both_rules_says_how_they_combine(ctx):
+    roles = {i: SimpleNamespace(id=i, name=row["role_name"]) for i, row in enumerate(ROWS, 101)}
+    ctx.guild.roles = list(roles.values())
+    ctx.guild.get_role.side_effect = roles.get
+    ctx.rows.return_value = [{**row, "role_id": i} for i, row in enumerate(ROWS, 101)]
     time_text = (await TimeRolesPanel(ctx).build_embed()).description
     assert "**Regular** — 30 days **or** level 10, whichever comes first" in time_text
     assert "**Sunset** — 1 day\n" in time_text
     xp_text = (await XpRolesPanel(ctx).build_embed()).description
     assert "**Regular** — or after 30 days in the server" in xp_text
     assert "**Ocean**\n" in xp_text  # nothing about days
+
+
+@pytest.mark.asyncio
+async def test_namesakes_without_links_are_paused_in_both_panels(ctx):
+    time_text = (await TimeRolesPanel(ctx).build_embed()).description
+    xp_text = (await XpRolesPanel(ctx).build_embed()).description
+    assert "**Sunset** — 1 day — *paused, no role ID*" in time_text
+    assert "**Ocean** — *paused, no role ID*" in xp_text
+    assert "**Regular** — *paused, no role ID*" in xp_text
+    assert "or after" not in xp_text
 
 
 @pytest.mark.asyncio

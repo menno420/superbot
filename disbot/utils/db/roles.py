@@ -29,15 +29,92 @@ async def get_role_thresholds(guild_id: int) -> list[dict]:
     )
 
 
+_TIER_LOCK = "SELECT pg_advisory_xact_lock(hashtextextended('role_thresholds', $1))"
+
+
+async def link_reviewed_threshold(
+    guild_id: int,
+    role_name: str,
+    *,
+    days_required: int,
+    level_required: int | None,
+    xp_auto_assign: bool,
+    display_name: str | None,
+    reviewed_role_id: int,
+    reviewed_role_name: str,
+) -> None:
+    """Bind one reviewed legacy row without inferring access or granting a role.
+
+    Dormant storage primitive. A future audited service must verify the live
+    guild, role and staff authority, show both tiers and invalidate caches.
+    Neither the stored name nor the current name authorizes a link.
+    """
+    if (
+        type(guild_id) is not int
+        or not 0 < guild_id < 2**63
+        or type(reviewed_role_id) is not int
+        or not 0 < reviewed_role_id < 2**63
+        or reviewed_role_id == guild_id
+        or not isinstance(role_name, str)
+        or not role_name.strip()
+        or not isinstance(reviewed_role_name, str)
+        or not reviewed_role_name.strip()
+        or type(days_required) is not int
+        or days_required < 0
+        or type(xp_auto_assign) is not bool
+        or (xp_auto_assign and level_required is None)
+        or (
+            level_required is not None
+            and (type(level_required) is not int or level_required < 1)
+        )
+    ):
+        raise ThresholdConflictError("Review the role and both rules before linking.")
+    names = {role_name.strip().casefold(), reviewed_role_name.strip().casefold()}
+    async with pool.transaction() as conn:
+        await conn.execute(_TIER_LOCK, guild_id)
+        rows = await pool.fetchall(
+            "SELECT role_name, role_id, display_name FROM role_thresholds "
+            "WHERE guild_id=$1 FOR UPDATE",
+            (guild_id,),
+            conn=conn,
+        )
+        for row in rows:
+            if row["role_name"] == role_name:
+                continue
+            if row["role_id"] == reviewed_role_id or any(
+                name and name.strip().casefold() in names
+                for name in (row["role_name"], row["display_name"])
+            ):
+                raise ThresholdConflictError(
+                    "Another rule uses this role or name. Review Time Roles and XP Roles."
+                )
+        saved = await pool.fetchone(
+            "UPDATE role_thresholds SET role_id=$3 "
+            "WHERE guild_id=$1 AND role_name=$2 AND role_id IS NULL "
+            "AND days_required=$4 AND level_required IS NOT DISTINCT FROM $5 "
+            "AND xp_auto_assign=$6 AND display_name IS NOT DISTINCT FROM $7 "
+            "RETURNING role_id",
+            (
+                guild_id,
+                role_name,
+                reviewed_role_id,
+                days_required,
+                level_required,
+                xp_auto_assign,
+                display_name,
+            ),
+            conn=conn,
+        )
+        if saved is None:
+            raise ThresholdConflictError("Rule changed. Review both tiers again.")
+
+
 async def _save_tier(
     query: str, guild_id: int, role_name: str, role_id: int | None, values: tuple
 ) -> None:
     """Serialize ID lookup + upsert until commit. The primary key is still a name."""
     async with pool.transaction() as conn:
-        await conn.execute(
-            "SELECT pg_advisory_xact_lock(hashtextextended('role_thresholds', $1))",
-            guild_id,
-        )
+        await conn.execute(_TIER_LOCK, guild_id)
         candidates = await pool.fetchall(
             "SELECT role_id, role_name, days_required, level_required, xp_auto_assign "
             "FROM role_thresholds WHERE guild_id=$1 AND (role_id=$2 OR role_id IS NULL) "
@@ -133,12 +210,18 @@ async def remove_role_threshold(
 
 
 async def _clear_tier(
-    query: str, guild_id: int, role_name: str, role_id: int | None
+    query: str,
+    guild_id: int,
+    role_name: str,
+    role_id: int | None,
+    *,
+    expected_days: int | None = None,
 ) -> None:
     """Lock the matching row through cleanup, including a legacy NULL id."""
     params = (guild_id, role_name, role_id)
     async with pool.transaction() as conn:
-        if await pool.fetchone(query, params, conn=conn) is None:
+        checked = params if expected_days is None else (*params, expected_days)
+        if await pool.fetchone(query, checked, conn=conn) is None:
             raise ThresholdConflictError("Rule changed. Reopen the list and try again.")
         await pool.execute(
             "DELETE FROM role_thresholds "
@@ -151,16 +234,23 @@ async def _clear_tier(
 
 
 async def clear_role_time_threshold(
-    guild_id: int, role_name: str, *, role_id: int | None
+    guild_id: int,
+    role_name: str,
+    *,
+    role_id: int | None,
+    expected_days: int | None = None,
 ) -> None:
     """Clear only days, preserving the selected role's XP automation."""
     await _clear_tier(
         "UPDATE role_thresholds SET days_required=0 WHERE guild_id=$1 AND role_name=$2 "
         "AND (days_required > 0 OR (level_required IS NULL AND xp_auto_assign IS NOT TRUE)) "
-        "AND role_id IS NOT DISTINCT FROM $3 RETURNING role_id",
+        "AND role_id IS NOT DISTINCT FROM $3 "
+        + ("AND days_required=$4 " if expected_days is not None else "")
+        + "RETURNING role_id",
         guild_id,
         role_name,
         role_id,
+        expected_days=expected_days,
     )
 
 
