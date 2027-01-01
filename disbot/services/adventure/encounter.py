@@ -164,6 +164,9 @@ class Encounter:
     def _lift(self, seat: Build) -> bool:
         return "telekinesis" in seat.powers and seat.owner_id not in self._used
 
+    def options(self, guild: int, actor: int) -> tuple[str, ...]:
+        return tuple(self._plans(self._seat(guild, actor)))
+
     def request(self, guild: int, actor: int, text: str) -> dict[str, Any]:
         seat = self._seat(guild, actor)
         if not isinstance(text, str) or not text.strip() or len(text) > 200:
@@ -346,6 +349,13 @@ class Encounter:
         if chase:
             outcome += " Party −2 HP each (minimum 1)."
         if roll:
+            roll.pop("agreed_odds", None)
+            roll.pop("actual_odds", None)
+            roll["skill_bonus"] = modifier(seat.points[plan.skill])
+            roll["team_bonus"] = (
+                4 if plan.op == "immobilize" and self._condition == "distract" else 0
+            )
+            roll["power_bonus"] = bonus - roll["skill_bonus"] - roll["team_bonus"]
             outcome += (
                 f" d20 {roll['die']} + {roll['bonus']} vs {roll['target']} ({why})."
             )

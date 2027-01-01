@@ -189,3 +189,31 @@ def test_failed_rule_does_not_consume_ticket_steam_or_dice(seats, monkeypatch):
     assert game.save() == before
     assert "Pursuit" in game.confirm(GUILD, 1, ticket)
     assert game.save() == Encounter.restore(GUILD, seats, game.save()).save()
+
+
+async def test_story_proposal_is_parsed_before_confirmed_route(seats):
+    from tools.game_sim.adventure_prologue import enter, opening
+
+    story = await opening(scripted)
+    assert enter(story, seats, "valve") == "vented"
+    assert enter(story, seats, "locker") == "chain"
+    with pytest.raises(rules.RuleError):
+        enter(story, seats, "wish")
+
+
+async def test_contract_driver_with_synthetic_schema():
+    from tools.game_sim.adventure_partner import check
+
+    async def proposal(request, *, generate):
+        fields = dict(status={}, message={}, effects={}, intent={})
+        data = await generate(dict(schema=dict(schema=dict(properties=fields))))
+        return dict(
+            v=1,
+            kind="action",
+            revision=request["revision"],
+            status=data.pop("status"),
+            message=data.pop("message"),
+            data=data,
+        )
+
+    await check(proposal)

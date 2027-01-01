@@ -381,3 +381,18 @@ async def test_revoke_during_reservation(gateway):
     assert (await run(gateway))["status"] == "unavailable"
     gateway.story_text_allowed.assert_not_awaited()
     gateway.execute.assert_not_awaited()
+
+
+async def test_retained_callback_cannot_begin_generation_after_return():
+    callbacks = []
+
+    async def defer(request, *, generate):
+        callbacks.append(generate)
+        return REPLY | dict(status="clarify", message="Which wheel?", data={})
+
+    provider = AsyncMock()
+    reply = await proposal.ask(ACTION, generate=provider, propose=defer)
+    assert reply["status"] == "clarify"
+    with pytest.raises(ValueError):
+        await callbacks[0](ACTION)
+    provider.assert_not_awaited()

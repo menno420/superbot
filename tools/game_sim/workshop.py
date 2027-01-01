@@ -14,13 +14,15 @@ if __name__ == "__main__":
     os.environ["PYTHON_DOTENV_DISABLED"] = "1"
     os.environ["DISCORD_BOT_TOKEN_PRODUCTION"] = "offline"
     sys.path.insert(0, str(Path(__file__).parents[2] / "disbot"))
+    sys.path.insert(0, str(Path(__file__).parents[2]))
+
+from tools.game_sim.adventure_prologue import enter, opening
 
 from services.adventure.concept import Concept
 from services.adventure.encounter import Encounter
 from services.adventure.heroes import SKILLS
 from services.adventure.proposal import Generate, Packet, ask
 from services.adventure.workshop import POWERS, Build, Workshop
-from views.adventure.render import event_text
 
 LINES = (
     "I shout about an unpaid ticket!",
@@ -161,6 +163,11 @@ def edit() -> tuple[Concept, tuple[str, ...]]:
 async def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--demo", action="store_true")
+    parser.add_argument(
+        "--story",
+        action="store_true",
+        help="Scripted prologue through the story adapter",
+    )
     parser.add_argument("--no-chain", action="store_true")
     parser.add_argument("--dry", action="store_true", help="Empty boiler")
     parser.add_argument(
@@ -180,11 +187,34 @@ async def main() -> None:
             if args.demo:
                 raise
             print(exc)
-    game = Encounter(GUILD, seats, chain=not args.no_chain, steam=0 if args.dry else 2)
-    print(
-        "Escape the Ticket Engine before the doors close. A chain can lock its wheel for one action."
+    dry = args.dry
+    if args.story:
+        tale = await opening(scripted)
+        print(tale.scenes[tale.start].text)
+        route = (
+            "locker"
+            if args.demo
+            else input("Confirm 1 take a chain / 2 vent steam / q quit > ").strip()
+        )
+        if not args.demo and route not in ("1", "2"):
+            return
+        dry = (
+            enter(tale, seats, "valve" if route == "2" else "locker") == "vented" or dry
+        )
+    game = Encounter(
+        GUILD,
+        seats,
+        chain=not (args.no_chain or (args.story and dry)),
+        steam=0 if dry else 2,
     )
-    print("Try:", *LINES, sep="\n")
+    print(
+        "Escape the Ticket Engine before the doors close.",
+        "One chain can lock its wheel for one action."
+        if game.chain
+        else "No chain available.",
+        f"Steam {game.steam}.",
+    )
+    print("Try:", *(LINES if game.chain else (LINES[0], LINES[-1])), sep="\n")
 
     async def unavailable(_: Packet) -> Packet:
         raise TimeoutError
@@ -195,14 +225,17 @@ async def main() -> None:
             line = LINES[min(game.revision, 2)] if game.chain else LINES[-1]
             print(f"P{actor} > {line}")
         else:
+            chain = "2 chain / " if "immobilize" in game.options(GUILD, actor) else ""
             line = input(
-                f"P{actor} · 1 shout / 2 chain / 3 flee / h history / q quit / write > "
+                f"Turn {game.state.turn}/8 · P{actor} · 1 shout / {chain}3 flee / h history / q quit / write > "
             ).strip()
         if line == "q":
             return
         if line == "h":
             for row in game.journal(GUILD, actor):
-                print(event_text(row["events"], game.story))
+                print(
+                    f"Turn {row['turn']} · P{next(iter(row['choices']))} · {row['events'][-1]['text']}"
+                )
             continue
         try:
             if line in ("1", "2", "3"):
@@ -220,6 +253,7 @@ async def main() -> None:
                     print(reply["message"])
                     if not args.demo:
                         continue
+                    print("Demo fallback · quick choice 3 (flee)")
                     preview = game.quick(GUILD, actor, "escape")
                 else:
                     preview = game.suggest(GUILD, actor, req, reply)

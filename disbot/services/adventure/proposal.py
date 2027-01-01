@@ -143,6 +143,9 @@ async def ask(
         return _checked(original, json.loads(_json(reply, 64000)))
     except Exception:  # noqa: BLE001 — no private prompt or provider error in logs
         return fallback
+    finally:
+        # A retained callback cannot start another attempt after a refusal or timeout.
+        called = True
 
 
 async def ask_in_game(

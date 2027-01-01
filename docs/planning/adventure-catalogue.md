@@ -1,6 +1,6 @@
 # Adventure rules at a glance
 
-> **Status:** reference for stock Adventure and the isolated workshop experiment.
+> **Status:** `reference` for stock Adventure and the isolated workshop experiment.
 > Refresh the tables with `python tools/game_sim/adventure_catalogue.py`.
 > [Plan](adventure-engine-plan-2026-12-24.md) · [Adventure](../subsystems/adventure.md)
 
