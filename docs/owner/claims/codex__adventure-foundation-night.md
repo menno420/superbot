@@ -1,0 +1,1 @@
+- `codex/adventure-foundation-night` · **Offline Adventure foundations** — workshop, catalogue, confirmed turns and integration, excludes imagination and launcher · `disbot/services/adventure/workshop.py` `disbot/services/adventure/encounter.py` `disbot/services/adventure/bestiary.py` `tools/game_sim/workshop.py` · 2027-01-01 · draft
