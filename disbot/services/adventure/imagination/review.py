@@ -1,0 +1,106 @@
+"""The review of the latest whole draft: does it hold, and can the game run it."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from services.adventure.imagination import decode, prompts
+from services.adventure.imagination.contract import PROPOSE, Request, scrub, view
+from services.adventure.imagination.effects import checked, ops
+
+VERDICTS = ("accept", "revise", "unmodelled")
+_CHECKS = {
+    "costs_cancelled": "A cost cancelled by another power",
+    "loopholes": "Loophole",
+    "synergies": "Powers together",
+}
+_HEADLINES = {
+    "accept": "This holds together.",
+    "revise": "This needs another pass.",
+    "unmodelled": "Worth playing with, but the game can't run all of it yet.",
+}
+
+_TASK = """\
+Review the whole draft as it is now. Only its current text counts; an earlier \
+objection that the new text answers is gone, and you say so.
+
+Judge two things apart. Does the fiction hold together: internal consistency, not \
+real physics. Can the game run it: only the ops in allowed_ops exist. A persuasive \
+argument can settle the first and never the second.
+
+Review the combined build, not each power alone. costs_cancelled: a drawback that \
+another power removes. loopholes: a rule that only holds through a very unlikely \
+escape. synergies: powers that multiply each other. Write an empty string where there \
+is nothing. Stacking powers is allowed when the price is real and reachable in play: \
+an elemental drawing on every element at once may grow stronger and risk consuming \
+itself. A weakness that never matters is not a price. Invincibility may be argued \
+for; never invent a counter the player did not agree to, and never promise it will \
+work in play.
+
+verdict accept: it holds and needs nothing the game lacks. revise: name what to \
+change, as short reasons. unmodelled: it may hold, but needs something not in \
+allowed_ops; list each such thing in unmodelled.
+
+effects: only ops from allowed_ops, target "self", source "innate" or an ability id. \
+party_questions: what the group of players has to decide, such as a power level."""
+
+
+def prompt(request: Request) -> dict[str, Any]:
+    offered = ops(request)
+    return prompts.build(
+        "review",
+        _TASK,
+        scrub(
+            {
+                "draft": request.draft,
+                "history": request.history,
+                "player_says": request.text,
+                "allowed_ops": offered,
+            },
+        ),
+        {
+            "verdict": prompts.words(list(VERDICTS)),
+            "summary": prompts.STRING,
+            **dict.fromkeys(_CHECKS, prompts.STRING),
+            "reasons": prompts.strings(),
+            "effects": prompts.effects(offered),
+            "unmodelled": prompts.strings(),
+            "party_questions": prompts.strings(),
+        },
+        tokens=1200,
+        seconds=30.0,
+    )
+
+
+async def read(request: Request, raw: Any) -> tuple[str, str, dict[str, Any], str]:
+    answer = decode.fields(
+        raw,
+        "verdict",
+        "summary",
+        *_CHECKS,
+        "reasons",
+        "effects",
+        "unmodelled",
+        "party_questions",
+    )
+    verdict = decode.pick(answer["verdict"], VERDICTS)
+    summary = decode.text(answer["summary"], 400)
+    reasons = decode.texts(answer["reasons"], 6, 300)
+    for name, label in _CHECKS.items():
+        if found := decode.text(answer[name], 300, empty=True):
+            reasons.append(f"{label}: {found}")
+    missing = decode.texts(answer["unmodelled"], 5, 200)
+    proposed = checked(request, view(request.scene), answer["effects"], review=True)
+    if missing and verdict == "accept":
+        verdict = "unmodelled"  # it can't be both
+    reasons += [f"The game can't run this yet: {m}" for m in missing]
+    reasons += [
+        f"For your group to decide: {q}"
+        for q in decode.texts(answer["party_questions"], 3, 200)
+    ]
+    data = {
+        "verdict": verdict,
+        "reasons": reasons,
+        "effects": proposed if verdict == "accept" else [],
+    }
+    return PROPOSE, f"{_HEADLINES[verdict]} {summary}", data, ""
