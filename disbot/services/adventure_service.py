@@ -10,6 +10,7 @@ paints what is stored, and paints again when that failed.
 
 from __future__ import annotations
 
+import logging
 import random
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -50,6 +51,8 @@ from utils.skill_trees import TREE_OF
 
 if TYPE_CHECKING:
     import asyncpg
+
+logger = logging.getLogger("bot.services.adventure")
 
 LOBBY = "lobby"
 ACTIVE = "active"
@@ -150,12 +153,30 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+_UNREADABLE = (
+    "I can't read how this adventure was saved, so it can't go on now. Nothing of "
+    "it was changed."
+)
+
+
+def _saved(row: dict[str, Any]) -> Adventure | None:
+    """The stored state; a save this version cannot read is never written over."""
+    if not row["state"]:
+        return None
+    try:
+        return Adventure.from_json(row["state"])
+    except (AttributeError, KeyError, TypeError, ValueError) as exc:
+        raise AdventureError(_UNREADABLE) from exc
+
+
 async def _game(
     row: dict[str, Any],
     players: list[dict[str, Any]],
     *,
     conn: asyncpg.Connection | None = None,
+    state: bool = True,
 ) -> Game:
+    """``state=False`` is for a list that only links to the adventure."""
     await library.load(row["story"], conn=conn)
     return Game(
         id=int(row["id"]),
@@ -175,7 +196,7 @@ async def _game(
         ending=row["ending"],
         note=row["note"],
         deadline=row["deadline"],
-        state=Adventure.from_json(row["state"]) if row["state"] else None,
+        state=_saved(row) if state else None,
         players=[Player(int(p["user_id"]), p["hero"], p["is_gone"]) for p in players],
     )
 
@@ -465,27 +486,57 @@ async def leave(adventure_id: int, user_id: int) -> Game:
             raise AdventureError("This adventure is over.")
         if game.player(user_id) is None:
             raise AdventureError("You are not in this adventure.")
-        if game.status == LOBBY:
-            await db.remove_player(adventure_id, user_id, conn=conn)
-        else:
-            story, state = _playing(game)
-            turn, scene = state.turn, state.scene
-            rules.leave(story, state, user_id)
-            await db.mark_gone(adventure_id, user_id, conn=conn)
-            if not state.party:
-                game.status, game.note = CANCELLED, "Everybody left."
-            elif state.turn != turn:
-                # The last standing hero left. The rules ended the fight
-                # without a move, so record the defeat without training.
-                await db.add_turn(game.id, turn, scene, {}, state.events, conn=conn)
-                if game.status == ACTIVE:
-                    game.deadline = _now() + game.pace.turn
-                _finish_if_over(game)
-            elif state.choices and not state.waiting_for:
-                await _resolve(game, conn)
-            else:
-                _finish_if_over(game)
+        await _leave(game, user_id, conn)
     return await _fresh(adventure_id)
+
+
+async def _leave(game: Game, user_id: int, conn: asyncpg.Connection) -> None:
+    """Take a player out of an open adventure whose row is locked."""
+    if game.status == LOBBY:
+        await db.remove_player(game.id, user_id, conn=conn)
+        return
+    story, state = _playing(game)
+    turn, scene = state.turn, state.scene
+    rules.leave(story, state, user_id)
+    await db.mark_gone(game.id, user_id, conn=conn)
+    if not state.party:
+        game.status, game.note = CANCELLED, "Everybody left."
+    elif state.turn != turn:
+        # The last standing hero left. The rules ended the fight
+        # without a move, so record the defeat without training.
+        await db.add_turn(game.id, turn, scene, {}, state.events, conn=conn)
+        if game.status == ACTIVE:
+            game.deadline = _now() + game.pace.turn
+        _finish_if_over(game)
+    elif state.choices and not state.waiting_for:
+        await _resolve(game, conn)
+    else:
+        _finish_if_over(game)
+
+
+async def member_left_server(guild_id: int, user_id: int) -> list[int]:
+    """Nobody waits for somebody who is not in the server any more.
+
+    They leave every lobby, and every adventure in which others still play. A
+    solo adventure is kept: it waits, paused, for when they come back. Returns
+    the adventures that changed.
+    """
+    changed = []
+    for row in await db.open_for_member(guild_id, user_id):
+        adventure_id = int(row["id"])
+        try:
+            async with _change(adventure_id) as (game, conn):
+                if (
+                    not game.is_open
+                    or game.player(user_id) is None
+                    or (game.status != LOBBY and len(game.party) < 2)
+                ):
+                    raise AdventureError("Nothing to leave.")  # saves nothing
+                await _leave(game, user_id, conn)
+        except AdventureError:
+            continue
+        changed.append(adventure_id)
+    return changed
 
 
 async def stop(adventure_id: int, user_id: int, *, is_staff: bool) -> Game:
@@ -629,7 +680,14 @@ async def keep_plan(adventure_id: int, scene: str, title: str) -> bool:
 
 async def mine(guild_id: int, user_id: int) -> list[Game]:
     """A member's adventures that are not over."""
-    return [await _game(row, []) for row in await db.open_for_member(guild_id, user_id)]
+    games = []
+    for row in await db.open_for_member(guild_id, user_id):
+        try:
+            games.append(await _game(row, []))
+        except AdventureError:  # one bad save must not hide the other adventures
+            logger.warning("adventure #%s: its save can't be read", row["id"])
+            games.append(await _game(row, [], state=False))
+    return games
 
 
 @dataclass
@@ -685,6 +743,7 @@ __all__ = [
     "keep_told",
     "leave",
     "mark_shown",
+    "member_left_server",
     "mine",
     "needs_attention",
     "open_lobby",
