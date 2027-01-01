@@ -297,7 +297,7 @@ async def test_apply_selection_verify_only_adds():
 
 
 @pytest.mark.asyncio
-async def test_apply_selection_unique_keeps_one():
+async def test_apply_selection_unique_rejects_multiple():
     a, b = FakeRole(10), FakeRole(20)
     guild = FakeGuild([a, b])
     member = FakeMember(roles=[])
@@ -310,8 +310,34 @@ async def test_apply_selection_unique_keeps_one():
             guild=guild,
             selected_ids=[10, 20],
         )
-    # Unique caps the desired set to one role.
-    assert len(out.added) == 1
+    assert "one role" in out.note
+    member.add_roles.assert_not_awaited()
+    member.remove_roles.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("old_button", [True, False])
+async def test_same_post_changed_style_rejects_previous_control(old_button):
+    a, b = FakeRole(10), FakeRole(20)
+    guild = FakeGuild([a, b])
+    member = FakeMember([a])
+    guild.fetch_member = AsyncMock(return_value=member)
+    style = "dropdown" if old_button else "button"
+    menu = dict(_menu("unique"), channel_id=2, message_id=3, style=style)
+    with _patch_menu(menu, [10, 20]):
+        if old_button:
+            out = await svc.toggle_role(
+                menu_id=1, member=member, guild=guild, clicked_role_id=20,
+                channel_id=2, message_id=3,
+            )
+        else:
+            out = await svc.apply_selection(
+                menu_id=1, member=member, guild=guild, selected_ids=[20],
+                channel_id=2, message_id=3,
+            )
+    assert "out of date" in out.note
+    member.add_roles.assert_not_awaited()
+    member.remove_roles.assert_not_awaited()
 
 
 # ---------------------------------------------------------------------------

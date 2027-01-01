@@ -99,6 +99,7 @@ def plan_level_role_assignments(
                     remove_role_names=(),
                     reason=reason,
                     days_in_guild=0,
+                    exempt_ids=exempt_xp_ids,
                     joined_at=getattr(member, "joined_at", None),
                 ),
             )
@@ -120,6 +121,7 @@ def plan_level_role_assignments(
                     remove_role_names=tuple(r.name for r in to_remove),
                     reason=reason,
                     days_in_guild=0,
+                    exempt_ids=exempt_xp_ids,
                     joined_at=getattr(member, "joined_at", None),
                 ),
             )
@@ -262,14 +264,12 @@ async def sync_level_roles(
             timed=timed,
             reason=f"XP level-up: reached level {new_level}",
         )
-        if work:
-            # One uncertain timer must not suppress a different earned tier.
-            safe = [p for p in assignments if (user_id, p.add_role_id) not in timed]
-            if len(safe) != len(assignments):
-                logger.warning(
-                    "Work XP timers need ownership review for guild %d", guild_id
-                )
-            assignments = safe
+        # A legacy timer may predate a rejoin. Neither producer can
+        # safely retire that evidence from a member/role pair alone.
+        safe = [p for p in assignments if (user_id, p.add_role_id) not in timed]
+        if len(safe) != len(assignments):
+            logger.warning("XP timers need ownership review for guild %d", guild_id)
+        assignments = safe
         if not assignments:
             return
 

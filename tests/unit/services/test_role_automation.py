@@ -994,3 +994,29 @@ async def test_new_timer_on_retained_tier_blocks_queued_cleanup(monkeypatch):
     result = await apply(guild, plans)
     assert result.failure_counts() == {PROMOTION_LOST: 1}
     cached.remove_roles.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("stack", [True, False])
+async def test_xp_exemption_gained_after_planning_prevents_dispatch(monkeypatch, stack):
+    from services.xp_role_sync import plan_level_role_assignments
+
+    tier, exempt = _role(1, "Crew"), _role(2, "Exempt")
+    cached = _member(mid=5, display="A", roles=[], joined_days_ago=90)
+    guild = _guild(roles=[tier, exempt], members=[cached])
+    guild.get_role = {1: tier, 2: exempt}.get
+    plans = plan_level_role_assignments(
+        guild, cached, 5, stack=stack, exempt_xp_ids=frozenset({2}),
+        xp_roles=[{"role_id": 1, "role_name": "Crew", "level_required": 5}],
+        reason="level up",
+    )
+    fresh = _member(mid=5, display="A", roles=[exempt])
+    fresh.guild = guild
+    fresh.joined_at = cached.joined_at
+    guild.fetch_member = AsyncMock(return_value=fresh)
+    audit = AsyncMock()
+    monkeypatch.setattr("services.role_automation.emit_audit_action", audit)
+    result = await apply(guild, plans)
+    assert result.failure_counts() == {"role_exempt": 1}
+    fresh.add_roles.assert_not_awaited()
+    audit.assert_not_awaited()

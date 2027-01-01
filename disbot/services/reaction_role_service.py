@@ -977,6 +977,7 @@ async def _select(
         return RoleMenuOutcome(note="This menu no longer exists.")
     if (channel_id is not None or message_id is not None) and (
         not message_id
+        or menu.get("style") != ("button" if clicked is not None else "dropdown")
         or menu.get("message_id") != message_id
         or menu.get("channel_id") != channel_id
     ):
@@ -1000,7 +1001,9 @@ async def _select(
             return RoleMenuOutcome(
                 note="This menu changed. Check the choices and try again."
             )
-        desired = set(selected[:1] if mode == "unique" else selected)
+        if mode == "unique" and len(selected) > 1:
+            return RoleMenuOutcome(note="This menu now allows one role. Choose again.")
+        desired = set(selected)
         if mode == "verify":
             desired.update(held)
 

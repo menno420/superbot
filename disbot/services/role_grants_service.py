@@ -432,6 +432,7 @@ async def _expire(
         return False
     if guild.unavailable:
         return False
+    had_member = resources.resolve_member(guild, user_id) is not None
     member = None
     role = resources.resolve_role(guild, role_id=role_id)
     if role is None:
@@ -472,6 +473,7 @@ async def _expire(
     if (
         guild.unavailable
         or member.joined_at != joined
+        or (had_member and cached is None)
         or (cached is not None and getattr(cached, "joined_at", None) != joined)
         or resources.resolve_role(guild, role_id=role_id) is not role
     ):

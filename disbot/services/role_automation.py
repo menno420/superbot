@@ -148,6 +148,7 @@ class Assignment:
     joined_at: datetime | None = None
     # Cleanup may depend on a higher tier already held when planning.
     keep_role_id: int | None = None
+    exempt_ids: frozenset[int] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -773,6 +774,15 @@ async def _verified_member(
             phase="lookup",
             code=MEMBERSHIP_CHANGED,
             detail="Discord could not confirm the planned membership",
+        )
+    if plan.exempt_ids and any(
+        role.id in plan.exempt_ids for witness in (fresh, cached) for role in witness.roles
+    ):
+        return ApplyError(
+            member_id=plan.member_id,
+            phase="lookup",
+            code="role_exempt",
+            detail="Member now holds an exempt role",
         )
     if required_role is not None and not any(
         role.id == required_role for role in fresh.roles

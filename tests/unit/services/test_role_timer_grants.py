@@ -9,7 +9,7 @@ import pytest
 
 from services.role_grant_policy import Action, Authority, Delta, Kind, Source, Target
 from services.role_grants_service import Observation, Reservation
-from services.role_timer_grants import TimerExpiry, expire_timer
+from services.role_timer_grants import TimerExpiry, expire_timer, recover_expiry
 
 JOIN = datetime(2026, 12, 31, tzinfo=timezone.utc)
 DUE = JOIN + timedelta(minutes=5)
@@ -174,3 +174,26 @@ async def test_last_pending_wait_can_invalidate_expiry(damage):
     assert await expire_timer(TASK, ledger, remote, read_current=read, clock=lambda: DUE) == "review"
     remote.apply.assert_not_awaited()
     ledger.confirm.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("state", ["current", "renewed", "early", "absent", "stopped"])
+async def test_restart_expiry_preserving_an_independent_grant(state):
+    ledger, remote, read = _ports(Delta.KEEP)
+    event = TASK.evidence()
+    ticket = Reservation((event,), (Delta.KEEP,))
+    verify = AsyncMock()
+    if state == "renewed":
+        read.return_value = replace(TASK, revision=4, deadline=DUE + TICK)
+    if state == "absent":
+        remote.observe.side_effect = None
+        remote.observe.return_value = Observation(event, True, False)
+    ledger.pending.return_value = state != "stopped"
+    result = await recover_expiry(
+        TASK, ticket, ledger, remote, verify,
+        read_current=read, clock=lambda: DUE - TICK if state == "early" else DUE,
+    )
+    assert result == ("confirmed" if state == "current" else "review")
+    assert ledger.confirm.await_count == int(state == "current")
+    verify.assert_not_awaited()
+    remote.apply.assert_not_awaited()

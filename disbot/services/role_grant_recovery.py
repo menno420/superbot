@@ -50,6 +50,13 @@ def _recoverable(ticket: Reservation) -> bool:
         # reservation which required no Discord write. Mixed batches stay held.
         if ledger_only:
             kind = producer.intent.source.kind
+            if (
+                kind is Kind.TIMER
+                and len(ticket.producers) == 1
+                and producer.intent.action is Action.RELEASE
+                and producer.intent.deadline is not None
+            ):
+                continue
             if kind is Kind.MENU and producer.intent.action in (
                 Action.GRANT,
                 Action.RELEASE,

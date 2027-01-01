@@ -849,7 +849,8 @@ async def test_timer_spanning_rejoin_on_postgres(monkeypatch, manually_held, cap
         await svc.grants_db.delete_for_guild(guild.id)
 
 
-async def test_rejoin_during_last_timer_read_stops_removal(monkeypatch):
+@pytest.mark.parametrize("lost", [False, True])
+async def test_rejoin_during_last_timer_read_stops_removal(monkeypatch, lost):
     role = SimpleNamespace(id=42)
     previous = SimpleNamespace(id=5, joined_at=_JOIN, roles=[role], remove_roles=AsyncMock())
     guild = _guild(previous, role)
@@ -857,7 +858,7 @@ async def test_rejoin_during_last_timer_read_stops_removal(monkeypatch):
 
     async def lookup(*args):
         if guild.fetch_member.await_count:
-            guild.get_member = lambda uid: current
+            guild.get_member = lambda uid: None if lost else current
         return _JOIN, _DUE
 
     monkeypatch.setattr(svc.grants_db, "still_expired", lookup)

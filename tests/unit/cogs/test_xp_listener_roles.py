@@ -404,11 +404,13 @@ def test_bad_current_tier_never_substitutes_an_older_or_ambiguous_role(stack, pr
         assert sync._live_tiers(msg.guild, [_XP_ROWS[0], *invalid], 10, previous, stack=stack) == []
 
 
-async def test_work_multiple_tiers_one_timer_does_not_lose_independent_add(monkeypatch):
+@pytest.mark.parametrize("work", [False, True])
+async def test_multiple_tiers_one_timer_does_not_lose_independent_add(monkeypatch, work):
     from services import xp_role_sync as sync
 
     msg, member = _message([])
     monkeypatch.setattr(sync.db, "get_xp_threshold_roles", AsyncMock(return_value=_XP_ROWS))
+    monkeypatch.setattr(sync, "get_xp_threshold_roles", AsyncMock(return_value=_XP_ROWS))
     monkeypatch.setattr(sync.role_grants, "timed_roles", AsyncMock(return_value={(51, 5)}))
     monkeypatch.setattr(
         "services.role_exemption_service.get_exempt_role_ids",
@@ -419,7 +421,7 @@ async def test_work_multiple_tiers_one_timer_does_not_lose_independent_add(monke
     monkeypatch.setattr("services.role_automation.apply", apply)
     await sync.sync_level_roles(
         1, 51, msg.guild, 10, client=msg.bot, joined=member.joined_at,
-        work=True, previous_level=4,
+        work=work, previous_level=4,
     )
     apply.assert_awaited_once()
     assert [p.add_role_id for p in apply.await_args.args[1]] == [10]

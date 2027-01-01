@@ -263,3 +263,20 @@ async def test_staff_hierarchy_is_checked_after_source_refresh(
     w.remote.observe.side_effect = observe
     assert await w.gate.apply(event, Delta.ADD) is (drift == "none")
     assert w.remote.apply.await_count == int(drift == "none")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("change", ["join", "permission", "hierarchy", "unchanged"])
+async def test_terminal_receipt_wait_rechecks_local_authority(world, change):
+    async def pending():
+        if change == "join":
+            world.cached.joined_at = LATER
+        elif change == "permission":
+            world.guild.me.guild_permissions.manage_roles = False
+        elif change == "hierarchy":
+            world.role.position = 9
+        return True
+
+    accepted = await world.gate.apply(EVENT, Delta.ADD, pending=pending)
+    assert accepted is (change == "unchanged")
+    assert world.remote.apply.await_count == int(accepted)

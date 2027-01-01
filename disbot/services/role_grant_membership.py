@@ -182,4 +182,27 @@ class MembershipGateway(RecheckingGateway):
         adding = original.intent.action in (Action.GRANT, Action.RESTORE)
         if adding is not (delta is Delta.ADD) or current.held is adding:
             return False
-        return await dispatch_once(self.gateway, original, delta, pending) is True
+        guild = self.client.get_guild(original.intent.target.guild_id)
+        if guild is None:
+            return False
+        role = self._role(original, guild)
+        if role is None:
+            return False
+
+        async def still_current() -> bool:
+            # The receipt lookup can yield to a rejoin or permission change.
+            if pending is not None and await pending() is not True:
+                return False
+            return (
+                self._role(original, guild) is role
+                and preflight(
+                    original,
+                    current.evidence,
+                    authorized=current.authorized,
+                    held=current.held,
+                    now=self.clock(),
+                )
+                is not None
+            )
+
+        return await dispatch_once(self.gateway, original, delta, still_current) is True

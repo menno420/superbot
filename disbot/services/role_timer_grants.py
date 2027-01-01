@@ -161,7 +161,10 @@ async def recover_expiry(
         producer = expiry.evidence()
     except (ValueError, OverflowError):
         return "review"
-    if ticket.producers != (producer,) or ticket.deltas != (Delta.REMOVE,):
+    if ticket.producers != (producer,) or ticket.deltas not in (
+        (Delta.REMOVE,),
+        (Delta.KEEP,),
+    ):
         return "review"
     return await _recover_bound(
         ticket,
