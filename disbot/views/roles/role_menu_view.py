@@ -25,6 +25,7 @@ import logging
 from time import monotonic
 
 import discord
+from aiohttp import ClientError
 from discord.ext import commands
 
 from core.runtime import resources
@@ -494,7 +495,7 @@ class _LegacyReview(BaseView):
                 view=None,
                 allowed_mentions=discord.AllowedMentions.none(),
             )
-        except discord.HTTPException:
+        except (discord.HTTPException, ClientError, OSError, asyncio.TimeoutError):
             await safe_followup(
                 interaction,
                 content,
@@ -529,6 +530,7 @@ async def _choose(
     member, guild = _require_member(interaction)
     if member is None or guild is None:
         return
+    fresh_response = interaction.response.type is None
     if review is None:
         if not await safe_defer(interaction, ephemeral=True, thinking=True):
             return
@@ -622,9 +624,25 @@ async def _choose(
     if review is not None:
         await review.finish(interaction, _format_outcome(guild, outcome))
         return
-    message = await safe_followup(
-        interaction, _format_outcome(guild, outcome), ephemeral=True
-    )
+    content = _format_outcome(guild, outcome)
+    try:
+        message = await safe_followup(interaction, content, ephemeral=True)
+    except (ClientError, OSError, asyncio.TimeoutError):
+        message = None
+    if (
+        message is None
+        and fresh_response
+        and interaction.response.type
+        is discord.InteractionResponseType.deferred_channel_message
+    ):
+        # Only our own ephemeral thinking response. Never edit the shared
+        # component post or rerun a role mutation after losing its receipt.
+        try:
+            message = await interaction.edit_original_response(
+                content=content, allowed_mentions=discord.AllowedMentions.none()
+            )
+        except (discord.HTTPException, ClientError, OSError, asyncio.TimeoutError):
+            logger.warning("Role choice receipt unavailable", exc_info=True)
     if message is not None:
         await message.delete(delay=15)
 

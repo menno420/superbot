@@ -580,3 +580,51 @@ async def test_old_click_with_current_message(monkeypatch, style, legacy, later)
     else:
         apply.assert_not_awaited()
     post.edit.assert_not_called()
+
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("dropdown", [False, True])
+@pytest.mark.parametrize("failure", ["missing", "network", "twice", "already_done", "component"])
+async def test_lost_receipt_only_edits_own_thinking_response(monkeypatch, dropdown, failure):
+    from services import reaction_role_service as service
+
+    response = discord.InteractionResponseType
+    interaction = MagicMock(channel_id=9)
+    interaction.user = MagicMock(spec=discord.Member)
+    interaction.message.id = 555
+    interaction.response.type = response.deferred_channel_message if failure == "already_done" else None
+    fallback = MagicMock(delete=AsyncMock())
+    interaction.edit_original_response = AsyncMock(return_value=fallback)
+    if failure == "twice":
+        interaction.edit_original_response.side_effect = OSError()
+
+    async def defer(interaction, **kwargs):
+        assert kwargs == {"ephemeral": True, "thinking": True}
+        interaction.response.type = (
+            response.deferred_message_update if failure == "component" else response.deferred_channel_message
+        )
+        return True
+
+    reply = AsyncMock(return_value=None)
+    if failure == "network":
+        reply.side_effect = OSError()
+    action = AsyncMock(return_value=service.RoleMenuOutcome(receipt="Saved once."))
+    monkeypatch.setattr(rmv, "safe_defer", defer)
+    monkeypatch.setattr(rmv, "safe_followup", reply)
+    monkeypatch.setattr(rmv.role_menu_counter, "schedule_count_refresh", MagicMock())
+    monkeypatch.setattr(service, "apply_selection" if dropdown else "toggle_role", action)
+    if dropdown:
+        await rmv._handle_selection(interaction, 1, [10])
+    else:
+        await rmv._handle_toggle(interaction, 1, 10)
+    action.assert_awaited_once()
+    reply.assert_awaited_once_with(interaction, "Saved once.", ephemeral=True)
+    interaction.message.edit.assert_not_called()
+    if failure in ("already_done", "component"):
+        interaction.edit_original_response.assert_not_awaited()
+    else:
+        interaction.edit_original_response.assert_awaited_once()
+        assert interaction.edit_original_response.await_args.kwargs["content"] == "Saved once."
+        if failure != "twice":
+            fallback.delete.assert_awaited_once_with(delay=15)
