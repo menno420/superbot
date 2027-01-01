@@ -34,16 +34,16 @@ GRANT = GrantEvent(
     5,
     20,
     message_id=42,
-    emoji="?",
+    emoji="\U0001f600",
 )
 RELEASE = replace(GRANT, action=Action.RELEASE)
 MENU = Source(Kind.MENU, "17")
 
 
-def fixture(event=GRANT, normal=(), burst=(), *, emoji="?"):
+def fixture(event=GRANT, normal=(), burst=(), *, emoji="\U0001f600"):
     async def users(channel, message, token, limit, *, after, type):
         assert (channel, message, after, limit) == (41, 42, 19, 1)
-        assert token in ("?", "renamed:77")
+        assert token in ("\U0001f600", "renamed:77")
         assert type in (0, 1)
         return [{"id": str(i)} for i in (normal, burst)[type]]
 

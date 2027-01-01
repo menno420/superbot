@@ -8,8 +8,12 @@
 Held #2998 builds on #2994. Guided owner check on worker 4b62e7cd
 opened public Roles, private Diagnostics, private Back and Temp Roles.
 The serving picker promises removal even when a check can fail. The
-candidate directs staff to review interrupted attempts. No live candidate
-or delegated acceptance. A new member browser tab required sign-in.
+candidate directs staff to review interrupted attempts. The member dashboard
+explained the Manage Roles route. The member hub offered a private list of
+menus for the current channel. Following its link, the member selected both
+options, removed one and cleared the other. All three private receipts arrived.
+Role info showed zero holders on both afterward. An offscreen control prevented
+a separate cross-account check. No candidate or delegated live acceptance.
 
 | Journey | Serving evidence | Held evidence | Remaining acceptance |
 |---|---|---|---|
