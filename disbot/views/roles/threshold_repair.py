@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from itertools import islice
 from time import monotonic
 
 import discord
@@ -45,7 +46,7 @@ def _permissions(value: int) -> str:
         enabled.insert(0, "Unknown permissions (check Discord)")
     if not enabled:
         return "None"
-    summary = ", ".join(enabled[:10])
+    summary = ", ".join(islice(enabled, 10))
     if len(enabled) > 10:
         summary += f" (+{len(enabled) - 10} more)"
     return summary

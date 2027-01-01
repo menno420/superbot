@@ -358,8 +358,8 @@ async def _choice_protection(guild_id: int, user_id: int) -> _ChoiceProtection |
         return None
 
 
-def _choice_block(
-    protection: _ChoiceProtection | None, touched: tuple[int, ...]
+async def _choice_block(
+    guild_id: int, protection: _ChoiceProtection | None, touched: tuple[int, ...]
 ) -> RoleMenuOutcome | None:
     if protection is None:
         return RoleMenuOutcome(
@@ -375,7 +375,18 @@ def _choice_block(
             note="Nothing changed. A role in this choice has a timer. "
             "Wait for it to end or ask a moderator to review it."
         )
-    if protection.shared.intersection(touched):
+    if not touched:
+        return None
+    # Another administrator can publish a second source during the REST
+    # lookup. Neither a late conflict nor a disappearing one authorizes us.
+    try:
+        shared = protection.shared | await menus_db.shared_choice_ids(guild_id)
+    except Exception:
+        logger.exception("Cannot recheck role sources in guild %s", guild_id)
+        return RoleMenuOutcome(
+            note="I couldn't check other role sources. Nothing changed. Try again."
+        )
+    if shared.intersection(touched):
         return RoleMenuOutcome(
             note="Nothing changed. A role in this choice is also linked to "
             "another menu, reaction or reward. Ask a moderator to review it."
@@ -418,16 +429,28 @@ async def _reaction(
         siblings = await _held_sibling_reaction_roles(
             guild, member, message_id, keep=role_id
         )
-    if (
-        await db.get_reaction_message_mode(guild_id, message_id) != mode
-        or not await reaction_roles_enabled(guild_id)
-        or await db.get_reaction_role(guild_id, message_id, emoji) != role_id
-    ):
+
+    async def binding_changed() -> bool:
+        return (
+            await db.get_reaction_message_mode(guild_id, message_id) != mode
+            or not await reaction_roles_enabled(guild_id)
+            or await db.get_reaction_role(guild_id, message_id, emoji) != role_id
+        )
+
+    if await binding_changed():
+        return None, False
+    blocked = await _choice_block(guild_id, protection, (role_id, *siblings))
+    if blocked is None and adding and mode == "unique":
+        current = await _held_sibling_reaction_roles(
+            guild, member, message_id, keep=role_id
+        )
+        if set(current) != set(siblings):
+            return None, False
+    if blocked is None and await binding_changed():
         return None, False
     cached = resources.resolve_member(guild, user_id)
     if cached is None or cached.joined_at != joined_at or member.joined_at != joined_at:
         return None, False
-    blocked = _choice_block(protection, (role_id, *siblings))
     if blocked is not None:
         return blocked, False
     result = await _apply(
@@ -1092,7 +1115,14 @@ async def _select(
             else f"You already reached the limit of {limit} here. Ask a moderator for help.",
         )
     removals = tuple(sorted(held - desired))
-    blocked = _choice_block(protection, additions + removals)
+    blocked = await _choice_block(guild_id, protection, additions + removals)
+    if blocked is None and (additions or removals):
+        if await menus_db.get_selection(menu_id) != menu:
+            return RoleMenuOutcome(
+                note="This menu changed. Reopen Roles and try again."
+            )
+    if getattr(member, "joined_at", None) != joined_at:
+        return RoleMenuOutcome(note="Membership changed. Choose your roles again.")
     if blocked is not None:
         return blocked
     # A legacy control carries no configuration identity. Show a preview,

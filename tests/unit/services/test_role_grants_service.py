@@ -808,11 +808,16 @@ async def test_old_membership_timer_never_retimes_or_removes_manual_access(monke
     monkeypatch.setattr(svc.grants_db, "grant", AsyncMock())
     monkeypatch.setattr(svc.grants_db, "still_expired", AsyncMock(return_value=(origin, _DUE)))
     monkeypatch.setattr(svc.grants_db, "delete_grant", AsyncMock(return_value=True))
+    monkeypatch.setattr(svc.grants_db, "begin_expiry", AsyncMock(return_value=True))
     monkeypatch.setattr(svc, "_emit", AsyncMock())
     with pytest.raises(svc.GrantUnavailableError, match="membership"):
         await svc.grant_temp_role(guild, member, role, seconds=60, actor_id=2)
     svc.grants_db.grant.assert_not_awaited()
     assert not await svc._expire(1, 5, guild, 42, 7, _DUE)
+    if origin is _JOIN:
+        svc.grants_db.begin_expiry.assert_awaited_once_with(1, 7, 5, 42, origin, _DUE)
+    else:
+        svc.grants_db.begin_expiry.assert_not_awaited()
     svc.grants_db.delete_grant.assert_not_awaited()
     member.remove_roles.assert_not_awaited()
     svc._emit.assert_not_awaited()
