@@ -44,6 +44,7 @@ from services.adventure.levels import LEVELS, Level, level_of
 from services.adventure.rules import RuleError
 from services.adventure.state import Adventure, Trained
 from services.adventure.story import Scene, Story
+from services.fights.moves import SPECIALS
 from utils.characters import AGILITY, HEART, MAGIC, STRENGTH, lowest_roll, spell_bonus
 from utils.db import adventure as db
 from utils.db import pool
@@ -696,20 +697,46 @@ class Deeds:
 
     damage: int = 0
     rolls_won: int = 0
+    rolls_tried: int = 0
+    assists: int = 0
+    weak_hits: int = 0
+    support: dict[str, int] = field(default_factory=dict)
+
+    def record_move(self, event: dict[str, Any]) -> None:
+        if event.get("lost"):
+            return
+        self.damage += event.get("damage", 0)
+        if event.get("felt") == "weak" and event.get("damage"):
+            self.weak_hits += 1
+        # A cast is known, but health caps and overlapping shields mean that
+        # the journal cannot tell us how much HP this player saved.
+        move = event.get("special", "")
+        if move in (MEND, GUARD, TRIP) or (move in SPECIALS and SPECIALS[move].gives):
+            self.support[move] = self.support.get(move, 0) + 1
 
 
 async def deeds(adventure_id: int) -> dict[int, Deeds]:
     """Read the journal back as one line per member."""
     done: dict[int, Deeds] = {}
-    for turn in await db.turns(adventure_id):
-        for event in turn["events"]:
+    for turn in await journal(adventure_id):
+        events = turn["events"]
+        for index, event in enumerate(events):
             if event["kind"] == "move":
-                mine_ = done.setdefault(event["user"], Deeds())
-                mine_.damage += event.get("damage", 0)
+                done.setdefault(event["user"], Deeds()).record_move(event)
             elif event["kind"] == "hit":
                 done.setdefault(event["user"], Deeds()).damage += event.get("back", 0)
-            elif event["kind"] == "roll" and event["won"]:
-                done.setdefault(event["user"], Deeds()).rolls_won += 1
+            elif event["kind"] == "roll":
+                roller = event["user"]
+                mine_ = done.setdefault(roller, Deeds())
+                mine_.rolls_tried += 1
+                mine_.rolls_won += int(event["won"])
+                # Each task has its own voters. A timeout can also produce a
+                # roll with a team bonus but no recorded supporters.
+                if index and event.get("team_bonus"):
+                    choice = events[index - 1]
+                    if choice["kind"] in ("chosen", "task"):
+                        for user in set(choice.get("users", [])) - {roller}:
+                            done.setdefault(user, Deeds()).assists += 1
     return done
 
 

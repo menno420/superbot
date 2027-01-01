@@ -15,7 +15,7 @@ import discord
 
 from core.runtime.persistent_views import PersistentView
 from services.adventure import rules
-from services.adventure.heroes import HEROES, SKILLS, SPECIALS
+from services.adventure.heroes import HEROES, IMPROVISE, SKILLS, SPECIALS, Special
 from services.adventure.state import Adventure, Foe, Hero
 from services.adventure.story import Enemy, Option, Story, Task, Together
 from services.adventure_service import (
@@ -325,6 +325,17 @@ def lobby_embed(game: Game) -> discord.Embed:
 # ------------------------------------------------------------------- the turn
 
 
+def _availability(hero: Hero, foe: Foe) -> str:
+    ready = rules.special_round(hero, foe)
+    if ready is None:
+        return "out for this fight"
+    if ready == foe.round:
+        return "ready now"
+    if ready == foe.round + 1:
+        return f"next round ({ready})"
+    return f"round {ready} ({hero.rest} left)"
+
+
 def _party_lines(story: Story, state: Adventure) -> list[str]:
     lines = []
     for hero in state.party:
@@ -334,10 +345,10 @@ def _party_lines(story: Story, state: Adventure) -> list[str]:
             special = SPECIALS[kind.special]
             if not hero.is_standing:
                 line += " · knocked out"
-            elif hero.rest:
-                line += f" · {special.emoji} {_name(hero)} in {hero.rest}"
             else:
-                line += f" · {special.emoji} {_name(hero)} ready"
+                line += (
+                    f" · {special.emoji} {_name(hero)} {_availability(hero, state.foe)}"
+                )
             if hero.status:
                 line += f" · {statuses(hero.status)}"
         line += _choice_text(story, state, hero)
@@ -478,7 +489,12 @@ def _combat_choices(state: Adventure) -> list[str]:
         "🌀 Trick gets past a guard",
         "🛡️ Defend blocks big hits for you and counters normal attacks",
     ]
-    ready = dict.fromkeys(h.hero_class.special for h in state.to_move if not h.rest)
+    foe = state.foe
+    ready = dict.fromkeys(
+        h.hero_class.special
+        for h in state.to_move
+        if foe and rules.special_round(h, foe) == foe.round
+    )
     for key in ready:
         move = SPECIALS[key]
         lines.append(f"{move.emoji} **{move.label}** · {move.description}")
@@ -564,14 +580,25 @@ def _ending_lines(
         lines += [f"{ending.emoji} **The end: {ending.title}**", ""]
     for player in game.party:
         done = deeds.get(player.user_id, Deeds())
-        did = [
-            f"{done.rolls_won} {'roll' if done.rolls_won == 1 else 'rolls'} won",
-            f"{done.damage} damage dealt",
-        ]
+        did = [f"{SPECIALS[key].label} ×{count}" for key, count in done.support.items()]
+        if done.assists:
+            noun = "roll" if done.assists == 1 else "rolls"
+            did.append(f"helped on {done.assists} {noun}")
+        if done.rolls_won:
+            noun = "roll" if done.rolls_won == 1 else "rolls"
+            did.append(f"{done.rolls_won} {noun} won")
+        elif done.rolls_tried:
+            noun = "check" if done.rolls_tried == 1 else "checks"
+            did.append(f"took on {done.rolls_tried} {noun}")
+        if done.weak_hits:
+            did.append(f"hit a weakness ×{done.weak_hits}")
+        if done.damage:
+            did.append(f"{done.damage} damage dealt")
         lines.append(
-            f"{HEROES[player.hero].emoji} {_who(player.user_id)} · {' · '.join(did)}",
+            f"{HEROES[player.hero].emoji} {_who(player.user_id)}"
+            + (f" · {' · '.join(did)}" if did else ""),
         )
-    if any(d.damage for d in deeds.values()):
+    if any(deeds[p.user_id].damage for p in game.party if p.user_id in deeds):
         lines.append("-# Damage includes hits beyond the enemy’s remaining HP.")
     lines += ["", f"-# This story has {len(story.endings)} endings."]
     return lines
@@ -639,6 +666,18 @@ def _more(view: AdventureButtons, game: Game) -> None:
     )
 
 
+def _with_journal(view: AdventureButtons, game: Game) -> AdventureButtons:
+    if game.can_go_on:
+        view.button(
+            custom_id("journal", game.id),
+            "Journal",
+            "📖",
+            discord.ButtonStyle.secondary,
+            row=1,
+        )
+    return view
+
+
 def turn_buttons(game: Game, *, can_type: bool = False) -> AdventureButtons | None:
     """What the party can press; *can_type* adds the box for own words."""
     story, state = game.story, game.state
@@ -650,7 +689,7 @@ def turn_buttons(game: Game, *, can_type: bool = False) -> AdventureButtons | No
             "🔁",
             discord.ButtonStyle.success,
         )
-        return view
+        return _with_journal(view, game)
     if game.status == PAUSED:
         view.button(
             custom_id("resume", game.id),
@@ -659,7 +698,7 @@ def turn_buttons(game: Game, *, can_type: bool = False) -> AdventureButtons | No
             discord.ButtonStyle.success,
         )
         _more(view, game)
-        return view
+        return _with_journal(view, game)
     if story is None or state is None or game.status != ACTIVE or not game.can_go_on:
         return None
     if state.foe is not None:
@@ -690,7 +729,7 @@ def turn_buttons(game: Game, *, can_type: bool = False) -> AdventureButtons | No
             row=1,
         )
     _more(view, game)
-    return view
+    return _with_journal(view, game)
 
 
 def fight_help() -> str:
@@ -700,6 +739,39 @@ def fight_help() -> str:
         for key, move in LABELS.items()
         if key != rules.SPECIAL
     )
+
+
+def _special_line(move: Special) -> str:
+    if move.key == IMPROVISE:
+        wait = "uses the copied move’s cooldown"
+    elif move.rest == 1:
+        wait = "no specials next round"
+    else:
+        wait = f"no specials for the next {move.rest} rounds"
+    return f"{move.emoji} **{move.label}**: {move.description}.\n-# After use: {wait}"
+
+
+def _move_status(game: Game, hero: Hero | None) -> str:
+    if not hero or not game.state or not game.state.foe or hero.is_gone:
+        return "Special moves start ready every fight."
+    if not hero.is_standing:
+        return "Knocked out. You get up after the fight."
+    foe = game.state.foe
+    lines = [f"**Round {foe.round}** · {_name(hero)} {_availability(hero, foe)}"]
+    if hero.moves:
+        lines.append("All your specials share one cooldown.")
+    picked = game.state.choices.get(hero.user_id)
+    if picked:
+        key = hero.hero_class.special if picked == rules.SPECIAL else picked
+        move = LABELS.get(key) or SPECIALS.get(key)
+        if move:
+            lines.append(
+                f"Selected: {move.label}. You can change it until the round ends."
+            )
+    lines.append(
+        "Attack, Defend and Trick have no cooldown. If others act without you, you Defend."
+    )
+    return "\n".join(lines)
 
 
 def sheet_embed(game: Game, user_id: int) -> discord.Embed:
@@ -752,12 +824,12 @@ def sheet_embed(game: Game, user_id: int) -> discord.Embed:
         description=(
             f"❤️ {hero.health if hero else kind.health} of "
             f"{hero.most if hero else kind.health} health\n"
-            f"{skills}\n\n"
+            f"{skills}\n\n{_move_status(game, hero)}\n\n"
             + "\n".join(
-                f"{m.emoji} **{m.label}**: {m.description}."
+                _special_line(m)
                 for m in (special, *(SPECIALS[k] for k in (hero.moves if hero else [])))
             )
-            + f"\n-# After a special move they rest for {rules.SPECIAL_REST} rounds.\n"
+            + "\n"
             f"{KINDS[kind.kind][0]} Your hits are {KINDS[kind.kind][1]}.\n\n"
             "A roll is a 20-sided die plus your skill. Everybody who chooses the same "
             f"adds {rules.HELP_BONUS}, and the right item adds {rules.ITEM_BONUS}.\n\n"

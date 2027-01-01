@@ -1,7 +1,7 @@
 # Adventure — folio
 
 > **Status:** `living-ledger` (area index). Source + `docs/current-state.md` win.
-> **Last updated:** 2026-12-29 (the Dungeon Master, phase 2c). What comes next:
+> **Last updated:** 2027-01-01 (journal and character prototype). What comes next:
 > [the plan](../planning/adventure-engine-plan-2026-12-24.md).
 
 ## What & where
@@ -22,6 +22,25 @@
 | AI stories | `services/adventure/inventor.py`, `shapes.py`, `simulation.py`, `library.py`, migration 129 | writes, builds, tries out and keeps a new story; [below](#stories-by-the-ai) |
 | Presses | `views/adventure/presses.py`, `views/adventure/menu.py` | who pressed what |
 | Clock | `disbot/cogs/adventure_cog.py` | ends turns, repaints what is behind |
+
+## Reading back a game
+
+On updated game messages, **Journal** opens a private snapshot for current
+party members in that game channel or thread. Earlier and Later page through
+completed turns. Reopen for updates. Scenes use the current story catalog.
+An old turn cannot reconstruct every unchosen option. The journal never reads
+pending ballots into the recap. The original game buttons still control play.
+
+**My moves & more** shows the special move's next usable combat round. Learned
+specials share the same wait. The party ending counts actual roll assistance,
+checks, support casts and weakness hits. A cast does not establish how many
+HP it saved. Damage totals can include overkill.
+
+Typed actions use the visible scene and up to eight carried item labels.
+A proposed choice still needs confirmation. Missing or ambiguous matches
+leave buttons available. The storyteller falls back to written events on a
+repeated reply or a verbatim preview of five or more words. This check cannot
+detect every contradiction or paraphrase. No new AI call is required.
 
 ## How a turn goes
 
@@ -205,4 +224,4 @@ Only defending wins 1 to 5% on Normal, pressing at random 21 to 87%.
 
 ## Not stored
 
-Chat messages. The journal (`adventure_turns`) holds choices and events only.
+Chat messages. The journal (`adventure_turns`) holds the visited scene, choices, resolved events and optional narration.
