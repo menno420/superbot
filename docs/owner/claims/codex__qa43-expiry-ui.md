@@ -1,0 +1,1 @@
+- `codex/qa43-expiry-ui` · **QA43 timer receipt followup** — catch transport failures · `disbot/views/roles/timer_review.py` `tests/unit/views/test_timer_review.py` · 2027-01-01 · in progress
