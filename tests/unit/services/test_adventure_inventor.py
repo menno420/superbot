@@ -290,4 +290,5 @@ async def test_a_rougher_story_is_hidden_until_the_mode_allows_it(monkeypatch):
     }.items():
         monkeypatch.setattr(library.modes, "story_mode", AsyncMock(return_value=mode))
         assert [story.key for story in await library.of_server(10)] == keys
+        assert len(await library.hidden(10)) == 3 - len(keys)
         assert await library.is_here(10, "ai902") == (mode is StoryMode.OPEN)

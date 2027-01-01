@@ -161,12 +161,15 @@ def test_every_scene_of_every_story_has_a_key_and_a_prompt_the_gateway_accepts()
 
 async def test_each_level_keeps_its_own_picture(world):
     world.get.return_value = game(scene=CAVE, shown_scene="cave")
+    slots = []
     for level in PictureLevel:
         world.level.return_value = level
         assert await art.make(42, "cave") == PICTURE
         request = world.generate.await_args.args[0]
         assert request.level is level
+        slots.append(request.slot)
         assert (LOOKS["storybook"] in request.prompt) == (level is PictureLevel.GENTLE)
+    assert slots == ["scene-gentle", "scene", "scene-bold"]
     assert {key[0] for key in world.kept} == {"tale", "tale:gentle", "tale:bold"}
 
 

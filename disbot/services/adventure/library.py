@@ -64,12 +64,24 @@ async def of_server(guild_id: int) -> list[Story]:
     One that is rougher than the server's mode now is left out, and comes back when
     the mode does.
     """
+    return (await _split(guild_id))[0]
+
+
+async def hidden(guild_id: int) -> list[Story]:
+    """The ones that are left out now: only for admins, to remove them."""
+    return (await _split(guild_id))[1]
+
+
+async def _split(guild_id: int) -> tuple[list[Story], list[Story]]:
     rows = await db.of_guild(guild_id)
     told = [story for story in map(_story, rows) if story is not None]
     if not told:
-        return []
+        return [], []
     mode = await modes.story_mode(guild_id)
-    return [story for story in told if story.mode.rank <= mode.rank]
+    return (
+        [story for story in told if story.mode.rank <= mode.rank],
+        [story for story in told if story.mode.rank > mode.rank],
+    )
 
 
 async def is_here(guild_id: int, key: str) -> bool:
@@ -84,7 +96,7 @@ async def take_try(guild_id: int) -> None:
     if await db.count(guild_id) >= AI_STORIES_PER_SERVER:
         raise LibraryError(
             f"This server has {AI_STORIES_PER_SERVER} stories by the AI already. "
-            "Staff can remove one first. Some may be hidden by the story mode.",
+            "Staff can remove one first; admins find hidden ones in /adventuremode.",
         )
     if not await db.count_try(guild_id, AI_STORY_TRIES_A_DAY):
         raise LibraryError(
@@ -116,6 +128,7 @@ async def remove(guild_id: int, key: str) -> None:
 
 __all__ = [
     "LibraryError",
+    "hidden",
     "is_here",
     "is_invented",
     "keep",

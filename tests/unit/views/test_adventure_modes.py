@@ -40,6 +40,8 @@ async def world(monkeypatch):
 
     monkeypatch.setattr(panel.modes, "story_mode", story_mode)
     monkeypatch.setattr(panel.modes, "picture_level", picture_level)
+    state.hidden = []
+    monkeypatch.setattr(panel.library, "hidden", AsyncMock(side_effect=lambda _g: list(state.hidden)))
     state.embed, state.view = await panel.open_modes(SimpleNamespace(id=1), 10)
     return state
 
@@ -83,3 +85,27 @@ async def test_a_refused_save_says_so_and_changes_nothing(world):
     await choose(world, 0, "mature")
     assert "admins" in world.say.await_args.args[1]
     assert world.view.story is StoryMode.STANDARD
+
+
+async def test_admins_can_remove_a_hidden_story(world, monkeypatch):
+    assert len(world.view.children) == 2
+    world.hidden = [SimpleNamespace(key="ai5", title="Gore Hall", mode=StoryMode.OPEN)]
+    await choose(world, 0, "gentle")
+    remove = AsyncMock(side_effect=lambda *_: world.hidden.clear())
+    monkeypatch.setattr(panel.library, "remove", remove)
+    await choose(world, 2, "ai5")
+    remove.assert_not_awaited()
+    await world.view.children[0].callback(world.press)
+    remove.assert_awaited_once_with(10, "ai5")
+    assert len(world.view.children) == 2
+
+
+async def test_a_hidden_story_that_is_played_stays(world, monkeypatch):
+    world.hidden = [SimpleNamespace(key="ai5", title="Gore Hall", mode=StoryMode.OPEN)]
+    await choose(world, 0, "gentle")
+    monkeypatch.setattr(panel.library, "remove", AsyncMock(
+        side_effect=panel.library.LibraryError("Somebody is playing this story.")))
+    await choose(world, 2, "ai5")
+    await world.view.children[0].callback(world.press)
+    assert "playing" in world.say.await_args.args[1]
+    assert len(world.view.children) == 3

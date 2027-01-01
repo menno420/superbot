@@ -95,7 +95,7 @@ Admins choose with `!adventuremode` / `/adventuremode` (or `!settings`): `servic
   the safety check over the idea, every text of a story and every told turn. Typed moves only pick a button, as before.
 - **In no mode:** sexual content, anything sexual about minors, threats against real groups, real instructions for violence or
   self-harm. The AI provider can refuse more by itself; then no story comes, or the written text stays.
-- **A story keeps its mode.** One that is rougher than the server's mode now is hidden and can't be started; a running one
+- **A story keeps its mode.** One that is rougher than the server's mode now is hidden and can't be started (admins can remove it in the panel); a running one
   goes on and is told in the new mode. The three written stories are the same in every mode.
 - **Pictures** have their own choice, also for `/imagine`: Gentle (no fights), Standard (as before), Bold (some blood on
   make-believe fights, never gore). Portraits and server backgrounds never go above Standard. Each level keeps its own

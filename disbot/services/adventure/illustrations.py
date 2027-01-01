@@ -145,7 +145,10 @@ async def make(adventure_id: int, scene_key: str) -> GeneratedImage | None:
                 guild_id=game.guild_id,
                 run_id=adventure_id,
                 scene=scene_key,
-                slot="scene",
+                # Another level is another picture, not the same one asked twice.
+                slot="scene"
+                if level is PictureLevel.STANDARD
+                else f"scene-{level.value}",
                 prompt=_prompt(scene, level),
                 level=level,
             ),

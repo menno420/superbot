@@ -7,8 +7,9 @@ import logging
 import discord
 
 from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
-from services.adventure import modes
+from services.adventure import library, modes
 from services.adventure.config import SUBSYSTEM
+from services.adventure.story import Story
 from services.ai_gateway import PictureLevel, StoryMode
 from services.settings_mutation import (
     SettingsMutationError,
@@ -72,7 +73,10 @@ async def open_modes(
 ) -> tuple[discord.Embed, ModesView]:
     story = await modes.story_mode(guild_id)
     picture = await modes.picture_level(guild_id)
-    return modes_embed(story, picture), ModesView(user, guild_id, story, picture)
+    hidden = await library.hidden(guild_id)
+    return modes_embed(story, picture), ModesView(
+        user, guild_id, story, picture, hidden
+    )
 
 
 class ModesView(BaseView):
@@ -86,9 +90,11 @@ class ModesView(BaseView):
         guild_id: int,
         story: StoryMode,
         picture: PictureLevel,
+        hidden: list[Story],
     ) -> None:
         super().__init__(author)
         self.guild_id = guild_id
+        self.hidden = hidden
         self.story, self.picture = story, picture
         self._fill()
 
@@ -106,6 +112,9 @@ class ModesView(BaseView):
                 self, "picture_level", "Pictures", modes.PICTURE_LEVELS, self.picture
             )
         )
+
+        if self.hidden:
+            self.add_item(_HiddenSelect(self))
 
     async def redraw(
         self, interaction: discord.Interaction, *, asks: bool = False
@@ -134,6 +143,7 @@ class ModesView(BaseView):
             problem = "That could not be saved, so nothing changed. Try it again."
         self.story = await modes.story_mode(self.guild_id)
         self.picture = await modes.picture_level(self.guild_id)
+        self.hidden = await library.hidden(self.guild_id)
         await self.redraw(interaction)
         if problem:
             await safe_followup(interaction, f"❌ {problem}", ephemeral=True)
@@ -164,6 +174,59 @@ class _ModeSelect(discord.ui.Select):
             await self.panel.redraw(interaction, asks=True)
             return
         await self.panel.save(interaction, self.setting, value)
+
+
+class _HiddenSelect(discord.ui.Select):
+    """Hidden stories still count for the most a server can keep."""
+
+    def __init__(self, panel: ModesView) -> None:
+        super().__init__(
+            placeholder="Remove a hidden story",
+            options=[
+                discord.SelectOption(
+                    label=story.title[:100],
+                    value=story.key,
+                    emoji="🗑️",
+                    description=f"Hidden: {modes.STORY_MODES[story.mode].label}",
+                )
+                for story in panel.hidden[:25]
+            ],
+        )
+        self.panel = panel
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        story = next(s for s in self.panel.hidden if s.key == self.values[0])
+        self.panel.clear_items()
+        self.panel.add_item(_RemoveButton(self.panel, story))
+        self.panel.add_item(_KeepButton(self.panel))
+        await safe_edit(
+            interaction,
+            embed=discord.Embed(
+                title=f"Remove {story.title[:200]}?",
+                description="The story and its pictures are gone for good.",
+                color=ADVENTURE_COLOR,
+            ),
+            view=self.panel,
+        )
+
+
+class _RemoveButton(discord.ui.Button):
+    def __init__(self, panel: ModesView, story: Story) -> None:
+        super().__init__(label="Remove it", emoji="🗑️", style=discord.ButtonStyle.danger)
+        self.panel, self.story = panel, story
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        if not await safe_defer(interaction):
+            return
+        problem = ""
+        try:
+            await library.remove(self.panel.guild_id, self.story.key)
+        except library.LibraryError as exc:
+            problem = str(exc)
+        self.panel.hidden = await library.hidden(self.panel.guild_id)
+        await self.panel.redraw(interaction)
+        if problem:
+            await safe_followup(interaction, f"❌ {problem}", ephemeral=True)
 
 
 class _OpenButton(discord.ui.Button):
