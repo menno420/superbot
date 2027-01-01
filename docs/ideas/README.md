@@ -172,6 +172,18 @@ Dated descriptions below retain their original scope. Read a **Review** line fir
   40 to re-triage; **(2)** cap same-shaped Q-0089 output under freeze — a pass may satisfy Q-0089 by
   *grooming* an existing fragment toward the umbrella instead of adding a new one. Distinct from the 08-03
   *executor*-gap idea (they compose). Subsystem: S4/S5.
+- [`reconcile-tooling-cluster-freeze-premise-stale-2027-01-01.md`](./reconcile-tooling-cluster-freeze-premise-stale-2027-01-01.md) —
+  **session ender (2027-01-01, band-#3000 Q-0107 pass, issue #3002):** the ~40-file reconcile-tooling cluster
+  above is parked on a shared premise — *"repo frozen as the superbot-next oracle, no `scripts/` executor"* —
+  that **expired 2026-12-16** when `current-state.md` flipped to *"work resumed… nothing is frozen."* Runtime
+  PRs merge and routines fire, so the cluster's "provably undeliverable" justification no longer holds, yet no
+  fragment has been re-triaged since the thaw. Two docs-only moves: **(1)** re-triage the cluster's
+  `Status:`/blocking notes against the live premise (several become *ready* lanes — the cadence fix, the
+  boundary-jitter guard, the open-PR disposition actuator); **(2)** add a premise-currency check to the
+  reconcile idea/grooming ender so a flipped premise re-activates parked ideas instead of leaving them orphaned
+  (the reconcile-loop instance of `shift-plan-premise-verify-lines`). Fresh evidence: this band fired the
+  cadence twice the same day on one merged work PR (#3001) while 60+ open held drafts inflated PR numbers past
+  #3000. Subsystem: S4/S5.
 - [`reconcile-band-coverage-linter-2026-08-05.md`](./reconcile-band-coverage-linter-2026-08-05.md) —
   **session ender (2026-08-05, 55th Q-0107 reconciliation pass, band-#2340):** nothing verifies the
   pass's two grouped Recently-shipped bullets actually *cover* the merged band — `check_ledger` only

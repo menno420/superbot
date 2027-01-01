@@ -5,7 +5,7 @@
 >
 > **▶ Next action:** the one ranked list in [`NEXT-TASKS.md`](NEXT-TASKS.md). No other page sets the order.
 >
-> **Last reconciliation pass:** PR #2989 (2027-01-01, band-#2970 — [record](../.sessions/2027-01-01-reconcile-2993.md)). Next boundary at PR 3000.
+> **Last reconciliation pass:** PR #3001 (2027-01-01, band-#3000 — [record](../.sessions/2027-01-01-reconcile-3002.md)). Next boundary at PR 3030.
 
 - **The bot is live and actively improved.** Work resumed on 2026-12-16 after a stop since July. See [service watch paths](operations/production-deployment.md). Nothing in this repo is frozen.
 - **It is free for everyone** (Q-0190). A new feature is on by default when it stays silent until staff start it,
@@ -50,7 +50,20 @@ An empty directory does not prove a task is free.
 
 ## Recently shipped
 
-Band reconciled to PR #2989 on 2027-01-01. Older notes: [`current-state-archive.md`](current-state-archive.md).
+Band reconciled to PR #3001 on 2027-01-01. Older notes: [`current-state-archive.md`](current-state-archive.md).
+
+- **Since the #2989 reconciliation** (#3001 only; the previous reconcile's own docs PR #2995
+  also merged in this band): a single player-facing Adventure change, **held for worker approval —
+  no live play, save conversion or deployment** (serving revisions unchanged from the QA34 close,
+  worker `f6f5a9e5`). No schema, migration or model change (additive event metadata only; old rolls
+  keep their aggregate bonuses). The large QA37→QA44 verification/`verify/*` stack (#2960–#3000)
+  and the AI-retirement drafts all stay **open, owner-held** — not part of this merged band.
+  - **Adventure on small screens** (#3001): separates the adventure ending from its last skill
+    check and shows who rolled, the target, and skill/teamwork/item bonuses; shows the other votes
+    and explains ties; counts covered tasks, distinguishes combat from votes, and describes ready
+    abilities, automatic defence and enemy-HP transitions; accounts for Second Chance in previews
+    (including solo tasks with two dice). Roller selection, dice, combat, progression and saved-game
+    version are unchanged. Narrow-width wrapping is an approximation; live mobile acceptance stays open.
 
 - **Since the #2941 reconciliation** (#2945 + #2947 + #2953 + #2957–#2959 + #2989; no schema,
   migration or model change — a lone test fixture `.sql` only): the QA34→QA35 supervised
