@@ -1,0 +1,1 @@
+- `codex/qa43-preserve-review` · **QA43 marker preservation** — guard self picks and rewards · `disbot/services/reaction_role_service.py` `disbot/services/role_automation.py` `disbot/utils/db/role_grants.py` · 2027-01-01 · held
