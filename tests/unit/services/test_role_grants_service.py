@@ -1083,14 +1083,25 @@ async def test_expiry_dispatch_replay_on_postgres(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_member_changes_during_dispatch_claim(monkeypatch):
+@pytest.mark.parametrize("change", ["membership", "permission", "removed", "added"])
+async def test_member_changes_during_dispatch_claim(monkeypatch, change):
     role = SimpleNamespace(id=42)
     member = SimpleNamespace(id=5, joined_at=_JOIN, roles=[role], remove_roles=AsyncMock())
     guild = _guild(member, role)
 
+    cached = SimpleNamespace(id=5, joined_at=_JOIN, roles=[] if change == "added" else [role])
+    guild.get_member = lambda uid: cached
+
     async def begin(*args):
         assert args == (1, 7, 5, 42, _JOIN, _DUE)
-        member.joined_at = _DUE
+        if change == "membership":
+            member.joined_at = _DUE
+        elif change == "permission":
+            guild.me.guild_permissions.manage_roles = False
+        elif change == "removed":
+            cached.roles.clear()
+        else:
+            cached.roles.append(role)
         return True
 
     monkeypatch.setattr(svc.grants_db, "still_expired", AsyncMock(return_value=(_JOIN, _DUE)))

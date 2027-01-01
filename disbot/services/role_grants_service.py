@@ -464,9 +464,12 @@ async def _expire(
         return False
     if guild.unavailable:
         return False
-    had_member = resources.resolve_member(guild, user_id) is not None
+    original = resources.resolve_member(guild, user_id)
     member = None
     role = resources.resolve_role(guild, role_id=role_id)
+    # A cache miss alone cannot overrule REST. A role transition observed
+    # while waiting is different: refuse to act on an older snapshot.
+    cached_before = role is not None and original is not None and role in original.roles
     if role is None:
         # Even a fetched Member resolves roles via the guild cache.
         if not await (snapshot or _ExpiryRoles()).confirms_absence(guild, role_id):
@@ -506,12 +509,19 @@ async def _expire(
     if created >= deadline or await grants_db.still_expired(*scope) != timer:
         return False
 
+    def authorized() -> bool:
+        return (
+            guild.me is not None
+            and role_feasibility.evaluate_role(role, bot_member=guild.me).ok
+        )
+
     def still_current() -> bool:
         cached = resources.resolve_member(guild, user_id)
         return (
             not guild.unavailable
             and member.joined_at == joined
-            and (not had_member or cached is not None)
+            and cached is original
+            and (cached is not None and role in cached.roles) == cached_before
             and (cached is None or getattr(cached, "joined_at", None) == joined)
             and resources.resolve_role(guild, role_id=role_id) is role
             and not legacy_blocked(guild_id)
@@ -519,10 +529,7 @@ async def _expire(
 
     if not still_current():
         return False
-    if (
-        guild.me is None
-        or not role_feasibility.evaluate_role(role, bot_member=guild.me).ok
-    ):
+    if not authorized():
         if snapshot is not None:
             snapshot.denied += 1
         return False
@@ -532,8 +539,8 @@ async def _expire(
         guild_id, grant_id, user_id, role_id, created, deadline
     ):
         return False
-    if not still_current():
-        # Leave the marker in place after a membership change.
+    if not still_current() or not authorized() or role not in member.roles:
+        # Keep the marker after membership, role or authority changes.
         return False
     try:
         await member.remove_roles(role, reason="Temporary role expired")
