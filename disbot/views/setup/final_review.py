@@ -44,6 +44,7 @@ from services.setup_operations import (
 from utils.ux_patterns.states import State
 from views.base import BaseView
 from views.setup.changes import (
+    all_changes_blocked,
     busy_embed,
     check_embed,
     one_embed,
@@ -333,6 +334,10 @@ class FinalReviewView(_DraftView):
         count = sum(text.changes for text in self.texts)
         if self.rows and self.texts:
             self._apply.label = f"Apply {plural(count)}" if count else "Clear the list"
+        if all_changes_blocked(self.texts):
+            self._apply.disabled = True
+            self._apply.style = discord.ButtonStyle.secondary
+            self._apply.label = "Cannot apply yet"
 
     @discord.ui.button(
         label="Apply",

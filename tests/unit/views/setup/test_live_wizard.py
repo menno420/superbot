@@ -316,3 +316,31 @@ def test_advanced_choices_explain_skip_and_moderation():
     assert "set_setting" not in moderation_text
     assert "ADR-" not in moderation_text
     assert "N days" not in str(roles.build_roles_embed().to_dict())
+
+
+@pytest.mark.asyncio
+async def test_blocked_review_excludes_unchanged_and_recovers(owner):
+    from services.setup_change_text import ChangeText
+    from views.setup.changes import check_embed
+    from views.setup.final_review import FinalReviewView
+
+    blocked = ChangeText("Logs", "Staff", "none", "new", blocked="Manage Channels")
+    same = ChangeText("Logs", "Logging", "on", "on", changes=False)
+    rows = [MagicMock(), MagicMock()]
+    texts = [blocked, same]
+    view = FinalReviewView(owner, rows=rows, texts=texts)
+    assert view._apply.disabled and not view._each.disabled
+    assert "No changes can be applied" in check_embed(texts).title
+    allowed = ChangeText("Logs", "Staff", "none", "new")
+    for refreshed in ([allowed, same], [blocked, allowed]):
+        assert not FinalReviewView(owner, rows=rows, texts=refreshed)._apply.disabled
+
+
+@pytest.mark.asyncio
+async def test_log_picker_shows_existing_channel_alternative(owner):
+    from views.setup.sections import logging_presets
+
+    owner.guild.me.guild_permissions = discord.Permissions.none()
+    embed = await logging_presets._build_detail_embed(owner.guild)
+    assert "Choose Custom" in embed.description
+    assert "Manage Channels" in embed.description

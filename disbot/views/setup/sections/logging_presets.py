@@ -45,6 +45,7 @@ import discord
 
 from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
 from services import setup_access, setup_draft, setup_session
+from services.setup_capabilities import Action, assess
 from services.setup_operations import SetupOperation
 from services.setup_progress import RECOMMENDED
 from services.setup_sections import REGISTRY, SetupSection
@@ -302,6 +303,7 @@ def build_logging_presets_embed(
     supported: tuple[LoggingBinding, ...],
     *,
     current_preset: str | None = None,
+    guild: discord.Guild | None = None,
 ) -> discord.Embed:
     """Render the picker embed.
 
@@ -362,6 +364,12 @@ def build_logging_presets_embed(
         inline=False,
     )
 
+    if guild is not None and not assess(Action.CREATE_CHANNEL, guild).available:
+        embed.description = (
+            "**Choose Custom** to use an existing private staff channel. "
+            "I need Manage Channels to create new ones. You can also skip this step.\n\n"
+            f"{embed.description}"
+        )
     embed.set_footer(text="Nothing changes until you apply it in Check changes.")
     return embed
 
@@ -544,7 +552,7 @@ class LoggingPresetsView(BaseView):
 
         async def back(click: discord.Interaction) -> None:
             embed = build_logging_presets_embed(
-                self._supported, current_preset=self.current_preset
+                self._supported, current_preset=self.current_preset, guild=click.guild
             )
             await safe_edit(click, embed=embed, view=self)
 
@@ -656,6 +664,7 @@ class LoggingPresetsView(BaseView):
             embed = build_logging_presets_embed(
                 self._supported,
                 current_preset=preset_key,
+                guild=interaction.guild,
             )
             extra = " Your own log choices are preserved." if result.conflicts else ""
             embed.set_footer(
@@ -734,7 +743,9 @@ async def _customize_run(
         except Exception:
             logger.exception("logging_presets.customize: list_rows failed")
     current = infer_current_preset(draft_rows)
-    embed = build_logging_presets_embed(supported, current_preset=current)
+    embed = build_logging_presets_embed(
+        supported, current_preset=current, guild=interaction.guild
+    )
     view = LoggingPresetsView(
         interaction.user,
         hub=hub,
@@ -778,11 +789,11 @@ async def _build_detail_embed(
     draft_rows: object = None,
 ) -> discord.Embed:
     """Wizard-native detail embed for the logging-presets step."""
-    del session, guild
+    del session
     supported = _supported_bindings()
     rows = list(draft_rows) if draft_rows is not None else []
     current = infer_current_preset(rows)
-    return build_logging_presets_embed(supported, current_preset=current)
+    return build_logging_presets_embed(supported, current_preset=current, guild=guild)
 
 
 def _build_detail_view(
@@ -811,7 +822,7 @@ def _build_detail_view(
 REGISTRY.register(
     SetupSection(
         slug=SLUG,
-        about="Where should staff logs go? I can make the channels.",
+        about="Where should staff logs go? Use private channels only staff can see.",
         label="Log channels",
         style=discord.ButtonStyle.secondary,
         run=run,

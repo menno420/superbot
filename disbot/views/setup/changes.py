@@ -102,6 +102,11 @@ def ready_embed(texts: Sequence[ChangeText], *, kept: int = 0) -> discord.Embed:
     return embed
 
 
+def all_changes_blocked(texts: Sequence[ChangeText]) -> bool:
+    changes = [text for text in texts if text.changes]
+    return bool(changes) and all(text.blocked for text in changes)
+
+
 def check_embed(texts: Sequence[ChangeText]) -> discord.Embed:
     """Now and after, for everything that would really change."""
     if not texts:
@@ -136,7 +141,15 @@ def check_embed(texts: Sequence[ChangeText]) -> discord.Embed:
             value=clip(_reasons(blocked)),
             inline=False,
         )
-    if new:
+    if all_changes_blocked(new):
+        embed.title = State.BLOCKED.says("No changes can be applied yet")
+        embed.color = State.BLOCKED.color
+        embed.add_field(
+            name="What to do next",
+            value="Go back to choose another option. If permissions change, reopen Check changes.",
+            inline=False,
+        )
+    elif new:
         made = any(text.creates for text in new)
         embed.add_field(
             name="Changing your mind later",
@@ -277,6 +290,7 @@ def result_embed(
 
 __all__ = [
     "NOTHING_YET",
+    "all_changes_blocked",
     "busy_embed",
     "check_embed",
     "checked_embed",
