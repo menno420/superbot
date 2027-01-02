@@ -191,7 +191,14 @@ class Encounter:
             scene=dict(
                 actor=f"player_{self.revision % 2 + 1}",
                 entities=[
-                    dict(id="engine", label=ENGINE.enemy.name),
+                    dict(
+                        id="engine",
+                        label=ENGINE.enemy.name,
+                        conditions={
+                            "distract": ["distracted"],
+                            "immobilize": ["wheel bound"],
+                        }.get(self._condition, []),
+                    ),
                     dict(
                         id=f"player_{self.revision % 2 + 1}",
                         label="Acting player",
