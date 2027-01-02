@@ -360,9 +360,7 @@ async def test_view_apply_preserves_draft_on_failed_result():
 
 @pytest.mark.asyncio
 async def test_view_apply_full_success_clears_and_marks_complete():
-    """Full success: draft is cleared, session is marked complete, and
-    (Phase 8) the SetupCompleteView is mounted so the operator can
-    delete the now-empty setup channel or keep it.
+    """A successful private setup has no verified workspace to delete.
     """
     from views.setup.final_review import SetupCompleteView
 
@@ -394,11 +392,10 @@ async def test_view_apply_full_success_clears_and_marks_complete():
 
     clear_mock.assert_not_called()
     complete_mock.assert_awaited_once_with(1)
-    # Phase 8: on full success the SetupCompleteView is mounted with
-    # the Delete / Keep cleanup buttons.  Partial-recovery NEVER gets
-    # these buttons (pinned separately).
+    # Cleanup requires a verified private workspace, even on success.
     edit_kwargs = interaction.response.edit_message.await_args.kwargs
-    assert isinstance(edit_kwargs["view"], SetupCompleteView)
+    assert not isinstance(edit_kwargs["view"], SetupCompleteView)
+    assert not edit_kwargs["view"].children
 
 
 @pytest.mark.asyncio

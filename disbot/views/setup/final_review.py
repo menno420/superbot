@@ -43,6 +43,7 @@ from services.setup_operations import (
 )
 from utils.ux_patterns.states import State
 from views.base import BaseView
+from views.setup import controls
 from views.setup.changes import (
     all_changes_blocked,
     busy_embed,
@@ -153,6 +154,7 @@ class _DraftView(BaseView):
         self.texts: list[ChangeText] = list(texts or ())
         self.on_back = on_back
         self.summary: ApplySummary | None = None
+        controls.track(self, author)
 
     @property
     def ops(self) -> list[Any]:
@@ -233,12 +235,13 @@ class _DraftView(BaseView):
         else:
             try:
                 await setup_session.mark_complete(guild.id)
+                controls.retire(guild.id)
             except Exception:
                 logger.exception("final_review: mark_complete failed")
                 summary.warnings.insert(0, _FINISH_FAILED)
                 view = _CheckAgainView(self._author, on_back=self.on_back)
             else:
-                view = SetupCompleteView(self._author)
+                view = await _completion_controls(interaction, guild, self._author)
         await safe_edit(
             interaction,
             embed=result_embed(
@@ -727,6 +730,7 @@ class PartialApplyRecoveryView(_DraftView):
         if waiting == 0:
             try:
                 await setup_session.mark_complete(guild.id)
+                controls.retire(guild.id)
             except Exception:
                 logger.exception("PartialApplyRecoveryView: mark_complete failed")
                 problem = _FINISH_FAILED
@@ -753,6 +757,37 @@ class PartialApplyRecoveryView(_DraftView):
     ) -> None:
         del button
         await self._go_back(interaction)
+
+
+async def _completion_controls(
+    interaction: discord.Interaction,
+    guild: discord.Guild,
+    author: discord.Member | discord.User,
+) -> discord.ui.View:
+    """A private reply in an ordinary channel has no workspace to remove."""
+    from services.setup_channel import workspace_is_private
+
+    empty = discord.ui.View()
+    if not isinstance(interaction.channel, discord.TextChannel):
+        return empty
+    try:
+        session = await setup_session.resume_session(guild.id)
+        channel = interaction.channel
+        if (
+            session is None
+            or session.setup_status != "complete"
+            or session.setup_channel_id != channel.id
+            or guild.me is None
+            or not workspace_is_private(guild, channel, session)
+            or channel.permissions_for(guild.me).manage_channels is not True
+        ):
+            return empty
+    except Exception:
+        logger.exception("Could not verify the completed setup workspace")
+        return empty
+    view = SetupCompleteView(author)
+    controls.track(view, author)
+    return view
 
 
 class SetupCompleteView(BaseView):

@@ -6,6 +6,7 @@ import discord
 
 from core.runtime.interaction_helpers import safe_edit, safe_followup
 from services import setup_access, setup_session
+from views.setup import controls
 
 
 def step_for(parent: discord.ui.View | None) -> int | None:
@@ -33,6 +34,7 @@ async def show_picker(
         return True
     if parent.is_finished():
         return False
+    controls.inherit(parent, view)
     if step_for(view) is None:
         # ViewStore removes the old view's IDs even after the edit has
         # registered its replacement. Never share Back IDs across levels.

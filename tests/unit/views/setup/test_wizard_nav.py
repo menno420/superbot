@@ -281,7 +281,7 @@ async def test_render_step_detail_swaps_anchor_to_detail_embed_and_view():
         and c.custom_id.startswith("setup_wizard:back_to_step:")
     ]
     assert len(back_buttons) == 1
-    assert back_buttons[0].custom_id == "setup_wizard:back_to_step:2"
+    assert back_buttons[0].custom_id.endswith(":2")
     assert back_buttons[0].row == 4
 
 
@@ -364,7 +364,8 @@ async def test_back_to_step_button_callback_restores_wizard():
         c
         for c in detail_view.children
         if isinstance(c, discord.ui.Button)
-        and c.custom_id == "setup_wizard:back_to_step:3"
+        and (c.custom_id or "").startswith("setup_wizard:back_to_step:")
+        and c.custom_id.endswith(":3")
     )
 
     # Click the Back button; assert render_wizard_step gets called.

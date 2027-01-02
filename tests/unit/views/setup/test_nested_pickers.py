@@ -186,3 +186,48 @@ async def test_real_discord_dispatch_keeps_nested_back_after_retiring_parent(
         assert picker.step_for(child) == 6
         original = child
     original.stop()
+
+
+@pytest.mark.parametrize("acknowledged", [False, True])
+async def test_channel_pick_acknowledges_before_reads_and_reports_failure_privately(
+    monkeypatch, acknowledged
+):
+    i = MagicMock()
+    i.user = MagicMock(spec=discord.Member, guild=i.guild)
+    chosen = MagicMock(spec=discord.TextChannel)
+    chosen.id, chosen.name = 12, "ranks"
+    i.guild.get_channel.return_value = chosen
+    select = channels._ChannelPickSelect(
+        subsystem="xp", binding_name="level_up_channel", scan_match_id=None
+    )
+    select._values = [chosen]
+    parent = anchor()
+    parent.add_item(select)
+    defer = AsyncMock(return_value=acknowledged)
+    monkeypatch.setattr(channels, "safe_defer", defer)
+
+    async def check_access(interaction, view):
+        defer.assert_awaited_once_with(interaction)
+        assert view is parent
+        return True
+
+    gate = AsyncMock(side_effect=check_access)
+    monkeypatch.setattr(channels, "can_stage", gate)
+    append = AsyncMock(side_effect=RuntimeError("unavailable"))
+    monkeypatch.setattr(channels.setup_draft, "append", append)
+    followup = AsyncMock()
+    monkeypatch.setattr(channels, "safe_followup", followup)
+    await select.callback(i)
+    defer.assert_awaited_once_with(i)
+    i.response.send_message.assert_not_called()
+    if acknowledged:
+        gate.assert_awaited_once()
+        append.assert_awaited_once()
+        followup.assert_awaited_once()
+        assert followup.await_args.kwargs["ephemeral"]
+        assert not parent.is_finished()
+    else:
+        i.guild.get_channel.assert_not_called()
+        gate.assert_not_awaited()
+        append.assert_not_awaited()
+        followup.assert_not_awaited()
