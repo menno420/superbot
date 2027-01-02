@@ -14,3 +14,5 @@ Codex coordinated independent character, station and gateway implementations and
 
 - 💡 Session idea — let players revisit the final board and compare two alternate endings in a later practice run.
 - ⟲ Previous-session review — verified the combined preview reached the worker, then reproduced the scripted interpreter's limits with an unanticipated plan. Kept the independent image fix intact.
+
+Follow-up review found that re-opening a draft in a stricter channel could redisplay generated text. Only the requesting private panel now displays a new response. Reopening retains the player's draft and reviewed rules. The stock limit message also points to the station. The disposable PostgreSQL test passed on GitHub, including repeat migration and concurrent confirms.

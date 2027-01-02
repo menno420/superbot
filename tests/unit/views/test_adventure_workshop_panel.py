@@ -181,6 +181,12 @@ async def test_ai_can_suggest_without_overwriting_then_review_latest(world):
     question.question._value = "My bell moves iron."
     await question.on_submit(s.i)
     assert s.drafts()[1].revision.concept.reasoning == ORIGIN
+    # A fresh panel may be in a stricter channel. Keep the saved discussion
+    # for the next moderated request, never reprint a previous AI suggestion.
+    reopened = panel.Characters(s.i.user, SCOPE[0], await panel.load_roster(*SCOPE), 1)
+    assert "My bell moves iron." not in str(reopened.embed().to_dict())
+    assert all(getattr(item, "op", None) != "suggestion" for item in reopened.children)
+    assert "Discussion saved" in str(reopened.embed().to_dict())
     await press(s.latest(), s, "suggestion")
     proposal = s.i.response.send_modal.await_args.args[0]
     for box in proposal.inputs:

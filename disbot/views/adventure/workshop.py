@@ -106,6 +106,8 @@ class Characters(BaseView):
         roster: Roster,
         key: int = 0,
         page: int = 0,
+        *,
+        fresh_reply: bool = False,
     ):
         super().__init__(user, timeout=600)
         self.scope = (guild, user.id)
@@ -113,6 +115,8 @@ class Characters(BaseView):
         self.key = key
         self.selected = roster.selected
         self.page = page
+        # Only this submission passed the current channel's story checks.
+        self.fresh_reply = fresh_reply
         self.busy = False
         drafts = roster.workshop.drafts(*self.scope)
         self.draft: Draft | None = drafts.get(key)
@@ -134,7 +138,7 @@ class Characters(BaseView):
             return
         d = self.draft
         self.add_item(Control("Edit draft", "edit", 0))
-        if d.suggestion:
+        if self.fresh_reply and d.suggestion:
             self.add_item(Control("Edit AI suggestion", "suggestion", 0))
         self.add_item(Control("Discuss with AI", "interview", 1))
         self.add_item(Control("AI review", "review", 1))
@@ -190,15 +194,21 @@ class Characters(BaseView):
             + "\nEverything else in your story is fiction only.",
             inline=False,
         )
-        if d.reply:
+        if self.fresh_reply and d.reply:
             em.add_field(
                 name="AI · suggestions never change your draft",
                 value=d.reply[:1024],
                 inline=False,
             )
-        if d.reasons:
+        if self.fresh_reply and d.reasons:
             em.add_field(
                 name="Review notes", value="\n".join(d.reasons)[:1024], inline=False
+            )
+        if d.reply and not self.fresh_reply:
+            em.add_field(
+                name="Discussion saved",
+                value="Ask a follow-up here. Earlier AI replies stay in their original panel.",
+                inline=False,
             )
         if d.reviewed:
             em.add_field(
@@ -278,7 +288,14 @@ class Characters(BaseView):
                 else:
                     raise ValueError(_STALE)
                 await save_roster(roster)
-            view = Characters(i.user, self.scope[0], roster, key, page)
+            view = Characters(
+                i.user,
+                self.scope[0],
+                roster,
+                key,
+                page,
+                fresh_reply=op in ("interview", "review"),
+            )
             await safe_edit(i, embed=view.embed(), view=view, replace_panel=True)
         except AIUnavailableError as exc:
             await safe_followup(

@@ -352,7 +352,7 @@ async def _check_member_limit(
     if stations + len([row for row in mine if row["id"] != besides]) >= MAX_PER_MEMBER:
         raise AdventureError(
             f"You are in {MAX_PER_MEMBER} adventures already. Finish or leave one "
-            "first: see **My adventures** in `!adventure`.",
+            "first. Check **My adventures** or open **Ticket Engine** in its original channel.",
         )
 
 

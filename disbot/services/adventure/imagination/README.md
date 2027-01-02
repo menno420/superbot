@@ -1,7 +1,9 @@
 # Adventure imagination
 
-The AI side of Adventure. It proposes; the game's code decides. **Not wired into the
-bot.** It calls no provider, stores nothing and changes no game.
+The AI side of Adventure. It proposes; the game's code decides. The private workshop and Ticket Engine call interview, review and action through
+`services.adventure.workshop_ai`. That bridge checks channel mode, consent and
+text allowances before calling the shared AI gateway. Story and narrate here
+remain offline experiments. The package itself has no storage or provider.
 
 ```python
 from services.adventure.imagination import propose, UnavailableError
