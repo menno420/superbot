@@ -296,3 +296,11 @@ Only defending wins 1 to 5% on Normal, pressing at random 21 to 87%.
 ## Not stored
 
 Chat messages. The journal (`adventure_turns`) holds the visited scene, choices, resolved events and optional narration.
+
+## Ticket Engine playtest · 2027-01-02
+
+Use **/adventure → My characters → Create character**. Enter four numbers in Might, Agility, Wits, Heart order totalling 100. Leave rules blank for free manual review. For a ghost, explain its limits, discuss an exception, edit the draft and request AI review. Check the rules before **Confirm & select**.
+
+Both players select independently. In the same channel, open **/adventure → Ticket Engine** to invite or join. Wait for the updated board before acting. Each proposal needs confirmation. If the panel expires or Discord reports an interaction failure, reopen Ticket Engine and resume. Check the journal before retrying. A failed lift spends the charge. When steam reaches zero, escape together.
+
+The two-account release test covered private creation, discussion, correction, review, written plans, quick actions, pause, recovery and a five-turn escape. A reference to an existing distraction was mistaken for a second move. The follow-up shares only the public engine condition with the interpreter. Recheck this interpretation after deployment. Safety checks still fail closed and a timeout can consume a text allowance even before generation.

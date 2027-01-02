@@ -329,15 +329,19 @@ class AIGateway:
         return image_people.is_yes(answer)
 
     async def story_text_allowed(
-        self, text: str, mode: StoryMode = StoryMode.STANDARD
+        self, text: str, mode: StoryMode = StoryMode.STANDARD, *, deferred: bool = False
     ) -> bool:
-        """Whether text an AI wrote for an adventure may be shown; no answer is no."""
+        """Only explicit approval permits display. Deferred callers handle timeouts."""
         try:
+            # Deferred, private previews can wait for a cold connection without
+            # delaying a public Adventure turn. Never retry a failed check.
             return await asyncio.wait_for(
-                default_moderator().story_allowed(text, mode), 5
+                default_moderator().story_allowed(text, mode), 12 if deferred else 5
             )
         except Exception as exc:  # noqa: BLE001 — unchecked text is not shown
             logger.warning("story text not checked: %s", type(exc).__name__)
+            if deferred and isinstance(exc, (TimeoutError, asyncio.TimeoutError)):
+                raise
             return False
 
     def get_provider(self, name: str) -> Provider | None:

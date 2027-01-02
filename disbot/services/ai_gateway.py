@@ -95,8 +95,12 @@ async def execute_image(request: ImageRequest) -> ImageResult:
     return await _still_allowed(request, result)
 
 
-async def story_text_allowed(text: str, mode: StoryMode = StoryMode.STANDARD) -> bool:
-    """The safety check for an adventure's text, as strict as the server's mode."""
+async def story_text_allowed(
+    text: str, mode: StoryMode = StoryMode.STANDARD, *, deferred: bool = False
+) -> bool:
+    """Apply the channel's mode. A deferred caller must fail closed on timeout."""
+    if deferred:
+        return await get_default_gateway().story_text_allowed(text, mode, deferred=True)
     return await get_default_gateway().story_text_allowed(text, mode)
 
 

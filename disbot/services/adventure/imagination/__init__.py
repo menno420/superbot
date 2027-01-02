@@ -58,6 +58,7 @@ async def propose(
     *,
     generate: Generate,
     report: Callable[[str], None] | None = None,
+    deferred_screen: bool = False,
 ) -> dict[str, Any]:
     """One request, at most one call of *generate*, never a retry.
 
@@ -85,9 +86,11 @@ async def propose(
 
     fallback = narrate.written(checked) if checked.kind == "narrate" else ""
     try:
-        raw = await asyncio.wait_for(
-            generate(copy.deepcopy(prompt)), prompt["timeout_seconds"]
-        )
+        # A deferred workshop callback screens the input before generation.
+        # Its caller still caps the entire proposal at 30s. The provider
+        # receives the original budget, never the screening allowance.
+        deadline = prompt["timeout_seconds"] + (12 if deferred_screen else 0)
+        raw = await asyncio.wait_for(generate(copy.deepcopy(prompt)), deadline)
     except (asyncio.TimeoutError, TimeoutError):  # two classes on 3.10
         return _silent(done, "timeout", fallback)
     except Exception as exc:  # noqa: BLE001 — a failed provider is not a crash
