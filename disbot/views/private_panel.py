@@ -416,6 +416,7 @@ async def private_report(
     *,
     embed: discord.Embed | None = None,
     permission: Permission = "administrator",
+    always_private: bool = False,
 ) -> None:
     """Deliver an already computed result without repeating an operator action."""
     if ctx.guild is None:
@@ -430,7 +431,9 @@ async def private_report(
             embed if embed is not None else discord.Embed(description=content)
         ), None
 
-    await launch_private(ctx, build, permission=permission)
+    await launch_private(
+        ctx, build, permission=permission, always_private=always_private
+    )
 
 
 def _private_source(interaction: discord.Interaction) -> bool:

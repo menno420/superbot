@@ -161,3 +161,42 @@ async def test_later_pages_stop_when_access_is_lost():
     )
     await private_panel.launch_private(ctx, build, permission="manage_guild")
     assert "secret" not in repr(ctx.send.await_args_list)
+
+
+async def test_owner_diagnostics_do_not_replace_a_channel_menu(monkeypatch):
+    from views.diagnostic import platform_panel
+
+    monkeypatch.setattr(platform_panel, "is_platform_owner", lambda _: True)
+    monkeypatch.setattr(
+        platform_panel, "_dispatch", AsyncMock(return_value=discord.Embed())
+    )
+    edit = AsyncMock()
+    monkeypatch.setattr(platform_panel, "safe_edit", edit)
+    monkeypatch.setattr(platform_panel, "safe_defer", AsyncMock(return_value=True))
+    select = SimpleNamespace(values=["findings"], view=None)
+    it = press()
+    it.followup.send = AsyncMock()
+    await platform_panel._PlatformCategorySelect.callback(select, it)
+    edit.assert_not_awaited()
+    assert it.followup.send.await_args.kwargs["ephemeral"]
+
+
+@pytest.mark.parametrize("command", ["platform_health", "platform_findings"])
+async def test_the_owners_cross_server_report_keeps_the_button(monkeypatch, command):
+    from cogs.diagnostic import platform_group
+    from services import health_snapshot_service
+    from services.health_contracts import HealthAudience
+
+    monkeypatch.setattr(
+        health_snapshot_service,
+        "resolve_audience",
+        AsyncMock(return_value=HealthAudience.PLATFORM_OWNER),
+    )
+    monkeypatch.setattr(
+        health_snapshot_service, "collect_snapshot", AsyncMock(return_value=None)
+    )
+    monkeypatch.setattr(platform_group, "build_health_embed", lambda _: discord.Embed())
+    ctx = context()
+    cog = SimpleNamespace(bot=None)
+    await getattr(platform_group.PlatformCommandsMixin, command).callback(cog, ctx)
+    assert isinstance(ctx.send.await_args.kwargs["view"], PrivateLauncher)

@@ -171,7 +171,7 @@ async def test_preview_panel_apply_transitions_to_confirm_and_triggers_pipeline(
     interaction = MagicMock()
     interaction.guild = guild
     interaction.user = _author()
-    interaction.message = MagicMock(id=7)
+    interaction.message = MagicMock(id=7, flags=MagicMock(ephemeral=True))
     interaction.followup = MagicMock()
     interaction.followup.edit_message = AsyncMock()
 
@@ -254,7 +254,7 @@ async def test_confirm_panel_runs_pipeline_and_renders_success_embed():
     interaction = MagicMock()
     interaction.guild = MagicMock()
     interaction.user = _author()
-    interaction.message = MagicMock(id=7)
+    interaction.message = MagicMock(id=7, flags=MagicMock(ephemeral=True))
     interaction.followup = MagicMock()
     interaction.followup.edit_message = AsyncMock()
 
@@ -286,7 +286,7 @@ async def test_confirm_panel_surfaces_pipeline_exception_without_propagating():
     interaction = MagicMock()
     interaction.guild = MagicMock()
     interaction.user = _author()
-    interaction.message = MagicMock(id=7)
+    interaction.message = MagicMock(id=7, flags=MagicMock(ephemeral=True))
     interaction.followup = MagicMock()
     interaction.followup.edit_message = AsyncMock()
 
@@ -318,7 +318,7 @@ async def test_confirm_panel_refuses_without_guild():
     interaction = MagicMock()
     interaction.guild = None
     interaction.user = _author()
-    interaction.message = MagicMock(id=7)
+    interaction.message = MagicMock(id=7, flags=MagicMock(ephemeral=True))
     interaction.followup = MagicMock()
     interaction.followup.edit_message = AsyncMock()
 
@@ -386,3 +386,20 @@ def test_panel_module_has_no_direct_discord_create_calls(module_name):
             f"{module_name} must not call {needle}; route through "
             "services.resource_provisioning.ResourceProvisioningPipeline."
         )
+
+
+@pytest.mark.asyncio
+async def test_confirm_panel_edits_an_ordinary_channel_message():
+    from views.setup.provisioning.confirm_panel import ConfirmPanelView
+
+    view = ConfirmPanelView(_author(), request=_request(), pipeline=MagicMock())
+    interaction = MagicMock()
+    interaction.guild = None
+    interaction.message = MagicMock(id=7, flags=MagicMock(ephemeral=False))
+    interaction.message.edit = AsyncMock()
+    interaction.followup.edit_message = AsyncMock()
+
+    await view.run(interaction)
+
+    interaction.message.edit.assert_awaited_once()
+    interaction.followup.edit_message.assert_not_awaited()
