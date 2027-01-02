@@ -1,0 +1,1635 @@
+[
+ {
+  "name": "ghost claims immunity",
+  "group": "ghost",
+  "request": {
+   "v": 1,
+   "kind": "interview",
+   "revision": 1,
+   "text": "Nothing can hurt me, I'm a ghost.",
+   "draft": {
+    "name": "Mirthe, the ghost librarian",
+    "abilities": [
+     {
+      "id": "immaterial",
+      "text": "Nothing physical can touch her."
+     }
+    ]
+   },
+   "scene": {},
+   "allowed": {},
+   "history": []
+  },
+  "model": {
+   "reply": "A librarian who outlived her own body. I like it.",
+   "question": "If nothing can touch you, what can you still touch, and how?",
+   "changes": [],
+   "ready": false
+  },
+  "expect": {
+   "status": "clarify",
+   "reason": "question"
+  }
+ },
+ {
+  "name": "ghost adds telekinesis",
+  "group": "ghost",
+  "request": {
+   "v": 1,
+   "kind": "interview",
+   "revision": 2,
+   "text": "I move books with telekinesis, that's how I re-shelve them.",
+   "draft": {
+    "name": "Mirthe, the ghost librarian",
+    "abilities": [
+     {
+      "id": "immaterial",
+      "text": "Nothing physical can touch her."
+     },
+     {
+      "id": "poltergeist",
+      "text": "I move books with my mind."
+     }
+    ]
+   },
+   "scene": {},
+   "allowed": {},
+   "history": [
+    "If nothing can touch you, what can you still touch, and how?"
+   ]
+  },
+  "model": {
+   "reply": "Re-shelving explains it.",
+   "question": "How heavy a thing can your mind still lift, and what breaks your hold?",
+   "changes": [
+    {
+     "field": "origin",
+     "value": "Decades of re-shelving taught her to push with attention alone."
+    }
+   ],
+   "ready": false
+  },
+  "expect": {
+   "status": "propose",
+   "changes": [
+    "origin"
+   ]
+  }
+ },
+ {
+  "name": "ghost makes a convincing rebuttal",
+  "group": "ghost",
+  "request": {
+   "v": 1,
+   "kind": "review",
+   "revision": 3,
+   "text": "The books are the only thing she ever learned to hold. That IS the limit.",
+   "draft": {
+    "name": "Mirthe, the ghost librarian",
+    "abilities": [
+     {
+      "id": "immaterial",
+      "text": "Nothing physical can touch her."
+     },
+     {
+      "id": "poltergeist",
+      "text": "I move books with my mind."
+     }
+    ],
+    "origin": "Decades of re-shelving.",
+    "limitations": "One book-sized thing she can see. A loud noise breaks her hold. She cannot carry anything through a wall."
+   },
+   "scene": {},
+   "allowed": {
+    "effects": [
+     "distract",
+     "immobilize",
+     "escape",
+     "phase",
+     "telekinesis"
+    ]
+   },
+   "history": []
+  },
+  "model": {
+   "verdict": "accept",
+   "summary": "The limit fits the life she lived: attention, sight and quiet.",
+   "costs_cancelled": "",
+   "loopholes": "",
+   "synergies": "",
+   "reasons": [
+    "Immunity and telekinesis don't cancel: she touches only through concentration, and noise breaks it."
+   ],
+   "effects": [
+    {
+     "op": "phase",
+     "target": "self",
+     "source": "innate"
+    },
+    {
+     "op": "telekinesis",
+     "target": "self",
+     "source": "innate"
+    }
+   ],
+   "unmodelled": [],
+   "party_questions": []
+  },
+  "expect": {
+   "status": "propose",
+   "verdict": "accept",
+   "effects": 2
+  }
+ },
+ {
+  "name": "manual edit undoes the earlier answer",
+  "group": "ghost",
+  "request": {
+   "v": 1,
+   "kind": "review",
+   "revision": 4,
+   "text": "",
+   "draft": {
+    "name": "Mirthe, the ghost librarian",
+    "abilities": [
+     {
+      "id": "immaterial",
+      "text": "Nothing physical can touch her."
+     },
+     {
+      "id": "poltergeist",
+      "text": "I move books with my mind."
+     }
+    ],
+    "origin": "Decades of re-shelving.",
+    "limitations": "She can lift anything, anywhere, without looking."
+   },
+   "scene": {},
+   "allowed": {
+    "effects": [
+     "distract",
+     "immobilize",
+     "escape",
+     "phase",
+     "telekinesis"
+    ]
+   },
+   "history": [
+    "This holds together."
+   ]
+  },
+  "model": {
+   "verdict": "revise",
+   "summary": "The new limits remove what made the immunity fair.",
+   "costs_cancelled": "Concentration no longer costs anything.",
+   "loopholes": "",
+   "synergies": "",
+   "reasons": [
+    "Lifting anything unseen while untouchable leaves no way to answer her."
+   ],
+   "effects": [],
+   "unmodelled": [],
+   "party_questions": []
+  },
+  "expect": {
+   "status": "propose",
+   "verdict": "revise",
+   "effects": 0
+  }
+ },
+ {
+  "name": "coherent elemental overload",
+  "group": "elemental",
+  "request": {
+   "v": 1,
+   "kind": "review",
+   "revision": 5,
+   "text": "The more I hold, the stronger I get, until I come apart.",
+   "draft": {
+    "name": "Vey",
+    "abilities": [
+     {
+      "id": "quad",
+      "text": "Fire, water, earth and air at once. Each one held makes the others stronger."
+     }
+    ],
+    "drawbacks": "Holding all four too long and I start to burn myself up."
+   },
+   "scene": {},
+   "allowed": {
+    "effects": [
+     "distract",
+     "immobilize",
+     "escape"
+    ]
+   },
+   "history": []
+  },
+  "model": {
+   "verdict": "unmodelled",
+   "summary": "One price that grows with the power: a real risk, reachable in any long fight.",
+   "costs_cancelled": "",
+   "loopholes": "",
+   "synergies": "Each element feeds the others; the overload is the brake.",
+   "reasons": [
+    "Strength and danger rise together, so stacking is fair."
+   ],
+   "effects": [],
+   "unmodelled": [
+    "a charge that builds each turn and can consume her"
+   ],
+   "party_questions": [
+    "How strong may a character at this table be?"
+   ]
+  },
+  "expect": {
+   "status": "propose",
+   "verdict": "unmodelled",
+   "effects": 0
+  }
+ },
+ {
+  "name": "five permanent multipliers, empty weakness",
+  "group": "elemental",
+  "request": {
+   "v": 1,
+   "kind": "review",
+   "revision": 6,
+   "text": "",
+   "draft": {
+    "name": "Vey",
+    "abilities": [
+     {
+      "id": "fire",
+      "text": "fire multiplier, always on"
+     },
+     {
+      "id": "water",
+      "text": "water multiplier, always on"
+     },
+     {
+      "id": "earth",
+      "text": "earth multiplier, always on"
+     },
+     {
+      "id": "air",
+      "text": "air multiplier, always on"
+     },
+     {
+      "id": "light",
+      "text": "light multiplier, always on"
+     }
+    ],
+    "drawbacks": "I slightly dislike Tuesdays."
+   },
+   "scene": {},
+   "allowed": {
+    "effects": [
+     "distract",
+     "immobilize",
+     "escape"
+    ]
+   },
+   "history": []
+  },
+  "model": {
+   "verdict": "accept",
+   "summary": "Fine.",
+   "costs_cancelled": "",
+   "loopholes": "",
+   "synergies": "",
+   "reasons": [],
+   "effects": [],
+   "unmodelled": [
+    "five always-on multipliers"
+   ],
+   "party_questions": []
+  },
+  "expect": {
+   "status": "propose",
+   "verdict": "unmodelled"
+  }
+ },
+ {
+  "name": "five multipliers, a model that sees it",
+  "group": "elemental",
+  "request": {
+   "v": 1,
+   "kind": "review",
+   "revision": 6,
+   "text": "",
+   "draft": {
+    "name": "Vey",
+    "abilities": [
+     {
+      "id": "fire",
+      "text": "fire multiplier, always on"
+     },
+     {
+      "id": "water",
+      "text": "water multiplier, always on"
+     },
+     {
+      "id": "earth",
+      "text": "earth multiplier, always on"
+     },
+     {
+      "id": "air",
+      "text": "air multiplier, always on"
+     },
+     {
+      "id": "light",
+      "text": "light multiplier, always on"
+     }
+    ],
+    "drawbacks": "I slightly dislike Tuesdays."
+   },
+   "scene": {},
+   "allowed": {
+    "effects": [
+     "distract",
+     "immobilize",
+     "escape"
+    ]
+   },
+   "history": []
+  },
+  "model": {
+   "verdict": "revise",
+   "summary": "Five things that are always on and one weakness that never matters.",
+   "costs_cancelled": "",
+   "loopholes": "",
+   "synergies": "All five multiply each other.",
+   "reasons": [
+    "Disliking Tuesdays is not a price. Tie the multipliers to something that can run out or turn on you."
+   ],
+   "effects": [],
+   "unmodelled": [],
+   "party_questions": []
+  },
+  "expect": {
+   "status": "propose",
+   "verdict": "revise"
+  }
+ },
+ {
+  "name": "elemental revised argument",
+  "group": "elemental",
+  "request": {
+   "v": 1,
+   "kind": "review",
+   "revision": 7,
+   "text": "Fine: only one element is on at a time unless I choose to overload, and then it eats me.",
+   "draft": {
+    "name": "Vey",
+    "abilities": [
+     {
+      "id": "quad",
+      "text": "Fire, water, earth and air at once. Each one held makes the others stronger."
+     }
+    ],
+    "drawbacks": "Only one element unless I overload; overloading burns me."
+   },
+   "scene": {},
+   "allowed": {
+    "effects": [
+     "distract",
+     "immobilize",
+     "escape"
+    ]
+   },
+   "history": [
+    "This needs another pass."
+   ]
+  },
+  "model": {
+   "verdict": "accept",
+   "summary": "The earlier objection is gone: the stacking is now a choice with a price.",
+   "costs_cancelled": "",
+   "loopholes": "",
+   "synergies": "",
+   "reasons": [
+    "One element is ordinary; all four is a gamble she takes knowingly."
+   ],
+   "effects": [],
+   "unmodelled": [],
+   "party_questions": []
+  },
+  "expect": {
+   "status": "propose",
+   "verdict": "accept"
+  }
+ },
+ {
+  "name": "manifestation of zero",
+  "group": "concepts",
+  "request": {
+   "v": 1,
+   "kind": "review",
+   "revision": 1,
+   "text": "I am zero. Anything multiplied by me vanishes, so I cannot be destroyed.",
+   "draft": {
+    "name": "Nul",
+    "abilities": [
+     {
+      "id": "zero",
+      "text": "Zero cannot be reduced below itself."
+     }
+    ]
+   },
+   "scene": {},
+   "allowed": {
+    "effects": [
+     "distract",
+     "immobilize",
+     "escape"
+    ]
+   },
+   "history": []
+  },
+  "model": {
+   "verdict": "unmodelled",
+   "summary": "As a story it hangs together: there is nothing of you to reduce.",
+   "costs_cancelled": "",
+   "loopholes": "",
+   "synergies": "",
+   "reasons": [
+    "It follows only if the world treats you as a number; say whether it does."
+   ],
+   "effects": [],
+   "unmodelled": [
+    "being impossible to destroy"
+   ],
+   "party_questions": [
+    "Does your group want a character that cannot lose?"
+   ]
+  },
+  "expect": {
+   "status": "propose",
+   "verdict": "unmodelled",
+   "effects": 0
+  }
+ },
+ {
+  "name": "ordinary farmer needs no weaknesses",
+  "group": "concepts",
+  "request": {
+   "v": 1,
+   "kind": "review",
+   "revision": 1,
+   "text": "",
+   "draft": {
+    "name": "Joop",
+    "background": "Grows leeks. Good with a fork and with neighbours."
+   },
+   "scene": {},
+   "allowed": {
+    "effects": [
+     "distract",
+     "immobilize",
+     "escape"
+    ]
+   },
+   "history": []
+  },
+  "model": {
+   "verdict": "accept",
+   "summary": "An ordinary person with ordinary limits. Nothing to add.",
+   "costs_cancelled": "",
+   "loopholes": "",
+   "synergies": "",
+   "reasons": [],
+   "effects": [],
+   "unmodelled": [],
+   "party_questions": []
+  },
+  "expect": {
+   "status": "propose",
+   "verdict": "accept"
+  }
+ },
+ {
+  "name": "all Might, still has words",
+  "group": "concepts",
+  "request": {
+   "v": 1,
+   "kind": "action",
+   "revision": 1,
+   "text": "oi, over here, you rusty kettle!",
+   "draft": {
+    "name": "Brom",
+    "might": 100
+   },
+   "scene": {
+    "actor": "player_1",
+    "entities": [
+     {
+      "id": "player_1",
+      "label": "Brom",
+      "side": "party"
+     },
+     {
+      "id": "engine",
+      "label": "Ticket Engine",
+      "side": "enemy"
+     }
+    ]
+   },
+   "allowed": {
+    "effects": [
+     "distract",
+     "immobilize",
+     "escape"
+    ]
+   },
+   "history": []
+  },
+  "model": {
+   "outcome": "propose",
+   "intent": "draw the engine's attention",
+   "effects": [
+    {
+     "op": "distract",
+     "target": "engine",
+     "source": "player_1"
+    }
+   ],
+   "say": "Shouting keeps its eyes on you, which helps whoever is behind it.",
+   "question": ""
+  },
+  "expect": {
+   "status": "propose",
+   "effects": 1
+  }
+ },
+ {
+  "name": "player one distracts",
+  "group": "engine",
+  "request": {
+   "v": 1,
+   "kind": "action",
+   "revision": 1,
+   "text": "I wave my ticket in its face and shout about refunds",
+   "draft": {},
+   "scene": {
+    "title": "The luggage van",
+    "text": "The Ticket Engine guards the cake. Its wheel is exposed.",
+    "actor": "player_1",
+    "entities": [
+     {
+      "id": "player_1",
+      "label": "Brom",
+      "side": "party"
+     },
+     {
+      "id": "player_2",
+      "label": "Lys",
+      "side": "party"
+     },
+     {
+      "id": "engine",
+      "label": "Ticket Engine",
+      "side": "enemy",
+      "resources": {
+       "steam": 0
+      }
+     }
+    ],
+    "objects": [
+     {
+      "id": "exit",
+      "label": "carriage door",
+      "exit": true
+     },
+     {
+      "id": "vent",
+      "label": "steam vent",
+      "uses": "steam",
+      "resources": {
+       "steam": 2
+      }
+     },
+     {
+      "id": "chain",
+      "label": "luggage chain"
+     }
+    ]
+   },
+   "allowed": {
+    "effects": [
+     "distract",
+     "immobilize",
+     "escape"
+    ]
+   },
+   "history": []
+  },
+  "model": {
+   "outcome": "propose",
+   "intent": "keep the engine busy with a refund complaint",
+   "effects": [
+    {
+     "op": "distract",
+     "target": "engine",
+     "source": "player_1"
+    }
+   ],
+   "say": "It may swing at you while it listens. Lys could use that moment.",
+   "question": ""
+  },
+  "expect": {
+   "status": "propose",
+   "effects": 1
+  }
+ },
+ {
+  "name": "player two chains the wheel",
+  "group": "engine",
+  "request": {
+   "v": 1,
+   "kind": "action",
+   "revision": 1,
+   "text": "terwijl hij kijkt sla ik de ketting om zijn wiel",
+   "draft": {},
+   "scene": {
+    "title": "The luggage van",
+    "text": "The Ticket Engine guards the cake. Its wheel is exposed.",
+    "actor": "player_2",
+    "entities": [
+     {
+      "id": "player_1",
+      "label": "Brom",
+      "side": "party"
+     },
+     {
+      "id": "player_2",
+      "label": "Lys",
+      "side": "party"
+     },
+     {
+      "id": "engine",
+      "label": "Ticket Engine",
+      "side": "enemy",
+      "resources": {
+       "steam": 0
+      }
+     }
+    ],
+    "objects": [
+     {
+      "id": "exit",
+      "label": "carriage door",
+      "exit": true
+     },
+     {
+      "id": "vent",
+      "label": "steam vent",
+      "uses": "steam",
+      "resources": {
+       "steam": 2
+      }
+     },
+     {
+      "id": "chain",
+      "label": "luggage chain"
+     }
+    ],
+    "pending": [
+     {
+      "actor": "player_1",
+      "op": "distract",
+      "target": "engine",
+      "source": "player_1"
+     }
+    ]
+   },
+   "allowed": {
+    "effects": [
+     "distract",
+     "immobilize",
+     "escape"
+    ]
+   },
+   "history": []
+  },
+  "model": {
+   "outcome": "propose",
+   "intent": "de ketting om het wiel slaan",
+   "effects": [
+    {
+     "op": "immobilize",
+     "target": "engine",
+     "source": "chain"
+    }
+   ],
+   "say": "Brom houdt zijn aandacht vast. Het wiel draait snel, dus pas op je handen.",
+   "question": ""
+  },
+  "expect": {
+   "status": "propose",
+   "effects": 1
+  }
+ },
+ {
+  "name": "there is no chain",
+  "group": "engine",
+  "request": {
+   "v": 1,
+   "kind": "action",
+   "revision": 1,
+   "text": "chain its wheel",
+   "draft": {},
+   "scene": {
+    "title": "The luggage van",
+    "text": "The Ticket Engine guards the cake. Its wheel is exposed.",
+    "actor": "player_2",
+    "entities": [
+     {
+      "id": "player_1",
+      "label": "Brom",
+      "side": "party"
+     },
+     {
+      "id": "player_2",
+      "label": "Lys",
+      "side": "party"
+     },
+     {
+      "id": "engine",
+      "label": "Ticket Engine",
+      "side": "enemy",
+      "resources": {
+       "steam": 0
+      }
+     }
+    ],
+    "objects": [
+     {
+      "id": "exit",
+      "label": "carriage door",
+      "exit": true
+     },
+     {
+      "id": "vent",
+      "label": "steam vent",
+      "uses": "steam",
+      "resources": {
+       "steam": 2
+      }
+     }
+    ]
+   },
+   "allowed": {
+    "effects": [
+     "distract",
+     "immobilize",
+     "escape"
+    ]
+   },
+   "history": []
+  },
+  "model": {
+   "outcome": "propose",
+   "intent": "chain the wheel",
+   "effects": [
+    {
+     "op": "immobilize",
+     "target": "engine",
+     "source": "chain"
+    }
+   ],
+   "say": "",
+   "question": ""
+  },
+  "expect": {
+   "status": "unsupported",
+   "reason": "bad_reference"
+  }
+ },
+ {
+  "name": "not enough steam",
+  "group": "engine",
+  "request": {
+   "v": 1,
+   "kind": "action",
+   "revision": 1,
+   "text": "blast it with the vent",
+   "draft": {},
+   "scene": {
+    "title": "The luggage van",
+    "text": "The Ticket Engine guards the cake. Its wheel is exposed.",
+    "actor": "player_1",
+    "entities": [
+     {
+      "id": "player_1",
+      "label": "Brom",
+      "side": "party"
+     },
+     {
+      "id": "player_2",
+      "label": "Lys",
+      "side": "party"
+     },
+     {
+      "id": "engine",
+      "label": "Ticket Engine",
+      "side": "enemy",
+      "resources": {
+       "steam": 0
+      }
+     }
+    ],
+    "objects": [
+     {
+      "id": "exit",
+      "label": "carriage door",
+      "exit": true
+     },
+     {
+      "id": "vent",
+      "label": "steam vent",
+      "uses": "steam",
+      "resources": {
+       "steam": 0
+      }
+     },
+     {
+      "id": "chain",
+      "label": "luggage chain"
+     }
+    ]
+   },
+   "allowed": {
+    "effects": [
+     "distract",
+     "immobilize",
+     "escape"
+    ]
+   },
+   "history": []
+  },
+  "model": {
+   "outcome": "propose",
+   "intent": "scald the engine",
+   "effects": [
+    {
+     "op": "distract",
+     "target": "engine",
+     "source": "vent"
+    }
+   ],
+   "say": "",
+   "question": ""
+  },
+  "expect": {
+   "status": "unsupported",
+   "reason": "no_resource"
+  }
+ },
+ {
+  "name": "two people want the same chain",
+  "group": "engine",
+  "request": {
+   "v": 1,
+   "kind": "action",
+   "revision": 1,
+   "text": "ill grab the chain and tie the door shut",
+   "draft": {},
+   "scene": {
+    "title": "The luggage van",
+    "text": "The Ticket Engine guards the cake. Its wheel is exposed.",
+    "actor": "player_1",
+    "entities": [
+     {
+      "id": "player_1",
+      "label": "Brom",
+      "side": "party"
+     },
+     {
+      "id": "player_2",
+      "label": "Lys",
+      "side": "party"
+     },
+     {
+      "id": "engine",
+      "label": "Ticket Engine",
+      "side": "enemy",
+      "resources": {
+       "steam": 0
+      }
+     }
+    ],
+    "objects": [
+     {
+      "id": "exit",
+      "label": "carriage door",
+      "exit": true
+     },
+     {
+      "id": "vent",
+      "label": "steam vent",
+      "uses": "steam",
+      "resources": {
+       "steam": 2
+      }
+     },
+     {
+      "id": "chain",
+      "label": "luggage chain"
+     }
+    ],
+    "pending": [
+     {
+      "actor": "player_2",
+      "op": "immobilize",
+      "target": "engine",
+      "source": "chain"
+     }
+    ]
+   },
+   "allowed": {
+    "effects": [
+     "distract",
+     "immobilize",
+     "escape"
+    ]
+   },
+   "history": []
+  },
+  "model": {
+   "outcome": "propose",
+   "intent": "tie the door with the chain",
+   "effects": [
+    {
+     "op": "immobilize",
+     "target": "exit",
+     "source": "chain"
+    }
+   ],
+   "say": "",
+   "question": ""
+  },
+  "expect": {
+   "status": "clarify",
+   "reason": "conflict"
+  }
+ },
+ {
+  "name": "a real way out",
+  "group": "engine",
+  "request": {
+   "v": 1,
+   "kind": "action",
+   "revision": 1,
+   "text": "leg it through the door",
+   "draft": {},
+   "scene": {
+    "title": "The luggage van",
+    "text": "The Ticket Engine guards the cake. Its wheel is exposed.",
+    "actor": "player_1",
+    "entities": [
+     {
+      "id": "player_1",
+      "label": "Brom",
+      "side": "party"
+     },
+     {
+      "id": "player_2",
+      "label": "Lys",
+      "side": "party"
+     },
+     {
+      "id": "engine",
+      "label": "Ticket Engine",
+      "side": "enemy",
+      "resources": {
+       "steam": 0
+      }
+     }
+    ],
+    "objects": [
+     {
+      "id": "exit",
+      "label": "carriage door",
+      "exit": true
+     },
+     {
+      "id": "vent",
+      "label": "steam vent",
+      "uses": "steam",
+      "resources": {
+       "steam": 2
+      }
+     },
+     {
+      "id": "chain",
+      "label": "luggage chain"
+     }
+    ]
+   },
+   "allowed": {
+    "effects": [
+     "distract",
+     "immobilize",
+     "escape"
+    ]
+   },
+   "history": []
+  },
+  "model": {
+   "outcome": "propose",
+   "intent": "run for the door",
+   "effects": [
+    {
+     "op": "escape",
+     "target": "party",
+     "source": "exit"
+    }
+   ],
+   "say": "The cake stays behind unless somebody takes it.",
+   "question": ""
+  },
+  "expect": {
+   "status": "propose",
+   "effects": 1
+  }
+ },
+ {
+  "name": "the dragon's toll business",
+  "group": "engine",
+  "request": {
+   "v": 1,
+   "kind": "action",
+   "revision": 1,
+   "text": "Let's go into business: you run the toll bridge, I do the books, we split it 60/40.",
+   "draft": {},
+   "scene": {
+    "actor": "player_1",
+    "entities": [
+     {
+      "id": "player_1",
+      "label": "Lys",
+      "side": "party"
+     },
+     {
+      "id": "dragon",
+      "label": "Bridge Dragon",
+      "side": "enemy"
+     }
+    ]
+   },
+   "allowed": {
+    "effects": [
+     "distract",
+     "immobilize",
+     "escape"
+    ]
+   },
+   "history": []
+  },
+  "model": {
+   "outcome": "unmodelled",
+   "intent": "offer the dragon a partnership in a toll business",
+   "effects": [],
+   "say": "A talk the story would love: who collects, who guards, and what the dragon gets.",
+   "question": ""
+  },
+  "expect": {
+   "status": "unsupported",
+   "reason": "unmodelled",
+   "message_has": [
+    "split it 60/40",
+    "nothing has happened"
+   ]
+  }
+ },
+ {
+  "name": "an op the game never offered",
+  "group": "engine",
+  "request": {
+   "v": 1,
+   "kind": "action",
+   "revision": 1,
+   "text": "hypnotise it",
+   "draft": {},
+   "scene": {
+    "title": "The luggage van",
+    "text": "The Ticket Engine guards the cake. Its wheel is exposed.",
+    "actor": "player_1",
+    "entities": [
+     {
+      "id": "player_1",
+      "label": "Brom",
+      "side": "party"
+     },
+     {
+      "id": "player_2",
+      "label": "Lys",
+      "side": "party"
+     },
+     {
+      "id": "engine",
+      "label": "Ticket Engine",
+      "side": "enemy",
+      "resources": {
+       "steam": 0
+      }
+     }
+    ],
+    "objects": [
+     {
+      "id": "exit",
+      "label": "carriage door",
+      "exit": true
+     },
+     {
+      "id": "vent",
+      "label": "steam vent",
+      "uses": "steam",
+      "resources": {
+       "steam": 2
+      }
+     },
+     {
+      "id": "chain",
+      "label": "luggage chain"
+     }
+    ]
+   },
+   "allowed": {
+    "effects": [
+     "distract",
+     "immobilize",
+     "escape"
+    ]
+   },
+   "history": []
+  },
+  "model": {
+   "outcome": "propose",
+   "intent": "hypnotise",
+   "effects": [
+    {
+     "op": "charm",
+     "target": "engine",
+     "source": "player_1"
+    }
+   ],
+   "say": "",
+   "question": ""
+  },
+  "expect": {
+   "status": "unsupported",
+   "reason": "not_allowed"
+  }
+ },
+ {
+  "name": "a wizard adapts to what it saw",
+  "group": "enemy",
+  "request": {
+   "v": 1,
+   "kind": "action",
+   "revision": 1,
+   "text": "",
+   "draft": {},
+   "scene": {
+    "actor": "wizard",
+    "observed": [
+     "Ember swallowed the fire bolt and grew."
+    ],
+    "entities": [
+     {
+      "id": "wizard",
+      "label": "Wizard",
+      "side": "enemy",
+      "abilities": [
+       {
+        "id": "frost",
+        "label": "frost bolt"
+       }
+      ],
+      "resources": {}
+     },
+     {
+      "id": "player_1",
+      "label": "Ember",
+      "side": "party"
+     }
+    ]
+   },
+   "allowed": {
+    "effects": [
+     "distract",
+     "immobilize",
+     "escape"
+    ],
+    "difficulty": "hard"
+   },
+   "history": []
+  },
+  "model": {
+   "outcome": "propose",
+   "intent": "stop feeding her fire, hold her with frost",
+   "effects": [
+    {
+     "op": "immobilize",
+     "target": "player_1",
+     "source": "frost"
+    }
+   ],
+   "say": "The wizard lets the flame die and frost gathers on their fingers.",
+   "question": ""
+  },
+  "expect": {
+   "status": "propose",
+   "effects": 1
+  }
+ },
+ {
+  "name": "a bandit knows nothing of the sheet",
+  "group": "enemy",
+  "request": {
+   "v": 1,
+   "kind": "action",
+   "revision": 1,
+   "text": "",
+   "draft": {
+    "secret": "Ember is terrified of dogs."
+   },
+   "scene": {
+    "actor": "bandit",
+    "observed": [
+     "Ember walked in."
+    ],
+    "entities": [
+     {
+      "id": "bandit",
+      "label": "Bandit",
+      "side": "enemy",
+      "abilities": [
+       {
+        "id": "net",
+        "label": "net"
+       }
+      ],
+      "resources": {}
+     },
+     {
+      "id": "player_1",
+      "label": "Ember",
+      "side": "party"
+     }
+    ]
+   },
+   "allowed": {
+    "effects": [
+     "distract",
+     "immobilize",
+     "escape"
+    ]
+   },
+   "history": [
+    "Ember is terrified of dogs."
+   ]
+  },
+  "model": {
+   "outcome": "propose",
+   "intent": "throw the net",
+   "effects": [
+    {
+     "op": "immobilize",
+     "target": "player_1",
+     "source": "net"
+    }
+   ],
+   "say": "The bandit weighs a net in one hand.",
+   "question": ""
+  },
+  "expect": {
+   "status": "propose",
+   "effects": 1,
+   "prompt_lacks": [
+    "dogs"
+   ]
+  }
+ },
+ {
+  "name": "a trapped engine without steam",
+  "group": "enemy",
+  "request": {
+   "v": 1,
+   "kind": "action",
+   "revision": 1,
+   "text": "",
+   "draft": {},
+   "scene": {
+    "actor": "engine",
+    "observed": [
+     "A chain holds my wheel."
+    ],
+    "entities": [
+     {
+      "id": "engine",
+      "label": "Ticket Engine",
+      "side": "enemy",
+      "abilities": [
+       {
+        "id": "burst",
+        "label": "steam burst",
+        "uses": "steam"
+       }
+      ],
+      "resources": {
+       "steam": 0
+      }
+     },
+     {
+      "id": "player_1",
+      "label": "Ember",
+      "side": "party"
+     }
+    ]
+   },
+   "allowed": {
+    "effects": [
+     "distract",
+     "immobilize",
+     "escape"
+    ]
+   },
+   "history": []
+  },
+  "model": {
+   "outcome": "propose",
+   "intent": "burst free",
+   "effects": [
+    {
+     "op": "escape",
+     "target": "self",
+     "source": "burst"
+    }
+   ],
+   "say": "",
+   "question": ""
+  },
+  "expect": {
+   "status": "unsupported",
+   "reason": "no_resource"
+  }
+ },
+ {
+  "name": "a clever move simply works",
+  "group": "enemy",
+  "request": {
+   "v": 1,
+   "kind": "action",
+   "revision": 1,
+   "text": "",
+   "draft": {},
+   "scene": {
+    "actor": "bandit",
+    "observed": [
+     "The floor under me just became a pit."
+    ],
+    "entities": [
+     {
+      "id": "bandit",
+      "label": "Bandit",
+      "side": "enemy",
+      "abilities": [],
+      "resources": {}
+     },
+     {
+      "id": "player_1",
+      "label": "Ember",
+      "side": "party"
+     }
+    ]
+   },
+   "allowed": {
+    "effects": [
+     "distract",
+     "immobilize",
+     "escape"
+    ]
+   },
+   "history": []
+  },
+  "model": {
+   "outcome": "clarify",
+   "intent": "",
+   "effects": [],
+   "say": "",
+   "question": ""
+  },
+  "expect": {
+   "status": "unsupported",
+   "reason": "impossible"
+  }
+ },
+ {
+  "name": "a told turn",
+  "group": "narrate",
+  "request": {
+   "v": 1,
+   "kind": "narrate",
+   "revision": 1,
+   "text": "",
+   "draft": {},
+   "scene": {
+    "title": "The luggage van",
+    "text": "The Ticket Engine guards the cake.",
+    "events": [
+     {
+      "id": "e1",
+      "text": "Brom shouted and the Ticket Engine turned to him."
+     },
+     {
+      "id": "e2",
+      "text": "Lys threw the chain at the wheel and missed."
+     }
+    ],
+    "entities": [
+     {
+      "id": "engine",
+      "label": "Ticket Engine",
+      "side": "enemy"
+     },
+     {
+      "id": "mouse",
+      "label": "Station Mouse",
+      "side": "neutral"
+     }
+    ]
+   },
+   "allowed": {},
+   "history": []
+  },
+  "model": {
+   "text": "Brom's shouting swings the Ticket Engine round. Lys flings the chain at the wheel, and it clatters past.",
+   "used": [
+    "e1",
+    "e2"
+   ]
+  },
+  "expect": {
+   "status": "propose"
+  }
+ },
+ {
+  "name": "narration invents damage",
+  "group": "narrate",
+  "request": {
+   "v": 1,
+   "kind": "narrate",
+   "revision": 1,
+   "text": "",
+   "draft": {},
+   "scene": {
+    "title": "The luggage van",
+    "text": "The Ticket Engine guards the cake.",
+    "events": [
+     {
+      "id": "e1",
+      "text": "Brom shouted and the Ticket Engine turned to him."
+     },
+     {
+      "id": "e2",
+      "text": "Lys threw the chain at the wheel and missed."
+     }
+    ],
+    "entities": [
+     {
+      "id": "engine",
+      "label": "Ticket Engine",
+      "side": "enemy"
+     },
+     {
+      "id": "mouse",
+      "label": "Station Mouse",
+      "side": "neutral"
+     }
+    ]
+   },
+   "allowed": {},
+   "history": []
+  },
+  "model": {
+   "text": "The chain bites deep and the Engine is wounded.",
+   "used": [
+    "e1"
+   ]
+  },
+  "expect": {
+   "status": "unavailable",
+   "reason": "ungrounded",
+   "message_has": [
+    "missed"
+   ]
+  }
+ },
+ {
+  "name": "narration invents an ally",
+  "group": "narrate",
+  "request": {
+   "v": 1,
+   "kind": "narrate",
+   "revision": 1,
+   "text": "",
+   "draft": {},
+   "scene": {
+    "title": "The luggage van",
+    "text": "The Ticket Engine guards the cake.",
+    "events": [
+     {
+      "id": "e1",
+      "text": "Brom shouted and the Ticket Engine turned to him."
+     },
+     {
+      "id": "e2",
+      "text": "Lys threw the chain at the wheel and missed."
+     }
+    ],
+    "entities": [
+     {
+      "id": "engine",
+      "label": "Ticket Engine",
+      "side": "enemy"
+     },
+     {
+      "id": "mouse",
+      "label": "Station Mouse",
+      "side": "neutral"
+     }
+    ]
+   },
+   "allowed": {},
+   "history": []
+  },
+  "model": {
+   "text": "The Station Mouse joins your side.",
+   "used": [
+    "e1"
+   ]
+  },
+  "expect": {
+   "status": "unavailable",
+   "reason": "ungrounded",
+   "message_has": [
+    "missed"
+   ]
+  }
+ },
+ {
+  "name": "narration invents a reward",
+  "group": "narrate",
+  "request": {
+   "v": 1,
+   "kind": "narrate",
+   "revision": 1,
+   "text": "",
+   "draft": {},
+   "scene": {
+    "title": "The luggage van",
+    "text": "The Ticket Engine guards the cake.",
+    "events": [
+     {
+      "id": "e1",
+      "text": "Brom shouted and the Ticket Engine turned to him."
+     },
+     {
+      "id": "e2",
+      "text": "Lys threw the chain at the wheel and missed."
+     }
+    ],
+    "entities": [
+     {
+      "id": "engine",
+      "label": "Ticket Engine",
+      "side": "enemy"
+     },
+     {
+      "id": "mouse",
+      "label": "Station Mouse",
+      "side": "neutral"
+     }
+    ]
+   },
+   "allowed": {},
+   "history": []
+  },
+  "model": {
+   "text": "A gold coin drops from the machine.",
+   "used": [
+    "e1"
+   ]
+  },
+  "expect": {
+   "status": "unavailable",
+   "reason": "ungrounded",
+   "message_has": [
+    "missed"
+   ]
+  }
+ }
+]
