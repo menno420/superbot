@@ -310,54 +310,35 @@ def build_logging_presets_embed(
     is reopened.
     """
     embed = discord.Embed(
-        title="📜 Logging presets",
+        title="📜 Log channels",
         description=(
-            "Pick how SuperBot routes its log channels.  Every preset "
-            "stages **`create_channel`** operations only — Final "
-            "Review confirms before any channel is touched.  Switching "
-            "presets cleanly removes the prior pick's staged rows."
+            "Choose where SuperBot sends its logs. Picking another option "
+            "replaces your earlier pick."
         ),
         color=discord.Color.blurple(),
     )
 
-    binding_count = len(supported)
-    counts_by_intent = {
-        intent: sum(1 for b in supported if b.intent == intent)
-        for intent in ("general_logs", "mod_logs")
-    }
-
     embed.add_field(
-        name=("✅ Single" if current_preset == "single" else "Single"),
-        value=(
-            f"One channel `#superbot-logs`.  Binds **{binding_count}** "
-            "logging slot(s).  Lowest overhead; everything in one inbox."
-        ),
+        name=("✅ Single channel" if current_preset == "single" else "Single channel"),
+        value="Everything in one new channel, `#superbot-logs`.",
         inline=False,
     )
     embed.add_field(
         name=("✅ Balanced" if current_preset == "balanced" else "Balanced"),
-        value=(
-            f"`#bot-logs` for general logs "
-            f"(**{counts_by_intent['general_logs']}** slot(s)) and "
-            f"`#mod-logs` for moderation "
-            f"(**{counts_by_intent['mod_logs']}** slot(s))."
-        ),
+        value="`#bot-logs` for general logs and `#mod-logs` for moderation.",
         inline=False,
     )
     embed.add_field(
         name=("✅ Detailed" if current_preset == "detailed" else "Detailed"),
         value=(
-            f"One channel per slot — **{binding_count}** purpose-built "
-            "channels (`#audit-logs`, `#mod-logs`, `#cleanup-logs`, …)."
+            "A separate new channel for each kind of log "
+            "(`#audit-logs`, `#mod-logs`, `#cleanup-logs`, …)."
         ),
         inline=False,
     )
     embed.add_field(
         name="Custom",
-        value=(
-            "Skip the preset and bind each channel yourself via the "
-            "**Customize** button below.  No operations staged."
-        ),
+        value="Choose one of your own channels for each log.",
         inline=False,
     )
 
@@ -378,13 +359,7 @@ def build_logging_presets_embed(
         inline=False,
     )
 
-    embed.set_footer(
-        text=(
-            "Nothing applies until Check changes.  Switching presets "
-            "replaces the prior pick — your staged custom bindings "
-            "stay intact."
-        ),
-    )
+    embed.set_footer(text="Nothing changes until you apply it in Check changes.")
     return embed
 
 
@@ -434,6 +409,13 @@ def infer_current_preset(
 # ---------------------------------------------------------------------------
 # View
 # ---------------------------------------------------------------------------
+
+
+_PRESET_LABELS = {
+    "single": "Single channel",
+    "balanced": "Balanced",
+    "detailed": "Detailed",
+}
 
 
 class LoggingPresetsView(BaseView):
@@ -594,29 +576,33 @@ class LoggingPresetsView(BaseView):
             except Exception:
                 logger.exception("logging_presets: unmark skip failed")
 
-            # Repaint with the new highlight.
+            # Repaint the highlight on the buttons in place. Rebuilding the view
+            # would drop the wizard's own "Back to step" button.
             self.current_preset = preset_key
-            self.clear_items()
-            self._populate_buttons()
+            for child in self.children:
+                custom_id = getattr(child, "custom_id", "") or ""
+                key = custom_id.removeprefix("setup_logging_preset:")
+                if key in _PRESET_LABELS:
+                    child.style = (  # type: ignore[attr-defined]
+                        discord.ButtonStyle.success
+                        if key == preset_key
+                        else discord.ButtonStyle.secondary
+                    )
             embed = build_logging_presets_embed(
                 self._supported,
                 current_preset=preset_key,
             )
             await interaction.response.edit_message(embed=embed, view=self)
 
-            staged = len(result.inserted_seqs)
-            noun = "operation" if staged == 1 else "operations"
             extra = ""
             if result.conflicts:
-                cn = len(result.conflicts)
-                conflict_word = "row" if cn == 1 else "rows"
-                extra = (
-                    f"\n\n⚠️ Preserved **{cn} custom / preset {conflict_word}** "
-                    "at conflicting slot(s); no overwrite."
-                )
+                extra = "\nLogs you already chose yourself stay as you chose them."
+            from views.setup.wizard import _ReadyView
+
             await interaction.followup.send(
-                f"✅ Staged **{staged} {noun}** for the **{preset_key}** "
-                f"preset.  Open Check changes to apply.{extra}",
+                f"✅ **{_PRESET_LABELS[preset_key]}** is ready to check. "
+                f"Nothing has changed yet.{extra}",
+                view=_ReadyView(interaction.user),
                 ephemeral=True,
             )
 
@@ -694,11 +680,9 @@ async def run(interaction: discord.Interaction, hub: SetupHubView) -> None:
     from views.setup.section_card import show
 
     detected = (
-        "Logging presets stage create_channel ops only; Check changes "
-        "confirms before any channel is touched.  Use suggestion "
-        "stages the **Balanced** preset (one general log channel + "
-        "one mod log channel).  Customize opens the picker so you "
-        "can choose Single / Balanced / Detailed / Custom."
+        "**Use suggestion** sets up one channel for general logs and one for "
+        "moderation. **Choose** lets you pick something else. Nothing changes "
+        "until you apply it in Check changes."
     )
     await show(
         interaction,
@@ -732,12 +716,18 @@ def _build_detail_view(
 ) -> LoggingPresetsView:
     """Wizard-native detail view for the logging-presets step."""
     del section, guild, session
-    return LoggingPresetsView(
+    view = LoggingPresetsView(
         author,
         hub=None,
         supported=_supported_bindings(),
         current_preset=None,
     )
+    # Inside the wizard "Back to step" is the way out. Cancel would only grey
+    # out every button, that one included.
+    for child in list(view.children):
+        if getattr(child, "custom_id", "") == "setup_logging_preset:cancel":
+            view.remove_item(child)
+    return view
 
 
 REGISTRY.register(

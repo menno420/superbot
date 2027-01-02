@@ -32,6 +32,7 @@ from services.setup_draft import (
 from services.setup_operations import SetupOperation
 from services.setup_sections import REGISTRY
 from services.setup_session import SetupSession
+from views.setup.sections import logging_presets
 from views.setup.sections.logging_presets import (
     _LOGGING_BINDINGS,
     SLUG,
@@ -604,3 +605,33 @@ async def test_custom_button_delegates_to_channels_customize():
         await btn.callback(interaction)
 
     custom_mock.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_picking_a_preset_keeps_back_and_offers_check_changes():
+    view = logging_presets._build_detail_view(
+        _owner_member(), section=MagicMock(), guild=MagicMock()
+    )
+    view.add_item(discord.ui.Button(custom_id="setup_wizard:back_to_step:6", row=4))
+    ids = [c.custom_id for c in view.children]
+    assert "setup_logging_preset:cancel" not in ids
+
+    interaction = _interaction(_owner_member())
+    result = MagicMock(inserted_seqs=[1, 2], conflicts=[])
+    with (
+        patch.object(view, "_gate_apply", AsyncMock(return_value=True)),
+        patch.object(
+            logging_presets.setup_draft,
+            "replace_recommended_for_section",
+            AsyncMock(return_value=result),
+        ),
+        patch.object(
+            logging_presets.setup_session, "unmark_section_skipped", AsyncMock()
+        ),
+    ):
+        await view._make_preset_callback("single")(interaction)
+
+    assert [c.custom_id for c in view.children] == ids
+    follow_up = interaction.followup.send.await_args
+    assert "ready to check" in follow_up.args[0]
+    assert [c.label for c in follow_up.kwargs["view"].children] == ["Check changes"]
