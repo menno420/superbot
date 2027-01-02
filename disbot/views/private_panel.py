@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import io
 import logging
-from collections import OrderedDict
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Literal, cast
@@ -25,7 +24,7 @@ import discord
 from discord.ext import commands
 
 from config import is_platform_owner
-from core.runtime import guild_resources, usage
+from core.runtime import chat_panel_owners, guild_resources, usage
 from core.runtime.interaction_helpers import is_private, safe_defer, safe_edit
 from core.runtime.permission_checks import member_has_perms_or_owner
 from utils.hub_registry import get_hub
@@ -36,11 +35,6 @@ from views.navigation import help_nav_attachments, help_nav_send_kwargs
 logger = logging.getLogger("bot.views.private_panel")
 
 Panel = tuple[discord.Embed, discord.ui.View | None]
-
-# message id -> the member who opened the menu that stands in the channel.
-# Bounded; panel anchors cover persistent menus across a restart.
-_CHAT_OWNERS: OrderedDict[int, int] = OrderedDict()
-_CHAT_OWNER_LIMIT = 5000
 
 
 @dataclass(frozen=True)
@@ -112,20 +106,14 @@ async def menus_are_private(guild_id: int | None) -> bool:
         from services.settings_resolution import resolve_value
 
         return bool(await resolve_value(guild_id, "help", "private_menus", False))
-    except Exception:  # noqa: BLE001 — a failed read keeps the default
+    except Exception:  # noqa: BLE001 — unreadable: keep the menu private
         logger.warning("could not read help.private_menus", exc_info=True)
-        return False
+        return True
 
 
 def remember_chat_panel(message: object, user_id: int) -> None:
     """Note who opened a menu that was posted in the channel."""
-    message_id = getattr(message, "id", None)
-    if not isinstance(message_id, int):
-        return
-    _CHAT_OWNERS[message_id] = user_id
-    _CHAT_OWNERS.move_to_end(message_id)
-    while len(_CHAT_OWNERS) > _CHAT_OWNER_LIMIT:
-        _CHAT_OWNERS.popitem(last=False)
+    chat_panel_owners.remember(message, user_id)
 
 
 async def is_own_chat_panel(interaction: discord.Interaction) -> bool:
@@ -135,15 +123,10 @@ async def is_own_chat_panel(interaction: discord.Interaction) -> bool:
         return False
     if await menus_are_private(interaction.guild_id):
         return False
-    owner = _CHAT_OWNERS.get(message.id)
-    if owner is None:
-        try:
-            from core.runtime import message_anchor_manager
-
-            anchor = await message_anchor_manager.get_by_message_id(message.id)
-        except Exception:  # noqa: BLE001 — unknown owner: answer privately
-            return False
-        owner = anchor["user_id"] if anchor else None
+    try:
+        owner = await chat_panel_owners.opener_of(message.id)
+    except Exception:  # noqa: BLE001 — unknown owner: answer privately
+        return False
     return owner == interaction.user.id
 
 
@@ -401,7 +384,13 @@ async def _post_in_channel(ctx: commands.Context, gate: PrivateLauncher) -> None
             allowed_mentions=nobody,
         )
         return
-    for embed, panel in result if isinstance(result, list) else [result]:
+    panels = result if isinstance(result, list) else [result]
+    for index, (embed, panel) in enumerate(panels):
+        if index and gate.guild_id is not None and not gate._can_deliver(opener):
+            await ctx.send(
+                "Could not verify access to more pages. Run the command again."
+            )
+            return
         kwargs: dict = {"embed": embed, "allowed_mentions": nobody}
         if panel is not None:
             kwargs["view"] = panel

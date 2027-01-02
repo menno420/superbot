@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock, MagicMock
 import discord
 import pytest
 
+from core.runtime import chat_panel_owners
 from services import settings_resolution
 from views import private_panel
 from views.private_panel import PrivateExport, PrivateLauncher
@@ -17,7 +18,7 @@ def unset_server(monkeypatch):
         return fallback
 
     monkeypatch.setattr(settings_resolution, "resolve_value", resolve)
-    private_panel._CHAT_OWNERS.clear()
+    chat_panel_owners.clear()
 
 
 def member(actor=23, manage=True):
@@ -58,7 +59,7 @@ async def test_the_menu_is_posted_for_everyone_without_a_button():
     assert sent["embed"].title == "Menu" and sent["view"] is panel
     assert not isinstance(sent["view"], PrivateLauncher)
     assert "ephemeral" not in sent
-    assert private_panel._CHAT_OWNERS[900] == 23
+    assert chat_panel_owners.owner_of(900) == 23
     assert build.await_args.args[0].user is ctx.author
 
 
@@ -108,3 +109,55 @@ async def test_a_shared_or_foreign_post_is_never_changed(monkeypatch):
     assert not await private_panel.is_own_chat_panel(press(actor=24))
     assert not await private_panel.is_own_chat_panel(press(message_id=901))
     assert not await private_panel.is_own_chat_panel(press(ephemeral=True))
+
+
+async def test_another_admin_cannot_redirect_a_channel_menu():
+    from views.moderation.main_panel import ModPanelView
+    from views.server_management.hub import ServerManagementHubView
+
+    private_panel.remember_chat_panel(SimpleNamespace(id=900), 23)
+    for view in (ServerManagementHubView, ModPanelView):
+        it = press(actor=24)
+        it.user.guild_permissions = discord.Permissions.all()
+        assert not await view.interaction_check(MagicMock(), it)
+        assert it.response.send_message.await_args.kwargs["ephemeral"]
+
+
+async def test_an_earlier_menu_keeps_working_after_a_newer_one(monkeypatch):
+    from core.runtime import message_anchor_manager
+    from core.runtime.persistent_views import PersistentView
+
+    monkeypatch.setattr(
+        message_anchor_manager, "get_by_message_id", AsyncMock(return_value=None)
+    )
+    private_panel.remember_chat_panel(SimpleNamespace(id=900), 23)
+    view = SimpleNamespace(FAIL_CLOSED_ON_MISSING_ANCHOR=True)
+    assert await PersistentView.interaction_check(view, press())
+    assert not await PersistentView.interaction_check(view, press(actor=24))
+
+
+async def test_an_unreadable_setting_keeps_the_menu_private(monkeypatch):
+    monkeypatch.setattr(
+        settings_resolution, "resolve_value", AsyncMock(side_effect=OSError)
+    )
+    ctx = context()
+    build = AsyncMock()
+    await private_panel.launch_private(ctx, build, permission="manage_guild")
+    build.assert_not_awaited()
+    assert isinstance(ctx.send.await_args.kwargs["view"], PrivateLauncher)
+
+
+async def test_later_pages_stop_when_access_is_lost():
+    ctx = context()
+
+    async def send(**_):
+        ctx.guild.get_member = lambda _: None
+        ctx.send.side_effect = None
+        return SimpleNamespace(id=900, guild=None)
+
+    ctx.send.side_effect = send
+    build = AsyncMock(
+        return_value=[(discord.Embed(title=t), None) for t in ("first", "secret")]
+    )
+    await private_panel.launch_private(ctx, build, permission="manage_guild")
+    assert "secret" not in repr(ctx.send.await_args_list)
