@@ -169,7 +169,7 @@ async def _open_wizard_workspace_for_prefix(
         )
         return
 
-    await ctx.send("Setup is open in the private setup channel.")
+    await ctx.send(f"Setup is open in **#{channel.name}**.")
 
 
 __all__ = [

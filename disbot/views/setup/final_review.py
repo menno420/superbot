@@ -763,7 +763,7 @@ class SetupCompleteView(BaseView):
     def _populate_buttons(self) -> None:
         delete_btn: discord.ui.Button = discord.ui.Button(  # type: ignore[var-annotated]
             label="Delete the setup channel",
-            style=discord.ButtonStyle.danger,
+            style=discord.ButtonStyle.secondary,
             custom_id="setup_complete:delete",
             row=0,
         )

@@ -111,6 +111,8 @@ class SetupSection:
     customize: Any = None  # CustomizeCallback | None — see section_card.py
     detail_embed_builder: Any = None  # async (guild, *, session, draft_rows) -> Embed
     detail_view_builder: Any = None  # (author, *, section, guild, session) -> View
+    about: str = ""  # one line: what this step is for
+    picker: Any = None  # () -> discord.ui.Select shown on the step itself
 
     @property
     def session_step(self) -> str:

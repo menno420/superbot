@@ -62,6 +62,7 @@ async def run(interaction: discord.Interaction, hub: SetupHubView) -> None:
 REGISTRY.register(
     SetupSection(
         slug=SLUG,
+        about="Private help requests between a member and staff.",
         label="Support Tickets",
         style=discord.ButtonStyle.secondary,
         run=run,

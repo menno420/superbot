@@ -43,6 +43,7 @@ async def run(interaction: discord.Interaction, hub: SetupHubView) -> None:
 REGISTRY.register(
     SetupSection(
         slug=SLUG,
+        about="See every change, then apply.",
         label="Check changes",
         style=discord.ButtonStyle.secondary,
         run=run,

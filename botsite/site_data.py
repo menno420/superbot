@@ -51,9 +51,11 @@ PREVIEW_JSON = BASE_DIR / "data" / "preview.json"
 # The bot's public install link — the Discord "Add App" / OAuth2 authorize URL.
 # Single-sourced HERE (stdlib module) so both the Jinja chrome (``chrome.py``
 # imports it) and the generated SBDATA (``ADD_URL``) share one definition; the
-# bare ``client_id`` link uses the app's default install settings.
+# link asks for named permissions, so Discord makes a role an owner can edit.
 ADD_TO_DISCORD_URL = (
     "https://discord.com/oauth2/authorize?client_id=1403818430758654132"
+    # The permissions of disbot/services/invite_link.py: never Administrator.
+    "&permissions=1494917442774&scope=bot+applications.commands"
 )
 
 # ---------------------------------------------------------------------------

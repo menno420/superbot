@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2027-01-02T12:16:44Z",
+    "generated_at": "2027-01-02T12:34:23Z",
     "build": {
-      "commit": "5699978b8",
-      "subject": "Fix review findings: open quick setups, staff role double press, prepared choices, ticket button channel, logging on",
-      "committed_at": "2027-01-02T12:16:44Z"
+      "commit": "e146541e6",
+      "subject": "Merge pull request #3021 from menno420/claude/one-setup",
+      "committed_at": "2027-01-02T12:34:23Z"
     },
     "schema_version": 1,
     "counts": {
@@ -4154,8 +4154,8 @@
       "file": "2027-01-02-one-setup.md",
       "date": "2027-01-02",
       "title": "2027-01-02 — One setup: the wizard behind the Setup button",
-      "status": "in-progress",
-      "run_type": "",
+      "status": "complete",
+      "run_type": "manual",
       "self_initiated": false
     },
     {
@@ -6018,20 +6018,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-26-my-superbot",
-      "date": "2026-12-26",
-      "model": "opus-5.6",
-      "effort": "low",
-      "task_class": "feature build",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-26-portrait-trial",
       "date": "2026-12-26",
@@ -8815,6 +8801,20 @@
         "ci_green_first_push": false,
         "checker_findings": null,
         "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2027-01-02-one-setup",
+      "date": "2027-01-02",
+      "model": "claude",
+      "effort": null,
+      "task_class": "runtime-feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": 5,
+        "merged_pr": 3021,
         "reverted_within_window": null
       }
     }

@@ -657,7 +657,8 @@ def _build_detail_view(
 REGISTRY.register(
     SetupSection(
         slug=SLUG,
-        label="Channels & log routing",
+        about="Point my features at channels you already have.",
+        label="Channels",
         style=discord.ButtonStyle.secondary,
         run=run,
         emoji="📡",

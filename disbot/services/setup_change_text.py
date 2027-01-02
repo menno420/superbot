@@ -7,11 +7,13 @@ reason there is no reason, and a value that could not be read says so.
 
 from __future__ import annotations
 
+import json
 import logging
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 from core.runtime import guild_resources
+from services.change_words import NAMES_FILE
 from services.setup_change_plan import ChangePlanEntry, ChangeValue
 from services.setup_progress import RECOMMENDED
 
@@ -53,6 +55,15 @@ class ChangeText:
 
 def _named(name: str | None) -> str:
     return (name or "").replace("_", " ").strip().capitalize() or "Setting"
+
+
+def _setting_name(subsystem: str, name: str | None) -> str:
+    """The control panel's words for a setting, so nobody reads ``Xp cooldown``."""
+    try:
+        words = json.loads(NAMES_FILE.read_text(encoding="utf-8"))["settings"]
+        return words[subsystem][name]["label"]
+    except (OSError, KeyError, ValueError, TypeError):
+        return ""
 
 
 def _feature(subsystem: str) -> str:
@@ -144,7 +155,11 @@ def _words(entry: ChangePlanEntry, guild: Any) -> tuple[str, str, str, str]:
 
     op, kind = entry.op, entry.op.kind
     spec = _spec(op)
-    label = getattr(spec, "label", "") or _named(op.setting_name or op.binding_name)
+    label = (
+        _setting_name(op.subsystem, op.setting_name)
+        or getattr(spec, "label", "")
+        or _named(op.setting_name or op.binding_name)
+    )
     if kind.startswith("bind_") or kind in (
         "clear_binding",
         "create_channel",

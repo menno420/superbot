@@ -581,6 +581,7 @@ def _build_detail_view(
 REGISTRY.register(
     SetupSection(
         slug=SLUG,
+        about="Remove mistyped commands.",
         label="Cleanup inheritance",
         style=discord.ButtonStyle.secondary,
         run=run,
