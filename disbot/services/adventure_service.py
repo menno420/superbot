@@ -46,6 +46,7 @@ from services.ai_gateway import StoryMode
 from services.fights.moves import SPECIALS
 from utils.characters import AGILITY, HEART, MAGIC, STRENGTH, lowest_roll, spell_bonus
 from utils.db import adventure as db
+from utils.db import adventure_station as station_db
 from utils.db import pool
 from utils.skill_trees import TREE_OF
 
@@ -347,10 +348,11 @@ async def _check_member_limit(
     besides: int = 0,
 ) -> None:
     mine = await db.open_for_member(guild_id, user_id, conn=conn)
-    if len([row for row in mine if row["id"] != besides]) >= MAX_PER_MEMBER:
+    stations = await station_db.count(guild_id, user_id, conn=conn)
+    if stations + len([row for row in mine if row["id"] != besides]) >= MAX_PER_MEMBER:
         raise AdventureError(
             f"You are in {MAX_PER_MEMBER} adventures already. Finish or leave one "
-            "first: see **My adventures** in `!adventure`.",
+            "first. Check **My adventures** or open **Ticket Engine** in its original channel.",
         )
 
 
@@ -373,7 +375,8 @@ async def open_lobby(
         raise AdventureError("That choice does not exist any more.")
     async with pool.transaction() as conn:
         await db.lock_guild(guild_id, conn=conn)
-        if await db.count_open(guild_id, conn=conn) >= MAX_PER_SERVER:
+        stations = await station_db.count(guild_id, conn=conn)
+        if stations + await db.count_open(guild_id, conn=conn) >= MAX_PER_SERVER:
             raise AdventureError(
                 f"{MAX_PER_SERVER} adventures are going on in this server already. "
                 "Wait until one is done.",

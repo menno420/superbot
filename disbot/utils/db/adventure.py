@@ -368,6 +368,7 @@ async def count_ai_call_today(
 
 async def delete_for_guild(guild_id: int) -> int:
     """Drop every adventure of a departed guild (players and turns cascade)."""
+    await pool.execute("DELETE FROM adventure_rosters WHERE guild_id=$1", (guild_id,))
     await pool.execute("DELETE FROM adventure_ai_usage WHERE guild_id=$1", (guild_id,))
     rows = await pool.fetchall(
         "DELETE FROM adventures WHERE guild_id=$1 RETURNING id",

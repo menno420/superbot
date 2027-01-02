@@ -5,6 +5,35 @@
 > [the plan](../planning/adventure-engine-plan-2026-12-24.md). Ideas to talk about, typed moves first:
 > [brainstorm](../ideas/adventure-brainstorm-2027-01-01.md).
 
+## Two-player Ticket Engine preview · migration 146
+
+Use **/adventure → My characters** to edit a private server roster, discuss a concept,
+review, confirm and select. For a free test leave powers blank and use manual review.
+Only the three listed effects can run. Extra prose is fiction. Each AI submission
+shares the draft or plan with the configured provider and uses the Adventure text
+budget. Do not enter personal information. The party sees actions, not draft prose.
+Both players open **Ticket Engine** in the same allowed channel. Invite, join,
+preview and confirm. Use that menu again to pause, resume, or recover an expired
+board. Invitations last 30 minutes. Games expire after 14 days of inactivity.
+One table per channel. A new invitation replaces the last finished journal.
+No XP, currency or training writes. **New adventure** still uses stock heroes.
+
+The station uses the same Workshop, Encounter, rules.choose and rules.resolve
+as the preview. Alternating moves use a separate receipt from stock simultaneous
+votes. The station service locks the table, checks the generation and prior
+receipt and verifies deterministic replay from pinned revisions before writing.
+Pause or recovery invalidates old controls. Guild teardown removes rosters and
+cascades to tables. Private event logs include discussion and revisions, retained
+until removal. A roster stops accepting edits at 256 events or one million
+serialized characters. This preview does not settle growth, zero, tiers or world
+structure. Story and narration experiments remain offline. Stock stories retain
+their existing director. No arbitrary AI effects or generated encounters.
+
+Release after activity checks and approval only. Apply additive migration 146
+through normal startup. To roll back, first stop new station play, check stock
+save compatibility, then revert the worker and keep both tables. Recheck
+the next migration number before integrating held branches.
+
 ## What & where
 
 | Part | File | Knows |
