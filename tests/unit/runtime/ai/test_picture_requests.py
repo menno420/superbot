@@ -253,6 +253,18 @@ async def test_the_ai_remembers_that_there_was_no_picture(monkeypatch):
     "text,draw",
     [
         ("Draw this", True),
+        ("Recreate this", True),
+        ("Recreate it", True),
+        ("Recreate this image then", True),
+        ("Please recreate what u see!", True),
+        ("Generate me this recreated", True),
+        ("Recreate this bug", False),
+        ("Recreate this as a video", False),
+        ("Recreate this, never mind", False),
+        ("Recreate this if you can", False),
+        ("Why can't you recreate this?", False),
+        ('"Recreate this"', False),
+        ("> recreate this", False),
         ("Draw this, cancel that", False),
         ("Turn this into a video", False),
         ("Turn my profile picture into a painting", True),
@@ -280,6 +292,8 @@ async def test_visual_tool_uses_only_current_unwrapped_request(asked, text, draw
     stack = _stack(wrap_untrusted_text(text, kind="current_user_message"))
     await nls._invoke_gateway(stack, _built(), ctx, tool_events=[], pictures=picture)
     request = asked["request"]
+    assert "An earlier guess or refusal" in request.system_prompt
+    assert ("Do not invent a policy" in request.system_prompt) == (not draw)
     assert (request.tool_choice.tool_name == "make_picture") == draw
     assert ("make_picture" in asked["handlers"]) == draw
     assert any(s.name == "make_picture" for s in request.tools) == draw
@@ -312,3 +326,13 @@ def test_discord_asset_credentials_removed_before_provider_or_review_log():
         "see https://cdn.discordapp.com/attachments/123/456/a.png?ex=one&hm=secret here"
     )
     assert result.value == "see [Discord attachment] here"
+
+
+async def test_recreation_cannot_dispatch_without_pixels(asked):
+    ctx = _ctx()
+    ctx.message.content = "Recreate what you see"
+    await nls._invoke_gateway(
+        _stack(ctx.message.content), _built(), ctx, tool_events=[]
+    )
+    assert "make_picture" not in asked["handlers"]
+    assert all(s.name != "make_picture" for s in asked["request"].tools)
