@@ -1793,6 +1793,9 @@ def _build_grounding_constraint(verdict: btd6_grounding_service.GroundingResult)
         f"{detail}. Do NOT state these. Use only BTD6 names and numbers present "
         "in the provided data and tool results. If the data does not support an "
         "answer, say you don't have that information."
+        " If the member is correcting an earlier guess, acknowledge the correction "
+        "without repeating unsupported names, even in an apology. Do not claim "
+        "to have verified the correction."
     )
     if verdict.offending_absence_claims:
         correction += (
@@ -2278,7 +2281,13 @@ async def _invoke_gateway(
             or picture_requests.picture_blocked(visual_ask)
             or _PICTURE_DISCUSSION.match(visual_ask.strip())
             or _QUOTED_DRAWING.search(visual_ask)
-            or (not pictures.images and ai_pictures.file_in(message))
+            or (
+                not pictures.images
+                and (
+                    ai_pictures.file_in(message)
+                    or picture_requests.requests_recreation(visual_ask)
+                )
+            )
             or (pictures.images and not redraw)
         ):
             specs = tuple(s for s in specs if s.name != "make_picture")
@@ -2386,6 +2395,20 @@ async def _invoke_gateway(
         system_prompt = f"{system_prompt}\n\n{workflow_block}"
     if grounding_constraint:
         system_prompt = f"{system_prompt}\n\n{grounding_constraint}"
+    if pictures.images:
+        system_prompt += (
+            "\n\nUse the images supplied for this turn. An earlier guess or refusal "
+            "is not evidence about a new upload. Assess the current request and "
+            "requested changes on their own merits under the same safety rules. "
+            "Distinguish visible details from guesses. If corrected, acknowledge "
+            "uncertainty without defending an earlier identification."
+        )
+        if not any(s.name == "make_picture" for s in specs):
+            system_prompt += (
+                " You cannot generate a picture on this turn. If the member wants "
+                "a safe redraw, suggest replying to the original with 'Draw this' "
+                "and describing the changes. Do not invent a policy or provider refusal."
+            )
     if pictures.images and any(s.name == "make_picture" for s in specs):
         system_prompt += (
             "\n\nFor a requested redraw, use make_picture with a self-contained English "
