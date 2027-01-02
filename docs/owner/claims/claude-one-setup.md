@@ -1,1 +1,0 @@
-- `claude/one-setup` · one setup: advanced wizard absorbs Essential Setup and the section hub · `disbot/views/setup/`, `disbot/cogs/setup*`, `disbot/cogs/quicksetup_cog.py` · 2027-01-02

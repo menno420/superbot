@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2027-01-02T11:39:44Z",
+    "generated_at": "2027-01-02T12:16:44Z",
     "build": {
-      "commit": "0cf7a94a1",
-      "subject": "One setup: the wizard gets every setup function; !setup, /setup and the button open it",
-      "committed_at": "2027-01-02T11:39:44Z"
+      "commit": "5699978b8",
+      "subject": "Fix review findings: open quick setups, staff role double press, prepared choices, ticket button channel, logging on",
+      "committed_at": "2027-01-02T12:16:44Z"
     }
   },
   "counts": {
@@ -15642,7 +15642,7 @@
       "category": "other",
       "cooldown": null,
       "permissions": "",
-      "text": "Sets the bot up in a few simple steps. Every step is saved straight away.",
+      "text": "Sets the bot up step by step. You check your changes, then apply them.",
       "usage": "Set up this server, one step at a time.",
       "description": "Set up this server, one step at a time.",
       "use_cases": null,
@@ -15660,7 +15660,7 @@
       "category": "other",
       "cooldown": null,
       "permissions": "administrator",
-      "text": "Sets the bot up in a few simple steps. Every step is saved straight away.",
+      "text": "Sets the bot up step by step. You check your changes, then apply them.",
       "usage": "Set up your server step by step.",
       "description": "Set up this server, one step at a time.",
       "use_cases": null,

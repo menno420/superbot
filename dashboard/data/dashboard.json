@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2027-01-02T11:39:44Z",
+    "generated_at": "2027-01-02T12:16:44Z",
     "build": {
-      "commit": "0cf7a94a1",
-      "subject": "One setup: the wizard gets every setup function; !setup, /setup and the button open it",
-      "committed_at": "2027-01-02T11:39:44Z"
+      "commit": "5699978b8",
+      "subject": "Fix review findings: open quick setups, staff role double press, prepared choices, ticket button channel, logging on",
+      "committed_at": "2027-01-02T12:16:44Z"
     },
     "schema_version": 1,
     "counts": {
@@ -4167,6 +4167,14 @@
       "self_initiated": false
     },
     {
+      "file": "2027-01-02-adventure-live02.md",
+      "date": "2027-01-02",
+      "title": "2027-01-02 - Character workshop and Ticket Engine",
+      "status": "ready",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2027-01-02-adventure-foundation-night.md",
       "date": "2027-01-02",
       "title": "2027-01-02 — Private Adventure workshop and written plans",
@@ -4610,14 +4618,6 @@
       "file": "2026-12-30-qa31-roles.md",
       "date": "2026-12-30",
       "title": "30 December — QA31 role review",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-30-qa31-release.md",
-      "date": "2026-12-30",
-      "title": "30 December — QA31 supervised release candidate",
       "status": "complete",
       "run_type": "manual",
       "self_initiated": false
@@ -6018,20 +6018,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-26-guides",
-      "date": "2026-12-26",
-      "model": "opus-5.6",
-      "effort": "low",
-      "task_class": "feature build",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-26-my-superbot",
       "date": "2026-12-26",
@@ -8810,6 +8796,20 @@
       "model": "gpt-6",
       "effort": null,
       "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2027-01-02-adventure-live02",
+      "date": "2027-01-02",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "runtime-feature",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": false,
