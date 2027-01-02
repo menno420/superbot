@@ -7,14 +7,17 @@ allowance. This bridge cannot commit a character or turn.
 
 from __future__ import annotations
 
+import asyncio
 import json
 from collections.abc import Awaitable, Callable
+from functools import partial
 
 from core.runtime.ai.redaction import redact_payload
 from services import ai_gateway as ai
-from services.adventure import config, limits, modes, proposal
+from services.adventure import config, imagination, limits, modes, proposal
 from services.adventure.encounter import ENGINE
 from services.adventure.heroes import SKILLS
+from services.adventure.imagination import UnavailableError
 from services.adventure.proposal import Packet
 from services.adventure.workshop import POWERS
 from utils.db import adventure as db
@@ -24,6 +27,10 @@ _TASK = ai.AITask.ADVENTURE_UNDERSTAND
 _BUDGET = {"interview": 900, "review": 1200, "action": 400}
 _RULES = """The station can run only the following choices when offered.
 Keep the player's own method and ask when unclear. Never invent an item.
+Engine conditions are already true this turn. Treat a reference to an
+existing condition as context, not a second move. A teammate's distraction
+can let this player bind the wheel in one action. Do not assume a binding
+succeeded when the wheel is free. Never decide success or a roll.
 Use exactly these op / target / source combinations:
 distract / engine / the value of scene.actor for a diversion it can hear;
 immobilize / engine / chain to bind the drive wheel to the emergency brake;
@@ -54,8 +61,10 @@ def _station(packet: Packet) -> bool:
     scene = packet["scene"]
     actor = f"player_{packet['revision'] % 2 + 1}"
     labels = {"exit": "Exit", "chain": "Brake chain", "valve": "Pressure valve"}
+    conditions = scene["entities"][0].get("conditions", [])
     return (
-        not packet["draft"]
+        conditions in ([], ["distracted"], ["wheel bound"])
+        and not packet["draft"]
         and packet["allowed"].keys() == {"effects"}
         and set(packet["allowed"]["effects"])
         <= {"distract", "immobilize", "vent", "escape"}
@@ -63,7 +72,7 @@ def _station(packet: Packet) -> bool:
         and scene["actor"] == actor
         and scene["entities"]
         == [
-            {"id": "engine", "label": ENGINE.enemy.name},
+            {"id": "engine", "label": ENGINE.enemy.name, "conditions": conditions},
             {"id": actor, "label": "Acting player", "side": "party"},
         ]
         and all(
@@ -141,16 +150,27 @@ async def suggest(
         )
         raise PermissionError
 
+    async def check(text: str, phase: str) -> None:
+        tone = await current()
+        try:
+            passed = await ai.story_text_allowed(text, tone, deferred=True)
+        except (TimeoutError, asyncio.TimeoutError) as exc:
+            fallback["message"] = (
+                f"The story check timed out on the {phase}. Nothing changed. Try again later."
+            )
+            raise UnavailableError("timeout") from exc
+        if passed is not True:
+            fallback["message"] = (
+                f"The story check didn't clear the {phase}. Try later or reword it."
+            )
+            raise UnavailableError("refused")
+
     async def generate(prompt: Packet) -> Packet:
         nonlocal generated
         payload = _safe(prompt["input"], 16000)
         await current()
         await reserve()
-        if not await ai.story_text_allowed(payload, await current()):
-            fallback["message"] = (
-                "The story check couldn't clear this text. Try rewording it."
-            )
-            raise PermissionError
+        await check(payload, "request")
         tone = await current()
         answer = await ai.execute(
             ai.AIRequest(
@@ -194,11 +214,15 @@ async def suggest(
             packet["history"] = []
         elif not _private(packet):
             return fallback
-        reply = await proposal.ask(packet, generate=generate)
+        reply = await proposal.ask(
+            packet,
+            generate=generate,
+            propose=partial(imagination.propose, deferred_screen=True),
+        )
         if generated and reply["status"] != "unavailable":
-            if await ai.story_text_allowed(_safe(reply, 12000), await current()):
-                await current()
-                return reply
+            await check(_safe(reply, 12000), "reply")
+            await current()
+            return reply
     except Exception:  # noqa: BLE001 - never echo text or leak a failed dependency
         pass
     return fallback

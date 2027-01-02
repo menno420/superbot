@@ -12,6 +12,8 @@ from services.adventure import workshop_ai as bridge
 from services.adventure.encounter import Encounter
 from services.adventure.workshop import Workshop
 
+_STORY_CHECK = bridge.ai.story_text_allowed
+
 
 @pytest.fixture
 def io(monkeypatch):
@@ -62,6 +64,63 @@ async def ask(io, packet, player=1):
         permitted_and_consented=io.permitted,
         reserve_action=io.reserve,
     )
+
+
+@pytest.mark.parametrize(
+    ("delays", "phase"), [([7, 7], ""), ([13], "request"), ([7, 13], "reply")]
+)
+async def test_deferred_moderation_is_bounded_and_fails_closed(
+    io, monkeypatch, delays, phase
+):
+    """Simulate a cold first connection without sleeping or calling an SDK."""
+    from core.runtime.ai import gateway
+
+    checks = AsyncMock(return_value=True)
+    waits = []
+    elapsed = iter([7, *delays])
+
+    async def simulate(check, timeout):
+        waits.append(timeout)
+        if next(elapsed) > timeout:
+            check.close()
+            raise asyncio.TimeoutError
+        return await check
+
+    real = gateway.AIGateway(providers={"offline": object()})
+    monkeypatch.setattr(
+        gateway,
+        "asyncio",
+        SimpleNamespace(wait_for=simulate, TimeoutError=asyncio.TimeoutError),
+    )
+    monkeypatch.setattr(
+        gateway, "default_moderator", lambda: SimpleNamespace(story_allowed=checks)
+    )
+    monkeypatch.setattr(bridge.ai, "get_default_gateway", lambda: real)
+    monkeypatch.setattr(bridge.ai, "story_text_allowed", _STORY_CHECK)
+    # A stock story retains its five-second, fail-closed deadline.
+    assert not await bridge.ai.story_text_allowed("A stock story.")
+    io.execute.return_value = answer(
+        reply="The bell links you to iron.",
+        question="Can anyone silence it?",
+        changes=[],
+        ready=False,
+    )
+    packet = draft().request(GUILD, 1, 1, "interview", "Can I lift a bronze bell?")
+    reply = await ask(io, packet)
+    assert waits == [5, *([12] * len(delays))]
+    assert checks.call_count == len(waits)
+    io.today.assert_awaited_once()
+    if phase == "request":
+        io.execute.assert_not_awaited()
+    else:
+        io.execute.assert_awaited_once()
+    if phase:
+        assert reply["status"] == "unavailable"
+        assert f"timed out on the {phase}" in reply["message"]
+        assert "iron" not in str(reply)
+        assert not reply["data"]
+    else:
+        assert reply["status"] == "clarify"
 
 
 async def test_discuss_then_review_complete_build(io):
@@ -201,6 +260,8 @@ async def test_fails_closed(io, fault):
     assert result["status"] == "unavailable"
     assert not result["data"]
     assert "private reply" not in str(result)
+    if fault in {"screen", "output"}:
+        assert "didn't clear" in result["message"]
     if fault in {"off", "consent", "secret", "hidden", "empty"}:
         io.today.assert_not_awaited()
     if fault not in {"output", "timeout", "late", "malformed"}:
@@ -260,3 +321,43 @@ async def test_real_gateway_obeys_guild_model_and_switch_without_network(
     else:
         fake.execute.assert_not_awaited()
         assert reply["status"] == "unavailable"
+
+
+async def test_teammate_distraction_reaches_the_model_without_history(io, monkeypatch):
+    deadlines = []
+
+    async def record_deadline(call, timeout):
+        deadlines.append(timeout)
+        return await call
+
+    monkeypatch.setattr(
+        bridge.imagination,
+        "asyncio",
+        SimpleNamespace(wait_for=record_deadline, TimeoutError=asyncio.TimeoutError),
+    )
+    seats = (await pin(1, FARMER, ()), await pin(2, GHOST, ("phase", "telekinesis")))
+    game = Encounter(GUILD, seats, seed=0)
+    game.confirm(GUILD, 1, game.quick(GUILD, 1, "distract"))
+    text = "While it is distracted I bind the drive wheel to the emergency brake."
+    request = game.request(GUILD, 2, text)
+    io.execute.return_value = answer(
+        outcome="propose",
+        intent=text,
+        say="",
+        question="",
+        effects=[dict(op="immobilize", target="engine", source="chain")],
+    )
+    reply = await ask(io, request, player=2)
+    sent = io.execute.await_args.args[0]
+    assert deadlines == [24]
+    assert sent.timeout_seconds == 10
+    assert sent.payload["scene"]["entities"][0]["conditions"] == ["distracted"]
+    assert not sent.payload["history"]
+    ticket = game.suggest(GUILD, 2, request, reply)
+    assert "P1 distraction +4" in ticket.summary
+    game.confirm(GUILD, 2, ticket)
+    next_request = game.request(GUILD, 1, "Run for the exit.")
+    assert "distracted" not in next_request["scene"]["entities"][0]["conditions"]
+    next_request["scene"]["entities"][0]["conditions"] = ["private tactics"]
+    await ask(io, next_request)
+    assert io.execute.await_count == 1

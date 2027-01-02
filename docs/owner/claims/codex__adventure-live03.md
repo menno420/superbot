@@ -1,1 +1,0 @@
-- `codex/adventure-live03` - **Adventure acceptance fixes** - public encounter conditions and deferred safety check timeout only - `disbot/services/adventure/` `disbot/services/ai_gateway.py` `disbot/core/runtime/ai/gateway.py` - 2027-01-02 - release held
