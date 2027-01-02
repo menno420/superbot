@@ -97,6 +97,8 @@ def home_embed() -> discord.Embed:
     lines = [
         "Play a story together, or alone. You choose what happens, the dice decide "
         "whether it works, and one choice changes the next.",
+        "**Two-player workshop** · Make a private character, then try **Ticket Engine**. "
+        "Use **New adventure** for ready-made heroes.",
         "",
     ]
     lines += [
@@ -130,6 +132,22 @@ class AdventureHomeView(HubView):
     """The front page of ``!adventure`` and ``/adventure``."""
 
     SUBSYSTEM = "adventure"
+
+    @discord.ui.button(label="My characters", row=1, style=discord.ButtonStyle.primary)
+    async def characters(
+        self, interaction: discord.Interaction, _button: discord.ui.Button
+    ) -> None:
+        from views.adventure.workshop import open_workshop
+
+        await open_workshop(interaction)
+
+    @discord.ui.button(label="Ticket Engine", row=1)
+    async def station(
+        self, interaction: discord.Interaction, _button: discord.ui.Button
+    ) -> None:
+        from views.adventure.platform import open_station
+
+        await open_station(interaction)
 
     @discord.ui.button(
         label="New adventure",

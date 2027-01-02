@@ -1,4 +1,4 @@
-"""Private offline rehearsal over Concept and Roster. No live grants or writes.
+"""Private drafts and confirmed builds over Concept and Roster.
 
 One synchronous writer per private roster. The host supplies identity, progression
 receipts and trusted storage. Never accept a player upload as a ledger. Only the
@@ -104,6 +104,19 @@ def _validate_review(data: Record, powers: tuple[str, ...]) -> bool:
     return True
 
 
+@dataclass(frozen=True, repr=False)
+class Draft:
+    """Detached, private view of one character, including a resumable suggestion."""
+
+    revision: Revision
+    powers: tuple[str, ...]
+    extra: Mapping[str, int]
+    reviewed: bool
+    reply: str = ""
+    reasons: tuple[str, ...] = ()
+    suggestion: Concept | None = None
+
+
 class Workshop:
     """One current draft per character. Chat suggestions require a manual edit."""
 
@@ -121,7 +134,7 @@ class Workshop:
     def _authorize(self, guild: int, actor: int) -> None:
         self._roster._authorize(guild, actor)
         if len(self._events) >= 256:
-            raise ValueError("Private preview log full. Start a new rehearsal.")
+            raise ValueError("This private roster is full.")
 
     def budget(self, guild: int, actor: int, character_id: int) -> int:
         """Allocation pool for this character. A shared receipt is available to each."""
@@ -207,6 +220,45 @@ class Workshop:
         if not rev:
             raise ValueError("Create a draft first.")
         return rev
+
+    def drafts(self, guild: int, actor: int) -> dict[int, Draft]:
+        """Return the latest version for each character, never pending requests."""
+        self._roster._authorize(guild, actor)
+        latest = {
+            e["character"]: e
+            for e in self._events
+            if e["op"] in ("edit", "interview", "review", "basic")
+        }
+        result = {}
+        for key, event in latest.items():
+            rev = self._draft(guild, actor, key)
+            reply = event.get("reply", {})
+            data = reply.get("data", {})
+            suggestion = None
+            if event["op"] == "interview" and data.get("changes"):
+                suggestion = _concept({**_fields(rev.concept), **data["changes"]})
+            result[key] = Draft(
+                rev,
+                self._powers[key],
+                MappingProxyType(self._extra[key]),
+                self._reviewed.get(key) is rev,
+                reply.get("message", ""),
+                tuple(data.get("reasons", ())),
+                suggestion,
+            )
+        return result
+
+    def review_basic(
+        self, guild: int, actor: int, character_id: int, *, seen: int
+    ) -> None:
+        """Player review of stats and fiction only. Never grant a power locally."""
+        self._authorize(guild, actor)
+        rev = self._draft(guild, actor, character_id)
+        if type(seen) is not int or seen != rev.number or self._powers[character_id]:
+            raise ValueError("Review the latest draft without requested powers.")
+        self._pending.pop(character_id, None)
+        self._reviewed[character_id] = rev
+        self._events.append(dict(op="basic", character=character_id, seen=seen))
 
     def request(
         self, guild: int, actor: int, character_id: int, kind: str, text: str
@@ -323,7 +375,7 @@ class Workshop:
         accepted = _validate_review(data, powers)
         self._record(character_id, request, reply)
         if not accepted:
-            raise _RevisionNeededError(
+            raise RevisionNeededError(
                 "Revise this draft or keep unsupported wishes as fiction."
             )
         self._reviewed[character_id] = rev
@@ -403,6 +455,8 @@ class Workshop:
                 powers=tuple(event["powers"]),
                 extra=event["extra"],
             )
+        elif op == "basic":
+            self.review_basic(guild, actor, key, seen=event["seen"])
         elif op == "confirm":
             self.confirm(guild, actor, key, seen=event["seen"])
         elif op in ("interview", "review"):
@@ -412,13 +466,13 @@ class Workshop:
             else:
                 try:
                     self.review(guild, actor, key, request, event["reply"])
-                except _RevisionNeededError:
+                except RevisionNeededError:
                     pass
         else:
             raise ValueError("Unknown event.")
 
 
-class _RevisionNeededError(ValueError):
+class RevisionNeededError(ValueError):
     """The review was valid but the draft is not accepted yet."""
 
 

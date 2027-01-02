@@ -222,6 +222,7 @@ async def store(request, monkeypatch):
     monkeypatch.setattr(menu, "members_can_start", AsyncMock(return_value=True))
     monkeypatch.setattr(service, "_dice", random.Random(4))
     if request.param == "memory":
+        monkeypatch.setattr(service.station_db, "count", AsyncMock(return_value=0))
         memory = Memory()
         for name in dir(Memory):
             if not name.startswith("_") and hasattr(db, name):

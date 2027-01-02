@@ -202,3 +202,119 @@ async def test_real_character_and_titles_across_members_and_servers(quest_db):
         titles = await build_titles_embed(user, guild)
         earned = [f.value for f in titles.fields if f.name.startswith("Earned")]
         assert any("the Adventurer" in line for line in earned) is owns
+
+
+@pytest_asyncio.fixture
+async def station_schema(monkeypatch):
+    """Use only the disposable PostgreSQL job and isolate both pool connections."""
+    from pathlib import Path
+    from uuid import uuid4
+
+    import asyncpg
+
+    from utils.db.codec import init_connection
+
+    if os.environ.get("REQUIRE_POSTGRES") != "1":
+        pytest.skip("Disposable PostgreSQL integration test")
+    dsn = os.environ.get("DATABASE_URL")
+    if os.environ.get("RPG_DISPOSABLE_DATABASE") != "1" or not dsn:
+        pytest.fail("A disposable RPG database is required")
+    migrations = Path(__file__).resolve().parents[3] / "disbot" / "migrations"
+    schema = "station_" + uuid4().hex
+    async with asyncpg.create_pool(
+        dsn, min_size=1, max_size=1, init=init_connection,
+    ) as admin:
+        await admin.execute(f"CREATE SCHEMA {schema}")
+        try:
+            async with asyncpg.create_pool(
+                dsn, min_size=2, max_size=2, init=init_connection,
+                server_settings={"search_path": schema},
+            ) as isolated:
+                assert await isolated.fetchval("SELECT current_schema()") == schema
+                for filename in (
+                    "122_adventure.sql",
+                    "146_adventure_station.sql",
+                    "146_adventure_station.sql",  # repeatable on startup
+                ):
+                    await isolated.execute((migrations / filename).read_text(encoding="utf-8"))
+                monkeypatch.setattr(pool, "get", lambda: isolated)
+                yield
+        finally:
+            await admin.execute(f"DROP SCHEMA {schema} CASCADE")
+
+
+async def test_station_roster_pause_commit_and_recovery(station_schema):
+    """Check actual SQL, concurrent presses, pinned builds and privacy erasure."""
+    import asyncio
+
+    from services import adventure_station as station
+    from services.adventure.concept import Concept
+    from utils.db import adventure_station as db
+
+    channel = 991_000_000_000_000_007
+
+    async def character(user, hero, seen):
+        roster = await station.load_roster(_GUILD, user)
+        assert roster.version == seen
+        ws = roster.workshop
+        concept = Concept(
+            "Wisp", hero, "A travelling farmer.",
+            {"might": 100, "agility": 0, "wits": 0, "heart": 0},
+        )
+        ws.edit(_GUILD, user, 1, concept, seen=seen)
+        ws.review_basic(_GUILD, user, 1, seen=seen + 1)
+        ws.confirm(_GUILD, user, 1, seen=seen + 1)
+        roster.selected = 1
+        await station.save_roster(roster)
+        assert roster.version == seen + 1
+
+    stale = await station.load_roster(_GUILD, _USER)
+    await character(_USER, "mage", 0)
+    with pytest.raises(ValueError):
+        await station.save_roster(stale)
+    await character(_OTHER, "scout", 0)
+    assert (await station.load_roster(_GUILD + 1, _USER)).selected is None
+
+    lobby = await station.manage(_GUILD, channel, _USER, (0, 0), "invite")
+    assert lobby["status"] == "lobby"
+    stale = await station.load_roster(_GUILD, _USER)
+    await character(_USER, "warrior", 1)
+    with pytest.raises(ValueError):
+        await station.save_roster(stale)
+    joined = await station.manage(_GUILD, channel, _OTHER, station.key(lobby), "join")
+    old = station.Session(_GUILD, channel, station.key(joined))
+    with pytest.raises(ValueError):
+        await old.load(_USER + 50)
+    game = await old.load(_USER)
+    assert game.state.hero(_USER).kind == "mage"  # revision pinned at invitation
+    assert game.state.hero(_OTHER).kind == "scout"
+    receipt = game.save()
+    assert await old.reserve(_USER, 1, receipt)
+    assert not await old.reserve(_USER, 1, receipt)
+    paused = await station.manage(_GUILD, channel, _OTHER, old.expected, "pause")
+    assert paused["status"] == "paused"
+    with pytest.raises(ValueError):
+        await old.load(_USER)
+    active = await station.manage(_GUILD, channel, _USER, station.key(paused), "resume")
+    session = station.Session(_GUILD, channel, station.key(active))
+    assert (await session.load(_OTHER)).save() == receipt
+    game.confirm(_GUILD, _USER, game.quick(_GUILD, _USER, "escape"))
+    with pytest.raises(ValueError):
+        await old.commit(_USER, game, receipt)
+    results = await asyncio.gather(
+        session.commit(_USER, game, receipt), session.commit(_USER, game, receipt)
+    )
+    assert sorted(results) == [False, True]
+    assert not await session.reserve(_OTHER, 5, receipt)
+    for player in (_OTHER, _USER):
+        game = await session.load(player)
+        assert game.actor == player
+        receipt = game.save()
+        game.confirm(_GUILD, player, game.quick(_GUILD, player, "escape"))
+        assert await session.commit(player, game, receipt)
+    recovered = await session.load(_OTHER)
+    assert recovered.state.ending and recovered.revision == 3
+    assert (await station.find(_GUILD, channel))["status"] == "done"
+    await db.clear(_GUILD, _OTHER)
+    assert await station.find(_GUILD, channel) is None
+    assert (await station.load_roster(_GUILD, _USER)).version == 2
