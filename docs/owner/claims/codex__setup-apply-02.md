@@ -1,0 +1,1 @@
+- `codex/setup-apply-02` · **Setup** — Codex, wizard, draft safety and live regressions · `disbot/views/setup` `disbot/services/setup_operations.py` `tests/unit/views/setup` · 2027-01-02 · in progress, no migration
