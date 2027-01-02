@@ -50,7 +50,7 @@ from views.setup.sections.logging_presets import (
 def _owner_member(user_id: int = 99) -> MagicMock:
     m = MagicMock(spec=discord.Member)
     m.id = user_id
-    m.guild = SimpleNamespace(owner_id=user_id)
+    m.guild = SimpleNamespace(id=1, owner_id=user_id)
     m.guild_permissions = SimpleNamespace(administrator=False)
     return m
 
@@ -615,7 +615,11 @@ async def test_picking_a_preset_keeps_back_and_offers_check_changes():
     interaction = _interaction(_owner_member())
     result = MagicMock(inserted_seqs=[1, 2], conflicts=[])
     with (
-        patch.object(view, "_gate_apply", AsyncMock(return_value=True)),
+        patch.object(
+            logging_presets.setup_session,
+            "resume_session",
+            AsyncMock(return_value=_session()),
+        ),
         patch.object(
             logging_presets.setup_draft,
             "replace_recommended_for_section",

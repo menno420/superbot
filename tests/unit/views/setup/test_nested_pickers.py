@@ -160,3 +160,29 @@ async def test_manual_channel_choice_belongs_to_skip_and_clears_old_skip(monkeyp
     assert append.await_args.kwargs["section_slug"] == channels.SLUG
     assert append.await_args.kwargs["staging_kind"] == "manual"
     unskip.assert_awaited_once_with(i.guild.id, channels.SLUG)
+
+
+async def test_real_discord_dispatch_keeps_nested_back_after_retiring_parent(
+    monkeypatch,
+):
+    from discord.ui.view import ViewStore
+
+    store = ViewStore(MagicMock())
+    original = anchor()
+    store.add_view(original, 42)
+
+    async def edit(interaction, *, embed, view):
+        store.add_view(view, 42)
+        return True
+
+    monkeypatch.setattr(picker, "safe_edit", edit)
+    for _ in range(3):
+        child = discord.ui.View()
+        assert await picker.show_picker(
+            MagicMock(), parent=original, view=child, embed=discord.Embed()
+        )
+        back = child.children[0]
+        assert store._views[42][(back.type.value, back.custom_id)] is back
+        assert picker.step_for(child) == 6
+        original = child
+    original.stop()

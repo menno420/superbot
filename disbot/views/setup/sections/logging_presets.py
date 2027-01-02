@@ -49,7 +49,7 @@ from services.setup_operations import SetupOperation
 from services.setup_progress import RECOMMENDED
 from services.setup_sections import REGISTRY, SetupSection
 from views.base import BaseView
-from views.setup.picker import show_picker, step_for
+from views.setup.picker import can_stage, show_picker, step_for
 
 if TYPE_CHECKING:
     from views.setup.hub import SetupHubView
@@ -598,6 +598,8 @@ class LoggingPresetsView(BaseView):
                 # The same saved/unknown-slot policy as Use suggestion. The
                 # explicit Custom path is the only one that moves a saved log.
                 ops = await _keeps_choices(interaction.guild, ops)
+                if not await can_stage(interaction, self):
+                    return
                 ops.append(_enable_logging_op())
                 if self.is_finished():
                     await safe_followup(

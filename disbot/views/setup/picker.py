@@ -34,7 +34,11 @@ async def show_picker(
     if parent.is_finished():
         return False
     if step_for(view) is None:
-        view.add_item(_build_back_to_step_button(step_index=step))
+        # ViewStore removes the old view's IDs even after the edit has
+        # registered its replacement. Never share Back IDs across levels.
+        back = _build_back_to_step_button(step_index=step)
+        back.custom_id = f"setup_wizard:back_to_step:{view.id}:{step}"
+        view.add_item(back)
     if not await safe_edit(interaction, embed=embed, view=view):
         await safe_followup(
             interaction,
