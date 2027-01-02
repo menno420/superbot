@@ -69,3 +69,25 @@ async def test_a_log_gets_one_offer_and_an_existing_channel_wins():
         ops = await logging_presets._recommended_logging_ops(SimpleNamespace(id=1))
     mod = [op for op in ops if (op.subsystem, op.binding_name) == found_slot(found)]
     assert mod == [found]
+
+
+def test_a_coins_channel_is_only_offered_for_coins():
+    from views.setup.sections.channels import _pick
+
+    def channel(ident: int, name: str):
+        return SimpleNamespace(
+            id=ident,
+            name=name,
+            type="text",
+            bot_can_view=True,
+            bot_can_send=True,
+            bot_can_embed=True,
+        )
+
+    server = SimpleNamespace(
+        channels=[channel(1, "economy-log"), channel(2, "mod-log")]
+    )
+    assert _pick("logging", "logs", server).channel_name == "mod-log"
+    assert _pick("economy", "logs", server).channel_name == "economy-log"
+    only_coins = SimpleNamespace(channels=[channel(1, "economy-log")])
+    assert _pick("logging", "logs", only_coins) is None

@@ -132,9 +132,24 @@ def _scan_match_for(snapshot: GuildSnapshot | None, binding_name: str) -> Any | 
     return first_match(classify_snapshot(snapshot), tag)
 
 
+def _pick(subsystem: str, intent: str, snapshot: GuildSnapshot):
+    """The recommender's best channel; a coins channel is only offered for coins."""
+    from services.channel_recommender import recommend, top_pick
+
+    def for_coins(name: str) -> bool:
+        return any(word in name.lower() for word in ("econom", "coin"))
+
+    pick = top_pick(intent, snapshot)
+    if pick is None or subsystem == "economy" or not for_coins(pick.channel_name):
+        return pick
+    others = recommend(intent, snapshot)
+    return next((r for r in others if not for_coins(r.channel_name)), None)
+
+
 def _recommendation_for(
     snapshot: GuildSnapshot | None,
     binding_name: str,
+    subsystem: str = "",
 ):
     """Return the top recommender pick for ``binding_name``, or ``None``.
 
@@ -148,9 +163,7 @@ def _recommendation_for(
     intent_slug = _BINDING_TO_INTENT.get(binding_name)
     if intent_slug is None:
         return None
-    from services.channel_recommender import top_pick
-
-    return top_pick(intent_slug, snapshot)
+    return _pick(subsystem, intent_slug, snapshot)
 
 
 # ---------------------------------------------------------------------------
@@ -185,7 +198,7 @@ def build_channels_embed(snapshot: GuildSnapshot | None) -> discord.Embed:
     grouped: dict[str, list[tuple[str, str]]] = {}
     for sub, binding in bindings:
         match = _scan_match_for(snapshot, binding.name)
-        recommendation = _recommendation_for(snapshot, binding.name)
+        recommendation = _recommendation_for(snapshot, binding.name, sub)
         required = " · *required*" if binding.required else ""
         if recommendation is not None:
             glyph = _CONFIDENCE_GLYPH.get(recommendation.confidence, "⬜")
@@ -560,7 +573,6 @@ async def _recommended_channel_ops(
     embed still surfaces them so the operator can customise.
     """
     from services import guild_snapshot
-    from services.channel_recommender import top_pick
 
     try:
         snapshot = await guild_snapshot.collect(guild)
@@ -574,7 +586,7 @@ async def _recommended_channel_ops(
         intent = _BINDING_TO_INTENT.get(binding.name)
         if intent is None:
             continue
-        pick = top_pick(intent, snapshot)
+        pick = _pick(subsystem, intent, snapshot)
         if pick is None or pick.confidence != "high":
             continue
         ops.append(
