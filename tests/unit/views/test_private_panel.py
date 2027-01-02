@@ -16,7 +16,9 @@ def click(actor=23, guild=42, allowed=True):
     it.user = SimpleNamespace(
         id=actor, guild_permissions=discord.Permissions(manage_guild=allowed)
     )
-    it.guild = SimpleNamespace(id=guild, unavailable=False, get_member={actor: it.user}.get)
+    it.guild = SimpleNamespace(
+        id=guild, unavailable=False, get_member={actor: it.user}.get
+    )
     it.response.is_done.return_value = False
     it.response.defer = AsyncMock()
     it.response.send_message = AsyncMock()
@@ -25,6 +27,7 @@ def click(actor=23, guild=42, allowed=True):
     return it
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     "command", [Automod.automod_status, ImageModeration.imagemod_status]
@@ -127,6 +130,7 @@ async def test_back_to_admin_checks_current_access_before_build_and_sends_privat
     it.edit_original_response.assert_not_awaited()
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.parametrize("name", ["word_cmd", "word_list", "word_menu"])
 async def test_word_list_never_sent_to_the_channel(name):
     from cogs.cleanup_cog import Cleanup
@@ -194,6 +198,7 @@ async def test_worker_buffer_is_owner_only_on_all_entry_paths(monkeypatch):
             assert it.edit_original_response.await_count == 3
 
 
+@pytest.mark.usefixtures("hidden_menus")
 async def test_pending_drafts_use_private_followups_only_after_authorization(
     monkeypatch,
 ):
@@ -218,6 +223,7 @@ async def test_pending_drafts_use_private_followups_only_after_authorization(
     ctx.send.assert_awaited_once()
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_private_export_reauthorizes_before_query_and_sends_only_to_clicker(
     monkeypatch,
@@ -273,6 +279,7 @@ async def test_review_poster_rechecks_overrides_before_each_post(monkeypatch):
     channel.send.assert_awaited_once()
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_modlogs_requires_current_capability_before_read(monkeypatch):
     from cogs import moderation_cog as mod
@@ -321,7 +328,9 @@ async def test_worker_logging_cannot_be_changed_by_server_admin(monkeypatch):
     for module in (admin_cog, cog_manager):
         monkeypatch.setattr(module, "is_platform_owner", lambda uid: False)
     logger = MagicMock()
-    monkeypatch.setattr(admin_cog, "logging", SimpleNamespace(DEBUG=10, getLogger=lambda: logger))
+    monkeypatch.setattr(
+        admin_cog, "logging", SimpleNamespace(DEBUG=10, getLogger=lambda: logger)
+    )
     await admin_cog.AdminCog.set_log_level.callback(None, ctx, "DEBUG")
     assert "owner" in ctx.send.await_args.args[0]
     await cog_manager._LogLevelModal(None).on_submit(it)
@@ -370,10 +379,12 @@ async def test_permission_lost_after_first_private_page_stops_remaining_pages():
         current[23] = click(allowed=False).user
 
     it.edit_original_response.side_effect = first_page
-    build = AsyncMock(return_value=[
-        (discord.Embed(title="first"), None),
-        (discord.Embed(title="secret"), None),
-    ])
+    build = AsyncMock(
+        return_value=[
+            (discord.Embed(title="first"), None),
+            (discord.Embed(title="secret"), None),
+        ]
+    )
     await PrivateLauncher(ctx, build, "manage_guild").open_panel.callback(it)
     it.edit_original_response.assert_awaited_once()
     assert "embed" not in it.followup.send.await_args.kwargs
@@ -426,10 +437,13 @@ async def test_inventory_back_checks_mining_as_a_subsystem(monkeypatch):
     builder.assert_awaited_once_with(it)
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 @pytest.mark.parametrize("surface", ["prefix", "modal"])
 @pytest.mark.parametrize("change", ["native", "delegated", "left", "unchanged"])
-async def test_history_rechecks_current_roles_after_loading(monkeypatch, surface, change):
+async def test_history_rechecks_current_roles_after_loading(
+    monkeypatch, surface, change
+):
     from cogs import moderation_cog as mod
     from services import governance_service
     from views.moderation import modals
@@ -451,7 +465,9 @@ async def test_history_rechecks_current_roles_after_loading(monkeypatch, surface
                 id=actor.id, guild_permissions=discord.Permissions.none(), roles=[]
             )
             it.guild.get_member = lambda _: None if change == "left" else replacement
-        return [dict(action="warn", timestamp="today", moderator_id=7, reason="private")]
+        return [
+            dict(action="warn", timestamp="today", moderator_id=7, reason="private")
+        ]
 
     monkeypatch.setattr(governance_service, "resolve_execution", resolve)
     read = AsyncMock(side_effect=lookup)

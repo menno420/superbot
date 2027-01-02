@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import discord
 
+from core.runtime import chat_panel_owners
 from core.runtime.persistent_views import PersistentView, register
 from core.runtime.ui_permissions import can_execute
 from views.moderation.modals import (
@@ -48,6 +49,8 @@ class ModPanelView(PersistentView):
         # ADR-008).  The panel is reachable via the Help menu, which is not
         # admin-gated, so this is the panel's authority boundary
         # (docs/capability-authority.md §4).
+        if await chat_panel_owners.refuse_other_member(interaction):
+            return False
         perms = getattr(interaction.user, "guild_permissions", None)
         if perms is not None and perms.moderate_members:
             return True

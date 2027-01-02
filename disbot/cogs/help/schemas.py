@@ -16,10 +16,30 @@ from core.runtime.participation_schema import (
     PreferenceSpec,
     PreferenceValueType,
 )
-from core.runtime.subsystem_schema import DomainPanelSpec, SubsystemSchema
+from core.runtime.subsystem_schema import (
+    DomainPanelSpec,
+    SettingSpec,
+    SubsystemSchema,
+)
+from utils.settings_keys.help import HELP_PRIVATE_MENUS
 
 HELP_CONFIG_SCHEMA = SubsystemSchema(
     subsystem="help",
+    settings=(
+        SettingSpec(
+            name="private_menus",
+            value_type=bool,
+            default=False,
+            settings_key=HELP_PRIVATE_MENUS,
+            capability_required="help.settings.configure",
+            label="Hide menus opened with ! commands",
+            hint=(
+                "Off: menus open in the channel for everyone to see. "
+                "On: members press a button to open them privately. "
+                "Slash commands keep their own privacy either way."
+            ),
+        ),
+    ),
     domain_panels=(
         DomainPanelSpec(
             name="Help appearance",

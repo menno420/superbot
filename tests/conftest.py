@@ -139,3 +139,17 @@ def nobody_learned(monkeypatch):
 
     monkeypatch.setattr(db, "get_skills", ranks)
     monkeypatch.setattr(db, "get_taken_moves", moves)
+
+
+@pytest.fixture
+def hidden_menus(monkeypatch):
+    from services import settings_resolution
+
+    real = settings_resolution.resolve_value
+
+    async def resolve(guild_id, subsystem, name, fallback):
+        if (subsystem, name) == ("help", "private_menus"):
+            return True
+        return await real(guild_id, subsystem, name, fallback)
+
+    monkeypatch.setattr(settings_resolution, "resolve_value", resolve)

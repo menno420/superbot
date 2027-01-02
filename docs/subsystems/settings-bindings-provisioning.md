@@ -3,30 +3,29 @@
 > **Status:** `living-ledger` (area index). Source + binding contracts win.
 > **Last updated:** 2026-06-10 (Phase 2 #654 + Help-overlay shipped-state corrections).
 
-## Private administration panels
+## Where menus open
 
-For **!automod**, **!imagemod**, **!security**, **!welcome**, **!counters** and
-other protected configuration panels, the prefix command and a generic button
-are visible in the channel. The caller has three minutes to press **Open privately**.
-SuperBot checks the caller, server and current permission before building the
-panel. If the button expires, run the command again. Existing slash commands
-with private replies still open directly.
+A menu opened with a `!` command is posted in the channel, for everyone to see
+(owner directive, 2 January 2027). Only the member who ran the command can
+press it, and it changes in place as they navigate. The command's permission is
+checked before anything is built. Slash commands keep their private replies.
 
-The same delivery rule covers privileged destinations reached from Help,
-Finder and shared hubs. Member-facing entry points can remain shared.
-Role configuration and server management open separately from the shared
-message. The launcher's permission check does not replace checks on edits.
-Old posts remain visible until a server operator removes them. Inspect old
-policy summaries separately. Avoid entering sensitive arguments into chat.
+A server can turn on **Hide menus opened with ! commands** (`help.private_menus`,
+off by default) in `!settings`. Then the channel shows **Open privately**, the
+caller has three minutes to press it, and staff and personal destinations
+reached from shared menus open privately.
+
+Because channel menus are readable by everyone there, run staff commands such
+as `!wordmenu`, `!modlogs` or the AI review export in a staff channel, or use
+the slash command.
 
 The raw worker log buffer spans servers. Only the configured platform owner
 can use **!query_logs**, **!recent_errors** or the **Recent Errors** button
-to read it. Those responses are private. A server administrator cannot grant
+to read it. Those responses are always private, whatever the setting. A server administrator cannot grant
 this access. Use **!wordmenu** to edit the prohibited list without putting the
-words in a public command. Channel inventories and overwrite details, AI policy
-reports, and platform management panels also open privately.
+words in a public command.
 
-For regression testing, compare the caller's view with an ordinary member's
+For regression testing with the setting on, compare the caller's view with an ordinary member's
 view in the same channel, including Back, refresh and timeout. Verify a
 different member cannot reuse a launcher and a revoked permission blocks a
 new read. Never grant Administrator for this check.

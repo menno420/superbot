@@ -30,7 +30,7 @@ from typing import Any
 
 import discord
 
-from core.runtime.interaction_helpers import safe_defer, safe_edit
+from core.runtime.interaction_helpers import SourcePanel, safe_defer, safe_edit
 from views.base import HubView
 from views.paginated_select import SelectWindow, attach_windowed_select
 
@@ -536,8 +536,7 @@ class AutomationPanelView(HubView):
 
         if use_followup and interaction.followup is not None:
             try:
-                await interaction.followup.edit_message(
-                    message_id=interaction.message.id,  # type: ignore[union-attr]
+                await SourcePanel(interaction).edit(
                     embed=embed,
                     view=self,
                 )

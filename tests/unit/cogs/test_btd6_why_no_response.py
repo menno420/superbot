@@ -73,6 +73,7 @@ def test_btd6_cog_has_no_passive_stage_attribute():
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_btd6_why_no_response_reads_audit_table(monkeypatch):
     from services import ai_decision_audit_service
@@ -107,6 +108,7 @@ async def test_btd6_why_no_response_reads_audit_table(monkeypatch):
     assert "gpt-4" in field_text  # model
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_btd6_why_no_response_filters_to_btd6_task(monkeypatch):
     """Audit rows from other tasks (general.nl_answer, etc.) must be
@@ -135,6 +137,7 @@ async def test_btd6_why_no_response_filters_to_btd6_task(monkeypatch):
     assert "role_denied" not in field_text
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_btd6_why_no_response_no_rows_message(monkeypatch):
     from services import ai_decision_audit_service
@@ -163,6 +166,7 @@ async def test_btd6_why_no_response_requires_guild_context():
     assert "guild context" in msg
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_btd6_why_no_response_clamps_limit(monkeypatch):
     """The ``limit`` argument must be clamped to [1, 50] to keep the

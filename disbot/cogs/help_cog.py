@@ -26,7 +26,12 @@ from services.help_projection import HelpProjection, is_command_displayable
 from utils.command_texts import command_text
 from utils.subsystem_registry import SUBSYSTEMS
 from utils.ui_constants import UTILITY_COLOR
-from views.private_panel import launch_private, private_menu_destination
+from views.private_panel import (
+    launch_private,
+    menus_are_private,
+    private_menu_destination,
+    remember_chat_panel,
+)
 
 logger = logging.getLogger("bot")
 
@@ -402,7 +407,11 @@ class HelpCog(commands.Cog):
                         embed=find_view.build_embed(), view=find_view
                     )
                     return
-                if ctx.guild and any(private_result(entry) for entry in results):
+                if (
+                    ctx.guild
+                    and any(private_result(entry) for entry in results)
+                    and await menus_are_private(ctx.guild.id)
+                ):
                     await launch_private(
                         ctx, search_builder(category, ctx.author.id), permission=None
                     )
@@ -411,6 +420,7 @@ class HelpCog(commands.Cog):
                     embed=build_results_embed(category, results),
                     view=find_view,
                 )
+                remember_chat_panel(find_view.message, ctx.author.id)
                 return
 
             if route.kind in {"hub", "subsystem"} and private_menu_destination(
@@ -454,11 +464,12 @@ class HelpCog(commands.Cog):
             from views.navigation import help_nav_send_kwargs  # noqa: PLC0415
 
             _attach_back_to_help_button(sub_view)
-            await ctx.send(
+            sent = await ctx.send(
                 embed=embed,
                 view=sub_view,
                 **help_nav_send_kwargs(sub_view),
             )
+            remember_chat_panel(sent, ctx.author.id)
             return
 
         # The top of Help is the mother-hub category index.

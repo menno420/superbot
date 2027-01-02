@@ -20,6 +20,7 @@ def test_diagnostic_subsystem_advertises_platform_entrypoint():
     assert "platform" in SUBSYSTEMS["diagnostic"]["entry_points"]
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_platform_anchors_renders_stats_and_db_counts():
     """!platform anchors must render the last restore stats + DB counts.
@@ -63,6 +64,7 @@ async def test_platform_anchors_renders_stats_and_db_counts():
     assert "role" in body and "economy" in body
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_platform_identity_renders_findings():
     from cogs.diagnostic_cog import DiagnosticCog
@@ -94,6 +96,7 @@ async def test_platform_identity_renders_findings():
     assert not any("router_prefix_unknown" in n for n in field_names)
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_platform_identity_clean_state():
     from cogs.diagnostic_cog import DiagnosticCog
@@ -126,6 +129,7 @@ async def test_platform_identity_clean_state():
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_platform_finding_resolve_reports_transition():
     from cogs.diagnostic_cog import DiagnosticCog
@@ -157,6 +161,7 @@ async def test_platform_finding_resolve_reports_transition():
     assert "✅" in msg and "resolved" in msg
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_platform_finding_unknown_action_does_not_call_service():
     from cogs.diagnostic_cog import DiagnosticCog
@@ -175,6 +180,7 @@ async def test_platform_finding_unknown_action_does_not_call_service():
     assert "Unknown action" in (await opened_report(ctx)).description
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_platform_finding_not_found_reports_warning():
     from cogs.diagnostic_cog import DiagnosticCog
@@ -213,6 +219,7 @@ def _finding_rows(n: int) -> list[dict]:
     ]
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_platform_findings_attaches_paginator_when_many_rows():
     from cogs.diagnostic_cog import DiagnosticCog
@@ -251,6 +258,7 @@ async def test_platform_findings_attaches_paginator_when_many_rows():
     assert len(view.pages) == 3
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_platform_findings_no_view_when_single_page():
     from cogs.diagnostic_cog import DiagnosticCog
@@ -286,6 +294,7 @@ async def test_platform_findings_no_view_when_single_page():
     assert embed is not None
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_platform_consistency_attaches_paginator_when_many_sections():
     import datetime

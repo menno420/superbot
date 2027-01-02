@@ -336,17 +336,17 @@ async def _panel_access(interaction: discord.Interaction) -> bool:
             ephemeral=True,
         )
         return False
-    # Legacy persistent public panels must not edit a channel with policy details.
-    if (
-        getattr(
-            getattr(getattr(interaction, "message", None), "flags", None),
-            "ephemeral",
-            None,
-        )
-        is False
-    ):
+    # A shared public post must not edit a channel with policy details; the
+    # caller's own menu may, unless the server hides menus.
+    from views.private_panel import is_own_chat_panel
+
+    if getattr(
+        getattr(getattr(interaction, "message", None), "flags", None),
+        "ephemeral",
+        None,
+    ) is False and not await is_own_chat_panel(interaction):
         await interaction.response.send_message(
-            "Open a new private panel with `!ai`.", ephemeral=True
+            "Open a new panel with `!ai`.", ephemeral=True
         )
         return False
     return True

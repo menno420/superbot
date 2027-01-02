@@ -59,7 +59,7 @@ from typing import TYPE_CHECKING
 
 import discord
 
-from core.runtime.interaction_helpers import safe_defer, safe_edit
+from core.runtime.interaction_helpers import SourcePanel, safe_defer, safe_edit
 from services import (
     setup_access,
     setup_channel,
@@ -439,8 +439,7 @@ class LinearWizardView(BaseView):
         )
         try:
             if interaction.response.is_done():
-                await interaction.followup.edit_message(
-                    message_id=interaction.message.id,
+                await SourcePanel(interaction).edit(
                     embed=embed,
                     view=recovery_view,
                 )
@@ -515,8 +514,7 @@ class LinearWizardView(BaseView):
             color=discord.Color.dark_grey(),
         )
         if interaction.response.is_done():
-            await interaction.followup.edit_message(
-                message_id=interaction.message.id,
+            await SourcePanel(interaction).edit(
                 embed=embed,
                 view=self,
             )
@@ -835,8 +833,7 @@ class LinearWizardView(BaseView):
             total_steps=len(self.sections),
             draft_rows=draft_rows,
         )
-        await interaction.followup.edit_message(
-            message_id=interaction.message.id,
+        await SourcePanel(interaction).edit(
             embed=embed,
             view=self,
         )

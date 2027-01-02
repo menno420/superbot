@@ -117,6 +117,7 @@ async def test_live_mining_owner_and_public_fishing_back(monkeypatch):
     press.response.edit_message.assert_awaited_once()
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_battle_record_rechecks_on_reopen(monkeypatch):
     from cogs import creature_battle_cog as battles

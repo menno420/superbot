@@ -59,6 +59,10 @@ async def send_panel(
     else:
         msg = await ctx.send(embed=embed, view=view)
     view.message = msg
+    if getattr(view, "_public", None) is False:
+        from views.private_panel import remember_chat_panel
+
+        remember_chat_panel(msg, ctx.author.id)
     return msg
 
 

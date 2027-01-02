@@ -149,6 +149,7 @@ def test_pay_never_uses_the_banned_give_token():
     assert names == {"pay", "transfer"}
 
 
+@pytest.mark.usefixtures("hidden_menus")
 async def test_wallet_rechecks_target_consent_at_private_open(monkeypatch):
     ctx, member = _ctx(), _member()
     coins = AsyncMock(return_value=1234)
@@ -166,10 +167,13 @@ async def test_wallet_rechecks_target_consent_at_private_open(monkeypatch):
     share.return_value = True
     allowed, _ = await launcher.build(click)
     assert "1,234" in allowed.fields[0].value
-    coins.assert_awaited_once_with(member.id,ctx.guild.id)
+    coins.assert_awaited_once_with(member.id, ctx.guild.id)
 
 
-@pytest.mark.parametrize("change", ["left", "left_during_read", "private", "unavailable"])
+@pytest.mark.usefixtures("hidden_menus")
+@pytest.mark.parametrize(
+    "change", ["left", "left_during_read", "private", "unavailable"]
+)
 async def test_wallet_requires_current_membership_and_consent(monkeypatch, change):
     ctx, member = _ctx(), _member()
     guild = ctx.guild

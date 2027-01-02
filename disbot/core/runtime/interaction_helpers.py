@@ -416,6 +416,11 @@ async def safe_edit(
                 )
             ):
                 edited = await interaction.edit_original_response(**kwargs)
+            elif getattr(
+                interaction.message, "webhook_id", ...
+            ) is None and not is_private(interaction.message):
+                # An ordinary channel message is not the webhook's to edit.
+                edited = await interaction.message.edit(**kwargs)
             else:
                 edited = await interaction.followup.edit_message(
                     message_id=interaction.message.id,

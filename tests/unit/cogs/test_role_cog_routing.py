@@ -51,7 +51,9 @@ def _stub_role_exemptions():
 
 @pytest.fixture(autouse=True)
 def _timer_store(monkeypatch):
-    monkeypatch.setattr("utils.db.role_grants.timed_roles", AsyncMock(return_value=frozenset()))
+    monkeypatch.setattr(
+        "utils.db.role_grants.timed_roles", AsyncMock(return_value=frozenset())
+    )
 
 
 @pytest.mark.asyncio
@@ -369,6 +371,7 @@ def test_format_role_check_result_reports_failures():
     assert "Diagnostics" in summary  # points the operator at the fix surface
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_setrole_routes_through_role_automation_seam():
     """``!setrole`` writes the time threshold through the audited
@@ -471,18 +474,28 @@ async def test_time_batch_replans_after_expiry_and_reports_failed_read(monkeypat
     role = SimpleNamespace(id=42, name="Tier")
     cached = [SimpleNamespace(id=uid, roles=[role]) for uid in (5, 6)]
     fresh = SimpleNamespace(
-        id=5, roles=[], display_name="A", joined_at=datetime(2020, 1, 1, tzinfo=timezone.utc)
+        id=5,
+        roles=[],
+        display_name="A",
+        joined_at=datetime(2020, 1, 1, tzinfo=timezone.utc),
     )
     guild = SimpleNamespace(
-        id=932, members=cached, roles=[role], fetch_member=AsyncMock(side_effect=[fresh, OSError()])
+        id=932,
+        members=cached,
+        roles=[role],
+        fetch_member=AsyncMock(side_effect=[fresh, OSError()]),
     )
     markers = {(932, m.id): object() for m in cached}
     monkeypatch.setattr("services.role_grants_service._recent_expiry", markers)
     monkeypatch.setattr(
         "cogs.role_cog.db.get_role_thresholds",
-        AsyncMock(return_value=[{"role_id": 42, "role_name": "Tier", "days_required": 1}]),
+        AsyncMock(
+            return_value=[{"role_id": 42, "role_name": "Tier", "days_required": 1}]
+        ),
     )
-    apply = AsyncMock(return_value=role_automation.ApplyResult(attempted=1, succeeded=1))
+    apply = AsyncMock(
+        return_value=role_automation.ApplyResult(attempted=1, succeeded=1)
+    )
     monkeypatch.setattr(role_automation, "apply", apply)
     report = AsyncMock()
     monkeypatch.setattr("cogs.role_cog.private_report", report)

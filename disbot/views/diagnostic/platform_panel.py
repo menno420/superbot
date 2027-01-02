@@ -38,7 +38,7 @@ from __future__ import annotations
 import discord
 
 from config import is_platform_owner
-from core.runtime.interaction_helpers import safe_defer, safe_edit
+from core.runtime.interaction_helpers import is_private, safe_defer, safe_edit
 from services.diagnostic_embeds import (
     build_anchors_embed,
     build_bindings_embed,
@@ -109,6 +109,10 @@ _VALIDATION_OPTIONS = (
     ("anchors", "📌", "Panel anchor restoration + active counts"),
     ("setup-readiness", "✅", "Per-guild setup-readiness inventory"),
 )
+
+
+# Their bot-owner view covers more than this server.
+_OWNER_DETAIL = frozenset({"health", "startup", "findings", "runtime"})
 
 
 # Mutations / managers — write surfaces, rendered as buttons rather than
@@ -331,6 +335,14 @@ class _PlatformCategorySelect(discord.ui.Select):
             return
         embed = await _dispatch(self.values[0], interaction)
         view = self.view
+        if (
+            self.values[0] in _OWNER_DETAIL
+            and is_platform_owner(interaction.user.id)
+            and not is_private(interaction.message)
+        ):
+            # The owner's view covers every server: never onto a channel menu.
+            await interaction.followup.send(embed=embed, ephemeral=True)
+            return
         await safe_edit(interaction, embed=embed, view=view)
 
 

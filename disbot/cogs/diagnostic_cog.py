@@ -258,7 +258,9 @@ class DiagnosticCog(PlatformCommandsMixin, commands.Cog):
         async def build(interaction: discord.Interaction) -> tuple[discord.Embed, None]:
             return await build_query_logs_embed(event_type=level, limit=limit), None
 
-        await launch_private(ctx, build, permission="platform_owner")
+        await launch_private(
+            ctx, build, permission="platform_owner", always_private=True
+        )
 
     @commands.command(name="query_logs", aliases=["querylogs"])
     @admin_or_owner()
