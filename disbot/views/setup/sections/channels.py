@@ -664,11 +664,7 @@ REGISTRY.register(
         emoji="📡",
         order=40,
         op_kinds=frozenset({"bind_channel", "clear_binding"}),
-        description_if_skipped=(
-            "SuperBot keeps the current command-channel rules and may not "
-            "have a dedicated log channel. Configure these later in "
-            "`!settings`."
-        ),
+        description_if_skipped="My features keep the channels they use now.",
         depths=frozenset({"quick", "standard", "advanced"}),
         recommended_ops_builder=_recommended_channel_ops,
         customize=_customize_run,

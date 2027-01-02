@@ -69,10 +69,7 @@ REGISTRY.register(
         emoji="🎫",
         order=72,
         op_kinds=frozenset(),
-        description_if_skipped=(
-            "Tickets stay disabled — members can't open private support tickets "
-            "until you enable them here or run `!ticketsetup`."
-        ),
+        description_if_skipped="Members cannot open help tickets until you turn this on.",
         depths=frozenset({"standard", "advanced"}),
         customize=_open_panel,
     ),
