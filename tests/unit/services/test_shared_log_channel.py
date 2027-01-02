@@ -1,7 +1,7 @@
 """BUG-0039: several logs in one new channel. Only the first one worked.
 
 Provisioning refuses to create a log whose name is taken, since that channel may
-be public. The suggested plan asks for ``#bot-logs`` three times.
+be public. The suggested plan asks for ``#bot-logs`` more than once.
 """
 
 from __future__ import annotations
@@ -52,14 +52,13 @@ async def _apply_all(guild):
 
 
 @pytest.mark.asyncio
-async def test_three_logs_share_the_channel_the_first_one_made():
+async def test_the_general_logs_share_the_channel_the_first_one_made():
     guild = make_server()
     results = await _apply_all(guild)
-    assert [r.status for r in results] == ["applied"] * 3
+    assert [r.status for r in results] == ["applied"] * len(LOGS)
     assert [(r.mode, r.existing_id) for r in Pipeline.asked] == [
         ("create", None),
-        ("use_existing", 50),
-        ("use_existing", 50),
+        *[("use_existing", 50)] * (len(LOGS) - 1),
     ]
     assert [c.name for c in guild.text_channels] == ["bot-logs"]
 
@@ -69,5 +68,5 @@ async def test_a_public_channel_with_that_name_is_still_refused():
     guild = make_server()
     guild.add(12, "bot-logs")
     results = await _apply_all(guild)
-    assert [r.status for r in results] == ["failed"] * 3
+    assert [r.status for r in results] == ["failed"] * len(LOGS)
     assert all(r.mode == "create" for r in Pipeline.asked)
