@@ -15,6 +15,8 @@ from datetime import datetime, timezone
 from importlib import import_module
 from typing import Any, Protocol
 
+from core.runtime.tasks import cancel_other
+
 Packet = dict[str, Any]
 Generate = Callable[[Packet], Awaitable[Packet]]
 _KINDS = ("interview", "review", "action", "story", "narrate")
@@ -152,7 +154,7 @@ async def ask(
         # A retained callback cannot start another attempt after a refusal or timeout.
         called = True
         if running is not None and running is not asyncio.current_task():
-            running.cancel()
+            cancel_other(running)
             await asyncio.gather(running, return_exceptions=True)
 
 
