@@ -47,7 +47,7 @@ def test_a_value_is_said_the_way_a_person_would(name, value, said):
 
 
 def test_one_filter_has_one_name():
-    from views.setup.essential_setup import _SPAM_FILTERS
+    from services.setup_starters import SPAM_FILTERS as _SPAM_FILTERS
 
     names = {f.setting: f.name for f in FILTERS}
     assert {key: label for key, label in _SPAM_FILTERS} == {

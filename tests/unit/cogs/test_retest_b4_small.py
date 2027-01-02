@@ -160,50 +160,6 @@ async def test_chain_create_without_panel_still_confirms(monkeypatch):
 # --- setup -----------------------------------------------------------------------
 
 
-def _flow():
-    from views.setup.essential_setup import EssentialFlow
-
-    author = MagicMock(spec=discord.Member)
-    author.id = 1
-    role = SimpleNamespace(id=77)
-    guild = SimpleNamespace(
-        id=5,
-        get_role={77: role}.get,
-        me=SimpleNamespace(guild_permissions=discord.Permissions.none()),
-    )
-    return EssentialFlow(author, guild)
-
-
-@pytest.mark.asyncio
-async def test_moderator_role_is_offered_again_in_the_help_desk_step(monkeypatch):
-    from views.setup.essential_setup import HelpDeskStep, ModeratorsStep
-
-    flow = _flow()
-    step3 = ModeratorsStep(flow)
-    step3.mod_role_id = 77
-    monkeypatch.setattr(step3, "_set", AsyncMock())
-    monkeypatch.setattr(step3, "complete", AsyncMock())
-    await step3.apply(MagicMock())
-    assert flow.staff_role_id == 77
-
-    step7 = HelpDeskStep(flow)
-    assert step7.staff_role_id == 77
-    assert "already picked" in step7.render().description
-
-
-@pytest.mark.asyncio
-async def test_help_desk_step_without_moderators_offers_only_feasible_choices():
-    from views.setup.essential_setup import HelpDeskStep
-
-    step7 = HelpDeskStep(_flow())
-    assert step7.staff_role_id is None
-    assert "Pick an existing staff role" in step7.render().description
-    assert "Create a Staff role for me" not in step7.render().description
-    flow = _flow()
-    flow.guild.me.guild_permissions.manage_roles = True
-    assert "Create a Staff role for me" in HelpDeskStep(flow).render().description
-
-
 def test_setup_status_uses_plain_words():
     from cogs.setup._helpers import build_status_embed
     from services.setup_session import SetupSession

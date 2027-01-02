@@ -80,7 +80,7 @@
     {
      "title": "First steps", "emoji": "🚀",
      "lines": [
-      "**1.** `/setup` takes you through it. Every step is saved straight away, and you can stop at any time.",
+      "**1.** `/setup` takes you through it. Choose what you want, then press **Check changes** to apply it. You can stop at any time.",
       "**2.** On that page, **Check my setup** shows what really works and names the first thing to fix.",
       "**3.** Do I have to give roles, or time out or ban people? In Discord, open **Server Settings → Roles** and drag my role above theirs.",
       "I never need Administrator. Give me only the permissions for what you use."
@@ -182,7 +182,7 @@
   },
   {
    "title": "Good to know", "emoji": "💡", "staff": true,
-   "commands": ["/setup-advanced", "/setup-describe", "!xpimport mee6 #level-ups", "!giveaway reroll <number>", "!timedprize @winner 10", "!starboard ignore #channel"]
+   "commands": ["/setup-describe", "!xpimport mee6 #level-ups", "!giveaway reroll <number>", "!timedprize @winner 10", "!starboard ignore #channel"]
   }
  ]
 }

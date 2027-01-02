@@ -409,7 +409,7 @@ async def feature_refusal(
     text = f"🔇 **{label}** is turned off {where}."
     perms = getattr(member, "guild_permissions", None)
     if getattr(perms, "administrator", False):
-        text += " You can change this with `!setupadvanced` → **Features per channel**."
+        text += " You can change this with `!setup` → **Features per channel**."
     return text
 
 

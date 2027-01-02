@@ -7,7 +7,7 @@ there. This test asks it of two kinds of form:
 1. **Pop-up forms** (``discord.ui.Modal``) that call a function which stores
    something: every text field is given a default, or a placeholder where blank
    means "keep". :data:`NOTHING_TO_SHOW` lists the ones with nothing stored yet.
-2. **Setup steps**: each one reads what the server has (``load_saved``).
+2. **Setup steps**: each one shows what is saved now.
 """
 
 from __future__ import annotations
@@ -86,12 +86,14 @@ def test_a_form_that_stores_something_shows_what_is_stored() -> None:
 
 
 def test_every_setup_step_reads_what_the_server_has() -> None:
-    from types import SimpleNamespace
+    import inspect
 
-    from views.setup.essential_setup import EssentialFlow, _StepView
+    from views.setup.sections import basics
 
-    flow = EssentialFlow(SimpleNamespace(id=1), SimpleNamespace(id=1))  # type: ignore[arg-type]
     without = [
-        step.__name__ for step in flow._steps if step.load_saved is _StepView.load_saved
+        step.slug
+        for step in basics._STEPS
+        if "Saved now" not in inspect.getsource(basics._embed)
+        or "_embed(" not in inspect.getsource(step.embed)
     ]
     assert without == [], f"these setup steps open on our defaults: {without}"

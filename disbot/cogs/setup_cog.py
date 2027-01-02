@@ -1,29 +1,11 @@
-"""Advanced setup-wizard launcher cog.
+"""Setup helpers and the join card.
 
-Discord-facing surface only. The persistent launcher view, embed
-builder, and channel-selection helpers live in
-:mod:`views.setup.launcher`; this file holds:
+``!setup`` / ``/setup`` live in :mod:`cogs.quicksetup_cog`.  This cog holds the
+``/setup-*`` helper commands, posts the join card when the bot is added and
+keeps saved setup messages usable after a restart.
 
-* the cog class with lifecycle listeners and slash/prefix entry
-  commands (``!setupadvanced`` / ``/setup-advanced``);
-* a shared ``_resolve_hub_entry`` helper that branches between the
-  guided hub (owner / delegated admin) and the deterministic
-  readiness embed (plain administrator).
-
-The plain-language **Essential Setup** spine is now the primary
-``!setup`` / ``/setup`` front door (:mod:`cogs.quicksetup_cog`); this
-cog is the power-user / advanced section-list + draft → Final Review
-path, plus the ``/setup-*`` helper commands and the on-join launcher.
-
-Re-exports the launcher view + post helpers so callers that imported
-``cogs.setup_cog.SetupLauncherView`` / ``post_launcher`` /
-``pick_launcher_channel`` keep working.
-
-Wires:
-* :mod:`services.setup_session` for the lifecycle row.
-* :mod:`services.setup_access` for owner / admin / non-admin gating.
-* :func:`services.setup_readiness.collect` for readiness scans.
-* :class:`views.setup.hub.SetupHubView` for the guided setup hub.
+Re-exports the launcher view and post helpers for callers that import them
+from here.
 """
 
 from __future__ import annotations
@@ -42,12 +24,10 @@ import views.setup.sections  # noqa: F401
 from cogs.setup._helpers import (
     build_status_embed as _build_status_embed,  # noqa: F401 — re-export
 )
-from cogs.setup._helpers import resolve_hub_entry as _resolve_hub_entry
 from cogs.setup._helpers import setup_status_reply as _setup_status_reply
 from cogs.setup._helpers import toggle_delegate as _toggle_delegate
 from core.runtime.permission_checks import admin_or_owner, app_admin_or_owner
 from services import new_server_defaults, setup_access, setup_session
-from views.setup.essential_setup import EssentialSetupResumeView, revive_essential_flows
 from views.setup.launcher import (
     CARD_BUTTONS,
     SetupLauncherView,
@@ -55,7 +35,12 @@ from views.setup.launcher import (
     post_launcher,
 )
 from views.setup.launcher import _build_launcher_embed as _build_launcher_embed
-from views.setup.resume import WizardResumeView, is_wizard_message, paused_embed
+from views.setup.resume import (
+    LegacyResumeView,
+    WizardResumeView,
+    is_wizard_message,
+    paused_embed,
+)
 
 logger = logging.getLogger("bot.cogs.setup")
 
@@ -84,47 +69,7 @@ class SetupCog(commands.Cog):
     async def cog_load(self) -> None:
         self.bot.add_view(SetupLauncherView())
         self.bot.add_view(WizardResumeView())
-        # Resume button for restart-revive (migration 099); shown by on_ready sweep.
-        self.bot.add_view(EssentialSetupResumeView())
-
-    @commands.command(name="setupadvanced", aliases=["advancedsetup"])
-    @commands.guild_only()
-    async def setupadvanced_cmd(self, ctx: commands.Context) -> None:
-        """Open or resume the advanced (linear) setup wizard.
-
-        The power-user path: the full section-list + draft → Final
-        Review editor.  Most operators want the plain-language
-        ``!setup`` (Essential Setup) instead.
-
-        Routes through :func:`views.setup.wizard.open_setup_workspace`
-        so the wizard message lives in ``#superbot-setup`` and the
-        invoking channel receives a generic confirmation.
-        Owners and delegated setup admins get the wizard; administrators
-        without delegation get a link to a private readiness report; everyone
-        else is denied.
-        """
-        from cogs.setup._wizard_entry import open_wizard_from_prefix
-
-        await open_wizard_from_prefix(ctx)
-
-    @app_commands.command(
-        name="setup-advanced",
-        description="Open the advanced setup wizard (power users; "
-        "/setup is the quick one).",
-    )
-    @app_commands.default_permissions(administrator=True)
-    @app_admin_or_owner()
-    @app_commands.guild_only()
-    async def setupadvanced_slash(self, interaction: discord.Interaction) -> None:
-        """Ephemeral slash front door for the advanced (linear) setup wizard.
-
-        Routes through :func:`views.setup.wizard.open_setup_workspace`
-        so the wizard message lives in ``#superbot-setup`` and the
-        slash response is a transient ephemeral pointer reply.
-        """
-        from cogs.setup._wizard_entry import open_wizard_from_slash
-
-        await open_wizard_from_slash(interaction)
+        self.bot.add_view(LegacyResumeView())
 
     @commands.command(name="setupdescribe", aliases=["describesetup"])
     @commands.guild_only()
@@ -164,75 +109,14 @@ class SetupCog(commands.Cog):
         await open_describe_from_slash(interaction, description)
 
     @app_commands.command(
-        name="setup-hub",
-        description="Open the legacy section-list hub (compat).",
-        extras={"classification": "legacy_duplicate"},
-    )
-    @app_commands.default_permissions(administrator=True)
-    @app_admin_or_owner()
-    @app_commands.guild_only()
-    async def setup_hub_slash(self, interaction: discord.Interaction) -> None:
-        """Legacy section-list hub.
-
-        Preserved as a compatibility command for operators (and tests)
-        that want the registry-driven section list as the entry point
-        instead of the linear wizard.  Same access ladder as ``/setup``
-        used to use: owner / delegated admin → hub; plain admin →
-        readiness; otherwise denied.
-        """
-        guild = interaction.guild
-        member = interaction.user
-        if guild is None or not isinstance(member, discord.Member):
-            await interaction.response.send_message(
-                "Use `/setup-hub` from inside the server.",
-                ephemeral=True,
-            )
-            return
-
-        embed, view, mode = await _resolve_hub_entry(member, guild)
-        if mode == "denied":
-            await interaction.response.send_message(
-                "Only the server owner, an administrator, or a delegated "
-                "setup admin can open the setup hub.",
-                ephemeral=True,
-            )
-            return
-        if mode == "readiness":
-            if embed is None:
-                await interaction.response.send_message(
-                    "Could not build the readiness scan.",
-                    ephemeral=True,
-                )
-                return
-            await interaction.response.send_message(embed=embed, ephemeral=True)
-            return
-
-        if embed is None or view is None:
-            await interaction.response.send_message(
-                "Could not build the setup hub. See logs.",
-                ephemeral=True,
-            )
-            return
-        await interaction.response.send_message(
-            embed=embed,
-            view=view,
-            ephemeral=True,
-        )
-        if mode == "hub":
-            try:
-                await setup_session.mark_in_progress(guild.id, step="hub")
-            except Exception:
-                logger.exception("setup_cog.setup_hub_slash: mark_in_progress failed")
-
-    @app_commands.command(
         name="setup-depth",
         description="Pick the wizard depth (owner/delegated admin only).",
     )
     @app_commands.describe(depth="How long the setup is: quick, standard or advanced.")
     @app_commands.choices(
         depth=[
-            app_commands.Choice(name="Quick (3 steps)", value="quick"),
-            app_commands.Choice(name="Standard (5–6 steps)", value="standard"),
+            app_commands.Choice(name="Quick", value="quick"),
+            app_commands.Choice(name="Standard", value="standard"),
             app_commands.Choice(name="Advanced (all sections)", value="advanced"),
         ],
     )
@@ -303,8 +187,8 @@ class SetupCog(commands.Cog):
             return
 
         await interaction.response.send_message(
-            f"✅ Depth set to **{depth.name}**. Run `!setupadvanced` / "
-            f"`/setup-advanced` to see the filtered section list.",
+            f"✅ Depth set to **{depth.name}**. Run `!setup` / "
+            f"`/setup` to see the filtered section list.",
             ephemeral=True,
         )
 
@@ -476,8 +360,8 @@ class SetupCog(commands.Cog):
         word = "operation" if pending_before == 1 else "operations"
         await interaction.response.send_message(
             f"✅ Cleared **{pending_before}** staged {word}. The session "
-            f"keeps its status and depth — run `!setupadvanced` or "
-            f"`/setup-advanced` to continue.",
+            f"keeps its status and depth — run `!setup` or "
+            f"`/setup` to continue.",
             ephemeral=True,
         )
 
@@ -585,7 +469,6 @@ class SetupCog(commands.Cog):
     @commands.Cog.listener()
     async def on_ready(self) -> None:
         await self._resume_launchers()
-        await revive_essential_flows(self.bot)  # restart-revive sweep (migration 099)
 
     async def _handle_join(self, guild: discord.Guild) -> None:
         """Internal entry point — split out for direct testing.

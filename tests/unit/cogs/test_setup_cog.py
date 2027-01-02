@@ -409,7 +409,7 @@ def _owner_member(guild_owner_id: int = 99):
 
     m = MagicMock(spec=discord.Member)
     m.id = guild_owner_id
-    m.guild = SimpleNamespace(owner_id=guild_owner_id)
+    m.guild = SimpleNamespace(id=1, owner_id=guild_owner_id)
     m.guild_permissions = SimpleNamespace(administrator=False)
     return m
 
@@ -419,7 +419,7 @@ def _admin_member(guild_owner_id: int = 99, user_id: int = 42):
 
     m = MagicMock(spec=discord.Member)
     m.id = user_id
-    m.guild = SimpleNamespace(owner_id=guild_owner_id)
+    m.guild = SimpleNamespace(id=1, owner_id=guild_owner_id)
     m.guild_permissions = SimpleNamespace(administrator=True)
     return m
 
@@ -429,7 +429,7 @@ def _random_member(guild_owner_id: int = 99, user_id: int = 42):
 
     m = MagicMock(spec=discord.Member)
     m.id = user_id
-    m.guild = SimpleNamespace(owner_id=guild_owner_id)
+    m.guild = SimpleNamespace(id=1, owner_id=guild_owner_id)
     m.guild_permissions = SimpleNamespace(administrator=False)
     return m
 
@@ -482,17 +482,19 @@ async def test_start_button_refuses_non_admin():
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("member", [_owner_member, _admin_member])
-async def test_start_button_routes_to_access_review_without_creating_a_channel(member):
+async def test_start_button_opens_the_wizard_without_creating_a_channel(member):
     interaction = _mock_interaction(member())
     with (
-        patch("views.setup.access.open_access", new_callable=AsyncMock) as review,
+        patch(
+            "cogs.setup._wizard_entry.open_wizard_from_slash", new_callable=AsyncMock
+        ) as opened,
         patch(
             "services.setup_channel.ensure_setup_channel", new_callable=AsyncMock
         ) as create,
     ):
         await SetupLauncherView()._start.callback(interaction)
 
-    review.assert_awaited_once_with(interaction, interaction.client)
+    opened.assert_awaited_once_with(interaction)
     create.assert_not_awaited()
 
 
@@ -1165,9 +1167,9 @@ def _mock_workspace_message(jump_url: str = "https://discord.com/x/y/z") -> Magi
 @pytest.mark.asyncio
 async def test_setup_cmd_opens_wizard_for_owner():
     """An owner can open the wizard without revealing the workspace link."""
-    from cogs.setup_cog import SetupCog
+    from cogs.quicksetup_cog import QuickSetupCog
 
-    cog = SetupCog(MagicMock())
+    cog = QuickSetupCog(MagicMock())
     ctx = _mock_ctx(_owner_member())
 
     channel = _mock_channel_for_workspace()
@@ -1184,7 +1186,7 @@ async def test_setup_cmd_opens_wizard_for_owner():
             return_value=(channel, message, "ok"),
         ) as open_mock,
     ):
-        await cog.setupadvanced_cmd.callback(cog, ctx)
+        await cog.setup_cmd.callback(cog, ctx)
 
     open_mock.assert_awaited_once()
     ctx.send.assert_awaited_once()
@@ -1198,9 +1200,9 @@ async def test_setup_cmd_opens_wizard_for_owner():
 @pytest.mark.asyncio
 async def test_setup_cmd_starts_session_when_missing():
     """No session row → !setup starts one before opening the wizard."""
-    from cogs.setup_cog import SetupCog
+    from cogs.quicksetup_cog import QuickSetupCog
 
-    cog = SetupCog(MagicMock())
+    cog = QuickSetupCog(MagicMock())
     ctx = _mock_ctx(_owner_member())
 
     channel = _mock_channel_for_workspace()
@@ -1222,7 +1224,7 @@ async def test_setup_cmd_starts_session_when_missing():
             return_value=(channel, message, "ok"),
         ),
     ):
-        await cog.setupadvanced_cmd.callback(cog, ctx)
+        await cog.setup_cmd.callback(cog, ctx)
 
     start_mock.assert_awaited_once()
     ctx.send.assert_awaited_once()
@@ -1233,9 +1235,9 @@ async def test_setup_cmd_handles_missing_setup_channel():
     """If ensure_setup_channel fails (no Manage Channels perm),
     !setup surfaces the recovery hint in the invoking channel.
     """
-    from cogs.setup_cog import SetupCog
+    from cogs.quicksetup_cog import QuickSetupCog
 
-    cog = SetupCog(MagicMock())
+    cog = QuickSetupCog(MagicMock())
     ctx = _mock_ctx(_owner_member())
 
     with (
@@ -1250,92 +1252,21 @@ async def test_setup_cmd_handles_missing_setup_channel():
             return_value=(None, None, "no_channel"),
         ),
     ):
-        await cog.setupadvanced_cmd.callback(cog, ctx)
+        await cog.setup_cmd.callback(cog, ctx)
 
     ctx.send.assert_awaited_once()
     msg = ctx.send.await_args.args[0].lower()
-    assert "/setup" in msg
-    assert "manage channels" not in msg
-
-
-@pytest.mark.asyncio
-async def test_setup_hub_slash_opens_hub_for_owner():
-    """The new /setup-hub compatibility command preserves the
-    pre-Phase-3 behavior: opens the hub view ephemerally in the
-    invoking channel.  Used by operators / tests that prefer the
-    section-list UI to the linear wizard.
-    """
-    from cogs.setup_cog import SetupCog
-    from views.setup.hub import SetupHubView
-
-    cog = SetupCog(MagicMock())
-    interaction = _mock_interaction(_owner_member())
-
-    with (
-        patch(
-            "cogs.setup_cog.setup_session.resume_session",
-            new_callable=AsyncMock,
-            return_value=_delegated_session(),
-        ),
-        patch(
-            "services.setup_draft.count",
-            new_callable=AsyncMock,
-            return_value=0,
-        ),
-        patch(
-            "cogs.setup_cog.setup_session.mark_in_progress",
-            new_callable=AsyncMock,
-        ) as mark_mock,
-    ):
-        await cog.setup_hub_slash.callback(cog, interaction)
-
-    interaction.response.send_message.assert_awaited_once()
-    kwargs = interaction.response.send_message.await_args.kwargs
-    assert kwargs.get("ephemeral") is True
-    assert isinstance(kwargs.get("view"), SetupHubView)
-    mark_mock.assert_awaited_once()
-    assert mark_mock.await_args.kwargs.get("step") == "hub"
-
-
-@pytest.mark.asyncio
-async def test_setup_hub_slash_shows_depth_picker_when_depth_unset():
-    """The hub compat command still routes through the depth picker
-    when no depth has been chosen yet (preserves the pre-Phase-3
-    behavior under its new name).
-    """
-    from cogs.setup_cog import SetupCog
-    from views.setup.depth_panel import DepthPanelView
-
-    cog = SetupCog(MagicMock())
-    interaction = _mock_interaction(_owner_member())
-
-    with (
-        patch(
-            "cogs.setup_cog.setup_session.resume_session",
-            new_callable=AsyncMock,
-            return_value=_delegated_session(depth=None),
-        ),
-        patch(
-            "cogs.setup_cog.setup_session.mark_in_progress",
-            new_callable=AsyncMock,
-        ) as mark_mock,
-    ):
-        await cog.setup_hub_slash.callback(cog, interaction)
-
-    interaction.response.send_message.assert_awaited_once()
-    sent_view = interaction.response.send_message.await_args.kwargs.get("view")
-    assert isinstance(sent_view, DepthPanelView)
-    # mark_in_progress should NOT fire — the operator hasn't reached
-    # the hub yet.
-    mark_mock.assert_not_awaited()
+    assert "privately" in msg
+    view = ctx.send.await_args.kwargs["view"]
+    assert view.children[0].custom_id == "setup_wizard:resume"
 
 
 @pytest.mark.asyncio
 async def test_setup_cmd_returns_readiness_for_plain_admin():
     """A plain administrator is redirected to a private scan."""
-    from cogs.setup_cog import SetupCog
+    from cogs.quicksetup_cog import QuickSetupCog
 
-    cog = SetupCog(MagicMock())
+    cog = QuickSetupCog(MagicMock())
     ctx = _mock_ctx(_admin_member())
 
     fake_embed = MagicMock()
@@ -1351,10 +1282,10 @@ async def test_setup_cmd_returns_readiness_for_plain_admin():
             return_value=fake_embed,
         ),
     ):
-        await cog.setupadvanced_cmd.callback(cog, ctx)
+        await cog.setup_cmd.callback(cog, ctx)
 
     ctx.send.assert_awaited_once()
-    assert "/setup-advanced" in ctx.send.await_args.args[0]
+    assert "/setup" in ctx.send.await_args.args[0]
     assert "embed" not in ctx.send.await_args.kwargs
     assert ctx.send.await_args.kwargs.get("view") is None
 
@@ -1362,9 +1293,9 @@ async def test_setup_cmd_returns_readiness_for_plain_admin():
 @pytest.mark.asyncio
 async def test_setup_cmd_opens_wizard_for_delegated_admin():
     """Delegated admin (non-owner) gets the wizard workspace flow."""
-    from cogs.setup_cog import SetupCog
+    from cogs.quicksetup_cog import QuickSetupCog
 
-    cog = SetupCog(MagicMock())
+    cog = QuickSetupCog(MagicMock())
     # Delegated admin: not the owner, not a Discord administrator, but
     # listed in session.delegated_admins.
     member = _random_member(user_id=42)
@@ -1384,7 +1315,7 @@ async def test_setup_cmd_opens_wizard_for_delegated_admin():
             return_value=(channel, message, "ok"),
         ) as open_mock,
     ):
-        await cog.setupadvanced_cmd.callback(cog, ctx)
+        await cog.setup_cmd.callback(cog, ctx)
 
     open_mock.assert_awaited_once()
     ctx.send.assert_awaited_once()
@@ -1394,9 +1325,9 @@ async def test_setup_cmd_opens_wizard_for_delegated_admin():
 
 @pytest.mark.asyncio
 async def test_setup_cmd_denies_random_member():
-    from cogs.setup_cog import SetupCog
+    from cogs.quicksetup_cog import QuickSetupCog
 
-    cog = SetupCog(MagicMock())
+    cog = QuickSetupCog(MagicMock())
     ctx = _mock_ctx(_random_member())
 
     with patch(
@@ -1404,7 +1335,7 @@ async def test_setup_cmd_denies_random_member():
         new_callable=AsyncMock,
         return_value=_delegated_session(delegated=()),
     ):
-        await cog.setupadvanced_cmd.callback(cog, ctx)
+        await cog.setup_cmd.callback(cog, ctx)
 
     ctx.send.assert_awaited_once()
     msg = ctx.send.await_args.args[0]
@@ -1415,14 +1346,14 @@ async def test_setup_cmd_denies_random_member():
 
 @pytest.mark.asyncio
 async def test_setup_cmd_requires_guild_context():
-    from cogs.setup_cog import SetupCog
+    from cogs.quicksetup_cog import QuickSetupCog
 
-    cog = SetupCog(MagicMock())
+    cog = QuickSetupCog(MagicMock())
     ctx = _mock_ctx(_owner_member(), guild=None)
     # Author isn't a discord.Member outside a guild — make it a User.
     ctx.author = MagicMock()  # not isinstance discord.Member
 
-    await cog.setupadvanced_cmd.callback(cog, ctx)
+    await cog.setup_cmd.callback(cog, ctx)
 
     ctx.send.assert_awaited_once()
     assert "server" in ctx.send.await_args.args[0].lower()
@@ -1433,9 +1364,9 @@ async def test_setup_slash_opens_wizard_for_owner():
     """Phase 3: /setup opens the wizard via the workspace flow and
     replies ephemerally in the invoking channel with a jump link.
     """
-    from cogs.setup_cog import SetupCog
+    from cogs.quicksetup_cog import QuickSetupCog
 
-    cog = SetupCog(MagicMock())
+    cog = QuickSetupCog(MagicMock())
     interaction = _mock_interaction(_owner_member())
 
     channel = _mock_channel_for_workspace()
@@ -1452,7 +1383,7 @@ async def test_setup_slash_opens_wizard_for_owner():
             return_value=(channel, message, "ok"),
         ) as open_mock,
     ):
-        await cog.setupadvanced_slash.callback(cog, interaction)
+        await cog.setup_slash.callback(cog, interaction)
 
     open_mock.assert_awaited_once()
     interaction.response.send_message.assert_awaited_once()
@@ -1465,9 +1396,9 @@ async def test_setup_slash_opens_wizard_for_owner():
 
 @pytest.mark.asyncio
 async def test_setup_slash_returns_readiness_for_plain_admin():
-    from cogs.setup_cog import SetupCog
+    from cogs.quicksetup_cog import QuickSetupCog
 
-    cog = SetupCog(MagicMock())
+    cog = QuickSetupCog(MagicMock())
     interaction = _mock_interaction(_admin_member())
 
     fake_embed = MagicMock()
@@ -1483,7 +1414,7 @@ async def test_setup_slash_returns_readiness_for_plain_admin():
             return_value=fake_embed,
         ),
     ):
-        await cog.setupadvanced_slash.callback(cog, interaction)
+        await cog.setup_slash.callback(cog, interaction)
 
     interaction.response.send_message.assert_awaited_once()
     kwargs = interaction.response.send_message.await_args.kwargs
@@ -2533,9 +2464,9 @@ async def test_prefix_description_never_echoes_or_analyzes_sensitive_configurati
 
 @pytest.mark.asyncio
 async def test_advanced_entry_does_not_initialize_setup_for_an_ordinary_member():
-    from cogs.setup_cog import SetupCog
+    from cogs.quicksetup_cog import QuickSetupCog
 
-    cog = SetupCog(MagicMock())
+    cog = QuickSetupCog(MagicMock())
     ctx = _mock_ctx(_random_member())
     with (
         patch("services.setup_session.resume_session", AsyncMock(return_value=None)),
@@ -2544,7 +2475,7 @@ async def test_advanced_entry_does_not_initialize_setup_for_an_ordinary_member()
             "cogs.setup._wizard_entry.open_setup_workspace", new_callable=AsyncMock
         ) as create,
     ):
-        await cog.setupadvanced_cmd.callback(cog, ctx)
+        await cog.setup_cmd.callback(cog, ctx)
     start.assert_not_awaited()
     create.assert_not_awaited()
     assert "owner" in ctx.send.await_args.args[0]
@@ -2552,9 +2483,9 @@ async def test_advanced_entry_does_not_initialize_setup_for_an_ordinary_member()
 
 @pytest.mark.asyncio
 async def test_advanced_slash_does_not_create_on_storage_failure():
-    from cogs.setup_cog import SetupCog
+    from cogs.quicksetup_cog import QuickSetupCog
 
-    cog = SetupCog(MagicMock())
+    cog = QuickSetupCog(MagicMock())
     interaction = _mock_interaction(_owner_member())
     with (
         patch(
@@ -2566,7 +2497,7 @@ async def test_advanced_slash_does_not_create_on_storage_failure():
             "cogs.setup._wizard_entry.open_setup_workspace", new_callable=AsyncMock
         ) as create,
     ):
-        await cog.setupadvanced_slash.callback(cog, interaction)
+        await cog.setup_slash.callback(cog, interaction)
     start.assert_not_awaited()
     create.assert_not_awaited()
     assert "unavailable" in _said(interaction)
@@ -2599,3 +2530,31 @@ async def test_restart_does_not_turn_the_wizard_into_the_join_card():
     for call in message.edit.await_args_list:
         view = call.kwargs.get("view")
         assert not isinstance(view, SetupLauncherView)
+
+
+@pytest.mark.asyncio
+async def test_slash_shows_the_wizard_privately_when_no_channel_is_possible():
+    from cogs.quicksetup_cog import QuickSetupCog
+    from views.setup.wizard import LinearWizardView
+
+    interaction = _mock_interaction(_owner_member())
+    with (
+        patch(
+            "cogs.setup._wizard_entry.setup_session.resume_session",
+            new_callable=AsyncMock,
+            return_value=_delegated_session(),
+        ),
+        patch(
+            "cogs.setup._wizard_entry.open_setup_workspace",
+            new_callable=AsyncMock,
+            return_value=(None, None, "no_channel"),
+        ),
+        patch("services.setup_draft.list_rows", AsyncMock(return_value=[])),
+    ):
+        await QuickSetupCog(MagicMock()).setup_slash.callback(
+            QuickSetupCog(MagicMock()), interaction
+        )
+
+    sent = interaction.followup.send.await_args.kwargs
+    assert sent["ephemeral"] is True
+    assert isinstance(sent["view"], LinearWizardView)

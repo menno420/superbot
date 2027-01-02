@@ -26,6 +26,10 @@ def is_wizard_message(message: discord.Message) -> bool:
 class WizardResumeView(PersistentView):
     STANDARD_NAV = False
 
+    def __init__(self, *, label: str = "Continue setup") -> None:
+        super().__init__()
+        self._continue.label = label
+
     @discord.ui.button(
         label="Continue setup",
         emoji="▶",
@@ -33,6 +37,27 @@ class WizardResumeView(PersistentView):
         custom_id="setup_wizard:resume",
     )
     async def _continue(
+        self,
+        interaction: discord.Interaction,
+        button: discord.ui.Button,  # type: ignore[type-arg]
+    ) -> None:
+        del button
+        from cogs.setup._wizard_entry import open_wizard_from_slash
+
+        await open_wizard_from_slash(interaction)
+
+
+class LegacyResumeView(PersistentView):
+    """**Resume setup** buttons posted by the retired quick setup still work."""
+
+    STANDARD_NAV = False
+
+    @discord.ui.button(
+        label="Resume setup",
+        style=discord.ButtonStyle.success,
+        custom_id="essential_setup:resume",
+    )
+    async def _resume(
         self,
         interaction: discord.Interaction,
         button: discord.ui.Button,  # type: ignore[type-arg]

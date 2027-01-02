@@ -1,4 +1,4 @@
-"""Advanced setup. Only private replies include readiness or workspace links.
+"""The one way into setup. Only private replies include readiness or workspace links.
 
 Owners and delegated admins may open a workspace. Ordinary administrators
 can request a private read-only report. Neither a denied request nor an
@@ -14,7 +14,12 @@ from discord.ext import commands
 
 from core.runtime.interaction_helpers import safe_defer, safe_followup
 from services import setup_access, setup_session
-from views.setup.wizard import jump_link, open_setup_workspace
+from views.setup.resume import WizardResumeView
+from views.setup.wizard import (
+    build_wizard_screen,
+    jump_link,
+    open_setup_workspace,
+)
 
 logger = logging.getLogger("bot.cogs.setup.wizard_entry")
 
@@ -31,6 +36,10 @@ async def open_wizard_from_slash(interaction: discord.Interaction) -> None:
         return
 
     if not await safe_defer(interaction, ephemeral=True, thinking=True):
+        return
+    # A join card or an old button can be pressed with a member of another server.
+    if member.guild.id != guild.id:
+        await safe_followup(interaction, "Setup access required.", ephemeral=True)
         return
     session = await _resume_or_start(guild, member)
     if setup_access.can_apply_setup(member, session):
@@ -84,7 +93,7 @@ async def open_wizard_from_prefix(ctx: commands.Context) -> None:
         return
 
     if setup_access.is_setup_admin(member, session):
-        await ctx.send("Use `/setup-advanced` for a private readiness report.")
+        await ctx.send("Use `/setup` for a private readiness report.")
         return
 
     await ctx.send(
@@ -127,28 +136,17 @@ async def _open_wizard_workspace_for_slash(
         member=member,
         session=session,
     )
-    if reason == "no_channel" or channel is None:
-        await safe_followup(
-            interaction,
-            "I couldn't verify a private workspace. Check the existing channel's "
-            "privacy and my posting access. Creating one needs Manage Channels. "
-            "Use `/setup` to continue privately without a channel.",
-            ephemeral=True,
+    if reason != "ok" or channel is None or message is None:
+        # No private channel possible: the same wizard, visible only to you.
+        embed, view, _step = await build_wizard_screen(
+            guild, member=member, session=session
         )
-        return
-    if reason == "post_failed" or message is None:
-        await safe_followup(
-            interaction,
-            f"The `#superbot-setup` channel exists ({channel.mention}) "
-            "but I couldn't post the wizard there — check my permissions "
-            "in that channel.",
-            ephemeral=True,
-        )
+        await safe_followup(interaction, embed=embed, view=view, ephemeral=True)
         return
 
     await safe_followup(
         interaction,
-        f"Setup wizard is open in {channel.mention} — {jump_link(message)}.",
+        f"Setup is open in {channel.mention}. {jump_link(message)}.",
         ephemeral=True,
     )
 
@@ -166,11 +164,12 @@ async def _open_wizard_workspace_for_prefix(
     )
     if reason != "ok" or channel is None or message is None:
         await ctx.send(
-            "The private wizard is unavailable. Use `/setup` for private alternatives."
+            "Press the button to open setup privately.",
+            view=WizardResumeView(label="Open setup"),
         )
         return
 
-    await ctx.send("The wizard is open in the private setup channel.")
+    await ctx.send("Setup is open in the private setup channel.")
 
 
 __all__ = [

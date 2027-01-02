@@ -45,18 +45,15 @@ logger = logging.getLogger("bot.views.setup.depth_panel")
 _DEPTH_DESCRIPTIONS: dict[str, tuple[str, str]] = {
     "quick": (
         "⚡ Quick",
-        "3 steps — server scan, choose a preset, apply. Best for small "
-        "servers that just want safe defaults.",
+        "Server type, greetings, spam and log channels. Best for small servers.",
     ),
     "standard": (
         "🛠 Standard",
-        "5–6 steps — scan, channels & logging, cleanup, optional preset, "
-        "review. Best for most communities.",
+        "Quick, plus XP, roles, moderation, tickets and command channels.",
     ),
     "advanced": (
         "🔬 Advanced",
-        "Every section — identity, smart suggestions, features per channel, "
-        "cleanup, channels, presets. Best for owners who want control.",
+        "Every step, including cleanup rules and features per channel.",
     ),
 }
 
@@ -66,7 +63,7 @@ def build_depth_embed() -> discord.Embed:
         title="🛰 Choose your setup depth",
         description=(
             "How detailed do you want the wizard to be? You can change "
-            "this later from the hub. Your selection only filters which "
+            "this later with `/setup-depth`. Your selection only filters which "
             "sections appear — nothing applies until **Check changes**."
         ),
         color=discord.Color.blurple(),
