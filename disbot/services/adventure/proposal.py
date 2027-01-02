@@ -270,7 +270,15 @@ async def ask_in_game(
                     channel_id=channel_id,
                     source="adventure",
                 ),
-                system_prompt=(prompt["system"] + "\n" + modes.TONE[mode]),
+                # Only the trusted channel decides tone. The adapter supplies a
+                # standard suffix when a projection has no mode.
+                system_prompt=(
+                    prompt["system"].removesuffix(
+                        "\n\n" + modes.TONE[ai.StoryMode.STANDARD]
+                    )
+                    + "\n"
+                    + modes.TONE[mode]
+                ),
                 payload=prompt["input"],
                 response_schema=prompt["schema"],
                 mode=ai.AIResponseMode.JSON,
@@ -285,6 +293,16 @@ async def ask_in_game(
 
     try:
         request = json.loads(public_json(request, 16000))
+        # Only the acting player may carry an explicit side. Derive it
+        # for older, label-only projections. Never let a user choose enemy POV.
+        actor = request["scene"].get("actor")
+        acting = None
+        if actor is not None:
+            for entity in request["scene"]["entities"]:
+                if entity.get("id") == actor:
+                    acting = entity
+                    if entity.pop("side", "party") != "party":
+                        return _fallback(request)
         # For this supervised slice only the visible labels and effect IDs
         # can accompany a player's text. No private history or world state.
         if (
@@ -313,6 +331,8 @@ async def ask_in_game(
                 if key != "actor"
             )
         ):
+            if acting is not None:
+                acting["side"] = "party"
             reply = await ask(request, generate=generate)
             if not generated:
                 return _fallback(request)

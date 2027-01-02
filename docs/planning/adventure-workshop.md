@@ -118,10 +118,10 @@ three scripted actions, grounded narration and an invented reward refusal.
 It then checks a scripted story through the partner's validator, normal parser
 and simulation. Use branch `codex/adventure-night-combined` instead of the
 foundation branch in the clone command for this check. All outputs are fakes.
-On partner revision `b6ee2e21c`, phase and telekinesis work with source innate.
-Overload remains available in the standalone script only. An unsupported build
-must remain unapproved. The public action scene includes an actor alias in
-entities. The reserved target party never appears in that list. A missing package exits nonzero. The
+On partner revision `90ea6bb30`, phase, telekinesis and overload can be reviewed
+with source innate when explicitly offered. An unsupported build
+must remain unapproved. The public action scene identifies the acting player in
+entities with a local alias and the party side. The reserved target party never appears in that list. A missing package exits nonzero. The
 ordinary workshop command remains independent. Before deployment, run both
 test groups, verify current main, compare claims and inspect the combined
 diff and CI on the exact candidate. Release the combined candidate once only.

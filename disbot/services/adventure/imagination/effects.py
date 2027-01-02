@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from services.adventure.imagination import decode
 from services.adventure.imagination.contract import CLARIFY, RefusalError, Request
 
 MAX_EFFECTS = 3
-#: Ops that a body can do by itself, so "innate" may be their source.
-INNATE_OPS = frozenset({"phase", "telekinesis"})
+#: Things done in the scene. A review of a character never proposes these.
+MOVES = frozenset({"distract", "immobilize", "escape"})
 _ON_CREATURES = frozenset({"distract"})
+_PLAYER = re.compile(r"player_\d+\Z")
 
 
 def ops(request: Request) -> list[str]:
@@ -19,6 +21,12 @@ def ops(request: Request) -> list[str]:
     if not isinstance(offered, list):
         return []
     return list(dict.fromkeys(o for o in offered if isinstance(o, str) and o))[:20]
+
+
+def most(request: Request) -> int:
+    """How many effects one action may have. One, unless the caller offers more."""
+    offered = request.allowed.get("max_effects", 1)
+    return min(offered, MAX_EFFECTS) if type(offered) is int and offered > 0 else 1
 
 
 def label(seen: dict[str, Any], key: str) -> str:
@@ -32,7 +40,11 @@ def label(seen: dict[str, Any], key: str) -> str:
 
 
 def actor(seen: dict[str, Any]) -> dict[str, Any] | None:
-    return next((e for e in seen["entities"] if e["id"] == seen.get("actor")), None)
+    """``scene.actor``; without it the only ``player_<n>`` in the scene."""
+    if "actor" in seen:
+        return next((e for e in seen["entities"] if e["id"] == seen["actor"]), None)
+    players = [e for e in seen["entities"] if _PLAYER.match(e["id"])]
+    return players[0] if len(players) == 1 else None
 
 
 def side(seen: dict[str, Any]) -> str:
@@ -56,34 +68,37 @@ def _spent(thing: dict[str, Any], owner: dict[str, Any] | None) -> str:
     return resource if not have or have <= 0 else ""
 
 
-def _sources(
-    seen: dict[str, Any],
-) -> tuple[dict[str, str], set[str]]:
+def _sources(seen: dict[str, Any]) -> tuple[dict[str, str], set[str]]:
     """Every source the actor may use, with the resource it lacks (or empty).
 
     The second value: the sources that are things, which can do one job at once.
     """
     who = actor(seen)
     mine = side(seen)
-    doers = [who] if who else [e for e in seen["entities"] if e.get("side") == mine]
+    if who is None:
+        # Nobody knows who typed, so only a party of one has a body to use.
+        party = [e for e in seen["entities"] if e.get("side") == mine]
+        who = party[0] if len(party) == 1 else None
     found: dict[str, str] = {}
     things: set[str] = set()
-    for one in doers:
-        found[one["id"]] = ""
-        for ability in one.get("abilities", []):
-            found[ability["id"]] = _spent(ability, one)
-    allies = {e["id"] for e in seen["entities"] if e.get("side") == mine}
+    if who is not None:
+        found[who["id"]] = ""
+        for ability in who.get("abilities", []):
+            found[ability["id"]] = _spent(ability, who)
     for thing in seen["objects"]:
-        holder = thing.get("held_by")
         if thing.get("available") is False:
             continue
-        if holder and who and holder != who["id"]:
+        if thing.get("held_by") and (who is None or thing["held_by"] != who["id"]):
             continue  # somebody else holds it; their own action uses it
-        if holder and holder not in allies:
-            continue
         found[thing["id"]] = _spent(thing, who)
         things.add(thing["id"])
     return found, things
+
+
+def _innate(seen: dict[str, Any], op: str) -> bool:
+    """Whether the actor's own body can do this (``entity.innate``)."""
+    listed = (actor(seen) or {}).get("innate")
+    return isinstance(listed, list) and op in listed
 
 
 def checked(
@@ -95,36 +110,45 @@ def checked(
 ) -> list[dict[str, str]]:
     """The proposed effects, or a :class:`RefusalError` that says what is wrong."""
     offered = ops(request)
+    who = actor(seen)
+    me = who["id"] if who else None
     sources, things = _sources(seen)
     targets = {r["id"] for r in (*seen["entities"], *seen["objects"])}
     targets |= {"self", "party"}
     if review:
+        offered = [o for o in offered if o not in MOVES]
         abilities = request.draft.get("abilities", [])
-        if isinstance(abilities, list):
-            sources.update(
-                {
-                    a["id"]: ""
-                    for a in abilities
-                    if isinstance(a, dict) and isinstance(a.get("id"), str)
-                },
-            )
+        for ability in abilities if isinstance(abilities, list) else []:
+            if isinstance(ability, dict) and isinstance(ability.get("id"), str):
+                sources.setdefault(ability["id"], "")
         targets = {"self"}
     creatures = {e["id"] for e in seen["entities"]}
     taken = {
         p.get("source"): p.get("actor")
         for p in seen.get("pending", [])
-        if p.get("actor") != seen.get("actor")
+        if p.get("actor") != me
     }
+    items = decode.listing(raw, MAX_EFFECTS * 2 if review else MAX_EFFECTS)
+    if not review and len(items) > most(request):
+        raise RefusalError(
+            "conflict",
+            "That is more than one move. Which part do you do first?",
+            CLARIFY,
+        )
     found: list[dict[str, str]] = []
-    for item in decode.listing(raw, MAX_EFFECTS):
+    for item in items:
         effect = decode.fields(item, "op", "target", "source")
         op, target, source = effect["op"], effect["target"], effect["source"]
         if not all(isinstance(v, str) for v in (op, target, source)):
             raise decode.bad()
         if op not in offered:
             raise RefusalError("not_allowed", "The game can't do that here yet.")
-        if source == "innate" and op in INNATE_OPS:
-            pass
+        if source == "innate":
+            if not (review or _innate(seen, op)):
+                raise RefusalError(
+                    "bad_reference",
+                    "Your character can't do that by themselves here.",
+                )
         elif source not in sources:
             raise RefusalError("bad_reference", _nothing_to_use(seen, things))
         elif sources[source]:
@@ -133,29 +157,27 @@ def checked(
                 f"There is no {sources[source]} left for the {label(seen, source)}.",
             )
         if target not in targets or (op in _ON_CREATURES and target not in creatures):
-            raise RefusalError(
-                "bad_reference", "That isn't a target you can reach here."
-            )
-        if op == "escape" and target not in ("self", "party", seen.get("actor")):
-            raise RefusalError(
-                "bad_reference", "Escaping is something you do yourselves."
-            )
+            raise RefusalError("bad_reference", "That isn't a target you can reach.")
+        if op == "escape" and target not in ("self", "party", me):
+            raise RefusalError("bad_reference", "Escaping is something you do.")
         if source in things:
             if source in taken:
                 other = label(seen, str(taken[source]))
                 raise RefusalError(
                     "conflict",
                     f"{other} is already using the {label(seen, source)}. "
-                    "Do you want to help them, or use something else?",
+                    "What else could you try?",
                     CLARIFY,
                 )
             if any(e["source"] == source for e in found):
                 raise RefusalError(
                     "conflict",
-                    f"The {label(seen, source)} can only do one thing at a time. "
-                    "Which comes first?",
+                    f"The {label(seen, source)} can only do one thing this turn. "
+                    "Pick one.",
                     CLARIFY,
                 )
+        if review and any(e["op"] == op for e in found):
+            raise decode.bad()
         found.append({"op": op, "target": target, "source": source})
     return found
 

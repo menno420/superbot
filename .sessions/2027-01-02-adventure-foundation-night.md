@@ -38,3 +38,20 @@ Local Python 3.12.16 with requirements and requirements-dev. Offline scripts use
 - **⚑ Owner manual steps:** Only supervised acceptance and any later release approval.
 - **⚑ Self-initiated:** none
 - **↪ Next:** Check final partner head, run the five-minute rehearsal, then decide on supervised integration. Discard local preview state to roll back. Never ship the two component histories again after a combined release.
+
+## Supervised merge follow-up · 2 January
+
+The owner requested merging the Adventure work after the overnight hold.
+Combined #3017 incorporates #3015 at 2e483363a and the finished #3016 at
+90ea6bb30, preserving both session rows and removing both completed claims.
+The later partner head requires an explicit actor side. The initial combined
+smoke and one gateway test failed. The player projection now identifies the
+party side and rejects enemy impersonation. The bridge applies the channel's
+tone once. Innate overload now passes through the combined review fixture.
+The earlier statement about standalone overload applies only to b6ee2e21c.
+
+Independent review reproduced the actor mismatch and identified the tone issue.
+The combined focused command above now passes 302 tests. Both offline runners
+passed, including the generated story ending quiet. No provider calls, live
+configuration changes or SQL. Merge the combined history once, with the
+workshop still offline. See #3017 for the exact release and CI state.

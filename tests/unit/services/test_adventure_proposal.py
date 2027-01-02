@@ -401,6 +401,7 @@ async def test_retained_callback_cannot_begin_generation_after_return():
 async def test_combined_gateway_with_real_prompt_and_fake_provider(
     gateway, monkeypatch
 ):
+    gateway.story_mode.return_value = ai.StoryMode.GENTLE
     partner = pytest.importorskip("services.adventure.imagination")
     monkeypatch.setattr(proposal, "import_module", lambda _: partner)
     gateway.execute.return_value = ai.AIResponse(
@@ -428,6 +429,9 @@ async def test_combined_gateway_with_real_prompt_and_fake_provider(
     )
     assert reply["status"] == "propose"
     assert reply["data"]["effects"] == [EFFECT]
+    system = gateway.execute.await_args.args[0].system_prompt
+    assert system.count(modes.TONE[ai.StoryMode.GENTLE]) == 1
+    assert modes.TONE[ai.StoryMode.STANDARD] not in system
     gateway.take_ai_call.assert_awaited_once()
     gateway.execute.assert_awaited_once()
     assert gateway.story_text_allowed.await_count == 2
@@ -449,3 +453,45 @@ async def test_unfinished_callback_cancelled_when_proposal_ends():
     reply = await proposal.ask(ACTION, generate=slow, propose=detach)
     assert reply["status"] == "clarify"
     assert work[0].cancelled()
+
+
+async def test_user_cannot_choose_enemy_perspective(gateway):
+    scene = dict(
+        actor="player_1",
+        entities=[dict(id="player_1", label="Acting player", side="enemy")],
+    )
+    result = await proposal.ask_in_game(
+        ACTION | dict(scene=scene),
+        adventure_id=1,
+        guild_id=2,
+        player_id=4,
+        channel_id=5,
+        permitted_and_consented=gateway.consent,
+    )
+    assert result["status"] == "unavailable"
+    gateway.take_ai_call.assert_not_awaited()
+
+
+async def test_combined_overload_review():
+    partner = pytest.importorskip("services.adventure.imagination")
+    from services.adventure.workshop import Workshop
+    from tools.game_sim.workshop import GHOST
+
+    ws = Workshop(1, 2)
+    ws.edit(1, 2, 1, GHOST, seen=0, powers=("overload",))
+    request = ws.request(1, 2, 1, "review", "Power consumes the core.")
+    model = dict(
+        verdict="accept",
+        summary="A limited surge.",
+        costs_cancelled="",
+        loopholes="",
+        synergies="",
+        reasons=["The core depletes."],
+        effects=[dict(op="overload", target="self", source="innate")],
+        unmodelled=[],
+        party_questions=[],
+    )
+    reply = await proposal.ask(
+        request, generate=AsyncMock(return_value=model), propose=partner.propose
+    )
+    assert ws.review(1, 2, 1, request, reply) == ("overload",)

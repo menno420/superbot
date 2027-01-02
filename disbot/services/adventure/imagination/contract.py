@@ -91,6 +91,7 @@ def plain_json(value: Any, most: int) -> Any:
     _depth(value)
     try:
         written = json.dumps(value, allow_nan=False, ensure_ascii=False)
+        written.encode("utf-8")  # a lone surrogate can't be sent anywhere
     except (TypeError, ValueError) as exc:
         raise BadRequestError("not a JSON value") from exc
     if len(written) > most:
@@ -149,18 +150,33 @@ _IDENTITY = frozenset(
 )
 
 
+def _identity(key: str) -> bool:
+    return key in _IDENTITY or key.endswith("_id") or bool(_SNOWFLAKE.search(key))
+
+
 def scrub(value: Any) -> Any:
     """Without Discord ids: they are nobody's business outside the bot."""
     if isinstance(value, str):
         return _SNOWFLAKE.sub("", _MENTION.sub("someone", value))
+    if type(value) is int and abs(value) >= 10**14:
+        return 0
     if isinstance(value, list):
         return [scrub(v) for v in value]
     if isinstance(value, dict):
-        return {k: scrub(v) for k, v in value.items() if k not in _IDENTITY}
+        return {k: scrub(v) for k, v in value.items() if not _identity(k)}
     return value
 
 
-_ENTITY = ("id", "label", "side", "description", "conditions", "abilities", "resources")
+_ENTITY = (
+    "id",
+    "label",
+    "side",
+    "description",
+    "conditions",
+    "abilities",
+    "resources",
+    "innate",
+)
 _OBJECT = (
     "id",
     "label",
@@ -172,6 +188,7 @@ _OBJECT = (
     "uses",
     "resources",
 )
+_ABILITY = ("id", "label", "description", "uses")
 _EVENT = ("id", "text")
 _PENDING = ("actor", "op", "target", "source")
 _ID = re.compile(r"[A-Za-z0-9_\-]{1,40}\Z")
@@ -202,18 +219,26 @@ def view(scene: dict[str, Any]) -> dict[str, Any]:
         for part, shape in (("abilities", list), ("resources", dict)):
             if not isinstance(record.get(part, shape()), shape):
                 raise BadRequestError(part)
-        for ability in record.get("abilities", []):
-            if not isinstance(ability, dict) or not isinstance(ability.get("id"), str):
+        if "abilities" in record:
+            abilities = _records(record, "abilities", _ABILITY)
+            if not all(isinstance(a.get("id"), str) for a in abilities):
                 raise BadRequestError("abilities")
+            record["abilities"] = abilities
         ids.append(record["id"])
-    if len(ids) != len(set(ids)) or {"self", "party", "innate"} & set(ids):
+    if len(ids) != len(set(ids)) or {"self", "innate"} & set(ids):
         raise BadRequestError("duplicate or reserved id")
     if events := _records(scene, "events", _EVENT):
         for event in events:
             if not all(isinstance(event.get(f), str) and event[f] for f in _EVENT):
                 raise BadRequestError("events")
         seen["events"] = events
+    # An ability with the id of a thing would make a source mean two things.
+    theirs = {a["id"] for r in seen["entities"] for a in r.get("abilities", [])}
+    if theirs & ({*ids, "self", "innate", "party"}):
+        raise BadRequestError("ability id")
     if pending := _records(scene, "pending", _PENDING):
+        if not all(isinstance(v, str) for p in pending for v in p.values()):
+            raise BadRequestError("pending")
         seen["pending"] = pending
     for name in ("title", "text", "actor"):
         if name in scene:

@@ -5,7 +5,6 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from services.adventure import modes
 from services.adventure.imagination import decode, prompts
 from services.adventure.imagination.contract import (
     MAX_MESSAGE,
@@ -16,41 +15,46 @@ from services.adventure.imagination.contract import (
     scrub,
     view,
 )
-from services.ai_gateway import StoryMode
 
 MAX_TOLD = 500
 
 #: Things a teller likes to invent. A word of a group may only be told when the
-#: resolved events have a word of that group. A cheap net, not a proof.
+#: resolved events have a word of that group. Whole words, English and Dutch.
+#: A cheap net, not a proof: keep the event lines visible under a told text.
 _CLAIMS = {
-    "harm": r"wound|bleed|blood|damage|hurt|injur|dies|died|dead|death|kill|slain"
-    r"|gewond|bloed|schade|sterf|stierf|dood|gedood",
-    "reward": r"reward|treasure|gold|coin|loot|prize|beloning|schat|goud|munt|buit",
-    "gain": r"receiv|finds|found|obtain|pockets|krijgt|vindt|vond|ontvang",
-    "ally": r"joins|joined|ally|allies|befriend|surrender|bondgeno|vriend|geeft zich",
-    "vote": r"vote|votes|voted|agrees|agreed|stemt|stemmen|akkoord",
+    "harm": r"wounds?|wounded|bleeds?|bleeding|bloody?|damaged?|hurts?|injur\w*|dies|died"
+    r"|dead|death|kill\w*|slain|broken|unconscious|gewond\w*|verwond\w*|bloed\w*|schade"
+    r"|beschadig\w*|sterft|stierf|gestorven|dood|gedood",
+    "reward": r"rewards?|treasure|gold|coins?|loot|prize|beloning|schat|goud|munt(?:en)?"
+    r"|buit",
+    "gain": r"receives?|received|finds|found|obtains?|pockets|krijgt|kreeg|vindt|vond"
+    r"|ontvangt",
+    "ally": r"joins|joined|ally|allies|befriend\w*|surrenders?|surrendered|bondgeno\w+"
+    r"|vriend\w*|geeft zich",
+    "vote": r"votes?|voted|agrees?|agreed|stemt|gestemd|akkoord",
+    "held": r"holds? fast|stuck|stops?|stopped|trapped|chains the|jams?|jammed|vast"
+    r"|stopt|klem",
+    "gone": r"flees?|fled|escapes?|escaped|runs? away|vlucht\w*|ontsnap\w*",
+    "beaten": r"defeats?|defeated|beaten|wins?|won|collapses?|collapsed|falls?|fell"
+    r"|verslagen|verslaat|wint|gewonnen",
 }
 
 _TASK = """\
 Tell what just happened, from events only. Nothing else happened: no damage, vote, \
-ally, object, reward or feeling that no event names. Say what failed as failed. Make \
-it clear who helped whom, what changed, and what the enemy visibly prepares, when an \
-event says so. Two to four short sentences, no numbers, no questions.
+ally, object, reward or feeling that no event names. If an event says something \
+missed or failed, use that same word. Never say anything is held, stopped, broken, \
+fled or defeated unless an event says so. Make it clear who helped whom, what \
+changed, and what the enemy visibly prepares, when an event says so. Two to four \
+short sentences, no numbers, no questions.
 
-events: list in used the ids of the events you told. {tone}"""
-
-
-def _mode(request: Request) -> StoryMode:
-    try:
-        return StoryMode(request.allowed.get("story_mode", StoryMode.STANDARD))
-    except ValueError:
-        return StoryMode.STANDARD
+events: list in used the ids of the events you told."""
 
 
 def written(request: Request) -> str:
     """The resolved lines themselves: always true, so always a fair fallback."""
     lines = (e["text"] for e in view(request.scene).get("events", []))
-    return " ".join(" ".join(lines).split())[:MAX_MESSAGE]
+    # An event can quote a player, so it is cleaned like everything else.
+    return " ".join(decode.strip(scrub(" ".join(lines))).split())[:MAX_MESSAGE]
 
 
 def prompt(request: Request) -> dict[str, Any]:
@@ -65,7 +69,8 @@ def prompt(request: Request) -> dict[str, Any]:
     }
     return prompts.build(
         "narrate",
-        _TASK.format(tone=modes.TONE[_mode(request)]),
+        request,
+        _TASK,
         scrub(public),
         {"text": prompts.STRING, "used": prompts.strings()},
         tokens=300,
@@ -73,16 +78,18 @@ def prompt(request: Request) -> dict[str, Any]:
     )
 
 
+def _has(pattern: str, value: str) -> bool:
+    return re.search(rf"(?<!\w)(?:{pattern})(?!\w)", value) is not None
+
+
 def _invented(told: str, seen: dict[str, Any]) -> bool:
     happened = " ".join(e["text"] for e in seen["events"]).casefold()
     known = " ".join((happened, seen.get("title", ""), seen.get("text", ""))).casefold()
     told = told.casefold()
-    for pattern in _CLAIMS.values():
-        claim = rf"\b(?:{pattern})"
-        if re.search(claim, told) and not re.search(claim, happened):
-            return True
-    names = (r["label"] for r in (*seen["entities"], *seen["objects"]))
-    return any(n.casefold() in told and n.casefold() not in known for n in names)
+    if any(_has(p, told) and not _has(p, happened) for p in _CLAIMS.values()):
+        return True
+    names = (r["label"].casefold() for r in (*seen["entities"], *seen["objects"]))
+    return any(_has(re.escape(n), told) and n not in known for n in names)
 
 
 async def read(request: Request, raw: Any) -> tuple[str, str, dict[str, Any], str]:

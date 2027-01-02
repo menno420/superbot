@@ -192,7 +192,11 @@ class Encounter:
                 actor=f"player_{self.revision % 2 + 1}",
                 entities=[
                     dict(id="engine", label=ENGINE.enemy.name),
-                    dict(id=f"player_{self.revision % 2 + 1}", label="Acting player"),
+                    dict(
+                        id=f"player_{self.revision % 2 + 1}",
+                        label="Acting player",
+                        side="party",
+                    ),
                 ],
                 objects=objects,
             ),
