@@ -152,3 +152,59 @@ async def test_existing_staff_blocks_duplicate_creation(owner, monkeypatch):
         await setup_operations.apply_operations([op], guild=owner.guild, actor=owner)
     ).failed
     create.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_one_by_one_skips_saved_choices_both_ways(owner):
+    from services.setup_change_text import ChangeText
+    from views.setup.final_review import OneByOneView
+
+    rows = [SimpleNamespace(id=i) for i in range(5)]
+    texts = [
+        ChangeText(
+            group="Server", title=str(i), now="Off", after="On", changes=i in (1, 3)
+        )
+        for i in range(5)
+    ]
+    view = OneByOneView(owner, rows=rows, texts=texts)
+    assert view.at == 1
+    click = MagicMock()
+    click.response.edit_message = AsyncMock()
+    await view._next.callback(click)
+    second = click.response.edit_message.await_args.kwargs["view"]
+    assert second.at == 3
+    assert second._next.disabled
+    await second._previous.callback(click)
+    assert click.response.edit_message.await_args.kwargs["view"].at == 1
+
+
+@pytest.mark.asyncio
+async def test_staff_is_created_then_bound_on_apply(owner, monkeypatch):
+    create = AsyncMock(
+        return_value=SimpleNamespace(applied=[SimpleNamespace(target_id=45)])
+    )
+    save = AsyncMock(return_value=SimpleNamespace(mutation_id=100))
+    monkeypatch.setattr(
+        "services.role_lifecycle_service.RoleLifecycleService.apply", create
+    )
+    monkeypatch.setattr(
+        "services.settings_mutation.SettingsMutationPipeline.set_value", save
+    )
+    monkeypatch.setattr("services.settings_mutation.save_warning", lambda *_: "")
+    monkeypatch.setattr(
+        "services.settings_resolution.resolve_setting", AsyncMock(return_value=None)
+    )
+    monkeypatch.setattr(
+        "services.setup_capabilities.assess", lambda *_: SimpleNamespace(available=True)
+    )
+    op = choice(setup_choices.STAFF, setup_choices.NEW_STAFF)
+    (text,) = await describe_all([op], guild=owner.guild)
+    assert text.creates
+    assert not text.blocked
+    create.assert_not_awaited()
+    save.assert_not_awaited()
+    assert (
+        await setup_operations.apply_operations([op], guild=owner.guild, actor=owner)
+    ).applied
+    create.assert_awaited_once()
+    assert save.await_args.args[3] == "45"

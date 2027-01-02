@@ -43,6 +43,7 @@ from typing import TYPE_CHECKING, Any
 
 import discord
 
+from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
 from services import setup_access, setup_draft, setup_session
 from services.setup_operations import SetupOperation
 from services.setup_progress import RECOMMENDED
@@ -527,18 +528,24 @@ class LoggingPresetsView(BaseView):
 
         if not interaction.guild:
             return
-        await interaction.response.defer()
+        if not await safe_defer(interaction):
+            return
 
         async def back(click: discord.Interaction) -> None:
             embed = build_logging_presets_embed(
                 self._supported, current_preset=self.current_preset
             )
-            await click.response.edit_message(embed=embed, view=self)
+            await safe_edit(click, embed=embed, view=self)
 
         embed, review = await load_final_review(
             interaction.user, interaction.guild, on_back=back
         )
-        await interaction.edit_original_response(embed=embed, view=review)
+        if not await safe_edit(interaction, embed=embed, view=review):
+            await safe_followup(
+                interaction,
+                "I could not open Check changes. Reopen /setup to review your choices.",
+                ephemeral=True,
+            )
 
     def _make_preset_callback(self, preset_key: str):
         async def _callback(interaction: discord.Interaction) -> None:
