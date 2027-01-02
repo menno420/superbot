@@ -55,6 +55,14 @@ async def _refresh_session(
         return fallback
 
 
+async def _remember(session: SetupSession | None, section: SetupSection) -> None:
+    if session is not None:
+        try:
+            await setup_session.remember_step(session, section.slug)
+        except Exception:
+            logger.exception("Could not save setup position for %s", section.slug)
+
+
 async def render_wizard_step(
     interaction: discord.Interaction,
     *,
@@ -130,6 +138,8 @@ async def render_wizard_step(
     rendered = perf_counter()
     ok = await safe_edit(interaction, embed=embed, view=view)
     finished = perf_counter()
+    if ok and sections:
+        await _remember(session, sections[step_index])
     if finished - start >= 1:
         logger.info(
             "Slow setup navigation step=%s defer_ms=%.0f read_ms=%.0f render_ms=%.0f edit_ms=%.0f ok=%s",
@@ -215,14 +225,10 @@ async def render_step_detail(
         )
         return False
 
-    try:
-        await setup_session.mark_in_progress(guild.id, step=section.session_step)
-    except Exception:
-        logger.exception(
-            "wizard_nav.render_step_detail: mark_in_progress failed",
-        )
-
-    return await safe_edit(interaction, embed=embed, view=view)
+    ok = await safe_edit(interaction, embed=embed, view=view)
+    if ok:
+        await _remember(session, section)
+    return ok
 
 
 def _build_back_to_step_button(*, step_index: int) -> discord.ui.Button:

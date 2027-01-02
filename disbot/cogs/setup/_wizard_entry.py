@@ -138,9 +138,20 @@ async def _open_wizard_workspace_for_slash(
     )
     if reason != "ok" or channel is None or message is None:
         # No private channel possible: the same wizard, visible only to you.
-        embed, view, _step = await build_wizard_screen(
+        embed, view, step = await build_wizard_screen(
             guild, member=member, session=session
         )
+        if session and session.setup_status != "in_progress":
+            try:
+                await setup_session.mark_in_progress(guild.id, step=step)
+            except Exception:
+                logger.exception("Could not start private setup")
+                await safe_followup(
+                    interaction,
+                    "I couldn't start setup. Try /setup again.",
+                    ephemeral=True,
+                )
+                return
         await safe_followup(interaction, embed=embed, view=view, ephemeral=True)
         return
 

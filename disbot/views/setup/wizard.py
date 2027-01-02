@@ -1130,7 +1130,11 @@ async def build_wizard_screen(
             sections=sections,
             step_index=step_index,
         )
-        anchor_step = "wizard"
+        anchor_step = (
+            sections[step_index].slug
+            if session and session.current_step == sections[step_index].slug
+            else "wizard"
+        )
     else:
         embed = discord.Embed(
             title=_WIZARD_TITLE,

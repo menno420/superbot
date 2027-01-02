@@ -113,6 +113,21 @@ async def set_status(guild_id: int, status: str) -> None:
     )
 
 
+async def remember_step(guild_id: int, step: str, previous: str | None) -> None:
+    """A late navigation result must not reopen setup or undo a newer step."""
+    await pool.get().execute(
+        """
+        UPDATE setup_session
+           SET current_step = $2, updated_at = NOW()
+         WHERE guild_id = $1 AND setup_status = 'in_progress'
+           AND current_step IS NOT DISTINCT FROM $3::text
+        """,
+        guild_id,
+        step,
+        previous,
+    )
+
+
 async def set_step(guild_id: int, step: str | None) -> None:
     """Update the resume token for the wizard's current step."""
     await pool.get().execute(
@@ -478,6 +493,7 @@ __all__ = [
     "remove_acknowledged_section",
     "remove_delegated_admin",
     "remove_skipped_section",
+    "remember_step",
     "set_depth",
     "set_essential_anchor",
     "set_essential_step",
