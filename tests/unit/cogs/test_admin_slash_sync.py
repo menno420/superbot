@@ -86,6 +86,7 @@ def test_syncslash_has_owner_check():
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_syncslash_default_scope_is_guild():
     cog = _admin_cog()
@@ -119,6 +120,7 @@ async def test_syncslash_explicit_guild_scope():
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_syncslash_global_default_goes_through_gated_helper():
     """Plain ``global`` routes through the diff-gated helper, not an
@@ -148,6 +150,7 @@ async def test_syncslash_global_default_goes_through_gated_helper():
     assert "Propagation" in msg
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_syncslash_global_unchanged_skips_with_message():
     cog = _admin_cog()
@@ -165,6 +168,7 @@ async def test_syncslash_global_unchanged_skips_with_message():
     assert "force" in msg.lower()
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_syncslash_global_fetch_failed_surfaces_message():
     cog = _admin_cog()
@@ -182,6 +186,7 @@ async def test_syncslash_global_fetch_failed_surfaces_message():
     assert "force" in msg.lower()
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_syncslash_global_sync_failed_reports_diff_and_failure():
     cog = _admin_cog()
@@ -204,6 +209,7 @@ async def test_syncslash_global_sync_failed_reports_diff_and_failure():
     assert "+1 added" in msg
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_syncslash_global_force_does_unconditional_sync():
     """``global force`` bypasses the diff gate and always calls tree.sync()."""
@@ -226,6 +232,7 @@ async def test_syncslash_global_force_does_unconditional_sync():
     assert "Propagation" in msg
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_syncslash_global_force_handles_http_failure():
     cog = _admin_cog()
@@ -247,6 +254,7 @@ async def test_syncslash_global_force_handles_http_failure():
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_syncslash_clear_scope_clears_guild_copies():
     cog = _admin_cog()
@@ -277,6 +285,7 @@ async def test_syncslash_clear_in_dm_context_rejects():
     assert "guild context" in msg
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_syncslash_clear_handles_http_failure():
     cog = _admin_cog()
@@ -292,6 +301,7 @@ async def test_syncslash_clear_handles_http_failure():
     assert "Clear failed" in msg
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_syncslash_guild_message_points_to_clear_for_duplicates():
     # The guild-sync message must tell the operator how to undo dupes.
@@ -309,6 +319,7 @@ async def test_syncslash_guild_message_points_to_clear_for_duplicates():
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_syncslash_rejects_unknown_scope():
     cog = _admin_cog()
@@ -349,6 +360,7 @@ def test_slashes_command_is_registered():
     assert "slashes" in names
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_slashes_lists_guild_commands_by_default():
     cog = _admin_cog()
@@ -368,6 +380,7 @@ async def test_slashes_lists_guild_commands_by_default():
     assert "`/help`" in (embed.description or "")
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_slashes_global_scope_lists_without_guild():
     cog = _admin_cog()
@@ -381,6 +394,7 @@ async def test_slashes_global_scope_lists_without_guild():
     assert "Global" in (embed.title or "")
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_slashes_empty_tree_surfaces_message():
     cog = _admin_cog()
@@ -394,6 +408,7 @@ async def test_slashes_empty_tree_surfaces_message():
     assert "!syncslash guild" in msg
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_slashes_lists_commands_sorted_by_name():
     cog = _admin_cog()

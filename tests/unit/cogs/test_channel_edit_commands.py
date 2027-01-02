@@ -193,10 +193,16 @@ async def test_topic_reports_seam_failure():
     assert "missing permission" in ctx.send.await_args.args[0]
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
-@pytest.mark.parametrize("synced,label", [(True,"Synced"),(False,"Not synced"),(None,"No category")])
-async def test_private_channel_info_reports_actual_access_without_mutating(synced,label):
+@pytest.mark.parametrize(
+    "synced,label", [(True, "Synced"), (False, "Not synced"), (None, "No category")]
+)
+async def test_private_channel_info_reports_actual_access_without_mutating(
+    synced, label
+):
     import discord
+
     ctx = _ctx()
     channel = MagicMock(spec=discord.TextChannel, id=10)
     channel.name = "general"
@@ -204,26 +210,32 @@ async def test_private_channel_info_reports_actual_access_without_mutating(synce
     channel.permissions_synced = synced
     channel.topic = "x" * 2048
     channel.permissions_for.return_value = discord.Permissions(view_channel=True)
-    channel.overwrites_for.return_value = discord.PermissionOverwrite(send_messages=False)
-    channel.overwrites = {discord.Object(id=i+1):discord.PermissionOverwrite(embed_links=True) for i in range(80)}
+    channel.overwrites_for.return_value = discord.PermissionOverwrite(
+        send_messages=False
+    )
+    channel.overwrites = {
+        discord.Object(id=i + 1): discord.PermissionOverwrite(embed_links=True)
+        for i in range(80)
+    }
     cog = ChannelCog(MagicMock())
     ctx.guild.channels = [channel]
     ctx.guild.get_channel.return_value = channel
-    await cog.channel_info.callback(cog,ctx,"general")
+    await cog.channel_info.callback(cog, ctx, "general")
     launcher = ctx.send.await_args.kwargs["view"]
     assert "embed" not in ctx.send.await_args.kwargs
-    embed,_ = await launcher.build(ctx)
-    fields = {f.name:f.value for f in embed.fields}
+    embed, _ = await launcher.build(ctx)
+    fields = {f.name: f.value for f in embed.fields}
     assert label in fields["Category permissions"]
     assert "Send Messages" in fields["SuperBot access"]
     assert "Deny" in fields["SuperBot member overwrite"]
-    assert all(len(f.value)<=1024 for f in embed.fields)
-    assert len(embed)<=6000
+    assert all(len(f.value) <= 1024 for f in embed.fields)
+    assert len(embed) <= 6000
     assert "more" in fields["Overwrites"]
     channel.set_permissions.assert_not_called()
     channel.edit.assert_not_called()
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_channel_info_ambiguous_names_offer_private_exact_ids():
     ctx = _ctx()
@@ -243,6 +255,7 @@ async def test_channel_info_ambiguous_names_offer_private_exact_ids():
     assert len(embed.description) <= 4096
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 @pytest.mark.parametrize("query", ["general", "100", "<#100>"])
 async def test_channel_info_never_switches_target_after_launch(query):

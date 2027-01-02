@@ -60,8 +60,9 @@ def _button(view, label: str):
 
 @pytest.mark.asyncio
 async def test_a_member_is_never_offered_admin_panels():
-    with _seen_as("user"), patch(
-        "services.governance_service.GovernanceContext.from_interaction"
+    with (
+        _seen_as("user"),
+        patch("services.governance_service.GovernanceContext.from_interaction"),
     ):
         for words in ("block a word", "role when someone joins", "deleted messages"):
             for entry in await finder.find_for(_interaction(), words):
@@ -70,8 +71,9 @@ async def test_a_member_is_never_offered_admin_panels():
 
 @pytest.mark.asyncio
 async def test_an_admin_is_offered_them():
-    with _seen_as("administrator"), patch(
-        "services.governance_service.GovernanceContext.from_interaction"
+    with (
+        _seen_as("administrator"),
+        patch("services.governance_service.GovernanceContext.from_interaction"),
     ):
         found = await finder.find_for(_interaction(admin=True), "block a word")
     assert found[0].destination == "config:blocked_words"
@@ -165,8 +167,9 @@ async def test_role_places_lists_only_menus_the_member_can_see():
 @pytest.mark.parametrize("tier", ["user", "moderator"])
 @pytest.mark.parametrize("query", ["block a word", "role when someone joins"])
 async def test_unavailable_tasks_do_not_suggest_unrelated_games(tier, query):
-    with _seen_as(tier), patch(
-        "services.governance_service.GovernanceContext.from_interaction"
+    with (
+        _seen_as(tier),
+        patch("services.governance_service.GovernanceContext.from_interaction"),
     ):
         assert await finder.find_for(_interaction(), query) == []
     message = finder.build_results_embed(query, []).description
@@ -436,6 +439,7 @@ async def test_real_thread_keeps_its_category_and_parent_when_private(
     ]
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     "sensitive", [ADMIN_THING, Entry("My data", "member:preferences", "profile")]
@@ -619,21 +623,30 @@ async def test_each_permission_gated_task_obeys_routing_after_search(
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize(("query","label","screen"),[
-    ("role menu","Let members pick their own roles","RoleMenuListView"),
-    ("let members choose games","Let members pick their own roles","RoleMenuListView"),
-    ("zelf rollen kiezen","Let members pick their own roles","RoleMenuListView"),
-    ("reaction roles","React to a message for roles","ReactionRolesPanel"),
-])
-async def test_help_opens_the_requested_role_action(role_search,monkeypatch,query,label,screen):
+@pytest.mark.parametrize(
+    ("query", "label", "screen"),
+    [
+        ("role menu", "Let members pick their own roles", "RoleMenuListView"),
+        (
+            "let members choose games",
+            "Let members pick their own roles",
+            "RoleMenuListView",
+        ),
+        ("zelf rollen kiezen", "Let members pick their own roles", "RoleMenuListView"),
+        ("reaction roles", "React to a message for roles", "ReactionRolesPanel"),
+    ],
+)
+async def test_help_opens_the_requested_role_action(
+    role_search, monkeypatch, query, label, screen
+):
     from services import reaction_role_service
 
-    for name in ("list_menus","list_bindings","list_message_modes"):
-        monkeypatch.setattr(reaction_role_service,name,AsyncMock(return_value=[]))
+    for name in ("list_menus", "list_bindings", "list_message_modes"):
+        monkeypatch.setattr(reaction_role_service, name, AsyncMock(return_value=[]))
     i = role_search
-    await HelpCog.help_slash.callback(HelpCog(i.client),i,name=query)
+    await HelpCog.help_slash.callback(HelpCog(i.client), i, name=query)
     reply = i.response.send_message.await_args.kwargs
-    await _button(reply["view"],label).callback(i)
+    await _button(reply["view"], label).callback(i)
     opened = i.followup.send.await_args.kwargs
     assert opened["ephemeral"]
     assert type(opened["view"]).__name__ == screen
@@ -646,8 +659,12 @@ async def test_prefix_menu_opens_in_place_after_recheck(role_search, monkeypatch
     i = role_search
     monkeypatch.setattr(reaction_role_service, "list_menus", AsyncMock(return_value=[]))
     ctx = SimpleNamespace(
-        author=i.user, guild=i.guild, channel=i.channel, bot=i.client,
-        prefix="!", send=AsyncMock(),
+        author=i.user,
+        guild=i.guild,
+        channel=i.channel,
+        bot=i.client,
+        prefix="!",
+        send=AsyncMock(),
     )
     with patch(
         "cogs.help_cog._resolve_projection",
@@ -667,7 +684,9 @@ async def test_prefix_menu_opens_in_place_after_recheck(role_search, monkeypatch
         panel = edit.await_args.kwargs["view"]
         assert type(panel).__name__ == "RoleMenuListView"
         assert any(isinstance(item, discord.ui.Select) for item in panel.children)
-        buttons = [item for item in panel.children if isinstance(item, discord.ui.Button)]
+        buttons = [
+            item for item in panel.children if isinstance(item, discord.ui.Button)
+        ]
         assert sum("Back" in (button.label or "") for button in buttons) == 1
         assert panel.parent is view
         assert _button(panel, "↩ Back to results")
@@ -680,6 +699,7 @@ async def test_prefix_menu_opens_in_place_after_recheck(role_search, monkeypatch
         assert i.followup.send.await_args.kwargs["ephemeral"]
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_prefix_help_treasury_only_reads_wallet_on_private_owner_click():
     from cogs.treasury_cog import TreasuryCog
@@ -735,11 +755,15 @@ async def test_shared_finder_buttons_never_publish_the_wallet_or_bag(target):
 
 
 @pytest.mark.asyncio
-async def test_finder_and_stale_post_button_follow_the_live_hub(role_search, monkeypatch):
+async def test_finder_and_stale_post_button_follow_the_live_hub(
+    role_search, monkeypatch
+):
     from views.server_management import hub
 
     i = role_search
-    i.user.guild_permissions = discord.Permissions(administrator=True, manage_roles=True)
+    i.user.guild_permissions = discord.Permissions(
+        administrator=True, manage_roles=True
+    )
     query = "Assign a temporary role and post an announcement"
     monkeypatch.setattr(hub, "clock_state", lambda: "running")
     monkeypatch.setattr(hub, "is_platform_owner", lambda _: False)

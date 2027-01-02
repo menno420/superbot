@@ -34,6 +34,7 @@ def _make_cog():
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_platform_runtime_renders_one_field_per_provider():
     cog = _make_cog()
@@ -60,6 +61,7 @@ async def test_platform_runtime_renders_one_field_per_provider():
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_platform_caches_shows_both_cache_providers():
     cog = _make_cog()
@@ -83,6 +85,7 @@ async def test_platform_caches_shows_both_cache_providers():
     assert "governance_cache" in field_names
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_platform_caches_handles_missing_provider_gracefully():
     cog = _make_cog()
@@ -110,6 +113,7 @@ async def test_platform_caches_handles_missing_provider_gracefully():
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_platform_locks_renders_full_snapshot_when_no_prefix():
     cog = _make_cog()
@@ -133,6 +137,7 @@ async def test_platform_locks_renders_full_snapshot_when_no_prefix():
     assert "tournament" in by_prefix_field.value
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_platform_locks_filter_excludes_other_prefixes():
     cog = _make_cog()
@@ -155,6 +160,7 @@ async def test_platform_locks_filter_excludes_other_prefixes():
     assert "tournament" not in by_prefix_field.value
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_platform_locks_empty_state_renders_none():
     cog = _make_cog()
@@ -176,6 +182,7 @@ async def test_platform_locks_empty_state_renders_none():
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_platform_tasks_renders_active_count_and_names():
     cog = _make_cog()
@@ -202,6 +209,7 @@ async def test_platform_tasks_renders_active_count_and_names():
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_platform_views_renders_registered_subsystems():
     cog = _make_cog()
@@ -228,6 +236,7 @@ async def test_platform_views_renders_registered_subsystems():
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_platform_sessions_renders_all_subsystems_when_no_filter():
     cog = _make_cog()
@@ -252,6 +261,7 @@ async def test_platform_sessions_renders_all_subsystems_when_no_filter():
     assert "role" in by_sub.value
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_platform_sessions_filter_passes_to_read_model():
     cog = _make_cog()
@@ -269,6 +279,7 @@ async def test_platform_sessions_filter_passes_to_read_model():
     assert "filter: `economy`" in embed.description
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_platform_sessions_db_failure_surfaces_to_user():
     cog = _make_cog()
@@ -292,6 +303,7 @@ async def test_platform_sessions_db_failure_surfaces_to_user():
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_platform_slow_shows_empty_state_when_no_entries():
     from core.runtime import slow_path_log
@@ -306,6 +318,7 @@ async def test_platform_slow_shows_empty_state_when_no_entries():
     assert "No slow paths recorded" in (embed.fields[0].name if embed.fields else "")
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_platform_slow_shows_recent_entries_most_recent_first():
     from core.runtime import slow_path_log
@@ -325,6 +338,7 @@ async def test_platform_slow_shows_recent_entries_most_recent_first():
     assert field_names == ["db_query: q2", "db_query: q1", "db_query: q0"]
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_platform_slow_limit_argument_caps_field_count():
     from core.runtime import slow_path_log
@@ -353,6 +367,7 @@ async def test_platform_slow_limit_argument_caps_field_count():
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_platform_lifecycle_renders_running_phase_with_no_pending():
     """Healthy path: RUNNING phase, no pending request, no events recorded."""
@@ -380,6 +395,7 @@ async def test_platform_lifecycle_renders_running_phase_with_no_pending():
     )
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_platform_lifecycle_renders_pending_shutdown_with_grace():
     """DRAINING phase with grace-remaining displays the grace value so
@@ -412,6 +428,7 @@ async def test_platform_lifecycle_renders_pending_shutdown_with_grace():
     assert "12.5" in pending_field.value  # grace remaining
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_platform_lifecycle_renders_close_executing_event_newest_first():
     """The close-driver records ``close_executing`` events; they must
@@ -467,6 +484,7 @@ async def test_platform_lifecycle_renders_close_executing_event_newest_first():
     assert body.index("close_executing") < body.index("shutdown_requested")
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_platform_lifecycle_degrades_gracefully_when_provider_unregistered():
     """Mirror build_caches_embed's KeyError fallback — render an
@@ -486,6 +504,7 @@ async def test_platform_lifecycle_degrades_gracefully_when_provider_unregistered
     assert "not registered" in (embed.description or "")
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_lifecycle_shortcut_command_reuses_build_lifecycle_embed():
     """``!lifecycle`` (alias ``!lc``) is a top-level shortcut for
@@ -532,6 +551,7 @@ def test_lifecycle_shortcut_exposes_lc_alias():
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_platform_lifecycle_renders_close_completed_duration_metadata():
     """A ``close_completed`` event with ``duration_seconds`` metadata
@@ -583,6 +603,7 @@ async def test_platform_lifecycle_renders_close_completed_duration_metadata():
     assert "dur=1.23s" in body
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_platform_lifecycle_renders_close_timeout_metadata():
     """A ``close_timeout`` event surfaces ``timeout_seconds`` so
@@ -626,6 +647,7 @@ async def test_platform_lifecycle_renders_close_timeout_metadata():
     assert "timeout=20.00s" in body
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_platform_lifecycle_renders_startup_observed_flag():
     """The embed description surfaces the one-shot
@@ -652,6 +674,7 @@ async def test_platform_lifecycle_renders_startup_observed_flag():
     assert "yes" in description
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_platform_lifecycle_events_field_stays_under_discord_limit():
     """Discord caps embed field values at 1024 chars.  The lifecycle

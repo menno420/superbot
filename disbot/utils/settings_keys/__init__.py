@@ -102,6 +102,7 @@ from utils.settings_keys.governance import (
     MODERATOR_TIER_ROLE_ID,
     TRUSTED_TIER_ROLE_ID,
 )
+from utils.settings_keys.help import HELP_PRIVATE_MENUS
 from utils.settings_keys.image_moderation import (
     IMAGE_MODERATION_ENABLED,
     IMAGE_MODERATION_EXEMPT_CHANNELS,
@@ -226,6 +227,7 @@ from utils.settings_keys.xp import (
 )
 
 __all__ = [
+    "HELP_PRIVATE_MENUS",
     "ADVENTURE_AI_STORYTELLER",
     "ADVENTURE_MEMBERS_CAN_START",
     "ADVENTURE_PICTURE_LEVEL",

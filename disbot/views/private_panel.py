@@ -1,6 +1,11 @@
-"""One private message per menu journey.
+"""Where a menu appears: in the channel, or privately.
 
-Use private_response for a private destination, including when a hub is
+A menu opened with a prefix command is posted in the channel, for everyone to
+see, unless the server turned on ``help.private_menus`` (off by default, owner
+directive 2027-01-02). Only the member who ran the command can press it.
+Slash commands and private messages stay private.
+
+Use private_response for a staff or personal destination, including when a hub is
 reachable from both slash and prefix commands. For slow builders first
 call defer_private_panel. Use safe_edit for same-audience redraws, and
 attach_back_button / carry_back for navigation. Keep public invitations,
@@ -10,6 +15,8 @@ exports, independent prompts and error notices separate from the menu.
 from __future__ import annotations
 
 import io
+import logging
+from collections import OrderedDict
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Literal, cast
@@ -26,7 +33,14 @@ from utils.subsystem_registry import SUBSYSTEMS
 from views.base import BaseView
 from views.navigation import help_nav_attachments, help_nav_send_kwargs
 
+logger = logging.getLogger("bot.views.private_panel")
+
 Panel = tuple[discord.Embed, discord.ui.View | None]
+
+# message id -> the member who opened the menu that stands in the channel.
+# Bounded; panel anchors cover persistent menus across a restart.
+_CHAT_OWNERS: OrderedDict[int, int] = OrderedDict()
+_CHAT_OWNER_LIMIT = 5000
 
 
 @dataclass(frozen=True)
@@ -90,6 +104,111 @@ def privileged(target: str | None) -> bool:
     return target in _PLAYER_PANELS or private_destination(target)
 
 
+async def menus_are_private(guild_id: int | None) -> bool:
+    """Whether this server asked to hide menus opened with prefix commands."""
+    if guild_id is None:
+        return False
+    try:
+        from services.settings_resolution import resolve_value
+
+        return bool(await resolve_value(guild_id, "help", "private_menus", False))
+    except Exception:  # noqa: BLE001 — a failed read keeps the default
+        logger.warning("could not read help.private_menus", exc_info=True)
+        return False
+
+
+def remember_chat_panel(message: object, user_id: int) -> None:
+    """Note who opened a menu that was posted in the channel."""
+    message_id = getattr(message, "id", None)
+    if not isinstance(message_id, int):
+        return
+    _CHAT_OWNERS[message_id] = user_id
+    _CHAT_OWNERS.move_to_end(message_id)
+    while len(_CHAT_OWNERS) > _CHAT_OWNER_LIMIT:
+        _CHAT_OWNERS.popitem(last=False)
+
+
+async def is_own_chat_panel(interaction: discord.Interaction) -> bool:
+    """A press on the clicker's own menu in the channel, which may change in place."""
+    message = getattr(interaction, "message", None)
+    if message is None or is_private(message) or interaction.guild_id is None:
+        return False
+    if await menus_are_private(interaction.guild_id):
+        return False
+    owner = _CHAT_OWNERS.get(message.id)
+    if owner is None:
+        try:
+            from core.runtime import message_anchor_manager
+
+            anchor = await message_anchor_manager.get_by_message_id(message.id)
+        except Exception:  # noqa: BLE001 — unknown owner: answer privately
+            return False
+        owner = anchor["user_id"] if anchor else None
+    return owner == interaction.user.id
+
+
+async def _anchor(message: discord.Message, view: object, user_id: int) -> None:
+    """Persistent menus check their owner against the anchor table."""
+    from core.runtime.persistent_views import PersistentView
+
+    if not isinstance(view, PersistentView) or message.guild is None:
+        return
+    try:
+        from core.runtime import message_anchor_manager
+
+        await message_anchor_manager.upsert(
+            user_id,
+            message.guild.id,
+            message.channel.id,
+            view.SUBSYSTEM,
+            message.id,
+        )
+    except Exception:  # noqa: BLE001 — the menu is already posted
+        logger.warning("could not anchor a channel menu", exc_info=True)
+
+
+class _ChatReply:
+    """``response`` and ``followup`` of a prefix command: both post in the channel."""
+
+    def __init__(self, ctx: commands.Context) -> None:
+        self._ctx = ctx
+
+    def is_done(self) -> bool:
+        return False
+
+    async def defer(self, **_: object) -> None:
+        return None
+
+    async def send_message(
+        self, content: str | None = None, **kwargs: object
+    ) -> object:
+        kwargs.pop("ephemeral", None)
+        kwargs.pop("wait", None)
+        return await self._ctx.send(content, **kwargs)  # type: ignore[call-overload]
+
+    send = send_message
+
+
+class _ChatOpener:
+    """What a panel builder reads, taken from a prefix command instead of a press."""
+
+    message = None
+    type = None
+    data: dict[str, object] = {}
+    extras: dict[str, object] = {}
+
+    def __init__(self, ctx: commands.Context) -> None:
+        self.user = ctx.author
+        self.guild = ctx.guild
+        self.guild_id = ctx.guild.id if ctx.guild else None
+        self.channel = getattr(ctx, "channel", None)
+        self.channel_id = getattr(self.channel, "id", None)
+        self.client = getattr(ctx, "bot", None)
+        self.id = getattr(getattr(ctx, "message", None), "id", 0)
+        self.app_permissions = getattr(ctx, "bot_permissions", None)
+        self.response = self.followup = _ChatReply(ctx)
+
+
 async def send_game_panel(
     ctx: commands.Context,
     build: Callable[[discord.Interaction], Awaitable[Panel]],
@@ -109,6 +228,7 @@ async def send_game_panel(
         allowed_mentions=discord.AllowedMentions.none(),
         **help_nav_send_kwargs(view),
     )
+    remember_chat_panel(message, ctx.author.id)
     if view is not None and hasattr(view, "message"):
         view.message = message  # type: ignore[attr-defined]
 
@@ -239,13 +359,61 @@ async def launch_private(
     build: Builder,
     *,
     permission: Permission | None = "administrator",
+    always_private: bool = False,
 ) -> None:
-    """None is reserved for builders that re-evaluate their own access projection."""
+    """Open what a prefix command asked for.
+
+    In the channel, unless the server hides menus or ``always_private`` is set
+    (data that reaches beyond this server). ``None`` permission is reserved for
+    builders that re-evaluate their own access projection.
+    """
     view = PrivateLauncher(ctx, build, permission)
-    view.message = await ctx.send(
-        "Only the person who ran the command can open this panel.",
-        view=view,
-    )
+    guild_id = ctx.guild.id if ctx.guild else None
+    if always_private or await menus_are_private(guild_id):
+        view.message = await ctx.send(
+            "Only the person who ran the command can open this panel.",
+            view=view,
+        )
+        return
+    await _post_in_channel(ctx, view)
+
+
+async def _post_in_channel(ctx: commands.Context, gate: PrivateLauncher) -> None:
+    """The same checks as the button, then post the result for everyone to see."""
+    opener = cast(discord.Interaction, _ChatOpener(ctx))
+    nobody = discord.AllowedMentions.none()
+    if not gate._authorized(opener):
+        await ctx.send(
+            "Only the bot owner can open this report."
+            if gate.permission == "platform_owner"
+            else "You cannot open this panel. It needs a server permission you do not have.",
+            delete_after=60,
+        )
+        return
+    result = await gate.build(opener)
+    if gate.guild_id is not None and not gate._can_deliver(opener):
+        await ctx.send("Could not verify access. Run the command again.")
+        return
+    if isinstance(result, PrivateExport):
+        await ctx.send(
+            result.content,
+            file=discord.File(io.BytesIO(result.data), filename=result.filename),
+            allowed_mentions=nobody,
+        )
+        return
+    for embed, panel in result if isinstance(result, list) else [result]:
+        kwargs: dict = {"embed": embed, "allowed_mentions": nobody}
+        if panel is not None:
+            kwargs["view"] = panel
+            card = help_nav_send_kwargs(panel)
+            kwargs.update(card)
+        message = await ctx.send(**kwargs)
+        if panel is None:
+            continue
+        remember_chat_panel(message, gate.actor_id)
+        await _anchor(message, panel, gate.actor_id)
+        if hasattr(panel, "message"):
+            panel.message = message  # type: ignore[attr-defined]
 
 
 async def owner_report(ctx: commands.Context, content: str) -> None:
@@ -284,25 +452,35 @@ def _private_source(interaction: discord.Interaction) -> bool:
 
 
 async def defer_private_panel(interaction: discord.Interaction) -> bool:
-    """Reserve a new private reply only when there is no private panel to update."""
-    return await safe_defer(
-        interaction, ephemeral=True, thinking=not _private_source(interaction)
+    """Reserve a new private reply only when there is no panel to update."""
+    in_place = _private_source(interaction) or (
+        getattr(interaction, "type", None)
+        in (discord.InteractionType.component, discord.InteractionType.modal_submit)
+        and await is_own_chat_panel(interaction)
     )
+    return await safe_defer(interaction, ephemeral=True, thinking=not in_place)
 
 
 async def private_response(
     interaction: discord.Interaction, embed: discord.Embed, view: discord.ui.View
 ) -> None:
-    """Navigate in place on private menus. Never edit shared launchers.
+    """Navigate in place on private menus and on the caller's own channel menu.
+
+    Shared posts are never edited: they get a private reply.
 
     A thinking defer already reserved a separate reply. Only an unanswered
     press or a deferred update can safely replace the current screen.
     """
-    if _private_source(interaction) and (
+    own_chat = not _private_source(interaction) and await is_own_chat_panel(interaction)
+    if (_private_source(interaction) or own_chat) and (
         not interaction.response.is_done()
         or interaction.response.type
         is discord.InteractionResponseType.deferred_message_update
     ):
+        if own_chat and interaction.message is not None:
+            if hasattr(view, "message"):
+                view.message = interaction.message  # type: ignore[attr-defined]
+            await _anchor(interaction.message, view, interaction.user.id)
         await safe_edit(
             interaction,
             embed=embed,

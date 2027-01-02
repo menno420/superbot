@@ -216,6 +216,7 @@ async def test_reset_rejects_non_admin_actor(_isolated_state):
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_settings_cog_blocks_edit_flow_when_flag_off(monkeypatch):
     """The S5 gate flag is the only entrypoint to the edit flow.

@@ -3780,6 +3780,21 @@
     "value_type": "str"
    }
   ],
+  "help": [
+   {
+    "allowed_values": [],
+    "capability_required": "help.settings.configure",
+    "default": false,
+    "hint": "Off: menus open in the channel for everyone to see. On: members press a button to open them privately. Slash commands keep their own privacy either way.",
+    "input_hint": "",
+    "name": "private_menus",
+    "provenance": "default",
+    "settings_key": "help_private_menus",
+    "valid": true,
+    "value": false,
+    "value_type": "bool"
+   }
+  ],
   "image_moderation": [
    {
     "allowed_values": [],
