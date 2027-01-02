@@ -98,6 +98,7 @@ def test_coglist_command_registered_with_name_and_aliases():
     assert cmd.checks, "!coglist must carry a permission check (admin-gated)"
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_coglist_command_opens_cog_manager_view():
     cog = _admin_cog()

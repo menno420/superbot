@@ -175,7 +175,8 @@ async def test_policy_requires_guild_context():
 @pytest.mark.asyncio
 async def test_policy_rejects_non_text_channel(monkeypatch):
     """If the current channel is not a TextChannel (DM, voice, etc.),
-    the command sends a friendly error rather than crashing."""
+    the command sends a friendly error rather than crashing.
+    """
     cog = AICog(bot=MagicMock())
     # Use a SimpleNamespace channel that does NOT pass isinstance(_, discord.TextChannel).
     ctx = _ctx(channel=SimpleNamespace(id=999))
@@ -189,6 +190,7 @@ async def test_policy_rejects_non_text_channel(monkeypatch):
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_policy_invokes_resolver_with_dry_run_true(monkeypatch):
     """Both with/without-mention resolutions pass dry_run=True."""
@@ -219,6 +221,7 @@ async def test_policy_invokes_resolver_with_dry_run_true(monkeypatch):
     assert captured["calls"] == [True, True]
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_policy_embed_renders_trace(monkeypatch):
     monkeypatch.setattr("cogs.ai_cog.discord.TextChannel", _FakeTextChannel)
@@ -253,10 +256,12 @@ async def test_policy_embed_renders_trace(monkeypatch):
     assert "1 category" in body
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_policy_honours_explicit_channel_argument(monkeypatch):
     """When ``channel=...`` is passed, the resolver runs against THAT
-    channel (not ctx.channel)."""
+    channel (not ctx.channel).
+    """
     monkeypatch.setattr("cogs.ai_cog.discord.TextChannel", _FakeTextChannel)
     monkeypatch.setattr(
         "views.ai.policy.preview_view.discord.TextChannel",
@@ -298,6 +303,7 @@ async def test_policy_honours_explicit_channel_argument(monkeypatch):
     assert all(c.channel_id == 999 for c in captured_ctx)
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_policy_defaults_to_current_channel(monkeypatch):
     monkeypatch.setattr("cogs.ai_cog.discord.TextChannel", _FakeTextChannel)

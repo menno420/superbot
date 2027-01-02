@@ -1870,8 +1870,10 @@ deliberately absent — no external calls, no PII stored.
    panel.
 8. **help_menu_direct_navigation_hook**: `HelpPanelView` is the hook
    provider — other cogs target it via their own implementations once added.
-9. **existing_SettingSpec_declarations**: none.
-10. **existing_settings_keys**: none.
+9. **existing_SettingSpec_declarations**: `private_menus` (bool, default
+   off), `disbot/cogs/help/schemas.py`.
+10. **existing_settings_keys**: `HELP_PRIVATE_MENUS`
+    (`disbot/utils/settings_keys/help.py`).
 11. **existing_BindingSpec_entries**: none.
 12. **existing_ResourceRequirement_entries**: none.
 13. **current_access_policy_behavior**: `visibility_tier=user`; capabilities

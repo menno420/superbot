@@ -101,12 +101,15 @@ def _apply(*, failed: bool = False) -> ApplyResult:
 # --- command: dry-run default ----------------------------------------------
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_backfill_default_is_dry_run():
     cog, ctx = _make_cog(), _make_ctx()
     with (
         patch.object(
-            binding_backfill, "dry_run", AsyncMock(return_value=_dryrun()),
+            binding_backfill,
+            "dry_run",
+            AsyncMock(return_value=_dryrun()),
         ) as dr,
         patch.object(binding_backfill, "apply_backfill", AsyncMock()) as ap,
     ):
@@ -120,11 +123,14 @@ async def test_backfill_default_is_dry_run():
 # --- command: apply --------------------------------------------------------
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_backfill_apply_writes_with_actor_id():
     cog, ctx = _make_cog(), _make_ctx()
     with patch.object(
-        binding_backfill, "apply_backfill", AsyncMock(return_value=_apply()),
+        binding_backfill,
+        "apply_backfill",
+        AsyncMock(return_value=_apply()),
     ) as ap:
         await cog.platform_backfill.callback(cog, ctx, "apply")
     ap.assert_awaited_once()
@@ -152,9 +158,7 @@ async def test_backfill_apply_reports_lock_held():
 def _all_ctx() -> MagicMock:
     ctx = _make_ctx()
     ctx.author.send = AsyncMock()
-    ctx.bot.guilds = [
-        MagicMock(id=n, unavailable=n == 3) for n in (1, 2, 3)
-    ]
+    ctx.bot.guilds = [MagicMock(id=n, unavailable=n == 3) for n in (1, 2, 3)]
     for guild, name in zip(ctx.bot.guilds, ("Alpha", "Beta", "Gamma"), strict=True):
         guild.name = name
     return ctx
@@ -181,7 +185,8 @@ async def test_all_servers_preview_changes_nothing_and_names_servers_only_in_dm(
     with (
         patch("config.is_platform_owner", return_value=True),
         patch.object(
-            binding_backfill, "dry_run",
+            binding_backfill,
+            "dry_run",
             AsyncMock(side_effect=[_dryrun(), RuntimeError("db")]),
         ),
         patch.object(binding_backfill, "apply_backfill", AsyncMock()) as ap,
@@ -201,11 +206,14 @@ async def test_all_servers_apply_writes_only_where_needed():
     with (
         patch("config.is_platform_owner", return_value=True),
         patch.object(
-            binding_backfill, "dry_run",
+            binding_backfill,
+            "dry_run",
             AsyncMock(side_effect=[_dryrun(), _dryrun(writable=0)]),
         ),
         patch.object(
-            binding_backfill, "apply_backfill", AsyncMock(return_value=_apply()),
+            binding_backfill,
+            "apply_backfill",
+            AsyncMock(return_value=_apply()),
         ) as ap,
     ):
         await cog.platform_backfill.callback(cog, ctx, "apply", "all")
@@ -220,13 +228,17 @@ async def test_all_servers_apply_says_why_a_move_failed():
     cog, ctx = _make_cog(), _all_ctx()
     ctx.bot.guilds = ctx.bot.guilds[:1]
     crashed = dataclasses.replace(
-        _apply(failed=True), writes=(), error="SomeError: refused",
+        _apply(failed=True),
+        writes=(),
+        error="SomeError: refused",
     )
     with (
         patch("config.is_platform_owner", return_value=True),
         patch.object(binding_backfill, "dry_run", AsyncMock(return_value=_dryrun())),
         patch.object(
-            binding_backfill, "apply_backfill", AsyncMock(return_value=crashed),
+            binding_backfill,
+            "apply_backfill",
+            AsyncMock(return_value=crashed),
         ),
     ):
         await cog.platform_backfill.callback(cog, ctx, "apply", "all")

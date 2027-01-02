@@ -24,7 +24,6 @@ from cogs import ai_review_cog as cog_mod  # noqa: E402
 from core.runtime.message_pipeline import MessagePipelineContext  # noqa: E402
 from services import ai_review_log_service as svc  # noqa: E402
 
-
 # --------------------------------------------------------------- helpers
 
 
@@ -205,7 +204,9 @@ async def _resolve(monkeypatch, *ids: int) -> str:
     monkeypatch.setattr(cog_mod.review, "mark_reviewed", mark)
     from tests.support.private_reports import opened_report
 
-    ctx = SimpleNamespace(guild=SimpleNamespace(id=1), author=SimpleNamespace(id=42), send=AsyncMock())
+    ctx = SimpleNamespace(
+        guild=SimpleNamespace(id=1), author=SimpleNamespace(id=42), send=AsyncMock()
+    )
     cog = cog_mod.AIReviewCog.__new__(cog_mod.AIReviewCog)
     await cog_mod.AIReviewCog.aireview_resolve.callback(cog, ctx, *ids)
     ctx.send.assert_awaited_once()
@@ -215,7 +216,7 @@ async def _resolve(monkeypatch, *ids: int) -> str:
     return (await opened_report(ctx)).description
 
 
-
+@pytest.mark.usefixtures("hidden_menus")
 async def test_resolve_takes_one_or_several_entries(monkeypatch) -> None:
     assert await _resolve(monkeypatch, 1) == "✅ Entry #1 marked reviewed."
     several = await _resolve(monkeypatch, 1, 5, 5, 99)

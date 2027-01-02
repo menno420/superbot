@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2027-01-01T23:08:45Z",
+    "generated_at": "2027-01-01T23:34:55Z",
     "build": {
-      "commit": "d2e2f4f15",
-      "subject": "Merge pull request #3013 from menno420/claude/funny-carson-yz6omj",
-      "committed_at": "2027-01-01T23:08:45Z"
+      "commit": "1ab6d2f4",
+      "subject": "Merge pull request #3014 from menno420/claude/funny-carson-yz6omj",
+      "committed_at": "2027-01-01T23:34:55Z"
     },
     "schema_version": 1,
     "counts": {
@@ -17,9 +17,9 @@
       "env_vars": 48,
       "cogs": 60,
       "commands": 554,
-      "setting_keys": 169,
-      "setting_domains": 26,
-      "typed_settings": 147,
+      "setting_keys": 170,
+      "setting_domains": 27,
+      "typed_settings": 148,
       "visible_subsystems": 48,
       "synonyms": 90,
       "bot_changelog": 92
@@ -17721,6 +17721,20 @@
           "hint": "Role whose members may use moderation actions (warn, timeout, kick, ban) without holding Discord moderation permissions.  Leave empty to require Discord permissions only.  This only adds access — no one who can moderate today loses it.",
           "allowed_values": [],
           "default": ""
+        }
+      ]
+    },
+    {
+      "domain": "help",
+      "purpose": "Guild setting keys of the Help subsystem.",
+      "keys": [
+        {
+          "constant": "HELP_PRIVATE_MENUS",
+          "key": "help_private_menus",
+          "type": "bool",
+          "hint": "Off: menus open in the channel for everyone to see. On: members press a button to open them privately. Slash commands keep their own privacy either way.",
+          "allowed_values": [],
+          "default": false
         }
       ]
     },

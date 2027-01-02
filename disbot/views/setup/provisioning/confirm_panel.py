@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any
 
 import discord
 
+from core.runtime.interaction_helpers import SourcePanel
 from services.resource_provisioning import ProvisioningRequest
 from views.base import BaseView
 
@@ -165,8 +166,7 @@ class ConfirmPanelView(BaseView):
                 status="errored",
                 error=self.error,
             )
-            await interaction.followup.edit_message(
-                message_id=interaction.message.id,
+            await SourcePanel(interaction).edit(
                 embed=embed,
                 view=self,
             )
@@ -207,8 +207,7 @@ class ConfirmPanelView(BaseView):
             )
 
         try:
-            await interaction.followup.edit_message(
-                message_id=interaction.message.id,
+            await SourcePanel(interaction).edit(
                 embed=embed,
                 view=self,
             )

@@ -243,6 +243,11 @@
         "label": "Channel for coins"
       }
     },
+    "help": {
+      "private_menus": {
+        "label": "Hide menus opened with ! commands"
+      }
+    },
     "image_moderation": {
       "enabled": {
         "label": "Check pictures"

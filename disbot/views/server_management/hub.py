@@ -35,6 +35,7 @@ import logging
 import discord
 
 from config import is_platform_owner
+from core.runtime import chat_panel_owners
 from core.runtime.interaction_helpers import safe_defer, safe_edit
 from core.runtime.persistent_views import PersistentView, register
 from services.scheduled_posts import clock_state
@@ -142,7 +143,7 @@ class ServerManagementHubView(PersistentView):
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction_is_admin(interaction):
-            return True
+            return not await chat_panel_owners.refuse_other_member(interaction)
         await interaction.response.send_message(
             "❌ You need **Administrator** permission to use the Server "
             "Management hub.",

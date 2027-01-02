@@ -108,6 +108,7 @@ def test_feature_flag_description_documents_kill_switch():
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_settings_command_returns_disabled_embed_when_flag_off(
     monkeypatch,
@@ -124,6 +125,7 @@ async def test_settings_command_returns_disabled_embed_when_flag_off(
     assert "switched off" in (embed.title or "").lower()
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_settings_command_opens_hub_when_flag_on(monkeypatch):
     async def _flag_on(_name, _guild_id):
@@ -136,9 +138,10 @@ async def test_settings_command_opens_hub_when_flag_on(monkeypatch):
     assert ctx.sent_embeds == []
     embed, _ = await ctx.launcher.build(_FakeInteraction())
     # The hub embed title is the settings emoji + name.
-    assert "⚙️ Settings" == embed.title
+    assert embed.title == "⚙️ Settings"
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_settings_gate_treats_flag_failure_as_off(monkeypatch):
     async def _flag_raises(_name, _guild_id):
@@ -168,7 +171,7 @@ async def test_help_hook_returns_hub_when_flag_on(monkeypatch):
     cog = settings_cog.SettingsCog(bot=None)  # type: ignore[arg-type]
     interaction = _FakeInteraction()
     embed, view = await cog.build_help_menu_view(interaction)  # type: ignore[arg-type]
-    assert "⚙️ Settings" == embed.title
+    assert embed.title == "⚙️ Settings"
     # The hub view contains a Select for subsystems + four buttons; total >= 5.
     assert len(view.children) >= 5
 
@@ -222,7 +225,8 @@ def test_disabled_embed_documents_kill_switch_remediation():
 
 def test_settings_root_is_a_group_after_phase_6():
     """``!settings`` was a single command; Phase 6 converts it to a group so
-    ``!settings access`` can hang off it without losing the bare-command UX."""
+    ``!settings access`` can hang off it without losing the bare-command UX.
+    """
     from discord.ext import commands
 
     assert isinstance(settings_cog.SettingsCog.settings_root, commands.Group)
@@ -236,6 +240,7 @@ def test_settings_access_subcommand_registered():
     assert sub.name == "access"
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_settings_access_opens_explorer_view_regardless_of_gate(monkeypatch):
     """The access explorer is a separate diagnostic — it must not share the

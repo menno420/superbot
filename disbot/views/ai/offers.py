@@ -7,7 +7,8 @@ menus this person may open, what the setting is now, and who may press the butto
 from __future__ import annotations
 
 import logging
-from typing import Any
+from types import SimpleNamespace
+from typing import Any, cast
 
 import discord
 
@@ -23,7 +24,11 @@ from services.ai_setting_proposals import (
 )
 from utils.ui_constants import INFO_COLOR, SUCCESS_COLOR
 from views.base import BaseView
-from views.private_panel import PrivateLauncher
+from views.private_panel import (
+    PrivateLauncher,
+    menus_are_private,
+    remember_chat_panel,
+)
 from views.settings.labels import plain_value
 
 logger = logging.getLogger("bot.views.ai.offers")
@@ -296,7 +301,8 @@ async def _menu(
     results = (await find_for(message, query))[:_MAX_MENUS]
     if not results:
         return None
-    if any(private_result(entry, personal=True) for entry in results):
+    hidden = await menus_are_private(getattr(message.guild, "id", None))
+    if hidden and any(private_result(entry, personal=True) for entry in results):
         return None, PrivateLauncher(
             message,
             search_builder(query, message.author.id, limit=_MAX_MENUS),
@@ -325,8 +331,20 @@ async def on_offer_requested(
             ) -> tuple[discord.Embed, discord.ui.View | None]:
                 return await _setting(interaction, wanted)
 
-            launcher = PrivateLauncher(message, build, permission=None)
-            launcher.message = await reply.edit(view=launcher)
+            if await menus_are_private(getattr(message.guild, "id", None)):
+                launcher = PrivateLauncher(message, build, permission=None)
+                launcher.message = await reply.edit(view=launcher)
+                return
+            # _setting reads only who asked and where.
+            asked = SimpleNamespace(
+                user=message.author,
+                guild=message.guild,
+                guild_id=getattr(message.guild, "id", None),
+            )
+            embed, proposal = await _setting(cast(discord.Interaction, asked), wanted)
+            message_out = await reply.edit(embed=embed, view=proposal)
+            if proposal is not None:
+                proposal.message = message_out
             return
         if wanted.get("what") == "role menu" and isinstance(wanted.get("value"), dict):
             from views.ai.role_menu_offer import show
@@ -345,6 +363,7 @@ async def on_offer_requested(
             view.message = await reply.edit(view=view)
         else:
             view.message = await reply.edit(embed=embed, view=view)
+        remember_chat_panel(view.message, message.author.id)
     except Exception:
         # The answer said that a button comes: never leave that standing.
         logger.warning("could not show the %s the AI offered", kind, exc_info=True)

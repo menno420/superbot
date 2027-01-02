@@ -140,6 +140,20 @@ class PersistentView(discord.ui.View):
         if flags is not None and getattr(flags, "ephemeral", False):
             return True
 
+        # A channel menu stays its opener's, even after a later menu of the
+        # same kind took over the anchor.
+        from core.runtime import chat_panel_owners
+
+        opener = chat_panel_owners.owner_of(interaction.message.id)
+        if opener is not None:
+            if opener == interaction.user.id:
+                return True
+            await interaction.response.send_message(
+                "This panel isn't yours.",
+                ephemeral=True,
+            )
+            return False
+
         anchor = await message_anchor_manager.get_by_message_id(interaction.message.id)
         if anchor is None:
             if self.FAIL_CLOSED_ON_MISSING_ANCHOR:

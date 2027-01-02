@@ -58,6 +58,13 @@ from views.diagnostic import _PlatformHubView, build_platform_hub_embed
 from views.private_panel import launch_private, private_report
 
 
+def _owner_view(audience: object) -> bool:
+    """The bot owner's view covers every server, so it is never posted."""
+    from services.health_contracts import HealthAudience
+
+    return audience is HealthAudience.PLATFORM_OWNER
+
+
 def _private_pages(
     interaction: discord.Interaction, pages: list[discord.Embed]
 ) -> tuple[discord.Embed, discord.ui.View | None]:
@@ -176,7 +183,9 @@ class PlatformCommandsMixin(_MixinBase):
         async def build(_: discord.Interaction) -> tuple[discord.Embed, None]:
             return build_runtime_embed(), None
 
-        await launch_private(ctx, build, permission="platform_owner")
+        await launch_private(
+            ctx, build, permission="platform_owner", always_private=True
+        )
 
     @platform_grp.command(name="health")  # type: ignore[arg-type]
     @admin_or_owner()
@@ -198,7 +207,11 @@ class PlatformCommandsMixin(_MixinBase):
             guild_id=ctx.guild.id if ctx.guild is not None else None,
         )
         snapshot = await health_snapshot_service.collect_snapshot(request, bot=self.bot)
-        await private_report(ctx, embed=build_health_embed(snapshot))
+        await private_report(
+            ctx,
+            embed=build_health_embed(snapshot),
+            always_private=_owner_view(audience),
+        )
 
     @platform_grp.command(name="startup")  # type: ignore[arg-type]
     @admin_or_owner()
@@ -225,7 +238,11 @@ class PlatformCommandsMixin(_MixinBase):
                 ),
                 bot=self.bot,
             )
-        await private_report(ctx, embed=build_startup_health_embed(snapshot))
+        await private_report(
+            ctx,
+            embed=build_startup_health_embed(snapshot),
+            always_private=_owner_view(audience),
+        )
 
     @platform_grp.command(name="findings")  # type: ignore[arg-type]
     @admin_or_owner()
@@ -266,7 +283,10 @@ class PlatformCommandsMixin(_MixinBase):
                 ),
             )
 
-        await launch_private(ctx, build)
+        from services import health_snapshot_service
+
+        viewer = await health_snapshot_service.resolve_audience(self.bot, ctx.author)
+        await launch_private(ctx, build, always_private=_owner_view(viewer))
 
     @platform_grp.command(name="finding")  # type: ignore[arg-type]
     @admin_or_owner()

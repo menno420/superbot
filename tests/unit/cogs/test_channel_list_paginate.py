@@ -186,6 +186,7 @@ def _ctx_with_guild(guild: MagicMock) -> MagicMock:
     return ctx
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_list_empty_guild_sends_empty_state_embed():
     cog = ChannelCog(MagicMock())
@@ -203,6 +204,7 @@ async def test_list_empty_guild_sends_empty_state_embed():
     assert view is None
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_list_single_page_sends_no_view():
     cog = ChannelCog(MagicMock())
@@ -219,6 +221,7 @@ async def test_list_single_page_sends_no_view():
     assert view is None
 
 
+@pytest.mark.usefixtures("hidden_menus")
 @pytest.mark.asyncio
 async def test_list_multi_page_attaches_paginator_view():
     cog = ChannelCog(MagicMock())

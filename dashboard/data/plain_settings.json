@@ -66,6 +66,10 @@
   "total_template": ["Name for all members", "{count} becomes the number."],
   "humans_template": ["Name for people only", "{count} becomes the number."],
   "bots_template": ["Name for bots only", "{count} becomes the number."]}},
+ "help": {"words": "help menu menus hide private visible commands",
+  "limits": {},
+  "settings": {
+  "private_menus": ["Hide menus opened with ! commands", "Off: everyone in the channel sees the menu. On: members press a button to open it privately."]}},
  "deathmatch": {"words": "fight battle",
   "limits": {"turn_timeout": "1 or more."},
   "settings": {
