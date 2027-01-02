@@ -659,10 +659,7 @@ REGISTRY.register(
         emoji="🧭",
         order=70,
         op_kinds=frozenset({"set_cog_routing"}),
-        description_if_skipped=(
-            "Every feature keeps working in every channel. You can change this "
-            "later with `!setup`."
-        ),
+        description_if_skipped="Your existing server, category and channel rules stay the same.",
         depths=frozenset({"advanced"}),
         customize=_customize_run,
         detail_embed_builder=_build_detail_embed,

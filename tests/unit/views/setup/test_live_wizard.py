@@ -304,3 +304,15 @@ async def test_step_read_failure_never_claims_empty_or_ready(
     embed = edit.await_args.kwargs["embed"]
     assert embed.fields[0].name == "Could not check your choices"
     rows.assert_awaited_once()
+
+
+def test_advanced_choices_explain_skip_and_moderation():
+    from views.setup.sections import cog_routing, moderation, roles
+
+    section = cog_routing.REGISTRY.get(cog_routing.SLUG)
+    assert "rules stay the same" in section.description_if_skipped
+    moderation_text = str(moderation.build_moderation_embed().to_dict())
+    assert "Apply" in moderation_text
+    assert "set_setting" not in moderation_text
+    assert "ADR-" not in moderation_text
+    assert "N days" not in str(roles.build_roles_embed().to_dict())

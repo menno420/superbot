@@ -224,13 +224,20 @@ class _ConfirmPresetView(BaseView):
         del button
         guild = interaction.guild
         member = interaction.user
+        session = await setup_session.resume_session(guild.id) if guild else None
+        if step_for(self) is not None and (
+            not session or session.setup_status != "in_progress"
+        ):
+            await interaction.response.send_message(
+                "This setup has ended. Reopen /setup to choose a preset.",
+                ephemeral=True,
+            )
+            return
         if not (
             guild
             and isinstance(member, discord.Member)
             and member.guild.id == guild.id
-            and setup_access.can_apply_setup(
-                member, await setup_session.resume_session(guild.id)
-            )
+            and setup_access.can_apply_setup(member, session)
         ):
             await interaction.response.send_message(
                 "Only the owner or a delegated setup admin can change this draft.",

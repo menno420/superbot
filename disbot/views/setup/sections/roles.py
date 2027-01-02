@@ -71,10 +71,9 @@ def build_roles_embed(*, current_summary: str | None = None) -> discord.Embed:
     embed.add_field(
         name="How it works",
         value=(
-            "• **Time tier** — granted after N days in the server\n"
-            "• **XP tier** — granted at XP level N (auto-assigned)\n"
-            "• Configure each tier for an **existing** role; create roles "
-            "first in Discord or via the role manager."
+            "• **Time tier** — earn a role after a set number of days.\n"
+            "• **XP tier** — earn a role by reaching a level.\n"
+            "Choose a role that already exists on your server."
         ),
         inline=False,
     )
@@ -197,7 +196,7 @@ class _TimeRoleSelect(discord.ui.RoleSelect):
 
     def __init__(self) -> None:
         super().__init__(
-            placeholder="Time tier: pick a role to grant after N days…",
+            placeholder="Role to earn after time on the server…",
             min_values=1,
             max_values=1,
             row=0,
@@ -219,7 +218,7 @@ class _XpRoleSelect(discord.ui.RoleSelect):
 
     def __init__(self) -> None:
         super().__init__(
-            placeholder="XP tier: pick a role to grant at a level…",
+            placeholder="Role to earn by reaching an XP level…",
             min_values=1,
             max_values=1,
             row=1,

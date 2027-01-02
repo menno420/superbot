@@ -88,7 +88,10 @@ async def test_native_preset_preview_and_picker_preserve_back():
             "_all_channel_bindings",
             return_value=[("logging", SimpleNamespace(name="mod_channel", hint=""))],
         ),
-        patch("services.setup_session.resume_session", return_value=None),
+        patch(
+            "services.setup_session.resume_session",
+            return_value=SimpleNamespace(setup_status="in_progress"),
+        ),
     ):
         view = preset_select.PresetSectionView(i.user)
         view.add_item(discord.ui.Button(custom_id=back, row=4))
@@ -373,3 +376,22 @@ async def test_run_sends_preset_panel():
     assert kwargs.get("ephemeral") is True
     assert isinstance(kwargs["view"], preset_select.PresetSectionView)
     assert "preset" in kwargs["embed"].title.lower()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("session", [None, SimpleNamespace(setup_status="complete")])
+async def test_old_wizard_preset_cannot_reopen_after_reset_or_completion(session):
+    import discord
+
+    i = _interaction()
+    i.user = MagicMock(spec=discord.Member, id=99, guild=i.guild)
+    i.guild.owner_id = 99
+    view = preset_select._ConfirmPresetView(i.user, preset_slug="minimal")
+    view.add_item(discord.ui.Button(custom_id="setup_wizard:back_to_step:2", row=4))
+    with (
+        patch("services.setup_session.resume_session", return_value=session),
+        patch("services.setup_draft.append") as append,
+    ):
+        await view.children[0].callback(i)
+        append.assert_not_called()
+        assert "ended" in i.response.send_message.await_args.args[0]

@@ -89,21 +89,18 @@ def build_moderation_embed(
     embed = discord.Embed(
         title="🛡️ Moderation",
         description=(
-            "Configure how warns, timeouts, kicks, and bans behave.  Each "
-            "pick stages a `set_setting` operation — **Check changes** applies "
-            "them all through the audited settings pipeline.  Everything else "
-            "(DM template, ban message-purge, public log, …) lives in "
-            "`!settings → Moderation`."
+            "Choose how SuperBot handles warnings and who can moderate. "
+            "Review your choices in Check changes before pressing Apply."
         ),
         color=discord.Color.blurple(),
     )
     embed.add_field(
         name="What you can set here",
         value=(
-            "• **DM on action** — notify the member when they're actioned\n"
+            "• **DM on action** — send the member a private message\n"
             "• **Require a reason** — warn / kick / ban need a reason\n"
-            "• **Warn escalation** — what happens at the warn threshold\n"
-            "• **Moderator role** — moderate without Discord perms (ADR-008)"
+            "• **Warn escalation** — what happens after repeated warnings\n"
+            "• **Moderator role** — grants access to SuperBot moderation tools"
         ),
         inline=False,
     )
@@ -135,7 +132,7 @@ def build_moderation_embed(
             inline=False,
         )
     embed.set_footer(
-        text="Recommended: DM on action + require a reason (safe, transparent).",
+        text="We suggest messaging the member and asking staff for a reason.",
     )
     return embed
 
@@ -156,7 +153,7 @@ class _DmOnActionSelect(discord.ui.Select):
 
     def __init__(self) -> None:
         super().__init__(
-            placeholder="DM the member on action…",
+            placeholder="Send the member a private message?",
             min_values=1,
             max_values=1,
             options=[
@@ -228,7 +225,7 @@ class _WarnEscalationSelect(discord.ui.Select):
 
     def __init__(self) -> None:
         super().__init__(
-            placeholder="Warn escalation action…",
+            placeholder="What happens after repeated warnings?",
             min_values=1,
             max_values=1,
             options=[
