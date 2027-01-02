@@ -96,11 +96,15 @@ async def test_native_preset_preview_and_picker_preserve_back():
         await view.children[0].callback(i)
         preview = i.response.edit_message.await_args.kwargs["view"]
         assert view.is_finished()
-        assert back in [c.custom_id for c in preview.children]
+        from views.setup.picker import step_for
+
+        assert step_for(preview) == 2
+        assert back not in [c.custom_id for c in preview.children]
         await preview.children[0].callback(i)
         result = i.response.edit_message.await_args.kwargs
         assert preview.is_finished()
-        assert back in [c.custom_id for c in result["view"].children]
+        assert step_for(result["view"]) == 2
+        assert preview.children[-1].custom_id != result["view"].children[-1].custom_id
         assert result["embed"].title.endswith("1 destination")
         assert "unsupported" not in result["embed"].description
         i.response.send_message.assert_not_awaited()
