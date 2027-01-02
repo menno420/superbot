@@ -74,6 +74,31 @@ _BUILDER_KNOWN_KWARGS: frozenset[str] = frozenset(
 )
 
 
+async def _keeps_choices(guild: discord.Guild, ops: list) -> list:
+    """Suggestions fill empty slots only; they never move a channel already chosen.
+
+    Logs nothing sends to yet are left out, and so is a slot that cannot be read.
+    """
+    from core.runtime.bindings import get_binding
+    from services.server_logging import UNUSED_ROUTES
+
+    unused = {f"{kind}_channel" for kind in UNUSED_ROUTES}
+    kept = []
+    for op in ops:
+        if op.kind in ("bind_channel", "create_channel") and op.binding_name:
+            if op.subsystem == "logging" and op.binding_name in unused:
+                continue
+            try:
+                slot = await get_binding(guild.id, op.subsystem, op.binding_name)
+            except Exception:  # noqa: BLE001 — unknown is not empty
+                logger.warning("suggestion skipped: slot unreadable", exc_info=True)
+                continue
+            if slot.target_id is not None:
+                continue
+        kept.append(op)
+    return kept
+
+
 async def call_recommended_ops_builder(
     builder: RecommendedOpsBuilder,
     *,
@@ -106,7 +131,7 @@ async def call_recommended_ops_builder(
     except (TypeError, ValueError):
         # Builtins or C-implementations: fall back to the legacy
         # one-arg call.  Any TypeError propagates from the call itself.
-        return await builder(guild)
+        return await _keeps_choices(guild, await builder(guild))
 
     accepts_var_kw = any(
         param.kind == inspect.Parameter.VAR_KEYWORD for param in sig.parameters.values()
@@ -129,7 +154,7 @@ async def call_recommended_ops_builder(
         if accepts_var_kw or name in declared_names:
             kwargs[name] = value
 
-    return await builder(guild, **kwargs)
+    return await _keeps_choices(guild, await builder(guild, **kwargs))
 
 
 async def stage_all_recommended(
