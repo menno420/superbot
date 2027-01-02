@@ -7,6 +7,7 @@ service and saves when you press Save (as the Support Tickets step does).
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
@@ -122,7 +123,12 @@ async def _chosen_settings(guild_id: int) -> set[tuple[str, str]]:
 
     names = {(s, n) for preset in SERVER_TYPES for s, n, _ in preset.settings}
     names.update(("xp", name) for name in XP_NAMES)
-    chosen = set()
+    # Choices prepared in another step count too, though not applied yet.
+    chosen = {
+        (row.op.subsystem, row.op.setting_name)
+        for row in await setup_draft.list_rows(guild_id)
+        if row.section_slug != "server_type" and row.op.kind == "set_setting"
+    }
     for subsystem, name in names:
         found = await resolve_setting(guild_id, subsystem, name, include_global=False)
         if found is not None and found.provenance != "default":
@@ -301,6 +307,7 @@ async def _welcome_embed(guild: discord.Guild) -> discord.Embed:
 # -- staff role --------------------------------------------------------------
 
 _STAFF = "Staff"
+_staff_locks: dict[int, asyncio.Lock] = {}
 
 
 async def _prepare_staff(interaction: discord.Interaction, role_id: int) -> None:
@@ -329,6 +336,11 @@ class _CreateStaff(discord.ui.Button):
     async def callback(self, interaction: discord.Interaction) -> None:
         if not await _may_change(interaction):
             return
+        lock = _staff_locks.setdefault(interaction.guild_id, asyncio.Lock())
+        async with lock:  # two presses must not make two roles
+            await self._find_or_create(interaction)
+
+    async def _find_or_create(self, interaction: discord.Interaction) -> None:
         guild = interaction.guild
         for role in guild.roles:
             if role.name.casefold() == _STAFF.casefold() and not role.managed:

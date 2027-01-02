@@ -114,12 +114,12 @@ def test_logging_presets_section_order_after_channels():
 
 
 def test_logging_presets_op_kinds_only_resource_kinds():
-    """The plan restricts the section to ``create_channel`` /
-    ``bind_channel`` ops — anything else is a contract violation.
-    """
+    """Channel ops, plus the one setting that switches logging on."""
     section = REGISTRY.get(SLUG)
     assert section is not None
-    assert section.op_kinds <= frozenset({"create_channel", "bind_channel"})
+    assert section.op_kinds <= frozenset(
+        {"create_channel", "bind_channel", "set_setting"}
+    )
 
 
 def test_logging_presets_runs_in_every_depth():
@@ -214,7 +214,10 @@ async def test_recommended_builder_returns_balanced_ops():
     balanced = _preset_balanced_ops(_supported_bindings())
     # Compare op shapes; SetupOperation is a dataclass so direct ==
     # checks work.
-    assert ops == balanced
+    # With no registered log bindings there is nothing to switch on either.
+    assert ops[: len(balanced)] == balanced
+    extra = [(op.setting_name, op.value) for op in ops[len(balanced) :]]
+    assert extra == ([("enabled", True)] if balanced else [])
 
 
 @pytest.mark.asyncio
@@ -403,8 +406,9 @@ async def test_preset_button_routes_through_replace_recommended():
     # Positional args: guild_id, section_slug, ops.
     assert args[0] == 1
     assert args[1] == SLUG
-    # All staged ops are create_channel.
-    assert all(op.kind == "create_channel" for op in args[2])
+    # Channels first, then logging is switched on.
+    assert all(op.kind == "create_channel" for op in args[2][:-1])
+    assert (args[2][-1].subsystem, args[2][-1].setting_name) == ("logging", "enabled")
 
 
 @pytest.mark.asyncio

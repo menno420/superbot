@@ -40,6 +40,7 @@ from views.setup.resume import (
     WizardResumeView,
     is_wizard_message,
     paused_embed,
+    revive_quick_setup,
 )
 
 logger = logging.getLogger("bot.cogs.setup")
@@ -505,6 +506,7 @@ class SetupCog(commands.Cog):
         """Refresh every guild's launcher message in place; isolate failures."""
         for guild in list(self.bot.guilds):
             try:
+                await revive_quick_setup(guild)
                 await self._resume_one_launcher(guild)
             except Exception:
                 logger.exception(

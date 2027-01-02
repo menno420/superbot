@@ -235,7 +235,7 @@
   "setrole": "Gives a role to members after a number of days in the server.",
   "settings": "Opens all settings of the bot.",
   "settings access": "Shows who can use which part of the bot, and where. It changes nothing.",
-  "setup": "Sets the bot up in a few simple steps. Every step is saved straight away.",
+  "setup": "Sets the bot up step by step. You check your changes, then apply them.",
   "setup-delegate": "Lets another member do the setup. Only the server owner can use this.",
   "setup-depth": "Picks how long the setup is: quick, standard or everything.",
   "setup-describe": "Pick public channels to preview before asking AI, or get local suggestions.",

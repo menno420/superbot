@@ -1093,10 +1093,9 @@ async def test_resume_launchers_iterates_every_guild_and_isolates_failures():
             raise RuntimeError("boom on guild 2")
         return True
 
-    with patch.object(
-        cog,
-        "_resume_one_launcher",
-        side_effect=fake_resume_one,
+    with (
+        patch("cogs.setup_cog.revive_quick_setup", AsyncMock()),
+        patch.object(cog, "_resume_one_launcher", side_effect=fake_resume_one),
     ):
         await cog._resume_launchers()
 

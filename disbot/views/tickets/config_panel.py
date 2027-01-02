@@ -160,6 +160,53 @@ class _TicketManagerView(BaseView):
         return False
 
 
+class _LauncherChannelSelect(discord.ui.ChannelSelect):
+    def __init__(self) -> None:
+        super().__init__(
+            placeholder="Pick a channel your members can see…",
+            channel_types=[discord.ChannelType.text],
+        )
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        from views.tickets import post_launcher
+
+        guild = interaction.guild
+        channel = guild.get_channel(self.values[0].id) if guild else None
+        if not await safe_defer(interaction):
+            return
+        if not isinstance(channel, discord.TextChannel):
+            await safe_followup(
+                interaction, "I can't see that channel.", ephemeral=True
+            )
+            return
+        try:
+            await post_launcher(channel)
+        except discord.HTTPException:
+            await safe_followup(
+                interaction,
+                f"I can't post in {channel.mention}. Let me send messages there, "
+                "then pick it again.",
+                ephemeral=True,
+            )
+            return
+        await safe_followup(
+            interaction,
+            f"📮 Members can now press **Open a ticket** in {channel.mention}.",
+            ephemeral=True,
+        )
+
+
+class _LauncherChannelView(_TicketManagerView):
+    STANDARD_NAV = False
+
+    def __init__(
+        self, author: discord.Member | discord.User, *, guild: discord.Guild
+    ) -> None:
+        super().__init__(author)
+        self._guild = guild
+        self.add_item(_LauncherChannelSelect())
+
+
 class TicketConfigLauncher(_TicketManagerView):
     """Public prefix commands expose only this button, never stored settings."""
 
@@ -346,6 +393,14 @@ class TicketConfigPanelView(_TicketManagerView):
         if not isinstance(channel, discord.TextChannel):
             await interaction.response.send_message(
                 "Run this in a normal text channel to post the panel.",
+                ephemeral=True,
+            )
+            return
+        # In the private setup channel members would never see the button.
+        if not channel.permissions_for(channel.guild.default_role).view_channel:
+            await interaction.response.send_message(
+                "Members can't see this channel. Where should the ticket button go?",
+                view=_LauncherChannelView(interaction.user, guild=channel.guild),
                 ephemeral=True,
             )
             return

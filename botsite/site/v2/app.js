@@ -234,8 +234,8 @@
       ${pageHero("", "Get started", "You need a Discord server where you may add bots. It takes a few minutes.")}
       <ol class="v2-steps">
         ${step(1, "Add SuperBot", `<p>Choose your server. Leave <strong>Administrator</strong> unchecked. For a setup invitation, give SuperBot View Channel and Send Messages in one text channel. Add Embed Links there for cards.</p><a class="sb-btn sb-btn-primary" href="${esc(ADD_URL)}" rel="noopener">Add to Discord</a>`)}
-        ${step(2, "Open <code>/setup</code> in your server", "<p>The server owner can start here even if no invitation appeared. Choose <strong>Use as is</strong> to keep your settings, or <strong>Use existing only</strong> to skip automatic creation. <strong>Review permissions</strong> explains what each feature needs.</p>")}
-        ${step(3, "Choose what to turn on", "<p>In Essential Setup, Save applies that step. Skip leaves it alone. To continue later, open <code>/setup</code> and choose <strong>Resume setup</strong> if available. Advanced setup asks you to review prepared changes before applying them.</p>")}
+        ${step(2, "Open <code>/setup</code> in your server", "<p>The server owner can start here even if no invitation appeared. Pick <strong>Quick</strong>, <strong>Standard</strong> or <strong>Advanced</strong>. <strong>Check permissions</strong> explains what each feature needs.</p>")}
+        ${step(3, "Choose what to turn on", "<p>Each step prepares your choices. Press <strong>Check changes</strong> to review and apply them. Skip leaves a step alone. To continue later, open <code>/setup</code> again.</p>")}
       </ol>
       <div class="sb-panel"><h2>Good to know</h2><ul class="sb-bullets">
         <li>Just here to play? Try <code>/help</code> in a channel where SuperBot can reply. You can set up greetings and private staff logs later.</li>
