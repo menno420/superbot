@@ -55,6 +55,7 @@ from views.setup.launcher import (
     post_launcher,
 )
 from views.setup.launcher import _build_launcher_embed as _build_launcher_embed
+from views.setup.resume import WizardResumeView, is_wizard_message, paused_embed
 
 logger = logging.getLogger("bot.cogs.setup")
 
@@ -82,6 +83,7 @@ class SetupCog(commands.Cog):
 
     async def cog_load(self) -> None:
         self.bot.add_view(SetupLauncherView())
+        self.bot.add_view(WizardResumeView())
         # Resume button for restart-revive (migration 099); shown by on_ready sweep.
         self.bot.add_view(EssentialSetupResumeView())
 
@@ -672,6 +674,22 @@ class SetupCog(commands.Cog):
                 exc,
             )
             return False
+
+        if is_wizard_message(message):
+            if session.setup_status == "complete":
+                return False
+            try:
+                await message.edit(
+                    content=None, embed=paused_embed(), view=WizardResumeView()
+                )
+            except discord.HTTPException as exc:
+                logger.warning(
+                    "setup_cog.on_ready: wizard edit failed in guild=%d: %s",
+                    guild.id,
+                    exc,
+                )
+                return False
+            return True
 
         view = SetupLauncherView(
             status=session.setup_status,

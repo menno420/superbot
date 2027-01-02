@@ -2571,3 +2571,31 @@ async def test_advanced_slash_does_not_create_on_storage_failure():
     create.assert_not_awaited()
     assert "unavailable" in _said(interaction)
     assert interaction.followup.send.await_args.kwargs["ephemeral"] is True
+
+
+@pytest.mark.asyncio
+async def test_restart_does_not_turn_the_wizard_into_the_join_card():
+    """The wizard and the join card share one saved message pointer."""
+    import discord
+
+    from cogs.setup_cog import SetupCog
+
+    button = MagicMock(custom_id="setup_wizard:back")
+    message = MagicMock()
+    message.components = [MagicMock(children=[button])]
+    message.edit = AsyncMock()
+    channel = MagicMock(spec=discord.TextChannel)
+    channel.fetch_message = AsyncMock(return_value=message)
+    guild = MagicMock(id=1)
+    guild.get_channel = MagicMock(return_value=channel)
+
+    with patch(
+        "cogs.setup_cog.setup_session.resume_session",
+        new_callable=AsyncMock,
+        return_value=_session_with_message(status="in_progress"),
+    ):
+        await SetupCog(MagicMock())._resume_one_launcher(guild)
+
+    for call in message.edit.await_args_list:
+        view = call.kwargs.get("view")
+        assert not isinstance(view, SetupLauncherView)
