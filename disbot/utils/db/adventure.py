@@ -286,6 +286,19 @@ async def open_for_member(
     )
 
 
+async def open_lobbies(guild_id: int) -> list[dict[str, Any]]:
+    """The invitations still gathering players, newest first."""
+    return await pool.fetchall(
+        """
+        SELECT * FROM adventures
+         WHERE guild_id=$1 AND status='lobby' AND lobby_id IS NOT NULL
+         ORDER BY id DESC
+         LIMIT 10
+        """,
+        (guild_id,),
+    )
+
+
 async def endings(guild_id: int, user_id: int) -> list[dict[str, Any]]:
     """The endings a member reached, and how often."""
     return await pool.fetchall(
