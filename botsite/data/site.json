@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2027-01-02T12:34:23Z",
+    "generated_at": "2027-01-02T20:52:53Z",
     "build": {
-      "commit": "e146541e6",
-      "subject": "Merge pull request #3021 from menno420/claude/one-setup",
-      "committed_at": "2027-01-02T12:34:23Z"
+      "commit": "f97b737ff",
+      "subject": "Merge pull request #3030 from menno420/codex/setup-picker-safety-jan02",
+      "committed_at": "2027-01-02T20:52:53Z"
     }
   },
   "counts": {

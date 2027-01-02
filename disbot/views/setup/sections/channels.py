@@ -173,6 +173,22 @@ def _recommendation_for(
 # ---------------------------------------------------------------------------
 
 
+def _feature_name(subsystem: str) -> str:
+    if subsystem in {"ai", "xp", "btd6"}:
+        return subsystem.upper()
+    return subsystem.replace("_", " ").capitalize()
+
+
+def _channel_hint(hint: str) -> str:
+    """Keep complete sentences in Discord's 100-character option description."""
+    if len(hint) <= 100:
+        return hint
+    sentence, _, _ = hint[:101].rpartition(". ")
+    return (
+        f"{sentence}." if sentence else "Choose where this feature posts its messages."
+    )
+
+
 def _destination(sub: str, name: str) -> str:
     from services.setup_change_text import _setting_name
 
@@ -223,9 +239,7 @@ def build_channels_embed(snapshot: GuildSnapshot | None) -> discord.Embed:
 
     for sub_name in sorted(grouped):
         lines = "\n".join(f"• {body}" for _, body in grouped[sub_name])
-        embed.add_field(
-            name=sub_name.replace("_", " ").capitalize(), value=lines, inline=False
-        )
+        embed.add_field(name=_feature_name(sub_name), value=lines, inline=False)
 
     embed.set_footer(text="Pick a feature below to choose its channel.")
     return embed
@@ -371,14 +385,12 @@ def _attach_binding_select(
     options: list[discord.SelectOption] = []
     for sub, binding in bindings:
         key = f"{sub}::{binding.name}"
-        label = (
-            f"{sub.replace('_', ' ').capitalize()} · {_destination(sub, binding.name)}"
-        )
+        label = f"{_feature_name(sub)} · {_destination(sub, binding.name)}"
         match = _scan_match_for(snapshot, binding.name)
         description = (
             f"likely #{match.name}"[:100]
             if match is not None
-            else (binding.hint or "")[:100]
+            else _channel_hint(binding.hint or "")
         )
         options.append(
             discord.SelectOption(

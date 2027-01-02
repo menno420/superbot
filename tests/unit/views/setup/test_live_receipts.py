@@ -105,3 +105,12 @@ def test_cleanup_levels_use_one_plain_description():
         assert "=" not in option.description
         seconds = cleanup.LEVELS[option.value]["delete_after_seconds"]
         assert (f"{seconds} seconds" if seconds else "Keep all") in option.description
+
+
+def test_long_destination_descriptions_never_end_mid_sentence():
+    from views.setup.sections.channels import _channel_hint, _feature_name
+
+    assert _feature_name("xp") == "XP"
+    assert _feature_name("ai") == "AI"
+    assert _channel_hint("Post level-ups here. " + "x" * 100) == "Post level-ups here."
+    assert len(_channel_hint("x" * 110)) <= 100

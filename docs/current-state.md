@@ -1,11 +1,11 @@
 # SuperBot — Current State
 
 > **Status:** `living-ledger` — what is true now, on one page. **Not binding: source code and merged PRs win.**
-> **Last updated:** 2027-01-01. Everything older: [`current-state-archive.md`](current-state-archive.md).
+> **Last updated:** 2027-01-02. Everything older: [`current-state-archive.md`](current-state-archive.md).
 >
 > **▶ Next action:** the one ranked list in [`NEXT-TASKS.md`](NEXT-TASKS.md). No other page sets the order.
 >
-> **Last reconciliation pass:** PR #3001 (2027-01-01, band-#3000 — [record](../.sessions/2027-01-01-reconcile-3002.md)). Next boundary at PR 3030.
+> **Last reconciliation pass:** PR #3030 (2027-01-02, band-#3030 — [record](../.sessions/2027-01-02-reconcile-3031.md)). Next boundary at PR 3060.
 
 - **The bot is live and actively improved.** Work resumed on 2026-12-16 after a stop since July. See [service watch paths](operations/production-deployment.md). Nothing in this repo is frozen.
 - **It is free for everyone** (Q-0190). A new feature is on by default when it stays silent until staff start it,
@@ -50,7 +50,38 @@ An empty directory does not prove a task is free.
 
 ## Recently shipped
 
-Band reconciled to PR #3001 on 2027-01-01. Older notes: [`current-state-archive.md`](current-state-archive.md).
+Band reconciled to PR #3030 on 2027-01-02. Older notes: [`current-state-archive.md`](current-state-archive.md).
+
+- **Since the #3001 reconciliation** (band-#3030: #3010, #3014, #3017, #3018, #3019, #3020,
+  #3021, #3022, #3023–#3030 — 16 PRs): a unified **Setup wizard** with a live-walkthrough fix run,
+  **Adventure** workshop/imagination and a two-player **Ticket Engine**, plus smaller chat/role
+  fixes. **Merges, not a certified deployment** — #3020/#3022 hold the worker until fresh release
+  approval (live acceptance pending) and the Stability-baseline acceptance items stay open. One
+  new schema change: **migration 146** (#3020, two additive Ticket Engine tables; rollback keeps
+  both). 144/145/146 are now taken — the held role stack (#3000) that also numbered a 144 now
+  needs 147.
+  - **One Setup wizard** (#3021): `!setup`, `/setup`, the join card and Server Management's Setup
+    button open the same screen, which gains server type, greetings, staff role, spam filters, log
+    activity, XP speed, command channels, Check my setup, More to set up and Check permissions.
+  - **Setup live-walkthrough fixes** (#3023–#3030): plain words and a "Give me the permissions"
+    link that never asks for Administrator (#3023); the staff-log channel added to the log
+    suggestion, reading `logging.mod_channel` (#3024); suggestions fill empty slots only and keep
+    channels already chosen (#3025); one change per log (#3026); a coins channel offered for coins
+    only (#3027); log-preset buttons recolour in place so Back to step stays (#3028); Command
+    channels no longer crashes on an unset policy and wizard choices stay pending until Apply
+    (#3029); the wizard message is reused for nested choices with per-Back dispatch IDs and
+    existing server settings are protected (#3030).
+  - **Adventure**: #3017 integrates the Adventure workshop, imagination adapter and confirmed
+    written actions (owner-requested merge after the overnight hold; folds #3015/#3016); #3020
+    adds a two-player Ticket Engine with private Adventure characters (migration 146, version
+    checks and locked receipts, existing consent/mode/quota gates, no model calls in engineering,
+    live acceptance pending); #3022 recognises existing Ticket Engine distractions and allows time
+    for safety checks; #3019 recognises explicit redraw requests and stops carrying old refusals
+    into new pictures.
+  - **Chat and roles**: #3018 opens `!` command menus in the channel by default (only the runner
+    can press them, changing in place); #3010 lets a member who joined while the worker was running
+    use their own role menu without waiting for a restart. #3014 records the adventure-brainstorm
+    ideas and a corrected ledger note (docs only, owner-requested).
 
 - **Ideas for the next brainstorm:** [adventures, typed moves first](ideas/adventure-brainstorm-2027-01-01.md). Nothing in it is approved.
 - **Adventure modes per channel and AI limits** (#3013, Q-0295, 1 January): `/adventuremode` also chooses for one channel, and lets the
@@ -190,37 +221,8 @@ Band reconciled to PR #3001 on 2027-01-01. Older notes: [`current-state-archive.
     each merge appends a live-testing checklist to #2838; `do-not-automerge` stays only as the
     owner's emergency brake.
 
-- **Overnight integration** (one release candidate, #2830, combining #2807–#2829; no schema change;
-  excludes the held funding, retirement and AI-SQL drafts). Check the worker, panel and site
-  separately before assuming any of this is live — a merge is not a deployment.
-
-  - **Chat and AI**: #2807 defaults AI conversation to 15 seconds without resetting existing servers;
-    #2808 keeps chat speakers, replies and image delivery distinct in short-term memory; #2810 gives
-    concise introductions and permission-aware activity suggestions; #2811 reviews configuration and
-    clarifies XP level-up destinations; #2813 shows effective AI server settings and separates
-    personality from reply permissions; #2827 drops stale AI history scans after edits and deletions.
-  - **Setup, onboarding and privacy**: #2814 rechecks setup before applying and avoids duplicate
-    Welcome messages; #2816 rechecks private member choices, shared wallets and reminder audiences.
-  - **Monitoring**: #2815 shows missing worker tasks, late schedules and partial Usage periods privately.
-  - **Games recovery and earnings**: #2817 recovers game stakes once and keeps pending reminders and
-    giveaway timers; #2819 commits daily and work rewards with cooldowns and progression; #2825
-    cancels blackjack tournaments when no hand is delivered; #2829 finishes blackjack rounds after
-    failed notices and voids incomplete paid games.
-  - **RPG**: #2820 finishes fights with staffs, bows and robes and a re-runnable balance simulator;
-    #2821 gives a hero record of deeds, titles and next actions on the Character screen; #2822 makes
-    Explore the RPG front door and gives a new hero a first quest; #2823 lets the AI Dungeon Master
-    direct the adventure from a story menu; #2826 coordinates RPG equipment, hero records and the
-    first quest with real PostgreSQL checks; #2828 binds Dungeon Master requests to the displayed
-    scene and preserves saved adventures. Never downgrade a new adventure save to an incompatible
-    reader; the storyteller setting disables direction on a compatible worker.
-
-- **Role menus finished across Discord and the website** (first administration task, Q-0291):
-  #2795/#2797–#2801 confirmed live chat revision and publication, concurrent-edit refusal, Help
-  re-entry after discard and private expiry after a restart; #2802 recorded supervised acceptance
-  through the Help return fix; #2803 protects role forms, supports draft revisions and guides
-  delegated moderators; #2804 routed coordinated acceptance through existing feature evidence; #2805
-  routes explicit edits to an active draft; #2806 lets moderators clear a leftover reaction mode and
-  shows only usable roles. Unsaved work does not resume; owner sign-off stays open.
+The #2795–#2806 role-menu completion and the #2807–#2829 overnight integration (#2830) are now
+condensed in [`current-state-archive.md`](current-state-archive.md) § Catch-up.
 
 [Known matcher regressions](health/bug-book.md) and [platform verification gaps](audits/platform-2026-12-28.md)
 remain; deployment and guild activation are verified separately, not by a merge.

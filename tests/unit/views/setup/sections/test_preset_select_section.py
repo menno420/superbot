@@ -81,6 +81,7 @@ async def test_native_preset_preview_and_picker_preserve_back():
     i.guild.owner_id = 99
     i.response.is_done.return_value = False
     i.response.edit_message = AsyncMock()
+    i.response.defer = AsyncMock()
     back = "setup_wizard:back_to_step:2"
     with (
         patch.object(
@@ -97,6 +98,7 @@ async def test_native_preset_preview_and_picker_preserve_back():
         view.add_item(discord.ui.Button(custom_id=back, row=4))
         view.children[0]._values = ["minimal"]
         await view.children[0].callback(i)
+        i.response.defer.assert_awaited_once()
         preview = i.response.edit_message.await_args.kwargs["view"]
         assert view.is_finished()
         from views.setup.picker import step_for

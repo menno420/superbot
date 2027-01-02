@@ -186,6 +186,16 @@ Dated descriptions below retain their original scope. Read a **Review** line fir
   (the reconcile-loop instance of `shift-plan-premise-verify-lines`). Fresh evidence: this band fired the
   cadence twice the same day on one merged work PR (#3001) while 60+ open held drafts inflated PR numbers past
   #3000. Subsystem: S4/S5.
+- [`live-walkthrough-bug-class-checklist-2027-01-02.md`](./live-walkthrough-bug-class-checklist-2027-01-02.md) —
+  **session ender (2027-01-02, band-#3030 Q-0107 pass, issue #3031, Q-0089):** band-#3030 shipped one Setup
+  wizard (#3021) then **eight sequential "fixes from walking the wizard live" PRs (#3023–#3030)**, each
+  rediscovering a recurring bug *class* one round-trip at a time — key-name mismatch (#3024), suggestion
+  clobber (#3025/#3026), substring match (#3027), lost Back-navigation (#3028), unset/default crash (#3029),
+  second-message violation (#3030). Proposes a one-page **live-walkthrough bug-class checklist** under
+  `docs/operations/` (next to member-experience "test through SuperBot first") run on the *first* live test of
+  any new panel/wizard flow, turning serial live discovery into one upfront gauntlet; several classes already
+  map to house rules (Q-0291 own-message, `settings_keys`) so a checker could later grow from the list
+  (friction→guard, Q-0194). Workflow artifact, not wizard scope. Subsystem: cross-cutting.
 - [`reconcile-band-coverage-linter-2026-08-05.md`](./reconcile-band-coverage-linter-2026-08-05.md) —
   **session ender (2026-08-05, 55th Q-0107 reconciliation pass, band-#2340):** nothing verifies the
   pass's two grouped Recently-shipped bullets actually *cover* the merged band — `check_ledger` only
