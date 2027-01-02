@@ -236,7 +236,7 @@ def _previous(
         r"\b(?:it|this|that|these|the picture|the image|the background|zoom in|look again|dit|dat|deze|het plaatje|de achtergrond)\b",
         text,
         re.I,
-    ) and not _MISSING.search(text):
+    ) and not (_MISSING.search(text) or picture_requests.requests_recreation(text)):
         return None
     for turn in reversed(_recent(message)):
         if turn.role != "assistant":
@@ -436,6 +436,7 @@ async def prepare(
         ref = prior
     elif (
         _MISSING.search(text)
+        or picture_requests.requests_recreation(text)
         or picture_requests.requests_redraw(text)
         and re.search(
             r"\b(?:this|that|it|dit|dat|deze|the background|de achtergrond|something similar|a variation)\b",
