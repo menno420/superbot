@@ -147,7 +147,7 @@ class Encounter:
                 "distract",
                 "engine",
                 f"player_{self.revision % 2 + 1}",
-                "Call out an unpaid fare",
+                "Distract the Engine",
                 "heart",
                 15 if self._heard else 11,
             )
