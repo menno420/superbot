@@ -1075,7 +1075,7 @@ class _JumpToSectionSelect(discord.ui.Select):
             max_values=1,
             options=options,
             custom_id="setup_wizard:jump",
-            row=2,
+            row=3,
         )
 
     async def callback(self, interaction: discord.Interaction) -> None:

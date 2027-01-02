@@ -143,6 +143,7 @@ def _make_text_channel(channel_id: int = 7000) -> MagicMock:
     ch.mention = f"<#{channel_id}>"
     ch.send = AsyncMock()
     ch.fetch_message = AsyncMock()
+    ch.last_message_id = 5555  # the saved screen is still at the bottom
     return ch
 
 
@@ -174,7 +175,7 @@ def test_wizard_step_embed_indicates_no_recommended_when_builder_missing():
         draft_rows=[],
     )
     fields = {(f.name or "").lower(): (f.value or "") for f in embed.fields}
-    assert "none for this step" in fields["suggestion"].lower()
+    assert "suggestion" not in fields
 
 
 def test_wizard_step_embed_renders_skip_impact():
@@ -225,7 +226,7 @@ def test_wizard_step_embed_surfaces_staged_op_count():
 
 
 def test_view_has_navigation_buttons_in_layout():
-    sections = [_section("cleanup", builder=_builder_one_op)]
+    sections = [_section("cleanup", builder=_builder_one_op, customize=AsyncMock())]
     view = LinearWizardView(
         _owner_member(),
         session=_session(),
@@ -322,7 +323,7 @@ def test_view_has_apply_all_recommended_button_when_builder_present():
     )
     assert btn is not None
     assert btn.label == "Use all suggestions"
-    assert btn.row == 3
+    assert btn.row == 4
 
 
 def test_view_omits_apply_all_when_no_builder_sections():
@@ -438,7 +439,7 @@ def test_view_back_button_disabled_on_first_step():
     assert back.disabled is True
 
 
-def test_view_apply_recommended_disabled_when_no_builder():
+def test_view_apply_recommended_absent_when_no_builder():
     sections = [_section("readonly", op_kinds=frozenset(), builder=None)]
     view = LinearWizardView(
         _owner_member(),
@@ -446,13 +447,8 @@ def test_view_apply_recommended_disabled_when_no_builder():
         sections=sections,
         step_index=0,
     )
-    apply_btn = next(
-        c
-        for c in view.children
-        if isinstance(c, discord.ui.Button)
-        and c.custom_id == "setup_wizard:apply_recommended"
-    )
-    assert apply_btn.disabled is True
+    # A button that could do nothing is left out.
+    assert "setup_wizard:apply_recommended" not in {getattr(c, "custom_id", None) for c in view.children}
 
 
 def test_view_continue_button_label_is_final_review_on_last_step():
@@ -934,6 +930,49 @@ async def test_open_workspace_edits_existing_anchor_in_place():
 
 
 @pytest.mark.asyncio
+async def test_open_workspace_reposts_a_buried_anchor():
+    """An edit far up the channel shows nothing, so the screen moves down."""
+    guild = MagicMock(spec=discord.Guild)
+    guild.id = 1
+    channel = _make_text_channel()
+    channel.last_message_id = 9999
+    old = MagicMock(id=5555)
+    old.delete = AsyncMock()
+    channel.fetch_message = AsyncMock(return_value=old)
+    posted = MagicMock(id=7777, jump_url="https://x/y/z")
+    channel.send = AsyncMock(return_value=posted)
+
+    with (
+        patch(
+            "views.setup.wizard.setup_channel.ensure_setup_channel",
+            new_callable=AsyncMock,
+            return_value=(channel, False),
+        ),
+        patch(
+            "views.setup.wizard.setup_draft.list_rows",
+            new_callable=AsyncMock,
+            return_value=[],
+        ),
+        patch(
+            "views.setup.wizard.setup_session.set_setup_message_id",
+            new_callable=AsyncMock,
+        ) as set_id_mock,
+        patch(
+            "views.setup.wizard.setup_session.mark_in_progress",
+            new_callable=AsyncMock,
+        ),
+    ):
+        _ch, msg, reason = await open_setup_workspace(
+            guild,
+            member=_owner_member(),
+            session=_session(setup_message_id=5555),
+        )
+
+    assert (reason, msg) == ("ok", posted)
+    old.delete.assert_awaited_once()
+    set_id_mock.assert_awaited_once_with(1, 7777)
+
+
 async def test_open_workspace_recovers_when_anchor_404():
     """A stale message id (404 on fetch) triggers a fresh post and
     persists the new id.  This is the restart / "expired" recovery
@@ -1077,7 +1116,7 @@ async def _noop_customize(interaction, hub):  # pragma: no cover
     await interaction.response.send_message("detail view", ephemeral=True)
 
 
-def test_customize_button_disabled_when_section_has_no_customize():
+def test_customize_button_absent_when_section_has_no_customize():
     sections = [_section("cleanup", customize=None)]
     view = LinearWizardView(
         _owner_member(),
@@ -1085,12 +1124,8 @@ def test_customize_button_disabled_when_section_has_no_customize():
         sections=sections,
         step_index=0,
     )
-    btn = next(
-        c
-        for c in view.children
-        if isinstance(c, discord.ui.Button) and c.custom_id == "setup_wizard:customize"
-    )
-    assert btn.disabled is True
+    # A button that could do nothing is left out.
+    assert "setup_wizard:customize" not in {getattr(c, "custom_id", None) for c in view.children}
 
 
 def test_customize_button_enabled_when_section_has_customize():

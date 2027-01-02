@@ -256,7 +256,7 @@ def result_embed(
         embed.add_field(name="Live now", value=clip(applied), inline=False)
     if failed:
         embed.add_field(name="Didn't work", value=clip(failed), inline=False)
-    elif applied:
+    elif applied and not warnings:
         embed.add_field(
             name="What next",
             value="Members can type `/help`. Run `/setup` any time to change something.",

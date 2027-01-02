@@ -735,7 +735,6 @@ _ABOUT = {
 }
 _PICKERS: dict[str, Callable[[], discord.ui.Select | discord.ui.RoleSelect]] = {
     "server_type": _ServerTypeSelect,
-    "staff": _StaffSelect,
     "log_activity": _LogSelect,
     "xp": _XpSelect,
 }
