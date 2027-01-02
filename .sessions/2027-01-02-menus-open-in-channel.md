@@ -1,6 +1,6 @@
 # 2027-01-02 — Menus opened with ! commands show in the channel again
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **📊 Model:** Claude
 
 ## What happened
@@ -14,14 +14,16 @@ can press it, navigation changes it in place. On: the previous behaviour.
 
 ## Decisions made alone
 
-- `!query_logs` and `!recent_errors` keep the button: the worker log buffer holds other servers' data.
+- The bot owner's cross-server reports keep the button: worker logs, runtime, health, startup and findings.
 - Staff output (word list, moderation history, AI review export) now shows where the command was typed,
   as asked. The toggle or a staff channel covers a server that minds.
 - Not changed: the `!setup` wizard and `/myprofile`, which have their own private flows without this button.
 
 ## Verification
 
-Full suite: the only failures are ones `main` has without a local Postgres. Not tried in Discord.
+Full suite on the branch with `main` merged in: the only failures are the ones seen without a local Postgres.
+Not tried in Discord. Codex ran three rounds; its findings from the first two are fixed. Its third answered on
+`7e5f383c`, before the last fix commit (`43e089aa`), which only had a Gemini check with one false alarm.
 
 ## Context delta
 
