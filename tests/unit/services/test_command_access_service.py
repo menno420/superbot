@@ -461,9 +461,45 @@ async def test_set_policy_runs_set_mode_then_replace_channels(
         "set_mode",
         "replace_allowed_channels",
     ]
-    # Cache invalidated twice (once per inner mutation) — that's
-    # intentional: each primitive owns its own invalidation discipline.
-    assert invalidate_mock.call_count == 2
+    db_mock.edit_policy.assert_called_once_with(10)
+    tx = db_mock.edit_policy.return_value
+    conn = tx.__aenter__.return_value
+    for action in (
+        db_mock.get_policy,
+        db_mock.set_mode,
+        db_mock.list_allowed_channels,
+        db_mock.replace_allowed_channels,
+    ):
+        assert action.await_args.kwargs["conn"] is conn
+    tx.__aexit__.assert_awaited_once_with(None, None, None)
+    invalidate_mock.assert_called_once_with(10)
+    assert results[0].committed_at == results[1].committed_at
+    assert audit_mock.await_count == 2
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("failure", ["write", "commit"])
+async def test_failed_policy_does_not_invalidate_or_report_success(
+    db_mock,
+    invalidate_mock,
+    audit_mock,
+    failure,
+):
+    tx = db_mock.edit_policy.return_value
+    if failure == "write":
+        db_mock.replace_allowed_channels.side_effect = RuntimeError("list failed")
+    else:
+        tx.__aexit__.side_effect = RuntimeError("commit failed")
+    with pytest.raises(RuntimeError, match="failed"):
+        await service.set_policy(
+            guild_id=10, mode="selected_channels", channel_ids=[123], actor_id=99
+        )
+    db_mock.set_mode.assert_awaited_once()
+    tx.__aexit__.assert_awaited_once()
+    if failure == "write":
+        assert tx.__aexit__.await_args.args[0] is RuntimeError
+    invalidate_mock.assert_not_called()
+    audit_mock.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -510,6 +546,7 @@ async def test_set_policy_with_empty_channel_ids_clears_list(
         guild_id=10,
         channel_ids=[],
         created_by=99,
+        conn=db_mock.edit_policy.return_value.__aenter__.return_value,
     )
     assert [r.mutation_type for r in results] == [
         "set_mode",

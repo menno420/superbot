@@ -144,3 +144,32 @@ async def test_quick_setup_never_discards_advanced_draft():
         await setup_session.finish_essential(1)
         clear.assert_not_awaited()
         status.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_live_check_links_the_missing_permission_to_each_feature():
+    guild, channel, _ = environment()
+    result = await review(
+        guild, channel, None, frozenset({"timeout", "roles", "automod", "workspace"})
+    )
+    assert any(
+        "Spam cleanup" in line and "Manage Messages" in line for line in result.lines
+    )
+    assert any(
+        "Automatic role" in line and "Manage Roles" in line and "by hand" in line
+        for line in result.lines
+    )
+    assert any(
+        "Private setup" in line and "Manage Channels" in line and "privately" in line
+        for line in result.lines
+    )
+    assert all("Check access for this action" not in line for line in result.lines)
+    guild.me.guild_permissions.manage_messages = True
+    channel.permissions_for.return_value = discord.Permissions(
+        view_channel=True, send_messages=True
+    )
+    again = await review(guild, channel, None, frozenset({"automod"}))
+    assert any(
+        "channel permissions" in line and "Manage Messages" in line
+        for line in again.lines
+    )

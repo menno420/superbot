@@ -259,8 +259,29 @@ async def test_replace_allowed_channels_empty_skips_insert():
             created_by=99,
         )
 
-    conn.execute.assert_awaited_once()
+    lock, delete = conn.execute.await_args_list
+    assert "pg_advisory_xact_lock" in lock.args[0]
+    assert lock.args[1] == 10
+    assert "DELETE FROM guild_command_access_channels" in delete.args[0]
     conn.executemany.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_policy_list_failure_rolls_back_mode_in_the_same_transaction():
+    pool_stub, conn = _build_conn_pool_stub()
+    conn.executemany.side_effect = RuntimeError("insert failed")
+    with patch.object(db.pool, "get", return_value=pool_stub):
+        with pytest.raises(RuntimeError, match="insert failed"):
+            async with db.edit_policy(10) as writer:
+                await db.set_mode(10, "selected_channels", 99, conn=writer)
+                await db.replace_allowed_channels(10, [55], 99, conn=writer)
+    pool_stub.acquire.assert_called_once()
+    conn.transaction.assert_called_once()
+    lock, mode, delete = conn.execute.await_args_list
+    assert "pg_advisory_xact_lock" in lock.args[0]
+    assert "INSERT INTO guild_command_access_policy" in mode.args[0]
+    assert "DELETE FROM guild_command_access_channels" in delete.args[0]
+    assert conn.transaction.return_value.__aexit__.await_args.args[0] is RuntimeError
 
 
 # ---------------------------------------------------------------------------

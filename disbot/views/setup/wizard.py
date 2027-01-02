@@ -504,14 +504,19 @@ class LinearWizardView(BaseView):
                 frozenset(FEATURES),
                 session=await setup_session.resume_session(interaction.guild_id),
             )
-            text = report.summary(limit=1900)
+            text = report.summary(limit=1820)
         except Exception:
             logger.exception("wizard: permission check failed")
             text = "I couldn't check permissions just now. Try again."
         extra = {}
         client_id = interaction.client.application_id
-        if client_id and interaction.guild is not None:
+        if (
+            client_id
+            and interaction.guild is not None
+            and interaction.guild.me is not None
+        ):
             if not interaction.guild.me.guild_permissions.is_superset(PERMISSIONS):
+                text += "\nDiscord lists permissions for all features. Uncheck any you don't need before authorizing. You can continue without them."
                 extra["view"] = permission_view(client_id, interaction.guild)
         await safe_followup(interaction, text, ephemeral=True, **extra)
 
