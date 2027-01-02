@@ -1,0 +1,1 @@
+- `codex/setup-session-jan02` · **setup** — session lifecycle and picker latency · `disbot/views/setup/` `disbot/services/setup_session.py` `tests/unit/views/setup/`
