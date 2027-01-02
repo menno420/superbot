@@ -316,6 +316,7 @@ async def test_failed_reference_cannot_start_paid_redraw(asked, partial):
         pictures=pictures,
     )
     assert "make_picture" not in asked["handlers"]
+    assert "Draw this" not in asked["request"].system_prompt
     assert all(s.name != "make_picture" for s in asked["request"].tools)
 
 
