@@ -24,7 +24,7 @@ Lifecycle:
   ``dismiss`` so dismissing the launcher wipes any stale staged work.
 * :func:`count` — hub embed shows the pending count.
 * :func:`replace_recommended_for_section` — sole writer of
-  ``staging_kind='recommended'``.  Performs a transactional preflight
+  ``staging_kind='recommended'``.  Performs a preflight
   that refuses to overwrite ``custom`` / ``preset`` / ``manual`` /
   ``repair`` rows at the same slot.
 
@@ -385,7 +385,7 @@ class ReplaceRecommendedResult:
     """Outcome of :func:`replace_recommended_for_section`.
 
     ``inserted_seqs`` are the rows successfully written as
-    ``staging_kind='recommended'`` for the section.  ``deleted_count``
+    suggestions or explicit presets for the section.  ``deleted_count``
     is the prior-recommended rows removed for the same section before
     the new inserts.  ``conflicts`` lists slots whose insert was
     refused because a non-recommended row exists; those slots are not
@@ -405,9 +405,14 @@ async def replace_recommended_for_section(
     actor_id: int | None,
     labels: dict[int, str] | None = None,
     group_id: str | None = None,
+    preset_slug: str | None = None,
 ) -> ReplaceRecommendedResult:
     """Replace this section's ``staging_kind='recommended'`` rows with
     fresh ones built from ``ops``.
+
+    A manual preset replaces its own earlier presets and marks the
+    new choices as preset rows. A later automatic refresh
+    cannot remove them. A different preset can update its own section.
 
     Sole writer of ``staging_kind='recommended'``.  Operation:
 
@@ -427,11 +432,8 @@ async def replace_recommended_for_section(
        ``staging_kind='recommended'`` and the supplied
        ``section_slug`` / ``group_id``.
 
-    This is not strictly one transaction — the delete and insert
-    calls happen sequentially against the connection pool — but it
-    closes the duplication window for repeated
-    ``Apply recommended`` clicks and never invokes the upsert's
-    ``ON CONFLICT DO UPDATE`` path against a non-recommended row.
+    The guild draft lock covers the read, conflict check and every write.
+    If any operation fails the previous choices stay intact.
 
     ``labels`` is an optional ``{seq_or_index: label}`` map; when an
     op was previously appended elsewhere its label can be reused.
@@ -441,84 +443,87 @@ async def replace_recommended_for_section(
     if not section_slug:
         raise ValueError("section_slug must be non-empty")
 
-    existing = await list_rows(guild_id)
+    async with db.edit(guild_id) as conn:
+        raw = await db.list_rows(guild_id, conn=conn)
+        existing = [_wrap_row(r) for r in raw]
 
-    # Index existing rows by slot key + by id.
-    existing_by_slot: dict[tuple[str, str, str, str], DraftOperationRow] = {}
-    for row in existing:
-        key = (
-            row.op.kind,
-            row.op.subsystem,
-            row.op.setting_name or "",
-            row.op.binding_name or "",
+        # Creating and choosing a channel compete for the same destination,
+        # even though they are different operation kinds in storage.
+        def slot(op: SetupOperation) -> tuple[str, str, str, str]:
+            kind = "bind_channel" if op.kind == "create_channel" else op.kind
+            return kind, op.subsystem, op.setting_name or "", op.binding_name or ""
+
+        # Refresh the selected section as one unit. This also retires stale
+        # preset slots whose saved channel is now occupied or unreadable.
+        replaceable = {"recommended", "preset"} if preset_slug else {"recommended"}
+        to_delete_ids = []
+        surviving_by_slot: dict[tuple[str, str, str, str], DraftOperationRow] = {}
+        for row in existing:
+            if row.section_slug == section_slug and row.staging_kind in replaceable:
+                to_delete_ids.append(row.id)
+                continue
+            key = slot(row.op)
+            if key not in surviving_by_slot or row.staging_kind != "recommended":
+                surviving_by_slot[key] = row
+        deleted = (
+            await db.delete_by_ids(guild_id, to_delete_ids, conn=conn)
+            if to_delete_ids
+            else 0
         )
-        existing_by_slot[key] = row
 
-    # Step 1: delete prior recommended rows owned by this section.
-    to_delete_ids = [
-        row.id
-        for row in existing
-        if row.section_slug == section_slug and row.staging_kind == "recommended"
-    ]
-    deleted = await delete_by_ids(guild_id, to_delete_ids)
-
-    # Refresh the slot snapshot so we don't see rows we just deleted.
-    deleted_ids = set(to_delete_ids)
-    surviving_by_slot: dict[tuple[str, str, str, str], DraftOperationRow] = {
-        key: row for key, row in existing_by_slot.items() if row.id not in deleted_ids
-    }
-
-    inserted_seqs: list[int] = []
-    conflicts: list[RecommendedConflict] = []
-    session_started_at = await _session_started_at(guild_id)
-
-    for idx, op in enumerate(ops):
-        key = (
-            op.kind,
-            op.subsystem,
-            op.setting_name or "",
-            op.binding_name or "",
+        inserted_seqs: list[int] = []
+        conflicts: list[RecommendedConflict] = []
+        session_started_at = (
+            raw[0]["session_started_at"] if raw else datetime.now(timezone.utc)
         )
-        label = (labels or {}).get(idx) or f"{op.kind}: {op.subsystem}"
 
-        conflict = surviving_by_slot.get(key)
-        if conflict is not None and conflict.staging_kind != "recommended":
-            conflicts.append(
-                RecommendedConflict(op=op, label=label, existing_row=conflict),
+        for idx, op in enumerate(ops):
+            key = slot(op)
+            label = (labels or {}).get(idx) or f"{op.kind}: {op.subsystem}"
+
+            conflict = surviving_by_slot.get(key)
+            if conflict is not None and (
+                conflict.op.kind != op.kind or conflict.staging_kind != "recommended"
+            ):
+                conflicts.append(
+                    RecommendedConflict(op=op, label=label, existing_row=conflict),
+                )
+                continue
+
+            md = _normalised_metadata(op, None)
+            if preset_slug:
+                md["source"] = f"preset:{preset_slug}"
+            seq = await db.insert(
+                conn=conn,
+                guild_id=guild_id,
+                session_started_at=session_started_at,
+                op_kind=op.kind,
+                subsystem=op.subsystem,
+                binding_name=op.binding_name,
+                setting_name=op.setting_name,
+                target_id=op.target_id,
+                target_name=op.target_name,
+                target_kind=op.target_kind,
+                value_raw=_serialise_value(op.value),
+                resource_mode=op.resource_mode,
+                resource_name=op.resource_name,
+                existing_id=op.existing_id,
+                automation_rule_id=op.automation_rule_id,
+                automation_rule_name=op.automation_rule_name,
+                trigger_kind=op.trigger_kind,
+                action_kind=op.action_kind,
+                trigger_config=op.trigger_config,
+                action_config=op.action_config,
+                schedule=op.schedule,
+                timezone=op.timezone,
+                actor_id=actor_id,
+                label=label,
+                metadata=md,
+                section_slug=section_slug,
+                staging_kind="preset" if preset_slug else "recommended",
+                group_id=group_id,
             )
-            continue
-
-        md = _normalised_metadata(op, None)
-        seq = await db.insert(
-            guild_id=guild_id,
-            session_started_at=session_started_at,
-            op_kind=op.kind,
-            subsystem=op.subsystem,
-            binding_name=op.binding_name,
-            setting_name=op.setting_name,
-            target_id=op.target_id,
-            target_name=op.target_name,
-            target_kind=op.target_kind,
-            value_raw=_serialise_value(op.value),
-            resource_mode=op.resource_mode,
-            resource_name=op.resource_name,
-            existing_id=op.existing_id,
-            automation_rule_id=op.automation_rule_id,
-            automation_rule_name=op.automation_rule_name,
-            trigger_kind=op.trigger_kind,
-            action_kind=op.action_kind,
-            trigger_config=op.trigger_config,
-            action_config=op.action_config,
-            schedule=op.schedule,
-            timezone=op.timezone,
-            actor_id=actor_id,
-            label=label,
-            metadata=md,
-            section_slug=section_slug,
-            staging_kind="recommended",
-            group_id=group_id,
-        )
-        inserted_seqs.append(seq)
+            inserted_seqs.append(seq)
 
     logger.info(
         "setup_draft.replace_recommended_for_section guild=%s section=%s "

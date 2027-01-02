@@ -3,7 +3,7 @@
 Pins:
 
 * Registration: slug, order=25, emoji=🎛, success-style button.
-* Entry embed lists every bundled SERVER_PRESET.
+* Entry embed combines equivalent supported channel presets.
 * Preview embed shows operations + warnings; unknown preset slug
   surfaces an error embed.
 * ``_stage_preset`` appends every adapted op via setup_draft, marks
@@ -54,12 +54,56 @@ def test_preset_section_registered_with_expected_slug():
 # ---------------------------------------------------------------------------
 
 
-def test_entry_embed_lists_every_bundled_preset():
-    embed = preset_select.build_preset_embed()
-    rendered = " ".join(f.name + " " + f.value for f in embed.fields)
-    for preset in SERVER_PRESETS:
-        assert preset.display_name in rendered
-        assert preset.slug in rendered
+def test_entry_combines_equivalent_presets_without_hiding_distinct_options():
+    from views.setup.sections import channels
+
+    bindings = [("logging", SimpleNamespace(name="mod_channel", hint=""))]
+    with patch.object(channels, "_all_channel_bindings", return_value=bindings):
+        assert [o.value for o in preset_select._preset_options()] == ["minimal"]
+        assert [f.name for f in preset_select.build_preset_embed().fields] == [
+            "Minimal"
+        ]
+        bindings.append(("economy", SimpleNamespace(name="announce_channel")))
+        assert [o.value for o in preset_select._preset_options()] == [
+            "minimal",
+            "economy",
+        ]
+
+
+@pytest.mark.asyncio
+async def test_native_preset_preview_and_picker_preserve_back():
+    import discord
+
+    from views.setup.sections import channels
+
+    i = _interaction()
+    i.user = MagicMock(spec=discord.Member, id=99, guild=i.guild)
+    i.guild.owner_id = 99
+    i.response.is_done.return_value = False
+    i.response.edit_message = AsyncMock()
+    back = "setup_wizard:back_to_step:2"
+    with (
+        patch.object(
+            channels,
+            "_all_channel_bindings",
+            return_value=[("logging", SimpleNamespace(name="mod_channel", hint=""))],
+        ),
+        patch("services.setup_session.resume_session", return_value=None),
+    ):
+        view = preset_select.PresetSectionView(i.user)
+        view.add_item(discord.ui.Button(custom_id=back, row=4))
+        view.children[0]._values = ["minimal"]
+        await view.children[0].callback(i)
+        preview = i.response.edit_message.await_args.kwargs["view"]
+        assert view.is_finished()
+        assert back in [c.custom_id for c in preview.children]
+        await preview.children[0].callback(i)
+        result = i.response.edit_message.await_args.kwargs
+        assert preview.is_finished()
+        assert back in [c.custom_id for c in result["view"].children]
+        assert result["embed"].title.endswith("1 destination")
+        assert "unsupported" not in result["embed"].description
+        i.response.send_message.assert_not_awaited()
 
 
 def test_preview_embed_shows_operation_count():
@@ -77,7 +121,7 @@ def test_minimal_preview_matches_supported_picker():
     with patch.object(
         channels,
         "_all_channel_bindings",
-        return_value=[("logging", SimpleNamespace(name="mod_channel"))],
+        return_value=[("logging", SimpleNamespace(name="mod_channel", hint=""))],
     ):
         embed = preset_select.build_preview_embed("minimal")
         assert "**1**" in embed.description

@@ -28,6 +28,7 @@ from services.setup_operations import SetupOperation
 from services.setup_progress import RECOMMENDED
 from services.setup_sections import REGISTRY, SetupSection
 from views.base import BaseView
+from views.setup.picker import can_stage, finish_picker, show_picker
 
 if TYPE_CHECKING:
     from views.setup.hub import SetupHubView
@@ -123,6 +124,7 @@ class _GuildLevelSelect(discord.ui.Select):
         level = self.values[0]
         await _stage_cleanup_policy(
             interaction,
+            picker=self.view,
             scope_kind="guild",
             scope_id=None,
             scope_name="guild",
@@ -150,6 +152,7 @@ class _CategoryLevelSelect(discord.ui.Select):
         level = self.values[0]
         await _stage_cleanup_policy(
             interaction,
+            picker=self.view,
             scope_kind="category",
             scope_id=self._category_id,
             scope_name=self._category_name,
@@ -172,6 +175,7 @@ class _ChannelLevelSelect(discord.ui.Select):
         level = self.values[0]
         await _stage_cleanup_policy(
             interaction,
+            picker=self.view,
             scope_kind="channel",
             scope_id=self._channel_id,
             scope_name=f"#{self._channel_name}",
@@ -200,28 +204,31 @@ class _ScopeSelect(discord.ui.Select):
         if scope == "guild":
             view = BaseView(interaction.user, public=False, timeout=120)
             view.add_item(_GuildLevelSelect())
-            await interaction.response.send_message(
-                "Pick the server-wide cleanup level:",
+            await show_picker(
+                interaction,
+                parent=self.view,
                 view=view,
-                ephemeral=True,
+                embed=discord.Embed(title="Pick the server-wide cleanup level:"),
             )
             return
         if scope == "category":
             view = BaseView(interaction.user, public=False, timeout=120)
             view.add_item(_CategoryPickSelect())
-            await interaction.response.send_message(
-                "Pick a category to override:",
+            await show_picker(
+                interaction,
+                parent=self.view,
                 view=view,
-                ephemeral=True,
+                embed=discord.Embed(title="Pick a category to override:"),
             )
             return
         if scope == "channel":
             view = BaseView(interaction.user, public=False, timeout=120)
             view.add_item(_ChannelPickSelect())
-            await interaction.response.send_message(
-                "Pick a channel to override:",
+            await show_picker(
+                interaction,
+                parent=self.view,
                 view=view,
-                ephemeral=True,
+                embed=discord.Embed(title="Pick a channel to override:"),
             )
             return
 
@@ -239,10 +246,11 @@ class _CategoryPickSelect(discord.ui.ChannelSelect):
         picked = self.values[0]
         view = BaseView(interaction.user, public=False, timeout=120)
         view.add_item(_CategoryLevelSelect(picked.id, picked.name))
-        await interaction.response.send_message(
-            f"Pick the cleanup level for category **{picked.name}**:",
+        await show_picker(
+            interaction,
+            parent=self.view,
             view=view,
-            ephemeral=True,
+            embed=discord.Embed(title="Choose the cleanup level for this selection."),
         )
 
 
@@ -259,10 +267,11 @@ class _ChannelPickSelect(discord.ui.ChannelSelect):
         picked = self.values[0]
         view = BaseView(interaction.user, public=False, timeout=120)
         view.add_item(_ChannelLevelSelect(picked.id, picked.name))
-        await interaction.response.send_message(
-            f"Pick the cleanup level for #{picked.name}:",
+        await show_picker(
+            interaction,
+            parent=self.view,
             view=view,
-            ephemeral=True,
+            embed=discord.Embed(title="Choose the cleanup level for this selection."),
         )
 
 
@@ -334,11 +343,15 @@ class _ProfileSelect(discord.ui.Select):
             )
             return
 
+        if not await can_stage(interaction, self.view):
+            return
         staged = 0
         for op in ops:
             try:
                 await setup_draft.append(
                     op,
+                    section_slug=SLUG,
+                    staging_kind="manual",
                     guild_id=interaction.guild_id,
                     actor_id=interaction.user.id,
                     label=f"[profile:{slug}] cleanup.{op.target_kind}({op.target_name}) = {op.value}",
@@ -363,6 +376,7 @@ class _ProfileSelect(discord.ui.Select):
 
         try:
             await setup_session.mark_in_progress(interaction.guild_id, step=SLUG)
+            await setup_session.unmark_section_skipped(interaction.guild_id, SLUG)
         except Exception:
             logger.exception("cleanup: mark_in_progress failed (profile)")
 
@@ -408,11 +422,14 @@ class CleanupSectionView(BaseView):
 async def _stage_cleanup_policy(
     interaction: discord.Interaction,
     *,
+    picker: discord.ui.View | None = None,
     scope_kind: str,
     scope_id: int | None,
     scope_name: str,
     level: str,
 ) -> None:
+    if not await can_stage(interaction, picker):
+        return
     guild = interaction.guild
     if guild is None:
         await interaction.response.send_message(
@@ -450,6 +467,8 @@ async def _stage_cleanup_policy(
     try:
         await setup_draft.append(
             op,
+            section_slug=SLUG,
+            staging_kind="manual",
             guild_id=guild.id,
             actor_id=interaction.user.id,
             label=label,
@@ -464,8 +483,12 @@ async def _stage_cleanup_policy(
 
     try:
         await setup_session.mark_in_progress(guild.id, step=SLUG)
+        await setup_session.unmark_section_skipped(guild.id, SLUG)
     except Exception:
         logger.exception("cleanup: mark_in_progress failed")
+
+    if await finish_picker(interaction, picker):
+        return
 
     try:
         pending = await setup_draft.count(guild.id)
@@ -502,11 +525,7 @@ async def _customize_run(
 
     embed = build_cleanup_embed()
     view = CleanupSectionView(interaction.user)
-    await interaction.response.send_message(
-        embed=embed,
-        view=view,
-        ephemeral=True,
-    )
+    await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
 
 
 async def _recommended_cleanup_ops(

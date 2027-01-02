@@ -85,6 +85,7 @@ def _interaction(member, *, guild_id: int = 1) -> MagicMock:
     interaction.response = MagicMock()
     interaction.response.send_message = AsyncMock()
     interaction.response.edit_message = AsyncMock()
+    interaction.response.defer = AsyncMock()
     interaction.response.is_done = MagicMock(return_value=False)
     interaction.message = MagicMock(id=3000)
     interaction.followup = MagicMock()
@@ -508,6 +509,7 @@ async def test_preset_button_surfaces_db_failure():
         current_preset=None,
     )
     interaction = _interaction(_owner_member())
+    interaction.response.is_done.return_value = True
 
     with (
         patch(
@@ -530,7 +532,7 @@ async def test_preset_button_surfaces_db_failure():
         )
         await btn.callback(interaction)
 
-    msg = interaction.response.send_message.await_args.args[0].lower()
+    msg = interaction.followup.send.await_args.kwargs["content"].lower()
     assert "could not" in msg
 
 
@@ -631,3 +633,33 @@ async def test_picking_a_preset_keeps_back_and_offers_check_changes():
         in interaction.response.edit_message.await_args.kwargs["embed"].footer.text
     )
     interaction.followup.send.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("preset", ["single", "balanced", "detailed"])
+async def test_manual_log_preset_only_fills_known_empty_channels(preset):
+    async def read(_guild, subsystem, name):
+        if name == "events_channel":
+            raise RuntimeError("unreadable")
+        return SimpleNamespace(target_id=None if name == "audit_channel" else 42)
+
+    view = LoggingPresetsView(
+        _owner_member(), hub=None, supported=_LOGGING_BINDINGS, current_preset=None
+    )
+    i = _interaction(_owner_member())
+    with (
+        patch("core.runtime.bindings.get_binding", side_effect=read),
+        patch.object(view, "_gate_apply", AsyncMock(return_value=True)),
+        patch.object(
+            logging_presets.setup_draft,
+            "replace_recommended_for_section",
+            return_value=ReplaceRecommendedResult([1], 0, []),
+        ) as stage,
+        patch.object(logging_presets.setup_session, "unmark_section_skipped"),
+    ):
+        await view._make_preset_callback(preset)(i)
+    assert stage.await_args.kwargs["preset_slug"] == preset
+    assert [op.binding_name for op in stage.await_args.args[2]] == [
+        "audit_channel",
+        None,
+    ]

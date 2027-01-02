@@ -7,6 +7,7 @@ Only these exact keys have a domain-specific reader and writer.
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from typing import Any
 
 import discord
@@ -26,9 +27,7 @@ MODES = {
 
 def handles(op: Any) -> bool:
     key = op.subsystem, op.setting_name
-    return op.kind == "set_setting" and (
-        key in (COMMAND, TICKET) or (key == STAFF and op.value == NEW_STAFF)
-    )
+    return op.kind == "set_setting" and key in (COMMAND, TICKET, STAFF)
 
 
 def command_text(mode: str | None, ids: Any) -> str:
@@ -47,6 +46,8 @@ def _commands(raw: str) -> tuple[str, list[int]]:
         mode == "selected_channels"
     ):
         raise ValueError("Pick valid command channels")
+    if len(set(ids)) != len(ids):
+        raise ValueError("Choose each channel only once.")
     return mode, ids
 
 
@@ -85,11 +86,14 @@ async def compare(
 
     blocked = ""
     creates = False
+    provenance = None
     current: Any
     proposed: Any
     if op.subsystem == COMMAND[0]:
         mode, ids = _commands(op.value)
         saved = await command_access_service.get_policy_snapshot(guild.id)
+        if saved.mode is not None and saved.mode not in MODES:
+            raise ValueError("Unknown command policy")
         current = (
             saved.mode or "all_channels",
             sorted(saved.allowed_channels) if saved.mode == "selected_channels" else [],
@@ -113,18 +117,32 @@ async def compare(
         if creates and any(c.name == "ticket-transcripts" for c in guild.text_channels):
             blocked = "A transcript channel already exists. Choose it or another private channel."
     else:
+        from core.runtime.guild_resources import resolve_role
+
         existing = await resolve_setting(guild.id, *STAFF)
-        current = getattr(existing, "value", None)
-        proposed = NEW_STAFF
-        creates = True
-        if any(r.name.casefold() == "staff" for r in guild.roles):
+        if existing is None or not existing.valid:
+            raise ValueError("I couldn't read the current staff role.")
+        current = existing.value
+        provenance = getattr(existing, "provenance", None)
+        proposed = op.value
+        creates = proposed == NEW_STAFF
+        if not creates:
+            if proposed != "":
+                target = resolve_role(guild, role_id=proposed)
+                if (
+                    target is None
+                    or target.id == guild.id
+                    or target.guild.id != guild.id
+                ):
+                    blocked = "Choose an existing staff role other than @everyone."
+        elif any(r.name.casefold() == "staff" for r in guild.roles):
             blocked = (
                 "A Staff role already exists. Pick the right role under Your staff."
             )
         elif not assess(Action.CREATE_ROLE, guild).available:
             blocked = "Choose an existing role or give me Manage Roles."
     return (
-        ChangeValue(value=current),
+        ChangeValue(value=current, provenance=provenance),
         ChangeValue(value=proposed),
         current != proposed,
         blocked,
@@ -132,27 +150,40 @@ async def compare(
     )
 
 
-async def apply_choice(
-    op: Any, guild: Any, actor: Any, actor_type: str, label: str
-) -> Any:
+async def _check_access(guild: Any, actor: Any, *, tickets: bool) -> None:
     from core.runtime.permission_checks import member_has_perms_or_owner
-    from services import (
-        command_access_service,
-        setup_access,
-        setup_session,
-        ticket_mutation,
-    )
-    from services.role_lifecycle_service import (
-        RoleLifecycleRequest,
-        RoleLifecycleService,
-    )
-    from services.setup_operations import SetupOperationResult, _apply_set_setting
+    from services import setup_access, setup_session
 
     if actor.guild.id != guild.id or not setup_access.can_apply_setup(
         actor, await setup_session.resume_session(guild.id)
     ):
         raise PermissionError("Setup access changed")
-    _, _, changed, blocked, _ = await compare(op, guild)
+    if tickets and not member_has_perms_or_owner(actor, manage_guild=True):
+        raise PermissionError("Manage Server is required for tickets")
+
+
+async def _check_created_choice(
+    op: Any, guild: Any, actor: Any, previous: ChangeValue
+) -> None:
+    """Discord creation yields control. Check the concrete target before binding."""
+    await _check_access(guild, actor, tickets=op.subsystem == TICKET[0])
+    current, _, _, blocked, _ = await compare(op, guild)
+    if current != previous or blocked:
+        raise ValueError(blocked or "The saved setting changed. Check changes again.")
+
+
+async def apply_choice(
+    op: Any, guild: Any, actor: Any, actor_type: str, label: str
+) -> Any:
+    from services import command_access_service, ticket_mutation
+    from services.role_lifecycle_service import (
+        RoleLifecycleRequest,
+        RoleLifecycleService,
+    )
+    from services.setup_operations import SetupOperationResult, _save_setting
+
+    await _check_access(guild, actor, tickets=op.subsystem == TICKET[0])
+    current, _, changed, blocked, creates = await compare(op, guild)
     if blocked:
         raise ValueError(blocked)
     if changed:
@@ -162,8 +193,6 @@ async def apply_choice(
                 guild_id=guild.id, mode=mode, channel_ids=ids or None, actor_id=actor.id
             )
         elif op.subsystem == TICKET[0]:
-            if not member_has_perms_or_owner(actor, manage_guild=True):
-                raise PermissionError("Manage Server is required for tickets")
             role, log, create = _tickets(op.value)
             if create:
                 result = await ticket_mutation.create_log_channel(
@@ -172,6 +201,12 @@ async def apply_choice(
                 if not result.success or result.channel_id is None:
                     raise ValueError(result.message)
                 log = result.channel_id
+                await _check_created_choice(
+                    replace(op, value=json.dumps([role, log, False])),
+                    guild,
+                    actor,
+                    current,
+                )
             saved_ticket = await ticket_mutation.update_config(
                 guild.id,
                 actor.id,
@@ -183,21 +218,17 @@ async def apply_choice(
             if not saved_ticket.success:
                 raise ValueError(saved_ticket.message)
         else:
-            from dataclasses import replace
-
-            made = await RoleLifecycleService().apply(
-                guild,
-                RoleLifecycleRequest(operation="create", name="Staff"),
-                actor,
-                confirmed=True,
-            )
-            if not made.applied or not made.applied[0].target_id:
-                raise ValueError("Could not create Staff. Check Manage Roles.")
-            return await _apply_set_setting(
-                replace(op, value=str(made.applied[0].target_id)),
-                guild=guild,
-                actor=actor,
-                actor_type=actor_type,
-                label=label,
-            )
+            if creates:
+                made = await RoleLifecycleService().apply(
+                    guild,
+                    RoleLifecycleRequest(operation="create", name="Staff"),
+                    actor,
+                    confirmed=True,
+                    actor_type=actor_type,
+                )
+                if not made.applied or not made.applied[0].target_id:
+                    raise ValueError("Could not create Staff. Check Manage Roles.")
+                op = replace(op, value=str(made.applied[0].target_id))
+                await _check_created_choice(op, guild, actor, current)
+            return await _save_setting(op, guild, actor, actor_type, label)
     return SetupOperationResult(status="applied", operation=op, label=label)

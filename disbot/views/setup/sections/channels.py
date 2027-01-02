@@ -42,6 +42,7 @@ from services.setup_progress import RECOMMENDED
 from services.setup_sections import REGISTRY, SetupSection
 from views.base import BaseView
 from views.paginated_select import attach_windowed_select
+from views.setup.picker import can_stage, finish_picker, show_picker, step_for
 from views.setup.scan_panel import (
     classify_snapshot,
     first_match,
@@ -245,7 +246,7 @@ class _ChannelPickSelect(discord.ui.ChannelSelect):
         scan_match_id: int | None,
     ) -> None:
         super().__init__(
-            placeholder=f"Pick a channel for {_destination(subsystem, binding_name)}",
+            placeholder="Choose a text channel.",
             channel_types=[discord.ChannelType.text],
             min_values=1,
             max_values=1,
@@ -267,14 +268,20 @@ class _ChannelPickSelect(discord.ui.ChannelSelect):
             guild
             and isinstance(member, discord.Member)
             and member.guild.id == guild.id
-            and setup_access.can_apply_setup(
-                member, await setup_session.resume_session(guild.id)
+            and (
+                step_for(getattr(self, "view", None)) is not None
+                or setup_access.can_apply_setup(
+                    member, await setup_session.resume_session(guild.id)
+                )
             )
         ):
             await interaction.response.send_message(
                 "Only the owner or a delegated setup admin can change this draft.",
                 ephemeral=True,
             )
+            return
+        picker = getattr(self, "view", None)
+        if picker and picker.is_finished():
             return
         picked = guild.get_channel(self.values[0].id)
         if (
@@ -297,8 +304,11 @@ class _ChannelPickSelect(discord.ui.ChannelSelect):
                     ephemeral=True,
                 )
                 return
+        if not await can_stage(interaction, picker):
+            return
         await _stage_channel_binding(
             interaction,
+            picker=picker,
             subsystem=self.subsystem,
             binding_name=self.binding_name,
             target_id=picked.id,
@@ -347,7 +357,7 @@ def _attach_binding_select(
     More than Discord's 25-option select cap can be declared across all
     subsystems, so the options are *windowed* (◀/▶ nav) rather than
     front-truncated — every binding stays selectable (the #1040 class).
-    Picking a binding opens its channel picker as an ephemeral.
+    Picking a binding opens its channel picker in the wizard.
     """
     index: dict[str, tuple[str, Any]] = {}
     options: list[discord.SelectOption] = []
@@ -388,13 +398,14 @@ def _attach_binding_select(
             binding_name=binding.name,
             scan_match_id=match.id if match is not None else None,
         )
-        prefix = _destination(sub, binding.name)
-        if match is not None:
-            prefix += f" · scan suggests `#{match.name}`"
-        await interaction.response.send_message(
-            f"Pick a channel for {prefix}.",
+        await show_picker(
+            interaction,
+            parent=view,
             view=picker,
-            ephemeral=True,
+            embed=discord.Embed(
+                title=_destination(sub, binding.name),
+                description="Choose a text channel below. Review your choice before applying it.",
+            ),
         )
 
     attach_windowed_select(
@@ -447,6 +458,7 @@ async def _stage_channel_binding(
     *,
     subsystem: str,
     binding_name: str,
+    picker: discord.ui.View | None = None,
     target_id: int,
     target_name: str,
     scan_match_id: int | None,
@@ -492,6 +504,8 @@ async def _stage_channel_binding(
     try:
         await setup_draft.append(
             op,
+            section_slug=SLUG,
+            staging_kind="manual",
             guild_id=guild.id,
             actor_id=interaction.user.id,
             label=label,
@@ -507,8 +521,12 @@ async def _stage_channel_binding(
 
     try:
         await setup_session.mark_in_progress(guild.id, step=SLUG)
+        await setup_session.unmark_section_skipped(guild.id, SLUG)
     except Exception:
         logger.exception("channels: mark_in_progress failed")
+
+    if await finish_picker(interaction, picker):
+        return
 
     try:
         pending = await setup_draft.count(guild.id)

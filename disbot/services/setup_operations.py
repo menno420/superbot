@@ -438,9 +438,17 @@ async def preflight_operations(
                 guild_id,
             )
         elif kind == "set_setting" and _choices.handles(op):
-            current, proposed, would_change, blocked, creates = await _choices.compare(
-                op, guild
-            )
+            try:
+                (
+                    current,
+                    proposed,
+                    would_change,
+                    blocked,
+                    creates,
+                ) = await _choices.compare(op, guild)
+            except Exception as exc:  # noqa: BLE001 - isolate an unreadable draft row
+                read_error = type(exc).__name__
+                blocked = "I couldn't check this choice. Try again or leave it out."
         elif kind == "set_setting":
             current, proposed, would_change, read_error = await _preflight_set_setting(
                 op,
@@ -1485,10 +1493,16 @@ async def _apply_set_setting(
     actor_type: str,
     label: str,
 ) -> SetupOperationResult:
-    from services.settings_mutation import SettingsMutationPipeline, save_warning
-
     if _choices.handles(op):
         return await _choices.apply_choice(op, guild, actor, actor_type, label)
+
+    return await _save_setting(op, guild, actor, actor_type, label)
+
+
+async def _save_setting(
+    op: SetupOperation, guild: Any, actor: Any, actor_type: str, label: str
+) -> SetupOperationResult:
+    from services.settings_mutation import SettingsMutationPipeline, save_warning
 
     result = await SettingsMutationPipeline().set_value(
         guild,

@@ -390,7 +390,11 @@ class FinalReviewView(_DraftView):
         from services.setup_advisor_review import review_draft
         from views.setup.changes import checked_embed
 
-        if not await safe_defer(interaction, ephemeral=True, thinking=True):
+        # Keep diagnostics private on a public prefix wizard.
+        private = bool(interaction.message and interaction.message.flags.ephemeral)
+        if not await safe_defer(
+            interaction, ephemeral=not private, thinking=not private
+        ):
             return
         try:
             now = await setup_draft.list_rows(guild.id)
@@ -404,9 +408,13 @@ class FinalReviewView(_DraftView):
             return
         review = await review_draft(guild, [row.op for row in now])
         same = [(r.id, r.op) for r in now] == [(r.id, r.op) for r in self.rows]
-        await safe_followup(
-            interaction, embed=checked_embed(review, same=same), ephemeral=True
-        )
+        embed = checked_embed(review, same=same)
+        if private:
+            result = _CheckAgainView(self._author, on_back=self.on_back)
+            if await safe_edit(interaction, embed=embed, view=result):
+                self.stop()
+                return
+        await safe_followup(interaction, embed=embed, ephemeral=True)
 
     @discord.ui.button(
         label="Back",
