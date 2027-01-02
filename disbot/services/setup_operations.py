@@ -37,6 +37,8 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Literal
 
+from services import setup_choices as _choices
+
 if TYPE_CHECKING:
     from services.setup_change_plan import ChangePlanEntry, ChangeValue
 
@@ -434,6 +436,10 @@ async def preflight_operations(
             ) = await _preflight_clear_binding(
                 op,
                 guild_id,
+            )
+        elif kind == "set_setting" and _choices.handles(op):
+            current, proposed, would_change, blocked, creates = await _choices.compare(
+                op, guild
             )
         elif kind == "set_setting":
             current, proposed, would_change, read_error = await _preflight_set_setting(
@@ -1480,6 +1486,9 @@ async def _apply_set_setting(
     label: str,
 ) -> SetupOperationResult:
     from services.settings_mutation import SettingsMutationPipeline, save_warning
+
+    if _choices.handles(op):
+        return await _choices.apply_choice(op, guild, actor, actor_type, label)
 
     result = await SettingsMutationPipeline().set_value(
         guild,

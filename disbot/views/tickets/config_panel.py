@@ -44,6 +44,8 @@ def build_ticket_config_embed(
     max_open_per_user: int | None = None,
     guild: discord.Guild | None = None,
     log_cleared: bool = False,
+    wizard: bool = False,
+    create_log: bool = False,
 ) -> discord.Embed:
     """Render the config panel, reflecting any pending / current state."""
     embed = discord.Embed(
@@ -75,6 +77,12 @@ def build_ticket_config_embed(
         if log_cleared
         else "_(none — tap Auto-create or pick one)_"
     )
+    if wizard and not log_cleared:
+        log_text = (
+            "New private #ticket-transcripts on Apply"
+            if create_log
+            else "None selected"
+        )
     warning = None
     if log_channel_id:
         log = guild.get_channel(log_channel_id) if guild is not None else None
@@ -85,7 +93,7 @@ def build_ticket_config_embed(
         )
         warning = public_transcript_warning(log)
     embed.add_field(
-        name="Selected" if not enabled else "Current",
+        name="Selected" if wizard or not enabled else "Current",
         value=(
             f"• Status: **{'enabled' if enabled else 'not enabled yet'}**\n"
             f"• Staff role: {role_text}\n"
@@ -135,6 +143,7 @@ class _LogChannelSelect(discord.ui.ChannelSelect):
         view: TicketConfigPanelView = self.view  # type: ignore[assignment]
         view.log_channel_id = self.values[0].id
         view.log_cleared = False
+        view.create_log = False
         await interaction.response.edit_message(embed=view.render(), view=view)
 
 
@@ -263,20 +272,33 @@ class TicketConfigPanelView(_TicketManagerView):
         # Only an explicit "No transcript log" clears the stored channel, so a
         # panel that failed to load the config can't wipe it by saving.
         self.log_cleared = False
+        self.wizard = False
+        self.create_log = False
         self._max_open_per_user = max_open_per_user
         self.enable.label = _save_label(enabled)
         self.add_item(_StaffRoleSelect())
         self.add_item(_LogChannelSelect())
 
     def render(self) -> discord.Embed:
-        return build_ticket_config_embed(
+        embed = build_ticket_config_embed(
             enabled=self._enabled,
             staff_role_id=self.staff_role_id,
             log_channel_id=self.log_channel_id,
             max_open_per_user=self._max_open_per_user,
             guild=self._guild,
             log_cleared=self.log_cleared,
+            wizard=self.wizard,
+            create_log=self.create_log,
         )
+        if self.wizard:
+            embed.description = (
+                "Pick the role that answers private tickets. Choose a private transcript channel, "
+                "ask me to create one or choose no log. Press **Prepare tickets**, then **Back to step**."
+            )
+            embed.set_footer(
+                text="After Apply, use !ticketsetup to post the button where members can see it."
+            )
+        return embed
 
     @discord.ui.button(
         label="Auto-create log channel",
@@ -295,6 +317,12 @@ class TicketConfigPanelView(_TicketManagerView):
                 "Tickets can only be configured inside a server.",
                 ephemeral=True,
             )
+            return
+        if self.wizard:
+            self.create_log = True
+            self.log_channel_id = None
+            self.log_cleared = False
+            await interaction.response.edit_message(embed=self.render(), view=self)
             return
         result = await ticket_mutation.create_log_channel(
             guild,
@@ -323,6 +351,7 @@ class TicketConfigPanelView(_TicketManagerView):
         """Choose "none"; like the pickers, it takes effect once saved."""
         self.log_channel_id = None
         self.log_cleared = True
+        self.create_log = False
         await interaction.response.edit_message(embed=self.render(), view=self)
 
     @discord.ui.button(
@@ -355,6 +384,30 @@ class TicketConfigPanelView(_TicketManagerView):
         if issue:
             await interaction.response.send_message(issue, ephemeral=True)
             return
+        if self.wizard:
+            import json
+
+            from services.setup_choices import TICKET
+            from views.setup.sections.basics import _may_change, _prepare
+
+            if await _may_change(interaction):
+                await _prepare(
+                    interaction,
+                    "ticket",
+                    [
+                        (
+                            *TICKET,
+                            json.dumps(
+                                [
+                                    self.staff_role_id,
+                                    self.log_channel_id,
+                                    self.create_log,
+                                ]
+                            ),
+                        )
+                    ],
+                )
+            return
         await ticket_mutation.update_config(
             guild.id,
             interaction.user.id,
@@ -383,7 +436,7 @@ class TicketConfigPanelView(_TicketManagerView):
         interaction: discord.Interaction,
         button: discord.ui.Button,  # type: ignore[type-arg]
     ) -> None:
-        if not self._enabled:
+        if self.wizard or not self._enabled:
             await interaction.response.send_message(
                 "Enable tickets first, then post the panel.",
                 ephemeral=True,
@@ -425,6 +478,7 @@ async def open_ticket_config_panel(
     interaction_or_ctx_author: discord.Member | discord.User,
     *,
     guild: discord.Guild,
+    wizard: bool = False,
 ) -> tuple[discord.Embed, TicketConfigPanelView]:
     """Build the embed + view seeded from the guild's current ticket config.
 
@@ -435,6 +489,8 @@ async def open_ticket_config_panel(
     try:
         cfg = await ticket_service.get_config(guild.id)
     except Exception:  # pragma: no cover — read is informational
+        if wizard:
+            raise
         logger.exception("ticket config panel: get_config failed (guild=%d)", guild.id)
     view = TicketConfigPanelView(
         interaction_or_ctx_author,
@@ -444,6 +500,11 @@ async def open_ticket_config_panel(
         log_channel_id=cfg.log_channel_id if cfg else None,
         max_open_per_user=cfg.max_open_per_user if cfg else None,
     )
+    if wizard:
+        view.wizard = True
+        view.remove_item(view.post_panel)
+        view.enable.label = "Prepare tickets"
+        view.autocreate_log.label = "Create private log on Apply"
     return view.render(), view
 
 

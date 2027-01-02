@@ -1,4 +1,4 @@
-"""Cleanup inheritance section — drafts per-scope cleanup levels.
+"""Cleanup for commands section — drafts per-scope cleanup levels.
 
 Stages ``SetupOperation(kind="set_cleanup_policy", ...)`` drafts for
 the server-wide level plus optional category and channel overrides.
@@ -81,14 +81,11 @@ def _level_options() -> list[discord.SelectOption]:
 
 def build_cleanup_embed() -> discord.Embed:
     embed = discord.Embed(
-        title="🧹 Cleanup inheritance",
+        title="🧹 Cleanup for commands",
         description=(
-            "Configure cleanup behaviour at three scopes.  The resolver "
-            "walks **thread → channel → category → server → default**, so "
-            "channel overrides win over category overrides which win "
-            "over the server default.  Each pick stages a "
-            "`set_cleanup_policy` operation — Check changes applies "
-            "them all in order."
+            "Choose when I remove mistyped or failed commands. A thread choice overrides its channel. A channel choice overrides "
+            "its category, and a category choice overrides the server default. "
+            "Review your choices in Check changes."
         ),
         color=discord.Color.blurple(),
     )
@@ -102,7 +99,7 @@ def build_cleanup_embed() -> discord.Embed:
         ),
         inline=False,
     )
-    embed.set_footer(text="Pick a scope below, then pick a level for that scope.")
+    embed.set_footer(text="Choose where to clean up, then choose a level.")
     return embed
 
 
@@ -192,7 +189,7 @@ class _ScopeSelect(discord.ui.Select):
 
     def __init__(self) -> None:
         super().__init__(
-            placeholder="Pick a scope to set cleanup for…",
+            placeholder="Where should I clean up?",
             min_values=1,
             max_values=1,
             options=SCOPE_OPTIONS,
@@ -293,7 +290,7 @@ class _ProfileSelect(discord.ui.Select):
             for profile in PROFILES.values()
         ]
         super().__init__(
-            placeholder="Apply a cleanup profile (batch action)…",
+            placeholder="Prepare a cleanup preset…",
             min_values=1,
             max_values=1,
             options=options,
@@ -582,7 +579,7 @@ REGISTRY.register(
     SetupSection(
         slug=SLUG,
         about="Remove mistyped commands.",
-        label="Cleanup inheritance",
+        label="Cleanup for commands",
         style=discord.ButtonStyle.secondary,
         run=run,
         emoji="🧹",

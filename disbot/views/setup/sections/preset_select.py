@@ -29,6 +29,7 @@ import discord
 from services import setup_access, setup_draft, setup_session
 from services.automation_templates import (
     SERVER_PRESETS,
+    ServerPreset,
     get_preset,
     preview_preset,
 )
@@ -44,6 +45,24 @@ logger = logging.getLogger("bot.views.setup.sections.preset_select")
 SLUG = "preset_select"
 
 
+def _destinations(preset: ServerPreset) -> dict[tuple[str, str], str]:
+    from views.setup.sections.channels import _all_channel_bindings, _destination
+
+    supported = {(sub, spec.name) for sub, spec in _all_channel_bindings()}
+    slots = [
+        (str(op.payload.get("subsystem")), str(op.payload.get("binding_name")))
+        for op in preset.operations
+        if op.kind == "bind_channel"
+    ]
+    return {slot: _destination(*slot) for slot in slots if slot in supported}
+
+
+def _summary(preset: ServerPreset) -> str:
+    if _needs_channels(preset.slug):
+        return ", ".join(_destinations(preset).values()) or "No available destinations."
+    return preset.description
+
+
 def _preset_options() -> list[discord.SelectOption]:
     options: list[discord.SelectOption] = []
     for preset in SERVER_PRESETS:
@@ -51,7 +70,7 @@ def _preset_options() -> list[discord.SelectOption]:
             discord.SelectOption(
                 label=preset.display_name[:100],
                 value=preset.slug,
-                description=preset.description[:100] or None,
+                description=_summary(preset)[:100] or None,
             ),
         )
     return options or [
@@ -77,10 +96,12 @@ def build_preset_embed() -> discord.Embed:
     for preset in SERVER_PRESETS:
         embed.add_field(
             name=f"{preset.display_name} (`{preset.slug}`)",
-            value=preset.description,
+            value=_summary(preset),
             inline=False,
         )
-    embed.set_footer(text="Picking a preset opens a preview before staging.")
+    embed.set_footer(
+        text="Picking a preset opens a preview before you choose channels."
+    )
     return embed
 
 
@@ -103,6 +124,17 @@ def build_preview_embed(preset_slug: str) -> discord.Embed:
             description=f"Unknown preset `{preset_slug}`.",
             color=discord.Color.red(),
         )
+    if _needs_channels(preset_slug):
+        names = list(_destinations(preset).values())
+        return discord.Embed(
+            title=f"{preset.display_name} · preview",
+            description=f"Available destinations: **{len(names)}**. Choose each channel separately. Nothing changes until Apply.",
+            color=discord.Color.blurple(),
+        ).add_field(
+            name="Channels",
+            value="\n".join(f"• {name}" for name in names)
+            or "No destinations available. Use the individual steps instead.",
+        )
     preview = preview_preset(preset)
     embed = discord.Embed(
         title=f"🎛 {preset.display_name} · preview",
@@ -119,8 +151,7 @@ def build_preview_embed(preset_slug: str) -> discord.Embed:
         color=discord.Color.blurple(),
     )
     op_lines = [
-        f"• `{op.kind}` — {op.description or '(no description)'}"
-        for op in preview.operations[:10]
+        f"• {op.description or '(no description)'}" for op in preview.operations[:10]
     ]
     if len(preview.operations) > 10:
         op_lines.append(f"_+{len(preview.operations) - 10} more_")
@@ -195,11 +226,7 @@ class _ConfirmPresetView(BaseView):
         if preset and _needs_channels(self.preset_slug):
             from views.setup.sections.channels import preset_channel_picker
 
-            slots = {
-                (str(op.payload.get("subsystem")), str(op.payload.get("binding_name")))
-                for op in preset.operations
-                if op.kind == "bind_channel"
-            }
+            slots = set(_destinations(preset))
             picker, count = preset_channel_picker(member, slots)
             guidance = (
                 "Pick a destination, then a channel. Each choice replaces that slot in the draft. "
@@ -210,7 +237,7 @@ class _ConfirmPresetView(BaseView):
             await interaction.response.edit_message(
                 content=f"**{preset.display_name}** · {count} available destinations. "
                 f"{len(preset.operations) - count} unsupported suggestions excluded. "
-                f"Nothing staged yet. {guidance} Review before applying.",
+                f"Nothing prepared yet. {guidance} Review before applying.",
                 embed=None,
                 view=picker,
             )
@@ -233,7 +260,7 @@ class _ConfirmPresetView(BaseView):
         for child in self.children:
             child.disabled = True  # type: ignore[attr-defined]
         await interaction.response.edit_message(
-            content="Preset staging cancelled — draft unchanged.",
+            content="Cancelled. Your draft is unchanged.",
             view=self,
         )
         self.stop()
@@ -360,11 +387,13 @@ async def _stage_preset(
         pending = 0
 
     summary_lines = [
-        f"✅ Staged **{staged}** operation(s) from preset `{preset_slug}`.",
-        f"Pending operations: **{pending}**.",
+        f"✅ Prepared **{staged}** choices from preset `{preset_slug}`.",
+        f"Choices in the draft: **{pending}**.",
     ]
     if failed:
-        summary_lines.append(f"⚠️ Failed to stage **{len(failed)}** op(s) — see logs.")
+        summary_lines.append(
+            f"⚠️ Failed to prepare **{len(failed)}** choices. Please try again."
+        )
     if acknowledged:
         await interaction.edit_original_response(
             content="\n".join(summary_lines), view=None
@@ -412,7 +441,7 @@ REGISTRY.register(
         order=25,
         depths=frozenset({"advanced"}),
         description_if_skipped=(
-            "No bundled preset is staged. Configure channels, cleanup, and "
+            "No preset is added. Configure channels, cleanup, and "
             "routing one section at a time, or load a preset later."
         ),
     ),

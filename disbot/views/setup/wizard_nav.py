@@ -35,7 +35,7 @@ import logging
 
 import discord
 
-from core.runtime.interaction_helpers import safe_defer, safe_edit
+from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
 from services import setup_draft, setup_session
 from services.setup_sections import SetupSection
 from services.setup_session import SetupSession
@@ -68,6 +68,8 @@ async def render_wizard_step(
         build_wizard_step_embed,
     )
 
+    if not await safe_defer(interaction):
+        return False
     try:
         refreshed = await setup_session.resume_session(guild.id)
         if refreshed is not None:
@@ -220,13 +222,9 @@ def _build_back_to_step_button(*, step_index: int) -> discord.ui.Button:
                 ephemeral=True,
             )
             return
+        if not await safe_defer(interaction):
+            return
         session: SetupSession | None = None
-        try:
-            session = await setup_session.resume_session(guild.id)
-        except Exception:
-            logger.exception(
-                "wizard_nav.back_to_step: resume failed",
-            )
         ok = await render_wizard_step(
             interaction,
             guild=guild,
@@ -234,9 +232,10 @@ def _build_back_to_step_button(*, step_index: int) -> discord.ui.Button:
             session=session,
             step_index=step_index,
         )
-        if not ok and not interaction.response.is_done():
-            await interaction.response.send_message(
-                "Could not restore the wizard view — see logs.",
+        if not ok:
+            await safe_followup(
+                interaction,
+                "I could not restore this step. Reopen /setup to continue.",
                 ephemeral=True,
             )
 

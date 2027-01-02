@@ -163,9 +163,7 @@ def test_balanced_preset_splits_by_intent():
     # The mod_logs binding routes to mod-logs; everything else to
     # bot-logs.
     mod_ops = [op for op in ops if op.resource_name == "mod-logs"]
-    assert len(mod_ops) == sum(
-        1 for b in _LOGGING_BINDINGS if b.intent == "mod_logs"
-    )
+    assert len(mod_ops) == sum(1 for b in _LOGGING_BINDINGS if b.intent == "mod_logs")
 
 
 def test_detailed_preset_has_one_channel_per_binding():
@@ -297,10 +295,7 @@ def test_infer_current_preset_recognises_balanced():
 
 
 def test_infer_current_preset_recognises_detailed():
-    rows = [
-        _row(resource_name=f"{n}-logs")
-        for n in ("audit", "debug", "mod", "info")
-    ]
+    rows = [_row(resource_name=f"{n}-logs") for n in ("audit", "debug", "mod", "info")]
     assert infer_current_preset(rows) == "detailed"
 
 
@@ -328,9 +323,7 @@ def test_view_has_preset_buttons_plus_custom_and_cancel():
         current_preset=None,
     )
     custom_ids = {
-        c.custom_id
-        for c in view.children
-        if isinstance(c, discord.ui.Button)
+        c.custom_id for c in view.children if isinstance(c, discord.ui.Button)
     }
     assert "setup_logging_preset:single" in custom_ids
     assert "setup_logging_preset:balanced" in custom_ids
@@ -389,8 +382,7 @@ async def test_preset_button_routes_through_replace_recommended():
             ),
         ) as replace_mock,
         patch(
-            "views.setup.sections.logging_presets.setup_session."
-            "unmark_section_skipped",
+            "views.setup.sections.logging_presets.setup_session.unmark_section_skipped",
             new_callable=AsyncMock,
         ),
     ):
@@ -479,8 +471,7 @@ async def test_switching_presets_replaces_prior_rows():
             ),
         ) as replace_mock,
         patch(
-            "views.setup.sections.logging_presets.setup_session."
-            "unmark_section_skipped",
+            "views.setup.sections.logging_presets.setup_session.unmark_section_skipped",
             new_callable=AsyncMock,
         ),
     ):
@@ -631,7 +622,9 @@ async def test_picking_a_preset_keeps_back_and_offers_check_changes():
     ):
         await view._make_preset_callback("single")(interaction)
 
-    assert [c.custom_id for c in view.children] == ids
-    follow_up = interaction.followup.send.await_args
-    assert "ready to check" in follow_up.args[0]
-    assert [c.label for c in follow_up.kwargs["view"].children] == ["Check changes"]
+    assert [c.custom_id for c in view.children] == ids + ["setup_logging_preset:review"]
+    assert (
+        "ready to check"
+        in interaction.response.edit_message.await_args.kwargs["embed"].footer.text
+    )
+    interaction.followup.send.assert_not_awaited()

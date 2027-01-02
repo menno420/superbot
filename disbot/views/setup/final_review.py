@@ -329,7 +329,7 @@ class FinalReviewView(_DraftView):
     ) -> None:
         super().__init__(author, rows=rows, texts=texts, on_back=on_back)
         self._apply.disabled = not self.rows
-        self._each.disabled = not self.rows
+        self._each.disabled = not any(t.changes for t in self.texts)
         count = sum(text.changes for text in self.texts)
         if self.rows and self.texts:
             self._apply.label = f"Apply {plural(count)}" if count else "Clear the list"
@@ -358,6 +358,11 @@ class FinalReviewView(_DraftView):
         button: discord.ui.Button,
     ) -> None:
         del button
+        if not any(t.changes for t in self.texts):
+            await interaction.response.send_message(
+                "These choices are already saved.", ephemeral=True
+            )
+            return
         view = OneByOneView(
             self._author, rows=self.rows, texts=self.texts, on_back=self.on_back
         )
@@ -430,12 +435,15 @@ class OneByOneView(_DraftView):
         at: int = 0,
     ) -> None:
         super().__init__(author, rows=rows, texts=texts, on_back=on_back)
-        self.at = min(at, len(self.texts) - 1)
-        self._previous.disabled = self.at <= 0
-        self._next.disabled = self.at >= len(self.texts) - 1
+        self.indices = [i for i, t in enumerate(self.texts) if t.changes]
+        self.at = next((i for i in self.indices if i >= at), self.indices[-1])
+        self._previous.disabled = self.at == self.indices[0]
+        self._next.disabled = self.at == self.indices[-1]
 
     def render(self) -> discord.Embed:
-        return one_embed(self.texts[self.at], self.at + 1, len(self.texts))
+        return one_embed(
+            self.texts[self.at], self.indices.index(self.at) + 1, len(self.indices)
+        )
 
     async def _turn(self, interaction: discord.Interaction, at: int) -> None:
         view = OneByOneView(
@@ -452,7 +460,7 @@ class OneByOneView(_DraftView):
     async def _previous(
         self, interaction: discord.Interaction, _: discord.ui.Button
     ) -> None:
-        await self._turn(interaction, self.at - 1)
+        await self._turn(interaction, self.indices[self.indices.index(self.at) - 1])
 
     @discord.ui.button(label="Next ▶", style=discord.ButtonStyle.secondary)
     async def _next(
@@ -480,7 +488,7 @@ class OneByOneView(_DraftView):
             return
         rows = self.rows[: self.at] + self.rows[self.at + 1 :]
         texts = self.texts[: self.at] + self.texts[self.at + 1 :]
-        if not rows:
+        if not any(t.changes for t in texts):
             await self._show_check(interaction)
             return
         view = OneByOneView(
@@ -611,13 +619,16 @@ async def _apply_rows_in_order(
     """
     named = dict(zip([row.id for row in rows], texts or (), strict=False))
     summary = ApplySummary()
-    for number, row in enumerate(_sort_ops_for_apply(rows, op_of=lambda r: r.op)):
-        if progress is not None:
-            await progress(number, len(rows))
+    total = sum(row.id not in named or named[row.id].changes for row in rows)
+    number = 0
+    for row in _sort_ops_for_apply(rows, op_of=lambda r: r.op):
         text = named.get(row.id)
         # "Clear the list" retires the draft only. Writing even an equal
         # value could turn an inherited default into a permanent override.
         if text is None or text.changes:
+            if progress is not None:
+                await progress(number, total)
+            number += 1
             batch = await apply_operations([row.op], guild=guild, actor=actor)
             name = text.line() if text else batch.results[0].label
             if batch.saved_with_warning:

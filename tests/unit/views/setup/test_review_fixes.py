@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -31,27 +30,20 @@ async def test_an_open_quick_setup_gets_a_working_button():
 
 
 @pytest.mark.asyncio
-async def test_two_presses_make_one_staff_role():
-    guild = MagicMock(roles=[])
-    created = []
-
-    async def apply(_self, _guild, *_a, **_k):
-        await asyncio.sleep(0)
-        role = SimpleNamespace(id=44, name="Staff", managed=False)
-        created.append(role)
-        guild.roles.append(role)
-        return SimpleNamespace(applied=[SimpleNamespace(target_id=44)])
-
-    interaction = MagicMock(guild=guild, guild_id=1)
+async def test_staff_creation_is_only_prepared():
+    interaction = MagicMock(guild_id=1)
     with (
         patch.object(basics, "_may_change", AsyncMock(return_value=True)),
-        patch.object(basics, "_prepare_staff", AsyncMock()),
-        patch.object(basics, "safe_followup", AsyncMock()),
-        patch("services.role_lifecycle_service.RoleLifecycleService.apply", apply),
+        patch.object(basics, "_prepare", AsyncMock()) as prepare,
+        patch(
+            "services.role_lifecycle_service.RoleLifecycleService.apply", AsyncMock()
+        ) as create,
     ):
-        button = basics._CreateStaff()
-        await asyncio.gather(button.callback(interaction), button.callback(interaction))
-    assert len(created) == 1
+        await basics._CreateStaff().callback(interaction)
+    prepare.assert_awaited_once_with(
+        interaction, "staff", [("moderation", "moderator_role", "new Staff role")]
+    )
+    create.assert_not_awaited()
 
 
 @pytest.mark.asyncio

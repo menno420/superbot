@@ -126,23 +126,24 @@ def test_embed_lists_declared_channel_bindings_grouped_by_subsystem():
     embed = channels.build_channels_embed(_snap())
     field_names = {f.name for f in embed.fields}
     # Logging declares 7 channel bindings — must be one of the groups.
-    assert "logging" in field_names
+    assert "Logging" in field_names
 
 
 def test_embed_surfaces_scan_match_hint_when_snapshot_matches_name():
     # A mod-log channel in the snapshot should hint for mod_channel.
     snapshot = _snap(channels_list=[_ch("mod-log", ch_id=42)])
     embed = channels.build_channels_embed(snapshot)
-    logging_field = next((f for f in embed.fields if f.name == "logging"), None)
+    logging_field = next((f for f in embed.fields if f.name == "Logging"), None)
     assert logging_field is not None
     # `mod_channel` should show "likely `#mod-log`".
-    assert "mod_channel" in logging_field.value
+    assert "mod_channel" not in logging_field.value
+    assert channels._destination("logging", "mod_channel") in logging_field.value
     assert "mod-log" in logging_field.value
 
 
 def test_embed_renders_no_match_hint_when_snapshot_unavailable():
     embed = channels.build_channels_embed(None)
-    logging_field = next((f for f in embed.fields if f.name == "logging"), None)
+    logging_field = next((f for f in embed.fields if f.name == "Logging"), None)
     assert logging_field is not None
     # No "likely #" hint when there's no snapshot.
     assert "likely" not in logging_field.value
@@ -357,7 +358,7 @@ async def test_stage_channel_binding_surfaces_append_failure():
             scan_match_id=None,
         )
     msg = interaction.response.send_message.await_args.args[0]
-    assert "stage" in msg.lower()
+    assert "prepare" in msg.lower()
     mark_mock.assert_not_called()
 
 
@@ -434,7 +435,7 @@ async def test_customize_run_uses_cached_snapshot_when_present():
 
     interaction.response.send_message.assert_awaited_once()
     embed = interaction.response.send_message.await_args.kwargs["embed"]
-    logging_field = next((f for f in embed.fields if f.name == "logging"), None)
+    logging_field = next((f for f in embed.fields if f.name == "Logging"), None)
     assert logging_field is not None
     assert "mod-log" in logging_field.value
 
@@ -524,7 +525,7 @@ def test_embed_surfaces_recommender_confidence_for_recognised_binding():
     """
     snapshot = _snap(channels_list=[_ch("mod-log", ch_id=42)])
     embed = channels.build_channels_embed(snapshot)
-    logging_field = next((f for f in embed.fields if f.name == "logging"), None)
+    logging_field = next((f for f in embed.fields if f.name == "Logging"), None)
     assert logging_field is not None
     value = logging_field.value
     # The mod_channel row gets the high-confidence glyph and the
@@ -543,7 +544,7 @@ def test_embed_falls_back_to_legacy_match_when_no_recommender_intent():
     snapshot = _snap(channels_list=[_ch("info-feed", ch_id=42)])
     embed = channels.build_channels_embed(snapshot)
     # Pure regression: embed builds; some logging row is rendered.
-    logging_field = next((f for f in embed.fields if f.name == "logging"), None)
+    logging_field = next((f for f in embed.fields if f.name == "Logging"), None)
     assert logging_field is not None
 
 
@@ -570,7 +571,10 @@ def test_recommendation_for_returns_none_without_snapshot():
 
 @pytest.mark.asyncio
 async def test_preset_filters_out_unknown_and_unrelated_bindings():
-    bindings = [("logging", SimpleNamespace(name=name, hint="")) for name in ("mod_channel", "other")]
+    bindings = [
+        ("logging", SimpleNamespace(name=name, hint=""))
+        for name in ("mod_channel", "other")
+    ]
     with patch.object(channels, "_all_channel_bindings", return_value=bindings):
         view, count = channels.preset_channel_picker(
             SimpleNamespace(id=42), {("logging", "mod_channel"), ("logging", "unknown")}
@@ -587,16 +591,26 @@ async def test_recheck_channel_choice_at_staging(case):
     i = MagicMock()
     i.response.send_message = AsyncMock()
     i.guild.owner_id = 1
-    i.user = MagicMock(spec=discord.Member, id=2 if case == "revoked" else 1, guild=i.guild)
+    i.user = MagicMock(
+        spec=discord.Member, id=2 if case == "revoked" else 1, guild=i.guild
+    )
     target = MagicMock(spec=discord.TextChannel, id=42)
     target.permissions_for.return_value.view_channel = case != "hidden"
     i.guild.get_channel.return_value = None if case == "missing" else target
-    select = SimpleNamespace(values=[SimpleNamespace(id=42)], subsystem="logging",
-                             binding_name="mod_channel", scan_match_id=None)
+    select = SimpleNamespace(
+        values=[SimpleNamespace(id=42)],
+        subsystem="logging",
+        binding_name="mod_channel",
+        scan_match_id=None,
+    )
     with (
         patch("services.setup_session.resume_session", return_value=None),
         patch("services.server_logging.log_staff_roles", return_value=[]),
-        patch.object(channels, "assess", return_value=SimpleNamespace(available=case=="private")),
+        patch.object(
+            channels,
+            "assess",
+            return_value=SimpleNamespace(available=case == "private"),
+        ),
         patch.object(channels, "_stage_channel_binding") as stage,
     ):
         await channels._ChannelPickSelect.callback(select, i)
