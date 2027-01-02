@@ -11,6 +11,10 @@ from services.setup_operations import SetupOperation
 from views.setup.section_card import call_recommended_ops_builder
 
 
+def found_slot(op: SetupOperation) -> tuple[str, str | None]:
+    return (op.subsystem, op.binding_name)
+
+
 def _bind(subsystem: str, name: str) -> SetupOperation:
     return SetupOperation(
         "bind_channel",
@@ -45,3 +49,23 @@ async def test_only_empty_slots_that_are_used_get_a_suggestion():
 @pytest.mark.asyncio
 async def test_an_unreadable_slot_gets_no_suggestion():
     assert await _suggest(AsyncMock(side_effect=RuntimeError)) == []
+
+
+@pytest.mark.asyncio
+async def test_a_log_gets_one_offer_and_an_existing_channel_wins():
+    from views.setup.sections import channels, logging_presets
+
+    found = _bind("moderation", "mod_channel")
+    with (
+        patch.object(
+            channels, "_recommended_channel_ops", AsyncMock(return_value=[found])
+        ),
+        patch.object(
+            logging_presets,
+            "_supported_bindings",
+            return_value=logging_presets._LOGGING_BINDINGS,
+        ),
+    ):
+        ops = await logging_presets._recommended_logging_ops(SimpleNamespace(id=1))
+    mod = [op for op in ops if (op.subsystem, op.binding_name) == found_slot(found)]
+    assert mod == [found]

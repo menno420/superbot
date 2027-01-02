@@ -273,11 +273,22 @@ async def _recommended_logging_ops(
     different shape pick via the Customize → preset picker (the
     :class:`LoggingPresetsView`).
     """
-    del guild
     bindings = _supported_bindings()
     if not bindings:
         return []
-    return [*_preset_balanced_ops(bindings), _enable_logging_op()]
+    # Where the server already has a fitting channel, offer that one instead of a
+    # new one. Both steps then offer the same change, which is stored once.
+    from views.setup.sections.channels import _recommended_channel_ops
+
+    found = {
+        (op.subsystem, op.binding_name): op
+        for op in await _recommended_channel_ops(guild)
+    }
+    ops = [
+        found.get((op.subsystem, op.binding_name), op)
+        for op in _preset_balanced_ops(bindings)
+    ]
+    return [*ops, _enable_logging_op()]
 
 
 # ---------------------------------------------------------------------------
