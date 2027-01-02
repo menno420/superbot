@@ -86,6 +86,13 @@ class LoggingBinding:
 # Only logs that really receive something: the kinds in
 # ``services.server_logging.UNUSED_ROUTES`` would give a server empty channels.
 _LOGGING_BINDINGS: tuple[LoggingBinding, ...] = (
+    # The log channel staff actions are sent to; the server check reads this one.
+    LoggingBinding(
+        subsystem="logging",
+        binding_name="mod_channel",
+        intent="mod_logs",
+        detailed_channel_name="mod-logs",
+    ),
     # Joins, role and channel changes; without it the server check still asks.
     LoggingBinding(
         subsystem="logging",
@@ -738,11 +745,7 @@ REGISTRY.register(
         # what every preset emits, ``bind_channel`` is reserved for
         # future operator-picked existing channels in the Custom path.
         op_kinds=frozenset({"create_channel", "bind_channel", "set_setting"}),
-        description_if_skipped=(
-            "SuperBot keeps the existing channel routing.  You can "
-            "still bind individual log channels via `!settings` or "
-            "the Channels section."
-        ),
+        description_if_skipped="Logs keep going where they go now, or nowhere.",
         depths=frozenset({"quick", "standard", "advanced"}),
         recommended_ops_builder=_recommended_logging_ops,
         customize=_customize_run,

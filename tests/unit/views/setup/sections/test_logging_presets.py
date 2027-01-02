@@ -171,9 +171,9 @@ def test_detailed_preset_has_one_channel_per_binding():
     ops = _preset_detailed_ops(_LOGGING_BINDINGS)
     assert all(op.kind == "create_channel" for op in ops)
     assert len(ops) == len(_LOGGING_BINDINGS)
-    # Every binding gets a distinct resource_name.
+    # Every log gets its own channel, except the two staff logs: both are mod-logs.
     names = {op.resource_name for op in ops}
-    assert len(names) == len(_LOGGING_BINDINGS)
+    assert len(names) == len(_LOGGING_BINDINGS) - 1
 
 
 def test_all_preset_ops_set_resource_mode_create():

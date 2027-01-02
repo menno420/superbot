@@ -536,12 +536,7 @@ REGISTRY.register(
         # progress is attributed by ``section_slug`` provenance (passed to
         # ``setup_draft.append`` above and set by the recommended path).
         op_kinds=frozenset(),
-        description_if_skipped=(
-            "Moderation keeps its current behaviour — no DM on action, reasons "
-            "optional, warns escalate to a timeout at the threshold, and only "
-            "Discord-permission holders can moderate. Configure later in "
-            "`!settings → Moderation`."
-        ),
+        description_if_skipped="Warnings and punishments keep working as they do now.",
         depths=frozenset({"standard", "advanced"}),
         recommended_ops_builder=_recommended_moderation_ops,
         customize=_customize_run,

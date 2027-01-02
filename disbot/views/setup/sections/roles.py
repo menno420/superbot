@@ -458,11 +458,7 @@ REGISTRY.register(
         # for accurate per-section progress badges (unlike the shared
         # ``set_setting``).
         op_kinds=frozenset({"set_role_threshold"}),
-        description_if_skipped=(
-            "No automatic role progression is configured — members keep "
-            "whatever roles they have. You can set time / XP tiers later in "
-            "`!roles` without re-running the wizard."
-        ),
+        description_if_skipped="No roles are given by themselves. Members keep the roles they have.",
         depths=frozenset({"standard", "advanced"}),
         customize=_customize_run,
         detail_embed_builder=_build_detail_embed,

@@ -469,11 +469,7 @@ REGISTRY.register(
         # stages it), so it is safe to declare for accurate per-section
         # progress badges (unlike the shared ``set_setting`` / ``clear_binding``).
         op_kinds=frozenset({"create_managed_role"}),
-        description_if_skipped=(
-            "No template roles are created — the server keeps whatever roles it "
-            "has. You can apply a role template later from `/setup` without "
-            "re-running the whole wizard."
-        ),
+        description_if_skipped="No roles are made.",
         depths=frozenset({"standard", "advanced"}),
         recommended_ops_builder=None,
         customize=_customize_run,
