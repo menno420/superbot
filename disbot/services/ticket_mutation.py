@@ -659,6 +659,7 @@ async def create_log_channel(
     actor_id: int,
     *,
     staff_role_id: int | None,
+    bind: bool = True,
 ) -> TicketChannelResult:
     """Auto-create a private ``#ticket-transcripts`` channel + set it as the log.
 
@@ -702,7 +703,8 @@ async def create_log_channel(
             "Check channel access and pick a private staff channel.",
         )
 
-    await update_config(guild.id, actor_id, log_channel_id=channel_id)
+    if bind:
+        await update_config(guild.id, actor_id, log_channel_id=channel_id)
     return TicketChannelResult(
         True,
         f"✅ Created {channel.mention} for ticket transcripts.",

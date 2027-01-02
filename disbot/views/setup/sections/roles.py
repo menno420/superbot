@@ -63,11 +63,8 @@ def build_roles_embed(*, current_summary: str | None = None) -> discord.Embed:
     embed = discord.Embed(
         title="🎖️ Auto roles (time & XP)",
         description=(
-            "Automatically grant a role when a member has been in the server "
-            "long enough (**time tier**) or reaches an **XP level** (XP tier). "
-            "Pick a role below, then enter the threshold — each submission "
-            "stages a `set_role_threshold` operation that **Check changes** "
-            "applies through the audited role-automation seam."
+            "Pick a role, then enter how many days someone must be here or what level "
+            "they must reach to earn it. Review your choices in Check changes."
         ),
         color=discord.Color.blurple(),
     )
@@ -88,7 +85,7 @@ def build_roles_embed(*, current_summary: str | None = None) -> discord.Embed:
             inline=False,
         )
     embed.set_footer(
-        text="Check changes applies all staged tiers · clear/edit tiers in !roles.",
+        text="Check changes applies your rules · clear/edit tiers in !roles.",
     )
     return embed
 
@@ -448,7 +445,7 @@ def _build_detail_view(
 REGISTRY.register(
     SetupSection(
         slug=SLUG,
-        about="Give roles by themselves, by days here or by level.",
+        about="Give members roles automatically after a number of days or at a level.",
         label="Auto roles (time & XP)",
         style=discord.ButtonStyle.secondary,
         run=run,
@@ -458,7 +455,7 @@ REGISTRY.register(
         # for accurate per-section progress badges (unlike the shared
         # ``set_setting``).
         op_kinds=frozenset({"set_role_threshold"}),
-        description_if_skipped="No roles are given by themselves. Members keep the roles they have.",
+        description_if_skipped="Existing automatic role rules keep running. Members keep their roles.",
         depths=frozenset({"standard", "advanced"}),
         customize=_customize_run,
         detail_embed_builder=_build_detail_embed,

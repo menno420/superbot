@@ -1,13 +1,11 @@
 """The everyday wizard steps: server type, greetings, spam, XP and command channels.
 
-Each step shows what is saved now.  Choices are prepared for **Check changes**
-like every other step, except command channels, which has its own audited
-service and saves when you press Save (as the Support Tickets step does).
+Every choice is prepared for Check changes, including command access.
 """
 
 from __future__ import annotations
 
-import asyncio
+import json
 import logging
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
@@ -16,7 +14,7 @@ import discord
 
 from core.runtime.guild_resources import resolve_role
 from core.runtime.interaction_helpers import safe_defer, safe_followup
-from services import setup_access, setup_draft, setup_session
+from services import setup_access, setup_choices, setup_draft, setup_session
 from services.invite_link import permission_view
 from services.setup_capabilities import Action, assess, can_clean_up_anywhere
 from services.setup_operations import SetupOperation
@@ -37,11 +35,6 @@ logger = logging.getLogger("bot.views.setup.sections.basics")
 _ALL = frozenset({"quick", "standard", "advanced"})
 _LONGER = frozenset({"standard", "advanced"})
 _PREPARED = "Prepared. Nothing changes until you apply it in **Check changes**."
-_CMD_MODES = {
-    "all_channels": "Anywhere on the server",
-    "selected_channels": "Only in channels I choose",
-    "disabled_except_bootstrap": "Off for members, admins only",
-}
 
 
 def _embed(title: str, about: str, now: str) -> discord.Embed:
@@ -248,7 +241,7 @@ class _WelcomeRole(discord.ui.RoleSelect):
 class _WelcomeSave(discord.ui.Button):
     def __init__(self) -> None:
         super().__init__(
-            label="Turn on greetings", style=discord.ButtonStyle.success, row=2
+            label="Prepare greetings", style=discord.ButtonStyle.success, row=2
         )
 
     async def callback(self, interaction: discord.Interaction) -> None:
@@ -302,7 +295,11 @@ async def _welcome_embed(guild: discord.Guild) -> discord.Embed:
     policy = await load_policy(guild.id)
     channel = f"<#{policy.channel_id}>" if policy.channel_id else "no channel"
     role = f"<@&{policy.entry_role_id}>" if policy.entry_role_id else "none"
-    state = "On" if policy.enabled and policy.join_enabled else "Off"
+    state = (
+        ("On" if policy.channel_id else "Needs a channel")
+        if policy.enabled and policy.join_enabled
+        else "Off"
+    )
     return _embed(
         "👋 Greet new members",
         "Pick a welcome channel and an optional newcomer role.",
@@ -311,9 +308,6 @@ async def _welcome_embed(guild: discord.Guild) -> discord.Embed:
 
 
 # -- staff role --------------------------------------------------------------
-
-_STAFF = "Staff"
-_staff_locks: dict[int, asyncio.Lock] = {}
 
 
 async def _prepare_staff(interaction: discord.Interaction, role_id: int) -> None:
@@ -342,46 +336,18 @@ class _CreateStaff(discord.ui.Button):
     async def callback(self, interaction: discord.Interaction) -> None:
         if not await _may_change(interaction):
             return
-        lock = _staff_locks.setdefault(interaction.guild_id, asyncio.Lock())
-        async with lock:  # two presses must not make two roles
-            await self._find_or_create(interaction)
-
-    async def _find_or_create(self, interaction: discord.Interaction) -> None:
-        guild = interaction.guild
-        for role in guild.roles:
-            if role.name.casefold() == _STAFF.casefold() and not role.managed:
-                await _prepare_staff(interaction, role.id)
-                return
-        from services.role_lifecycle_service import (
-            RoleLifecycleRequest,
-            RoleLifecycleService,
+        await _prepare(
+            interaction, "staff", [(*setup_choices.STAFF, setup_choices.NEW_STAFF)]
         )
-
-        result = await RoleLifecycleService().apply(
-            guild,
-            RoleLifecycleRequest(operation="create", name=_STAFF),
-            interaction.user,
-            confirmed=True,
-        )
-        if not result.applied:
-            logger.warning("basics: staff role create failed: %s", result.first_error)
-            await safe_followup(
-                interaction,
-                "I couldn't make the role. Create one in Discord, then pick it here.",
-                ephemeral=True,
-            )
-            return
-        await safe_followup(
-            interaction, f"I made the **{_STAFF}** role.", ephemeral=True
-        )
-        await _prepare_staff(interaction, result.applied[0].target_id)
 
 
 class _StaffView(BaseView):
     def __init__(self, author: discord.Member | discord.User, guild: discord.Guild):
         super().__init__(author, public=False, timeout=300)
         self.add_item(_StaffSelect())
-        if assess(Action.CREATE_ROLE, guild).available:
+        if assess(Action.CREATE_ROLE, guild).available and not any(
+            r.name.casefold() == "staff" for r in guild.roles
+        ):
             self.add_item(_CreateStaff())
 
 
@@ -392,7 +358,7 @@ async def _staff_embed(guild: discord.Guild) -> discord.Embed:
     value = str(getattr(found, "value", "") or "")
     return _embed(
         "🔨 Your staff",
-        "Pick the role that may moderate. Making a new role happens right away.",
+        "Pick the role that may moderate. A new Staff role is created only when you apply. Assign it to trusted moderators afterwards.",
         f"<@&{value}>" if value.isdigit() else "No staff role yet",
     )
 
@@ -558,24 +524,11 @@ async def _log_embed(guild: discord.Guild) -> discord.Embed:
 async def _save_commands(
     interaction: discord.Interaction, mode: str, channel_ids: list[int] | None
 ) -> None:
-    from services.command_access_service import set_policy
-
-    try:
-        await set_policy(
-            guild_id=interaction.guild_id,
-            mode=mode,
-            channel_ids=channel_ids,
-            actor_id=interaction.user.id,
-        )
-    except Exception:
-        logger.exception("basics: command access save failed")
-        await safe_followup(
-            interaction,
-            "I couldn't save where commands work. Try again.",
-            ephemeral=True,
-        )
-        return
-    await safe_followup(interaction, f"Saved: {_CMD_MODES[mode]}.", ephemeral=True)
+    await _prepare(
+        interaction,
+        "command_access",
+        [(*setup_choices.COMMAND, json.dumps([mode, channel_ids or []]))],
+    )
 
 
 class _CommandModeSelect(discord.ui.Select):
@@ -583,7 +536,7 @@ class _CommandModeSelect(discord.ui.Select):
         super().__init__(
             placeholder="Where can people use commands?",
             options=[
-                discord.SelectOption(label=_CMD_MODES[mode], value=mode)
+                discord.SelectOption(label=setup_choices.MODES[mode], value=mode)
                 for mode in ("all_channels", "disabled_except_bootstrap")
             ],
             row=0,
@@ -621,12 +574,10 @@ async def _command_embed(guild: discord.Guild) -> discord.Embed:
     from services.command_access_service import get_policy_snapshot
 
     policy = await get_policy_snapshot(guild.id)
-    now = _CMD_MODES.get(policy.mode, policy.mode)
-    if policy.mode == "selected_channels":
-        now += ": " + ", ".join(f"<#{cid}>" for cid in sorted(policy.allowed_channels))
+    now = setup_choices.command_text(policy.mode, policy.allowed_channels)
     return _embed(
         "🚪 Where can people use commands?",
-        "**This step saves as soon as you pick.** Admins always keep access.",
+        "Choose where members can use commands. Admins keep access. Review your choice in Check changes before applying.",
         now,
     )
 
@@ -676,7 +627,7 @@ _STEPS = (
         "🔨",
         32,
         _ALL,
-        "Only people with Discord's own moderation permissions can moderate.",
+        "Your current staff permissions stay the same.",
         _staff_embed,
         _StaffView,
     ),

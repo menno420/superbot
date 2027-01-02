@@ -92,6 +92,7 @@ async def review_draft(guild: Any, ops: Sequence[SetupOperation]) -> DraftReview
             [
                 _checked(guild, op, text, staff_roles)
                 for op, text in zip(ops, texts, strict=True)
+                if text is None or text.changes
             ]
         )
     )
@@ -113,6 +114,12 @@ def _checked(
     title = text.title if text is not None else op.kind.replace("_", " ")
     if text is not None and text.blocked:
         return CheckedChange(title, "fails", text.blocked)
+    from services import setup_choices
+
+    if setup_choices.handles(op):
+        if text is None or text.read_failed:
+            return CheckedChange(title, "unknown", "I could not check this choice.")
+        return CheckedChange(title, "works", "")
     try:
         verdict, why = _verdict(guild, op, staff_roles)
     except Exception:  # noqa: BLE001 — advisory only; never raise

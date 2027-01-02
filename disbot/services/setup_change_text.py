@@ -154,6 +154,20 @@ def _words(entry: ChangePlanEntry, guild: Any) -> tuple[str, str, str, str]:
     from services.resource_health import is_staff_log
 
     op, kind = entry.op, entry.op.kind
+    from services import setup_choices
+
+    if setup_choices.handles(op):
+        title = {
+            "ticket": "Support tickets",
+            "moderation": "Staff role",
+            "command_access": "Command channels",
+        }[op.subsystem]
+        return (
+            "Server",
+            title,
+            _value(entry.current, lambda v: setup_choices.words(op, v)),
+            _value(entry.proposed, lambda v: setup_choices.words(op, v)),
+        )
     spec = _spec(op)
     label = (
         _setting_name(op.subsystem, op.setting_name)
@@ -233,10 +247,11 @@ def describe(entry: ChangePlanEntry, guild: Any) -> ChangeText:
 
 async def describe_all(ops: list[SetupOperation], guild: Any) -> list[ChangeText]:
     """Compare every change with how the server is now. Reads only."""
+    from services import setup_choices
     from services.setup_change_plan import UNKNOWN
     from services.setup_operations import is_preflight_enabled, preflight_operations
 
-    if is_preflight_enabled():
+    if is_preflight_enabled() or any(setup_choices.handles(op) for op in ops):
         entries = await preflight_operations(ops, guild=guild)
     else:
         entries = [

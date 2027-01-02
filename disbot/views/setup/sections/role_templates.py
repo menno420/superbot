@@ -95,7 +95,7 @@ def build_role_templates_embed() -> discord.Embed:
         title="🧩 Role templates",
         description=(
             "Pick a built-in template below to preview a set of roles, then "
-            "stage the ones you don't have yet. **Staging creates nothing** — "
+            "prepare the ones you don't have yet. **Nothing is created yet** — "
             "**Check changes** applies the draft.\n\n"
             "Templates only *create roles* (for an existing server); they never "
             "grant permissions — set those up separately."
@@ -111,7 +111,7 @@ def build_role_templates_embed() -> discord.Embed:
             inline=False,
         )
     embed.set_footer(
-        text="Pick a template to preview · Check changes applies staged roles.",
+        text="Pick a template to preview · Check changes shows what will be created.",
     )
     return embed
 
@@ -161,7 +161,7 @@ def build_template_preview_embed(
             inline=False,
         )
     embed.set_footer(
-        text="“Stage new roles” adds them to the draft · Check changes creates them.",
+        text="“Prepare new roles” adds them to the draft · Check changes creates them.",
     )
     return embed
 
@@ -248,7 +248,7 @@ async def _stage_creations(
 
     if staged == 0:
         await interaction.response.send_message(
-            "Could not stage the roles — see logs.",
+            "I could not prepare these roles. Please try again.",
             ephemeral=True,
         )
         return
@@ -265,7 +265,7 @@ async def _stage_creations(
         pending = staged
 
     await interaction.response.send_message(
-        f"✅ Staged **{staged}** new role(s) from **{template.display_name}** for "
+        f"✅ Prepared **{staged}** new role(s) from **{template.display_name}** for "
         f"Check changes. Pending operations: **{pending}**. Nothing is created "
         "until you apply.",
         ephemeral=True,
@@ -361,7 +361,7 @@ class RoleTemplatesSectionView(BaseView):
             self._stage_button.callback = self._on_stage  # type: ignore[method-assign]
             self.add_item(self._stage_button)
         self._stage_button.label = (
-            f"Stage {n} new role{'s' if n != 1 else ''}"
+            f"Prepare {n} new role{'s' if n != 1 else ''}"
             if n
             else "Nothing new to stage"
         )

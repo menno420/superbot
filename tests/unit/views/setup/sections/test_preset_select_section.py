@@ -65,23 +65,32 @@ def test_entry_embed_lists_every_bundled_preset():
 def test_preview_embed_shows_operation_count():
     minimal = next(p for p in SERVER_PRESETS if p.slug == "minimal")
     embed = preset_select.build_preview_embed("minimal")
-    description = (embed.description or "")
-    assert str(len(minimal.operations)) in description
+    description = embed.description or ""
+    assert f"**{len(preset_select._destinations(minimal))}**" in description
 
 
-def test_preview_embed_lists_operations():
-    embed = preset_select.build_preview_embed("minimal")
-    ops_field = next((f for f in embed.fields if f.name == "Operations"), None)
-    assert ops_field is not None
-    # "bind_channel" appears for both ops in the minimal preset.
-    assert "bind_channel" in ops_field.value
+def test_minimal_preview_matches_supported_picker():
+    from types import SimpleNamespace
+
+    from views.setup.sections import channels
+
+    with patch.object(
+        channels,
+        "_all_channel_bindings",
+        return_value=[("logging", SimpleNamespace(name="mod_channel"))],
+    ):
+        embed = preset_select.build_preview_embed("minimal")
+        assert "**1**" in embed.description
+        assert channels._destination("logging", "mod_channel") in embed.fields[0].value
+        assert "rules" not in str(embed.to_dict()).lower()
+        assert "bind_channel" not in str(embed.to_dict())
 
 
 def test_preview_embed_truncates_long_operation_lists():
     """A preset with >10 ops shows a "+N more" line."""
     # Find the largest bundled preset to drive the truncation path.
     largest = max(SERVER_PRESETS, key=lambda p: len(p.operations))
-    if len(largest.operations) <= 10:
+    if preset_select._needs_channels(largest.slug) or len(largest.operations) <= 10:
         pytest.skip("no bundled preset has >10 operations")
     embed = preset_select.build_preview_embed(largest.slug)
     ops_field = next((f for f in embed.fields if f.name == "Operations"), None)
@@ -133,13 +142,17 @@ async def test_owner_opens_filtered_picker_once_without_staging_placeholders():
         await view.children[0].callback(i)
     i.response.edit_message.assert_awaited_once()
     stage.assert_not_called()
-    assert "Nothing staged yet" in i.response.edit_message.await_args.kwargs["content"]
+    assert (
+        "Nothing prepared yet" in i.response.edit_message.await_args.kwargs["content"]
+    )
 
 
 @pytest.mark.asyncio
 async def test_custom_preview_has_no_empty_stage_button():
     i = _interaction()
-    await preset_select._PresetPickSelect.callback(SimpleNamespace(values=["custom"]), i)
+    await preset_select._PresetPickSelect.callback(
+        SimpleNamespace(values=["custom"]), i
+    )
     kwargs = i.response.send_message.await_args.kwargs
     assert kwargs["ephemeral"] and "view" not in kwargs
     assert "empty" in kwargs["embed"].description
@@ -198,7 +211,7 @@ async def test_stage_preset_reports_pending_count_in_confirmation():
     ):
         await preset_select._stage_preset(interaction, "minimal")
     msg = interaction.response.send_message.await_args.args[0]
-    assert "Staged" in msg
+    assert "Prepared" in msg
     assert "7" in msg  # pending count
 
 

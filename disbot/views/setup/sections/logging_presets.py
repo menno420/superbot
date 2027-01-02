@@ -43,6 +43,7 @@ from typing import TYPE_CHECKING, Any
 
 import discord
 
+from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
 from services import setup_access, setup_draft, setup_session
 from services.setup_operations import SetupOperation
 from services.setup_progress import RECOMMENDED
@@ -418,6 +419,17 @@ _PRESET_LABELS = {
 }
 
 
+class _CheckChanges(discord.ui.Button["LoggingPresetsView"]):
+    def __init__(self) -> None:
+        super().__init__(
+            label="Check changes", custom_id="setup_logging_preset:review", row=1
+        )
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        if self.view is not None:
+            await self.view._review(interaction)
+
+
 class LoggingPresetsView(BaseView):
     """Picker view with one button per preset.
 
@@ -511,6 +523,30 @@ class LoggingPresetsView(BaseView):
             return False
         return True
 
+    async def _review(self, interaction: discord.Interaction) -> None:
+        from views.setup.final_review import load_final_review
+
+        if not interaction.guild:
+            return
+        if not await safe_defer(interaction):
+            return
+
+        async def back(click: discord.Interaction) -> None:
+            embed = build_logging_presets_embed(
+                self._supported, current_preset=self.current_preset
+            )
+            await safe_edit(click, embed=embed, view=self)
+
+        embed, review = await load_final_review(
+            interaction.user, interaction.guild, on_back=back
+        )
+        if not await safe_edit(interaction, embed=embed, view=review):
+            await safe_followup(
+                interaction,
+                "I could not open Check changes. Reopen /setup to review your choices.",
+                ephemeral=True,
+            )
+
     def _make_preset_callback(self, preset_key: str):
         async def _callback(interaction: discord.Interaction) -> None:
             if not await self._gate_apply(interaction):
@@ -524,7 +560,7 @@ class LoggingPresetsView(BaseView):
                 return
             if not self._supported:
                 await interaction.response.send_message(
-                    "No logging bindings are available in this runtime.",
+                    "There are no log channels to choose here.",
                     ephemeral=True,
                 )
                 return
@@ -566,7 +602,7 @@ class LoggingPresetsView(BaseView):
                     preset_key,
                 )
                 await interaction.response.send_message(
-                    "Could not stage the preset — see logs.",
+                    "I could not prepare these log channels. Please try again.",
                     ephemeral=True,
                 )
                 return
@@ -592,19 +628,16 @@ class LoggingPresetsView(BaseView):
                 self._supported,
                 current_preset=preset_key,
             )
-            await interaction.response.edit_message(embed=embed, view=self)
-
-            extra = ""
-            if result.conflicts:
-                extra = "\nLogs you already chose yourself stay as you chose them."
-            from views.setup.wizard import _ReadyView
-
-            await interaction.followup.send(
-                f"✅ **{_PRESET_LABELS[preset_key]}** is ready to check. "
-                f"Nothing has changed yet.{extra}",
-                view=_ReadyView(interaction.user),
-                ephemeral=True,
+            extra = " Your own log choices are preserved." if result.conflicts else ""
+            embed.set_footer(
+                text=f"{_PRESET_LABELS[preset_key]} is ready to check. Nothing has changed yet.{extra}"
             )
+            if not any(
+                getattr(c, "custom_id", "") == "setup_logging_preset:review"
+                for c in self.children
+            ):
+                self.add_item(_CheckChanges())
+            await interaction.response.edit_message(embed=embed, view=self)
 
         return _callback
 

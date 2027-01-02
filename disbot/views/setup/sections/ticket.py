@@ -1,18 +1,4 @@
-"""Support-tickets section — opens the ticket config panel inside the wizard.
-
-Tickets were reachable only via ``!help`` → Community hub or the standalone
-``!ticketsetup`` command — invisible to a new owner running the ``!setup``
-wizard (the surface they actually start from). This section closes that
-discoverability gap: tickets appear as a wizard step / ``/setup`` step.
-
-The interactive UI itself lives in the ticket domain
-(:mod:`views.tickets.config_panel`) so the wizard and the ``!ticketsetup``
-command share one fully button/dropdown-driven panel. This section is the thin
-wizard adapter: it opens that panel and marks setup progress. All writes go
-through the audited ``ticket_mutation`` direct lane (ticket config is its own
-table, not the ``set_setting`` pipeline), so this section stages no draft op —
-like the ``suggestions`` / ``server_scan`` sections.
-"""
+"""Support tickets. The wizard prepares changes, standalone ticket setup saves directly."""
 
 from __future__ import annotations
 
@@ -46,7 +32,9 @@ async def _open_panel(
             ephemeral=True,
         )
         return
-    embed, view = await open_ticket_config_panel(interaction.user, guild=guild)
+    embed, view = await open_ticket_config_panel(
+        interaction.user, guild=guild, wizard=True
+    )
     await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
     try:
         await setup_session.mark_in_progress(guild.id, step=SLUG)
@@ -69,7 +57,7 @@ REGISTRY.register(
         emoji="🎫",
         order=72,
         op_kinds=frozenset(),
-        description_if_skipped="Members cannot open help tickets until you turn this on.",
+        description_if_skipped="Ticket access and transcript settings stay as they are.",
         depths=frozenset({"standard", "advanced"}),
         customize=_open_panel,
     ),

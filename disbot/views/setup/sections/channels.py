@@ -171,6 +171,15 @@ def _recommendation_for(
 # ---------------------------------------------------------------------------
 
 
+def _destination(sub: str, name: str) -> str:
+    from services.setup_change_text import _setting_name
+
+    return (
+        _setting_name(sub, name)
+        or name.removesuffix("_channel").replace("_", " ").capitalize()
+    )
+
+
 def build_channels_embed(snapshot: GuildSnapshot | None) -> discord.Embed:
     """Render the channels section's entry embed.
 
@@ -181,9 +190,8 @@ def build_channels_embed(snapshot: GuildSnapshot | None) -> discord.Embed:
     embed = discord.Embed(
         title="📡 Channels & log routing",
         description=(
-            "Bind a channel for each subsystem's declared channel slot.  "
-            "Each pick stages a `bind_channel` operation in the draft — "
-            "nothing applies until Check changes."
+            "Choose a feature below, then pick the channel it should use. "
+            "Use private staff channels for logs. Review your choices in Check changes."
         ),
         color=discord.Color.blurple(),
     )
@@ -202,28 +210,22 @@ def build_channels_embed(snapshot: GuildSnapshot | None) -> discord.Embed:
         required = " · *required*" if binding.required else ""
         if recommendation is not None:
             glyph = _CONFIDENCE_GLYPH.get(recommendation.confidence, "⬜")
-            # Take the strongest single reason for compactness; the
-            # full reason tuple is available to richer UI in follow-ups.
-            top_reason = recommendation.reasons[0] if recommendation.reasons else ""
-            match_str = (
-                f" · {glyph} likely `#{recommendation.channel_name}` "
-                f"({recommendation.confidence}"
-                + (f" — {top_reason}" if top_reason else "")
-                + ")"
-            )
+            match_str = f" · {glyph} likely #{recommendation.channel_name} ({recommendation.confidence} confidence)"
         elif match is not None:
             match_str = f" · likely `#{match.name}`"
         else:
             match_str = ""
         grouped.setdefault(sub, []).append(
-            (binding.name, f"`{binding.name}`{required}{match_str}"),
+            (binding.name, f"{_destination(sub, binding.name)}{required}{match_str}"),
         )
 
     for sub_name in sorted(grouped):
         lines = "\n".join(f"• {body}" for _, body in grouped[sub_name])
-        embed.add_field(name=sub_name, value=lines, inline=False)
+        embed.add_field(
+            name=sub_name.replace("_", " ").capitalize(), value=lines, inline=False
+        )
 
-    embed.set_footer(text="Pick a binding from the select to choose a channel.")
+    embed.set_footer(text="Pick a feature below to choose its channel.")
     return embed
 
 
@@ -243,7 +245,7 @@ class _ChannelPickSelect(discord.ui.ChannelSelect):
         scan_match_id: int | None,
     ) -> None:
         super().__init__(
-            placeholder=f"Pick a channel for {subsystem}.{binding_name}",
+            placeholder=f"Pick a channel for {_destination(subsystem, binding_name)}",
             channel_types=[discord.ChannelType.text],
             min_values=1,
             max_values=1,
@@ -351,7 +353,9 @@ def _attach_binding_select(
     options: list[discord.SelectOption] = []
     for sub, binding in bindings:
         key = f"{sub}::{binding.name}"
-        label = f"{sub}.{binding.name}"
+        label = (
+            f"{sub.replace('_', ' ').capitalize()} · {_destination(sub, binding.name)}"
+        )
         match = _scan_match_for(snapshot, binding.name)
         description = (
             f"likely #{match.name}"[:100]
@@ -384,7 +388,7 @@ def _attach_binding_select(
             binding_name=binding.name,
             scan_match_id=match.id if match is not None else None,
         )
-        prefix = f"`{sub}.{binding.name}`"
+        prefix = _destination(sub, binding.name)
         if match is not None:
             prefix += f" · scan suggests `#{match.name}`"
         await interaction.response.send_message(
@@ -397,7 +401,7 @@ def _attach_binding_select(
         view,
         options,
         _on_pick,
-        placeholder="Pick a binding to set…",
+        placeholder="Choose a feature…",
         select_row=0,
         nav_row=1,
     )
@@ -496,7 +500,7 @@ async def _stage_channel_binding(
     except Exception:
         logger.exception("channels: setup_draft.append failed")
         await interaction.response.send_message(
-            "Could not stage the binding — see logs.",
+            "I could not prepare this channel. Please try again.",
             ephemeral=True,
         )
         return
@@ -514,7 +518,7 @@ async def _stage_channel_binding(
 
     await interaction.response.send_message(
         (
-            f"✅ Staged for Check changes: `{subsystem}.{binding_name}` → {target_name}.  "
+            f"✅ Ready for Check changes: {_destination(subsystem, binding_name)} → {target_name}.  "
             f"Pending operations: **{pending}**."
         ),
         ephemeral=True,

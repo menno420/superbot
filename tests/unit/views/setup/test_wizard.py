@@ -334,9 +334,7 @@ def test_view_omits_apply_all_when_no_builder_sections():
         sections=sections,
         step_index=0,
     )
-    ids = {
-        c.custom_id for c in view.children if isinstance(c, discord.ui.Button)
-    }
+    ids = {c.custom_id for c in view.children if isinstance(c, discord.ui.Button)}
     assert "setup_wizard:apply_all_recommended" not in ids
 
 
@@ -366,7 +364,7 @@ async def test_apply_all_recommended_stages_via_helper_and_confirms():
             new_callable=AsyncMock,
             return_value=({"cleanup": 1}, 0),
         ) as stage_mock,
-        patch("views.setup.wizard.push_setup_notice", new_callable=AsyncMock),
+        patch.object(view, "_open_final_review", new_callable=AsyncMock) as review_mock,
         patch(
             "views.setup.wizard_nav.render_wizard_step",
             new_callable=AsyncMock,
@@ -375,7 +373,7 @@ async def test_apply_all_recommended_stages_via_helper_and_confirms():
     ):
         await view._on_apply_all_recommended(interaction)
     stage_mock.assert_awaited_once()
-    interaction.followup.send.assert_awaited()
+    review_mock.assert_awaited_once_with(interaction)
 
 
 def test_wizard_entry_populates_section_registry_in_fresh_process():
@@ -448,7 +446,9 @@ def test_view_apply_recommended_absent_when_no_builder():
         step_index=0,
     )
     # A button that could do nothing is left out.
-    assert "setup_wizard:apply_recommended" not in {getattr(c, "custom_id", None) for c in view.children}
+    assert "setup_wizard:apply_recommended" not in {
+        getattr(c, "custom_id", None) for c in view.children
+    }
 
 
 def test_view_continue_button_label_is_final_review_on_last_step():
@@ -516,14 +516,7 @@ async def test_apply_recommended_routes_through_replace_recommended():
             "views.setup.wizard.setup_session.unmark_section_skipped",
             new_callable=AsyncMock,
         ),
-        # PR 3 — apply-recommended success no longer sends an ephemeral
-        # confirmation; the outcome lands as a durable workspace notice
-        # via push_setup_notice, and the anchor refresh repaints state.
-        patch(
-            "views.setup.wizard.push_setup_notice",
-            new_callable=AsyncMock,
-            return_value=True,
-        ) as push_mock,
+        patch.object(view, "_refresh_and_edit", new_callable=AsyncMock) as refresh_mock,
     ):
         # The view's first button callback for apply_recommended.
         apply_btn = next(
@@ -539,7 +532,7 @@ async def test_apply_recommended_routes_through_replace_recommended():
     assert args[0] == 1
     assert args[1] == "cleanup"
     assert len(args[2]) == 1
-    push_mock.assert_awaited_once()
+    refresh_mock.assert_awaited_once()
     # Aggressive ephemeral policy: no ephemeral success message.
     interaction.response.send_message.assert_not_called()
 
@@ -633,7 +626,7 @@ async def test_skip_deletes_section_rows_when_provenance_present():
             return_value=rows,
         ),
         patch(
-            "views.setup.wizard.setup_draft.delete_by_ids",
+            "views.setup.wizard.setup_draft.discard",
             new_callable=AsyncMock,
             return_value=1,
         ) as delete_mock,
@@ -651,8 +644,8 @@ async def test_skip_deletes_section_rows_when_provenance_present():
         await skip_btn.callback(interaction)
 
     skip_mock.assert_awaited_once_with(1, "cleanup")
-    delete_mock.assert_awaited_once_with(1, [11])
-    interaction.response.send_message.assert_awaited_once()
+    delete_mock.assert_awaited_once_with(1, rows)
+    interaction.response.send_message.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -1125,7 +1118,9 @@ def test_customize_button_absent_when_section_has_no_customize():
         step_index=0,
     )
     # A button that could do nothing is left out.
-    assert "setup_wizard:customize" not in {getattr(c, "custom_id", None) for c in view.children}
+    assert "setup_wizard:customize" not in {
+        getattr(c, "custom_id", None) for c in view.children
+    }
 
 
 def test_customize_button_enabled_when_section_has_customize():
@@ -1282,11 +1277,6 @@ async def test_apply_recommended_refreshes_anchor_after_staging():
             "views.setup.wizard.setup_draft.list_rows",
             new_callable=AsyncMock,
             return_value=[],
-        ),
-        patch(
-            "views.setup.wizard.push_setup_notice",
-            new_callable=AsyncMock,
-            return_value=True,
         ),
     ):
         apply_btn = next(
@@ -1494,11 +1484,6 @@ async def test_full_linear_path_never_constructs_hub():
             "views.setup.wizard.setup_session.unmark_section_skipped",
             new_callable=AsyncMock,
         ),
-        patch(
-            "views.setup.wizard.push_setup_notice",
-            new_callable=AsyncMock,
-            return_value=True,
-        ),
     ):
         apply_btn = next(
             c
@@ -1606,8 +1591,11 @@ async def test_resume_picks_session_current_step():
 
 def test_final_step_points_to_review_instead_of_disabled_customize():
     embed = build_wizard_step_embed(
-        session=_session(), section=_section("final_review", op_kinds=frozenset(), builder=None),
-        step_index=9, total_steps=10, draft_rows=[],
+        session=_session(),
+        section=_section("final_review", op_kinds=frozenset(), builder=None),
+        step_index=9,
+        total_steps=10,
+        draft_rows=[],
     )
     fields = {f.name: f.value for f in embed.fields}
     assert "Check changes" in fields["Suggestion"]

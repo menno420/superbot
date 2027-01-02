@@ -328,7 +328,7 @@ class SetupCog(commands.Cog):
         if not setup_access.can_apply_setup(member, session):
             await interaction.response.send_message(
                 "Only the server owner or a delegated setup admin can "
-                "reset staged setup operations.",
+                "clear the setup draft.",
                 ephemeral=True,
             )
             return
@@ -339,11 +339,15 @@ class SetupCog(commands.Cog):
             pending_before = await setup_draft.count(guild.id)
         except Exception:
             logger.exception("setup_cog.setup_reset_slash: count failed")
-            pending_before = 0
+            await interaction.response.send_message(
+                "I could not read the draft. Nothing was cleared. Try again.",
+                ephemeral=True,
+            )
+            return
 
         if pending_before == 0:
             await interaction.response.send_message(
-                "No staged operations to clear — the draft is already empty.",
+                "The draft is already empty. Saved settings are unchanged.",
                 ephemeral=True,
             )
             return
@@ -353,16 +357,15 @@ class SetupCog(commands.Cog):
         except Exception:
             logger.exception("setup_cog.setup_reset_slash: clear failed")
             await interaction.response.send_message(
-                "Could not clear staged operations — see logs.",
+                "I could not clear the draft. Please try again.",
                 ephemeral=True,
             )
             return
 
-        word = "operation" if pending_before == 1 else "operations"
+        word = "choice" if pending_before == 1 else "choices"
         await interaction.response.send_message(
-            f"✅ Cleared **{pending_before}** staged {word}. The session "
-            f"keeps its status and depth — run `!setup` or "
-            f"`/setup` to continue.",
+            f"✅ Cleared **{pending_before}** prepared {word}, including any that already matched. "
+            "Saved settings are unchanged. Run /setup to continue.",
             ephemeral=True,
         )
 

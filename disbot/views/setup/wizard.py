@@ -78,7 +78,6 @@ from services.setup_session import SetupSession
 from utils.progress import count_bar
 from utils.ux_patterns.states import State
 from views.base import BaseView
-from views.setup._anchor import push_setup_notice
 from views.setup.section_card import call_recommended_ops_builder
 
 if TYPE_CHECKING:
@@ -191,7 +190,7 @@ def build_wizard_step_embed(
     final = section.slug == "final_review"
     ready = len(draft_rows)
     detected = (
-        f"{ready} change{'' if ready == 1 else 's'} ready, not applied yet"
+        f"{ready} choice{'' if ready == 1 else 's'} to check. Already saved choices are left out before Apply."
         if final
         else _short_state_for(section, draft_rows)
     )
@@ -327,7 +326,8 @@ class LinearWizardView(BaseView):
             row=1,
         )
         skip.callback = self._on_skip  # type: ignore[method-assign]
-        self.add_item(skip)
+        if section and section.slug != "final_review":
+            self.add_item(skip)
 
         is_last_step = self.step_index >= len(self.sections) - 1
         continue_btn: discord.ui.Button = discord.ui.Button(  # type: ignore[var-annotated]
@@ -567,13 +567,20 @@ class LinearWizardView(BaseView):
 
         from views.setup.wizard_nav import render_wizard_step
 
-        await render_wizard_step(
+        ok = await render_wizard_step(
             interaction,
             guild=guild,
             member=member,
             session=self.session,
             step_index=self.step_index,
         )
+
+        if not ok:
+            await safe_followup(
+                interaction,
+                "I could not refresh this step. Reopen /setup to continue with your prepared choices.",
+                ephemeral=True,
+            )
 
     async def _on_back(self, interaction: discord.Interaction) -> None:
         if self.step_index > 0:
@@ -635,6 +642,8 @@ class LinearWizardView(BaseView):
                 ephemeral=True,
             )
             return
+        if not await safe_defer(interaction):
+            return
         try:
             session = await setup_session.resume_session(interaction.guild_id)
         except Exception:
@@ -657,7 +666,8 @@ class LinearWizardView(BaseView):
             await self._mount_recovery_view(interaction, section=section, exc=exc)
             return
         if not ops:
-            await interaction.response.send_message(
+            await safe_followup(
+                interaction,
                 "I have nothing to suggest here. This may already be set up.",
                 ephemeral=True,
             )
@@ -687,17 +697,12 @@ class LinearWizardView(BaseView):
         except Exception:
             logger.exception("wizard._on_apply_recommended: unmark skip failed")
 
-        if not await safe_defer(interaction):
-            return
-        await self._show_ready(
-            interaction, guild, {section.slug}, len(result.conflicts)
-        )
-        # Refresh the anchor to show the updated section status badge.
-        try:
-            await self._refresh_and_edit(interaction)
-        except Exception:
-            logger.exception(
-                "wizard._on_apply_recommended: anchor refresh failed",
+        await self._refresh_and_edit(interaction)
+        if result.conflicts:
+            await safe_followup(
+                interaction,
+                "I kept your earlier choices. Open Check changes to review them.",
+                ephemeral=True,
             )
 
     async def _on_apply_all_recommended(
@@ -723,6 +728,8 @@ class LinearWizardView(BaseView):
                 ephemeral=True,
             )
             return
+        if not await safe_defer(interaction):
+            return
         try:
             session = await setup_session.resume_session(guild_id)
         except Exception:
@@ -734,15 +741,14 @@ class LinearWizardView(BaseView):
             if s.recommended_ops_builder is not None
         ]
         if not sections:
-            await interaction.response.send_message(
+            await safe_followup(
+                interaction,
                 "I have no suggestions for these steps. Press **Choose** in a "
                 "step to choose yourself.",
                 ephemeral=True,
             )
             return
 
-        if not await safe_defer(interaction):
-            return
         from views.setup.section_card import stage_all_recommended
 
         try:
@@ -769,53 +775,14 @@ class LinearWizardView(BaseView):
                 ephemeral=True,
             )
             return
-        await self._show_ready(interaction, guild, set(section_totals), conflicts_total)
-        try:
-            await self._refresh_and_edit(interaction)
-        except Exception:
-            logger.exception(
-                "wizard._on_apply_all_recommended: anchor refresh failed",
+        # Keep one source of truth: the review replaces the same anchor.
+        await self._open_final_review(interaction)
+        if conflicts_total:
+            await safe_followup(
+                interaction,
+                "I kept your earlier choices where they differed.",
+                ephemeral=True,
             )
-
-    async def _show_ready(
-        self,
-        interaction: discord.Interaction,
-        guild: discord.Guild,
-        slugs: set[str],
-        kept: int,
-    ) -> None:
-        """Say in words what was prepared, privately, with the way on.
-
-        The same text stays in the setup channel as a record.
-        """
-        from services.setup_change_text import describe_all
-        from views.setup.changes import ready_embed
-
-        try:
-            rows = await setup_draft.list_rows(guild.id)
-            texts = await describe_all(
-                [
-                    row.op
-                    for row in rows
-                    if row.section_slug in slugs and row.staging_kind == "recommended"
-                ],
-                guild,
-            )
-            embed = ready_embed(texts, kept=kept)
-        except Exception:
-            logger.exception("wizard._show_ready: describing failed")
-            embed = discord.Embed(
-                title=State.PREPARED.says("Suggestions prepared"),
-                description=(
-                    "**Nothing has changed yet.** I could not list them here. "
-                    "Press **Check changes** to see them."
-                ),
-                color=State.PREPARED.color,
-            )
-        await push_setup_notice(guild, embed=embed)
-        await interaction.followup.send(
-            embed=embed, view=_ReadyView(interaction.user), ephemeral=True
-        )
 
     async def _on_skip(self, interaction: discord.Interaction) -> None:
         if not await self._gate_apply(interaction):
@@ -827,101 +794,31 @@ class LinearWizardView(BaseView):
                 ephemeral=True,
             )
             return
+        if not await safe_defer(interaction):
+            return
         try:
-            await setup_session.mark_section_skipped(
-                interaction.guild_id,
-                section.slug,
-            )
+            rows = await setup_draft.list_by_section(interaction.guild_id, section.slug)
+            if rows and await setup_draft.discard(interaction.guild_id, rows) != len(
+                rows
+            ):
+                await safe_followup(
+                    interaction,
+                    "This draft changed. Check your choices before skipping.",
+                    ephemeral=True,
+                )
+                return
+            await setup_session.mark_section_skipped(interaction.guild_id, section.slug)
         except Exception:
-            logger.exception(
-                "wizard._on_skip: mark_section_skipped failed (%s)",
-                section.slug,
-            )
-            await interaction.response.send_message(
-                "I could not skip this step. Try again in a moment.",
+            logger.exception("Could not skip %s", section.slug)
+            await safe_followup(
+                interaction,
+                "I couldn't finish skipping. Check changes before applying.",
                 ephemeral=True,
             )
             return
-
-        # Provenance-aware delete: drop any rows the section owns so
-        # Final Review never applies an op the operator skipped.
-        deleted_count = 0
-        try:
-            existing_rows = await setup_draft.list_by_section(
-                interaction.guild_id,
-                section.slug,
-            )
-            if existing_rows:
-                deleted_count = await setup_draft.delete_by_ids(
-                    interaction.guild_id,
-                    [row.id for row in existing_rows],
-                )
-        except Exception:
-            logger.exception(
-                "wizard._on_skip: provenance delete failed (%s)",
-                section.slug,
-            )
-
-        # Advance to the next step.
         if self.step_index < len(self.sections) - 1:
             self.step_index += 1
-
-        followup = (
-            f" {deleted_count} prepared change(s) for this step were dropped."
-            if deleted_count
-            else ""
-        )
-        # Ephemeral reply first; then refresh the anchor in a follow-up.
-        await interaction.response.send_message(
-            f"➖ Skipped **{section.label}**. What is set there now stays.{followup}",
-            ephemeral=True,
-        )
-        # Refresh the anchor message in place.
-        try:
-            await self._refresh_anchor_after_skip(interaction)
-        except Exception:
-            logger.exception("wizard._on_skip: anchor refresh failed")
-
-    async def _refresh_anchor_after_skip(
-        self,
-        interaction: discord.Interaction,
-    ) -> None:
-        """Re-render the wizard anchor message after a Skip.
-
-        Skip's first response is the ephemeral confirmation; the anchor
-        edit happens via ``interaction.followup.edit_message`` so the
-        operator sees both the confirmation and the updated step.
-        """
-        guild_id = interaction.guild_id
-        if guild_id is not None:
-            try:
-                self.session = await setup_session.resume_session(guild_id)
-            except Exception:
-                logger.exception("wizard.skip-refresh: resume failed")
-        self.sections = _resolve_sections(self.session)
-        if self.step_index >= len(self.sections):
-            self.step_index = max(0, len(self.sections) - 1)
-        self._rebuild_buttons()
-        draft_rows: list[DraftOperationRow] = []
-        if guild_id is not None:
-            try:
-                draft_rows = await setup_draft.list_rows(guild_id)
-            except Exception:
-                logger.exception("wizard.skip-refresh: list_rows failed")
-        section = self.current_section
-        if section is None:
-            return
-        embed = build_wizard_step_embed(
-            session=self.session,
-            section=section,
-            step_index=self.step_index,
-            total_steps=len(self.sections),
-            draft_rows=draft_rows,
-        )
-        await SourcePanel(interaction).edit(
-            embed=embed,
-            view=self,
-        )
+        await self._refresh_and_edit(interaction)
 
     async def _on_customize(self, interaction: discord.Interaction) -> None:
         section = self.current_section
@@ -943,6 +840,36 @@ class LinearWizardView(BaseView):
             return
         # Gate before opening — detail views can stage draft operations.
         if not await self._gate_apply(interaction):
+            return
+
+        if section.slug == "ticket":
+            from core.runtime.permission_checks import member_has_perms_or_owner
+            from views.setup.wizard_nav import _build_back_to_step_button
+            from views.tickets import open_ticket_config_panel
+
+            if not await safe_defer(interaction):
+                return
+            if not member_has_perms_or_owner(interaction.user, manage_guild=True):
+                await safe_followup(
+                    interaction,
+                    "You need Manage Server to configure tickets.",
+                    ephemeral=True,
+                )
+                return
+            try:
+                embed, panel = await open_ticket_config_panel(
+                    interaction.user, guild=interaction.guild, wizard=True
+                )
+                panel.add_item(_build_back_to_step_button(step_index=self.step_index))
+                if await safe_edit(interaction, embed=embed, view=panel):
+                    return
+            except Exception:
+                logger.exception("Could not open ticket setup")
+            await safe_followup(
+                interaction,
+                "I couldn't open tickets. Try Choose again or skip this step.",
+                ephemeral=True,
+            )
             return
 
         if has_detail:
@@ -974,9 +901,10 @@ class LinearWizardView(BaseView):
                     section.slug,
                 )
                 ok = False
-            if not ok and not interaction.response.is_done():
-                await interaction.response.send_message(
-                    "Could not open the detail view — see logs.",
+            if not ok:
+                await safe_followup(
+                    interaction,
+                    "I could not open this step. Try Choose again or reopen /setup. Your saved settings are unchanged.",
                     ephemeral=True,
                 )
             return
@@ -1028,25 +956,6 @@ class LinearWizardView(BaseView):
             interaction.user, guild, on_back=self._refresh_and_edit
         )
         await safe_edit(interaction, embed=embed, view=final)
-
-
-class _ReadyView(BaseView):
-    """Under "changes ready": the next step, right there."""
-
-    def __init__(self, author: discord.Member | discord.User) -> None:
-        super().__init__(author, public=False, timeout=600)
-
-    @discord.ui.button(label="Check changes", style=discord.ButtonStyle.primary)
-    async def _check(
-        self, interaction: discord.Interaction, _: discord.ui.Button
-    ) -> None:
-        if interaction.guild is None or not await safe_defer(interaction):
-            return
-        from views.setup.final_review import load_final_review
-
-        embed, view = await load_final_review(interaction.user, interaction.guild)
-        await safe_edit(interaction, embed=embed, view=view)
-        self.stop()
 
 
 class _JumpToSectionSelect(discord.ui.Select):
