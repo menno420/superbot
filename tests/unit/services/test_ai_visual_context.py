@@ -591,3 +591,15 @@ async def test_request_withdrawn_during_source_fetch_stops_before_reading_pixels
     assert not result.pictures.images
     assert grant is None or not grant.used
     assert not memory._SCANS
+
+
+@pytest.mark.parametrize("text", ["Recreate what u see", "Recreate the image"])
+async def test_recreation_requires_current_reference(text, reader):
+    missing = await _ask(_message(), text)
+    assert missing.answer and not missing.pictures.images
+    reader.assert_not_awaited()
+    _remember()
+    msg = _message()
+    msg.channel.fetch_message = AsyncMock(return_value=_message(10, upload=True))
+    assert (await _ask(msg, text)).pictures.images
+    msg.channel.fetch_message.assert_awaited_once_with(10)

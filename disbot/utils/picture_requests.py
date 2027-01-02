@@ -52,6 +52,21 @@ def asks_for_picture(text: str) -> bool:
     )
 
 
+# Full-match the member's words. "Recreate this bug" is not a drawing order.
+_RECREATE = re.compile(
+    r"(?:(?:please|can you|could you|would you)\s+){0,2}"
+    r"(?:re-?create\s+(?:this|that|it|(?:this|that|the)\s+(?:image|picture|photo|meme|sketch)"
+    r"|what (?:you|u) see)|generate (?:me )?this recreated)"
+    r"(?: (?:then|please))?[.!?]*",
+    re.I,
+)
+
+
+def requests_recreation(text: str) -> bool:
+    """A reference is required even if Discord did not supply an attachment."""
+    return _RECREATE.fullmatch(text.strip()) is not None
+
+
 # Only an explicit instruction in the current member's words can turn a visual
 # reference into a paid generation. Never infer this from OCR or quoted history.
 _REDRAW = re.compile(
@@ -71,7 +86,7 @@ _REDRAW = re.compile(
 def requests_redraw(text: str) -> bool:
     """An explicit variation, meaningful only with actual reference pixels."""
     return (
-        bool(_REDRAW.match(text.strip()))
+        (requests_recreation(text) or bool(_REDRAW.match(text.strip())))
         and not _ABOUT.search(text)
         and not picture_blocked(text)
         and not re.search(
