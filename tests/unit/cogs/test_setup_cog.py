@@ -2548,12 +2548,14 @@ async def test_slash_shows_the_wizard_privately_when_no_channel_is_possible():
             new_callable=AsyncMock,
             return_value=(None, None, "no_channel"),
         ),
+        patch("services.setup_session.mark_in_progress") as start,
         patch("services.setup_draft.list_rows", AsyncMock(return_value=[])),
     ):
         await QuickSetupCog(MagicMock()).setup_slash.callback(
             QuickSetupCog(MagicMock()), interaction
         )
 
+    start.assert_awaited_once_with(interaction.guild.id, step="wizard")
     sent = interaction.followup.send.await_args.kwargs
     assert sent["ephemeral"] is True
     assert isinstance(sent["view"], LinearWizardView)
