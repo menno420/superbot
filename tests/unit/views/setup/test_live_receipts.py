@@ -80,3 +80,28 @@ async def test_same_step_remount_keeps_back():
     assert picker.step_for(new) == 3
     assert store._views[42][(back.type.value, back.custom_id)] is back
     new.stop()
+
+
+@pytest.mark.asyncio
+async def test_expired_picker_does_not_replace_the_live_screen(monkeypatch):
+    parent = discord.ui.View()
+    parent.add_item(wizard_nav._build_back_to_step_button(step_index=4))
+    edit = AsyncMock()
+    monkeypatch.setattr(picker, "safe_edit", edit)
+    monkeypatch.setattr(picker, "safe_defer", AsyncMock(return_value=False))
+    assert not await picker.show_picker(
+        MagicMock(), parent=parent, view=discord.ui.View(), embed=discord.Embed()
+    )
+    edit.assert_not_awaited()
+    assert not parent.is_finished()
+
+
+def test_cleanup_levels_use_one_plain_description():
+    from views.setup.sections import cleanup
+
+    field = cleanup.build_cleanup_embed().fields[0].value
+    for option in cleanup._level_options():
+        assert option.description in field
+        assert "=" not in option.description
+        seconds = cleanup.LEVELS[option.value]["delete_after_seconds"]
+        assert (f"{seconds} seconds" if seconds else "Keep all") in option.description

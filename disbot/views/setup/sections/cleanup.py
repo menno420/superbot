@@ -48,31 +48,35 @@ SCOPE_OPTIONS: list[discord.SelectOption] = [
     discord.SelectOption(
         label="Category override",
         value="category",
-        description="Override one category — channels in it inherit unless overridden.",
+        description="Use this setting for a category unless a channel has its own rule.",
         emoji="📁",
     ),
     discord.SelectOption(
         label="Channel override",
         value="channel",
-        description="Override one specific channel.",
+        description="Set a rule for just one channel.",
         emoji="📡",
     ),
 ]
 
 
 def _level_options() -> list[discord.SelectOption]:
-    return [
-        discord.SelectOption(
-            label=name,
-            value=name,
-            description=(
-                f"after={values['delete_after_seconds']}s · "
-                f"invalid={'yes' if values['delete_invalid_commands'] else 'no'} · "
-                f"failed={'yes' if values['delete_failed_commands'] else 'no'}"
-            ),
+    options = []
+    for name, values in LEVELS.items():
+        seconds = values["delete_after_seconds"]
+        if not seconds:
+            description = "Keep all command messages."
+        else:
+            which = (
+                "mistyped and failed commands"
+                if values["delete_failed_commands"]
+                else "only mistyped commands"
+            )
+            description = f"Remove {which} after {seconds} seconds."
+        options.append(
+            discord.SelectOption(label=name, value=name, description=description)
         )
-        for name, values in LEVELS.items()
-    ]
+    return options
 
 
 # ---------------------------------------------------------------------------
@@ -92,11 +96,9 @@ def build_cleanup_embed() -> discord.Embed:
     )
     embed.add_field(
         name="Levels",
-        value=(
-            "• **Off** — disabled (after=0s)\n"
-            "• **Light** — delete invalid commands only (after=10s)\n"
-            "• **Standard** — delete invalid + failed (after=5s)\n"
-            "• **Strict** — delete invalid + failed (after=2s)"
+        value="\n".join(
+            f"• **{option.label}** — {option.description}"
+            for option in _level_options()
         ),
         inline=False,
     )
@@ -605,9 +607,7 @@ REGISTRY.register(
         order=60,
         op_kinds=frozenset({"set_cleanup_policy"}),
         description_if_skipped=(
-            "Cleanup stays at the current server default. Commands will not "
-            "be aggressively deleted unless existing policies already say "
-            "so. You can revisit cleanup later from `!settings`."
+            "Your current cleanup rules for the server, categories, channels and threads stay the same."
         ),
         # PR 3a: per-channel cleanup scopes are an advanced concern, not a
         # first-run essential — demoted to advanced-only (cog_routing already is).
