@@ -9,6 +9,21 @@
 GitHub merge dates from 10 August onward, excluding the previous ledger through #2393.
 These groups identify merged changes. They do not certify every deployment or journey.
 
+- #2807–#2829 · overnight integration (release candidate #2830, no schema change, excluding the
+  held funding/retirement/AI-SQL drafts): chat/AI (15-second conversation default, distinct
+  speakers/replies/images in memory, concise intros, effective-settings display, stale-history
+  dropping), setup/privacy rechecks, worker-task/schedule/Usage monitoring, game stake/reward
+  recovery and blackjack round/tournament safety, and RPG (fights with gear, hero records, Explore
+  as front door, AI Dungeon Master from a story menu, saved-adventure protection). A merge is not a
+  deployment; worker/panel/site verified at 32328d49. Reconciled by band-#2850.
+- #2795–#2806 · role menus finished across Discord and the website (first administration task,
+  Q-0291): live chat revision and publication, concurrent-edit refusal, Help re-entry after
+  discard, private expiry after a restart (#2795/#2797–#2801); supervised acceptance through the
+  Help return fix (#2802); role-form protection, draft revisions, delegated-moderator guidance
+  (#2803); coordinated acceptance routed through existing evidence (#2804); explicit edits to an
+  active draft (#2805); leftover reaction-mode clear and usable-role filtering (#2806). Unsaved
+  work does not resume; owner sign-off stayed open. Reconciled by band-#2820.
+
 - #2766–#2793 · role menus across Discord and the website (first administration task, Q-0291: real
   menu in one message at every step, website menus beside each choice, Help/chat guidance, server-list
   refresh and acceptance, editor exit and unsaved-change guard, overlap protection, authenticated-
