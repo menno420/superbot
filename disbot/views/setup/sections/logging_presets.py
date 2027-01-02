@@ -86,6 +86,13 @@ class LoggingBinding:
 # Only logs that really receive something: the kinds in
 # ``services.server_logging.UNUSED_ROUTES`` would give a server empty channels.
 _LOGGING_BINDINGS: tuple[LoggingBinding, ...] = (
+    # Joins, role and channel changes; without it the server check still asks.
+    LoggingBinding(
+        subsystem="logging",
+        binding_name="events_channel",
+        intent="general_logs",
+        detailed_channel_name="event-logs",
+    ),
     LoggingBinding(
         subsystem="moderation",
         binding_name="mod_channel",
@@ -718,7 +725,8 @@ def _build_detail_view(
 REGISTRY.register(
     SetupSection(
         slug=SLUG,
-        label="Logging presets",
+        about="Where should staff logs go? I can make the channels.",
+        label="Log channels",
         style=discord.ButtonStyle.secondary,
         run=run,
         emoji="📜",

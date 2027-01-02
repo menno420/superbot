@@ -27,8 +27,8 @@ logger = logging.getLogger("bot.views.setup.launcher")
 _LAUNCHER_TITLE = "🛰 SuperBot setup"
 _LAUNCHER_DESC = (
     "Hi! Let's get this server ready. It takes a couple of minutes.\n\n"
-    "Press **Start Setup** to review access privately. Choose what to set up "
-    "and skip anything you don’t need. No Administrator permission required.\n\n"
+    "Press **Start Setup**, choose what you want and skip the rest. Nothing "
+    "changes until you apply it. No Administrator permission required.\n\n"
     "-# Come back any time with `/setup`. Looking for something? Try `/help`."
 )
 

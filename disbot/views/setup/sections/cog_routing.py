@@ -631,6 +631,7 @@ def _build_detail_view(
 REGISTRY.register(
     SetupSection(
         slug=SLUG,
+        about="Switch features off in chosen channels.",
         label="Features per channel",
         style=discord.ButtonStyle.secondary,
         run=run,

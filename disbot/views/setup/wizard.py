@@ -55,7 +55,7 @@ that stale rows may remain (Phase 4+ removes that gap).
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import discord
 
@@ -72,6 +72,7 @@ from services import (
     setup_progress,
     setup_session,
 )
+from services.invite_link import PERMISSIONS, permission_view
 from services.setup_sections import REGISTRY, SetupSection
 from services.setup_session import SetupSession
 from utils.progress import count_bar
@@ -194,24 +195,28 @@ def build_wizard_step_embed(
         if final
         else _short_state_for(section, draft_rows)
     )
-    embed.add_field(
-        name="Prepared",
-        value=detected or "Nothing for this step yet.",
-        inline=False,
-    )
+    if section.about:
+        embed.description += f"\n{section.about}"
+    if detected:
+        embed.add_field(name="Prepared", value=detected, inline=False)
     if final:
-        suggestion = (
-            "Press **Check changes** to see what each one does before you apply. "
-            "You can still go back to earlier steps."
+        embed.add_field(
+            name="Suggestion",
+            value=(
+                "Press **Check changes** to see what each one does before you "
+                "apply. You can still go back to earlier steps."
+            ),
+            inline=False,
         )
     elif section.recommended_ops_builder is not None:
-        suggestion = (
-            "Press **Use suggestion** and I prepare safe choices for this step. "
-            "You check them before anything changes."
+        embed.add_field(
+            name="Suggestion",
+            value=(
+                "Press **Use suggestion** and I prepare safe choices. "
+                "You check them before anything changes."
+            ),
+            inline=False,
         )
-    else:
-        suggestion = "None for this step. Press **Customize** to choose yourself."
-    embed.add_field(name="Suggestion", value=suggestion, inline=False)
 
     if section.description_if_skipped:
         embed.add_field(
@@ -277,7 +282,7 @@ class LinearWizardView(BaseView):
             style=discord.ButtonStyle.secondary,
             custom_id="setup_wizard:back",
             disabled=self.step_index <= 0,
-            row=0,
+            row=1,
         )
         back.callback = self._on_back  # type: ignore[method-assign]
         self.add_item(back)
@@ -287,10 +292,11 @@ class LinearWizardView(BaseView):
             style=discord.ButtonStyle.success,
             custom_id="setup_wizard:apply_recommended",
             disabled=(section is None or section.recommended_ops_builder is None),
-            row=0,
+            row=1,
         )
         apply_recommended.callback = self._on_apply_recommended  # type: ignore[method-assign]
-        self.add_item(apply_recommended)
+        if not apply_recommended.disabled:
+            self.add_item(apply_recommended)
 
         customize_disabled = section is None or (
             section.customize is None
@@ -300,21 +306,25 @@ class LinearWizardView(BaseView):
             )
         )
         customize: discord.ui.Button = discord.ui.Button(  # type: ignore[var-annotated]
-            label="Customize",
+            label="Choose",
             style=discord.ButtonStyle.primary,
             custom_id="setup_wizard:customize",
             disabled=customize_disabled,
-            row=0,
+            row=1,
         )
         customize.callback = self._on_customize  # type: ignore[method-assign]
-        self.add_item(customize)
+        picker = section.picker if section is not None else None
+        if picker is None and not customize.disabled:
+            self.add_item(customize)
+        elif picker is not None:
+            self.add_item(self._inline(picker))
 
         skip: discord.ui.Button = discord.ui.Button(  # type: ignore[var-annotated]
             label="Skip",
             style=discord.ButtonStyle.secondary,
             custom_id="setup_wizard:skip",
             disabled=(section is None),
-            row=0,
+            row=1,
         )
         skip.callback = self._on_skip  # type: ignore[method-assign]
         self.add_item(skip)
@@ -338,7 +348,7 @@ class LinearWizardView(BaseView):
             label="Cancel",
             style=discord.ButtonStyle.danger,
             custom_id="setup_wizard:cancel",
-            row=1,
+            row=2,
         )
         cancel.callback = self._on_cancel  # type: ignore[method-assign]
         self.add_item(cancel)
@@ -352,9 +362,9 @@ class LinearWizardView(BaseView):
             self.add_item(apply_all)
 
         for label, row, callback in (
-            ("Check my setup", 1, self._on_check_setup),
-            ("More to set up", 1, self._on_extras),
-            ("Check permissions", 3, self._on_permissions),
+            ("Check my setup", 2, self._on_check_setup),
+            ("More to set up", 2, self._on_extras),
+            ("Check permissions", 2, self._on_permissions),
         ):
             tool: discord.ui.Button = discord.ui.Button(  # type: ignore[var-annotated]
                 label=label,
@@ -364,6 +374,19 @@ class LinearWizardView(BaseView):
             )
             tool.callback = callback  # type: ignore[method-assign]
             self.add_item(tool)
+
+    def _inline(self, factory: Any) -> discord.ui.Item:
+        """The step's own choice list, on the step; the screen then updates."""
+        item = factory()
+        item.row = 0
+        choose = item.callback
+
+        async def _chosen(interaction: discord.Interaction) -> None:
+            await choose(interaction)
+            await self._refresh_and_edit(interaction)
+
+        item.callback = _chosen
+        return item
 
     async def _on_check_setup(self, interaction: discord.Interaction) -> None:
         if not await safe_defer(interaction, ephemeral=True, thinking=True):
@@ -402,7 +425,12 @@ class LinearWizardView(BaseView):
         except Exception:
             logger.exception("wizard: permission check failed")
             text = "I couldn't check permissions just now. Try again."
-        await safe_followup(interaction, text, ephemeral=True)
+        extra = {}
+        client_id = interaction.client.application_id
+        if client_id and interaction.guild is not None:
+            if not interaction.guild.me.guild_permissions.is_superset(PERMISSIONS):
+                extra["view"] = permission_view(client_id, interaction.guild)
+        await safe_followup(interaction, text, ephemeral=True, **extra)
 
     def _build_apply_all_button(self) -> discord.ui.Button | None:
         """Build the row-3 "Apply all recommended" button.
@@ -418,7 +446,7 @@ class LinearWizardView(BaseView):
             label="Use all suggestions",
             style=discord.ButtonStyle.success,
             custom_id="setup_wizard:apply_all_recommended",
-            row=3,
+            row=4,
         )
         button.callback = self._on_apply_all_recommended  # type: ignore[method-assign]
         return button
@@ -595,7 +623,7 @@ class LinearWizardView(BaseView):
         builder = section.recommended_ops_builder
         if builder is None:
             await interaction.response.send_message(
-                "There is no suggestion for this step. Press **Customize** to "
+                "There is no suggestion for this step. Press **Choose** to "
                 "choose yourself.",
                 ephemeral=True,
             )
@@ -707,7 +735,7 @@ class LinearWizardView(BaseView):
         ]
         if not sections:
             await interaction.response.send_message(
-                "I have no suggestions for these steps. Press **Customize** in a "
+                "I have no suggestions for these steps. Press **Choose** in a "
                 "step to choose yourself.",
                 ephemeral=True,
             )
@@ -1047,7 +1075,7 @@ class _JumpToSectionSelect(discord.ui.Select):
             max_values=1,
             options=options,
             custom_id="setup_wizard:jump",
-            row=2,
+            row=3,
         )
 
     async def callback(self, interaction: discord.Interaction) -> None:
@@ -1178,6 +1206,18 @@ async def open_setup_workspace(
 
     message: discord.Message | None = None
     existing_id = session.setup_message_id if session is not None else None
+    # Buried under later messages, an edit shows nobody anything: post it again.
+    buried = (
+        existing_id is not None
+        and channel.last_message_id is not None
+        and channel.last_message_id != existing_id
+    )
+    if buried:
+        try:
+            await (await channel.fetch_message(existing_id)).delete()
+        except discord.HTTPException:
+            logger.info("open_setup_workspace: old screen %s stays", existing_id)
+        existing_id = None
     if existing_id is not None:
         # Best-effort edit-in-place.  When the message has been
         # deleted (or the bot lost access to the channel), fall

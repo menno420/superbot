@@ -1,4 +1,4 @@
-"""What the owner reads about SuperBot's own seven suggestions."""
+"""What the owner reads about SuperBot's own eight suggestions."""
 
 from __future__ import annotations
 
@@ -66,7 +66,7 @@ def _text(embed) -> str:
     )
 
 
-async def _seven(guild, *, stored=None):
+async def _eight(guild, *, stored=None):
     """The real builders, on a server with these settings stored."""
     stored = stored or {}
     ops = [
@@ -107,13 +107,13 @@ async def _seven(guild, *, stored=None):
 
 
 @pytest.mark.asyncio
-async def test_seven_suggestions_say_what_changes_now_and_after():
+async def test_eight_suggestions_say_what_changes_now_and_after():
     guild = make_server()
     guild.add(11, "mod-logs", private=True)
-    texts = await _seven(guild)
-    assert len(texts) == 7
+    texts = await _eight(guild)
+    assert len(texts) == 8
     text = _text(check_embed(texts))
-    assert "Apply these 7 changes?" in text
+    assert "Apply these 8 changes?" in text
     assert "Nothing has changed yet" in text
     assert "Moderation log: not set → #mod-logs" in text
     assert (
@@ -122,18 +122,18 @@ async def test_seven_suggestions_say_what_changes_now_and_after():
     ) in text
     # The built-in default already removes them; "kept" would be wrong.
     assert "removed after 5 seconds → removed after 10 seconds" in text
-    assert "Members get a DM with the reason: off → on" in text
+    assert "Tell members in a private message: off → on" in text
 
 
 @pytest.mark.asyncio
 async def test_what_is_already_set_is_left_out():
     guild = make_server()
     guild.add(11, "mod-logs", private=True)
-    texts = await _seven(guild, stored={"moderation_require_reason": "true"})
+    texts = await _eight(guild, stored={"moderation_require_reason": "true"})
     text = _text(check_embed(texts))
-    assert "Apply these 6 changes?" in text
-    assert "1 of the 7 is already set this way" in text
-    assert "Staff must give a reason" not in text
+    assert "Apply these 7 changes?" in text
+    assert "1 of the 8 is already set this way" in text
+    assert "A reason is required" not in text
 
 
 @pytest.mark.asyncio
@@ -141,7 +141,7 @@ async def test_a_private_log_of_that_name_is_used_and_named():
     guild = make_server()
     guild.add(11, "mod-logs", private=True)
     guild.add(12, "bot-logs", private=True)
-    text = _text(check_embed(await _seven(guild)))
+    text = _text(check_embed(await _eight(guild)))
     assert "Coins log: not set → #bot-logs" in text
     assert "new **" not in text
 
@@ -151,7 +151,7 @@ async def test_a_public_channel_of_that_name_is_never_used_for_logs():
     guild = make_server()
     guild.add(11, "mod-logs", private=True)
     guild.add(12, "bot-logs")
-    texts = await _seven(guild)
+    texts = await _eight(guild)
     text = _text(check_embed(texts))
     assert "These will not work yet" in text
     assert text.count("already exists") == 1  # one reason, not three
@@ -162,13 +162,13 @@ async def test_a_public_channel_of_that_name_is_never_used_for_logs():
 async def test_every_suggestion_has_a_reason_and_no_builder_words():
     guild = make_server()
     guild.add(11, "mod-logs", private=True)
-    texts = await _seven(guild)
+    texts = await _eight(guild)
     terms = _checker()._terms_in
     screens = [
         ready_embed(texts, kept=2),
         check_embed(texts),
-        *(one_embed(t, n, 7) for n, t in enumerate(texts, start=1)),
-        busy_embed(3, 7),
+        *(one_embed(t, n, 8) for n, t in enumerate(texts, start=1)),
+        busy_embed(3, 8),
         result_embed([t.line() for t in texts], []),
         result_embed(["a"], ["b: no"], waiting=1),
         result_embed([], ["b: no"]),

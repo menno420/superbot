@@ -99,7 +99,7 @@ def _interaction(member, *, guild_id: int = 1) -> MagicMock:
 def test_logging_presets_section_registered():
     section = REGISTRY.get(SLUG)
     assert section is not None
-    assert section.label == "Logging presets"
+    assert section.label == "Log channels"
 
 
 def test_logging_presets_section_order_after_channels():

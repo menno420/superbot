@@ -17,6 +17,7 @@ import discord
 from core.runtime.guild_resources import resolve_role
 from core.runtime.interaction_helpers import safe_defer, safe_followup
 from services import setup_access, setup_draft, setup_session
+from services.invite_link import permission_view
 from services.setup_capabilities import Action, assess, can_clean_up_anywhere
 from services.setup_operations import SetupOperation
 from services.setup_sections import REGISTRY, SetupSection
@@ -114,6 +115,14 @@ async def _prepare(
     )
 
 
+async def _need_permissions(interaction: discord.Interaction, why: str) -> None:
+    extra = {}
+    client_id = interaction.client.application_id
+    if client_id:
+        extra["view"] = permission_view(client_id, interaction.guild)
+    await safe_followup(interaction, why, ephemeral=True, **extra)
+
+
 # -- server type -------------------------------------------------------------
 
 
@@ -158,13 +167,6 @@ class _ServerTypeSelect(discord.ui.Select):
         preset = server_type(self.values[0])
         if preset is None:
             return
-        if not can_clean_up_anywhere(interaction.guild):
-            await safe_followup(
-                interaction,
-                "Starter sets need Manage Messages for me in a text channel.",
-                ephemeral=True,
-            )
-            return
         try:
             chosen = await _chosen_settings(interaction.guild_id)
         except Exception:
@@ -179,6 +181,10 @@ class _ServerTypeSelect(discord.ui.Select):
             starter_changes(preset, chosen),
             replace=True,
         )
+        if not can_clean_up_anywhere(interaction.guild):
+            await _need_permissions(
+                interaction, "To remove spam I also need to manage messages."
+            )
 
 
 class _ServerTypeView(BaseView):
@@ -718,6 +724,22 @@ _STEPS = (
 )
 
 
+_ABOUT = {
+    "server_type": "Pick the closest match and I prepare sensible defaults.",
+    "welcome": "Say hello to people who join, and give them a first role.",
+    "staff": "Which role may warn and remove people?",
+    "spam": "What should I remove by myself?",
+    "log_activity": "What should staff be able to look back at?",
+    "xp": "How fast should members level up by chatting?",
+    "command_access": "Where may members use commands?",
+}
+_PICKERS: dict[str, Callable[[], discord.ui.Select | discord.ui.RoleSelect]] = {
+    "server_type": _ServerTypeSelect,
+    "log_activity": _LogSelect,
+    "xp": _XpSelect,
+}
+
+
 def _register(step: _Step) -> None:
     async def customize(interaction: discord.Interaction, hub: object) -> None:
         del hub
@@ -765,6 +787,8 @@ def _register(step: _Step) -> None:
             recommended_ops_builder=step.recommended,
             detail_embed_builder=detail_embed,
             detail_view_builder=detail_view,
+            about=_ABOUT[step.slug],
+            picker=_PICKERS.get(step.slug),
         )
     )
 

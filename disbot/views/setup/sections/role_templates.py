@@ -459,6 +459,7 @@ def _build_detail_view(
 REGISTRY.register(
     SetupSection(
         slug=SLUG,
+        about="Make a set of ready-made roles.",
         label="Role templates",
         style=discord.ButtonStyle.secondary,
         run=run,

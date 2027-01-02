@@ -525,6 +525,7 @@ def _build_detail_view(
 REGISTRY.register(
     SetupSection(
         slug=SLUG,
+        about="How warnings and punishments behave.",
         label="Moderation",
         style=discord.ButtonStyle.secondary,
         run=run,

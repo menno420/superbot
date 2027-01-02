@@ -403,12 +403,14 @@ async def run(interaction: discord.Interaction, hub: SetupHubView) -> None:
 REGISTRY.register(
     SetupSection(
         slug=SLUG,
+        about="Load a ready-made bundle of settings.",
         label="Load preset",
         style=discord.ButtonStyle.success,
         run=run,
         customize=run,
         emoji="🎛",
         order=25,
+        depths=frozenset({"advanced"}),
         description_if_skipped=(
             "No bundled preset is staged. Configure channels, cleanup, and "
             "routing one section at a time, or load a preset later."

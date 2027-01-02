@@ -11,6 +11,7 @@ mounts cleanly, and the app never imports ``disbot``.
 
 from __future__ import annotations
 
+import html
 import sys
 from pathlib import Path
 
@@ -129,7 +130,7 @@ def test_submit_page_shares_chrome_with_working_install_cta(client, app_module):
     # processor, so the public feedback page shipped a dead install button.)
     resp = client.get("/submit")
     assert resp.status_code == 200
-    assert app_module.site_data.ADD_TO_DISCORD_URL in resp.text
+    assert html.escape(app_module.site_data.ADD_TO_DISCORD_URL) in resp.text
 
 
 # The Jinja fallback pages (/commands, /features, /changelog, /status) keep their

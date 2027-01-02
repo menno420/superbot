@@ -94,7 +94,7 @@ def ready_embed(texts: Sequence[ChangeText], *, kept: int = 0) -> discord.Embed:
     if kept:
         embed.add_field(
             name="Your own choices stay",
-            value=f"{plural(kept, 'suggestion')} left out, because you chose something else there.",
+            value=f"{plural(kept, 'suggestion')} skipped, because you already chose those yourself.",
             inline=False,
         )
     if new:
@@ -256,6 +256,12 @@ def result_embed(
         embed.add_field(name="Live now", value=clip(applied), inline=False)
     if failed:
         embed.add_field(name="Didn't work", value=clip(failed), inline=False)
+    elif applied and not warnings:
+        embed.add_field(
+            name="What next",
+            value="Members can type `/help`. Run `/setup` any time to change something.",
+            inline=False,
+        )
     if waiting:
         verb = "was" if waiting == 1 else "were"
         embed.add_field(

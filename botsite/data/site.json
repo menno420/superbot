@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2027-01-02T12:16:44Z",
+    "generated_at": "2027-01-02T12:34:23Z",
     "build": {
-      "commit": "5699978b8",
-      "subject": "Fix review findings: open quick setups, staff role double press, prepared choices, ticket button channel, logging on",
-      "committed_at": "2027-01-02T12:16:44Z"
+      "commit": "e146541e6",
+      "subject": "Merge pull request #3021 from menno420/claude/one-setup",
+      "committed_at": "2027-01-02T12:34:23Z"
     }
   },
   "counts": {

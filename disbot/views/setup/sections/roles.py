@@ -448,6 +448,7 @@ def _build_detail_view(
 REGISTRY.register(
     SetupSection(
         slug=SLUG,
+        about="Give roles by themselves, by days here or by level.",
         label="Auto roles (time & XP)",
         style=discord.ButtonStyle.secondary,
         run=run,
