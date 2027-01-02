@@ -570,7 +570,7 @@ async def test_preset_button_handles_empty_supported_bindings():
 
     replace_mock.assert_not_awaited()
     msg = interaction.response.send_message.await_args.args[0].lower()
-    assert "no logging bindings" in msg
+    assert "no log channels" in msg
 
 
 @pytest.mark.asyncio
@@ -600,9 +600,12 @@ async def test_custom_button_delegates_to_channels_customize():
 
 @pytest.mark.asyncio
 async def test_picking_a_preset_keeps_back_and_offers_check_changes():
-    view = logging_presets._build_detail_view(
-        _owner_member(), section=MagicMock(), guild=MagicMock()
-    )
+    with patch.object(
+        logging_presets, "_supported_bindings", return_value=_LOGGING_BINDINGS
+    ):
+        view = logging_presets._build_detail_view(
+            _owner_member(), section=MagicMock(), guild=MagicMock()
+        )
     view.add_item(discord.ui.Button(custom_id="setup_wizard:back_to_step:6", row=4))
     ids = [c.custom_id for c in view.children]
     assert "setup_logging_preset:cancel" not in ids

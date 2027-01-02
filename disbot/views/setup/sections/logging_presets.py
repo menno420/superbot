@@ -418,6 +418,17 @@ _PRESET_LABELS = {
 }
 
 
+class _CheckChanges(discord.ui.Button["LoggingPresetsView"]):
+    def __init__(self) -> None:
+        super().__init__(
+            label="Check changes", custom_id="setup_logging_preset:review", row=1
+        )
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        if self.view is not None:
+            await self.view._review(interaction)
+
+
 class LoggingPresetsView(BaseView):
     """Picker view with one button per preset.
 
@@ -542,7 +553,7 @@ class LoggingPresetsView(BaseView):
                 return
             if not self._supported:
                 await interaction.response.send_message(
-                    "No logging bindings are available in this runtime.",
+                    "There are no log channels to choose here.",
                     ephemeral=True,
                 )
                 return
@@ -584,7 +595,7 @@ class LoggingPresetsView(BaseView):
                     preset_key,
                 )
                 await interaction.response.send_message(
-                    "Could not stage the preset — see logs.",
+                    "I could not prepare these log channels. Please try again.",
                     ephemeral=True,
                 )
                 return
@@ -618,13 +629,7 @@ class LoggingPresetsView(BaseView):
                 getattr(c, "custom_id", "") == "setup_logging_preset:review"
                 for c in self.children
             ):
-                check = discord.ui.Button(
-                    label="Check changes",
-                    custom_id="setup_logging_preset:review",
-                    row=1,
-                )
-                check.callback = self._review
-                self.add_item(check)
+                self.add_item(_CheckChanges())
             await interaction.response.edit_message(embed=embed, view=self)
 
         return _callback
