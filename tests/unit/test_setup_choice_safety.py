@@ -180,3 +180,47 @@ async def test_new_transcript_channel_rechecked_before_binding(server, scenario)
     else:
         assert result.failed
         save.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", ["bind_channel", "create_channel"])
+@pytest.mark.parametrize("origin", ["preset", "recommended", "manual"])
+async def test_later_saved_channel_beats_only_automatic_choices(
+    monkeypatch, kind, origin
+):
+    from services import setup_draft, setup_operations
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    row = setup_draft._wrap_row(
+        dict(
+            id=1,
+            seq=1,
+            op_kind=kind,
+            subsystem="logging",
+            binding_name="mod_channel",
+            target_kind="channel",
+            target_id=12,
+            resource_name="mod-logs",
+            resource_mode="create",
+            staging_kind=origin,
+        )
+    )
+    pipeline = AsyncMock()
+    monkeypatch.setattr(setup_operations, "_apply_binding", pipeline)
+    monkeypatch.setattr(setup_operations, "_apply_resource_create", pipeline)
+    monkeypatch.setattr(
+        "core.runtime.bindings.get_binding",
+        AsyncMock(return_value=SimpleNamespace(target_id=14)),
+    )
+    result = await setup_operations._dispatch_one(
+        row.op,
+        guild=SimpleNamespace(id=1),
+        actor=SimpleNamespace(id=2),
+        actor_type="user",
+    )
+    if origin == "manual":
+        pipeline.assert_awaited_once()
+    else:
+        pipeline.assert_not_awaited()
+        assert result.status == "failed" and "already been chosen" in result.error

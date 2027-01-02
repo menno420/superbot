@@ -369,6 +369,17 @@ def preflight_gate_state() -> dict[str, Any]:
     }
 
 
+_CHANNEL_TAKEN = "A channel has already been chosen. Leave this out or choose a replacement yourself."
+
+
+def _fill_empty_only(op: SetupOperation) -> bool:
+    return (
+        op.kind in {"bind_channel", "create_channel"}
+        and isinstance(op.metadata, dict)
+        and op.metadata.get("fill_empty_only") is True
+    )
+
+
 async def preflight_operations(
     ops: list[SetupOperation],
     *,
@@ -512,6 +523,15 @@ async def preflight_operations(
                 op.value if op.value is not None else op.target_id or op.target_name
             )
             proposed = ChangeValue(kind="value", value=proposed_val)
+
+        if (
+            _fill_empty_only(op)
+            and would_change
+            and current.kind == "value"
+            and current.value is not None
+        ):
+            blocked = _CHANNEL_TAKEN
+            creates = False
 
         entries.append(
             ChangePlanEntry(
@@ -739,6 +759,7 @@ def _provisioning_request(op: SetupOperation, reuse: int | None) -> Any:
         mode="use_existing" if reuse is not None else mode,  # type: ignore[arg-type]
         existing_id=existing,
         custom_name=op.resource_name,
+        only_if_empty=_fill_empty_only(op),
     )
 
 
@@ -1301,6 +1322,16 @@ async def _dispatch_one(
         return err
 
     try:
+        if _fill_empty_only(op):
+            # Another admin may have saved a channel since suggestions were prepared.
+            from core.runtime.bindings import get_binding
+
+            slot = await get_binding(guild.id, op.subsystem, op.binding_name or "")
+            if slot.target_id is not None:
+                return SetupOperationResult(
+                    status="failed", operation=op, label=label, error=_CHANNEL_TAKEN
+                )
+
         if op.kind in _BINDING_KINDS:
             return await _apply_binding(
                 op,
@@ -1438,6 +1469,7 @@ async def _apply_binding(
         op.target_id,  # type: ignore[arg-type]
         actor,
         actor_type=actor_type,
+        only_if_empty=_fill_empty_only(op),
     )
     return SetupOperationResult(
         status="applied",

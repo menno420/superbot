@@ -201,6 +201,7 @@ class ProvisioningRequest:
     custom_name: str | None = None
     category_id: int | None = None
     permission_template: str | None = None
+    only_if_empty: bool = False
 
 
 @dataclass(frozen=True)
@@ -543,6 +544,7 @@ class ResourceProvisioningPipeline:
                 option=option,
                 resource_id=resource_id,
                 actor=actor,
+                only_if_empty=request.only_if_empty,
             )
             binding_written = True
         except Exception as exc:  # noqa: BLE001 — audit the bind failure
@@ -877,6 +879,7 @@ class ResourceProvisioningPipeline:
         option: Any,  # services.resource_provisioning_catalogue.ProvisioningOption
         resource_id: int,
         actor: Any,
+        only_if_empty: bool = False,
     ) -> None:
         """Step 8: hand off to BindingMutationPipeline.set_binding."""
         from core.runtime.subsystem_schema import BindingKind
@@ -890,6 +893,7 @@ class ResourceProvisioningPipeline:
             kind=kind_enum,
             target_id=resource_id,
             actor=actor,
+            only_if_empty=only_if_empty,
         )
 
     async def _write_audit(

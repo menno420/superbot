@@ -102,3 +102,51 @@ async def test_channel_preset_and_manual_picker_share_one_destination():
     finally:
         await setup_draft.clear(GUILD)
         await db.close()
+
+
+async def test_fill_empty_race_preserves_winner_without_extra_audit():
+    from asyncio import gather
+    from uuid import uuid4
+    from utils.db import bindings
+
+    guild = GUILD + 37
+
+    async def write(target):
+        return await bindings.upsert_with_audit(
+            guild_id=guild,
+            subsystem="logging",
+            binding_name="mod_channel",
+            kind="channel",
+            target_id=target,
+            status="bound",
+            actor_id=7,
+            actor_type="user",
+            mutation_id=str(uuid4()),
+            old_target_id=None,
+            old_status=None,
+            only_if_empty=True,
+        )
+
+    await db.init()
+    try:
+        assert await write(1)
+        await bindings.clear_with_audit(
+            guild_id=guild,
+            subsystem="logging",
+            binding_name="mod_channel",
+            kind="channel",
+            actor_id=7,
+            actor_type="user",
+            mutation_id=str(uuid4()),
+            old_target_id=1,
+            old_status="bound",
+        )
+        results = await gather(write(2), write(3))
+        assert sorted(results) == [False, True]
+        row = await bindings.get_one(guild, "logging", "mod_channel")
+        assert row["target_id"] == 2 + results.index(True)
+        assert await bindings.get_audit_count(guild) == 3
+    finally:
+        await bindings.delete_active_bindings_for_guild(guild)
+        await bindings.purge_binding_audit_for_guild(guild)
+        await db.close()

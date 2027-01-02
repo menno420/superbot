@@ -264,7 +264,7 @@ async def list_ops(guild_id: int) -> list[SetupOperation]:
                 action_config=_load_json(r.get("action_config_json")),
                 schedule=r.get("schedule"),
                 timezone=r.get("timezone"),
-                metadata=_load_json(r.get("metadata_json")),
+                metadata=_draft_metadata(r),
             ),
         )
     return ops
@@ -541,6 +541,16 @@ async def replace_recommended_for_section(
     )
 
 
+def _draft_metadata(row: dict[str, Any]) -> dict[str, Any] | None:
+    """Derive the empty-slot rule from persisted provenance, including older drafts."""
+    metadata = _load_json(row.get("metadata_json"))
+    if row["op_kind"] in {"bind_channel", "create_channel"} and row.get(
+        "staging_kind"
+    ) in {"recommended", "preset"}:
+        return {**(metadata or {}), "fill_empty_only": True}
+    return metadata
+
+
 def _wrap_row(r: dict[str, Any]) -> DraftOperationRow:
     """Build a :class:`DraftOperationRow` from one ``list_rows`` dict."""
     op = SetupOperation(
@@ -563,7 +573,7 @@ def _wrap_row(r: dict[str, Any]) -> DraftOperationRow:
         action_config=_load_json(r.get("action_config_json")),
         schedule=r.get("schedule"),
         timezone=r.get("timezone"),
-        metadata=_load_json(r.get("metadata_json")),
+        metadata=_draft_metadata(r),
     )
     return DraftOperationRow(
         id=int(r["id"]),
