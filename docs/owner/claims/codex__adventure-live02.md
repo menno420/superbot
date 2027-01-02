@@ -1,1 +1,0 @@
-- `codex/adventure-live02` — **Adventure workshop Discord integration** — private rosters, Ticket Engine and AI — `disbot/views/adventure/` `disbot/services/adventure/` `disbot/migrations/146_adventure_station.sql` — 2027-01-02 — supervised release pending

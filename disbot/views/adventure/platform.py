@@ -52,7 +52,7 @@ async def _post(i: discord.Interaction, row: station.Row) -> None:
         raise ValueError(station.STALE)
     await channel.send(
         embed=board(game),
-        view=StationView(game, load, commit, reserve),
+        view=StationView(game, load, commit, reserve, i.user),
         allowed_mentions=NO_PINGS,
     )
 

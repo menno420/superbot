@@ -95,11 +95,18 @@ def history(
     return JournalView(member, pages)
 
 
-class StationView(discord.ui.View):
+class StationView(BaseView):
     """The host reloads fresh copies and atomically checks the old receipt on write."""
 
-    def __init__(self, game: Encounter, load: Load, commit: Commit, reserve: Reserve):
-        super().__init__(timeout=900)
+    def __init__(
+        self,
+        game: Encounter,
+        load: Load,
+        commit: Commit,
+        reserve: Reserve,
+        author: discord.Member | discord.User,
+    ):
+        super().__init__(author, public=True, timeout=900)
         self.load, self.commit, self.reserve = load, commit, reserve
         self.receipt, self.guild, self.actor = game.save(), game.guild, game.actor
         self.latest = 0
@@ -289,7 +296,7 @@ class _Confirm(BaseView):
         result = _STALE
         if saved:
             next_view = StationView(
-                self.game, station.load, station.commit, station.reserve
+                self.game, station.load, station.commit, station.reserve, press.user
             )
             try:
                 await self.source.edit(

@@ -49,7 +49,9 @@ async def party(monkeypatch):
     monkeypatch.setattr(station, "safe_edit", world.edit)
     monkeypatch.setattr(station, "safe_followup", world.say)
     monkeypatch.setattr(workshop_ai, "suggest", suggest)
-    world.view = station.StationView(game, load, commit, world.reserve)
+    world.view = station.StationView(
+        game, load, commit, world.reserve, SimpleNamespace(id=1)
+    )
     world.press = SimpleNamespace(
         guild_id=GUILD,
         channel=SimpleNamespace(id=5),
