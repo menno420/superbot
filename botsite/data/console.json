@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2027-01-02T12:34:23Z",
+    "generated_at": "2027-01-02T20:52:53Z",
     "build": {
-      "commit": "e146541e6",
-      "subject": "Merge pull request #3021 from menno420/claude/one-setup",
-      "committed_at": "2027-01-02T12:34:23Z"
+      "commit": "f97b737ff",
+      "subject": "Merge pull request #3030 from menno420/codex/setup-picker-safety-jan02",
+      "committed_at": "2027-01-02T20:52:53Z"
     },
     "schema_version": 1
   },
@@ -14,6 +14,62 @@
       "date": "2027-01-02",
       "title": "2027-01-02 — Visual recreation and game corrections",
       "status": "ready",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2027-01-02-setup-suggestions-keep-choices.md",
+      "date": "2027-01-02",
+      "title": "2027-01-02 — Setup suggestions keep the channels already chosen",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2027-01-02-setup-staff-log.md",
+      "date": "2027-01-02",
+      "title": "2027-01-02 — Setup: the suggested log channels include the staff log",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2027-01-02-setup-plain-and-quick.md",
+      "date": "2027-01-02",
+      "title": "2027-01-02 — Setup: plain words, fewer clicks, no dead ends",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2027-01-02-setup-picker-safety.md",
+      "date": "2027-01-02",
+      "title": "2027-01-02 - Setup picker and draft safety",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2027-01-02-setup-one-suggestion-per-log.md",
+      "date": "2027-01-02",
+      "title": "2027-01-02 — Setup offers one channel per log",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2027-01-02-setup-keep-back-to-step.md",
+      "date": "2027-01-02",
+      "title": "2027-01-02 — Log preset screen keeps Back to step",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2027-01-02-setup-coins-channel-stays-coins.md",
+      "date": "2027-01-02",
+      "title": "2027-01-02 — Setup offers a coins channel only for coins",
+      "status": "complete",
       "run_type": "",
       "self_initiated": false
     },
@@ -429,62 +485,6 @@
       "file": "2026-12-30-qa33-rank-order.md",
       "date": "2026-12-30",
       "title": "2026-12-30 — Self rank ordering",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-30-qa33-interrupted-menu.md",
-      "date": "2026-12-30",
-      "title": "2026-12-30 — Interrupted new menu",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-30-qa33-grant-contract.md",
-      "date": "2026-12-30",
-      "title": "2026-12-30 — Grant policy and receipt checks",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-30-qa31-unlink.md",
-      "date": "2026-12-30",
-      "title": "30 December — Match the precise reaction role before unlinking",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-30-qa31-selectors.md",
-      "date": "2026-12-30",
-      "title": "30 December — Identify roles before bulk selection",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-30-qa31-rps.md",
-      "date": "2026-12-30",
-      "title": "30 December — Order RPS saves before cleanup",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-30-qa31-rps-admission.md",
-      "date": "2026-12-30",
-      "title": "2026-12-30 — QA31 RPS admission",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-30-qa31-roles.md",
-      "date": "2026-12-30",
-      "title": "30 December — QA31 role review",
       "status": "complete",
       "run_type": "manual",
       "self_initiated": false
@@ -1101,104 +1101,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-26-portrait-trial",
-      "date": "2026-12-26",
-      "model": "opus-5.6",
-      "effort": "low",
-      "task_class": "feature build",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-26-portrait-ai-off",
-      "date": "2026-12-26",
-      "model": "opus-5.6",
-      "effort": "low",
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-26-portrait-live-test",
-      "date": "2026-12-26",
-      "model": "opus-5.6",
-      "effort": "low",
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-26-portraits-everywhere",
-      "date": "2026-12-26",
-      "model": "opus-5.6",
-      "effort": "low",
-      "task_class": "feature build",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-26-awareness-plan",
-      "date": "2026-12-26",
-      "model": "gpt-6",
-      "effort": null,
-      "task_class": "kernel/architecture design",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-26-setup-consent",
-      "date": "2026-12-26",
-      "model": "gpt-6",
-      "effort": null,
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-26-action-guidance",
-      "date": "2026-12-26",
-      "model": "gpt-6",
-      "effort": null,
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-26-fishing-destinations",
       "date": "2026-12-26",
@@ -3898,6 +3800,104 @@
         "ci_green_first_push": false,
         "checker_findings": 5,
         "merged_pr": 3021,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2027-01-02-setup-plain-and-quick",
+      "date": "2027-01-02",
+      "model": "claude",
+      "effort": null,
+      "task_class": "runtime-feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": 2,
+        "merged_pr": 3023,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2027-01-02-setup-staff-log",
+      "date": "2027-01-02",
+      "model": "claude",
+      "effort": null,
+      "task_class": "runtime-feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2027-01-02-setup-suggestions-keep-choices",
+      "date": "2027-01-02",
+      "model": "claude",
+      "effort": null,
+      "task_class": "runtime-feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2027-01-02-setup-one-suggestion-per-log",
+      "date": "2027-01-02",
+      "model": "claude",
+      "effort": null,
+      "task_class": "runtime-feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2027-01-02-setup-coins-channel-stays-coins",
+      "date": "2027-01-02",
+      "model": "claude",
+      "effort": null,
+      "task_class": "runtime-feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2027-01-02-setup-keep-back-to-step",
+      "date": "2027-01-02",
+      "model": "claude",
+      "effort": null,
+      "task_class": "runtime-feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2027-01-02-setup-picker-safety",
+      "date": "2027-01-02",
+      "model": "codex",
+      "effort": null,
+      "task_class": "runtime-feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
         "reverted_within_window": null
       }
     }
