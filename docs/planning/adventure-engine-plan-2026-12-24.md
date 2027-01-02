@@ -5,6 +5,10 @@
 > Engine*, input per Q-0120), checked against source at `6c2eb1df`.
 > **How it works today:** [`../subsystems/adventure.md`](../subsystems/adventure.md).
 
+## Private workshop experiment · January 2027
+
+[Playable rehearsal and open decisions](adventure-workshop.md) · [Rules catalogue](adventure-catalogue.md). The experiment reuses the ordinary story resolver and does not change live phase status.
+
 ## The goal
 
 Friends play a story together in Discord that feels alive, while the game stays fair. The AI Dungeon Master is
