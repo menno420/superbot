@@ -226,6 +226,17 @@ def _preset_detailed_ops(
     ]
 
 
+def _enable_logging_op() -> SetupOperation:
+    """Log channels are silent while logging is off, so a preset switches it on."""
+    return SetupOperation(
+        kind="set_setting",
+        subsystem="logging",
+        setting_name="enabled",
+        value=True,
+        metadata={"source": RECOMMENDED, "reason": "Switch activity logging on."},
+    )
+
+
 # ---------------------------------------------------------------------------
 # Recommended-ops builder — wires the wizard's ``Apply Recommended``
 # one-click flow to the Balanced preset.
@@ -252,7 +263,7 @@ async def _recommended_logging_ops(
     bindings = _supported_bindings()
     if not bindings:
         return []
-    return _preset_balanced_ops(bindings)
+    return [*_preset_balanced_ops(bindings), _enable_logging_op()]
 
 
 # ---------------------------------------------------------------------------
@@ -525,6 +536,7 @@ class LoggingPresetsView(BaseView):
                 )
                 return
 
+            ops.append(_enable_logging_op())
             try:
                 result = await setup_draft.replace_recommended_for_section(
                     guild_id,
@@ -535,6 +547,8 @@ class LoggingPresetsView(BaseView):
                         idx: (
                             f"[{preset_key}] {op.subsystem}.{op.binding_name} "
                             f"→ #{op.resource_name}"
+                            if op.binding_name
+                            else f"[{preset_key}] switch logging on"
                         )
                         for idx, op in enumerate(ops)
                     },
@@ -715,7 +729,7 @@ REGISTRY.register(
         # Both kinds stage through Final Review; ``create_channel`` is
         # what every preset emits, ``bind_channel`` is reserved for
         # future operator-picked existing channels in the Custom path.
-        op_kinds=frozenset({"create_channel", "bind_channel"}),
+        op_kinds=frozenset({"create_channel", "bind_channel", "set_setting"}),
         description_if_skipped=(
             "SuperBot keeps the existing channel routing.  You can "
             "still bind individual log channels via `!settings` or "

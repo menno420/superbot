@@ -1,4 +1,4 @@
-"""Keep the v2 install guide aligned with the private Discord entry screen."""
+"""Keep the v2 install guide aligned with the Discord setup wizard."""
 
 from pathlib import Path
 
@@ -10,7 +10,7 @@ def test_start_offers_the_low_permission_route_and_real_return_controls():
     guide = source.split("function viewStart()", 1)[1].split("</section>", 1)[0]
     assert "ADD_URL" in guide and "/setup" in guide
     assert "Leave <strong>Administrator</strong> unchecked" in guide
-    access = (ROOT / "disbot/views/setup/access.py").read_text(encoding="utf-8")
-    for label in ("Use as is", "Use existing only", "Review permissions", "Resume setup"):
+    wizard = (ROOT / "disbot/views/setup/wizard.py").read_text(encoding="utf-8")
+    for label in ("Check changes", "Check permissions"):
         assert label in guide
-        assert f'_Button("{label}",' in access
+        assert label in wizard

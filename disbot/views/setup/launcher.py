@@ -261,11 +261,10 @@ class SetupLauncherView(discord.ui.View):
             await self._deny(interaction, "This can only be used in a server.")
             return
 
-        # open_access acknowledges before reading the session and checks
-        # current setup authority on every press, even on an old launcher.
-        from views.setup.access import open_access
+        # The entry checks setup authority on every press, even on an old card.
+        from cogs.setup._wizard_entry import open_wizard_from_slash
 
-        await open_access(interaction, interaction.client)
+        await open_wizard_from_slash(interaction)
 
     @discord.ui.button(
         label="More options",

@@ -3,7 +3,7 @@
 Tickets were reachable only via ``!help`` → Community hub or the standalone
 ``!ticketsetup`` command — invisible to a new owner running the ``!setup``
 wizard (the surface they actually start from). This section closes that
-discoverability gap: tickets appear as a wizard step / ``/setup-hub`` button.
+discoverability gap: tickets appear as a wizard step / ``/setup`` step.
 
 The interactive UI itself lives in the ticket domain
 (:mod:`views.tickets.config_panel`) so the wizard and the ``!ticketsetup``

@@ -1051,11 +1051,9 @@ EXPECTED_SLASH_SURFACE: dict[str, str | None] = {
     "server-management": None,
     "settings": None,
     "setup": None,  # Essential Setup front door (plain-language spine; was /quicksetup)
-    "setup-advanced": None,  # advanced section-list / draft wizard (was /setup)
     "setup-delegate": None,
     "setup-depth": None,
     "setup-describe": None,  # natural-language setup wedge
-    "setup-hub": "legacy_duplicate",  # FIND-B07: explicit compat UI
     "setup-reset": None,
     "setup-skip": None,
     "setup-status": None,
@@ -1249,9 +1247,6 @@ class TestSurfaceClassificationCompleteness:
         chop = by_key["mining_cog.py:chop"]
         assert chop.hidden is True
         assert chop.classification == "panel_action"
-        hub = by_key["setup_cog.py:setup-hub"]
-        assert hub.kind == "slash"
-        assert hub.classification == "legacy_duplicate"
         # `!leaderboard` and `/leaderboard` share a key as well.
         lb = next(
             r

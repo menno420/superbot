@@ -21,7 +21,6 @@ from cogs.ticket_cog import TicketCog
 from services import ticket_mutation
 from services.ticket_service import TicketConfig
 from tests.unit.services._ticket_fakes import private_text, ticket_guild
-from views.setup import essential_setup as es
 from views.tickets import config_panel as cp
 
 # ruff: noqa: S101
@@ -90,22 +89,10 @@ async def _open_panel():
     return (await cp.open_ticket_config_panel(AUTHOR, guild=_guild()))[1]
 
 
-async def _open_wizard_step():
-    flow = es.EssentialFlow(AUTHOR, _guild())
-    flow.index = 6
-    view = await flow.prepared_view()
-    view.complete = AsyncMock()
-    return view
-
-
 # (open the screen, its "none" button, its picker, its save button)
 SCREENS = {
     "panel": (
         _open_panel, "No transcript log", cp._LogChannelSelect, "Save changes",
-    ),
-    "wizard": (
-        _open_wizard_step, "Don't save chat logs", es._TranscriptChannelSelect,
-        "Save & continue",
     ),
 }
 each_screen = pytest.mark.parametrize("screen", SCREENS.values(), ids=SCREENS)
@@ -164,13 +151,6 @@ async def test_auto_create_after_none_wins(config, update):
     await _click(view, "Save changes")
     assert update.await_args.kwargs["clear_log_channel"] is False
     assert update.await_args.kwargs["log_channel_id"] == OTHER
-
-
-@pytest.mark.asyncio
-async def test_the_wizard_offers_none_only_when_a_channel_is_picked(config):
-    assert "Don't save chat logs" in _labels(await _open_wizard_step())
-    config.return_value = _stored(log_channel_id=None)
-    assert "Don't save chat logs" not in _labels(await _open_wizard_step())
 
 
 def test_the_save_button_says_what_it_does():

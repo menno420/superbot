@@ -9,7 +9,6 @@ import discord
 import pytest
 
 from cogs.ticket_cog import TicketCog
-from views.setup import essential_setup as es
 from views.tickets import TicketConfigLauncher, TicketConfigPanelView, is_ticket_staff
 from tests.unit.services._ticket_fakes import private_text, ticket_guild
 
@@ -129,25 +128,6 @@ async def test_typed_ticketsetup_with_a_private_channel_saves_at_once(update):
 
 
 # ---------------------------------------------------------------- setup wizard
-
-
-@pytest.mark.asyncio
-async def test_the_setup_wizard_refuses_a_public_channel_and_keeps_the_selection(
-    update,
-):
-    guild = _guild()
-    flow = es.EssentialFlow(AUTHOR, guild)
-    flow.index = 6
-    flow.persist_progress = AsyncMock()  # type: ignore[method-assign]
-    step = es.HelpDeskStep(flow)
-    step.staff_role_id, step.log_channel_id = 5, PUBLIC
-
-    ask = _interaction(guild)
-    await step.apply(ask)
-    update.assert_not_awaited()
-    assert flow.index == 6
-    assert ask.response.send_message.await_args.kwargs["ephemeral"]
-    assert step.log_channel_id == PUBLIC
 
 
 @pytest.mark.asyncio

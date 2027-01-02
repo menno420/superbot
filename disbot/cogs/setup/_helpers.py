@@ -205,10 +205,7 @@ def build_status_embed(
             inline=True,
         )
     embed.set_footer(
-        text=(
-            "Status, depth, step and readiness describe the advanced setup "
-            "editor (/setup-advanced). Read-only — run !setup to make changes."
-        ),
+        text=("Read-only. Run /setup to make changes."),
     )
     return embed
 

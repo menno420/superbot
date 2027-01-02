@@ -57,7 +57,6 @@ EXPECTED_LIVE: frozenset[tuple[str, str]] = frozenset(
         ("setup-unskip", "slash"),
         ("setup-depth", "slash"),
         ("setup-reset", "slash"),
-        ("setup-hub", "slash"),
         # Top-level slash command panels referenced by /games etc.
         ("games", "slash"),
         ("help", "slash"),
@@ -73,7 +72,9 @@ EXPECTED_LIVE: frozenset[tuple[str, str]] = frozenset(
 # asserts the name does not re-appear in the live decorator surface.
 # ---------------------------------------------------------------------------
 
-LEGACY_DEPRECATED: tuple[tuple[str, str, str], ...] = ()
+LEGACY_DEPRECATED: tuple[tuple[str, str, str], ...] = (
+    ("setup-hub", "slash", "/setup: one setup screen (owner, 2027-01-02)"),
+)
 
 
 # ---------------------------------------------------------------------------

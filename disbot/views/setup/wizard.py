@@ -59,7 +59,12 @@ from typing import TYPE_CHECKING
 
 import discord
 
-from core.runtime.interaction_helpers import SourcePanel, safe_defer, safe_edit
+from core.runtime.interaction_helpers import (
+    SourcePanel,
+    safe_defer,
+    safe_edit,
+    safe_followup,
+)
 from services import (
     setup_access,
     setup_channel,
@@ -346,6 +351,59 @@ class LinearWizardView(BaseView):
         if apply_all is not None:
             self.add_item(apply_all)
 
+        for label, row, callback in (
+            ("Check my setup", 1, self._on_check_setup),
+            ("More to set up", 1, self._on_extras),
+            ("Check permissions", 3, self._on_permissions),
+        ):
+            tool: discord.ui.Button = discord.ui.Button(  # type: ignore[var-annotated]
+                label=label,
+                style=discord.ButtonStyle.secondary,
+                custom_id=f"setup_wizard:{label.lower().replace(' ', '_')}",
+                row=row,
+            )
+            tool.callback = callback  # type: ignore[method-assign]
+            self.add_item(tool)
+
+    async def _on_check_setup(self, interaction: discord.Interaction) -> None:
+        if not await safe_defer(interaction, ephemeral=True, thinking=True):
+            return
+        from views.setup.server_check import send_server_check
+
+        await send_server_check(interaction)
+
+    async def _on_extras(self, interaction: discord.Interaction) -> None:
+        if not await self._gate_apply(interaction):
+            return
+        from views.setup.extras import ExtrasMenuView, build_extras_embed
+
+        await interaction.response.send_message(
+            embed=build_extras_embed(),
+            view=ExtrasMenuView(interaction.user),
+            ephemeral=True,
+        )
+
+    async def _on_permissions(self, interaction: discord.Interaction) -> None:
+        if not await self._gate_apply(interaction):
+            return
+        if not await safe_defer(interaction, ephemeral=True, thinking=True):
+            return
+        from services.setup_review import FEATURES, review
+
+        try:
+            report = await review(
+                interaction.guild,
+                interaction.channel,
+                interaction.client,
+                frozenset(FEATURES),
+                session=await setup_session.resume_session(interaction.guild_id),
+            )
+            text = report.summary(limit=1900)
+        except Exception:
+            logger.exception("wizard: permission check failed")
+            text = "I couldn't check permissions just now. Try again."
+        await safe_followup(interaction, text, ephemeral=True)
+
     def _build_apply_all_button(self) -> discord.ui.Button | None:
         """Build the row-3 "Apply all recommended" button.
 
@@ -508,8 +566,7 @@ class LinearWizardView(BaseView):
         embed = discord.Embed(
             title=_WIZARD_TITLE,
             description=(
-                "Closed. Your prepared changes are kept. Open this again with "
-                "`/setup-advanced`."
+                "Closed. Your prepared changes are kept. Open this again with `/setup`."
             ),
             color=discord.Color.dark_grey(),
         )
@@ -1008,51 +1065,13 @@ class _JumpToSectionSelect(discord.ui.Select):
 # ---------------------------------------------------------------------------
 
 
-async def open_setup_workspace(
+async def build_wizard_screen(
     guild: discord.Guild,
     *,
     member: discord.Member,
     session: SetupSession | None,
-) -> tuple[discord.TextChannel | None, discord.Message | None, str]:
-    """Ensure ``#superbot-setup`` exists and (re)post the wizard anchor.
-
-    Returns ``(channel, message, reason)``:
-
-    * On success — ``(channel, message, "ok")``.  ``message`` is the
-      anchor that was either edited in place (when ``setup_message_id``
-      pointed to a still-fetchable message) or newly posted.
-    * On missing perms — ``(None, None, "no_channel")``.  Caller
-      surfaces the privacy / permissions hint in its invoking-channel
-      reply.
-    * On Discord HTTP failure during post / edit — ``(channel, None,
-      "post_failed")``.  Channel was resolved but the message couldn't
-      be posted; caller surfaces an error.
-
-    Side effects:
-
-    * Persists the new message id via
-      :func:`services.setup_session.set_setup_message_id` whenever
-      a fresh message is posted.
-    * Records ``current_step="wizard"`` via
-      :func:`services.setup_session.mark_in_progress` so the launcher
-      surfaces the right label across restarts.
-    """
-    channel, _was_created = await setup_channel.ensure_setup_channel(
-        guild,
-        existing_channel_id=(session.setup_channel_id if session is not None else None),
-        session=session,
-    )
-    if channel is None:
-        return None, None, "no_channel"
-
-    # Persist the resolved channel id when it differs from the session's
-    # stored value (covers stale pointer and first-run cases).
-    if session is None or session.setup_channel_id != channel.id:
-        try:
-            await setup_session.set_setup_channel_id(guild.id, channel.id)
-        except Exception:
-            logger.exception("open_setup_workspace: set_setup_channel_id failed")
-
+) -> tuple[discord.Embed, discord.ui.View, str]:
+    """The screen the wizard opens on, and the step name to record."""
     sections = _resolve_sections(session)
     step_index = _step_index_for(session, sections)
 
@@ -1104,6 +1123,58 @@ async def open_setup_workspace(
             step_index=step_index,
         )
         anchor_step = "wizard"
+
+    return embed, view, anchor_step
+
+
+async def open_setup_workspace(
+    guild: discord.Guild,
+    *,
+    member: discord.Member,
+    session: SetupSession | None,
+) -> tuple[discord.TextChannel | None, discord.Message | None, str]:
+    """Ensure ``#superbot-setup`` exists and (re)post the wizard anchor.
+
+    Returns ``(channel, message, reason)``:
+
+    * On success — ``(channel, message, "ok")``.  ``message`` is the
+      anchor that was either edited in place (when ``setup_message_id``
+      pointed to a still-fetchable message) or newly posted.
+    * On missing perms — ``(None, None, "no_channel")``.  Caller
+      surfaces the privacy / permissions hint in its invoking-channel
+      reply.
+    * On Discord HTTP failure during post / edit — ``(channel, None,
+      "post_failed")``.  Channel was resolved but the message couldn't
+      be posted; caller surfaces an error.
+
+    Side effects:
+
+    * Persists the new message id via
+      :func:`services.setup_session.set_setup_message_id` whenever
+      a fresh message is posted.
+    * Records ``current_step="wizard"`` via
+      :func:`services.setup_session.mark_in_progress` so the launcher
+      surfaces the right label across restarts.
+    """
+    channel, _was_created = await setup_channel.ensure_setup_channel(
+        guild,
+        existing_channel_id=(session.setup_channel_id if session is not None else None),
+        session=session,
+    )
+    if channel is None:
+        return None, None, "no_channel"
+
+    # Persist the resolved channel id when it differs from the session's
+    # stored value (covers stale pointer and first-run cases).
+    if session is None or session.setup_channel_id != channel.id:
+        try:
+            await setup_session.set_setup_channel_id(guild.id, channel.id)
+        except Exception:
+            logger.exception("open_setup_workspace: set_setup_channel_id failed")
+
+    embed, view, anchor_step = await build_wizard_screen(
+        guild, member=member, session=session
+    )
 
     message: discord.Message | None = None
     existing_id = session.setup_message_id if session is not None else None
@@ -1163,6 +1234,7 @@ def jump_link(message: discord.Message) -> str:
 
 __all__ = [
     "LinearWizardView",
+    "build_wizard_screen",
     "build_wizard_step_embed",
     "jump_link",
     "open_setup_workspace",

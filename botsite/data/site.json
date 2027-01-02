@@ -1,14 +1,14 @@
 {
   "meta": {
-    "generated_at": "2027-01-01T23:08:45Z",
+    "generated_at": "2027-01-02T12:16:44Z",
     "build": {
-      "commit": "d2e2f4f15",
-      "subject": "Merge pull request #3013 from menno420/claude/funny-carson-yz6omj",
-      "committed_at": "2027-01-01T23:08:45Z"
+      "commit": "5699978b8",
+      "subject": "Fix review findings: open quick setups, staff role double press, prepared choices, ticket button channel, logging on",
+      "committed_at": "2027-01-02T12:16:44Z"
     }
   },
   "counts": {
-    "commands": 554,
+    "commands": 551,
     "features": 48,
     "games": 12
   },
@@ -15634,15 +15634,17 @@
       "type": "prefix",
       "feature": "quick_setup",
       "aliases": [
+        "setupadvanced",
+        "advancedsetup",
         "quicksetup",
         "essentialsetup"
       ],
       "category": "other",
       "cooldown": null,
-      "permissions": "administrator",
-      "text": "Sets the bot up in a few simple steps. Every step is saved straight away.",
-      "usage": "Open Essential Setup — a few simple steps, each saved instantly.",
-      "description": null,
+      "permissions": "",
+      "text": "Sets the bot up step by step. You check your changes, then apply them.",
+      "usage": "Set up this server, one step at a time.",
+      "description": "Set up this server, one step at a time.",
       "use_cases": null,
       "examples": [],
       "status": "finished",
@@ -15658,27 +15660,9 @@
       "category": "other",
       "cooldown": null,
       "permissions": "administrator",
-      "text": "Sets the bot up in a few simple steps. Every step is saved straight away.",
-      "usage": "Guided setup — a few simple steps, no jargon.",
-      "description": null,
-      "use_cases": null,
-      "examples": [],
-      "status": "finished",
-      "linked_ideas": [],
-      "notes": null
-    },
-    {
-      "name": "setup-advanced",
-      "parent": "",
-      "type": "slash",
-      "feature": "setup",
-      "aliases": [],
-      "category": "other",
-      "cooldown": null,
-      "permissions": "administrator",
-      "text": "Opens the long setup, with every part of the bot.",
-      "usage": "Open the advanced setup wizard (power users; /setup is the quick one).",
-      "description": "Ephemeral slash front door for the advanced (linear) setup wizard.",
+      "text": "Sets the bot up step by step. You check your changes, then apply them.",
+      "usage": "Set up your server step by step.",
+      "description": "Set up this server, one step at a time.",
       "use_cases": null,
       "examples": [],
       "status": "finished",
@@ -15733,24 +15717,6 @@
       "text": "Pick public channels to preview before asking AI, or get local suggestions.",
       "usage": "Review setup suggestions from channel names privately.",
       "description": "Ephemeral setup proposal (admin-gated).",
-      "use_cases": null,
-      "examples": [],
-      "status": "finished",
-      "linked_ideas": [],
-      "notes": null
-    },
-    {
-      "name": "setup-hub",
-      "parent": "",
-      "type": "slash",
-      "feature": "setup",
-      "aliases": [],
-      "category": "other",
-      "cooldown": null,
-      "permissions": "administrator",
-      "text": "Opens the older setup menu.",
-      "usage": "Open the legacy section-list hub (compat).",
-      "description": "Legacy section-list hub.",
       "use_cases": null,
       "examples": [],
       "status": "finished",
@@ -15864,28 +15830,6 @@
       "description": "Drop section from the session's skipped_sections set.",
       "use_cases": null,
       "examples": [],
-      "status": "finished",
-      "linked_ideas": [],
-      "notes": null
-    },
-    {
-      "name": "setupadvanced",
-      "parent": "",
-      "type": "prefix",
-      "feature": "setup",
-      "aliases": [
-        "advancedsetup"
-      ],
-      "category": "other",
-      "cooldown": null,
-      "permissions": "",
-      "text": "Opens the long setup, or goes on where you stopped.",
-      "usage": "Open or resume the advanced (linear) setup wizard.",
-      "description": "Open or resume the advanced (linear) setup wizard.",
-      "use_cases": null,
-      "examples": [
-        "!setup"
-      ],
       "status": "finished",
       "linked_ideas": [],
       "notes": null

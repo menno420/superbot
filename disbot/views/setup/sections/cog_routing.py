@@ -639,7 +639,7 @@ REGISTRY.register(
         op_kinds=frozenset({"set_cog_routing"}),
         description_if_skipped=(
             "Every feature keeps working in every channel. You can change this "
-            "later with `!setupadvanced`."
+            "later with `!setup`."
         ),
         depths=frozenset({"advanced"}),
         customize=_customize_run,

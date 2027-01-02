@@ -12,6 +12,11 @@
 > `disbot/services/setup_operations.py` / `setup_access.py` / `setup_session.py` / `setup_readiness.py` ·
 > `scripts/check_setup_copy.py` (jargon CI guard) · folio `docs/subsystems/server-management.md`
 
+> **2027-01-02, one setup (owner):** `!setup`, `/setup`, the join card and Server Management's Setup button
+> open one wizard (`views/setup/wizard.py`). Essential Setup and `/setup-hub` are gone; their functions are
+> wizard steps (`views/setup/sections/basics.py`) and tool buttons. The assessment below predates this and
+> describes the two-path design. A live walkthrough of the single wizard is still pending.
+
 > Assessed during the completion-first arc (Q-0209). Setup is the **guided server onboarding** surface,
 > two coexisting paths: the **Essential Setup spine** (`!setup`/`/setup`, the primary path since #1438) —
 > a linear, plain-language, **one-action-per-step, direct-apply** wizard (8 steps: server-type →
