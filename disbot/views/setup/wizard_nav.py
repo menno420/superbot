@@ -34,6 +34,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from time import perf_counter
+from uuid import uuid4
 
 import discord
 
@@ -41,6 +42,7 @@ from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followu
 from services import setup_draft, setup_session
 from services.setup_sections import SetupSection
 from services.setup_session import SetupSession
+from views.setup import controls
 
 logger = logging.getLogger("bot.views.setup.wizard_nav")
 
@@ -135,6 +137,7 @@ async def render_wizard_step(
         step_index=step_index,
     )
 
+    controls.track(view, member)
     rendered = perf_counter()
     ok = await safe_edit(interaction, embed=embed, view=view)
     finished = perf_counter()
@@ -215,6 +218,7 @@ async def render_step_detail(
         )
         return False
 
+    controls.track(view, member)
     back_button = _build_back_to_step_button(step_index=step_index)
     try:
         view.add_item(back_button)
@@ -236,7 +240,7 @@ def _build_back_to_step_button(*, step_index: int) -> discord.ui.Button:
     button: discord.ui.Button = discord.ui.Button(  # type: ignore[var-annotated]
         label="↩ Back to step",
         style=discord.ButtonStyle.secondary,
-        custom_id=f"setup_wizard:back_to_step:{step_index}",
+        custom_id=f"setup_wizard:back_to_step:{uuid4().hex}:{step_index}",
         row=4,
     )
 

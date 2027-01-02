@@ -101,6 +101,8 @@ def _interaction(guild_id: int = 1):
     interaction.guild = SimpleNamespace(id=guild_id)
     interaction.response = MagicMock()
     interaction.response.send_message = AsyncMock()
+    interaction.response.is_done.return_value = False
+    interaction.original_response = AsyncMock()
     return interaction
 
 
@@ -318,11 +320,8 @@ async def test_stage_channel_binding_does_not_call_apply_operations():
 
 @pytest.mark.asyncio
 async def test_stage_channel_binding_rejects_dm_context():
-    interaction = MagicMock()
-    interaction.user = SimpleNamespace(id=99)
+    interaction = _interaction()
     interaction.guild = None
-    interaction.response = MagicMock()
-    interaction.response.send_message = AsyncMock()
     with patch("services.setup_draft.append", new_callable=AsyncMock) as append_mock:
         await channels._stage_channel_binding(
             interaction,
@@ -357,7 +356,7 @@ async def test_stage_channel_binding_surfaces_append_failure():
             target_name="#mod-log",
             scan_match_id=None,
         )
-    msg = interaction.response.send_message.await_args.args[0]
+    msg = interaction.response.send_message.await_args.kwargs["content"]
     assert "prepare" in msg.lower()
     mark_mock.assert_not_called()
 
@@ -589,7 +588,9 @@ async def test_recheck_channel_choice_at_staging(case):
     import discord
 
     i = MagicMock()
-    i.response.send_message = AsyncMock()
+    i.response.is_done.side_effect = lambda: i.response.defer.await_count > 0
+    i.response.defer = AsyncMock()
+    i.followup.send = AsyncMock()
     i.guild.owner_id = 1
     i.user = MagicMock(
         spec=discord.Member, id=2 if case == "revoked" else 1, guild=i.guild
@@ -614,8 +615,9 @@ async def test_recheck_channel_choice_at_staging(case):
         patch.object(channels, "_stage_channel_binding") as stage,
     ):
         await channels._ChannelPickSelect.callback(select, i)
+    i.response.defer.assert_awaited_once()
     if case == "private":
         assert stage.await_args.kwargs["target_id"] == 42
     else:
         stage.assert_not_called()
-        assert i.response.send_message.await_args.kwargs["ephemeral"]
+        assert i.followup.send.await_args.kwargs["ephemeral"]

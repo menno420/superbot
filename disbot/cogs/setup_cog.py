@@ -28,6 +28,7 @@ from cogs.setup._helpers import setup_status_reply as _setup_status_reply
 from cogs.setup._helpers import toggle_delegate as _toggle_delegate
 from core.runtime.permission_checks import admin_or_owner, app_admin_or_owner
 from services import new_server_defaults, setup_access, setup_session
+from views.setup import controls
 from views.setup.launcher import (
     CARD_BUTTONS,
     SetupLauncherView,
@@ -346,14 +347,16 @@ class SetupCog(commands.Cog):
             return
 
         if pending_before == 0:
+            controls.retire(guild.id)
             await interaction.response.send_message(
-                "The draft is already empty. Saved settings are unchanged.",
+                "The draft is already empty. Saved settings are unchanged. Run /setup to continue.",
                 ephemeral=True,
             )
             return
 
         try:
             await setup_draft.clear(guild.id)
+            controls.retire(guild.id)
         except Exception:
             logger.exception("setup_cog.setup_reset_slash: clear failed")
             await interaction.response.send_message(

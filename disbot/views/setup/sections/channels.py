@@ -33,6 +33,7 @@ from typing import TYPE_CHECKING, Any
 
 import discord
 
+from core.runtime.interaction_helpers import safe_defer, safe_followup
 from services import setup_access, setup_draft, setup_session
 from services.guild_snapshot import GuildSnapshot
 from services.resource_health import is_staff_log
@@ -172,6 +173,22 @@ def _recommendation_for(
 # ---------------------------------------------------------------------------
 
 
+def _feature_name(subsystem: str) -> str:
+    if subsystem in {"ai", "xp", "btd6"}:
+        return subsystem.upper()
+    return subsystem.replace("_", " ").capitalize()
+
+
+def _channel_hint(hint: str) -> str:
+    """Keep complete sentences in Discord's 100-character option description."""
+    if len(hint) <= 100:
+        return hint
+    sentence, _, _ = hint[:101].rpartition(". ")
+    return (
+        f"{sentence}." if sentence else "Choose where this feature posts its messages."
+    )
+
+
 def _destination(sub: str, name: str) -> str:
     from services.setup_change_text import _setting_name
 
@@ -222,9 +239,7 @@ def build_channels_embed(snapshot: GuildSnapshot | None) -> discord.Embed:
 
     for sub_name in sorted(grouped):
         lines = "\n".join(f"• {body}" for _, body in grouped[sub_name])
-        embed.add_field(
-            name=sub_name.replace("_", " ").capitalize(), value=lines, inline=False
-        )
+        embed.add_field(name=_feature_name(sub_name), value=lines, inline=False)
 
     embed.set_footer(text="Pick a feature below to choose its channel.")
     return embed
@@ -262,6 +277,9 @@ class _ChannelPickSelect(discord.ui.ChannelSelect):
                 ephemeral=True,
             )
             return
+        # Acknowledge before any session, staff role or draft reads.
+        if not await safe_defer(interaction):
+            return
         guild = interaction.guild
         member = interaction.user
         if not (
@@ -275,7 +293,8 @@ class _ChannelPickSelect(discord.ui.ChannelSelect):
                 )
             )
         ):
-            await interaction.response.send_message(
+            await safe_followup(
+                interaction,
                 "Only the owner or a delegated setup admin can change this draft.",
                 ephemeral=True,
             )
@@ -288,8 +307,10 @@ class _ChannelPickSelect(discord.ui.ChannelSelect):
             not isinstance(picked, discord.TextChannel)
             or not picked.permissions_for(member).view_channel
         ):
-            await interaction.response.send_message(
-                "Channel unavailable. Choose a visible text channel.", ephemeral=True
+            await safe_followup(
+                interaction,
+                "Channel unavailable. Choose a visible text channel.",
+                ephemeral=True,
             )
             return
         if is_staff_log(self.subsystem, self.binding_name):
@@ -299,7 +320,8 @@ class _ChannelPickSelect(discord.ui.ChannelSelect):
             if not assess(
                 Action.PRIVATE_LOG, guild, channel=picked, staff_roles=roles
             ).available:
-                await interaction.response.send_message(
+                await safe_followup(
+                    interaction,
                     "Choose a private staff channel where I can post and embed links.",
                     ephemeral=True,
                 )
@@ -363,14 +385,12 @@ def _attach_binding_select(
     options: list[discord.SelectOption] = []
     for sub, binding in bindings:
         key = f"{sub}::{binding.name}"
-        label = (
-            f"{sub.replace('_', ' ').capitalize()} · {_destination(sub, binding.name)}"
-        )
+        label = f"{_feature_name(sub)} · {_destination(sub, binding.name)}"
         match = _scan_match_for(snapshot, binding.name)
         description = (
             f"likely #{match.name}"[:100]
             if match is not None
-            else (binding.hint or "")[:100]
+            else _channel_hint(binding.hint or "")
         )
         options.append(
             discord.SelectOption(
@@ -466,7 +486,8 @@ async def _stage_channel_binding(
     """Append a ``bind_channel`` op to the guild's draft."""
     guild = interaction.guild
     if guild is None:
-        await interaction.response.send_message(
+        await safe_followup(
+            interaction,
             "This can only be used in a server.",
             ephemeral=True,
         )
@@ -513,7 +534,8 @@ async def _stage_channel_binding(
         )
     except Exception:
         logger.exception("channels: setup_draft.append failed")
-        await interaction.response.send_message(
+        await safe_followup(
+            interaction,
             "I could not prepare this channel. Please try again.",
             ephemeral=True,
         )
@@ -534,7 +556,8 @@ async def _stage_channel_binding(
         logger.exception("channels: setup_draft.count failed")
         pending = 0
 
-    await interaction.response.send_message(
+    await safe_followup(
+        interaction,
         (
             f"✅ Ready for Check changes: {_destination(subsystem, binding_name)} → {target_name}.  "
             f"Pending operations: **{pending}**."

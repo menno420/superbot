@@ -78,6 +78,7 @@ from services.setup_session import SetupSession
 from utils.progress import count_bar
 from utils.ux_patterns.states import State
 from views.base import BaseView
+from views.setup import controls
 from views.setup.section_card import call_recommended_ops_builder
 
 if TYPE_CHECKING:
@@ -286,7 +287,7 @@ def build_wizard_step_embed(
                 "Press **Check changes** to see what each one does before you "
                 "apply. You can still go back to earlier steps."
                 if ready or unavailable
-                else "Go back to choose something, or press **Check changes** to confirm."
+                else "You're done for now. Use **Check changes** to review, or return with /setup."
             ),
             inline=False,
         )
@@ -684,6 +685,8 @@ class LinearWizardView(BaseView):
         await self._open_final_review(interaction)
 
     async def _on_cancel(self, interaction: discord.Interaction) -> None:
+        if interaction.guild_id is not None:
+            controls.retire(interaction.guild_id, interaction.user.id)
         for child in self.children:
             child.disabled = True  # type: ignore[attr-defined]
         embed = discord.Embed(
@@ -948,6 +951,7 @@ class LinearWizardView(BaseView):
                 embed, panel = await open_ticket_config_panel(
                     interaction.user, guild=interaction.guild, wizard=True
                 )
+                controls.track(panel, interaction.user)
                 panel.add_item(_build_back_to_step_button(step_index=self.step_index))
                 if await safe_edit(interaction, embed=embed, view=panel):
                     return
@@ -1101,6 +1105,7 @@ async def build_wizard_screen(
     session: SetupSession | None,
 ) -> tuple[discord.Embed, discord.ui.View, str]:
     """The screen the wizard opens on, and the step name to record."""
+    controls.retire(guild.id, member.id)
     sections = _resolve_sections(session)
     step_index = _step_index_for(session, sections)
 
@@ -1152,6 +1157,7 @@ async def build_wizard_screen(
         )
         anchor_step = "wizard"
 
+    controls.track(view, member)
     return embed, view, anchor_step
 
 

@@ -30,6 +30,7 @@ from services import setup_draft, setup_session
 from services.setup_operations import SetupOperation
 from services.setup_sections import REGISTRY, SetupSection
 from views.base import BaseView
+from views.setup import controls
 
 if TYPE_CHECKING:
     from views.setup.hub import SetupHubView
@@ -204,13 +205,13 @@ class _TimeRoleSelect(discord.ui.RoleSelect):
 
     async def callback(self, interaction: discord.Interaction) -> None:
         role = self.values[0]
-        await interaction.response.send_modal(
-            _TimeDaysModal(
-                role_id=role.id,
-                role_name=role.name,
-                stored=await _stored(interaction, role),
-            ),
+        modal = _TimeDaysModal(
+            role_id=role.id,
+            role_name=role.name,
+            stored=await _stored(interaction, role),
         )
+        controls.inherit(self.view, modal)
+        await interaction.response.send_modal(modal)
 
 
 class _XpRoleSelect(discord.ui.RoleSelect):
@@ -226,13 +227,13 @@ class _XpRoleSelect(discord.ui.RoleSelect):
 
     async def callback(self, interaction: discord.Interaction) -> None:
         role = self.values[0]
-        await interaction.response.send_modal(
-            _XpLevelModal(
-                role_id=role.id,
-                role_name=role.name,
-                stored=await _stored(interaction, role),
-            ),
+        modal = _XpLevelModal(
+            role_id=role.id,
+            role_name=role.name,
+            stored=await _stored(interaction, role),
         )
+        controls.inherit(self.view, modal)
+        await interaction.response.send_modal(modal)
 
 
 class RolesSectionView(BaseView):

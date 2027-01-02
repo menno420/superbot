@@ -21,6 +21,7 @@ from services.setup_capabilities import Action, assess
 from services.setup_session import SetupSession
 from views.navigation import attach_back_button
 from views.private_panel import defer_private_panel, private_response
+from views.setup import controls
 
 logger = logging.getLogger("bot.views.setup.launcher")
 
@@ -524,6 +525,7 @@ class SetupLauncherView(discord.ui.View):
             )
             return
         await setup_session.dismiss(interaction.guild_id)
+        controls.retire(interaction.guild_id)
         await interaction.response.send_message(
             "Setup dismissed. Use the setup launcher later to resume.",
             ephemeral=True,

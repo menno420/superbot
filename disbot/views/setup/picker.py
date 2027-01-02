@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import discord
 
-from core.runtime.interaction_helpers import safe_edit, safe_followup
+from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
 from services import setup_access, setup_session
+from views.setup import controls
 
 
 def step_for(parent: discord.ui.View | None) -> int | None:
@@ -31,8 +32,9 @@ async def show_picker(
     if step is None or parent is None:
         await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
         return True
-    if parent.is_finished():
+    if parent.is_finished() or not await safe_defer(interaction):
         return False
+    controls.inherit(parent, view)
     if step_for(view) is None:
         # ViewStore removes the old view's IDs even after the edit has
         # registered its replacement. Never share Back IDs across levels.

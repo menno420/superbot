@@ -71,6 +71,7 @@ async def _prepare(
     changes: Sequence[tuple[str, str, object]],
     *,
     replace: bool = False,
+    picker: discord.ui.View | None = None,
 ) -> None:
     """Put ``set_setting`` changes on the Check changes list."""
     guild_id = interaction.guild_id
@@ -101,6 +102,11 @@ async def _prepare(
             ephemeral=True,
         )
         return
+    if picker is not None and changes:
+        from views.setup.picker import finish_picker
+
+        if await finish_picker(interaction, picker):
+            return
     await safe_followup(
         interaction,
         _PREPARED if changes else "That is already how it is saved.",
@@ -286,6 +292,7 @@ class _WelcomeSave(discord.ui.Button):
             "welcome",
             [("welcome", name, value) for name, value, _ in choice.changes()],
             replace=True,
+            picker=view,
         )
 
 
@@ -303,7 +310,7 @@ async def _welcome_embed(guild: discord.Guild) -> discord.Embed:
     return _embed(
         "👋 Greet new members",
         "Pick a welcome channel and an optional newcomer role.",
-        f"{state} · {channel} · newcomer role: {role}",
+        f"{state}{' ' + channel if policy.channel_id else ''} · newcomer role: {role}",
     )
 
 

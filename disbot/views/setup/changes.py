@@ -182,9 +182,14 @@ def checked_embed(review: DraftReview, *, same: bool = True) -> discord.Embed:
         (State.UNKNOWN.says("Not checked"), unknown),
     ):
         if found:
+            reasons: dict[str, list[str]] = {}
+            for check in found:
+                reasons.setdefault(check.why, []).append(check.title)
             embed.add_field(
                 name=name,
-                value=clip([f"{check.title}: {check.why}" for check in found]),
+                value=clip(
+                    [f"{_joined(titles)}: {why}" for why, titles in reasons.items()]
+                ),
                 inline=False,
             )
     if not same:

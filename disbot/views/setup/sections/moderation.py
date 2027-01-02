@@ -59,7 +59,7 @@ SETTING_WARN_ESCALATION = "warn_escalation_action"
 SETTING_MODERATOR_ROLE = "moderator_role"
 
 _ESCALATION_DESCRIPTIONS: dict[str, str] = {
-    "timeout": "Auto-timeout, then reset the count (today's default).",
+    "timeout": "Auto-timeout, then reset the count.",
     "kick": "Kick the member when they hit the warn threshold.",
     "ban": "Ban the member when they hit the warn threshold.",
     "none": "Disable automatic escalation — warnings only accumulate.",
@@ -160,13 +160,13 @@ class _DmOnActionSelect(discord.ui.Select):
                 discord.SelectOption(
                     label="DM on action: ON",
                     value="true",
-                    description="Tell the member why they were actioned.",
+                    description="Send the member a private message explaining the decision.",
                     emoji="✅",
                 ),
                 discord.SelectOption(
                     label="DM on action: OFF",
                     value="false",
-                    description="Don't DM the member (today's default).",
+                    description="Don't DM the member.",
                     emoji="🚫",
                 ),
             ],
@@ -202,7 +202,7 @@ class _RequireReasonSelect(discord.ui.Select):
                 discord.SelectOption(
                     label="Require a reason: OFF",
                     value="false",
-                    description="Reasons stay optional (today's default).",
+                    description="Reasons stay optional.",
                     emoji="🚫",
                 ),
             ],
