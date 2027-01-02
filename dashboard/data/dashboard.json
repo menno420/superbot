@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2027-01-01T23:34:55Z",
+    "generated_at": "2027-01-02T11:39:44Z",
     "build": {
-      "commit": "1ab6d2f4",
-      "subject": "Merge pull request #3014 from menno420/claude/funny-carson-yz6omj",
-      "committed_at": "2027-01-01T23:34:55Z"
+      "commit": "0cf7a94a1",
+      "subject": "One setup: the wizard gets every setup function; !setup, /setup and the button open it",
+      "committed_at": "2027-01-02T11:39:44Z"
     },
     "schema_version": 1,
     "counts": {
@@ -16,7 +16,7 @@
       "updates": 60,
       "env_vars": 48,
       "cogs": 60,
-      "commands": 554,
+      "commands": 551,
       "setting_keys": 170,
       "setting_domains": 27,
       "typed_settings": 148,
@@ -4143,6 +4143,38 @@
   "reviews": [],
   "updates": [
     {
+      "file": "2027-01-02-visual-recreation.md",
+      "date": "2027-01-02",
+      "title": "2027-01-02 — Visual recreation and game corrections",
+      "status": "ready",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2027-01-02-one-setup.md",
+      "date": "2027-01-02",
+      "title": "2027-01-02 — One setup: the wizard behind the Setup button",
+      "status": "in-progress",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2027-01-02-menus-open-in-channel.md",
+      "date": "2027-01-02",
+      "title": "2027-01-02 — Menus opened with ! commands show in the channel again",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2027-01-02-adventure-foundation-night.md",
+      "date": "2027-01-02",
+      "title": "2027-01-02 — Private Adventure workshop and written plans",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
       "file": "2027-01-01-release-remaining.md",
       "date": "2027-01-01",
       "title": "2027-01-01 — Release what was left",
@@ -4228,6 +4260,14 @@
       "title": "2027-01-01 — Ground Adventure actions in the visible scene",
       "status": "complete",
       "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2027-01-01-adventure-imagination-night.md",
+      "date": "2027-01-01",
+      "title": "2027-01-01 — Adventure imagination: AI workshop, written actions, stories",
+      "status": "complete",
+      "run_type": "",
       "self_initiated": false
     },
     {
@@ -4578,46 +4618,6 @@
       "file": "2026-12-30-qa31-release.md",
       "date": "2026-12-30",
       "title": "30 December — QA31 supervised release candidate",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-30-qa31-phrases.md",
-      "date": "2026-12-30",
-      "title": "30 December — English and Dutch role-menu revisions",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-30-qa31-panel.md",
-      "date": "2026-12-30",
-      "title": "30 December — Staff powers on existing dashboard role menus",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-30-qa31-panel-retry.md",
-      "date": "2026-12-30",
-      "title": "30 December — Recover from a server cache miss",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-30-qa31-help.md",
-      "date": "2026-12-30",
-      "title": "30 December — Guide discovery and compound inventory questions",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-30-qa31-grants.md",
-      "date": "2026-12-30",
-      "title": "30 December — Independent grant decisions",
       "status": "complete",
       "run_type": "manual",
       "self_initiated": false
@@ -6018,62 +6018,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-12-26-readable-changes",
-      "date": "2026-12-26",
-      "model": "opus-5.6",
-      "effort": "low",
-      "task_class": "feature build",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-26-server-check-card",
-      "date": "2026-12-26",
-      "model": "opus-5.6",
-      "effort": "low",
-      "task_class": "feature build",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-26-server-check-live",
-      "date": "2026-12-26",
-      "model": "opus-5.6",
-      "effort": "low",
-      "task_class": "bug fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-26-whats-new",
-      "date": "2026-12-26",
-      "model": "opus-5.6",
-      "effort": "low",
-      "task_class": "feature build",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-26-guides",
       "date": "2026-12-26",
@@ -8813,6 +8757,62 @@
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2027-01-02-adventure-foundation-night",
+      "date": "2027-01-02",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "runtime-feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2027-01-01-adventure-imagination-night",
+      "date": "2027-01-01",
+      "model": "claude",
+      "effort": null,
+      "task_class": "runtime-feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2027-01-02-menus-open-in-channel",
+      "date": "2027-01-02",
+      "model": "claude",
+      "effort": null,
+      "task_class": "runtime-feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2027-01-02-visual-recreation",
+      "date": "2027-01-02",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
         "checker_findings": null,
         "merged_pr": null,
         "reverted_within_window": null
@@ -15534,13 +15534,15 @@
           "type": "prefix",
           "is_group": false,
           "parent": null,
-          "access": "administrator",
+          "access": "",
           "aliases": [
+            "setupadvanced",
+            "advancedsetup",
             "quicksetup",
             "essentialsetup"
           ],
-          "brief": "Open Essential Setup — a few simple steps, each saved instantly.",
-          "classification": "",
+          "brief": "Set up this server, one step at a time.",
+          "classification": "legacy_duplicate",
           "has_panel": false,
           "button_backed": false
         },
@@ -15551,7 +15553,7 @@
           "parent": null,
           "access": "administrator",
           "aliases": [],
-          "brief": "Guided setup — a few simple steps, no jargon.",
+          "brief": "Set up your server step by step.",
           "classification": "",
           "has_panel": false,
           "button_backed": false
@@ -16068,18 +16070,6 @@
       "is_cog": true,
       "commands": [
         {
-          "name": "setup-advanced",
-          "type": "slash",
-          "is_group": false,
-          "parent": null,
-          "access": "administrator",
-          "aliases": [],
-          "brief": "Open the advanced setup wizard (power users; /setup is the quick one).",
-          "classification": "",
-          "has_panel": false,
-          "button_backed": false
-        },
-        {
           "name": "setup-delegate",
           "type": "slash",
           "is_group": false,
@@ -16114,18 +16104,6 @@
           "classification": "",
           "has_panel": false,
           "button_backed": false
-        },
-        {
-          "name": "setup-hub",
-          "type": "slash",
-          "is_group": false,
-          "parent": null,
-          "access": "administrator",
-          "aliases": [],
-          "brief": "Open the legacy section-list hub (compat).",
-          "classification": "legacy_duplicate",
-          "has_panel": true,
-          "button_backed": true
         },
         {
           "name": "setup-reset",
@@ -16183,20 +16161,6 @@
           "access": "administrator",
           "aliases": [],
           "brief": "Remove a section from the skipped set (owner/delegated admin only).",
-          "classification": "",
-          "has_panel": false,
-          "button_backed": false
-        },
-        {
-          "name": "setupadvanced",
-          "type": "prefix",
-          "is_group": false,
-          "parent": null,
-          "access": "",
-          "aliases": [
-            "advancedsetup"
-          ],
-          "brief": "Open or resume the advanced (linear) setup wizard.",
           "classification": "",
           "has_panel": false,
           "button_backed": false

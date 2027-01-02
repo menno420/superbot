@@ -8,7 +8,7 @@ service and saves when you press Save (as the Support Tickets step does).
 from __future__ import annotations
 
 import logging
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 
 import discord
@@ -72,7 +72,7 @@ async def _may_change(interaction: discord.Interaction) -> bool:
 async def _prepare(
     interaction: discord.Interaction,
     slug: str,
-    changes: list[tuple[str, str, object]],
+    changes: Sequence[tuple[str, str, object]],
     *,
     replace: bool = False,
 ) -> None:
@@ -577,7 +577,7 @@ class _Step:
     depths: frozenset[str]
     skipped: str
     embed: Callable[[discord.Guild], Awaitable[discord.Embed]]
-    view: Callable[[discord.abc.User, discord.Guild], BaseView]
+    view: Callable[[discord.Member | discord.User, discord.Guild], BaseView]
     recommended: Callable[[discord.Guild], Awaitable[list[SetupOperation]]] | None = (
         None
     )
@@ -662,17 +662,17 @@ def _register(step: _Step) -> None:
         )
 
     async def detail_embed(
-        guild: discord.Guild, *, session: object = None, draft_rows: object = None
+        guild: discord.Guild, *, session: object = None, draft_rows: list | None = None
     ) -> discord.Embed:
         del session
         embed = await step.embed(guild)
-        ready = [row for row in draft_rows or () if row.section_slug == step.slug]
+        ready = [row for row in draft_rows or [] if row.section_slug == step.slug]
         if ready:
             embed.set_footer(text=f"{len(ready)} change(s) ready, not applied yet")
         return embed
 
     def detail_view(
-        author: discord.abc.User,
+        author: discord.Member | discord.User,
         *,
         section: SetupSection,
         guild: discord.Guild,
