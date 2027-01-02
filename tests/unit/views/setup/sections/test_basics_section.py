@@ -32,6 +32,8 @@ def _all_settings() -> set[tuple[str, str]]:
     names |= {("xp", name) for name in XP_NAMES}
     names |= {("welcome", n) for n in ("channel", "entry_role", "join_enabled", "enabled")}
     names.add(("moderation", "moderator_role"))
+    names |= {("logging", n) for n, _ in setup_starters.LOG_ACTIVITY}
+    names.add(("logging", "enabled"))
     return names
 
 
@@ -41,7 +43,7 @@ def test_every_prepared_change_is_a_declared_setting(subsystem, name):
 
     from core.runtime.subsystem_schema import get_schema
 
-    for module in ("automod", "moderation", "welcome", "xp"):
+    for module in ("automod", "logging", "moderation", "welcome", "xp"):
         cog = importlib.import_module(f"cogs.{module}.schemas")
         register = getattr(cog, "register_schemas", None)
         if get_schema(module) is None and register is not None:

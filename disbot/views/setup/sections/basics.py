@@ -20,6 +20,7 @@ from services.setup_capabilities import Action, assess, can_clean_up_anywhere
 from services.setup_operations import SetupOperation
 from services.setup_sections import REGISTRY, SetupSection
 from services.setup_starters import (
+    LOG_ACTIVITY,
     SERVER_TYPES,
     SPAM_FILTERS,
     XP_NAMES,
@@ -486,6 +487,53 @@ async def _xp_embed(guild: discord.Guild) -> discord.Embed:
     )
 
 
+# -- log activity ------------------------------------------------------------
+
+
+class _LogSelect(discord.ui.Select):
+    def __init__(self) -> None:
+        super().__init__(
+            placeholder="What should the activity log record?",
+            min_values=0,
+            max_values=len(LOG_ACTIVITY),
+            options=[
+                discord.SelectOption(label=label, value=key)
+                for key, label in LOG_ACTIVITY
+            ],
+            row=0,
+        )
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        if not await _may_change(interaction):
+            return
+        changes = [("logging", key, key in self.values) for key, _ in LOG_ACTIVITY]
+        await _prepare(
+            interaction, "log_activity", [*changes, ("logging", "enabled", True)]
+        )
+
+
+class _LogView(BaseView):
+    def __init__(self, author: discord.Member | discord.User) -> None:
+        super().__init__(author, public=False, timeout=300)
+        self.add_item(_LogSelect())
+
+
+async def _log_embed(guild: discord.Guild) -> discord.Embed:
+    from services.settings_resolution import resolve_setting
+
+    on = []
+    for key, label in LOG_ACTIVITY:
+        found = await resolve_setting(guild.id, "logging", key)
+        if str(getattr(found, "value", "")).lower() in ("true", "1"):
+            on.append(label)
+    return _embed(
+        "🗒️ What to log",
+        "Tick everything staff should be able to look back at. "
+        "Pick the log channel in **Channels & log routing**.",
+        ", ".join(on) or "Nothing selected",
+    )
+
+
 # -- command channels --------------------------------------------------------
 
 
@@ -624,6 +672,16 @@ _STEPS = (
         _spam_embed,
         lambda author, _: _SpamView(author),
         _recommended_spam,
+    ),
+    _Step(
+        "log_activity",
+        "What to log",
+        "🗒️",
+        46,
+        _ALL,
+        "Activity logging stays as it is.",
+        _log_embed,
+        lambda author, _: _LogView(author),
     ),
     _Step(
         "xp",

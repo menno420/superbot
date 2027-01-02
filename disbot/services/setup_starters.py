@@ -33,6 +33,17 @@ SPAM_FILTERS: tuple[tuple[str, str], ...] = (
 )
 
 
+#: (logging setting name, label) — what the activity log can record.
+LOG_ACTIVITY: tuple[tuple[str, str], ...] = (
+    ("members_enabled", "Members joining & leaving"),
+    ("roles_enabled", "Role changes"),
+    ("moderation_enabled", "Bans, kicks & timeouts by anyone"),
+    ("channels_enabled", "Channel changes"),
+    ("server_enabled", "Server changes"),
+    ("messages_enabled", "Message edits & deletions"),
+)
+
+
 def _automod(*names: str) -> tuple[tuple[str, str, object], ...]:
     return tuple(("automod", name, True) for name in ("enabled", *names))
 
