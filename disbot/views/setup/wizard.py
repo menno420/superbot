@@ -125,6 +125,65 @@ def _step_index_for(
     return 0
 
 
+def _step_rows(
+    section: SetupSection, draft_rows: list[DraftOperationRow]
+) -> list[DraftOperationRow]:
+    if section.slug == "final_review":
+        return draft_rows
+    return [
+        row
+        for row in draft_rows
+        if row.section_slug == section.slug
+        or (row.section_slug is None and row.op.kind in section.op_kinds)
+    ]
+
+
+async def _load_step_rows(guild_id: int) -> list[DraftOperationRow] | None:
+    try:
+        return await setup_draft.list_rows(guild_id)
+    except Exception:
+        logger.exception("wizard: could not read prepared choices")
+        return None
+
+
+async def _current_step_embed(
+    guild: discord.Guild,
+    *,
+    session: SetupSession | None,
+    section: SetupSection,
+    step_index: int,
+    total_steps: int,
+    draft_rows: list[DraftOperationRow] | None,
+) -> discord.Embed:
+    """Compare only this step, using the same read-only diff as Check changes."""
+    from services.setup_change_text import describe_all
+
+    rows = _step_rows(section, draft_rows or [])
+    unavailable = draft_rows is None
+    unchanged = 0
+    blocked = False
+    if rows:
+        try:
+            texts = await describe_all([row.op for row in rows], guild)
+            unavailable = any(t.read_failed for t in texts)
+            blocked = any(t.blocked and t.changes for t in texts)
+            rows = [row for row, t in zip(rows, texts, strict=True) if t.changes]
+            unchanged = len(texts) - len(rows)
+        except Exception:
+            logger.exception("wizard: could not compare choices for %s", section.slug)
+            unavailable = True
+    return build_wizard_step_embed(
+        session=session,
+        section=section,
+        step_index=step_index,
+        total_steps=total_steps,
+        draft_rows=rows,
+        unchanged=unchanged,
+        unavailable=unavailable,
+        blocked=blocked,
+    )
+
+
 def _short_state_for(
     section: SetupSection,
     draft_rows: list[DraftOperationRow],
@@ -135,12 +194,7 @@ def _short_state_for(
     wrapper) and returns how many changes are ready, and who chose them.  Empty for sections with no matching
     rows so the embed stays compact.
     """
-    matching = [
-        row
-        for row in draft_rows
-        if (row.section_slug == section.slug)
-        or (row.section_slug is None and row.op.kind in section.op_kinds)
-    ]
+    matching = _step_rows(section, draft_rows)
     if not matching:
         return ""
     count = len(matching)
@@ -159,6 +213,9 @@ def build_wizard_step_embed(
     step_index: int,
     total_steps: int,
     draft_rows: list[DraftOperationRow],
+    unchanged: int = 0,
+    unavailable: bool = False,
+    blocked: bool = False,
 ) -> discord.Embed:
     """Build the embed shown at wizard step ``step_index``.
 
@@ -176,12 +233,21 @@ def build_wizard_step_embed(
         draft_ops=draft_rows,
     ).status
     skipped = status is setup_progress.SectionStatus.SKIPPED
+    badge = setup_progress.badge_for(status)
+    if unavailable:
+        badge = State.UNKNOWN.sign
+    elif blocked:
+        badge = State.NEEDS_YOU.sign
+    elif unchanged and not draft_rows:
+        badge = State.WORKING.sign
+    elif section.slug == "final_review" and draft_rows:
+        badge = State.PREPARED.sign
     embed = discord.Embed(
         title=_WIZARD_TITLE,
         description=(
             f"{count_bar(step_index + 1, total_steps).partition(' ')[0]} "
             f"Step {step_index + 1} of {total_steps}\n\n"
-            f"{setup_progress.badge_for(status)} **{section.label}**"
+            f"{badge} **{section.label}**"
             f"{' · skipped' if skipped else ''}"
         ),
         color=State.OFF.color if skipped else State.PREPARED.color,
@@ -189,21 +255,38 @@ def build_wizard_step_embed(
 
     final = section.slug == "final_review"
     ready = len(draft_rows)
-    detected = (
-        f"{ready} choice{'' if ready == 1 else 's'} to check. Already saved choices are left out before Apply."
-        if final
-        else _short_state_for(section, draft_rows)
-    )
+    count = f"{ready} change{'' if ready == 1 else 's'}"
+    heading = "Prepared"
+    if unavailable:
+        heading = "Could not check your choices"
+        detected = "Try Check changes again before applying."
+    elif blocked:
+        heading = "Needs attention"
+        detected = f"{count} to check. Some choices need your attention before Apply."
+    elif unchanged and not ready:
+        heading = "Already saved"
+        detected = "The server is already set this way. Nothing to apply."
+    elif final and not ready:
+        heading = "Nothing to apply"
+        detected = "No changes are waiting."
+    else:
+        detected = (
+            f"{count} to check." if final else _short_state_for(section, draft_rows)
+        )
+        if unchanged:
+            detected += f"\n{unchanged} already saved and left out."
     if section.about:
         embed.description += f"\n{section.about}"
     if detected:
-        embed.add_field(name="Prepared", value=detected, inline=False)
+        embed.add_field(name=heading, value=detected, inline=False)
     if final:
         embed.add_field(
             name="Suggestion",
             value=(
                 "Press **Check changes** to see what each one does before you "
                 "apply. You can still go back to earlier steps."
+                if ready or unavailable
+                else "Go back to choose something, or press **Check changes** to confirm."
             ),
             inline=False,
         )
@@ -421,14 +504,19 @@ class LinearWizardView(BaseView):
                 frozenset(FEATURES),
                 session=await setup_session.resume_session(interaction.guild_id),
             )
-            text = report.summary(limit=1900)
+            text = report.summary(limit=1820)
         except Exception:
             logger.exception("wizard: permission check failed")
             text = "I couldn't check permissions just now. Try again."
         extra = {}
         client_id = interaction.client.application_id
-        if client_id and interaction.guild is not None:
+        if (
+            client_id
+            and interaction.guild is not None
+            and interaction.guild.me is not None
+        ):
             if not interaction.guild.me.guild_permissions.is_superset(PERMISSIONS):
+                text += "\nDiscord lists permissions for all features. Uncheck any you don't need before authorizing. You can continue without them."
                 extra["view"] = permission_view(client_id, interaction.guild)
         await safe_followup(interaction, text, ephemeral=True, **extra)
 
@@ -974,7 +1062,11 @@ class _JumpToSectionSelect(discord.ui.Select):
             discord.SelectOption(
                 label=section.label[:100],
                 value=str(idx),
-                default=(current is not None and section.slug == current.slug),
+                default=(
+                    current is not None
+                    and section.slug == current.slug
+                    and section.slug != "final_review"
+                ),
             )
             for idx, section in enumerate(wizard.sections[:25])
         ]
@@ -1012,12 +1104,6 @@ async def build_wizard_screen(
     sections = _resolve_sections(session)
     step_index = _step_index_for(session, sections)
 
-    try:
-        draft_rows = await setup_draft.list_rows(guild.id)
-    except Exception:
-        logger.exception("open_setup_workspace: list_rows failed")
-        draft_rows = []
-
     depth_unset = session is None or session.depth is None
     view: discord.ui.View
     if depth_unset:
@@ -1030,12 +1116,13 @@ async def build_wizard_screen(
         view = DepthPanelView(member, session=session, after="wizard")
         anchor_step = "depth"
     elif sections:
-        embed = build_wizard_step_embed(
+        embed = await _current_step_embed(
+            guild,
             session=session,
             section=sections[step_index],
             step_index=step_index,
             total_steps=len(sections),
-            draft_rows=draft_rows,
+            draft_rows=await _load_step_rows(guild.id),
         )
         view = LinearWizardView(
             member,
@@ -1043,7 +1130,11 @@ async def build_wizard_screen(
             sections=sections,
             step_index=step_index,
         )
-        anchor_step = "wizard"
+        anchor_step = (
+            sections[step_index].slug
+            if session and session.current_step == sections[step_index].slug
+            else "wizard"
+        )
     else:
         embed = discord.Embed(
             title=_WIZARD_TITLE,

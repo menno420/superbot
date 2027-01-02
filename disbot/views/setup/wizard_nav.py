@@ -31,7 +31,9 @@ rows 0–3 free for their own components (selects, buttons).
 
 from __future__ import annotations
 
+import asyncio
 import logging
+from time import perf_counter
 
 import discord
 
@@ -41,6 +43,24 @@ from services.setup_sections import SetupSection
 from services.setup_session import SetupSession
 
 logger = logging.getLogger("bot.views.setup.wizard_nav")
+
+
+async def _refresh_session(
+    guild_id: int, fallback: SetupSession | None
+) -> SetupSession | None:
+    try:
+        return await setup_session.resume_session(guild_id) or fallback
+    except Exception:
+        logger.exception("wizard_nav.render_wizard_step: resume failed")
+        return fallback
+
+
+async def _remember(session: SetupSession | None, section: SetupSection) -> None:
+    if session is not None:
+        try:
+            await setup_session.remember_step(session, section.slug)
+        except Exception:
+            logger.exception("Could not save setup position for %s", section.slug)
 
 
 async def render_wizard_step(
@@ -63,19 +83,20 @@ async def render_wizard_step(
     from views.setup.wizard import (
         _WIZARD_TITLE,
         LinearWizardView,
+        _current_step_embed,
+        _load_step_rows,
         _resolve_sections,
         _step_index_for,
-        build_wizard_step_embed,
     )
 
+    start = perf_counter()
     if not await safe_defer(interaction):
         return False
-    try:
-        refreshed = await setup_session.resume_session(guild.id)
-        if refreshed is not None:
-            session = refreshed
-    except Exception:
-        logger.exception("wizard_nav.render_wizard_step: resume failed")
+    deferred = perf_counter()
+    session, draft_rows = await asyncio.gather(
+        _refresh_session(guild.id, session), _load_step_rows(guild.id)
+    )
+    loaded = perf_counter()
 
     sections = _resolve_sections(session)
     if step_index is None:
@@ -88,14 +109,9 @@ async def render_wizard_step(
     else:
         step_index = 0
 
-    try:
-        draft_rows = await setup_draft.list_rows(guild.id)
-    except Exception:
-        logger.exception("wizard_nav.render_wizard_step: list_rows failed")
-        draft_rows = []
-
     if sections:
-        embed = build_wizard_step_embed(
+        embed = await _current_step_embed(
+            guild,
             session=session,
             section=sections[step_index],
             step_index=step_index,
@@ -119,7 +135,22 @@ async def render_wizard_step(
         step_index=step_index,
     )
 
-    return await safe_edit(interaction, embed=embed, view=view)
+    rendered = perf_counter()
+    ok = await safe_edit(interaction, embed=embed, view=view)
+    finished = perf_counter()
+    if ok and sections:
+        await _remember(session, sections[step_index])
+    if finished - start >= 1:
+        logger.info(
+            "Slow setup navigation step=%s defer_ms=%.0f read_ms=%.0f render_ms=%.0f edit_ms=%.0f ok=%s",
+            sections[step_index].slug if sections else "none",
+            (deferred - start) * 1000,
+            (loaded - deferred) * 1000,
+            (rendered - loaded) * 1000,
+            (finished - rendered) * 1000,
+            ok,
+        )
+    return ok
 
 
 async def render_step_detail(
@@ -194,14 +225,10 @@ async def render_step_detail(
         )
         return False
 
-    try:
-        await setup_session.mark_in_progress(guild.id, step=section.session_step)
-    except Exception:
-        logger.exception(
-            "wizard_nav.render_step_detail: mark_in_progress failed",
-        )
-
-    return await safe_edit(interaction, embed=embed, view=view)
+    ok = await safe_edit(interaction, embed=embed, view=view)
+    if ok:
+        await _remember(session, section)
+    return ok
 
 
 def _build_back_to_step_button(*, step_index: int) -> discord.ui.Button:
@@ -222,16 +249,15 @@ def _build_back_to_step_button(*, step_index: int) -> discord.ui.Button:
                 ephemeral=True,
             )
             return
-        if not await safe_defer(interaction):
-            return
-        session: SetupSession | None = None
         ok = await render_wizard_step(
             interaction,
             guild=guild,
             member=member,
-            session=session,
+            session=None,
             step_index=step_index,
         )
+        if ok and button.view is not None:
+            button.view.stop()
         if not ok:
             await safe_followup(
                 interaction,

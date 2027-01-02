@@ -221,14 +221,25 @@ async def set_mode(
     _validate_mode(mode)
     _validate_actor_type(actor_type)
 
-    mutation_id = str(uuid.uuid4())
     prev_row = await db.get_policy(guild_id)
     prev_mode = str(prev_row["mode"]) if prev_row else None
 
     await db.set_mode(guild_id=guild_id, mode=mode, updated_by=actor_id)
     invalidate_command_access_policy(guild_id)
+    return await _mode_result(
+        guild_id, prev_mode, mode, actor_id, actor_type, _now_utc()
+    )
 
-    committed_at = _now_utc()
+
+async def _mode_result(
+    guild_id: int,
+    prev_mode: str | None,
+    mode: str,
+    actor_id: int | None,
+    actor_type: str,
+    committed_at: datetime,
+) -> CommandAccessMutationResult:
+    mutation_id = str(uuid.uuid4())
     audit_emitted = await _emit_audit(
         mutation_id=mutation_id,
         mutation_type="set_mode",
@@ -394,13 +405,32 @@ async def replace_allowed_channels(
     _validate_actor_type(actor_type)
     desired = sorted({int(cid) for cid in channel_ids})
 
-    mutation_id = str(uuid.uuid4())
     prev_channels = await db.list_allowed_channels(guild_id)
     prev_rendered = _render_channels(prev_channels)
     new_rendered = _render_channels(desired)
 
+    if prev_rendered != new_rendered:
+        await db.replace_allowed_channels(
+            guild_id=guild_id,
+            channel_ids=desired,
+            created_by=actor_id,
+        )
+        invalidate_command_access_policy(guild_id)
+    return await _channels_result(
+        guild_id, prev_rendered, new_rendered, actor_id, actor_type, _now_utc()
+    )
+
+
+async def _channels_result(
+    guild_id: int,
+    prev_rendered: str,
+    new_rendered: str,
+    actor_id: int | None,
+    actor_type: str,
+    committed_at: datetime,
+) -> CommandAccessMutationResult:
+    mutation_id = str(uuid.uuid4())
     if prev_rendered == new_rendered:
-        committed_at = _now_utc()
         return CommandAccessMutationResult(
             mutation_id=mutation_id,
             guild_id=guild_id,
@@ -413,14 +443,6 @@ async def replace_allowed_channels(
             audit_emitted=False,
         )
 
-    await db.replace_allowed_channels(
-        guild_id=guild_id,
-        channel_ids=desired,
-        created_by=actor_id,
-    )
-    invalidate_command_access_policy(guild_id)
-
-    committed_at = _now_utc()
     audit_emitted = await _emit_audit(
         mutation_id=mutation_id,
         mutation_type="replace_allowed_channels",
@@ -527,11 +549,9 @@ async def set_policy(
 ) -> list[CommandAccessMutationResult]:
     """Apply a whole-policy edit in the canonical order.
 
-    Mode is upserted first so the FK on the channel rows is satisfied,
-    then the channel list is replaced atomically.  Each underlying
-    mutation runs through its own primitive (and so emits its own audit
-    row when it actually changes anything), keeping the audit trail
-    granular.
+    Write mode and channels together. A failed list replacement must
+    never activate an older list or leave a partial policy. Publish
+    the separate audit events only after the transaction commits.
 
     ``channel_ids=None`` leaves the channel list untouched — useful for
     the settings-UI "change mode only" path.  Pass ``[]`` to clear the
@@ -541,24 +561,39 @@ async def set_policy(
     (``[set_mode_result]`` or ``[set_mode_result, replace_result]``) so
     callers can introspect what actually changed.
     """
-    results: list[CommandAccessMutationResult] = [
-        await set_mode(
-            guild_id=guild_id,
-            mode=mode,
-            actor_id=actor_id,
-            actor_type=actor_type,
+    if channel_ids is None:
+        return [
+            await set_mode(
+                guild_id=guild_id, mode=mode, actor_id=actor_id, actor_type=actor_type
+            )
+        ]
+    _validate_mode(mode)
+    _validate_actor_type(actor_type)
+    desired = sorted({int(cid) for cid in channel_ids})
+    async with db.edit_policy(guild_id) as conn:
+        previous = await db.get_policy(guild_id, conn=conn)
+        prev_mode = str(previous["mode"]) if previous else None
+        await db.set_mode(guild_id=guild_id, mode=mode, updated_by=actor_id, conn=conn)
+        prev_channels = await db.list_allowed_channels(guild_id, conn=conn)
+        if prev_channels != desired:
+            await db.replace_allowed_channels(
+                guild_id=guild_id, channel_ids=desired, created_by=actor_id, conn=conn
+            )
+    invalidate_command_access_policy(guild_id)
+    committed_at = _now_utc()
+    return [
+        await _mode_result(
+            guild_id, prev_mode, mode, actor_id, actor_type, committed_at
+        ),
+        await _channels_result(
+            guild_id,
+            _render_channels(prev_channels),
+            _render_channels(desired),
+            actor_id,
+            actor_type,
+            committed_at,
         ),
     ]
-    if channel_ids is not None:
-        results.append(
-            await replace_allowed_channels(
-                guild_id=guild_id,
-                channel_ids=channel_ids,
-                actor_id=actor_id,
-                actor_type=actor_type,
-            ),
-        )
-    return results
 
 
 __all__ = [

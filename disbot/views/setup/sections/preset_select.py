@@ -9,7 +9,7 @@ and adapts each preset's ``PresetOperation`` items into
 Flow:
 
 1. Operator clicks "Load preset".
-2. The embed lists every bundled preset.
+2. The embed combines presets with the same available destinations.
 3. A select lists each preset's slug + display name.
 4. On pick, the section shows a preview embed listing the staged ops
    from the preset (read-only — nothing in the draft yet).
@@ -36,6 +36,7 @@ from services.automation_templates import (
 from services.setup_operations import preset_operations_to_setup_operations
 from services.setup_sections import REGISTRY, SetupSection
 from views.base import BaseView
+from views.setup.picker import show_picker, step_for
 
 if TYPE_CHECKING:
     from views.setup.hub import SetupHubView
@@ -63,9 +64,25 @@ def _summary(preset: ServerPreset) -> str:
     return preset.description
 
 
+def _available_presets() -> list[ServerPreset]:
+    """Offer each distinct channel picker once, keeping the original slug."""
+    seen: set[frozenset[tuple[str, str]]] = set()
+    available = []
+    for preset in SERVER_PRESETS:
+        if not preset.operations:
+            continue
+        if _needs_channels(preset.slug):
+            slots = frozenset(_destinations(preset))
+            if not slots or slots in seen:
+                continue
+            seen.add(slots)
+        available.append(preset)
+    return available
+
+
 def _preset_options() -> list[discord.SelectOption]:
     options: list[discord.SelectOption] = []
-    for preset in SERVER_PRESETS:
+    for preset in _available_presets():
         options.append(
             discord.SelectOption(
                 label=preset.display_name[:100],
@@ -87,15 +104,15 @@ def build_preset_embed() -> discord.Embed:
     embed = discord.Embed(
         title="🎛 Load a preset",
         description=(
-            "Choose a server preset to preview its changes. Adding it to your "
-            "draft can replace draft choices for the same settings. "
-            "Nothing changes on the server until you confirm in Check changes."
+            "Preview a group of channels or skip this step to choose them later. "
+            "Presets with the same channels appear once. "
+            "Nothing changes until you press Apply in Check changes."
         ),
         color=discord.Color.blurple(),
     )
-    for preset in SERVER_PRESETS:
+    for preset in _available_presets():
         embed.add_field(
-            name=f"{preset.display_name} (`{preset.slug}`)",
+            name=preset.display_name,
             value=_summary(preset),
             inline=False,
         )
@@ -128,7 +145,11 @@ def build_preview_embed(preset_slug: str) -> discord.Embed:
         names = list(_destinations(preset).values())
         return discord.Embed(
             title=f"{preset.display_name} · preview",
-            description=f"Available destinations: **{len(names)}**. Choose each channel separately. Nothing changes until Apply.",
+            description=(
+                f"Available destinations: **{len(names)}**. "
+                "Choosing a channel replaces the previous choice for that destination. "
+                "Review the change before you press Apply."
+            ),
             color=discord.Color.blurple(),
         ).add_field(
             name="Channels",
@@ -203,13 +224,20 @@ class _ConfirmPresetView(BaseView):
         del button
         guild = interaction.guild
         member = interaction.user
+        session = await setup_session.resume_session(guild.id) if guild else None
+        if step_for(self) is not None and (
+            not session or session.setup_status != "in_progress"
+        ):
+            await interaction.response.send_message(
+                "This setup has ended. Reopen /setup to choose a preset.",
+                ephemeral=True,
+            )
+            return
         if not (
             guild
             and isinstance(member, discord.Member)
             and member.guild.id == guild.id
-            and setup_access.can_apply_setup(
-                member, await setup_session.resume_session(guild.id)
-            )
+            and setup_access.can_apply_setup(member, session)
         ):
             await interaction.response.send_message(
                 "Only the owner or a delegated setup admin can change this draft.",
@@ -221,27 +249,39 @@ class _ConfirmPresetView(BaseView):
                 "Already reviewed. Reopen Load preset to start again.", ephemeral=True
             )
             return
-        self.stop()
         preset = get_preset(self.preset_slug)
         if preset and _needs_channels(self.preset_slug):
             from views.setup.sections.channels import preset_channel_picker
 
             slots = set(_destinations(preset))
             picker, count = preset_channel_picker(member, slots)
+            destinations = "1 destination" if count == 1 else f"{count} destinations"
             guidance = (
-                "Pick a destination, then a channel. Each choice replaces that slot in the draft. "
-                "Return here for another destination. Use a private staff channel for logs."
+                "Pick a destination, then a channel. Use a private staff channel for logs. "
+                "Your choice replaces the previous channel only when you press Apply."
                 if count
                 else "Use individual setup sections to configure these features."
             )
+            if step_for(self) is not None:
+                await show_picker(
+                    interaction,
+                    parent=self,
+                    view=picker or PresetSectionView(member),
+                    embed=discord.Embed(
+                        title=f"{preset.display_name} · {destinations}",
+                        description=f"Nothing prepared yet. {guidance}",
+                    ),
+                )
+                return
+            self.stop()
             await interaction.response.edit_message(
-                content=f"**{preset.display_name}** · {count} available destinations. "
-                f"{len(preset.operations) - count} unsupported suggestions excluded. "
-                f"Nothing prepared yet. {guidance} Review before applying.",
+                content=f"**{preset.display_name}** · {destinations}. "
+                f"Nothing prepared yet. {guidance}",
                 embed=None,
                 view=picker,
             )
             return
+        self.stop()
         await interaction.response.edit_message(
             content="Adding to the draft…", view=None
         )
@@ -257,6 +297,14 @@ class _ConfirmPresetView(BaseView):
         button: discord.ui.Button,
     ) -> None:
         del button
+        if step_for(self) is not None:
+            await show_picker(
+                interaction,
+                parent=self,
+                view=PresetSectionView(interaction.user),
+                embed=build_preset_embed(),
+            )
+            return
         for child in self.children:
             child.disabled = True  # type: ignore[attr-defined]
         await interaction.response.edit_message(
@@ -281,7 +329,7 @@ class _PresetPickSelect(discord.ui.Select):
         slug = self.values[0]
         if slug == "_none":
             await interaction.response.send_message(
-                "No presets bundled in services.automation_templates.",
+                "No presets are available. Choose channels in the individual steps.",
                 ephemeral=True,
             )
             return
@@ -291,11 +339,7 @@ class _PresetPickSelect(discord.ui.Select):
             await interaction.response.send_message(embed=embed, ephemeral=True)
             return
         view = _ConfirmPresetView(interaction.user, preset_slug=slug)
-        await interaction.response.send_message(
-            embed=embed,
-            view=view,
-            ephemeral=True,
-        )
+        await show_picker(interaction, parent=self.view, view=view, embed=embed)
 
 
 class PresetSectionView(BaseView):
@@ -429,14 +473,26 @@ async def run(interaction: discord.Interaction, hub: SetupHubView) -> None:
     )
 
 
+async def _build_detail_embed(guild: discord.Guild, **kwargs: object) -> discord.Embed:
+    return build_preset_embed()
+
+
+def _build_detail_view(
+    author: discord.Member | discord.User, **kwargs: object
+) -> PresetSectionView:
+    return PresetSectionView(author)
+
+
 REGISTRY.register(
     SetupSection(
         slug=SLUG,
-        about="Load a ready-made bundle of settings.",
+        about="Choose a group of channels to set up together.",
         label="Load preset",
         style=discord.ButtonStyle.success,
         run=run,
         customize=run,
+        detail_embed_builder=_build_detail_embed,
+        detail_view_builder=_build_detail_view,
         emoji="🎛",
         order=25,
         depths=frozenset({"advanced"}),

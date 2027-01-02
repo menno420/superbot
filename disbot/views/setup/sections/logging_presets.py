@@ -45,10 +45,12 @@ import discord
 
 from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
 from services import setup_access, setup_draft, setup_session
+from services.setup_capabilities import Action, assess
 from services.setup_operations import SetupOperation
 from services.setup_progress import RECOMMENDED
 from services.setup_sections import REGISTRY, SetupSection
 from views.base import BaseView
+from views.setup.picker import can_stage, show_picker, step_for
 
 if TYPE_CHECKING:
     from views.setup.hub import SetupHubView
@@ -301,6 +303,7 @@ def build_logging_presets_embed(
     supported: tuple[LoggingBinding, ...],
     *,
     current_preset: str | None = None,
+    guild: discord.Guild | None = None,
 ) -> discord.Embed:
     """Render the picker embed.
 
@@ -313,15 +316,16 @@ def build_logging_presets_embed(
     embed = discord.Embed(
         title="📜 Log channels",
         description=(
-            "Choose where SuperBot sends its logs. Picking another option "
-            "replaces your earlier pick."
+            "These presets turn on logging and fill missing channels. "
+            "Saved channels stay where they are. Choosing another preset replaces "
+            "your earlier preset in the draft. Use Custom to move a log."
         ),
         color=discord.Color.blurple(),
     )
 
     embed.add_field(
         name=("✅ Single channel" if current_preset == "single" else "Single channel"),
-        value="Everything in one new channel, `#superbot-logs`.",
+        value="Send unassigned logs to `#superbot-logs`.",
         inline=False,
     )
     embed.add_field(
@@ -339,7 +343,7 @@ def build_logging_presets_embed(
     )
     embed.add_field(
         name="Custom",
-        value="Choose one of your own channels for each log.",
+        value="Choose a channel yourself. Check changes shows any replacements before Apply.",
         inline=False,
     )
 
@@ -360,6 +364,12 @@ def build_logging_presets_embed(
         inline=False,
     )
 
+    if guild is not None and not assess(Action.CREATE_CHANNEL, guild).available:
+        embed.description = (
+            "**Choose Custom** to use an existing private staff channel. "
+            "I need Manage Channels to create new ones. You can also skip this step.\n\n"
+            f"{embed.description}"
+        )
     embed.set_footer(text="Nothing changes until you apply it in Check changes.")
     return embed
 
@@ -368,12 +378,12 @@ def infer_current_preset(
     draft_rows: list[Any],
 ) -> str | None:
     """Return ``"single"`` / ``"balanced"`` / ``"detailed"`` based on the
-    recommended rows this section owns.
+    preset or recommended rows this section owns.
 
     Reads the typed :class:`services.setup_draft.DraftOperationRow`
-    objects, filters to ``section_slug == SLUG`` AND
-    ``staging_kind == "recommended"``, and infers the preset from the
-    distinct ``resource_name`` values:
+    objects. Explicit presets retain their source even if only one
+    channel was missing. For older recommendations infer the choice
+    from distinct ``resource_name`` values:
 
     * 1 unique name → single
     * 2 unique names matching (bot-logs, mod-logs) → balanced
@@ -386,10 +396,19 @@ def infer_current_preset(
         row
         for row in draft_rows
         if getattr(row, "section_slug", None) == SLUG
-        and getattr(row, "staging_kind", None) == "recommended"
+        and getattr(row, "staging_kind", None) in {"preset", "recommended"}
     ]
     if not own_rows:
         return None
+    sources = {
+        (row.op.metadata or {}).get("source")
+        for row in own_rows
+        if row.staging_kind == "preset"
+    }
+    if sources:
+        return next(
+            (key for key in _PRESET_LABELS if sources == {f"preset:{key}"}), None
+        )
     names = {
         row.op.resource_name
         for row in own_rows
@@ -533,7 +552,7 @@ class LoggingPresetsView(BaseView):
 
         async def back(click: discord.Interaction) -> None:
             embed = build_logging_presets_embed(
-                self._supported, current_preset=self.current_preset
+                self._supported, current_preset=self.current_preset, guild=click.guild
             )
             await safe_edit(click, embed=embed, view=self)
 
@@ -579,13 +598,30 @@ class LoggingPresetsView(BaseView):
                 )
                 return
 
-            ops.append(_enable_logging_op())
+            from views.setup.section_card import _keeps_choices
+
+            if not await safe_defer(interaction):
+                return
             try:
+                # The same saved/unknown-slot policy as Use suggestion. The
+                # explicit Custom path is the only one that moves a saved log.
+                ops = await _keeps_choices(interaction.guild, ops)
+                if not await can_stage(interaction, self):
+                    return
+                ops.append(_enable_logging_op())
+                if self.is_finished():
+                    await safe_followup(
+                        interaction,
+                        "This picker has closed. Reopen /setup.",
+                        ephemeral=True,
+                    )
+                    return
                 result = await setup_draft.replace_recommended_for_section(
                     guild_id,
                     SLUG,
                     ops,
                     actor_id=interaction.user.id,
+                    preset_slug=preset_key,
                     labels={
                         idx: (
                             f"[{preset_key}] {op.subsystem}.{op.binding_name} "
@@ -601,7 +637,8 @@ class LoggingPresetsView(BaseView):
                     "logging_presets: replace_recommended failed (preset=%s)",
                     preset_key,
                 )
-                await interaction.response.send_message(
+                await safe_followup(
+                    interaction,
                     "I could not prepare these log channels. Please try again.",
                     ephemeral=True,
                 )
@@ -627,6 +664,7 @@ class LoggingPresetsView(BaseView):
             embed = build_logging_presets_embed(
                 self._supported,
                 current_preset=preset_key,
+                guild=interaction.guild,
             )
             extra = " Your own log choices are preserved." if result.conflicts else ""
             embed.set_footer(
@@ -637,7 +675,10 @@ class LoggingPresetsView(BaseView):
                 for c in self.children
             ):
                 self.add_item(_CheckChanges())
-            await interaction.response.edit_message(embed=embed, view=self)
+            if not await safe_edit(interaction, embed=embed, view=self):
+                await safe_followup(
+                    interaction, "Reopen /setup to check your draft.", ephemeral=True
+                )
 
         return _callback
 
@@ -649,6 +690,19 @@ class LoggingPresetsView(BaseView):
         from views.setup.sections.channels import _customize_run
 
         try:
+            if step_for(self) is not None:
+                from views.setup.sections.channels import (
+                    ChannelsSectionView,
+                    build_channels_embed,
+                )
+
+                await show_picker(
+                    interaction,
+                    parent=self,
+                    view=ChannelsSectionView(interaction.user, snapshot=None),
+                    embed=build_channels_embed(None),
+                )
+                return
             await _customize_run(interaction, self._hub)
         except Exception:
             logger.exception("logging_presets._on_custom: customize_run failed")
@@ -689,7 +743,9 @@ async def _customize_run(
         except Exception:
             logger.exception("logging_presets.customize: list_rows failed")
     current = infer_current_preset(draft_rows)
-    embed = build_logging_presets_embed(supported, current_preset=current)
+    embed = build_logging_presets_embed(
+        supported, current_preset=current, guild=interaction.guild
+    )
     view = LoggingPresetsView(
         interaction.user,
         hub=hub,
@@ -733,11 +789,11 @@ async def _build_detail_embed(
     draft_rows: object = None,
 ) -> discord.Embed:
     """Wizard-native detail embed for the logging-presets step."""
-    del session, guild
+    del session
     supported = _supported_bindings()
     rows = list(draft_rows) if draft_rows is not None else []
     current = infer_current_preset(rows)
-    return build_logging_presets_embed(supported, current_preset=current)
+    return build_logging_presets_embed(supported, current_preset=current, guild=guild)
 
 
 def _build_detail_view(
@@ -766,7 +822,7 @@ def _build_detail_view(
 REGISTRY.register(
     SetupSection(
         slug=SLUG,
-        about="Where should staff logs go? I can make the channels.",
+        about="Where should staff logs go? Use private channels only staff can see.",
         label="Log channels",
         style=discord.ButtonStyle.secondary,
         run=run,

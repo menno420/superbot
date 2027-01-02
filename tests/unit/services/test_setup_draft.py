@@ -7,6 +7,7 @@ back from rows, and routes lifecycle calls.
 
 from __future__ import annotations
 
+from contextlib import nullcontext
 from datetime import datetime, timezone
 from unittest.mock import AsyncMock, patch
 
@@ -18,6 +19,12 @@ from services.setup_operations import SetupOperation
 # ---------------------------------------------------------------------------
 # append
 # ---------------------------------------------------------------------------
+
+
+@pytest.fixture(autouse=True)
+def draft_transaction():
+    with patch.object(setup_draft.db, "edit", return_value=nullcontext("connection")):
+        yield
 
 
 @pytest.mark.asyncio
@@ -635,7 +642,7 @@ async def test_replace_recommended_is_idempotent_on_repeat():
         )
     # The prior recommended row was deleted by id, then the new row
     # was inserted as the only recommended row for the slot.
-    delete_mock.assert_awaited_once_with(1, [33])
+    delete_mock.assert_awaited_once_with(1, [33], conn="connection")
     assert result.deleted_count == 1
     assert result.inserted_seqs == [20]
     assert result.conflicts == []
@@ -734,3 +741,52 @@ async def test_replace_recommended_empty_section_slug_rejected():
         await setup_draft.replace_recommended_for_section(
             1, "", [], actor_id=99,
         )
+
+
+@pytest.mark.asyncio
+async def test_manual_preset_retires_stale_rows_and_preserves_a_chosen_channel():
+    section = "logging_presets"
+    rows = [
+        _row(id=1, seq=1, op_kind="create_channel", binding_name="mod_channel",
+             section_slug=section, staging_kind="preset"),
+        _row(id=2, seq=2, op_kind="create_channel", binding_name="events_channel",
+             section_slug=section, staging_kind="recommended"),
+        _row(id=3, seq=3, op_kind="bind_channel", binding_name="audit_channel",
+             section_slug="channels", staging_kind="custom", target_id=22),
+    ]
+    ops = [SetupOperation("create_channel", "logging", binding_name=name, resource_name="bot-logs")
+           for name in ("audit_channel", "cleanup_channel")]
+    with (
+        patch.object(setup_draft.db, "list_rows", return_value=rows),
+        patch.object(setup_draft.db, "delete_by_ids", return_value=2) as delete,
+        patch.object(setup_draft.db, "insert", return_value=4) as insert,
+    ):
+        result = await setup_draft.replace_recommended_for_section(
+            1, section, ops, actor_id=99, preset_slug="balanced",
+        )
+    delete.assert_awaited_once_with(1, [1, 2], conn="connection")
+    insert.assert_awaited_once()
+    kwargs = insert.await_args.kwargs
+    assert kwargs["conn"] == "connection"
+    assert kwargs["metadata"]["source"] == "preset:balanced"
+    assert kwargs["staging_kind"] == "preset"
+    assert kwargs["binding_name"] == "cleanup_channel"
+    assert [c.existing_row.id for c in result.conflicts] == [3]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", ["bind_channel", "create_channel"])
+async def test_suggestions_do_not_overwrite_a_chosen_preset(kind):
+    rows = [_row(id=1, seq=1, op_kind="create_channel", binding_name="mod_channel",
+                 section_slug="logging_presets", staging_kind="preset")]
+    with (
+        patch.object(setup_draft.db, "list_rows", return_value=rows),
+        patch.object(setup_draft.db, "delete_by_ids") as delete,
+        patch.object(setup_draft.db, "insert") as insert,
+    ):
+        result = await setup_draft.replace_recommended_for_section(
+            1, "logging_presets", [SetupOperation(kind, "logging", binding_name="mod_channel")], actor_id=99,
+        )
+    insert.assert_not_called()
+    delete.assert_not_called()
+    assert [c.existing_row.id for c in result.conflicts] == [1]

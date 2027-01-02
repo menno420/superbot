@@ -27,15 +27,17 @@ Contract:
   stable identity; the recovery path uses these instead of matching
   by label or rendered text.
 
-All writes occur in a single SQL statement; the upsert uses
-PostgreSQL's ``ON CONFLICT`` on the partial UNIQUE index so the
-SELECT-MAX-then-INSERT race window is closed at the DB layer.
+The per-server transaction lock serializes inserts and preset refreshes.
+The upsert uses PostgreSQL's ``ON CONFLICT`` on the slot index. Channel
+creation and selection also replace one another within the transaction.
 """
 
 from __future__ import annotations
 
 import json
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager, nullcontext
 from datetime import datetime
 from typing import Any
 
@@ -85,6 +87,17 @@ _STAGING_KINDS: frozenset[str] = frozenset(
 )
 
 
+@asynccontextmanager
+async def edit(guild_id: int) -> AsyncIterator[Any]:
+    """Serialize a draft edit with the other setup writers for this server."""
+    async with pool.transaction() as conn:
+        await conn.execute(
+            "SELECT pg_advisory_xact_lock(hashtextextended('setup_draft', $1))",
+            guild_id,
+        )
+        yield conn
+
+
 async def insert(
     *,
     guild_id: int,
@@ -115,6 +128,7 @@ async def insert(
     staging_kind: str | None = None,
     group_id: str | None = None,
     parent_seq: int | None = None,
+    conn: Any = None,
 ) -> int:
     """Insert or replace a draft op row; return the resulting ``seq``.
 
@@ -157,8 +171,21 @@ async def insert(
     # We allocate seq inside the upsert: COALESCE(MAX(seq), 0) + 1
     # within the same guild.  The unique index ensures only one row
     # per slot survives.
-    row = await pool.get().fetchrow(
-        """
+    async with edit(guild_id) if conn is None else nullcontext(conn) as writer:
+        # A channel can be created OR chosen. The old index includes op_kind,
+        # so remove its opposite in the same transaction as the upsert.
+        if binding_name and op_kind in {"bind_channel", "create_channel"}:
+            await writer.execute(
+                """DELETE FROM setup_draft_operations
+                    WHERE guild_id = $1 AND subsystem = $2 AND binding_name = $3
+                      AND op_kind = $4""",
+                guild_id,
+                subsystem,
+                binding_name,
+                "bind_channel" if op_kind == "create_channel" else "create_channel",
+            )
+        row = await writer.fetchrow(
+            """
         INSERT INTO setup_draft_operations (
             guild_id, session_started_at, seq, op_kind, subsystem,
             binding_name, setting_name, target_id, target_name, target_kind,
@@ -215,39 +242,39 @@ async def insert(
             created_at           = NOW()
         RETURNING seq
         """,
-        guild_id,
-        session_started_at,
-        op_kind,
-        subsystem,
-        binding_name,
-        setting_name,
-        target_id,
-        target_name,
-        target_kind,
-        value_raw,
-        resource_mode,
-        resource_name,
-        existing_id,
-        automation_rule_id,
-        automation_rule_name,
-        trigger_kind,
-        action_kind,
-        trigger_json,
-        action_json,
-        schedule,
-        timezone,
-        actor_id,
-        label,
-        metadata_json,
-        section_slug,
-        staging_kind,
-        group_id,
-        parent_seq,
-    )
+            guild_id,
+            session_started_at,
+            op_kind,
+            subsystem,
+            binding_name,
+            setting_name,
+            target_id,
+            target_name,
+            target_kind,
+            value_raw,
+            resource_mode,
+            resource_name,
+            existing_id,
+            automation_rule_id,
+            automation_rule_name,
+            trigger_kind,
+            action_kind,
+            trigger_json,
+            action_json,
+            schedule,
+            timezone,
+            actor_id,
+            label,
+            metadata_json,
+            section_slug,
+            staging_kind,
+            group_id,
+            parent_seq,
+        )
     return int(row["seq"])
 
 
-async def list_rows(guild_id: int) -> list[dict[str, Any]]:
+async def list_rows(guild_id: int, *, conn: Any = None) -> list[dict[str, Any]]:
     """Return every draft row for ``guild_id`` ordered by ``seq`` asc.
 
     Rows include the provenance columns added in migration 045
@@ -255,7 +282,7 @@ async def list_rows(guild_id: int) -> list[dict[str, Any]]:
     callers may treat ``staging_kind`` of ``None`` as
     "legacy / manual / preserve".
     """
-    rows = await pool.get().fetch(
+    rows = await (conn if conn is not None else pool.get()).fetch(
         """
         SELECT id, guild_id, session_started_at, seq, op_kind, subsystem,
                binding_name, setting_name, target_id, target_name, target_kind,
@@ -304,7 +331,7 @@ async def list_by_section(
     return [dict(r) for r in rows]
 
 
-async def delete_by_ids(guild_id: int, ids: list[int]) -> int:
+async def delete_by_ids(guild_id: int, ids: list[int], *, conn: Any = None) -> int:
     """Delete draft rows whose ``id`` is in ``ids`` for ``guild_id``.
 
     Returns the number of rows deleted.  Used by the partial-apply
@@ -313,7 +340,7 @@ async def delete_by_ids(guild_id: int, ids: list[int]) -> int:
     """
     if not ids:
         return 0
-    row = await pool.get().fetchrow(
+    row = await (conn if conn is not None else pool.get()).fetchrow(
         """
         WITH deleted AS (
             DELETE FROM setup_draft_operations

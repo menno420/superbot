@@ -138,7 +138,8 @@ async def test_ticket_log_never_created_before_apply(owner, monkeypatch):
 @pytest.mark.asyncio
 async def test_existing_staff_blocks_duplicate_creation(owner, monkeypatch):
     monkeypatch.setattr(
-        "services.settings_resolution.resolve_setting", AsyncMock(return_value=None)
+        "services.settings_resolution.resolve_setting",
+        AsyncMock(return_value=SimpleNamespace(valid=True, value="")),
     )
     create = AsyncMock()
     monkeypatch.setattr(
@@ -180,6 +181,7 @@ async def test_one_by_one_skips_saved_choices_both_ways(owner):
 
 @pytest.mark.asyncio
 async def test_staff_is_created_then_bound_on_apply(owner, monkeypatch):
+    owner.guild.get_role = lambda rid: SimpleNamespace(id=rid, guild=owner.guild)
     create = AsyncMock(
         return_value=SimpleNamespace(applied=[SimpleNamespace(target_id=45)])
     )
@@ -192,7 +194,8 @@ async def test_staff_is_created_then_bound_on_apply(owner, monkeypatch):
     )
     monkeypatch.setattr("services.settings_mutation.save_warning", lambda *_: "")
     monkeypatch.setattr(
-        "services.settings_resolution.resolve_setting", AsyncMock(return_value=None)
+        "services.settings_resolution.resolve_setting",
+        AsyncMock(return_value=SimpleNamespace(valid=True, value="")),
     )
     monkeypatch.setattr(
         "services.setup_capabilities.assess", lambda *_: SimpleNamespace(available=True)
@@ -208,3 +211,136 @@ async def test_staff_is_created_then_bound_on_apply(owner, monkeypatch):
     ).applied
     create.assert_awaited_once()
     assert save.await_args.args[3] == "45"
+
+
+def _row(slug, op):
+    from services.setup_draft import DraftOperationRow
+
+    return DraftOperationRow(1, 1, slug, "manual", None, None, "Test", op)
+
+
+@pytest.mark.asyncio
+async def test_ticket_and_final_step_count_only_real_changes(owner, monkeypatch):
+    from views.setup import wizard
+
+    sections = wizard._resolve_sections(None)
+    ticket = next(s for s in sections if s.slug == "ticket")
+    final = next(s for s in sections if s.slug == "final_review")
+    monkeypatch.setattr("services.ticket_service.setup_issue", lambda *_: "")
+    monkeypatch.setattr(
+        "services.ticket_service.get_config",
+        AsyncMock(
+            return_value=SimpleNamespace(
+                enabled=True, staff_role_id=12, log_channel_id=13
+            )
+        ),
+    )
+    saved = _row("ticket", choice(setup_choices.TICKET, "[12,13,false]"))
+    changed = _row(
+        "command_access",
+        choice(setup_choices.COMMAND, '["disabled_except_bootstrap",[]]'),
+    )
+    rows = [saved, changed]
+    snapshot = AsyncMock(
+        return_value=SimpleNamespace(mode=None, allowed_channels=set())
+    )
+    monkeypatch.setattr("services.command_access_service.get_policy_snapshot", snapshot)
+    step = await wizard._current_step_embed(
+        owner.guild,
+        session=None,
+        section=ticket,
+        step_index=0,
+        total_steps=2,
+        draft_rows=rows,
+    )
+    assert step.fields[0].name == "Already saved"
+    assert "Nothing to apply" in step.fields[0].value
+    snapshot.assert_not_awaited()
+    review = await wizard._current_step_embed(
+        owner.guild,
+        session=None,
+        section=final,
+        step_index=1,
+        total_steps=2,
+        draft_rows=rows,
+    )
+    assert "1 change to check" in review.fields[0].value
+    assert "1 already saved" in review.fields[0].value
+    assert rows == [saved, changed]
+    view = wizard.LinearWizardView(
+        owner, session=None, sections=[ticket, final], step_index=1
+    )
+    jump = next(item for item in view.children if isinstance(item, discord.ui.Select))
+    assert not any(option.default for option in jump.options)
+    assert [option.value for option in jump.options] == ["0", "1"]
+    assert sum(getattr(c, "label", None) == "Check changes" for c in view.children) == 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("failed_read", ["draft", "compare"])
+async def test_step_read_failure_never_claims_empty_or_ready(
+    owner, monkeypatch, failed_read
+):
+    from views.setup import wizard, wizard_nav
+
+    section = next(s for s in wizard._resolve_sections(None) if s.slug == "ticket")
+    monkeypatch.setattr(wizard, "_resolve_sections", lambda _: [section])
+    rows = AsyncMock(
+        return_value=[_row("ticket", choice(setup_choices.TICKET, "[12,13,false]"))]
+    )
+    if failed_read == "draft":
+        rows.side_effect = RuntimeError("unavailable")
+    monkeypatch.setattr("services.setup_draft.list_rows", rows)
+    monkeypatch.setattr(
+        "services.setup_change_text.describe_all",
+        AsyncMock(side_effect=RuntimeError("unavailable")),
+    )
+    monkeypatch.setattr(wizard_nav, "safe_defer", AsyncMock(return_value=True))
+    edit = AsyncMock(return_value=True)
+    monkeypatch.setattr(wizard_nav, "safe_edit", edit)
+    assert await wizard_nav.render_wizard_step(
+        MagicMock(), guild=owner.guild, member=owner, session=None
+    )
+    embed = edit.await_args.kwargs["embed"]
+    assert embed.fields[0].name == "Could not check your choices"
+    rows.assert_awaited_once()
+
+
+def test_advanced_choices_explain_skip_and_moderation():
+    from views.setup.sections import cog_routing, moderation, roles
+
+    section = cog_routing.REGISTRY.get(cog_routing.SLUG)
+    assert "rules stay the same" in section.description_if_skipped
+    moderation_text = str(moderation.build_moderation_embed().to_dict())
+    assert "Apply" in moderation_text
+    assert "set_setting" not in moderation_text
+    assert "ADR-" not in moderation_text
+    assert "N days" not in str(roles.build_roles_embed().to_dict())
+
+
+@pytest.mark.asyncio
+async def test_blocked_review_excludes_unchanged_and_recovers(owner):
+    from services.setup_change_text import ChangeText
+    from views.setup.changes import check_embed
+    from views.setup.final_review import FinalReviewView
+
+    blocked = ChangeText("Logs", "Staff", "none", "new", blocked="Manage Channels")
+    same = ChangeText("Logs", "Logging", "on", "on", changes=False)
+    rows = [MagicMock(), MagicMock()]
+    texts = [blocked, same]
+    view = FinalReviewView(owner, rows=rows, texts=texts)
+    assert view._apply.disabled and not view._each.disabled
+    assert "No changes can be applied" in check_embed(texts).title
+    allowed = ChangeText("Logs", "Staff", "none", "new")
+    for refreshed in ([allowed, same], [blocked, allowed]):
+        assert not FinalReviewView(owner, rows=rows, texts=refreshed)._apply.disabled
+
+
+@pytest.mark.asyncio
+async def test_log_picker_shows_existing_channel_alternative(owner):
+    from views.setup.sections import logging_presets
+
+    owner.guild.me.guild_permissions = discord.Permissions.none()
+    embed = await logging_presets._build_detail_embed(owner.guild)
+    assert "Choose Custom" in embed.description
+    assert "Manage Channels" in embed.description

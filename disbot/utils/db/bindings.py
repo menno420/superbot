@@ -148,6 +148,7 @@ async def upsert_with_audit(
     old_target_id: int | None,
     old_status: str | None,
     only_if_absent: bool = False,
+    only_if_empty: bool = False,
 ) -> bool:
     """Atomic write: upsert the binding row + insert one audit row.
 
@@ -172,7 +173,7 @@ async def upsert_with_audit(
                     last_validated_at = NOW(),
                     last_updated_at   = NOW(),
                     version           = subsystem_bindings.version + 1
-                WHERE NOT $7::boolean
+                WHERE NOT $7::boolean AND (NOT $8::boolean OR subsystem_bindings.target_id IS NULL)
                 """,
             guild_id,
             subsystem,
@@ -181,6 +182,7 @@ async def upsert_with_audit(
             target_id,
             status,
             only_if_absent,
+            only_if_empty,
         )
         if tag == "INSERT 0 0":
             return False

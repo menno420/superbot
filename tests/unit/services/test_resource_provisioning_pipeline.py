@@ -242,10 +242,12 @@ def _isolated_state(monkeypatch):
         kind,
         target_id,
         actor,
+        only_if_empty=False,
     ):
         binding_calls.append(
             {
                 "guild_id": guild.id,
+                "only_if_empty": only_if_empty,
                 "subsystem": subsystem,
                 "binding_name": binding_name,
                 "kind": kind,
@@ -1174,12 +1176,20 @@ async def test_provisioning_kill_switch_eval_error_fails_open(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_manual_log_binding_rechecks_effective_access_and_privacy(_isolated_state):
+async def test_manual_log_binding_rechecks_effective_access_and_privacy(
+    _isolated_state,
+):
     _register_logging_with_mod_channel()
     channel = _FakeChannel(70, "staff")
-    guild = _FakeGuild(1, channels=[channel], permissions=_FakePermissions(manage_roles=False, manage_channels=False))
+    guild = _FakeGuild(
+        1,
+        channels=[channel],
+        permissions=_FakePermissions(manage_roles=False, manage_channels=False),
+    )
     actor = _FakeMember(7, guild=guild)
-    request = ProvisioningRequest("logging", "mod_channel", "use_existing", existing_id=70)
+    request = ProvisioningRequest(
+        "logging", "mod_channel", "use_existing", existing_id=70
+    )
     pipeline = ResourceProvisioningPipeline()
     assert (await pipeline.preview(guild, request)).allowed
     for public, embeds in ((True, True), (False, False)):
@@ -1189,7 +1199,9 @@ async def test_manual_log_binding_rechecks_effective_access_and_privacy(_isolate
         with pytest.raises(UnauthorizedProvisioningError):
             await pipeline.provision(guild, request, actor)
     assert not _isolated_state["binding_calls"]
-    assert [r["outcome"] for r in _isolated_state["audit_rows"]] == ["permission_blocked"] * 2
+    assert [r["outcome"] for r in _isolated_state["audit_rows"]] == [
+        "permission_blocked"
+    ] * 2
     channel.bot_access.embed_links = True
     assert (await pipeline.provision(guild, request, actor)).binding_written
     assert not guild.create_kwargs
@@ -1210,3 +1222,24 @@ async def test_create_never_binds_by_log_name_after_preview(_isolated_state):
         await pipeline.provision(guild, request, actor, confirmed=True)
     assert not _isolated_state["binding_calls"]
     assert not guild.create_kwargs
+
+
+@pytest.mark.asyncio
+async def test_setup_creation_forwards_guard_at_binding_time(_isolated_state):
+    from services.setup_operations import SetupOperation, _provisioning_request
+
+    _register_logging_with_mod_channel()
+    guild = _FakeGuild(1)
+    actor = _FakeMember(7, guild=guild)
+    op = SetupOperation(
+        "create_channel",
+        "logging",
+        binding_name="mod_channel",
+        resource_name="mod-logs",
+        metadata={"fill_empty_only": True},
+    )
+    result = await ResourceProvisioningPipeline().provision(
+        guild, _provisioning_request(op, None), actor, confirmed=True
+    )
+    assert result.outcome == "success"
+    assert _isolated_state["binding_calls"][-1]["only_if_empty"] is True

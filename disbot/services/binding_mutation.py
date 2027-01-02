@@ -188,6 +188,7 @@ class BindingMutationPipeline:
         *,
         actor_type: str = "user",
         only_if_absent: bool = False,
+        only_if_empty: bool = False,
     ) -> BindingMutationResult:
         """Bind ``target_id`` to ``(subsystem, binding_name)``.
 
@@ -198,7 +199,7 @@ class BindingMutationPipeline:
         economy-log auto-provision on guild join.
 
         Raises:
-            BindingAlreadyChosenError: only_if_absent and a row already exists.
+            BindingAlreadyChosenError: the slot no longer meets the requested absence or empty-channel condition.
             UnknownSubsystemError: ``subsystem`` not in SUBSYSTEMS.
             UndeclaredBindingError: schema does not declare ``binding_name``.
             BindingKindMismatchError: declared kind disagrees with ``kind``.
@@ -222,6 +223,7 @@ class BindingMutationPipeline:
             actor=actor,
             actor_type=actor_type,
             only_if_absent=only_if_absent,
+            only_if_empty=only_if_empty,
         )
 
     async def clear_binding(
@@ -440,6 +442,7 @@ class BindingMutationPipeline:
         actor: discord.Member | discord.User | None,
         actor_type: str,
         only_if_absent: bool,
+        only_if_empty: bool = False,
     ) -> BindingMutationResult:
         """Steps 5-6: write+audit, then best-effort emission.
 
@@ -451,6 +454,7 @@ class BindingMutationPipeline:
         try:
             written = await bindings_db.upsert_with_audit(
                 only_if_absent=only_if_absent,
+                only_if_empty=only_if_empty,
                 guild_id=guild.id,
                 subsystem=subsystem,
                 binding_name=binding_name,
@@ -474,7 +478,7 @@ class BindingMutationPipeline:
             )
             raise
 
-        if only_if_absent and not written:
+        if (only_if_absent or only_if_empty) and not written:
             raise BindingAlreadyChosenError
 
         _invalidate_derived_caches(guild.id, subsystem)

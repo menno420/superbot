@@ -18,7 +18,8 @@ Both tables ship in migration ``050_guild_command_access.sql``.
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterable
+from collections.abc import AsyncIterator, Iterable
+from contextlib import asynccontextmanager, nullcontext
 from typing import Any
 
 from utils.db import pool
@@ -47,13 +48,28 @@ def _validate_mode(mode: str) -> None:
 # ---------------------------------------------------------------------------
 
 
-async def get_policy(guild_id: int) -> dict[str, Any] | None:
+@asynccontextmanager
+async def edit_policy(guild_id: int) -> AsyncIterator[Any]:
+    """Keep mode, channel list and their prior values in one transaction.
+
+    Lock by guild even on first setup, when no policy row exists yet.
+    """
+    async with pool.get().acquire() as conn, conn.transaction():
+        await conn.execute(
+            "SELECT pg_advisory_xact_lock(hashtextextended('command_access', $1))",
+            guild_id,
+        )
+        yield conn
+
+
+async def get_policy(guild_id: int, *, conn: Any = None) -> dict[str, Any] | None:
     """Return the policy row for ``guild_id`` or ``None`` when unset.
 
     Absence of a row is the canonical "unconfigured" signal — callers
     must apply their own default rather than synthesising a row here.
     """
-    row = await pool.get().fetchrow(
+    reader = pool.get() if conn is None else conn
+    row = await reader.fetchrow(
         """
         SELECT mode, delete_blocked_commands, updated_by, updated_at, created_at
           FROM guild_command_access_policy
@@ -68,6 +84,8 @@ async def set_mode(
     guild_id: int,
     mode: str,
     updated_by: int | None,
+    *,
+    conn: Any = None,
 ) -> None:
     """Upsert the mode for ``guild_id``.
 
@@ -75,7 +93,8 @@ async def set_mode(
     and ``updated_at`` move on conflict.
     """
     _validate_mode(mode)
-    await pool.get().execute(
+    writer = pool.get() if conn is None else conn
+    await writer.execute(
         """
         INSERT INTO guild_command_access_policy
             (guild_id, mode, updated_by)
@@ -126,13 +145,14 @@ async def set_delete_blocked_commands(
 # ---------------------------------------------------------------------------
 
 
-async def list_allowed_channels(guild_id: int) -> list[int]:
+async def list_allowed_channels(guild_id: int, *, conn: Any = None) -> list[int]:
     """Return the allowed channel ids for ``guild_id`` in stable order.
 
     Stable ordering keeps UI panes deterministic between renders and
     makes diff-based audit comparisons trivial.
     """
-    rows = await pool.get().fetch(
+    reader = pool.get() if conn is None else conn
+    rows = await reader.fetch(
         """
         SELECT channel_id
           FROM guild_command_access_channels
@@ -183,6 +203,8 @@ async def replace_allowed_channels(
     guild_id: int,
     channel_ids: Iterable[int],
     created_by: int | None,
+    *,
+    conn: Any = None,
 ) -> None:
     """Atomically replace the allowed-channel set for ``guild_id``.
 
@@ -191,13 +213,13 @@ async def replace_allowed_channels(
     input so callers can pass a list directly without pre-processing.
     """
     desired = sorted({int(cid) for cid in channel_ids})
-    async with pool.get().acquire() as conn, conn.transaction():
-        await conn.execute(
+    async with edit_policy(guild_id) if conn is None else nullcontext(conn) as writer:
+        await writer.execute(
             "DELETE FROM guild_command_access_channels WHERE guild_id = $1",
             guild_id,
         )
         if desired:
-            await conn.executemany(
+            await writer.executemany(
                 """
                 INSERT INTO guild_command_access_channels
                     (guild_id, channel_id, created_by)
@@ -229,6 +251,7 @@ async def forget_guild(guild_id: int) -> None:
 __all__ = [
     "KNOWN_MODES",
     "add_allowed_channel",
+    "edit_policy",
     "forget_guild",
     "get_policy",
     "list_allowed_channels",

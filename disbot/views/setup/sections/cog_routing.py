@@ -27,6 +27,7 @@ from services.setup_sections import REGISTRY, SetupSection
 from utils.subsystem_registry import SUBSYSTEMS
 from views.base import BaseView
 from views.paginated_select import PaginatedSelectView
+from views.setup.picker import can_stage, finish_picker, show_picker
 
 if TYPE_CHECKING:
     from views.setup.hub import SetupHubView
@@ -184,6 +185,7 @@ class _EnableDisableSelect(discord.ui.Select):
         enabled = self.values[0] == "enable"
         await _stage_cog_routing(
             interaction,
+            picker=self.view,
             scope_kind=self._scope_kind,
             scope_id=self._scope_id,
             scope_name=self._scope_name,
@@ -229,13 +231,16 @@ def _build_cog_pick_view(
                 cog_name=cog,
             ),
         )
-        await interaction.response.send_message(
-            f"**{_name(cog)}** {_place(scope_kind, scope_name)}: on or off?",
+        await show_picker(
+            interaction,
+            parent=features,
             view=view,
-            ephemeral=True,
+            embed=discord.Embed(
+                title=f"Turn {_name(cog)} on or off for this selection?"
+            ),
         )
 
-    return PaginatedSelectView(
+    features = PaginatedSelectView(
         user,
         options,
         _on_cog_picked,
@@ -243,6 +248,7 @@ def _build_cog_pick_view(
         page_size=_COG_PAGE_SIZE,
         timeout=120,
     )
+    return features
 
 
 # ---------------------------------------------------------------------------
@@ -267,10 +273,11 @@ class _CategoryPickSelect(discord.ui.ChannelSelect):
             scope_id=picked.id,
             scope_name=picked.name,
         )
-        await interaction.response.send_message(
-            f"Pick a feature for the category **{picked.name}**:",
+        await show_picker(
+            interaction,
+            parent=self.view,
             view=view,
-            ephemeral=True,
+            embed=discord.Embed(title="Choose a feature for this selection."),
         )
 
 
@@ -291,10 +298,11 @@ class _ChannelPickSelect(discord.ui.ChannelSelect):
             scope_id=picked.id,
             scope_name=picked.name,
         )
-        await interaction.response.send_message(
-            f"Pick a feature for #{picked.name}:",
+        await show_picker(
+            interaction,
+            parent=self.view,
             view=view,
-            ephemeral=True,
+            embed=discord.Embed(title="Choose a feature for this selection."),
         )
 
 
@@ -316,28 +324,31 @@ class _ScopeSelect(discord.ui.Select):
                 scope_id=None,
                 scope_name="guild",
             )
-            await interaction.response.send_message(
-                "Pick a feature for the whole server:",
+            await show_picker(
+                interaction,
+                parent=self.view,
                 view=view,
-                ephemeral=True,
+                embed=discord.Embed(title="Pick a feature for the whole server:"),
             )
             return
         if scope == "category":
             view = BaseView(interaction.user, public=False, timeout=120)
             view.add_item(_CategoryPickSelect())
-            await interaction.response.send_message(
-                "Pick a category:",
+            await show_picker(
+                interaction,
+                parent=self.view,
                 view=view,
-                ephemeral=True,
+                embed=discord.Embed(title="Pick a category:"),
             )
             return
         if scope == "channel":
             view = BaseView(interaction.user, public=False, timeout=120)
             view.add_item(_ChannelPickSelect())
-            await interaction.response.send_message(
-                "Pick a channel:",
+            await show_picker(
+                interaction,
+                parent=self.view,
                 view=view,
-                ephemeral=True,
+                embed=discord.Embed(title="Pick a channel:"),
             )
             return
 
@@ -408,6 +419,8 @@ class _RoutingProfileSelect(discord.ui.Select):
             )
             return
 
+        if not await can_stage(interaction, self.view):
+            return
         staged = 0
         for op in ops:
             label = _label(
@@ -419,6 +432,8 @@ class _RoutingProfileSelect(discord.ui.Select):
             try:
                 await setup_draft.append(
                     op,
+                    section_slug=SLUG,
+                    staging_kind="manual",
                     guild_id=interaction.guild_id,
                     actor_id=interaction.user.id,
                     label=label,
@@ -443,6 +458,7 @@ class _RoutingProfileSelect(discord.ui.Select):
 
         try:
             await setup_session.mark_in_progress(interaction.guild_id, step=SLUG)
+            await setup_session.unmark_section_skipped(interaction.guild_id, SLUG)
         except Exception:
             logger.exception("cog_routing: mark_in_progress failed (profile)")
 
@@ -482,12 +498,15 @@ class CogRoutingSectionView(BaseView):
 async def _stage_cog_routing(
     interaction: discord.Interaction,
     *,
+    picker: discord.ui.View | None = None,
     scope_kind: str,
     scope_id: int | None,
     scope_name: str,
     cog_name: str,
     enabled: bool,
 ) -> None:
+    if not await can_stage(interaction, picker):
+        return
     guild = interaction.guild
     if guild is None:
         await interaction.response.send_message(
@@ -524,6 +543,8 @@ async def _stage_cog_routing(
     try:
         await setup_draft.append(
             op,
+            section_slug=SLUG,
+            staging_kind="manual",
             guild_id=guild.id,
             actor_id=interaction.user.id,
             label=label,
@@ -538,8 +559,12 @@ async def _stage_cog_routing(
 
     try:
         await setup_session.mark_in_progress(guild.id, step=SLUG)
+        await setup_session.unmark_section_skipped(guild.id, SLUG)
     except Exception:
         logger.exception("cog_routing: mark_in_progress failed")
+
+    if await finish_picker(interaction, picker):
+        return
 
     try:
         pending = await setup_draft.count(guild.id)
@@ -574,11 +599,7 @@ async def _customize_run(
 
     embed = build_cog_routing_embed()
     view = CogRoutingSectionView(interaction.user)
-    await interaction.response.send_message(
-        embed=embed,
-        view=view,
-        ephemeral=True,
-    )
+    await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
 
 
 async def run(interaction: discord.Interaction, hub: SetupHubView) -> None:
@@ -638,10 +659,7 @@ REGISTRY.register(
         emoji="🧭",
         order=70,
         op_kinds=frozenset({"set_cog_routing"}),
-        description_if_skipped=(
-            "Every feature keeps working in every channel. You can change this "
-            "later with `!setup`."
-        ),
+        description_if_skipped="Your existing server, category and channel rules stay the same.",
         depths=frozenset({"advanced"}),
         customize=_customize_run,
         detail_embed_builder=_build_detail_embed,

@@ -163,6 +163,12 @@ async def resume_session(guild_id: int) -> SetupSession | None:
     return SetupSession.from_row(row)
 
 
+async def remember_step(session: SetupSession, step: str) -> None:
+    """Checkpoint only a changed step in an open wizard."""
+    if session.setup_status == "in_progress" and session.current_step != step:
+        await db.remember_step(session.guild_id, step, session.current_step)
+
+
 async def mark_in_progress(guild_id: int, *, step: str | None = None) -> None:
     """Move the row to ``in_progress`` and optionally record a step."""
     await db.set_status(guild_id, "in_progress")
@@ -572,6 +578,7 @@ __all__ = [
     "mark_section_skipped",
     "record_readiness_score",
     "remove_delegated_admin",
+    "remember_step",
     "resume_session",
     "set_depth",
     "set_essential_anchor",

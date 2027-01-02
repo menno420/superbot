@@ -152,6 +152,79 @@ async def test_render_wizard_step_edits_anchor_inline():
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("edited", [True, False])
+async def test_resume_only_moves_after_successful_navigation(edited):
+    member = _owner_member()
+    interaction = _interaction(member)
+    session = _session("channels")
+    sections = [_section("channels"), _section("logging")]
+    with (
+        patch("views.setup.wizard._resolve_sections", return_value=sections),
+        patch("views.setup.wizard._current_step_embed", return_value=discord.Embed()),
+        patch(
+            "views.setup.wizard_nav.setup_session.resume_session", return_value=session
+        ),
+        patch("views.setup.wizard._load_step_rows", return_value=[]),
+        patch("views.setup.wizard_nav.safe_defer", return_value=True),
+        patch("views.setup.wizard_nav.safe_edit", return_value=edited),
+        patch("services.setup_session.db.remember_step") as remember,
+    ):
+        assert (
+            await wizard_nav.render_wizard_step(
+                interaction,
+                guild=interaction.guild,
+                member=member,
+                session=session,
+                step_index=1,
+            )
+            is edited
+        )
+        if edited:
+            remember.assert_awaited_once_with(1, "logging", "channels")
+        else:
+            remember.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("status", ["complete", "dismissed", "pending"])
+async def test_navigation_does_not_restart_closed_setup(status):
+    from dataclasses import replace
+
+    session = replace(_session("channels"), setup_status=status)
+    with patch("services.setup_session.db.remember_step") as remember:
+        await wizard_nav._remember(session, _section("logging"))
+        remember.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_private_wizard_starts_even_without_manage_channels():
+    from dataclasses import replace
+
+    from cogs.setup import _wizard_entry as entry
+
+    member = _owner_member()
+    interaction = _interaction(member)
+    session = replace(_session(), setup_status="pending")
+    with (
+        patch.object(
+            entry, "open_setup_workspace", return_value=(None, None, "no_channel")
+        ),
+        patch.object(
+            entry,
+            "build_wizard_screen",
+            return_value=(discord.Embed(), discord.ui.View(), "depth"),
+        ),
+        patch.object(entry.setup_session, "mark_in_progress") as start,
+        patch.object(entry, "safe_followup") as followup,
+    ):
+        await entry._open_wizard_workspace_for_slash(
+            interaction, interaction.guild, member, session
+        )
+        start.assert_awaited_once_with(1, step="depth")
+        assert followup.await_args.kwargs["ephemeral"]
+
+
+@pytest.mark.asyncio
 async def test_render_step_detail_swaps_anchor_to_detail_embed_and_view():
     """render_step_detail edits the anchor with the section's detail
     embed + view, with an injected Back-to-step button on row 4.

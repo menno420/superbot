@@ -23,6 +23,7 @@ def _mock_pool():
     pool_mock.fetch = AsyncMock()
     with patch.object(draft_db, "pool") as pool_module:
         pool_module.get = MagicMock(return_value=pool_mock)
+        pool_module.transaction.return_value.__aenter__.return_value = pool_mock
         yield pool_mock
 
 

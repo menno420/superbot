@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from services.setup_capabilities import Action, Capability, assess
+from services.setup_capabilities import Action, Capability, Status, assess
 from services.setup_permission_guide import PERMISSIONS
 
 if TYPE_CHECKING:
@@ -215,6 +215,17 @@ async def review(
                 note = (
                     "Assign roles by hand. Existing staff roles can still be selected."
                 )
+            if blocked[0].status in (Status.MISSING, Status.OVERRIDE):
+                needed = dict.fromkeys(flag for c in blocked for flag in c.missing)
+                names = ", ".join(PERMISSIONS[flag].name for flag in needed)
+                if blocked[0].status == Status.OVERRIDE:
+                    note = f"Needs {names} here. Check channel permissions or choose another channel."
+                elif key in {"workspace", "ticket", "roles"}:
+                    note = f"Needs {names}. {note}"
+                elif key in {"chat", "polls"}:
+                    note = "Check the missing permissions below or skip this feature."
+                else:
+                    note = f"Needs {names}. Skip this feature or allow it in Discord."
         else:
             try:
                 note = await _configured(key, guild, channel, bot)

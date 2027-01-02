@@ -45,7 +45,7 @@ def permission_view(client_id: int, guild: discord.Guild) -> discord.ui.View:
     view = discord.ui.View(timeout=None)
     view.add_item(
         discord.ui.Button(
-            label="Give me the permissions",
+            label="Review optional permissions in Discord",
             emoji="🔑",
             url=permission_link(client_id, guild),
         )
