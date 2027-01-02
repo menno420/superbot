@@ -1,6 +1,6 @@
 # Setup controls and receipts
 
-> **Status:** implementation under review
+> **Status:** `complete`
 > **Model:** Codex
 
 ## Decisions made alone
@@ -12,7 +12,7 @@
 ## Verification
 
 - Follow-up to #3030. Supervised Quick acceptance found a misleading cleanup offer after a single welcome change. Recovery, blocked review and nested Back worked.
-- Exercise dispatch with discord.py, check partial completion and run setup invariants. See PR for CI and release status. No schema change.
+- Local setup suites and invariants passed (1,335 passed, one skipped), including actual discord.py dispatch. Strict interaction and architecture checks passed. Independent review caught a Back collision and preset highlighting regression, both corrected. See PR for CI and release status. No schema change.
 
 ## Context delta
 
